@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đã nắm</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;background:#fff;color:#0f2540;display:flex;align-items:center;justify-content:center;text-align:center;padding:18px}
+.box{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:360px}
+.big{font-size:54px;line-height:1}
+.t1{font-size:20px;font-weight:800}
+.t2{font-size:15px;line-height:1.5;color:#334155}
+.pill{display:inline-block;border-radius:99px;padding:4px 14px;font-weight:700;font-size:14px}
+.ok{background:#dcf5e6;color:#0f7a45}.late{background:#fff1d6;color:#9a6200}.info{background:#e8f0fe;color:#1f6fe0}.no{background:#fde8ea;color:#c0283a}
+.close{font-size:13px;color:#8a99b0}
+.spin{width:38px;height:38px;border:4px solid #e3e9f3;border-top-color:#06c755;border-radius:50%;animation:s 0.8s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+button{margin-top:6px;border:0;background:#06c755;color:#fff;font-weight:700;font-size:15px;border-radius:10px;padding:10px 22px}
+</style>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+</head>
+<body>
+<div class="box" id="box"><div class="spin"></div><div class="t2">Đang ghi nhận…</div></div>
+<script>
+
+
+const C = {"liffId":"2013000958-InfGwd12","tb":"","close":3,"bot":"https://script.google.com/macros/s/AKfycbwBlccuIu43kzr6ztvX8RA_DtrtLjYDlSofzLnTDOnYbMvFLqOzbVrunSTd4tpDdXhN/exec"};
+const box = document.getElementById('box');
+let ended = false;
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function closeWin() { try { liff.closeWindow(); } catch (e) {} }
+function closeSoon(sec) {
+  let n = sec;
+  const el = document.getElementById('cd');
+  const tick = () => {
+    if (el) el.textContent = 'Tự đóng sau ' + n + ' giây';
+    if (n-- <= 0) return closeWin();
+    setTimeout(tick, 1000);
+  };
+  tick();
+}
+function show(icon, t1, t2, pill, cls, auto) {
+  ended = true;
+  box.innerHTML = '<div class="big">' + icon + '</div><div class="t1">' + esc(t1) + '</div><div class="t2">' + t2 + '</div>' +
+    (pill ? '<span class="pill ' + cls + '">' + esc(pill) + '</span>' : '') +
+    (auto ? '<div class="close" id="cd"></div>' : '<button onclick="closeWin()">Đóng</button>');
+  if (auto) closeSoon(C.close || 3);
+}
+function done(r) {
+  if (ended) return;
+  if (!r || r.s === 'err') return fail((r && r.msg) || 'Bot không trả lời.');
+  const so = '<b>' + esc(r.title || r.so || '') + '</b>';
+  if (r.s === 'ok') return show('✅', 'Đã ghi nhận', '<b>' + esc(r.name) + '</b> đã nắm ' + so + '<br>lúc ' + esc(r.time), r.st, r.late ? 'late' : 'ok', true);
+  if (r.s === 'again') return show('ℹ️', 'Bạn đã nắm rồi', so + '<br>bạn đã bấm lúc ' + esc(r.time), 'Không ghi thêm', 'info', true);
+  if (r.s === 'sender') return show('📢', 'Bạn là người gửi', 'Người gửi ' + so + ' không cần bấm.', '', '', true);
+  if (r.s === 'gone') return show('🗑', 'Thông báo đã bị gỡ', 'Thông báo này không còn tính "Đã nắm".', '', '', true);
+  return show('⛔', 'Không dành cho bạn', 'Thông báo ' + so + '<br>không có tên bạn trong danh sách cần nắm.', 'Không ghi nhận', 'no', true);
+}
+function fail(e) {
+  if (ended) return;
+  show('⚠️', 'Chưa ghi nhận được', esc((e && e.message) || e || 'Lỗi không rõ') + '<br>Đóng cửa sổ rồi bấm lại nút.', '', '', false);
+}
+ 
+function tbId() {
+  if (C.tb) return String(C.tb);
+  const q = new URLSearchParams(location.search);
+  let tb = q.get('tb');
+  if (!tb && q.get('liff.state')) { const m = /[?&]tb=(\d+)/.exec(q.get('liff.state')); if (m) tb = m[1]; }
+  return (tb || '').replace(/\D/g, '');
+}
+function send(tok, tb) {
+  if (C.bot) {
+    
+    return fetch(C.bot, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ liffAck: { idToken: tok, tb: tb } }) })
+      .then(r => r.json()).then(done).catch(() => fail('Không kết nối được tới bot. Kiểm tra mạng.'));
+  }
+  google.script.run.withSuccessHandler(done).withFailureHandler(fail).liffAck(tok, tb);
+}
+
+setTimeout(() => fail('Quá lâu không phản hồi.'), 15000);
+if (!C.liffId) fail('ADMIN chưa cài LIFF ID.');
+else liff.init({ liffId: C.liffId }).then(() => {
+  if (!liff.isLoggedIn()) { if (liff.isInClient()) return fail('LINE chưa đăng nhập.'); return liff.login({ redirectUri: location.href }); }
+  const tb = tbId();
+  if (!tb) return fail('Thiếu số thông báo.');
+  const tok = liff.getIDToken();
+  if (!tok) return fail('LINE chưa cấp quyền (cần bật scope openid).');
+  send(tok, tb);
+}).catch(fail);
+</script>
+</body>
+</html>
