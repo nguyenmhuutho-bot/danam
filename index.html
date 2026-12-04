@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Đã nắm Triển Khai|Thông Báo</title>
+<title>Đã nắm</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
@@ -16,19 +16,41 @@ body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;backgrou
 .ok{background:#dcf5e6;color:#0f7a45}.late{background:#fff1d6;color:#9a6200}.info{background:#e8f0fe;color:#1f6fe0}.no{background:#fde8ea;color:#c0283a}
 .close{font-size:13px;color:#8a99b0}
 .spin{width:38px;height:38px;border:4px solid #e3e9f3;border-top-color:#06c755;border-radius:50%;animation:s 0.8s linear infinite}
-@keyframes s{to{transform:rotate(360deg)}}
+.hi{font-size:17px;font-weight:800;min-height:24px;margin-bottom:-6px}
+.bar{width:240px;height:12px;background:#e3e9f3;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#06c755;border-radius:99px;transition:width .25s linear}
+.pct{font-size:22px;font-weight:800;color:#06c755;font-variant-numeric:tabular-nums}
 button{margin-top:6px;border:0;background:#06c755;color:#fff;font-weight:700;font-size:15px;border-radius:10px;padding:10px 22px}
 </style>
+<link rel="preconnect" href="https://api.line.me">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
 <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 </head>
 <body>
-<div class="box" id="box"><div class="spin"></div><div class="t2">Đang ghi nhận…</div></div>
+<div class="box" id="box"><div class="hi" id="hi"></div><div class="t2">Đang ghi nhận...</div><div class="bar"><i id="bar"></i></div><div class="pct" id="pct">0%</div></div>
 <script>
 
 
-const C = {"liffId":"2013000958-InfGwd12","tb":"","close":3,"bot":"https://script.google.com/macros/s/AKfycbwBlccuIu43kzr6ztvX8RA_DtrtLjYDlSofzLnTDOnYbMvFLqOzbVrunSTd4tpDdXhN/exec"};
+const C = {"liffId":"2013000958-InfGwd12","tb":"","close":2,"bot":"https://script.google.com/macros/s/AKfycbwBlccuIu43kzr6ztvX8RA_DtrtLjYDlSofzLnTDOnYbMvFLqOzbVrunSTd4tpDdXhN/exec"};
 const box = document.getElementById('box');
 let ended = false;
+ 
+let P = 0, cap = 35, rate = 0.12;
+
+try { const o = JSON.parse(sessionStorage.getItem('lp') || 'null'); if (o && Date.now() - o.at < 8000) P = Math.min(o.p, 34); } catch (e) {}
+addEventListener('pagehide', () => { try { sessionStorage.setItem('lp', JSON.stringify({ p: P, at: Date.now() })); } catch (e) {} });
+const prog = setInterval(() => {
+  P += Math.max(0.2, (cap - P) * rate);
+  if (P > cap) P = cap;
+  paint(P);
+}, 100);
+function paint(v) {
+  const b = document.getElementById('bar'), t = document.getElementById('pct');
+  if (b) b.style.width = v.toFixed(1) + '%';
+  if (t) t.textContent = Math.floor(v) + '%';
+}
+function stage(c, r) { cap = c; rate = r; }
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function closeWin() { try { liff.closeWindow(); } catch (e) {} }
 function closeSoon(sec) {
@@ -43,12 +65,18 @@ function closeSoon(sec) {
 }
 function show(icon, t1, t2, pill, cls, auto) {
   ended = true;
+  clearInterval(prog);
   box.innerHTML = '<div class="big">' + icon + '</div><div class="t1">' + esc(t1) + '</div><div class="t2">' + t2 + '</div>' +
     (pill ? '<span class="pill ' + cls + '">' + esc(pill) + '</span>' : '') +
     (auto ? '<div class="close" id="cd"></div>' : '<button onclick="closeWin()">Đóng</button>');
   if (auto) closeSoon(C.close || 3);
 }
 function done(r) {
+  if (ended) return;
+  if (r && r.s && r.s !== 'err') { clearInterval(prog); paint(100); return setTimeout(() => done2(r), 180); }
+  done2(r);
+}
+function done2(r) {
   if (ended) return;
   if (!r || r.s === 'err') return fail((r && r.msg) || 'Bot không trả lời.');
   const so = '<b>' + esc(r.title || r.so || '') + '</b>';
@@ -87,6 +115,9 @@ else liff.init({ liffId: C.liffId }).then(() => {
   if (!tb) return fail('Thiếu số thông báo.');
   const tok = liff.getIDToken();
   if (!tok) return fail('LINE chưa cấp quyền (cần bật scope openid).');
+  try { const d = liff.getDecodedIDToken(); if (d && d.name) document.getElementById('hi').textContent = '👋 ' + d.name; } catch (e) {}
+  if (P < 40) P = 40;
+  stage(95, 0.035);
   send(tok, tb);
 }).catch(fail);
 </script>
