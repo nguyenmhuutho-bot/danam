@@ -21,7 +21,7 @@ const ST = {
   lich: 'Đã lên lịch', dang: 'Đã đăng', bo: 'Đã bỏ', loi: 'Lỗi'
 };
 const ACTIVE = [ST.moi, ST.xuly, ST.anh, ST.lich];
-const APP_VER = '2026-12-10 (đổi địa chỉ + model dự phòng)'; // hiện ở Cài đặt → Tình trạng để biết đang chạy bản nào
+const APP_VER = '2026-12-10b (bỏ nhãn Dòng 1, gạch đầu dòng)'; // hiện ở Cài đặt → Tình trạng để biết đang chạy bản nào
 const FB_VER = 'v23.0';
 const GH_REPO = 'nguyenmhuutho-bot/danam';
 const SHARE_SHEET_ID = '1oX4G7ff3uI3q4mZEqoivbi9VYwXlPGDXcQZ9iXv3evc'; // "58250 - AI - Dữ liệu"
@@ -413,6 +413,8 @@ function fixAddr_(text, cfg) {
 }
 function withFooter_(body, cfg) {
   body = fixAddr_(plain_(body).replace(/\*\*/g, ''), cfg);
+  // Bỏ nhãn "Dòng 1:" và gạch đầu dòng "- " trước emoji mà AI hay chép theo câu lệnh.
+  body = body.split('\n').map(l => l.replace(/^\s*[-*•]?\s*Dòng\s*\d+\s*[:.]\s*/iu, '').replace(/^\s*[-*•]\s+(?=\p{Extended_Pictographic})/u, '')).join('\n');
   const foot = fill_(cfg.footer, cfg).trim();
   if (!foot || (cfg.maps && body.indexOf(cfg.maps) >= 0)) return body;
   // Dòng địa chỉ 📍 trong bài bỏ đi, vì cuối bài đã có địa chỉ cửa hàng.
