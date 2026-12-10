@@ -350,7 +350,7 @@
         <div class="body">
           <label class="lb2" for="newPw">Mật khẩu mới</label>
           <div class="line"><input id="newPw" class="in" type="password" autocomplete="new-password"><button class="btn ghost sm" onclick="setPw()">Đổi</button></div>
-          <div class="line" style="margin-top:14px;flex-wrap:wrap"><button class="btn ghost sm" onclick="call('appInstall')">Cài lại trình kích hoạt</button><button class="btn ghost sm bad" onclick="logout()">Đăng xuất máy này</button></div>
+          <div class="line" style="margin-top:14px;flex-wrap:wrap"><button class="btn ghost sm" onclick="call('appReload').then(() => say('Đã tải code mới nhất'))">Tải code mới ngay</button><button class="btn ghost sm" onclick="call('appInstall')">Cài lại trình kích hoạt</button><button class="btn ghost sm bad" onclick="logout()">Đăng xuất máy này</button></div>
         </div>
       </details>
     </section>
@@ -381,12 +381,17 @@ const TITLES = { cho: 'Chờ duyệt', tao: 'Tạo bài', lich: 'Lịch đăng',
 
 function say(t, err) { const m = $('msg'); m.textContent = t || ''; m.className = 'toast' + (t ? ' show' + (err ? ' err' : '') : ''); clearTimeout(msgT); if (t) msgT = setTimeout(() => m.className = 'toast', err ? 7000 : 3500); }
 function busy(on, t) { $('busy').classList.toggle('on', !!on); $('busyT').textContent = t || 'Đang xử lý…'; }
+// Gọi hàm phía máy chủ. Khi chạy qua Loader (code lấy từ GitHub) thì đi qua cổng api().
+function gsr(ok, fail) {
+  const r = google.script.run.withSuccessHandler(ok || (() => {})).withFailureHandler(fail || (e => say((e && e.message) || String(e), true)));
+  return (fn, ...args) => window.VIA_LOADER ? r.api(fn, args) : r[fn](...args);
+}
 function call(fn, ...args) {
   busy(true, fn === 'appAction' && args[1] === 'ok' ? 'Đang gửi lên Facebook…' : fn === 'appAction' && args[1] === 'now' ? 'Đang đăng…' : fn === 'appProcess' ? 'AI đang viết caption…' : '');
-  return new Promise((res, rej) => google.script.run
-    .withSuccessHandler(r => { busy(false); if (r && r.cfg) render(r); if (r && r.msg) say(r.msg); res(r); })
-    .withFailureHandler(e => { busy(false); const m = (e && e.message) || String(e); say(m, true); if (/mật khẩu/i.test(m)) logout(true); rej(e); })
-    [fn](PW, ...args));
+  return new Promise((res, rej) => gsr(
+    r => { busy(false); if (r && r.cfg) render(r); if (r && r.msg) say(r.msg); res(r); },
+    e => { busy(false); const m = (e && e.message) || String(e); say(m, true); if (/mật khẩu/i.test(m)) logout(true); rej(e); }
+  )(fn, PW, ...args));
 }
 
 // ---------- đăng nhập ----------
@@ -394,14 +399,13 @@ function login() {
   const v = $('pw').value || PW;
   if (!v) return say('Nhập mật khẩu', true);
   if (!HAS_PW) {
-    return google.script.run.withSuccessHandler(() => { PW = v; localStorage.setItem('dbpw', v); HAS_PW = true; login(); })
-      .withFailureHandler(e => say(e.message, true)).appInit(v);
+    return gsr(() => { PW = v; localStorage.setItem('dbpw', v); HAS_PW = true; login(); })('appInit', v);
   }
   PW = v;
   call('appLoad').then(() => { localStorage.setItem('dbpw', PW); $('login').classList.add('hide'); $('app').classList.remove('hide'); $('nav').classList.remove('hide'); tab(curTab); }).catch(() => {});
 }
 function logout(silent) { PW = ''; localStorage.removeItem('dbpw'); $('login').classList.remove('hide'); $('app').classList.add('hide'); $('nav').classList.add('hide'); if (!silent) say('Đã đăng xuất'); }
-function refresh() { $('btnR').classList.add('spin'); google.script.run.withSuccessHandler(r => { $('btnR').classList.remove('spin'); r && render(r); }).withFailureHandler(e => { $('btnR').classList.remove('spin'); say(e.message, true); }).appLoad(PW); }
+function refresh() { $('btnR').classList.add('spin'); gsr(r => { $('btnR').classList.remove('spin'); r && render(r); }, e => { $('btnR').classList.remove('spin'); say(e.message, true); })('appLoad', PW); }
 function tab(t) {
   curTab = t;
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
@@ -629,17 +633,17 @@ function setPw() { const v = $('newPw').value; call('appSetPw', v).then(() => { 
 $('newBy').value = localStorage.getItem('dbby') || '';
 google.script.url.getLocation(loc => {
   FOCUS_ID = (loc.parameter && loc.parameter.id) || '';
-  google.script.run.withSuccessHandler(has => {
+  gsr(has => {
     HAS_PW = has;
     if (!has) { $('lgT').textContent = 'Đặt mật khẩu'; $('lgH').textContent = 'Lần đầu dùng: đặt mật khẩu để vào trang duyệt, tối thiểu 4 ký tự.'; $('pw').placeholder = 'Mật khẩu mới'; return; }
     if (PW) login();
-  }).appHasPw();
+  })('appHasPw');
 });
 // tự làm mới mỗi 45 giây khi có bài đang xử lý (không đè lên chữ đang gõ)
 setInterval(() => {
   if (!D || !PW || document.hidden) return;
   const typing = document.activeElement && /TEXTAREA|INPUT|SELECT/.test(document.activeElement.tagName);
-  if (!typing && D.xuly.length && curTab === 'cho') google.script.run.withSuccessHandler(r => r && render(r)).appLoad(PW);
+  if (!typing && D.xuly.length && curTab === 'cho') gsr(r => r && render(r), () => {})('appLoad', PW);
 }, 45000);
 </script>
 </body>

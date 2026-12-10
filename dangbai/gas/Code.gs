@@ -21,7 +21,7 @@ const ST = {
   lich: 'Đã lên lịch', dang: 'Đã đăng', bo: 'Đã bỏ', loi: 'Lỗi'
 };
 const ACTIVE = [ST.moi, ST.xuly, ST.anh, ST.lich];
-const APP_VER = '2026-12-11c (giao diện mới)'; // hiện ở Cài đặt → Tình trạng để biết đang chạy bản nào
+const APP_VER = '2026-12-11d (tự lấy code từ GitHub)'; // hiện ở Cài đặt → Tình trạng để biết đang chạy bản nào
 const FB_VER = 'v23.0';
 const GH_REPO = 'nguyenmhuutho-bot/danam';
 const SHARE_SHEET_ID = '1oX4G7ff3uI3q4mZEqoivbi9VYwXlPGDXcQZ9iXv3evc'; // "58250 - AI - Dữ liệu"
@@ -244,7 +244,11 @@ function ntfyReady_(r) {
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.p === 'dbimg') return imgGet_(p);
-  return HtmlService.createHtmlOutputFromFile('Index').setTitle(APP_NAME)
+  // Chạy qua Loader: trang lấy từ GitHub, gọi máy chủ qua cổng api().
+  const out = (typeof LOADER !== 'undefined' && LOADER && LOADER.html)
+    ? HtmlService.createHtmlOutput(LOADER.html().replace('<head>', '<head><script>window.VIA_LOADER=1</script>'))
+    : HtmlService.createHtmlOutputFromFile('Index');
+  return out.setTitle(APP_NAME)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }

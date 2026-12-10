@@ -22,15 +22,14 @@
 <body>
 <main>
   <h1>📋 Copy code GAS "Đăng bài Fanpage"</h1>
-  <p>Bấm nút của từng file. Thấy <b>✅ Đã copy</b> thì mở GAS, vào đúng file đó, chọn hết nội dung cũ rồi dán đè.</p>
+  <p>Chỉ cần làm <b>1 lần</b>. Bấm nút, thấy <b>✅ Đã copy</b> thì mở GAS, vào đúng file, chọn hết nội dung cũ rồi dán đè. Sau đó GAS tự lấy code mới từ GitHub, anh không phải dán nữa.</p>
   <div id="list"></div>
   <p id="ver" class="v"></p>
 </main>
 <textarea id="tmp" readonly></textarea>
 <script>
 const FILES = [
-  { path: 'Code.gs', label: 'Code.gs', hint: 'dán vào file Code.gs' },
-  { path: 'Index.html', label: 'Index.html', hint: 'dán vào file Index' },
+  { path: 'Loader.gs', label: 'Loader.gs', hint: 'dán đè TOÀN BỘ file Code.gs trong GAS (chỉ làm 1 lần, sau đó code tự lấy từ GitHub)' },
   { path: 'appsscript.json', label: 'appsscript.json', hint: 'dán vào file appsscript.json (bật hiện file này trong ⚙️ Cài đặt dự án)' }
 ];
 const TEXT = {};
@@ -47,7 +46,7 @@ FILES.forEach((f, i) => {
       TEXT[f.path] = t;
       f.btn.disabled = false;
       f.btn.textContent = '📋 Copy ' + f.label + ' (' + Math.round(t.length / 1024) + ' KB)';
-      if (f.path === 'Code.gs') { const m = t.match(/const APP_VER = '([^']*)'/); if (m) document.getElementById('ver').textContent = 'Phiên bản: ' + m[1]; }
+      if (false) { const m = t.match(/const APP_VER = '([^']*)'/); if (m) document.getElementById('ver').textContent = 'Phiên bản: ' + m[1]; }
     })
     .catch(() => { f.btn.textContent = '❌ Không tải được, tải lại trang'; });
   f.btn.onclick = () => copy(f);

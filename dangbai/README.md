@@ -8,6 +8,6 @@ Hệ thống đăng bài Fanpage: một GAS riêng "Đăng bài Fanpage" (duyệ
 - `job.py`: GAS gọi workflow `.github/workflows/dangbai-sua-anh.yml` → lấy ảnh từ GAS → sửa → gửi về.
 - `fonts/`: font Inter (giấy phép SIL OFL 1.1, xem `fonts/OFL.txt`).
 
-- `gas/`: code của GAS riêng (`Code.gs`, `Index.html`, `appsscript.json`). Dán vào một project Apps Script mới rồi triển khai thành ứng dụng web.
+- `gas/`: code của GAS riêng. Trong GAS chỉ dán `Loader.gs` (vào Code.gs) và `appsscript.json`; mỗi lần chạy Loader tự lấy `Code.gs` + `Index.html` mới nhất trong thư mục này (bộ nhớ đệm 10 phút, có bản dự phòng trong Drive). `copy.html`: trang copy bằng 1 nút cho điện thoại.
 
 Repo công khai: không để token, link GAS hay mật khẩu trong thư mục này.
