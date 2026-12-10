@@ -368,9 +368,9 @@ function remind_() {
 function gemini_(parts, model, gen) {
   const key = props_().getProperty('GEMINI_KEY');
   if (!key) throw new Error('Chưa nhập Gemini API key');
-  // Viết chữ: máy chủ quá tải (429/500/503) thì thử lại rồi đổi sang model dự phòng.
+  // Viết chữ: máy chủ quá tải (429/500/503) thì thử lại; quá tải mãi hoặc model không còn (404) thì đổi sang model dự phòng.
   const isImg = !!(gen && gen.responseModalities);
-  const models = [model].concat(isImg ? [] : ['gemini-flash-lite-latest', 'gemini-2.5-flash']).filter((m, i, a) => m && a.indexOf(m) === i);
+  const models = [model].concat(isImg ? [] : ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3.5-flash-lite']).filter((m, i, a) => m && a.indexOf(m) === i);
   let last = '';
   for (let i = 0; i < models.length; i++) {
     for (let t = 0; t < 2; t++) {
@@ -383,6 +383,7 @@ function gemini_(parts, model, gen) {
       const code = res.getResponseCode();
       if (code === 200) return (((b.candidates || [])[0] || {}).content || {}).parts || [];
       last = 'Gemini ' + code + ' (' + models[i] + '): ' + String((b.error && b.error.message) || '').slice(0, 200);
+      if (code === 404 && i < models.length - 1) break;
       if ([429, 500, 503].indexOf(code) < 0) throw new Error(last);
       if (t === 0) Utilities.sleep(3000);
     }
