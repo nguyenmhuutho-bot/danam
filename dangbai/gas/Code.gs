@@ -368,14 +368,26 @@ function remind_() {
 function gemini_(parts, model, gen) {
   const key = props_().getProperty('GEMINI_KEY');
   if (!key) throw new Error('Chưa nhập Gemini API key');
-  const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
-    method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, muteHttpExceptions: true,
-    payload: JSON.stringify({ contents: [{ role: 'user', parts: parts }], generationConfig: Object.assign({ temperature: 0.7 }, gen || {}) })
-  });
-  let b = {};
-  try { b = JSON.parse(res.getContentText() || '{}'); } catch (e) {}
-  if (res.getResponseCode() !== 200) throw new Error('Gemini ' + res.getResponseCode() + ': ' + String((b.error && b.error.message) || '').slice(0, 200));
-  return (((b.candidates || [])[0] || {}).content || {}).parts || [];
+  // Viết chữ: máy chủ quá tải (429/500/503) thì thử lại rồi đổi sang model dự phòng.
+  const isImg = !!(gen && gen.responseModalities);
+  const models = [model].concat(isImg ? [] : ['gemini-flash-lite-latest', 'gemini-2.5-flash']).filter((m, i, a) => m && a.indexOf(m) === i);
+  let last = '';
+  for (let i = 0; i < models.length; i++) {
+    for (let t = 0; t < 2; t++) {
+      const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(models[i]) + ':generateContent', {
+        method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, muteHttpExceptions: true,
+        payload: JSON.stringify({ contents: [{ role: 'user', parts: parts }], generationConfig: Object.assign({ temperature: 0.7 }, gen || {}) })
+      });
+      let b = {};
+      try { b = JSON.parse(res.getContentText() || '{}'); } catch (e) {}
+      const code = res.getResponseCode();
+      if (code === 200) return (((b.candidates || [])[0] || {}).content || {}).parts || [];
+      last = 'Gemini ' + code + ' (' + models[i] + '): ' + String((b.error && b.error.message) || '').slice(0, 200);
+      if ([429, 500, 503].indexOf(code) < 0) throw new Error(last);
+      if (t === 0) Utilities.sleep(3000);
+    }
+  }
+  throw new Error(last);
 }
 function imgPart_(fileId) {
   const blob = DriveApp.getFileById(fileId).getBlob();
