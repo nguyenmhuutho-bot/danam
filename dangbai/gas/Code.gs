@@ -722,7 +722,7 @@ function appSaveKeys(pw, k) {
     if (re && !re.test(val)) throw new Error(err);
     p.setProperty(name, val);
   };
-  set('GEMINI_KEY', v(k.gemini), /^[\w-]{30,}$/, 'Gemini API key không đúng dạng');
+  set('GEMINI_KEY', v(k.gemini), /^[\w.-]{30,}$/, 'Gemini API key không đúng dạng');
   set('GH_TOKEN', v(k.gh), /^(github_pat_|ghp_)\w{20,}$/, 'GitHub token không đúng dạng (github_pat_...)');
   set('GH_REPO', v(k.ghRepo), /^[\w.-]+\/[\w.-]+$/, 'Repo dạng chu/ten-repo');
   set('FB_APP_ID', v(k.appId), /^\d{6,}$/, 'App ID chỉ gồm số');
