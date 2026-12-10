@@ -21,7 +21,7 @@ const ST = {
   lich: 'Đã lên lịch', dang: 'Đã đăng', bo: 'Đã bỏ', loi: 'Lỗi'
 };
 const ACTIVE = [ST.moi, ST.xuly, ST.anh, ST.lich];
-const APP_VER = '2026-12-11 (nút cập nhật code từ GitHub)'; // hiện ở Cài đặt → Tình trạng để biết đang chạy bản nào
+const APP_VER = '2026-12-11b (giao diện mới)'; // hiện ở Cài đặt → Tình trạng để biết đang chạy bản nào
 const FB_VER = 'v23.0';
 const GH_REPO = 'nguyenmhuutho-bot/danam';
 const SHARE_SHEET_ID = '1oX4G7ff3uI3q4mZEqoivbi9VYwXlPGDXcQZ9iXv3evc'; // "58250 - AI - Dữ liệu"
@@ -695,7 +695,7 @@ function data_() {
       url: appUrl_(), trigger: ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'tick'),
       lastTick: p.getProperty('LAST_TICK') || '', err: p.getProperty('ERR_LAST') || '', upd: p.getProperty('UPD_LAST') || ''
     },
-    cfg: c, ST: ST
+    cfg: c, ST: ST, today: nowInfo_().date, tomorrow: Utilities.formatDate(new Date(Date.now() + 86400000), TZ, 'yyyy-MM-dd'), now: nowInfo_().hm
   };
 }
 function appLoad(pw) { auth_(pw); return data_(); }
