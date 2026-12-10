@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root { --ink:#0f2540; --mut:#6b7a90; --line:#e3e9f3; --bg:#f4f7fb; --blue:#1f6fe0; --grn:#0f7a45; --red:#c0283a; --amb:#9a6200; --yel:#fff6d6; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:10px 14px; position:sticky; top:0; z-index:5; }
+  header .top { display:flex; align-items:center; gap:8px; }
+  header h1 { font-size:17px; margin:0; flex:1; }
+  .tabs { display:flex; gap:6px; margin-top:8px; overflow-x:auto; }
+  .tabs button { white-space:nowrap; }
+  .tabs button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .cnt { background:var(--red); color:#fff; border-radius:10px; padding:0 6px; font-size:12px; margin-left:4px; }
+  main { max-width:760px; margin:0 auto; padding:12px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
+  .card.hl { box-shadow:0 0 0 3px var(--blue); }
+  .card h2 { font-size:15px; margin:0 0 10px; }
+  .card h3 { font-size:13.5px; margin:14px 0 4px; color:var(--mut); }
+  label { display:block; font-size:13px; color:var(--mut); margin:8px 0 3px; }
+  input[type=text], input[type=password], textarea, select { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:9px; font:inherit; color:inherit; background:#fff; }
+  textarea { min-height:90px; resize:vertical; }
+  textarea.cap { min-height:220px; font-size:14px; }
+  button { font:inherit; border:1px solid var(--line); background:#fff; color:var(--ink); padding:9px 12px; border-radius:9px; cursor:pointer; }
+  button.pri { background:var(--blue); border-color:var(--blue); color:#fff; }
+  button.ok { background:var(--grn); border-color:var(--grn); color:#fff; font-weight:600; }
+  button.bad { color:var(--red); }
+  button.big { padding:12px 16px; font-size:16px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .grow { flex:1 1 180px; }
+  .hint { font-size:12.5px; color:var(--mut); margin-top:4px; }
+  .w { color:var(--amb); } .y { color:var(--grn); } .n { color:var(--red); }
+  .note { background:var(--yel); color:var(--amb); padding:6px 10px; border-radius:8px; font-size:13px; margin:8px 0; }
+  .msg { position:fixed; left:50%; bottom:16px; transform:translateX(-50%); max-width:92%; white-space:pre-wrap; padding:10px 14px; border-radius:10px; z-index:10; display:none; box-shadow:0 4px 16px rgba(0,0,0,.15); }
+  .msg.show { display:block; } .msg.ok { background:#0f2540; color:#fff; } .msg.err { background:var(--red); color:#fff; }
+  .imgs { display:flex; gap:8px; overflow-x:auto; scroll-snap-type:x mandatory; margin:8px 0; }
+  .imgs img { width:100%; max-width:100%; flex:0 0 100%; border-radius:10px; scroll-snap-align:start; background:var(--bg); }
+  .imgs.multi img { flex-basis:85%; }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:9px; overflow:hidden; }
+  .seg button { border:0; border-radius:0; padding:6px 10px; font-size:13px; }
+  .seg button.on { background:var(--ink); color:#fff; }
+  .meta { font-size:12.5px; color:var(--mut); }
+  .badge { font-size:12px; padding:2px 8px; border-radius:20px; background:var(--bg); }
+  .li { display:flex; gap:10px; border-top:1px solid var(--line); padding:10px 0; align-items:flex-start; }
+  .li:first-child { border-top:0; }
+  .li img { width:64px; height:64px; object-fit:cover; border-radius:8px; flex:0 0 64px; background:var(--bg); }
+  .li .t { flex:1; min-width:0; font-size:13.5px; }
+  .li .t .c { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .st { display:grid; grid-template-columns:1fr auto; gap:6px 10px; font-size:14px; }
+  .st div:nth-child(2n) { text-align:right; }
+  .hide { display:none !important; }
+  .empty { text-align:center; color:var(--mut); padding:30px 10px; }
+  .thumbs { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .thumbs img { width:72px; height:72px; object-fit:cover; border-radius:8px; }
+  #busy { position:fixed; inset:0; background:rgba(255,255,255,.6); display:none; align-items:center; justify-content:center; z-index:9; font-weight:600; flex-direction:column; gap:6px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>📘 Duyệt bài Fanpage</h1><button id="btnR" class="hide" onclick="load()">↻</button></div>
+  <div class="tabs hide" id="tabs">
+    <button data-t="cho" class="on" onclick="tab('cho')">✅ Chờ duyệt<span id="nCho"></span></button>
+    <button data-t="tao" onclick="tab('tao')">➕ Tạo bài</button>
+    <button data-t="lich" onclick="tab('lich')">📅 Lịch</button>
+    <button data-t="cai" onclick="tab('cai')">⚙️ Cài đặt</button>
+  </div>
+</header>
+<div id="busy"><div>Đang xử lý…</div><div id="busyT" class="hint"></div></div>
+<div id="msg" class="msg"></div>
+<main>
+  <!-- ĐĂNG NHẬP -->
+  <section id="login" class="card">
+    <h2 id="lgT">Đăng nhập</h2>
+    <label id="lgL">Mật khẩu</label>
+    <div class="row"><input id="pw" type="password" class="grow" onkeydown="if(event.key==='Enter')login()"><button class="pri" onclick="login()">Vào</button></div>
+    <div class="hint" id="lgH">Máy này sẽ nhớ mật khẩu, lần sau mở là vào thẳng.</div>
+  </section>
+
+  <!-- CHỜ DUYỆT -->
+  <section data-p="cho" class="hide">
+    <div id="cho"></div>
+    <div id="xulyBox" class="card hide"><h2>⏳ Đang xử lý</h2><div id="xuly"></div></div>
+  </section>
+
+  <!-- TẠO BÀI -->
+  <section data-p="tao" class="hide">
+    <div class="card">
+      <h2>Tạo bài mới</h2>
+      <label>Ảnh (chọn 1 hoặc nhiều ảnh, tối đa 10)</label>
+      <input id="files" type="file" accept="image/*" multiple onchange="pickFiles()">
+      <div class="thumbs" id="thumbs"></div>
+      <label>Caption gốc (dán từ bài nguồn, có thể để trống)</label>
+      <textarea id="newCap" placeholder="Dán caption bài gốc vào đây…"></textarea>
+      <label>Người gửi</label>
+      <input id="newBy" type="text" placeholder="Tên anh/chị">
+      <div class="row" style="margin-top:12px"><button class="pri big grow" onclick="upload()">📤 Gửi bài</button></div>
+      <div class="hint">Bot sẽ viết lại caption bằng Gemini và đổi địa chỉ trên ảnh, khoảng 1–2 phút sau bài hiện ở tab Chờ duyệt (NTFY báo).</div>
+    </div>
+    <div class="card"><h2>📰 Page nguồn</h2><div id="srcList"></div></div>
+  </section>
+
+  <!-- LỊCH -->
+  <section data-p="lich" class="hide">
+    <div class="card"><h2>📅 Đã lên lịch</h2><div id="lich"></div></div>
+    <div class="card"><h2>🗂 Đã đăng / đã bỏ (30 bài gần nhất)</h2><div id="xong"></div></div>
+  </section>
+
+  <!-- CÀI ĐẶT -->
+  <section data-p="cai" class="hide">
+    <div class="card"><h2>Tình trạng</h2><div class="st" id="status"></div><div id="errLast" class="note hide"></div></div>
+
+    <div class="card">
+      <h2>🔔 NTFY (báo bài mới)</h2>
+      <div class="row"><div class="grow"><label>Server</label><input id="ntfyServer" type="text"></div><div class="grow"><label>Topic</label><input id="ntfyTopic" type="text" placeholder="vd dmx07-dangbai-x9k2"></div></div>
+      <label>Token NTFY (nếu server cần, để trống = giữ nguyên)</label><input id="ntfyTok" type="password">
+      <div class="row" style="margin-top:8px"><button class="pri" onclick="saveAll()">Lưu</button><button onclick="test('ntfy')">Gửi thử</button></div>
+      <div class="hint">Cài app ntfy trên điện thoại › Subscribe topic giống ô trên. Dùng topic khó đoán để người lạ không xem được.</div>
+    </div>
+
+    <div class="card">
+      <h2>✨ Gemini (viết caption)</h2>
+      <div class="row"><input id="gemini" type="password" class="grow" placeholder="AIza… (để trống = giữ nguyên)"><button onclick="saveKeys()">Lưu</button><button onclick="test('gemini')">Thử</button></div>
+      <div class="hint">aistudio.google.com › Get API key › Create API key.</div>
+    </div>
+
+    <div class="card">
+      <h2>📘 Facebook Fanpage</h2>
+      <div id="fbSt" class="hint"></div>
+      <h3>a. App ID + App Secret</h3>
+      <div class="row"><input id="appId" type="text" class="grow" placeholder="App ID"><input id="appSecret" type="password" class="grow" placeholder="App Secret (để trống = giữ nguyên)"><button onclick="saveKeys()">Lưu</button></div>
+      <h3>b. Dán token từ Graph API Explorer</h3>
+      <div class="row"><input id="fbToken" type="password" class="grow" placeholder="EAA…"><button class="pri" onclick="fbConnect()">Kết nối</button></div>
+      <div id="fbPick" class="hide"><label>Chọn Fanpage</label><div class="row"><select id="fbPage" class="grow"></select><button class="pri" onclick="fbConnect(true)">Chọn</button></div></div>
+      <div class="row" style="margin-top:8px"><button onclick="test('fb')">Thử kết nối</button></div>
+    </div>
+
+    <div class="card">
+      <h2>🖼 GitHub (sửa địa chỉ trên ảnh)</h2>
+      <div class="row"><input id="gh" type="password" class="grow" placeholder="github_pat_… (để trống = giữ nguyên)"><button onclick="saveKeys()">Lưu</button><button onclick="test('gh')">Thử</button></div>
+      <label>Repo</label><input id="ghRepo" type="text">
+      <label>Link web app (/exec)</label>
+      <div class="row"><input id="url" type="text" class="grow"><button onclick="saveKeys()">Lưu</button></div>
+      <div class="hint">Triển khai › Quản lý triển khai › URL ứng dụng web.</div>
+    </div>
+
+    <div class="card">
+      <h2>✍️ Nội dung</h2>
+      <label>Địa chỉ in trên ảnh (mỗi dòng 1 dòng chữ)</label><textarea id="lines"></textarea>
+      <label>Tên cửa hàng ({shop})</label><input id="shop" type="text">
+      <label>Link Google Maps ({maps})</label><input id="maps" type="text">
+      <label>Câu lệnh cho Gemini</label><textarea id="prompt" style="min-height:200px"></textarea>
+      <label>Cuối bài (tự thêm)</label><textarea id="footer"></textarea>
+      <label>Hashtag</label><input id="hashtags" type="text">
+      <h3>Thử viết caption</h3>
+      <textarea id="sample" placeholder="Dán caption gốc…"></textarea>
+      <div class="row" style="margin-top:6px"><button onclick="preview()">✨ Viết thử</button></div>
+      <div id="pvOut" style="white-space:pre-wrap;font-size:14px;margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <h2>📅 Lịch & bài cần share</h2>
+      <label>Khung giờ đăng (cách nhau dấu phẩy)</label><input id="slots" type="text">
+      <label>Giờ nhắc duyệt bài cho ngày mai (NTFY, để trống = tắt)</label><input id="remind" type="text">
+      <label><input id="share" type="checkbox"> Đăng xong tự thêm vào "Bài cần share" của app 58250</label>
+      <div class="row"><div class="grow"><label>Đăng trước giờ này → ca sáng</label><input id="shareSang" type="text"></div><div class="grow"><label>Trước giờ này → ca chiều</label><input id="shareChieu" type="text"></div></div>
+      <label>Sheet dữ liệu app 58250 (ID hoặc link)</label>
+      <div class="row"><input id="shareSheet" type="text" class="grow"><button onclick="test('share')">Thử</button></div>
+      <label><input id="on" type="checkbox"> Bật hệ thống</label>
+      <h3>Nâng cao</h3>
+      <label>Model viết caption</label><input id="model" type="text">
+      <label>Model sửa ảnh bằng AI</label><input id="imgModel" type="text">
+    </div>
+
+    <div class="card">
+      <h2>📰 Page nguồn</h2>
+      <label>Mỗi dòng: <b>Tên | link Facebook | link RSS</b> (RSS có thể bỏ trống)</label>
+      <textarea id="sources" style="min-height:200px;font-size:13px"></textarea>
+      <div class="hint">Có RSS (tạo ở rss.app): bot tự lấy bài mới mỗi 30 phút. Không có: chỉ liệt kê ở tab Tạo bài để anh mở nhanh.</div>
+    </div>
+
+    <div class="row" style="margin-bottom:12px"><button class="pri big grow" onclick="saveAll()">💾 Lưu cài đặt</button></div>
+
+    <div class="card">
+      <h2>🔐 Khác</h2>
+      <div class="row"><input id="newPw" type="password" class="grow" placeholder="Mật khẩu mới"><button onclick="setPw()">Đổi mật khẩu</button></div>
+      <div class="row" style="margin-top:8px"><button onclick="call('appInstall')">Cài lại trình kích hoạt</button><button class="bad" onclick="logout()">Đăng xuất máy này</button></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let PW = localStorage.getItem('dbpw') || '', D = null, HAS_PW = true, FOCUS_ID = '', FILES = [];
+let curTab = 'cho';
+let msgT = null;
+function say(t, err) { const m = $('msg'); m.textContent = t || ''; m.className = 'msg' + (t ? ' show ' + (err ? 'err' : 'ok') : ''); clearTimeout(msgT); if (t) msgT = setTimeout(() => m.className = 'msg', err ? 7000 : 4000); }
+function busy(on, t) { $('busy').style.display = on ? 'flex' : 'none'; $('busyT').textContent = t || ''; }
+function call(fn, ...args) {
+  busy(true, fn === 'appAction' && args[1] === 'ok' ? 'Đang tải ảnh lên Facebook…' : fn === 'appProcess' ? 'Gemini đang viết caption…' : '');
+  return new Promise((res, rej) => google.script.run
+    .withSuccessHandler(r => { busy(false); if (r && r.cfg) render(r); if (r && r.msg) say(r.msg); res(r); })
+    .withFailureHandler(e => { busy(false); const m = (e && e.message) || String(e); say(m, true); if (/mật khẩu/i.test(m)) logout(true); rej(e); })
+    [fn](PW, ...args));
+}
+// ---------- đăng nhập ----------
+function login() {
+  const v = $('pw').value || PW;
+  if (!HAS_PW) {
+    return google.script.run.withSuccessHandler(() => { PW = v; localStorage.setItem('dbpw', v); HAS_PW = true; login(); })
+      .withFailureHandler(e => say(e.message, true)).appInit(v);
+  }
+  PW = v;
+  call('appLoad').then(() => { localStorage.setItem('dbpw', PW); $('login').classList.add('hide'); $('tabs').classList.remove('hide'); $('btnR').classList.remove('hide'); tab(curTab); }).catch(() => {});
+}
+function logout(silent) { PW = ''; localStorage.removeItem('dbpw'); $('login').classList.remove('hide'); $('tabs').classList.add('hide'); document.querySelectorAll('section[data-p]').forEach(s => s.classList.add('hide')); if (!silent) say('Đã đăng xuất'); }
+function load() { return call('appLoad').catch(() => {}); }
+function tab(t) {
+  curTab = t;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  document.querySelectorAll('section[data-p]').forEach(s => s.classList.toggle('hide', s.dataset.p !== t));
+}
+// ---------- hiển thị ----------
+let LAST_ACT = '';
+function render(d) {
+  D = d;
+  const keep = {}; // giữ caption đang sửa dở ở các bài khác
+  document.querySelectorAll('textarea.cap').forEach(t => { if (t.id !== 'cap' + LAST_ACT && t.value !== t.defaultValue) keep[t.id] = t.value; });
+  $('nCho').innerHTML = d.cho.length ? '<span class="cnt">' + d.cho.length + '</span>' : '';
+  const slotOpts = d.slots.map((s, i) => '<option value="' + esc(s.label) + '">' + esc(s.txt) + (i ? '' : ' (gần nhất)') + '</option>').join('');
+  // Chờ duyệt
+  $('cho').innerHTML = d.cho.length ? d.cho.map(p => {
+    const useSua = p.use !== 'goc' && p.img1.length;
+    const im = useSua ? p.img1 : p.img0;
+    return '<div class="card' + (p.id === FOCUS_ID ? ' hl' : '') + '" id="p' + p.id + '">' +
+      '<div class="row"><b>#' + esc(p.id) + '</b><span class="meta">' + esc(p.src) + (p.by ? ' · ' + esc(p.by) : '') + ' · ' + esc(p.at.slice(11, 16)) + ' ' + esc(p.at.slice(8, 10) + '/' + p.at.slice(5, 7)) + '</span><span class="grow"></span>' +
+      (p.img1.length ? '<span class="seg"><button class="' + (useSua ? 'on' : '') + '" onclick="act(\'' + p.id + '\',\'sua\')">Ảnh đã sửa</button><button class="' + (useSua ? '' : 'on') + '" onclick="act(\'' + p.id + '\',\'goc\')">Ảnh gốc</button></span>' : '<span class="badge">Ảnh gốc</span>') + '</div>' +
+      '<div class="imgs' + (im.length > 1 ? ' multi' : '') + '">' + im.map(u => '<img src="' + esc(u) + '" loading="lazy">').join('') + '</div>' +
+      (im.length > 1 ? '<div class="hint">' + im.length + ' ảnh — vuốt ngang để xem</div>' : '') +
+      (p.note ? '<div class="note">⚠️ ' + esc(p.note) + '</div>' : '') +
+      '<textarea class="cap" id="cap' + p.id + '">' + esc(p.cap) + '</textarea>' +
+      '<details class="hint"><summary>Xem caption gốc</summary><div style="white-space:pre-wrap">' + esc(p.cap0 || '(trống)') + '</div></details>' +
+      '<label>Giờ đăng</label><select id="slot' + p.id + '">' + slotOpts + '</select>' +
+      '<div class="row" style="margin-top:10px"><button class="ok big grow" onclick="approve(\'' + p.id + '\')">✅ Duyệt</button><button onclick="approve(\'' + p.id + '\',true)">⚡ Đăng ngay</button></div>' +
+      '<div class="row" style="margin-top:8px"><button onclick="act(\'' + p.id + '\',\'setcap\')">💾 Lưu caption</button><button onclick="act(\'' + p.id + '\',\'re\')">🔄 Viết lại</button><button onclick="act(\'' + p.id + '\',\'ai\')">🎨 Sửa ảnh bằng AI</button><button class="bad" onclick="act(\'' + p.id + '\',\'no\')">❌ Bỏ</button></div>' +
+      '</div>';
+  }).join('') : '<div class="card empty">🎉 Không có bài chờ duyệt.<br><br><button class="pri" onclick="tab(\'tao\')">➕ Tạo bài mới</button></div>';
+  // Đang xử lý
+  $('xulyBox').classList.toggle('hide', !d.xuly.length);
+  $('xuly').innerHTML = d.xuly.map(p => li(p, '<span class="badge">' + esc(p.st) + '</span>' + (p.st === d.ST.loi ? ' <button onclick="act(\'' + p.id + '\',\'retry\')">🔁 Làm lại</button>' : '') + ' <button class="bad" onclick="act(\'' + p.id + '\',\'no\')">Bỏ</button>')).join('');
+  // Lịch
+  $('lich').innerHTML = d.lich.length ? d.lich.map(p => li(p, '<b>🕒 ' + esc(p.whenTxt) + '</b> <button class="bad" onclick="act(\'' + p.id + '\',\'unsched\')">↩️ Huỷ lịch</button>')).join('') : '<div class="hint">Chưa có bài nào lên lịch. Khung trống gần nhất: ' + esc(d.slots[0] ? d.slots[0].txt : '—') + '</div>';
+  $('xong').innerHTML = d.xong.length ? d.xong.map(p => li(p, '<span class="badge">' + esc(p.st) + '</span> ' + esc(p.whenTxt) + (p.link ? ' · <a href="' + esc(p.link) + '" target="_blank">Xem bài</a>' : ''))).join('') : '<div class="hint">Chưa có.</div>';
+  // Page nguồn
+  const c = d.cfg;
+  $('srcList').innerHTML = (c.sources || []).length ? c.sources.map((s, i) => '<div class="li"><div class="t">' + (s.rss ? '🤖 ' : '👆 ') + esc(s.name || 'Nguồn ' + (i + 1)) +
+    (s.fb ? ' · <a href="' + esc(s.fb) + '" target="_blank">Mở Facebook</a>' : '') + '</div></div>').join('') + '<div class="hint">🤖 tự lấy qua RSS · 👆 mở xem, lưu ảnh rồi tạo bài ở trên.</div>' : '<div class="hint">Chưa có page nguồn (thêm ở Cài đặt).</div>';
+  // Cài đặt
+  const s = d.st, yes = (ok, t) => '<span class="' + (ok ? 'y' : 'n') + '">' + (ok ? '✅ ' : '❌ ') + esc(t) + '</span>';
+  $('status').innerHTML = [
+    ['NTFY', yes(s.ntfy, s.ntfy ? 'Đã có topic' : 'Chưa có topic')],
+    ['Gemini', yes(s.gemini, s.gemini ? 'Đã có key' : 'Chưa có key')],
+    ['Facebook', yes(!!s.fb, s.fb || 'Chưa kết nối')],
+    ['GitHub sửa ảnh', yes(s.gh, s.gh ? 'Đã có token' : 'Chưa có token')],
+    ['Trình kích hoạt', yes(s.trigger, s.trigger ? 'Chạy lần cuối ' + (s.lastTick ? s.lastTick.slice(11, 16) : '—') : 'Chưa cài')]
+  ].map(r => '<div>' + r[0] + '</div><div>' + r[1] + '</div>').join('');
+  $('errLast').classList.toggle('hide', !s.err); $('errLast').textContent = s.err ? 'Lỗi gần nhất: ' + s.err : '';
+  $('fbSt').innerHTML = (s.fb ? yes(true, 'Fanpage: ' + s.fb) + '<br>Mã: ' + esc(s.fbExp) : yes(false, 'Chưa kết nối')) + '<br>' + (s.fbApp ? '✅ Đã lưu App ID/Secret' : '⚠️ Chưa lưu App ID/Secret');
+  if (!document.activeElement || !document.activeElement.closest || !document.activeElement.closest('section[data-p="cai"]')) {
+    $('ghRepo').value = s.ghRepo; $('url').value = s.url || '';
+    $('ntfyServer').value = c.ntfy.server; $('ntfyTopic').value = c.ntfy.topic;
+    $('lines').value = c.lines.join('\n'); $('shop').value = c.shop; $('maps').value = c.maps;
+    $('prompt').value = c.prompt; $('footer').value = c.footer; $('hashtags').value = c.hashtags;
+    $('slots').value = c.slots.join(', '); $('remind').value = c.remind || ''; $('share').checked = c.share !== false; $('on').checked = c.on !== false;
+    $('shareSang').value = c.shareSang; $('shareChieu').value = c.shareChieu; $('shareSheet').value = c.shareSheet || '';
+    $('model').value = c.model; $('imgModel').value = c.imgModel;
+    $('sources').value = (c.sources || []).map(x => [x.name, x.fb, x.rss].join(' | ').replace(/(\s\|\s)+$/, '')).join('\n');
+  }
+  Object.keys(keep).forEach(k => { if ($(k)) $(k).value = keep[k]; });
+  LAST_ACT = '';
+  if (FOCUS_ID && $('p' + FOCUS_ID)) { setTimeout(() => $('p' + FOCUS_ID).scrollIntoView({ behavior: 'smooth', block: 'start' }), 100); FOCUS_ID = ''; }
+}
+function li(p, right) {
+  const im = (p.use !== 'goc' && p.img1.length ? p.img1 : p.img0)[0];
+  return '<div class="li">' + (im ? '<img src="' + esc(im) + '" loading="lazy">' : '<div style="width:64px"></div>') +
+    '<div class="t"><div><b>#' + esc(p.id) + '</b> <span class="meta">' + esc(p.src) + (p.by ? ' · ' + esc(p.by) : '') + '</span></div>' +
+    '<div class="c">' + esc(String(p.cap || '').split('\n')[0]) + '</div>' + (p.note ? '<div class="hint w">' + esc(p.note) + '</div>' : '') +
+    '<div style="margin-top:4px">' + right + '</div></div></div>';
+}
+// ---------- hành động ----------
+function approve(id, now) {
+  const cap = $('cap' + id).value, slot = $('slot' + id).value;
+  if (now && !confirm('Đăng bài #' + id + ' lên Fanpage NGAY BÂY GIỜ?')) return;
+  LAST_ACT = id;
+  call('appAction', id, now ? 'now' : 'ok', { cap: cap, slot: slot }).catch(() => {});
+}
+function act(id, a) {
+  if (a === 'no' && !confirm('Bỏ bài #' + id + '?')) return;
+  if (a === 'unsched' && !confirm('Huỷ lịch đăng bài #' + id + '?')) return;
+  if (a === 'ai' && !confirm('Sửa ảnh bằng AI (Gemini)? Có thể mất 20–40 giây.')) return;
+  const arg = a === 'setcap' ? { cap: $('cap' + id).value } : null;
+  LAST_ACT = id;
+  call('appAction', id, a, arg).catch(() => {});
+}
+// ---------- tạo bài ----------
+function pickFiles() {
+  FILES = [...$('files').files].slice(0, 10);
+  $('thumbs').innerHTML = FILES.map(f => '<img src="' + URL.createObjectURL(f) + '">').join('');
+}
+function shrink(file, max) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      res(c.toDataURL('image/jpeg', 0.9));
+    };
+    img.onerror = () => rej(new Error('Không đọc được ảnh ' + file.name));
+    img.src = URL.createObjectURL(file);
+  });
+}
+async function upload() {
+  if (!FILES.length) return say('Chưa chọn ảnh', true);
+  busy(true, 'Đang chuẩn bị ảnh…');
+  let data;
+  try { data = await Promise.all(FILES.map(f => shrink(f, 2048))); } catch (e) { busy(false); return say(e.message, true); }
+  localStorage.setItem('dbby', $('newBy').value);
+  call('appUpload', $('newCap').value, data, $('newBy').value).then(id => {
+    $('files').value = ''; FILES = []; $('thumbs').innerHTML = ''; $('newCap').value = '';
+    tab('cho');
+    return call('appProcess', id);
+  }).catch(() => {});
+}
+// ---------- cài đặt ----------
+function saveKeys() {
+  call('appSaveKeys', { gemini: $('gemini').value, gh: $('gh').value, ghRepo: $('ghRepo').value, appId: $('appId').value, appSecret: $('appSecret').value, url: $('url').value, ntfyTok: $('ntfyTok').value })
+    .then(() => ['gemini', 'gh', 'appSecret', 'ntfyTok'].forEach(i => $(i).value = '')).catch(() => {});
+}
+function saveAll() {
+  const keys = ['gemini', 'gh', 'appSecret', 'ntfyTok', 'appId'].some(i => $(i).value.trim());
+  call('appSaveCfg', { lines: $('lines').value, shop: $('shop').value, maps: $('maps').value, prompt: $('prompt').value, footer: $('footer').value,
+    hashtags: $('hashtags').value, slots: $('slots').value, remind: $('remind').value, share: $('share').checked, on: $('on').checked,
+    shareSang: $('shareSang').value, shareChieu: $('shareChieu').value, shareSheet: $('shareSheet').value,
+    model: $('model').value, imgModel: $('imgModel').value, ntfyServer: $('ntfyServer').value, ntfyTopic: $('ntfyTopic').value, sources: $('sources').value })
+    .then(() => { if (keys) saveKeys(); }).catch(() => {});
+}
+function fbConnect(pick) {
+  call('appFbConnect', $('fbToken').value, pick ? $('fbPage').value : '').then(r => {
+    if (r && r.pick) { $('fbPage').innerHTML = r.pick.map(p => '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>').join(''); $('fbPick').classList.remove('hide'); say('Chọn 1 Fanpage bên dưới'); }
+    else { $('fbPick').classList.add('hide'); $('fbToken').value = ''; }
+  }).catch(() => {});
+}
+function test(w) { call('appTest', w).then(t => say(t)).catch(() => {}); }
+function preview() { call('appPreview', $('sample').value).then(t => $('pvOut').textContent = t).catch(() => {}); }
+function setPw() { const v = $('newPw').value; call('appSetPw', v).then(() => { PW = v; localStorage.setItem('dbpw', v); $('newPw').value = ''; say('✅ Đã đổi mật khẩu'); }).catch(() => {}); }
+// ---------- khởi động ----------
+$('newBy').value = localStorage.getItem('dbby') || '';
+google.script.url.getLocation(loc => {
+  FOCUS_ID = (loc.parameter && loc.parameter.id) || '';
+  google.script.run.withSuccessHandler(has => {
+    HAS_PW = has;
+    if (!has) { $('lgT').textContent = 'Lần đầu: đặt mật khẩu'; $('lgL').textContent = 'Mật khẩu mới (tối thiểu 4 ký tự)'; $('lgH').textContent = 'Mật khẩu này dùng để vào trang duyệt.'; return; }
+    if (PW) login();
+  }).appHasPw();
+});
+// tự làm mới mỗi 45 giây khi có bài đang xử lý (không đè lên chữ đang gõ)
+setInterval(() => {
+  if (!D || !PW || document.hidden) return;
+  const typing = document.activeElement && /TEXTAREA|INPUT|SELECT/.test(document.activeElement.tagName);
+  if (!typing && D.xuly.length && curTab === 'cho') google.script.run.withSuccessHandler(r => r && render(r)).appLoad(PW);
+}, 45000);
+</script>
+</body>
+</html>
