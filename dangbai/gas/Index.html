@@ -260,6 +260,7 @@ function render(d) {
   // Cài đặt
   const s = d.st, yes = (ok, t) => '<span class="' + (ok ? 'y' : 'n') + '">' + (ok ? '✅ ' : '❌ ') + esc(t) + '</span>';
   $('status').innerHTML = [
+    ['Phiên bản code', esc(s.ver || 'cũ (chưa có số phiên bản)')],
     ['NTFY', yes(s.ntfy, s.ntfy ? 'Đã có topic' : 'Chưa có topic')],
     ['Gemini', yes(s.gemini, s.gemini ? 'Đã có key' : 'Chưa có key')],
     ['Facebook', yes(!!s.fb, s.fb || 'Chưa kết nối')],

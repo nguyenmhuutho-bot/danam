@@ -21,6 +21,7 @@ const ST = {
   lich: 'Đã lên lịch', dang: 'Đã đăng', bo: 'Đã bỏ', loi: 'Lỗi'
 };
 const ACTIVE = [ST.moi, ST.xuly, ST.anh, ST.lich];
+const APP_VER = '2026-12-10 (đổi địa chỉ + model dự phòng)'; // hiện ở Cài đặt → Tình trạng để biết đang chạy bản nào
 const FB_VER = 'v23.0';
 const GH_REPO = 'nguyenmhuutho-bot/danam';
 const SHARE_SHEET_ID = '1oX4G7ff3uI3q4mZEqoivbi9VYwXlPGDXcQZ9iXv3evc'; // "58250 - AI - Dữ liệu"
@@ -683,6 +684,7 @@ function data_() {
     xong: by([ST.dang, ST.bo]).slice(-30).reverse().map(view_),
     slots: freeSlots_(recs, 12).map(s => ({ label: s.label, txt: s.txt })),
     st: {
+      ver: APP_VER,
       gemini: !!p.getProperty('GEMINI_KEY'),
       fb: p.getProperty('FB_PAGE_ID') ? (p.getProperty('FB_PAGE_NAME') || p.getProperty('FB_PAGE_ID')) : '',
       fbExp: p.getProperty('FB_TOKEN_EXP') || '', fbApp: !!(p.getProperty('FB_APP_ID') && p.getProperty('FB_APP_SECRET')),
