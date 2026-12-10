@@ -346,15 +346,6 @@
       <div class="savebar"><button class="btn pri" onclick="saveAll()">Lưu cài đặt</button></div>
 
       <details class="grp">
-        <summary><b>Cập nhật code</b><span id="sumVer"></span></summary>
-        <div class="body">
-          <div class="hint" style="margin-top:14px">Lấy bản mới nhất từ GitHub và tự triển khai. Lần đầu cần bật Google Apps Script API tại script.google.com/home/usersettings.</div>
-          <div id="updSt" class="pv hide"></div>
-          <div class="line" style="margin-top:12px"><button class="btn ghost sm" onclick="updCheck()">Kiểm tra bản mới</button><button class="btn pri sm" onclick="updRun()">Cập nhật ngay</button></div>
-        </div>
-      </details>
-
-      <details class="grp">
         <summary><b>Mật khẩu và hệ thống</b></summary>
         <div class="body">
           <label class="lb2" for="newPw">Mật khẩu mới</label>
@@ -391,7 +382,7 @@ const TITLES = { cho: 'Chờ duyệt', tao: 'Tạo bài', lich: 'Lịch đăng',
 function say(t, err) { const m = $('msg'); m.textContent = t || ''; m.className = 'toast' + (t ? ' show' + (err ? ' err' : '') : ''); clearTimeout(msgT); if (t) msgT = setTimeout(() => m.className = 'toast', err ? 7000 : 3500); }
 function busy(on, t) { $('busy').classList.toggle('on', !!on); $('busyT').textContent = t || 'Đang xử lý…'; }
 function call(fn, ...args) {
-  busy(true, fn === 'appAction' && args[1] === 'ok' ? 'Đang gửi lên Facebook…' : fn === 'appAction' && args[1] === 'now' ? 'Đang đăng…' : fn === 'appProcess' ? 'AI đang viết caption…' : fn === 'appUpdate' ? 'Đang cập nhật code…' : '');
+  busy(true, fn === 'appAction' && args[1] === 'ok' ? 'Đang gửi lên Facebook…' : fn === 'appAction' && args[1] === 'now' ? 'Đang đăng…' : fn === 'appProcess' ? 'AI đang viết caption…' : '');
   return new Promise((res, rej) => google.script.run
     .withSuccessHandler(r => { busy(false); if (r && r.cfg) render(r); if (r && r.msg) say(r.msg); res(r); })
     .withFailureHandler(e => { busy(false); const m = (e && e.message) || String(e); say(m, true); if (/mật khẩu/i.test(m)) logout(true); rej(e); })
@@ -522,7 +513,6 @@ function render(d) {
   $('sumGh').textContent = s.gh ? c.lines.join(' / ') : 'chưa có token';
   $('sumSlots').textContent = c.slots.join(', ');
   $('sumSrc').textContent = (c.sources || []).length + ' trang, ' + (c.sources || []).filter(x => x.rss).length + ' có RSS';
-  $('sumVer').textContent = s.upd ? 'cập nhật ' + s.upd.slice(5, 16) : '';
   $('fbSt').innerHTML = (s.fb ? 'Đang đăng lên <b>' + esc(s.fb) + '</b>' + (s.fbExp ? ', mã ' + esc(s.fbExp) : '') : 'Chưa kết nối Fanpage') + '. ' + (s.fbApp ? 'Đã lưu App ID.' : 'Chưa lưu App ID.');
   if (!document.activeElement || !document.activeElement.closest || !document.activeElement.closest('section[data-p="cai"]')) {
     $('ghRepo').value = s.ghRepo; $('url').value = s.url || '';
@@ -635,16 +625,6 @@ function fbConnect(pick) {
 function test(w) { call('appTest', w).then(t => say(t)).catch(() => {}); }
 function preview() { call('appPreview', $('sample').value).then(t => { $('pvOut').textContent = t; $('pvOut').classList.remove('hide'); }).catch(() => {}); }
 function setPw() { const v = $('newPw').value; call('appSetPw', v).then(() => { PW = v; localStorage.setItem('dbpw', v); $('newPw').value = ''; say('Đã đổi mật khẩu'); }).catch(() => {}); }
-function updShow(t) { $('updSt').textContent = t; $('updSt').classList.remove('hide'); }
-function updCheck() {
-  call('appUpdCheck').then(r => updShow(r.same ? 'Đang dùng bản mới nhất: ' + r.cur : 'Có bản mới: ' + (r.latest || r.sha) + '\nĐang dùng: ' + r.cur)).catch(() => {});
-}
-function updRun() {
-  if (!confirm('Cập nhật code từ GitHub và triển khai phiên bản mới?')) return;
-  call('appUpdate').then(r => updShow('Đã cập nhật lên ' + (r.ver || '') + ' (phiên bản ' + r.version + '). Tải lại trang để dùng bản mới.'))
-    .catch(e => updShow((e && e.message) || String(e)));
-}
-
 // ---------- khởi động ----------
 $('newBy').value = localStorage.getItem('dbby') || '';
 google.script.url.getLocation(loc => {
