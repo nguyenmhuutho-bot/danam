@@ -183,6 +183,13 @@
     <div class="row" style="margin-bottom:12px"><button class="pri big grow" onclick="saveAll()">💾 Lưu cài đặt</button></div>
 
     <div class="card">
+      <h2>🔄 Cập nhật code</h2>
+      <div class="hint">Lấy bản mới nhất từ GitHub và tự triển khai, không cần dán code. Lần đầu: bật <b>Google Apps Script API</b> tại script.google.com/home/usersettings.</div>
+      <div id="updSt" class="hint" style="margin-top:6px"></div>
+      <div class="row" style="margin-top:8px"><button onclick="updCheck()">🔍 Kiểm tra bản mới</button><button class="pri" onclick="updRun()">🔄 Cập nhật ngay</button></div>
+    </div>
+
+    <div class="card">
       <h2>🔐 Khác</h2>
       <div class="row"><input id="newPw" type="password" class="grow" placeholder="Mật khẩu mới"><button onclick="setPw()">Đổi mật khẩu</button></div>
       <div class="row" style="margin-top:8px"><button onclick="call('appInstall')">Cài lại trình kích hoạt</button><button class="bad" onclick="logout()">Đăng xuất máy này</button></div>
@@ -204,6 +211,15 @@ function call(fn, ...args) {
     .withSuccessHandler(r => { busy(false); if (r && r.cfg) render(r); if (r && r.msg) say(r.msg); res(r); })
     .withFailureHandler(e => { busy(false); const m = (e && e.message) || String(e); say(m, true); if (/mật khẩu/i.test(m)) logout(true); rej(e); })
     [fn](PW, ...args));
+}
+function updCheck() {
+  call('appUpdCheck').then(r => { $('updSt').textContent = r.same ? '✅ Đang dùng bản mới nhất: ' + r.cur : '🆕 GitHub có bản mới: ' + (r.latest || r.sha) + ' · đang dùng: ' + r.cur; }).catch(() => {});
+}
+function updRun() {
+  if (!confirm('Cập nhật code từ GitHub và triển khai phiên bản mới?')) return;
+  $('updSt').textContent = '⏳ Đang cập nhật, khoảng 20 giây…';
+  call('appUpdate').then(r => { $('updSt').textContent = '✅ Đã cập nhật lên ' + (r.ver || '') + ' (phiên bản ' + r.version + '). Bấm F5 để tải lại trang.'; })
+    .catch(e => { $('updSt').textContent = '❌ ' + ((e && e.message) || e); });
 }
 // ---------- đăng nhập ----------
 function login() {
@@ -260,7 +276,7 @@ function render(d) {
   // Cài đặt
   const s = d.st, yes = (ok, t) => '<span class="' + (ok ? 'y' : 'n') + '">' + (ok ? '✅ ' : '❌ ') + esc(t) + '</span>';
   $('status').innerHTML = [
-    ['Phiên bản code', esc(s.ver || 'cũ (chưa có số phiên bản)')],
+    ['Phiên bản code', esc(s.ver || 'cũ (chưa có số phiên bản)') + (s.upd ? '<br><small>Tự cập nhật lần cuối: ' + esc(s.upd) + '</small>' : '')],
     ['NTFY', yes(s.ntfy, s.ntfy ? 'Đã có topic' : 'Chưa có topic')],
     ['Gemini', yes(s.gemini, s.gemini ? 'Đã có key' : 'Chưa có key')],
     ['Facebook', yes(!!s.fb, s.fb || 'Chưa kết nối')],

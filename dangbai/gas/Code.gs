@@ -21,7 +21,7 @@ const ST = {
   lich: 'Đã lên lịch', dang: 'Đã đăng', bo: 'Đã bỏ', loi: 'Lỗi'
 };
 const ACTIVE = [ST.moi, ST.xuly, ST.anh, ST.lich];
-const APP_VER = '2026-12-10b (bỏ nhãn Dòng 1, gạch đầu dòng)'; // hiện ở Cài đặt → Tình trạng để biết đang chạy bản nào
+const APP_VER = '2026-12-11 (nút cập nhật code từ GitHub)'; // hiện ở Cài đặt → Tình trạng để biết đang chạy bản nào
 const FB_VER = 'v23.0';
 const GH_REPO = 'nguyenmhuutho-bot/danam';
 const SHARE_SHEET_ID = '1oX4G7ff3uI3q4mZEqoivbi9VYwXlPGDXcQZ9iXv3evc'; // "58250 - AI - Dữ liệu"
@@ -693,7 +693,7 @@ function data_() {
       gh: !!p.getProperty('GH_TOKEN'), ghRepo: p.getProperty('GH_REPO') || GH_REPO,
       ntfy: !!c.ntfy.topic, ntfyTok: !!p.getProperty('NTFY_TOKEN'),
       url: appUrl_(), trigger: ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'tick'),
-      lastTick: p.getProperty('LAST_TICK') || '', err: p.getProperty('ERR_LAST') || ''
+      lastTick: p.getProperty('LAST_TICK') || '', err: p.getProperty('ERR_LAST') || '', upd: p.getProperty('UPD_LAST') || ''
     },
     cfg: c, ST: ST
   };
@@ -821,3 +821,96 @@ function appPreview(pw, text) {
   return r.note ? '⚠️ ' + r.note + '\n\n' + out : out;
 }
 function appInstall(pw) { auth_(pw); setup(); const d = data_(); d.msg = '⏱ Đã cài trình kích hoạt (5 phút/lần)'; return d; }
+
+
+/* ================== CẬP NHẬT CODE TỪ GITHUB ==================
+ * Lấy Code.gs, Index.html, appsscript.json mới nhất trong repo (thư mục dangbai/gas),
+ * ghi đè vào chính project này qua Apps Script API, tạo phiên bản mới và chuyển link /exec sang phiên bản đó.
+ * Cần: bật "Google Apps Script API" tại script.google.com/home/usersettings (1 lần).
+ */
+const UPD_DIR = 'dangbai/gas';
+const UPD_FILES = [
+  { path: 'Code.gs', name: 'Code', type: 'SERVER_JS' },
+  { path: 'Index.html', name: 'Index', type: 'HTML' },
+  { path: 'appsscript.json', name: 'appsscript', type: 'JSON' }
+];
+
+/** Chạy hàm này 1 lần trong trình soạn thảo (nút ▶ Chạy) để cấp quyền mới cho Google. */
+function capQuyen() {
+  ScriptApp.getOAuthToken();
+  Logger.log('✅ Đã cấp quyền. Phiên bản code: ' + APP_VER);
+}
+
+function updGh_(path) {
+  const tok = props_().getProperty('GH_TOKEN'), repo = props_().getProperty('GH_REPO') || GH_REPO;
+  const h = { Accept: 'application/vnd.github+json', 'User-Agent': 'dangbai-gas' };
+  if (tok) h.Authorization = 'Bearer ' + tok;
+  const res = UrlFetchApp.fetch('https://api.github.com/repos/' + repo + '/' + path, { headers: h, muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('GitHub ' + res.getResponseCode() + ' khi đọc ' + path.split('?')[0]);
+  return JSON.parse(res.getContentText());
+}
+/** Đọc 3 file ở commit mới nhất của nhánh main (theo mã commit để không bị bộ nhớ đệm trả bản cũ). */
+function updFetch_() {
+  const sha = updGh_('commits/main').sha;
+  const files = UPD_FILES.map(f => {
+    const j = updGh_('contents/' + UPD_DIR + '/' + f.path + '?ref=' + sha);
+    const src = Utilities.newBlob(Utilities.base64Decode(String(j.content || '').replace(/\s/g, ''))).getDataAsString('UTF-8');
+    if (!src) throw new Error('File ' + f.path + ' trên GitHub bị trống');
+    return { name: f.name, type: f.type, source: src };
+  });
+  const ver = ((files[0].source.match(/const APP_VER = '([^']*)'/) || [])[1]) || '';
+  return { sha: sha, ver: ver, files: files };
+}
+function updApi_(method, path, body) {
+  const res = UrlFetchApp.fetch('https://script.googleapis.com/v1/projects/' + ScriptApp.getScriptId() + path, {
+    method: method, contentType: 'application/json', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+    payload: body ? JSON.stringify(body) : undefined
+  });
+  let b = {};
+  try { b = JSON.parse(res.getContentText() || '{}'); } catch (e) {}
+  const code = res.getResponseCode();
+  if (code >= 200 && code < 300) return b;
+  const msg = String((b.error && b.error.message) || res.getContentText() || '').slice(0, 300);
+  if (/has not enabled the Apps Script API|usersettings/i.test(msg))
+    throw new Error('Chưa bật Google Apps Script API. Vào script.google.com/home/usersettings → bật "Google Apps Script API", đợi 2 phút rồi bấm lại.');
+  if (/has not been used in project|it is disabled/i.test(msg))
+    throw new Error('Google chặn tự cập nhật cho project này (cần dự án Google Cloud riêng). Anh cập nhật bằng cách dán code như cũ. Chi tiết: ' + msg.slice(0, 160));
+  if (code === 401 || (code === 403 && /scope|permission|insufficient/i.test(msg)))
+    throw new Error('Thiếu quyền. Mở trình soạn thảo GAS, chọn hàm capQuyen rồi bấm ▶ Chạy và Cho phép. Chi tiết: ' + msg.slice(0, 160));
+  throw new Error('Apps Script API ' + code + ': ' + msg);
+}
+
+function appUpdCheck(pw) {
+  auth_(pw);
+  const u = updFetch_();
+  return { cur: APP_VER, latest: u.ver, sha: u.sha.slice(0, 7), same: u.ver === APP_VER };
+}
+
+function appUpdate(pw) {
+  auth_(pw);
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) throw new Error('Đang có việc khác chạy, thử lại sau 1 phút.');
+  try {
+    const u = updFetch_();
+    // Kiểm tra cú pháp trước khi ghi đè, để không làm hỏng trang.
+    try { new Function(u.files[0].source); } catch (e) { throw new Error('Code trên GitHub bị lỗi cú pháp, chưa cập nhật: ' + e.message); }
+    try { JSON.parse(u.files[2].source); } catch (e) { throw new Error('appsscript.json trên GitHub bị lỗi, chưa cập nhật.'); }
+    // Giữ các file khác anh tự thêm vào project.
+    const cur = updApi_('get', '/content');
+    const names = u.files.map(f => f.name);
+    const keep = (cur.files || []).filter(f => names.indexOf(f.name) < 0).map(f => ({ name: f.name, type: f.type, source: f.source }));
+    updApi_('put', '/content', { files: u.files.concat(keep) });
+    const v = updApi_('post', '/versions', { description: 'Tự cập nhật: ' + (u.ver || u.sha.slice(0, 7)) });
+    // Chuyển link /exec đang dùng sang phiên bản mới.
+    const url = ScriptApp.getService().getUrl() || '', mine = (url.match(/\/s\/([^/]+)\/(exec|dev)/) || [])[1] || '';
+    const deps = (updApi_('get', '/deployments').deployments || []).filter(d => d.deploymentConfig && d.deploymentConfig.versionNumber &&
+      (d.entryPoints || []).some(e => e.entryPointType === 'WEB_APP'));
+    const targets = deps.filter(d => d.deploymentId === mine);
+    (targets.length ? targets : deps).forEach(d => updApi_('put', '/deployments/' + d.deploymentId, {
+      deploymentConfig: { scriptId: ScriptApp.getScriptId(), versionNumber: v.versionNumber, manifestFileName: 'appsscript', description: 'Tự cập nhật ' + (u.ver || '') }
+    }));
+    props_().setProperty('UPD_LAST', nowInfo_().date + ' ' + nowInfo_().hm + ' → ' + (u.ver || u.sha.slice(0, 7)));
+    return { ok: true, ver: u.ver, version: v.versionNumber, deps: (targets.length ? targets : deps).length };
+  } finally { lock.releaseLock(); }
+}
