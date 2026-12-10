@@ -393,10 +393,28 @@ function imgPart_(fileId) {
   const blob = DriveApp.getFileById(fileId).getBlob();
   return { inlineData: { mimeType: blob.getContentType() || 'image/jpeg', data: Utilities.base64Encode(blob.getBytes()) } };
 }
+/** Đổi "ĐMX/ĐIỆN MÁY XANH <số> <đường>" của chi nhánh khác thành địa chỉ cửa hàng mình. */
+function fixAddr_(text, cfg) {
+  const lines = (cfg.lines || []).map(x => String(x).trim()).filter(Boolean);
+  const iNum = lines.findIndex(x => /\d/.test(x));
+  if (iNum < 0) return text;
+  const num = (lines[iNum].match(/\d+[a-zA-Z]?(?:\/\d+)?/) || [''])[0];
+  const street = lines[iNum + 1] && !/\d/.test(lines[iNum + 1]) ? lines[iNum + 1] : '';
+  if (!num) return text;
+  const title = t => t.toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+  const re = /(điện máy xanh|đmx|dmx)([ \t]*[-–:]?[ \t]*)(\d+[a-z]?(?:\/\d+)?)(?:([ \t]+)([\p{L}. \t]*?\p{L})(?=[ \t]*(?:[,–\-|•(]|$|[^\p{L}\p{N}\s])))?/gimu;
+  return String(text || '').replace(re, (m, brand, sep, n, sp, st) => {
+    if (n === num) return m;
+    if (!street || !st) return brand + sep + num + (sp || '') + (st || '');
+    return brand + sep + num + sp + (st === st.toUpperCase() ? street.toUpperCase() : title(street));
+  });
+}
 function withFooter_(body, cfg) {
-  body = plain_(body).replace(/\*\*/g, '');
+  body = fixAddr_(plain_(body).replace(/\*\*/g, ''), cfg);
   const foot = fill_(cfg.footer, cfg).trim();
   if (!foot || (cfg.maps && body.indexOf(cfg.maps) >= 0)) return body;
+  // Dòng địa chỉ 📍 trong bài bỏ đi, vì cuối bài đã có địa chỉ cửa hàng.
+  body = body.split('\n').filter(l => !/^\s*📍/u.test(l)).join('\n').replace(/\n{3,}/g, '\n\n').trim();
   return [body, foot, String(cfg.hashtags || '').trim()].filter(Boolean).join('\n\n');
 }
 function caption_(r, srcText) {
@@ -791,5 +809,10 @@ function appTest(pw, what) {
   if (what === 'share') { const c = cfg_(); const sh = SpreadsheetApp.openById(c.shareSheet).getSheetByName('Posts'); if (!sh) throw new Error('Không thấy sheet "Posts"'); return '✅ Mở được sheet Posts của app 58250 (' + (sh.getLastRow() - 1) + ' bài)'; }
   throw new Error('Không rõ mục cần thử');
 }
-function appPreview(pw, text) { auth_(pw); return caption_({ img0: [], note: '' }, text); }
+function appPreview(pw, text) {
+  auth_(pw);
+  const r = { img0: [], note: '' };
+  const out = caption_(r, text);
+  return r.note ? '⚠️ ' + r.note + '\n\n' + out : out;
+}
 function appInstall(pw) { auth_(pw); setup(); const d = data_(); d.msg = '⏱ Đã cài trình kích hoạt (5 phút/lần)'; return d; }
