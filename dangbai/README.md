@@ -8,4 +8,6 @@ Phần chạy trên GitHub Actions của hệ thống đăng bài Fanpage (GAS "
 - `job.py`: GAS gọi workflow `.github/workflows/dangbai-sua-anh.yml` → lấy ảnh từ GAS → sửa → gửi về.
 - `fonts/`: font Inter (giấy phép SIL OFL 1.1, xem `fonts/OFL.txt`).
 
+- `gas/`: code GAS (`DangBai.gs`, `DangBaiAdmin.html`) và 3 dòng cần chèn vào `Mã.gs` (`gas/CHEN_VAO_MA_GS.md`).
+
 Repo công khai: không để token, link GAS hay mật khẩu trong thư mục này.

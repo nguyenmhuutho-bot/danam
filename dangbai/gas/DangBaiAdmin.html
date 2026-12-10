@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root { --ink:#0f2540; --mut:#6b7a90; --line:#e3e9f3; --bg:#f4f7fb; --blue:#1f6fe0; --grn:#0f7a45; --red:#c0283a; --amb:#9a6200; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:12px 16px; position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:10px; }
+  header h1 { font-size:17px; margin:0; flex:1; }
+  main { max-width:860px; margin:0 auto; padding:12px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
+  .card h2 { font-size:15px; margin:0 0 10px; }
+  .card h3 { font-size:14px; margin:14px 0 6px; color:var(--mut); }
+  label { display:block; font-size:13px; color:var(--mut); margin:8px 0 3px; }
+  input[type=text], input[type=password], textarea, select { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; color:inherit; background:#fff; }
+  textarea { min-height:80px; resize:vertical; }
+  button { font:inherit; border:1px solid var(--line); background:#fff; color:var(--ink); padding:8px 12px; border-radius:8px; cursor:pointer; }
+  button.pri { background:var(--blue); border-color:var(--blue); color:#fff; }
+  button.ok { background:var(--grn); border-color:var(--grn); color:#fff; }
+  button.bad { color:var(--red); }
+  button:disabled { opacity:.5; cursor:default; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .row > * { flex: 0 0 auto; }
+  .grow { flex:1 1 200px !important; }
+  .st { display:grid; grid-template-columns: 1fr auto; gap:6px 10px; align-items:center; }
+  .st .v { font-size:13px; text-align:right; }
+  .y { color:var(--grn); } .n { color:var(--red); } .w { color:var(--amb); }
+  .hint { font-size:12.5px; color:var(--mut); margin-top:4px; }
+  .msg { white-space:pre-wrap; padding:10px 12px; border-radius:8px; margin:0 0 12px; display:none; }
+  .msg.show { display:block; } .msg.ok { background:#e8f6ee; color:var(--grn); } .msg.err { background:#fdecee; color:var(--red); }
+  .tabs { display:flex; gap:6px; margin-bottom:12px; overflow-x:auto; }
+  .tabs button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .post { display:grid; grid-template-columns: 96px 1fr; gap:10px; border-top:1px solid var(--line); padding:10px 0; }
+  .post:first-child { border-top:0; }
+  .post img { width:96px; height:96px; object-fit:cover; border-radius:8px; background:var(--bg); }
+  .post .cap { white-space:pre-wrap; font-size:13px; max-height:7.5em; overflow:hidden; }
+  .badge { font-size:12px; padding:2px 8px; border-radius:20px; background:var(--bg); display:inline-block; }
+  .code { font:600 28px/1 ui-monospace,monospace; letter-spacing:4px; padding:10px 0; }
+  .hide { display:none !important; }
+  #busy { position:fixed; inset:0; background:rgba(255,255,255,.5); display:none; align-items:center; justify-content:center; z-index:9; font-weight:600; }
+</style>
+</head>
+<body>
+<header><h1>📘 Đăng bài Fanpage</h1><button id="btnReload" class="hide" onclick="load()">↻</button></header>
+<div id="busy">Đang xử lý…</div>
+<main>
+  <div id="msg" class="msg"></div>
+
+  <section id="login" class="card">
+    <h2>Đăng nhập</h2>
+    <label>Mật khẩu ADMIN 2</label>
+    <div class="row"><input id="pw" type="password" class="grow" onkeydown="if(event.key==='Enter')login()"><button class="pri" onclick="login()">Vào</button></div>
+  </section>
+
+  <div id="app" class="hide">
+    <div class="tabs">
+      <button data-t="posts" class="on" onclick="tab('posts')">📋 Bài đăng</button>
+      <button data-t="conn" onclick="tab('conn')">🔌 Kết nối</button>
+      <button data-t="content" onclick="tab('content')">✍️ Nội dung</button>
+      <button data-t="src" onclick="tab('src')">📰 Page nguồn</button>
+    </div>
+
+    <!-- BÀI ĐĂNG -->
+    <section data-p="posts">
+      <div class="card">
+        <h2>Tình trạng</h2>
+        <div class="st" id="status"></div>
+      </div>
+      <div class="card">
+        <h2>Bài gần đây</h2>
+        <div id="posts"></div>
+      </div>
+    </section>
+
+    <!-- KẾT NỐI -->
+    <section data-p="conn" class="hide">
+      <div class="card">
+        <h2>1. Gemini (viết caption, miễn phí)</h2>
+        <label>Gemini API key <span id="kGem"></span></label>
+        <div class="row"><input id="gemini" type="password" class="grow" placeholder="AIza... (để trống = giữ nguyên)"><button onclick="saveKeys()">Lưu</button><button onclick="test('gemini')">Thử</button></div>
+        <div class="hint">Lấy ở aistudio.google.com › Get API key.</div>
+      </div>
+
+      <div class="card">
+        <h2>2. Facebook Fanpage</h2>
+        <div id="kFb" class="hint"></div>
+        <h3>a. App ID + App Secret (để đổi sang mã không hết hạn)</h3>
+        <div class="row">
+          <input id="appId" type="text" class="grow" placeholder="App ID">
+          <input id="appSecret" type="password" class="grow" placeholder="App Secret (để trống = giữ nguyên)">
+          <button onclick="saveKeys()">Lưu</button>
+        </div>
+        <div class="hint">developers.facebook.com › app của anh › Cài đặt ứng dụng › Thông tin cơ bản.</div>
+        <h3>b. Dán Access Token từ Graph API Explorer</h3>
+        <div class="row"><input id="fbToken" type="password" class="grow" placeholder="EAA..."><button class="pri" onclick="fbConnect()">Kết nối</button></div>
+        <div id="fbPick" class="hide">
+          <label>Chọn Fanpage</label>
+          <div class="row"><select id="fbPage" class="grow"></select><button class="pri" onclick="fbConnect(true)">Chọn</button></div>
+        </div>
+        <div class="row" style="margin-top:8px"><button onclick="test('fb')">Thử kết nối Fanpage</button></div>
+      </div>
+
+      <div class="card">
+        <h2>3. Telegram (duyệt bài)</h2>
+        <div id="kTg" class="hint"></div>
+        <div class="row" style="margin-top:6px"><button class="pri" onclick="tgCode()">Lấy mã kết nối</button><button onclick="test('tg')">Gửi tin thử</button></div>
+        <div id="tgCodeBox" class="hide">
+          <div class="hint">Mở Telegram, nhắn cho bot <b id="tgBot"></b> (chat riêng) đúng dòng này trong 15 phút:</div>
+          <div class="code" id="tgCode"></div>
+          <div class="hint">Khoảng 1 phút sau bot trả lời "Đã kết nối".</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>4. GitHub (sửa địa chỉ trên ảnh, miễn phí)</h2>
+        <label>GitHub token <span id="kGh"></span></label>
+        <div class="row"><input id="gh" type="password" class="grow" placeholder="github_pat_... (để trống = giữ nguyên)"><button onclick="saveKeys()">Lưu</button><button onclick="test('gh')">Thử</button></div>
+        <label>Repo</label>
+        <input id="ghRepo" type="text">
+      </div>
+
+      <div class="card">
+        <h2>5. Link web app & trình kích hoạt</h2>
+        <label>Link web app (/exec) — GitHub dùng để gửi ảnh đã sửa về</label>
+        <div class="row"><input id="url" type="text" class="grow"><button onclick="saveKeys()">Lưu</button></div>
+        <div class="hint">Lấy ở Triển khai › Quản lý triển khai › URL ứng dụng web (giống link Webhook LINE, bỏ phần ?k=...).</div>
+        <div class="row" style="margin-top:10px"><button class="pri" onclick="call('dbAdmInstall')">Cài trình kích hoạt (mỗi phút)</button></div>
+      </div>
+    </section>
+
+    <!-- NỘI DUNG -->
+    <section data-p="content" class="hide">
+      <div class="card">
+        <h2>Địa chỉ in trên ảnh</h2>
+        <label>Mỗi dòng 1 dòng chữ (thay cho "DMX 242 / NGUYỄN HỮU THỌ / ĐÀ NẴNG")</label>
+        <textarea id="lines" style="min-height:90px"></textarea>
+      </div>
+      <div class="card">
+        <h2>Caption</h2>
+        <label>Tên cửa hàng ({shop})</label><input id="shop" type="text">
+        <label>Link Google Maps ({maps})</label><input id="maps" type="text">
+        <label>Câu lệnh cho Gemini</label><textarea id="prompt" style="min-height:200px"></textarea>
+        <label>Cuối bài (tự thêm sau nội dung)</label><textarea id="footer"></textarea>
+        <label>Hashtag</label><input id="hashtags" type="text">
+        <h3>Thử viết caption</h3>
+        <textarea id="sample" placeholder="Dán caption gốc của 1 bài vào đây…"></textarea>
+        <div class="row" style="margin-top:6px"><button onclick="preview()">✨ Viết thử</button></div>
+        <div id="previewOut" class="hint" style="white-space:pre-wrap;color:var(--ink)"></div>
+      </div>
+      <div class="card">
+        <h2>Lịch đăng</h2>
+        <label>Khung giờ đăng (cách nhau bằng dấu phẩy)</label><input id="slots" type="text">
+        <label><input id="share" type="checkbox"> Đăng xong tự thêm vào "Bài cần share" (trước giờ mở ca sáng → ca sáng, còn lại → ca chiều)</label>
+        <label><input id="on" type="checkbox"> Bật hệ thống đăng bài</label>
+        <h3>Nâng cao</h3>
+        <label>Model viết caption</label><input id="model" type="text">
+        <label>Model sửa ảnh bằng AI</label><input id="imgModel" type="text">
+      </div>
+      <div class="row"><button class="pri" onclick="saveCfg()">💾 Lưu nội dung</button></div>
+    </section>
+
+    <!-- PAGE NGUỒN -->
+    <section data-p="src" class="hide">
+      <div class="card">
+        <h2>Page nguồn</h2>
+        <label>Mỗi dòng 1 page: <b>Tên | link Facebook | link RSS</b> (link RSS có thể bỏ trống)</label>
+        <textarea id="sources" style="min-height:220px;font-size:13px"></textarea>
+        <div class="hint">
+          • Có link RSS: bot tự lấy bài mới mỗi 30 phút rồi gửi anh duyệt (lần đầu chỉ ghi nhớ, không lấy bài cũ).<br>
+          • Không có RSS: bot chỉ liệt kê (gõ /nguon trên Telegram hoặc #nguondang trên LINE) để anh mở page, lưu ảnh và gửi vào bot.<br>
+          • Tạo RSS: rss.app › dán link Facebook của page › copy link RSS (gói miễn phí giới hạn số page).
+        </div>
+        <div class="row" style="margin-top:8px"><button class="pri" onclick="saveCfg()">💾 Lưu page nguồn</button></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+let PW = sessionStorage.getItem('dbpw') || '', D = null;
+const dev = localStorage.getItem('dbdev') || (Math.random().toString(36).slice(2, 12));
+localStorage.setItem('dbdev', dev);
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function say(t, err) { const m = $('msg'); m.textContent = t || ''; m.className = 'msg' + (t ? ' show ' + (err ? 'err' : 'ok') : ''); if (t) window.scrollTo(0, 0); }
+function busy(on) { $('busy').style.display = on ? 'flex' : 'none'; }
+function call(fn, ...args) {
+  busy(true);
+  return new Promise((res, rej) => google.script.run
+    .withSuccessHandler(r => { busy(false); if (r && r.cfg) render(r); if (r && r.msg) say(r.msg); res(r); })
+    .withFailureHandler(e => { busy(false); say(e.message || String(e), true); if (/mật khẩu/i.test(e.message)) logout(); rej(e); })
+    [fn](PW + '\u0001' + dev, ...args));
+}
+function login() { PW = $('pw').value; call('dbAdmLoad').then(() => { sessionStorage.setItem('dbpw', PW); $('login').classList.add('hide'); $('app').classList.remove('hide'); $('btnReload').classList.remove('hide'); say(''); }).catch(() => {}); }
+function logout() { PW = ''; sessionStorage.removeItem('dbpw'); $('login').classList.remove('hide'); $('app').classList.add('hide'); }
+function load() { call('dbAdmLoad').catch(() => {}); }
+function tab(t) {
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  document.querySelectorAll('section[data-p]').forEach(s => s.classList.toggle('hide', s.dataset.p !== t));
+}
+const yes = (ok, t) => '<span class="' + (ok ? 'y' : 'n') + '">' + (ok ? '✅ ' : '❌ ') + esc(t) + '</span>';
+function render(d) {
+  D = d; const s = d.st, c = d.cfg;
+  $('status').innerHTML = [
+    ['Gemini (caption)', yes(s.gemini, s.gemini ? 'Đã có key' : 'Chưa có key')],
+    ['Facebook', yes(!!s.fb, s.fb ? s.fb : 'Chưa kết nối')],
+    ['Telegram duyệt', yes(s.tgToken && s.tgChat, !s.tgToken ? 'Chưa có bot' : s.tgChat ? 'Đã kết nối' : 'Chưa kết nối chat')],
+    ['GitHub (sửa ảnh)', yes(s.gh, s.gh ? 'Đã có token' : 'Chưa có token')],
+    ['Trình kích hoạt', yes(s.trigger, s.trigger ? 'Đang chạy · lần cuối ' + (s.lastTick || '—') : 'Chưa cài (' + s.triggers + '/20)')],
+    ['Khung giờ trống gần nhất', esc(s.nextSlot)]
+  ].map(r => '<div>' + r[0] + '</div><div class="v">' + r[1] + '</div>').join('');
+  $('kGem').innerHTML = s.gemini ? '<span class="y">✅ đã lưu</span>' : '';
+  $('kGh').innerHTML = s.gh ? '<span class="y">✅ đã lưu</span>' : '';
+  $('kFb').innerHTML = (s.fb ? yes(true, 'Fanpage: ' + s.fb) + '<br>Mã: ' + esc(s.fbExp) : yes(false, 'Chưa kết nối Fanpage')) + '<br>' + (s.fbApp ? '✅ Đã lưu App ID/Secret' : '⚠️ Chưa lưu App ID/Secret');
+  $('kTg').innerHTML = !s.tgToken ? yes(false, 'Chưa có token bot (nhập ở ADMIN 2 › Telegram)') : s.tgChat ? yes(true, 'Đã kết nối chat ' + s.tgChat) : yes(false, 'Chưa kết nối chat duyệt');
+  $('ghRepo').value = s.ghRepo; $('url').value = s.url || '';
+  $('lines').value = c.lines.join('\n'); $('shop').value = c.shop; $('maps').value = c.maps;
+  $('prompt').value = c.prompt; $('footer').value = c.footer; $('hashtags').value = c.hashtags;
+  $('slots').value = c.slots.join(', '); $('share').checked = c.share !== false; $('on').checked = c.on !== false;
+  $('model').value = c.model; $('imgModel').value = c.imgModel;
+  $('sources').value = (c.sources || []).map(x => [x.name, x.fb, x.rss].join(' | ').replace(/\s\|\s$/, '')).join('\n');
+  const L = d.stLabels;
+  $('posts').innerHTML = d.posts.length ? d.posts.map(p => {
+    const b = (t, a, cls) => '<button class="' + (cls || '') + '" onclick="act(\'' + p.id + '\',\'' + a + '\')">' + t + '</button>';
+    const acts = p.st === L.cho ? b('✅ Duyệt', 'ok', 'ok') + b('⚡ Đăng ngay', 'now') + b('✏️ Caption', 'cap') + b('🔄 Viết lại', 're') + b('🎨 AI', 'ai') + b('❌ Bỏ', 'no', 'bad')
+      : p.st === L.lich ? b('↩️ Huỷ lịch', 'unsched', 'bad')
+      : [L.moi, L.xuly, L.anh, L.loi].indexOf(p.st) >= 0 ? b('❌ Bỏ', 'no', 'bad') : '';
+    return '<div class="post">' + (p.img ? '<img src="' + esc(p.img) + '" loading="lazy">' : '<div></div>') +
+      '<div><div class="row"><b>#' + esc(p.id) + '</b><span class="badge">' + esc(p.st) + '</span>' +
+      (p.when ? '<span class="hint">🕒 ' + esc(p.when) + '</span>' : '') + '<span class="hint">' + esc(p.src) + (p.by ? ' · ' + esc(p.by) : '') + (p.n > 1 ? ' · ' + p.n + ' ảnh' : '') + '</span></div>' +
+      '<div class="cap">' + esc(p.cap) + '</div>' + (p.note ? '<div class="hint w">⚠️ ' + esc(p.note) + '</div>' : '') +
+      (p.link ? '<div class="hint"><a href="' + esc(p.link) + '" target="_blank">Mở bài trên Facebook</a></div>' : '') +
+      '<div class="row" style="margin-top:6px">' + acts + '</div></div></div>';
+  }).join('') : '<div class="hint">Chưa có bài nào. Gửi ảnh + caption vào bot Telegram (hoặc gõ #dang trên LINE) để tạo bài đầu tiên.</div>';
+}
+function act(id, a) {
+  if (a === 'cap') {
+    const p = D.posts.filter(x => x.id === id)[0];
+    const t = prompt('Caption mới cho bài #' + id + ' (địa chỉ + hashtag tự thêm nếu thiếu):', p ? p.cap : '');
+    if (t == null) return;
+    return call('dbAdmAction', id, 'setcap', t).catch(() => {});
+  }
+  if (a === 'no' && !confirm('Bỏ bài #' + id + '?')) return;
+  call('dbAdmAction', id, a, '').catch(() => {});
+}
+function saveKeys() {
+  call('dbAdmSaveKeys', { gemini: $('gemini').value, gh: $('gh').value, ghRepo: $('ghRepo').value, appId: $('appId').value, appSecret: $('appSecret').value, url: $('url').value })
+    .then(() => { ['gemini', 'gh', 'appSecret'].forEach(i => $(i).value = ''); say('✅ Đã lưu'); }).catch(() => {});
+}
+function fbConnect(pick) {
+  call('dbAdmFbConnect', $('fbToken').value, pick ? $('fbPage').value : '').then(r => {
+    if (r && r.pick) {
+      $('fbPage').innerHTML = r.pick.map(p => '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>').join('');
+      $('fbPick').classList.remove('hide'); say('Tài khoản có nhiều Fanpage, anh chọn 1 page bên dưới.');
+    } else { $('fbPick').classList.add('hide'); $('fbToken').value = ''; }
+  }).catch(() => {});
+}
+function tgCode() { call('dbAdmTgCode').then(r => { $('tgCode').textContent = '/duyet ' + r.code; $('tgBot').textContent = r.bot ? '@' + r.bot : ''; $('tgCodeBox').classList.remove('hide'); }).catch(() => {}); }
+function test(w) { call('dbAdmTest', w).then(t => say(t)).catch(() => {}); }
+function preview() { call('dbAdmPreview', $('sample').value).then(t => { $('previewOut').textContent = t; }).catch(() => {}); }
+function saveCfg() {
+  call('dbAdmSaveCfg', { lines: $('lines').value, shop: $('shop').value, maps: $('maps').value, prompt: $('prompt').value, footer: $('footer').value,
+    hashtags: $('hashtags').value, slots: $('slots').value, share: $('share').checked, on: $('on').checked, model: $('model').value,
+    imgModel: $('imgModel').value, sources: $('sources').value }).then(() => say('✅ Đã lưu')).catch(() => {});
+}
+if (PW) { $('pw').value = PW; login(); }
+</script>
+</body>
+</html>
