@@ -227,6 +227,7 @@
       <div class="sec" id="choH"></div>
       <div id="cho"></div>
       <div id="xulyBox" class="hide"><div class="sec">Đang xử lý</div><div class="list" id="xuly"></div></div>
+      <button id="btnRss" class="btn ghost wide hide" style="margin-top:14px" onclick="rssNow()">Lấy bài mới từ trang nguồn</button>
     </section>
 
     <!-- TẠO BÀI -->
@@ -387,7 +388,7 @@ function gsr(ok, fail) {
   return (fn, ...args) => window.VIA_LOADER ? r.api(fn, args) : r[fn](...args);
 }
 function call(fn, ...args) {
-  busy(true, fn === 'appAction' && args[1] === 'ok' ? 'Đang gửi lên Facebook…' : fn === 'appAction' && args[1] === 'now' ? 'Đang đăng…' : fn === 'appProcess' ? 'AI đang viết caption…' : '');
+  busy(true, fn === 'appAction' && args[1] === 'ok' ? 'Đang gửi lên Facebook…' : fn === 'appAction' && args[1] === 'now' ? 'Đang đăng…' : fn === 'appProcess' ? 'AI đang viết caption…' : fn === 'appRssNow' ? 'Đang lấy bài và nhờ AI viết caption… (khoảng 30 giây)' : '');
   return new Promise((res, rej) => gsr(
     r => { busy(false); if (r && r.cfg) render(r); if (r && r.msg) say(r.msg); res(r); },
     e => { busy(false); const m = (e && e.message) || String(e); say(m, true); if (/mật khẩu/i.test(m)) logout(true); rej(e); }
@@ -405,6 +406,14 @@ function login() {
   call('appLoad').then(() => { localStorage.setItem('dbpw', PW); $('login').classList.add('hide'); $('app').classList.remove('hide'); $('nav').classList.remove('hide'); tab(curTab); }).catch(() => {});
 }
 function logout(silent) { PW = ''; localStorage.removeItem('dbpw'); $('login').classList.remove('hide'); $('app').classList.add('hide'); $('nav').classList.add('hide'); if (!silent) say('Đã đăng xuất'); }
+async function rssNow() {
+  try {
+    const r = await call('appRssNow', false);
+    if (r && !r.got && confirm('Trang nguồn chưa có bài mới kể từ lần kiểm tra trước.\n\nLấy lại bài mới nhất để chạy thử?')) await call('appRssNow', true);
+  } catch (e) {}
+  if (window.POLL) clearTimeout(window.POLL);
+  window.POLL = setTimeout(refresh, 70000); // ảnh sửa xong khoảng 1 phút → tự tải lại
+}
 function refresh() { $('btnR').classList.add('spin'); gsr(r => { $('btnR').classList.remove('spin'); r && render(r); }, e => { $('btnR').classList.remove('spin'); say(e.message, true); })('appLoad', PW); }
 function tab(t) {
   curTab = t;
@@ -482,8 +491,9 @@ function render(d) {
           '<button class="bad" onclick="act(\'' + p.id + '\',\'no\')">Bỏ bài này</button>' +
         '</div></details></div>' +
       '</article>';
-  }).join('') : '<div class="empty"><b>Không còn bài chờ duyệt</b><p>Bài mới từ trang nguồn sẽ tự hiện ở đây.</p><button class="btn pri" onclick="tab(\'tao\')">Tạo bài</button></div>';
+  }).join('') : '<div class="empty"><b>Không còn bài chờ duyệt</b><p>Bài mới từ trang nguồn tự hiện ở đây, mỗi 30 phút kiểm tra một lần.</p><div class="line" style="justify-content:center;gap:8px"><button class="btn pri" onclick="rssNow()">Lấy bài mới ngay</button><button class="btn ghost" onclick="tab(\'tao\')">Tạo bài</button></div></div>';
 
+  $('btnRss').classList.toggle('hide', !d.cho.length);
   // đang xử lý
   $('xulyBox').classList.toggle('hide', !d.xuly.length);
   $('xuly').innerHTML = d.xuly.map(p => row(p, '<span class="pill' + (p.st === d.ST.loi ? ' red' : ' blue') + '">' + (p.st === d.ST.loi ? '' : '<i class="dot"></i>') + esc(p.st) + '</span>',

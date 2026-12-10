@@ -21,7 +21,7 @@ const ST = {
   lich: 'Đã lên lịch', dang: 'Đã đăng', bo: 'Đã bỏ', loi: 'Lỗi'
 };
 const ACTIVE = [ST.moi, ST.xuly, ST.anh, ST.lich];
-const APP_VER = '2026-12-11d (tự lấy code từ GitHub)'; // hiện ở Cài đặt → Tình trạng để biết đang chạy bản nào
+const APP_VER = '2026-12-11e (nút lấy bài ngay)'; // hiện ở Cài đặt → Tình trạng để biết đang chạy bản nào
 const FB_VER = 'v23.0';
 const GH_REPO = 'nguyenmhuutho-bot/danam';
 const SHARE_SHEET_ID = '1oX4G7ff3uI3q4mZEqoivbi9VYwXlPGDXcQZ9iXv3evc'; // "58250 - AI - Dữ liệu"
@@ -596,11 +596,15 @@ function action_(id, act, arg) {
 }
 
 /* ================== RSS (page nguồn) ================== */
-function rss_() {
+/** o.force: bỏ qua giới hạn 30 phút. o.first: lần đầu lấy luôn n bài mới nhất. o.test: lấy lại bài mới nhất dù đã thấy.
+ *  Trả về danh sách bài vừa tạo. */
+function rss_(o) {
+  o = o || {};
+  const made = [];
   const feeds = cfg_().sources.filter(x => x.rss);
-  if (!feeds.length) return;
+  if (!feeds.length) return made;
   const p = props_(), last = Number(p.getProperty('RSS_LAST') || 0);
-  if (Date.now() - last < 30 * 60000) return;
+  if (!o.force && Date.now() - last < 30 * 60000) return made;
   p.setProperty('RSS_LAST', String(Date.now()));
   const seen = jsonProp_('RSS_SEEN', {}) || {};
   const hash = s => Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, s)).slice(0, 10);
@@ -611,23 +615,27 @@ function rss_() {
       const res = UrlFetchApp.fetch(src.rss, { muteHttpExceptions: true });
       if (res.getResponseCode() !== 200) throw new Error('HTTP ' + res.getResponseCode());
       const items = rssItems_(res.getContentText());
-      if (!old) { next[hk] = items.map(it => hash(it.key)).slice(0, 40); return; } // lần đầu: chỉ ghi nhớ
-      const list = old.slice();
-      items.slice(0, 5).reverse().forEach(it => {
-        const k = hash(it.key);
-        if (list.indexOf(k) >= 0) return;
-        list.unshift(k);
-        if (!it.images.length) return;
+      const withImg = items.filter(it => it.images.length);
+      let pick;
+      if (o.test) pick = withImg.slice(0, 1); // thử: lấy lại bài mới nhất
+      else if (!old) pick = withImg.slice(0, o.first || 0); // lần đầu: chỉ ghi nhớ (trừ khi bấm lấy ngay)
+      else pick = items.slice(0, 5).filter(it => old.indexOf(hash(it.key)) < 0 && it.images.length);
+      const list = (old || []).slice();
+      items.slice().reverse().forEach(it => { const k = hash(it.key); if (list.indexOf(k) < 0) list.unshift(k); });
+      pick.slice().reverse().forEach(it => {
         const r = newPost_('RSS', src.name || it.source || '', it.text || it.title);
         it.images.slice(0, 4).forEach(u => { try { const b = UrlFetchApp.fetch(u, { muteHttpExceptions: true }); if (b.getResponseCode() === 200) addImg_(r, b.getBlob()); } catch (e) {} });
+        made.push(r);
       });
       next[hk] = list.slice(0, 40);
     } catch (e) {
       if (old) next[hk] = old;
       errNote_('RSS ' + (src.name || ''), e);
+      if (o.force) throw new Error('Không đọc được RSS của ' + (src.name || 'nguồn') + ': ' + e.message);
     }
   });
   p.setProperty('RSS_SEEN', JSON.stringify(next));
+  return made;
 }
 function rssItems_(xml) {
   const root = XmlService.parse(xml).getRootElement();
@@ -823,5 +831,22 @@ function appPreview(pw, text) {
   const r = { img0: [], note: '' };
   const out = caption_(r, text);
   return r.note ? '⚠️ ' + r.note + '\n\n' + out : out;
+}
+/** Nút "Lấy bài mới ngay": đọc RSS ngay, viết caption + gửi sửa ảnh luôn (tối đa 2 bài để kịp giờ). */
+function appRssNow(pw, test) {
+  auth_(pw);
+  if (!cfg_().sources.some(x => x.rss)) throw new Error('Chưa có trang nguồn nào có link RSS (Cài đặt → Trang nguồn)');
+  const made = rss_({ force: true, first: 2, test: !!test });
+  let n = 0;
+  made.forEach(r => {
+    if (!r.img0.length) return;
+    if (n >= 2) return; n++;
+    try { process_(r); } catch (e) { errNote_('BÀI #' + r.id, (e && e.stack) || e); }
+  });
+  const d = data_();
+  d.got = made.length;
+  d.msg = made.length ? '📥 Đã lấy ' + made.length + ' bài. Ảnh đang được sửa (khoảng 1–2 phút), NTFY sẽ báo khi xong.'
+    : 'Chưa có bài mới từ trang nguồn';
+  return d;
 }
 function appInstall(pw) { auth_(pw); setup(); const d = data_(); d.msg = '⏱ Đã cài trình kích hoạt (5 phút/lần)'; return d; }
