@@ -1,0 +1,36 @@
+# Sửa địa chỉ trên ảnh cho hệ thống đăng bài (GAS "58250 - AI" gọi tới).
+# Chỉ chạy khi có repository_dispatch từ GAS (cần token của chủ repo).
+name: Đăng bài - sửa ảnh
+
+on:
+  repository_dispatch:
+    types: [sua-anh]
+
+permissions:
+  contents: read
+
+jobs:
+  sua-anh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: dangbai
+
+      - name: Cài Tesseract (đọc chữ tiếng Việt)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-vie > /dev/null
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: dangbai/requirements.txt
+
+      - run: pip install -q -r dangbai/requirements.txt
+
+      # Link GAS + mã job được đọc thẳng từ file sự kiện trong job.py, không đưa vào log.
+      - name: Sửa ảnh và gửi về GAS
+        run: python dangbai/job.py
