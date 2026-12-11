@@ -1,9 +1,9 @@
 """Chạy trên GitHub Actions khi GAS gọi (repository_dispatch "sua-anh").
 
 GAS gửi kèm (client_payload): u = link web app GAS, j = mã bài, k = mã dùng 1 lần.
-1. Lấy ảnh + các dòng địa chỉ mới từ GAS.
-2. Sửa từng ảnh bằng sua_anh.py.
-3. Gửi ảnh đã sửa về GAS.
+1. Lấy ảnh từ GAS.
+2. Làm nét ảnh nhỏ bằng lam_net.py (ảnh đủ lớn thì giữ nguyên).
+3. Gửi ảnh đã làm nét về GAS.
 Không in link/mã ra log (repo công khai).
 """
 import base64
@@ -15,7 +15,7 @@ import tempfile
 import requests
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import sua_anh  # noqa: E402
+import lam_net  # noqa: E402
 
 
 def main():
@@ -36,7 +36,6 @@ def main():
     if not data.get('ok'):
         print('GAS từ chối:', data.get('msg', ''))
         return 1
-    lines = data.get('lines') or []
     results = []
     tmp = tempfile.mkdtemp()
     for im in data.get('images', []):
@@ -46,15 +45,15 @@ def main():
         with open(src, 'wb') as f:
             f.write(base64.b64decode(im['b64']))
         try:
-            rep = sua_anh.edit(src, dst, lines)
+            rep = lam_net.upscale(src, dst)
         except Exception as e:
-            rep = {'found': False, 'reason': 'Lỗi xử lý: %s' % type(e).__name__}
-        item = {'i': i, 'found': bool(rep.get('found')), 'reason': rep.get('reason', '')}
-        if rep.get('found') and os.path.exists(dst):
+            rep = {'done': False, 'reason': 'Lỗi làm nét: %s' % type(e).__name__}
+        item = {'i': i, 'found': bool(rep.get('done')), 'reason': rep.get('reason', '')}
+        if rep.get('done') and os.path.exists(dst):
             with open(dst, 'rb') as f:
                 item['b64'] = base64.b64encode(f.read()).decode()
         results.append(item)
-        print('Ảnh', i, '->', 'đã sửa' if item['found'] else ('giữ nguyên: ' + item['reason']))
+        print('Ảnh', i, '->', ('làm nét %s -> %s (%ss)' % (rep['from'], rep['to'], rep['sec'])) if item['found'] else ('giữ nguyên: ' + item['reason']))
     body = {'dbImg': {'job': job, 'k': key, 'results': results}}
     for attempt in range(3):
         try:
@@ -71,19 +70,16 @@ def main():
 
 
 def self_test():
-    """Kiểm tra máy chạy: tạo ảnh mẫu có dải địa chỉ rồi sửa thử."""
-    from PIL import Image, ImageDraw, ImageFont
+    """Kiểm tra máy chạy: tạo ảnh mẫu 500px rồi làm nét thử."""
+    from PIL import Image, ImageDraw
     tmp = tempfile.mkdtemp()
     src, dst = os.path.join(tmp, 'a.jpg'), os.path.join(tmp, 'b.jpg')
-    font = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts', 'Inter-BlackItalic.otf')
-    im = Image.new('RGB', (1200, 800), (240, 240, 245))
-    d = ImageDraw.Draw(im)
-    d.rectangle((0, 620, 1200, 720), fill=(200, 20, 40))
-    d.text((600, 690), 'ĐMX 242 NGUYỄN HỮU THỌ, ĐÀ NẴNG', font=ImageFont.truetype(font, 48), fill='white', anchor='ms')
-    im.save(src, quality=92)
-    rep = sua_anh.edit(src, dst, ['ĐMX 07 LÊ VĂN HIẾN, ĐÀ NẴNG'])
+    im = Image.new('RGB', (500, 500), (11, 94, 215))
+    ImageDraw.Draw(im).text((40, 220), 'SIEU SALE 12.12', fill='white')
+    im.save(src, quality=80)
+    rep = lam_net.upscale(src, dst)
     print('Tự kiểm tra:', json.dumps(rep, ensure_ascii=False))
-    return 0 if rep.get('found') else 1
+    return 0 if rep.get('done') else 1
 
 
 if __name__ == '__main__':

@@ -1,12 +1,10 @@
-# Đăng bài – sửa ảnh
+# Đăng bài – làm nét ảnh
 
-Hệ thống đăng bài Fanpage: một GAS riêng "Đăng bài Fanpage" (duyệt bài trên web, báo qua NTFY) + phần sửa ảnh chạy trên GitHub Actions.
+Hệ thống đăng bài Fanpage: một GAS riêng "Đăng bài Fanpage" (duyệt bài trên web, báo qua NTFY) + phần làm nét ảnh chạy trên GitHub Actions.
 
-- `sua_anh.py`: tìm dòng "DMX …" trên ảnh, xoá địa chỉ cũ, viết địa chỉ mới cùng màu/cỡ.
-  Thử tại máy: `python sua_anh.py vao.jpg ra.jpg --lines "DMX 07|LÊ VĂN HIẾN|ĐÀ NẴNG"`
-  (cần `tesseract-ocr` + `tesseract-ocr-vie`).
-- `job.py`: GAS gọi workflow `.github/workflows/dangbai-sua-anh.yml` → lấy ảnh từ GAS → sửa → gửi về.
-- `fonts/`: font Inter (giấy phép SIL OFL 1.1, xem `fonts/OFL.txt`).
+- `lam_net.py`: làm nét ảnh nhỏ (< 1080px) bằng Real-ESRGAN `realesr-general-x4v3` (CPU, vài giây/ảnh), ra cạnh dài 2048px.
+  Thử tại máy: `python lam_net.py vao.jpg ra.jpg` (cần `torch`, mô hình tự tải về `.model/`).
+- `job.py`: GAS gọi workflow `.github/workflows/dangbai-sua-anh.yml` → lấy ảnh từ GAS → làm nét → gửi về.
 
 - `gas/`: code của GAS riêng. Trong GAS chỉ dán `Loader.gs` (vào Code.gs) và `appsscript.json`; mỗi lần chạy Loader tự lấy `Code.gs` + `Index.html` mới nhất trong thư mục này (bộ nhớ đệm 10 phút, có bản dự phòng trong Drive). `copy.html`: trang copy bằng 1 nút cho điện thoại.
 

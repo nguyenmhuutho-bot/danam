@@ -21,13 +21,13 @@ const ST = {
   lich: 'Đã lên lịch', dang: 'Đã đăng', bo: 'Đã bỏ', loi: 'Lỗi'
 };
 const ACTIVE = [ST.moi, ST.xuly, ST.anh, ST.lich];
-const APP_VER = '2026-12-11e (nút lấy bài ngay)'; // hiện ở Cài đặt → Tình trạng để biết đang chạy bản nào
+const APP_VER = '2026-12-11f (làm nét ảnh, lưới 2 cột)'; // hiện ở Cài đặt → Tình trạng để biết đang chạy bản nào
 const FB_VER = 'v23.0';
 const GH_REPO = 'nguyenmhuutho-bot/danam';
 const SHARE_SHEET_ID = '1oX4G7ff3uI3q4mZEqoivbi9VYwXlPGDXcQZ9iXv3evc'; // "58250 - AI - Dữ liệu"
 const MAX_IMG = 10;
 const KEEP_DAYS = 30;          // ảnh bài đã đăng / đã bỏ giữ 30 ngày
-const GH_WAIT_MIN = 8;         // GitHub quá 8 phút chưa trả ảnh → dùng ảnh gốc
+const GH_WAIT_MIN = 8;         // GitHub quá 8 phút chưa trả ảnh → dùng ảnh gốc (không làm nét)
 
 function defaults_() {
   return {
@@ -50,7 +50,7 @@ function defaults_() {
     slots: ['07:30', '08:30', '11:30', '12:30'],
     share: true, shareSheet: SHARE_SHEET_ID, shareSang: '09:00', shareChieu: '17:00',
     remind: '20:00',             // giờ nhắc duyệt bài cho ngày mai (NTFY)
-    model: 'gemini-flash-latest', imgModel: 'gemini-2.5-flash-image',
+    model: 'gemini-flash-latest',
     ntfy: { server: 'https://ntfy.sh', topic: '' },
     sources: [
       { name: 'Điện Máy Xanh (trang chính)', fb: 'https://www.facebook.com/dienmayxanhcom', rss: '' },
@@ -204,8 +204,8 @@ function addImg_(r, blob) {
   save_(r);
   return true;
 }
-/** Ảnh sẽ đăng: ảnh đã sửa (mặc định) hoặc ảnh gốc */
-function imgs_(r) { return (r.use !== 'goc' && r.img1 && r.img1.length ? r.img1 : r.img0) || []; }
+/** Ảnh sẽ đăng: ảnh đã làm nét nếu có, không thì ảnh gốc */
+function imgs_(r) { return (r.img1 && r.img1.length ? r.img1 : r.img0) || []; }
 
 /* ================== NTFY ================== */
 function ntfy_(title, msg, o) {
@@ -324,8 +324,8 @@ function work_() {
         r.st = ST.moi; r.note = 'Xử lý lại'; save_(r);
       } else if (r.st === ST.anh && ageSec_(r.upd) > GH_WAIT_MIN * 60) {
         props_().deleteProperty('JOB_' + r.id);
-        r.img1 = []; r.use = 'goc'; r.st = ST.cho;
-        r.note = 'Chưa sửa được ảnh (GitHub quá lâu) → đang dùng ảnh gốc, bấm 🎨 để sửa bằng AI';
+        r.img1 = []; r.st = ST.cho;
+        r.note = 'GitHub quá lâu chưa làm nét xong → dùng ảnh gốc';
         save_(r); ntfyReady_(r);
       } else if (r.st === ST.lich && r.fb) {
         const t = new Date(String(r.when).replace(' ', 'T') + ':00+07:00').getTime();
@@ -350,8 +350,8 @@ function process_(r) {
   if (props_().getProperty('GH_TOKEN')) {
     try { ghDispatch_(r); r.st = ST.anh; save_(r); return r; }
     catch (e) { r.note = (r.note ? r.note + ' · ' : '') + 'Không gọi được GitHub: ' + e.message; }
-  } else r.note = (r.note ? r.note + ' · ' : '') + 'Chưa cài GitHub → dùng ảnh gốc';
-  r.use = 'goc'; r.st = ST.cho; save_(r);
+  }
+  r.st = ST.cho; save_(r);
   ntfyReady_(r);
   return r;
 }
@@ -439,21 +439,7 @@ function caption_(r, srcText) {
     return withFooter_(src, cfg);
   }
 }
-function aiImage_(r) {
-  const cfg = cfg_();
-  const ask = 'Trong ảnh quảng cáo này có địa chỉ một cửa hàng Điện Máy Xanh (ví dụ dạng "DMX 242 NGUYỄN HỮU THỌ ĐÀ NẴNG"). ' +
-    'Hãy đổi ĐÚNG phần chữ địa chỉ đó thành:\n' + cfg.lines.join('\n') + '\n' +
-    'Giữ nguyên font chữ, màu chữ, cỡ chữ, vị trí, số dòng và toàn bộ phần còn lại của ảnh. Viết đúng chính tả tiếng Việt có dấu. Không thêm chữ nào khác.';
-  return r.img0.map((fid, i) => {
-    const parts = gemini_([{ text: ask }, imgPart_(fid)], cfg.imgModel, { responseModalities: ['TEXT', 'IMAGE'] });
-    const img = parts.filter(p => p.inlineData || p.inline_data)[0];
-    if (!img) throw new Error('Gemini không trả về ảnh');
-    const d = img.inlineData || img.inline_data;
-    return saveBlob_(Utilities.newBlob(Utilities.base64Decode(d.data), d.mimeType || d.mime_type || 'image/png'), 'B' + r.id + '_' + (i + 1) + '_ai');
-  });
-}
-
-/* ================== GITHUB (sửa địa chỉ trên ảnh) ================== */
+/* ================== GITHUB (làm nét ảnh) ================== */
 function ghDispatch_(r, test) {
   const tok = props_().getProperty('GH_TOKEN');
   if (!tok) throw new Error('Chưa nhập GitHub token');
@@ -479,7 +465,7 @@ function imgGet_(p) {
   if (!jobOk_(p.job, p.k)) return json_({ ok: false, msg: 'Mã không hợp lệ hoặc đã hết hạn' });
   const r = get_(p.job);
   if (!r) return json_({ ok: false, msg: 'Không thấy bài' });
-  return json_({ ok: true, lines: cfg_().lines,
+  return json_({ ok: true,
     images: r.img0.map((fid, i) => ({ i: i, b64: Utilities.base64Encode(DriveApp.getFileById(fid).getBlob().getBytes()) })) });
 }
 function imgPost_(d) {
@@ -490,12 +476,12 @@ function imgPost_(d) {
   const notes = [];
   r.img1 = r.img0.map((fid, i) => {
     const x = (d.results || []).filter(o => Number(o.i) === i)[0];
-    if (x && x.b64) return saveBlob_(Utilities.newBlob(Utilities.base64Decode(x.b64), 'image/jpeg'), 'B' + r.id + '_' + (i + 1) + '_sua');
-    notes.push('Ảnh ' + (i + 1) + ': ' + ((x && x.reason) || 'không sửa được') + ' → giữ ảnh gốc');
+    if (x && x.b64) return saveBlob_(Utilities.newBlob(Utilities.base64Decode(x.b64), 'image/jpeg'), 'B' + r.id + '_' + (i + 1) + '_net');
+    if (!x || x.reason !== 'du-net') notes.push('Ảnh ' + (i + 1) + ': ' + ((x && x.reason) || 'chưa làm nét được') + ' → dùng ảnh gốc');
     return fid;
   });
   if (notes.length) r.note = (r.note ? r.note + ' · ' : '') + notes.join(' · ');
-  r.use = 'sua'; r.st = ST.cho;
+  r.st = ST.cho;
   save_(r);
   try { ntfyReady_(r); } catch (e) {}
   return json_({ ok: true });
@@ -588,9 +574,6 @@ function action_(id, act, arg) {
   }
   if (act === 'setcap') { need([ST.cho]); r.cap1 = withFooter_(arg && arg.cap, cfg_()); save_(r); return '💾 Đã lưu caption bài #' + r.id; }
   if (act === 're') { need([ST.cho]); r.note = ''; r.cap1 = caption_(r); save_(r); return '🔄 Đã viết lại caption bài #' + r.id; }
-  if (act === 'ai') { need([ST.cho]); r.img1 = aiImage_(r); r.use = 'sua'; r.note = 'Ảnh sửa bằng AI — xem kỹ chữ có dấu'; save_(r); return '🎨 Đã sửa ảnh bài #' + r.id + ' bằng AI'; }
-  if (act === 'goc') { need([ST.cho]); r.use = 'goc'; save_(r); return '🖼 Bài #' + r.id + ' sẽ dùng ảnh gốc'; }
-  if (act === 'sua') { need([ST.cho]); if (!r.img1.length) throw new Error('Bài chưa có ảnh đã sửa'); r.use = 'sua'; save_(r); return '🖼 Bài #' + r.id + ' sẽ dùng ảnh đã sửa'; }
   if (act === 'retry') { need([ST.cho, ST.loi]); r.st = ST.moi; save_(r); process_(r); return '🔁 Đang xử lý lại bài #' + r.id; }
   throw new Error('Lệnh không hợp lệ');
 }
@@ -729,7 +712,7 @@ function appProcess(pw, id) {
   auth_(pw);
   const r = get_(id);
   if (r && r.st === ST.moi && r.img0.length) process_(r);
-  const d = data_(); d.msg = '📥 Đã nhận bài #' + id + '. Ảnh đang được sửa (khoảng 1 phút), NTFY sẽ báo khi xong.'; return d;
+  const d = data_(); d.msg = '📥 Đã nhận bài #' + id + '. Ảnh đang được làm nét (khoảng 1 phút), NTFY sẽ báo khi xong.'; return d;
 }
 function appSaveCfg(pw, c) {
   auth_(pw);
@@ -754,7 +737,7 @@ function appSaveCfg(pw, c) {
     footer: str(c.footer, 800), hashtags: str(c.hashtags, 400), prompt: str(c.prompt, 3000) || d.prompt,
     slots: slots.length ? slots : d.slots, share: c.share !== false, shareSheet: sheet,
     shareSang: hm(c.shareSang, d.shareSang), shareChieu: hm(c.shareChieu, d.shareChieu), remind: c.remind ? hm(c.remind, d.remind) : '',
-    model: str(c.model, 60) || d.model, imgModel: str(c.imgModel, 60) || d.imgModel,
+    model: str(c.model, 60) || d.model,
     ntfy: { server: server, topic: topic }, sources: sources
   }));
   const out = data_(); out.msg = '✅ Đã lưu'; return out;
@@ -821,7 +804,7 @@ function appTest(pw, what) {
   auth_(pw);
   if (what === 'gemini') return '✅ Gemini: ' + gemini_([{ text: 'Trả lời đúng 1 câu: "Gemini đã sẵn sàng"' }], cfg_().model).map(p => p.text || '').join('').trim();
   if (what === 'fb') { const b = fb_(props_().getProperty('FB_PAGE_ID'), { fields: 'name,fan_count' }, 'get'); return '✅ Fanpage: ' + b.name + (b.fan_count != null ? ' · ' + b.fan_count + ' lượt thích' : ''); }
-  if (what === 'gh') { ghDispatch_(null, true); return '✅ Đã gọi GitHub. Mở repo › tab Actions sẽ thấy "Đăng bài - sửa ảnh" chạy (khoảng 1 phút).'; }
+  if (what === 'gh') { ghDispatch_(null, true); return '✅ Đã gọi GitHub. Mở repo › tab Actions sẽ thấy "Đăng bài - làm nét ảnh" chạy (khoảng 1 phút).'; }
   if (what === 'ntfy') { if (!cfg_().ntfy.topic) throw new Error('Chưa nhập topic NTFY'); ntfy_('✅ ' + APP_NAME, 'Kết nối NTFY thành công. Bấm để mở trang duyệt.', { throw: true }); return '✅ Đã gửi NTFY thử'; }
   if (what === 'share') { const c = cfg_(); const sh = SpreadsheetApp.openById(c.shareSheet).getSheetByName('Posts'); if (!sh) throw new Error('Không thấy sheet "Posts"'); return '✅ Mở được sheet Posts của app 58250 (' + (sh.getLastRow() - 1) + ' bài)'; }
   throw new Error('Không rõ mục cần thử');
@@ -832,7 +815,7 @@ function appPreview(pw, text) {
   const out = caption_(r, text);
   return r.note ? '⚠️ ' + r.note + '\n\n' + out : out;
 }
-/** Nút "Lấy bài mới ngay": đọc RSS ngay, viết caption + gửi sửa ảnh luôn (tối đa 2 bài để kịp giờ). */
+/** Nút "Lấy bài mới ngay": đọc RSS ngay, viết caption + gửi làm nét ảnh luôn (tối đa 2 bài để kịp giờ). */
 function appRssNow(pw, test) {
   auth_(pw);
   if (!cfg_().sources.some(x => x.rss)) throw new Error('Chưa có trang nguồn nào có link RSS (Cài đặt → Trang nguồn)');
@@ -845,7 +828,7 @@ function appRssNow(pw, test) {
   });
   const d = data_();
   d.got = made.length;
-  d.msg = made.length ? '📥 Đã lấy ' + made.length + ' bài. Ảnh đang được sửa (khoảng 1–2 phút), NTFY sẽ báo khi xong.'
+  d.msg = made.length ? '📥 Đã lấy ' + made.length + ' bài. Ảnh đang được làm nét (khoảng 1–2 phút), NTFY sẽ báo khi xong.'
     : 'Chưa có bài mới từ trang nguồn';
   return d;
 }
