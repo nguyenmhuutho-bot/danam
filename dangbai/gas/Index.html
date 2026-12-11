@@ -112,6 +112,10 @@
   .chip small { display:block; font-size:11px; font-weight:500; color:var(--mute); }
   .chip.on { border-color:var(--ink); background:var(--ink); color:#fff; }
   .chip.on small { color:#C7D0DE; }
+  .cag { margin-top:10px; }
+  .cag .lb { font-weight:700; color:var(--ink); }
+  .cag.sang .chip.on { background:#B45309; border-color:#B45309; }
+  .cag.chieu .chip.on { background:#1D4ED8; border-color:#1D4ED8; }
   .sub { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:0 14px 16px; }
   .sub .btn { padding:10px 8px; font-size:14px; }
   .acts { display:flex; gap:8px; padding:14px; align-items:stretch; }
@@ -404,6 +408,9 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 let PW = localStorage.getItem('dbpw') || '', D = null, HAS_PW = true, FOCUS_ID = '', FILES = [];
 let curTab = 'cho', msgT = null, LAST_ACT = '';
 const SEL = {};          // giờ đăng đang chọn cho từng bài
+const SELD = {};         // ngày đang xem trong bảng chọn giờ của từng bài
+const CA_LB = { sang: '🌅 Đăng sáng · vào share ca sáng', chieu: '🌇 Đăng chiều · vào share ca chiều', '': '🌙 Tối · không vào share' };
+const CA_SH = { sang: 'sáng', chieu: 'chiều', '': 'tối' };
 const CAPS = {};         // caption đang sửa dở (chưa lưu) của từng bài
 let OPEN = '';           // bài đang mở bảng chi tiết
 const TITLES = { cho: 'Chờ duyệt', tao: 'Tạo bài', lich: 'Lịch đăng', cai: 'Cài đặt' };
@@ -489,11 +496,15 @@ function render(d) {
 
   // chờ duyệt
   $('choH').innerHTML = d.cho.length ? 'Bài chờ duyệt <small>' + d.cho.length + ' bài</small>' : '';
-  const free = d.slots.slice(0, 8);
+  const free = d.slots;
   d.cho.forEach(p => { if (!SEL[p.id] || !free.some(s => s.label === SEL[p.id])) SEL[p.id] = free[0] ? free[0].label : ''; });
+  const optsAll = sel => { let g = '', h = ''; free.forEach(s => { const k = whenWord(s.label) + ' · ' + CA_SH[s.ca || ''];
+    if (k !== g) { h += (g ? '</optgroup>' : '') + '<optgroup label="' + esc(k) + '">'; g = k; }
+    h += '<option value="' + s.label + '"' + (s.label === sel ? ' selected' : '') + '>' + s.label.slice(11, 16) + ' · ' + CA_SH[s.ca || ''] + ' ' + whenWord(s.label) + '</option>'; });
+    return h + (g ? '</optgroup>' : ''); };
   $('cho').innerHTML = d.cho.length ? d.cho.map(p => {
     const im = imgOf(p);
-    const opts = free.map(s => '<option value="' + s.label + '"' + (s.label === SEL[p.id] ? ' selected' : '') + '>' + s.label.slice(11, 16) + ' ' + whenWord(s.label) + '</option>').join('');
+    const opts = optsAll(SEL[p.id]);
     return '<article class="tile' + (p.id === FOCUS_ID ? ' hl' : '') + '" id="p' + p.id + '">' +
       '<button class="tim" onclick="openSheet(\'' + p.id + '\')" aria-label="Xem bài #' + p.id + '">' + (im[0] ? '<img src="' + esc(im[0]) + '" loading="lazy" alt="">' : '') +
         '<span class="idn num">#' + esc(p.id) + '</span>' + (im.length > 1 ? '<span class="cnt num">' + im.length + ' ảnh</span>' : '') + (p.note ? '<span class="warn">Xem lưu ý</span>' : '') + '</button>' +
@@ -558,26 +569,50 @@ function row(p, sub, right, showWhen) {
   const im = imgOf(p)[0];
   return '<div class="row">' + (im ? '<img src="' + esc(im) + '" loading="lazy" alt="">' : '<div class="ph"></div>') +
     '<div class="tx"><b>' + esc(firstLine(p)) + '</b><span>' + (sub || ('#' + esc(p.id) + ' · ' + esc(p.by || p.src))) + '</span>' + (p.note && !showWhen ? '<div class="hint">' + esc(p.note) + '</div>' : '') + '</div>' +
-    (showWhen ? '<div class="when num">' + esc(p.when.slice(11, 16)) + '<small>' + (p.when.slice(0, 10) === D.today ? 'hôm nay' : p.when.slice(0, 10) === D.tomorrow ? 'ngày mai' : ddmm(p.when)) + '</small></div>' : '') +
+    (showWhen ? '<div class="when num">' + esc(p.when.slice(11, 16)) + '<small>' + (p.when.slice(0, 10) === D.today ? 'hôm nay' : p.when.slice(0, 10) === D.tomorrow ? 'ngày mai' : ddmm(p.when)) + (CA_SH[p.ca] && p.ca ? ' · ca ' + CA_SH[p.ca] : '') + '</small></div>' : '') +
     (right ? '<div style="flex:none">' + right + '</div>' : '') + '</div>';
 }
 function whenWord(label) { const d = label.slice(0, 10); return d === D.today ? 'hôm nay' : d === D.tomorrow ? 'ngày mai' : ddmm(label); }
 function grow(t) { t.style.height = 'auto'; t.style.height = Math.max(120, t.scrollHeight) + 'px'; }
 function carScroll(el) { const c = $('cnt' + el.dataset.id); if (c) c.textContent = (Math.round(el.scrollLeft / el.clientWidth) + 1) + '/' + el.children.length; }
+function slotOf(label) { return D.slots.find(s => s.label === label); }
+function goTxt(label) { const s = slotOf(label); return s ? '· ' + CA_SH[s.ca || ''] + ' ' + label.slice(11, 16) + ' ' + whenWord(label) : ''; }
 function pickSlot(id, label) {
-  SEL[id] = label;
-  document.querySelectorAll('#p' + id + ' select, #sheet .chip').forEach(el => {
-    if (el.tagName === 'SELECT') el.value = label; else el.classList.toggle('on', el.dataset.l === label);
-  });
-  if ($('goT')) $('goT').textContent = '· đăng ' + label.slice(11, 16) + ' ' + whenWord(label);
+  SEL[id] = label; SELD[id] = label.slice(0, 10);
+  document.querySelectorAll('#p' + id + ' select').forEach(el => el.value = label);
+  if (OPEN === id && $('pickBox')) $('pickBox').innerHTML = pickHtml(id);
+  if ($('goT')) $('goT').textContent = goTxt(label);
+}
+/** Chọn ngày → tự chọn giờ trống đầu tiên của ngày đó, ưu tiên cùng ca đang chọn */
+function pickDay(id, day) {
+  const cur = slotOf(SEL[id]), list = D.slots.filter(s => s.label.slice(0, 10) === day);
+  const s = list.find(x => cur && (x.ca || '') === (cur.ca || '')) || list[0];
+  if (s) pickSlot(id, s.label);
+}
+function dayWord(dt) { return dt === D.today ? 'Hôm nay' : dt === D.tomorrow ? 'Ngày mai' : ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][new Date(dt + 'T12:00:00+07:00').getUTCDay()]; }
+/** Bảng chọn giờ: hàng ngày (Hôm nay · Ngày mai · …) + từng ca Sáng / Chiều với các giờ còn trống */
+function pickHtml(id) {
+  const free = D.slots;
+  if (!free.length) return '<div class="lb">Giờ đăng</div><span class="hint">Không còn khung trống, chỉnh khung giờ trong Cài đặt.</span>';
+  const days = free.map(s => s.label.slice(0, 10)).filter((d, i, a) => a.indexOf(d) === i).slice(0, 6);
+  const day = days.indexOf(SELD[id]) >= 0 ? SELD[id] : (SEL[id] || days[0]).slice(0, 10);
+  const chip = s => '<button class="chip num' + (s.label === SEL[id] ? ' on' : '') + '" onclick="pickSlot(\'' + id + '\',\'' + s.label + '\')">' + s.label.slice(11, 16) + '</button>';
+  return '<div class="lb">Ngày đăng</div><div class="chips">' + days.map(dt => {
+      const n = free.filter(s => s.label.slice(0, 10) === dt).length;
+      return '<button class="chip' + (dt === day ? ' on' : '') + '" onclick="pickDay(\'' + id + '\',\'' + dt + '\')">' + dayWord(dt) + '<small class="num">' + ddmm(dt) + ' · ' + n + ' giờ trống</small></button>';
+    }).join('') + '</div>' +
+    ['sang', 'chieu', ''].map(ca => {
+      const ss = free.filter(s => s.label.slice(0, 10) === day && (s.ca || '') === ca);
+      return ss.length ? '<div class="cag ' + (ca || 'toi') + '"><div class="lb">' + CA_LB[ca] + '</div><div class="chips">' + ss.map(chip).join('') + '</div></div>' : '';
+    }).join('');
 }
 // bảng chi tiết: xem đủ ảnh, sửa caption, chọn giờ, các thao tác khác
 function openSheet(id, keepScroll) {
   const p = D.cho.find(x => x.id === id); if (!p) return;
   const pn = $('sheetPn'), top = keepScroll ? pn.scrollTop : 0;
   OPEN = id;
-  const im = imgOf(p), free = D.slots.slice(0, 8), sel = free.find(s => s.label === SEL[id]);
-  const chips = free.map(s => '<button class="chip num' + (s.label === SEL[id] ? ' on' : '') + '" data-l="' + s.label + '" onclick="pickSlot(\'' + id + '\',\'' + s.label + '\')">' + s.label.slice(11, 16) + '<small>' + whenWord(s.label) + '</small></button>').join('');
+  const im = imgOf(p), sel = slotOf(SEL[id]);
+  if (sel) SELD[id] = SELD[id] || sel.label.slice(0, 10);
   pn.innerHTML =
     '<div class="hd"><div class="av">' + esc(initials(p.by || p.src)) + '</div><div class="who"><b>' + esc(p.by || p.src) + '</b><span>' +
       (p.src === 'RSS' ? 'Tự lấy qua RSS' : 'Gửi tay') + ' · ' + esc(p.at.slice(11, 16)) + ' ' + esc(ddmm(p.at)) + ' · #' + esc(p.id) + '</span></div><button class="x" onclick="closeSheet()" aria-label="Đóng">✕</button></div>' +
@@ -586,8 +621,8 @@ function openSheet(id, keepScroll) {
     (p.note ? '<div class="note">' + esc(p.note) + '</div>' : '') +
     '<textarea class="cap" id="capS" oninput="CAPS[\'' + id + '\']=this.value;grow(this)" aria-label="Caption">' + esc(CAPS[id] != null ? CAPS[id] : p.cap) + '</textarea>' +
     '<details class="orig"><summary>Xem bài gốc</summary><div>' + esc(p.cap0 || '(trống)') + '</div></details>' +
-    '<div class="pick"><div class="lb">Giờ đăng</div><div class="chips">' + (chips || '<span class="hint">Không còn khung trống, chỉnh khung giờ trong Cài đặt.</span>') + '</div></div>' +
-    '<div class="acts"><button class="btn go" onclick="approve(\'' + id + '\')"' + (sel ? '' : ' disabled') + '>Duyệt <small class="num" id="goT">· đăng ' + (sel ? esc(sel.label.slice(11, 16) + ' ' + whenWord(sel.label)) : '') + '</small></button></div>' +
+    '<div class="pick" id="pickBox">' + pickHtml(id) + '</div>' +
+    '<div class="acts"><button class="btn go" onclick="approve(\'' + id + '\')"' + (sel ? '' : ' disabled') + '>Duyệt <small class="num" id="goT">' + esc(sel ? goTxt(sel.label) : '') + '</small></button></div>' +
     '<div class="sub"><button class="btn" onclick="approve(\'' + id + '\',true)">Đăng ngay</button><button class="btn" onclick="act(\'' + id + '\',\'setcap\')">Lưu caption</button>' +
       '<button class="btn" onclick="act(\'' + id + '\',\'re\')">AI viết lại</button><button class="btn bad" onclick="act(\'' + id + '\',\'no\')">Bỏ qua</button></div>';
   $('sheet').classList.add('on'); document.body.style.overflow = 'hidden';

@@ -28,10 +28,19 @@
 </main>
 <textarea id="tmp" readonly></textarea>
 <script>
-const FILES = [
+const B58 = /[?&]b=58250\b/.test(location.search); // copy.html?b=58250 → 2 file gắn vào GAS "58250 - AI"
+const FILES = B58 ? [
+  { path: '58250/DangBai.gs', label: 'DangBai.gs', hint: 'GAS 58250 - AI › ＋ Tập lệnh › đặt tên "DangBai" › dán' },
+  { path: '58250/DangBaiAdmin.html', label: 'DangBaiAdmin.html', hint: 'GAS 58250 - AI › ＋ HTML › đặt tên "DangBaiAdmin" › dán' }
+] : [
   { path: 'Loader.gs', label: 'Loader.gs', hint: 'dán đè TOÀN BỘ file Code.gs trong GAS (chỉ làm 1 lần, sau đó code tự lấy từ GitHub)' },
   { path: 'appsscript.json', label: 'appsscript.json', hint: 'dán vào file appsscript.json (bật hiện file này trong ⚙️ Cài đặt dự án)' }
 ];
+if (B58) {
+  document.title = 'Copy code – gắn Đăng bài vào 58250';
+  document.querySelector('h1').textContent = '📋 Gắn "Duyệt bài đăng gợi ý" vào ADMIN 1 (58250 - AI)';
+  document.querySelector('main p').innerHTML = 'Làm <b>1 lần</b>: tạo 2 file mới trong GAS <b>58250 - AI</b> rồi dán. Sau đó mở <b>Bot.gs</b>, tìm dòng <b>\'VeSinhAdmin\']</b> và sửa thành <b>\'VeSinhAdmin\', \'DangBaiAdmin\']</b>. Cuối cùng: Triển khai › Quản lý bản triển khai › ✏️ › Phiên bản mới › Triển khai.';
+}
 const TEXT = {};
 const list = document.getElementById('list');
 FILES.forEach((f, i) => {

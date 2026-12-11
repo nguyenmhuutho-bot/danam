@@ -1,0 +1,67 @@
+<style>
+/* ===== 📘 Duyệt bài đăng gợi ý (DangBaiAdmin.html) ===== */
+.db-card{display:block;text-decoration:none;color:inherit}
+.db-card .card-h{background:linear-gradient(90deg,#16a34a,#15803d)}
+.db-go{display:flex;align-items:center;gap:12px;padding:14px 16px}
+.db-go .n{font-size:34px;font-weight:800;line-height:1;color:#16a34a;font-variant-numeric:tabular-nums}
+.db-go .tx{flex:1;min-width:0;font-size:14px;line-height:1.4}
+.db-go .tx b{display:block;font-size:15px}
+.db-go .tx small{color:var(--muted)}
+.db-go .ar{flex:none;background:#16a34a;color:#fff;font-weight:700;border-radius:999px;padding:9px 14px;font-size:14px}
+.db-imgs{display:flex;gap:6px;padding:0 16px 12px;overflow-x:auto;scrollbar-width:none}
+.db-imgs img{width:64px;height:64px;border-radius:10px;object-fit:cover;flex:none;background:#eef2f7}
+.db-sub{padding:8px 16px 4px;font-size:12.5px;font-weight:700;color:var(--muted);border-top:1px solid var(--line)}
+.db-list{list-style:none;margin:0;padding:0 0 6px}
+.db-list li{display:flex;align-items:center;gap:10px;padding:7px 16px;font-size:13.5px}
+.db-list img{width:38px;height:38px;border-radius:8px;object-fit:cover;flex:none;background:#eef2f7}
+.db-list .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.db-ca{flex:none;font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.db-ca.sang{background:#fef3c7;color:#92400e}.db-ca.chieu{background:#dbeafe;color:#1e40af}.db-ca.toi{background:#e2e8f0;color:#334155}
+.db-note{padding:10px 16px;font-size:13px;color:var(--muted)}
+</style>
+<script>
+/* =========================================================
+   ADMIN 1 · ✅ DUYỆT BÀI ĐĂNG GỢI Ý (DangBai.gs)
+   Gắn thêm lên đầu ADMIN 1 — không sửa Admin.html
+   ========================================================= */
+function dbLoad() {
+  const A = S.admin;
+  if (!A || !A.pw || A.dbLoading) return;
+  A.dbLoading = true;
+  api('admin1DangBai', A.pw).then(o => { A.db = o || {}; }).catch(e => { A.db = { err: e.message }; })
+    .then(() => { A.dbLoading = false; A.dbAt = Date.now(); if (S.tab === 'admin' && S.admin === A && A.role === 1) renderAdmin(); });
+}
+function dbWhen(w) {
+  if (!w) return '';
+  const d = w.slice(0, 10), now = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10),
+    tmr = new Date(Date.now() + 31 * 3600000).toISOString().slice(0, 10);
+  return w.slice(11, 16) + ' ' + (d === now ? 'hôm nay' : d === tmr ? 'ngày mai' : d.slice(8, 10) + '/' + d.slice(5, 7));
+}
+function renderDangBaiCard() {
+  const A = S.admin, o = A.db;
+  if (!o || Date.now() - (A.dbAt || 0) > 60000) setTimeout(dbLoad, 0);
+  const head = '<div class="card-h"><span class="ttl">✅ DUYỆT BÀI ĐĂNG GỢI Ý</span><span class="meta">' +
+    (o && !o.err && !o.none ? '<span class="cnt-pill">' + (o.cho || 0) + ' chờ duyệt</span>' : '') + '</span></div>';
+  if (!o) return '<div class="card">' + head + '<div class="db-note">⏳ Đang tải…</div></div>';
+  if (o.err) return '<div class="card">' + head + '<div class="db-note">⚠️ ' + esc(o.err) + '</div></div>';
+  if (o.none || !o.url) return '<div class="card">' + head + '<div class="db-note">Chưa có dữ liệu. Mở app Đăng bài Fanpage 1 lần (hoặc đợi 5 phút) để app gửi thông tin sang đây.</div></div>';
+  const cho = o.cho || 0, lich = o.lich || [], caTxt = { sang: '🌅 Ca sáng', chieu: '🌇 Ca chiều' };
+  let h = '<a class="card db-card" href="' + esc(o.url) + '" target="_blank" rel="noopener">' + head +
+    '<div class="db-go"><span class="n">' + cho + '</span><span class="tx"><b>' + (cho ? 'bài đang chờ anh duyệt' : 'Không có bài chờ duyệt') + '</b><small>' +
+    (o.xuly ? o.xuly + ' bài AI đang xử lý · ' : '') + (o.loi ? o.loi + ' bài lỗi · ' : '') + 'cập nhật ' + esc(fmtAt(o.upd || '')) + '</small></span>' +
+    '<span class="ar">Duyệt ›</span></div>' +
+    ((o.choList || []).some(p => p.img) ? '<div class="db-imgs">' + o.choList.filter(p => p.img).map(p => '<img src="' + esc(p.img) + '" alt="" loading="lazy">').join('') + '</div>' : '') + '</a>';
+  const list = lich.length ? '<div class="db-sub">ĐÃ DUYỆT · TỰ VÀO "BÀI SHARE" KHI FACEBOOK ĐĂNG XONG</div><ul class="db-list">' + lich.map(p =>
+    '<li>' + (p.img ? '<img src="' + esc(p.img) + '" alt="" loading="lazy">' : '') + '<span class="t">' + esc(p.t) + '</span>' +
+    '<span class="db-ca ' + (p.ca || 'toi') + '">' + (caTxt[p.ca] || '🌙 Không share') + ' · ' + esc(dbWhen(p.when)) + '</span></li>').join('') + '</ul>' : '';
+  return list ? h.replace(/<\/a>$/, '') + list + '</a>' : h;
+}
+(function () {
+  const _r = renderAdmin1;
+  renderAdmin1 = function (d) {
+    let x = '';
+    try { x = renderDangBaiCard(); } catch (e) { console.warn(e); }
+    return x + _r(d);
+  };
+})();
+</script>

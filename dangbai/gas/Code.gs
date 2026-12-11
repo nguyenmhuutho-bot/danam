@@ -15,16 +15,18 @@ const APP_NAME = 'Đăng bài Fanpage';
 const TZ = 'Asia/Ho_Chi_Minh';
 const SHEET = 'DangBai';
 const HEAD = ['ID', 'Tạo lúc', 'Nguồn', 'Người gửi', 'Caption gốc', 'Ảnh gốc (fileId)', 'Ảnh đã sửa (fileId)', 'Caption mới',
-  'Trạng thái', 'Giờ đăng', 'FB post ID', 'Link bài', 'Ghi chú', 'Cập nhật', 'Dùng ảnh'];
+  'Trạng thái', 'Giờ đăng', 'FB post ID', 'Link bài', 'Ghi chú', 'Cập nhật', 'Dùng ảnh', 'Ca share'];
 const ST = {
   moi: 'Mới nhận', xuly: 'Đang xử lý', anh: 'Đang sửa ảnh', cho: 'Chờ duyệt',
   lich: 'Đã lên lịch', dang: 'Đã đăng', bo: 'Đã bỏ', loi: 'Lỗi'
 };
 const ACTIVE = [ST.moi, ST.xuly, ST.anh, ST.lich];
-const APP_VER = '2026-12-11i (hộp xác nhận mới)'; // hiện ở Cài đặt → Tình trạng để biết đang chạy bản nào
+const APP_VER = '2026-12-11j (chọn ca sáng/chiều + gắn Admin 1)'; // hiện ở Cài đặt → Tình trạng để biết đang chạy bản nào
 const FB_VER = 'v23.0';
 const GH_REPO = 'nguyenmhuutho-bot/danam';
 const SHARE_SHEET_ID = '1oX4G7ff3uI3q4mZEqoivbi9VYwXlPGDXcQZ9iXv3evc'; // "58250 - AI - Dữ liệu"
+const SUM_SHEET = 'DangBai';    // tab tóm tắt ghi vào sheet của app 58250 để ADMIN 1 hiện thẻ "Duyệt bài đăng gợi ý"
+const CA_TXT = { sang: 'Ca sáng', chieu: 'Ca chiều' };
 const MAX_IMG = 10;
 const KEEP_DAYS = 30;          // ảnh bài đã đăng / đã bỏ giữ 30 ngày
 const GH_WAIT_MIN = 8;         // GitHub quá 8 phút chưa trả ảnh → dùng ảnh gốc (không làm nét)
@@ -157,13 +159,16 @@ function sheet_() {
     sh.getRange(1, 1, sh.getMaxRows(), HEAD.length).setNumberFormat('@');
     const def = ss.getSheetByName('Sheet1') || ss.getSheetByName('Trang tính1');
     if (def && ss.getSheets().length > 1) ss.deleteSheet(def);
+  } else if (props_().getProperty('HEAD_N') !== String(HEAD.length)) {
+    sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold'); // thêm cột mới vào sheet cũ
+    props_().setProperty('HEAD_N', String(HEAD.length));
   }
   return sh;
 }
 function arr_(s) { try { const a = JSON.parse(s || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 function rec_(r, row) {
   return { row: row, id: String(r[0]), at: r[1], src: r[2], by: r[3], cap0: r[4], img0: arr_(r[5]), img1: arr_(r[6]),
-    cap1: r[7], st: r[8], when: r[9], fb: r[10], link: r[11], note: r[12], upd: r[13], use: r[14] || 'sua' };
+    cap1: r[7], st: r[8], when: r[9], fb: r[10], link: r[11], note: r[12], upd: r[13], use: r[14] || 'sua', ca: r[15] || '' };
 }
 function readAll_() {
   const sh = sheet_(), n = sh.getLastRow();
@@ -174,7 +179,7 @@ function get_(id) { return readAll_().filter(r => r.id === String(id))[0] || nul
 function save_(r) {
   r.upd = stamp_();
   const vals = [r.id, r.at, r.src, r.by, r.cap0, JSON.stringify(r.img0 || []), JSON.stringify(r.img1 || []), r.cap1,
-    r.st, r.when, r.fb, r.link, String(r.note || '').slice(0, 500), r.upd, r.use || 'sua']
+    r.st, r.when, r.fb, r.link, String(r.note || '').slice(0, 500), r.upd, r.use || 'sua', r.ca || '']
     .map(v => v == null ? '' : String(v)).map(v => /^[=+]/.test(v) ? "'" + v : v);
   const sh = sheet_();
   if (r.row) sh.getRange(r.row, 1, 1, vals.length).setValues([vals]);
@@ -307,6 +312,7 @@ function tick() {
     if (props_().getProperty('BUSY') === '1') step('XỬ LÝ', work_);
     step('NHẮC DUYỆT', remind_);
     step('DỌN ẢNH', cleanup_);
+    step('TÓM TẮT ADMIN 1', () => syncSum_());
   } finally { cache.remove('tick'); }
 }
 function work_() {
@@ -521,17 +527,21 @@ function freeSlots_(recs, n) {
     const date = Utilities.formatDate(new Date(Date.now() + d * 86400000), TZ, 'yyyy-MM-dd');
     slots.forEach(s => {
       const label = date + ' ' + s, t = new Date(date + 'T' + s + ':00+07:00').getTime();
-      if (t >= min && !taken[label] && out.length < n) out.push({ label: label, t: t, txt: whenTxt_(label) });
+      if (t >= min && !taken[label] && out.length < n) out.push({ label: label, t: t, txt: whenTxt_(label), ca: ca_(s, c) });
     });
   }
   return out;
 }
 /** Đăng xong → thêm vào "Bài cần share" của app 58250 (sheet Posts) */
+/** Giờ đăng → ca share: trước giờ share sáng = 'sang', trước giờ share chiều = 'chieu', sau đó = '' (không share) */
+function ca_(hm, c) {
+  c = c || cfg_();
+  return toMin_(hm) < toMin_(c.shareSang) ? 'sang' : (toMin_(hm) < toMin_(c.shareChieu) ? 'chieu' : '');
+}
 function addShare_(r) {
   const c = cfg_();
   if (!c.share || !c.shareSheet || !r.link) return;
-  const hm = String(r.when).slice(11, 16);
-  const shift = toMin_(hm) < toMin_(c.shareSang) ? 'sang' : (toMin_(hm) < toMin_(c.shareChieu) ? 'chieu' : '');
+  const shift = CA_TXT[r.ca] ? r.ca : ca_(String(r.when).slice(11, 16), c);
   if (!shift || String(r.when).slice(0, 10) !== nowInfo_().date) return;
   try {
     const sh = SpreadsheetApp.openById(c.shareSheet).getSheetByName('Posts');
@@ -543,6 +553,32 @@ function addShare_(r) {
 }
 
 /* ================== HÀNH ĐỘNG DUYỆT ================== */
+/**
+ * Ghi tóm tắt (số bài chờ duyệt, bài đã duyệt chờ đăng, link trang duyệt) vào tab "DangBai"
+ * của sheet app 58250 → ADMIN 1 hiện thẻ "Duyệt bài đăng gợi ý" (file DangBai.gs bên 58250 đọc tab này).
+ * Chỉ ghi khi nội dung đổi.
+ */
+function syncSum_(recs) {
+  const c = cfg_();
+  if (!c.shareSheet) return;
+  recs = recs || readAll_();
+  const title = r => String(r.cap1 || r.cap0 || '').split('\n').map(x => x.trim()).filter(Boolean)[0] || 'Bài #' + r.id;
+  const mini = r => ({ id: r.id, t: title(r).slice(0, 120), img: imgs_(r)[0] ? lh3_(imgs_(r)[0], 300) : '', when: r.when || '', ca: r.ca || '' });
+  const st = sts => recs.filter(r => sts.indexOf(r.st) >= 0);
+  const o = {
+    url: appUrl_(),
+    cho: st([ST.cho]).length, xuly: st([ST.moi, ST.xuly, ST.anh]).length, loi: st([ST.loi]).length,
+    choList: st([ST.cho]).slice(-6).reverse().map(mini),
+    lich: st([ST.lich]).sort((a, b) => a.when < b.when ? -1 : 1).slice(0, 12).map(mini)
+  };
+  const text = JSON.stringify(o);
+  const hash = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, c.shareSheet + text, Utilities.Charset.UTF_8));
+  if (props_().getProperty('SUM_HASH') === hash) return;
+  const ss = SpreadsheetApp.openById(c.shareSheet);
+  const sh = ss.getSheetByName(SUM_SHEET) || ss.insertSheet(SUM_SHEET);
+  sh.getRange(1, 1, 2, 2).setValues([['Dữ liệu (app Đăng bài Fanpage tự ghi, đừng sửa)', text], ['Cập nhật', stamp_()]]);
+  props_().setProperty('SUM_HASH', hash);
+}
 function action_(id, act, arg) {
   const recs = readAll_();
   const r = recs.filter(x => x.id === String(id))[0];
@@ -554,13 +590,13 @@ function action_(id, act, arg) {
     const free = freeSlots_(recs, 60);
     const s = (arg && arg.slot ? free.filter(x => x.label === arg.slot)[0] : null) || free[0];
     if (!s) throw new Error('Hết khung giờ trống trong 30 ngày');
-    r.fb = fbPublish_(r, s.t); r.when = s.label; r.st = ST.lich; r.note = ''; save_(r);
-    return '✅ Bài #' + r.id + ' sẽ đăng lúc ' + s.txt;
+    r.fb = fbPublish_(r, s.t); r.when = s.label; r.ca = s.ca; r.st = ST.lich; r.note = ''; save_(r);
+    return '✅ Bài #' + r.id + ' sẽ đăng lúc ' + s.txt + (CA_TXT[s.ca] ? ' · vào share ' + CA_TXT[s.ca].toLowerCase() : '');
   }
   if (act === 'now') {
     need([ST.cho]);
     if (arg && arg.cap != null) r.cap1 = withFooter_(arg.cap, cfg_());
-    r.fb = fbPublish_(r, null); r.when = nowInfo_().date + ' ' + nowInfo_().hm; r.st = ST.dang; r.note = '';
+    r.fb = fbPublish_(r, null); r.when = nowInfo_().date + ' ' + nowInfo_().hm; r.ca = ca_(nowInfo_().hm); r.st = ST.dang; r.note = '';
     try { Utilities.sleep(1500); r.link = fb_(r.fb, { fields: 'permalink_url' }, 'get').permalink_url || ''; } catch (e) {}
     save_(r); addShare_(r);
     return '⚡ Bài #' + r.id + ' đã đăng';
@@ -569,7 +605,7 @@ function action_(id, act, arg) {
   if (act === 'unsched') {
     need([ST.lich]);
     try { fb_(r.fb, {}, 'delete'); } catch (e) { if (!/does not exist|Unsupported/i.test(e.message)) throw e; }
-    r.fb = ''; r.when = ''; r.st = ST.cho; save_(r);
+    r.fb = ''; r.when = ''; r.ca = ''; r.st = ST.cho; save_(r);
     return '↩️ Đã huỷ lịch, bài #' + r.id + ' quay về Chờ duyệt';
   }
   if (act === 'setcap') { need([ST.cho]); r.cap1 = withFooter_(arg && arg.cap, cfg_()); save_(r); return '💾 Đã lưu caption bài #' + r.id; }
@@ -682,18 +718,19 @@ function cleanup_() {
 /* ================== HÀM GỌI TỪ TRANG (google.script.run) ================== */
 function view_(r) {
   return { id: r.id, at: r.at, src: r.src, by: r.by, st: r.st, when: r.when, whenTxt: whenTxt_(r.when), link: r.link, note: r.note,
-    cap: r.cap1 || r.cap0, cap0: r.cap0, use: r.use,
+    cap: r.cap1 || r.cap0, cap0: r.cap0, use: r.use, ca: r.ca,
     img0: r.img0.map(f => lh3_(f, 1080)), img1: r.img1.map(f => lh3_(f, 1080)) };
 }
 function data_() {
   const recs = readAll_(), p = props_(), c = cfg_();
   const by = sts => recs.filter(r => sts.indexOf(r.st) >= 0);
+  try { syncSum_(recs); } catch (e) { errNote_('TÓM TẮT ADMIN 1', e); }
   return {
     cho: by([ST.cho]).map(view_),
     xuly: by([ST.moi, ST.xuly, ST.anh, ST.loi]).map(view_),
     lich: by([ST.lich]).sort((a, b) => a.when < b.when ? -1 : 1).map(view_),
     xong: by([ST.dang, ST.bo]).slice(-30).reverse().map(view_),
-    slots: freeSlots_(recs, 12).map(s => ({ label: s.label, txt: s.txt })),
+    slots: freeSlots_(recs, 24).map(s => ({ label: s.label, txt: s.txt, ca: s.ca })),
     st: {
       ver: APP_VER,
       gemini: !!p.getProperty('GEMINI_KEY'),
