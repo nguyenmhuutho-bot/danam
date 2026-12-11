@@ -21,7 +21,7 @@ const ST = {
   lich: 'Đã lên lịch', dang: 'Đã đăng', bo: 'Đã bỏ', loi: 'Lỗi'
 };
 const ACTIVE = [ST.moi, ST.xuly, ST.anh, ST.lich];
-const APP_VER = '2026-12-11j (chọn ca sáng/chiều + gắn Admin 1)'; // hiện ở Cài đặt → Tình trạng để biết đang chạy bản nào
+const APP_VER = '2026-12-11k (bỏ mật khẩu)'; // hiện ở Cài đặt → Tình trạng để biết đang chạy bản nào
 const FB_VER = 'v23.0';
 const GH_REPO = 'nguyenmhuutho-bot/danam';
 const SHARE_SHEET_ID = '1oX4G7ff3uI3q4mZEqoivbi9VYwXlPGDXcQZ9iXv3evc'; // "58250 - AI - Dữ liệu"
@@ -265,7 +265,9 @@ function doPost(e) {
 }
 
 /* ================== MẬT KHẨU ================== */
+/** Đã BỎ mật khẩu theo yêu cầu anh (11/12): ai có link web app là vào được. Giữ hàm để khỏi sửa các chỗ gọi. */
 function auth_(pw) {
+  return true;
   const real = props_().getProperty('PW');
   if (!real) throw new Error('Chưa đặt mật khẩu');
   const cache = CacheService.getScriptCache(), fails = Number(cache.get('pwfail') || 0);

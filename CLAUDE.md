@@ -4,6 +4,7 @@
 - Trả lời tiếng Việt, gọi người dùng là "anh", xưng "em". Anh dùng iPhone là chính: hướng dẫn từng bước ngắn, tránh bắt anh copy code dài.
 - Đề xuất và hỏi trước những thay đổi lớn; việc nhỏ, rõ ràng thì làm luôn rồi báo.
 - Chỉ dùng công cụ miễn phí.
+- Web app Đăng bài ĐÃ BỎ mật khẩu (anh yêu cầu 11/12): `auth_` luôn cho qua, trang vào thẳng.
 - Repo công khai: KHÔNG commit token, key, mật khẩu, link GAS /exec, code GAS "58250 - AI" (có mật khẩu admin). Không bao giờ bảo anh dán key vào chat — key chỉ nhập trong trang Cài đặt của GAS.
 - Làm xong thì push cả nhánh làm việc lẫn `main` (GAS tự lấy code từ `main`).
 

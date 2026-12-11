@@ -375,11 +375,9 @@
       <div class="savebar"><button class="btn pri" onclick="saveAll()">Lưu cài đặt</button></div>
 
       <details class="grp">
-        <summary><b>Mật khẩu và hệ thống</b></summary>
+        <summary><b>Hệ thống</b></summary>
         <div class="body">
-          <label class="lb2" for="newPw">Mật khẩu mới</label>
-          <div class="line"><input id="newPw" class="in" type="password" autocomplete="new-password"><button class="btn ghost sm" onclick="setPw()">Đổi</button></div>
-          <div class="line" style="margin-top:14px;flex-wrap:wrap"><button class="btn ghost sm" onclick="call('appReload').then(() => say('Đã tải code mới nhất'))">Tải code mới ngay</button><button class="btn ghost sm" onclick="call('appInstall')">Cài lại trình kích hoạt</button><button class="btn ghost sm bad" onclick="logout()">Đăng xuất máy này</button></div>
+          <div class="line" style="flex-wrap:wrap"><button class="btn ghost sm" onclick="call('appReload').then(() => say('Đã tải code mới nhất'))">Tải code mới ngay</button><button class="btn ghost sm" onclick="call('appInstall')">Cài lại trình kích hoạt</button></div>
         </div>
       </details>
     </section>
@@ -728,11 +726,9 @@ function setPw() { const v = $('newPw').value; call('appSetPw', v).then(() => { 
 $('newBy').value = localStorage.getItem('dbby') || '';
 google.script.url.getLocation(loc => {
   FOCUS_ID = (loc.parameter && loc.parameter.id) || '';
-  gsr(has => {
-    HAS_PW = has;
-    if (!has) { $('lgT').textContent = 'Đặt mật khẩu'; $('lgH').textContent = 'Lần đầu dùng: đặt mật khẩu để vào trang duyệt, tối thiểu 4 ký tự.'; $('pw').placeholder = 'Mật khẩu mới'; return; }
-    if (PW) login();
-  })('appHasPw');
+  // Không còn mật khẩu: vào thẳng trang duyệt
+  $('lgT').textContent = 'Đăng bài Fanpage'; $('lgH').textContent = 'Đang mở…'; document.querySelector('#login .line').classList.add('hide');
+  PW = '-'; HAS_PW = true; login();
 });
 // tự làm mới mỗi 45 giây khi có bài đang xử lý (không đè lên chữ đang gõ)
 setInterval(() => {
