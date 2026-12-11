@@ -21,7 +21,7 @@ const ST = {
   lich: 'Đã lên lịch', dang: 'Đã đăng', bo: 'Đã bỏ', loi: 'Lỗi'
 };
 const ACTIVE = [ST.moi, ST.xuly, ST.anh, ST.lich];
-const APP_VER = '2026-12-11h (bỏ ô địa chỉ)'; // hiện ở Cài đặt → Tình trạng để biết đang chạy bản nào
+const APP_VER = '2026-12-11i (hộp xác nhận mới)'; // hiện ở Cài đặt → Tình trạng để biết đang chạy bản nào
 const FB_VER = 'v23.0';
 const GH_REPO = 'nguyenmhuutho-bot/danam';
 const SHARE_SHEET_ID = '1oX4G7ff3uI3q4mZEqoivbi9VYwXlPGDXcQZ9iXv3evc'; // "58250 - AI - Dữ liệu"

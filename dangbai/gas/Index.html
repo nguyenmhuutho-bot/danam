@@ -215,6 +215,15 @@
   .viewer .vh button { border:0; background:rgba(255,255,255,.14); color:#fff; width:38px; height:38px; border-radius:50%; font-size:18px; }
   .viewer .car { flex:1; }
   .viewer .car img { aspect-ratio:auto; height:100%; object-fit:contain; background:#000; }
+  .ask { position:fixed; inset:0; z-index:40; display:none; align-items:center; justify-content:center; padding:24px; background:rgba(15,23,42,.45); }
+  .ask.on { display:flex; }
+  .askb { background:var(--card); border-radius:20px; padding:20px 18px 16px; width:100%; max-width:340px; box-shadow:0 20px 50px rgba(19,32,58,.3); animation:pop .16s ease-out; }
+  @keyframes pop { from { transform:scale(.94); opacity:0; } }
+  .askb b { display:block; font-size:17px; margin-bottom:6px; }
+  .askb p { margin:0 0 18px; color:var(--ink2); font-size:14.5px; line-height:1.5; }
+  .askr { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .askr .btn { padding:12px; }
+  .btn.red { background:var(--red); color:#fff; }
   @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
 </style>
 </head>
@@ -381,6 +390,7 @@
 </div></nav>
 
 <div id="sheet" class="sheet" role="dialog" aria-modal="true"><div class="bg" onclick="closeSheet()"></div><div class="pn" id="sheetPn"></div></div>
+<div id="ask" class="ask" role="alertdialog" aria-modal="true" aria-labelledby="askT"><div class="askb"><b id="askT"></b><p id="askP"></p><div class="askr"><button class="btn" id="askNo">Không</button><button class="btn pri" id="askOk">Đồng ý</button></div></div></div>
 <div id="busy" class="busy"><div><i></i><span id="busyT">Đang xử lý…</span></div></div>
 <div id="msg" class="toast"></div>
 <div id="viewer" class="viewer" role="dialog" aria-modal="true">
@@ -427,7 +437,7 @@ function logout(silent) { PW = ''; localStorage.removeItem('dbpw'); $('login').c
 async function rssNow() {
   try {
     const r = await call('appRssNow', false);
-    if (r && !r.got && confirm('Trang nguồn chưa có bài mới kể từ lần kiểm tra trước.\n\nLấy lại bài mới nhất để chạy thử?')) await call('appRssNow', true);
+    if (r && !r.got && await ask('Chưa có bài mới', 'Trang nguồn chưa đăng bài nào mới kể từ lần kiểm tra trước. Lấy lại bài mới nhất để chạy thử?', 'Lấy thử')) await call('appRssNow', true);
   } catch (e) {}
   if (window.POLL) clearTimeout(window.POLL);
   window.POLL = setTimeout(refresh, 70000); // ảnh sửa xong khoảng 1 phút → tự tải lại
@@ -595,19 +605,31 @@ function openView(id, i) {
 function closeView() { $('viewer').classList.remove('on'); $('vCar').innerHTML = ''; }
 document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if ($('viewer').classList.contains('on')) closeView(); else closeSheet(); });
 
+// ---------- hộp xác nhận trong trang (thay cho confirm của trình duyệt) ----------
+function ask(title, text, okLabel, danger) {
+  return new Promise(res => {
+    const box = $('ask');
+    $('askT').textContent = title; $('askP').textContent = text || '';
+    const ok = $('askOk'); ok.textContent = okLabel || 'Đồng ý'; ok.className = 'btn ' + (danger ? 'red' : 'pri');
+    const done = v => { box.classList.remove('on'); ok.onclick = $('askNo').onclick = box.onclick = null; res(v); };
+    ok.onclick = () => done(true); $('askNo').onclick = () => done(false);
+    box.onclick = e => { if (e.target === box) done(false); };
+    box.classList.add('on'); ok.focus();
+  });
+}
 // ---------- hành động ----------
 function capOf(id) { const p = D.cho.find(x => x.id === id); return CAPS[id] != null ? CAPS[id] : (p ? p.cap : ''); }
-function approve(id, now) {
+async function approve(id, now) {
   const slot = SEL[id] || '';
-  if (now && !confirm('Đăng bài #' + id + ' lên Fanpage ngay bây giờ?')) return;
+  if (now && !await ask('Đăng bài #' + id + ' ngay?', 'Bài sẽ lên Fanpage liền bây giờ, không chờ khung giờ.', 'Đăng ngay')) return;
   if (!now && !slot) return say('Chưa có khung giờ trống', true);
   LAST_ACT = id;
   call('appAction', id, now ? 'now' : 'ok', { cap: capOf(id), slot: slot }).then(() => { delete CAPS[id]; }).catch(() => {});
 }
-function act(id, a) {
-  if (a === 'no' && !confirm('Bỏ qua bài #' + id + '? Bài sẽ không đăng.')) return;
-  if (a === 'unsched' && !confirm('Huỷ lịch đăng bài #' + id + '? Bài sẽ quay về Chờ duyệt.')) return;
-  if (a === 're' && CAPS[id] != null && !confirm('AI viết lại sẽ thay caption anh đang sửa. Tiếp tục?')) return;
+async function act(id, a) {
+  if (a === 'no' && !await ask('Bỏ qua bài #' + id + '?', 'Bài này sẽ không được đăng.', 'Bỏ qua', true)) return;
+  if (a === 'unsched' && !await ask('Huỷ lịch bài #' + id + '?', 'Bài sẽ quay về Chờ duyệt.', 'Huỷ lịch', true)) return;
+  if (a === 're' && CAPS[id] != null && !await ask('Viết lại caption?', 'AI sẽ thay caption anh đang sửa.', 'Viết lại')) return;
   const arg = a === 'setcap' ? { cap: capOf(id) } : null;
   if (a === 're' || a === 'setcap') delete CAPS[id];
   LAST_ACT = id;
