@@ -71,7 +71,10 @@
   .tsrc { font-size:11.5px; color:var(--mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin:0; }
   .tc { margin:0; font-size:13px; line-height:1.4; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; cursor:pointer; flex:1; }
   .ts { width:100%; border:1.5px solid var(--line); border-radius:10px; padding:7px 8px; font-size:13px; font-weight:600; background:#fff; }
-  .tile .btn.go { padding:9px 8px; font-size:14px; border-radius:10px; flex:none; }
+  .tact { display:grid; grid-template-columns:1fr 1.3fr; gap:6px; }
+  .tile .btn { padding:9px 6px; font-size:14px; border-radius:10px; }
+  .tile .btn.skip { background:var(--paper); color:var(--ink2); }
+  .tile .btn.now { background:transparent; border:1.5px solid var(--blue); color:var(--blue); padding:7px 6px; }
   .btn:disabled { opacity:.45; }
 
   /* ---------- bảng chi tiết (mở khi bấm vào bài) ---------- */
@@ -489,7 +492,8 @@ function render(d) {
       '<div class="tb"><p class="tsrc">' + esc(p.by || p.src) + ' · ' + esc(p.at.slice(11, 16)) + ' ' + esc(ddmm(p.at)) + '</p>' +
         '<p class="tc" onclick="openSheet(\'' + p.id + '\')">' + esc(CAPS[p.id] != null ? CAPS[p.id] : p.cap) + '</p>' +
         (opts ? '<select class="ts num" aria-label="Giờ đăng" onchange="pickSlot(\'' + p.id + '\',this.value)">' + opts + '</select>' : '<p class="tsrc">Hết khung giờ trống</p>') +
-        '<button class="btn go" onclick="approve(\'' + p.id + '\')"' + (opts ? '' : ' disabled') + '>Duyệt</button></div>' +
+        '<div class="tact"><button class="btn skip" onclick="act(\'' + p.id + '\',\'no\')">Bỏ qua</button><button class="btn go" onclick="approve(\'' + p.id + '\')"' + (opts ? '' : ' disabled') + '>Duyệt</button></div>' +
+        '<button class="btn now" onclick="approve(\'' + p.id + '\',true)">Đăng ngay</button></div>' +
       '</article>';
   }).join('') : '<div class="empty" style="grid-column:1/-1"><b>Không còn bài chờ duyệt</b><p>Bài mới từ trang nguồn tự hiện ở đây, mỗi 30 phút kiểm tra một lần.</p><div class="line" style="justify-content:center;gap:8px"><button class="btn pri" onclick="rssNow()">Lấy bài mới ngay</button><button class="btn ghost" onclick="tab(\'tao\')">Tạo bài</button></div></div>';
   if (OPEN) { if (d.cho.some(x => x.id === OPEN)) openSheet(OPEN, true); else closeSheet(); }
@@ -577,7 +581,7 @@ function openSheet(id, keepScroll) {
     '<div class="pick"><div class="lb">Giờ đăng</div><div class="chips">' + (chips || '<span class="hint">Không còn khung trống, chỉnh khung giờ trong Cài đặt.</span>') + '</div></div>' +
     '<div class="acts"><button class="btn go" onclick="approve(\'' + id + '\')"' + (sel ? '' : ' disabled') + '>Duyệt <small class="num" id="goT">· đăng ' + (sel ? esc(sel.label.slice(11, 16) + ' ' + whenWord(sel.label)) : '') + '</small></button></div>' +
     '<div class="sub"><button class="btn" onclick="approve(\'' + id + '\',true)">Đăng ngay</button><button class="btn" onclick="act(\'' + id + '\',\'setcap\')">Lưu caption</button>' +
-      '<button class="btn" onclick="act(\'' + id + '\',\'re\')">AI viết lại</button><button class="btn bad" onclick="act(\'' + id + '\',\'no\')">Bỏ bài</button></div>';
+      '<button class="btn" onclick="act(\'' + id + '\',\'re\')">AI viết lại</button><button class="btn bad" onclick="act(\'' + id + '\',\'no\')">Bỏ qua</button></div>';
   $('sheet').classList.add('on'); document.body.style.overflow = 'hidden';
   requestAnimationFrame(() => { grow($('capS')); pn.scrollTop = top; });
 }
@@ -603,7 +607,7 @@ function approve(id, now) {
   call('appAction', id, now ? 'now' : 'ok', { cap: capOf(id), slot: slot }).then(() => { delete CAPS[id]; }).catch(() => {});
 }
 function act(id, a) {
-  if (a === 'no' && !confirm('Bỏ bài #' + id + '?')) return;
+  if (a === 'no' && !confirm('Bỏ qua bài #' + id + '? Bài sẽ không đăng.')) return;
   if (a === 'unsched' && !confirm('Huỷ lịch đăng bài #' + id + '? Bài sẽ quay về Chờ duyệt.')) return;
   if (a === 're' && CAPS[id] != null && !confirm('AI viết lại sẽ thay caption anh đang sửa. Tiếp tục?')) return;
   const arg = a === 'setcap' ? { cap: capOf(id) } : null;

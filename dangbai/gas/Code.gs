@@ -21,7 +21,7 @@ const ST = {
   lich: 'Đã lên lịch', dang: 'Đã đăng', bo: 'Đã bỏ', loi: 'Lỗi'
 };
 const ACTIVE = [ST.moi, ST.xuly, ST.anh, ST.lich];
-const APP_VER = '2026-12-11f (làm nét ảnh, lưới 2 cột)'; // hiện ở Cài đặt → Tình trạng để biết đang chạy bản nào
+const APP_VER = '2026-12-11g (bỏ qua, đăng ngay, dọn nguồn đã xoá)'; // hiện ở Cài đặt → Tình trạng để biết đang chạy bản nào
 const FB_VER = 'v23.0';
 const GH_REPO = 'nguyenmhuutho-bot/danam';
 const SHARE_SHEET_ID = '1oX4G7ff3uI3q4mZEqoivbi9VYwXlPGDXcQZ9iXv3evc'; // "58250 - AI - Dữ liệu"
@@ -620,6 +620,20 @@ function rss_(o) {
   p.setProperty('RSS_SEEN', JSON.stringify(next));
   return made;
 }
+/** Bỏ các bài RSS chưa đăng của trang nguồn đã xoá khỏi danh sách (so theo tên nguồn). Trả về số bài đã bỏ. */
+function pruneSrc_() {
+  const src = cfg_().sources;
+  if (src.some(x => x.rss && !x.name)) return 0; // có nguồn không đặt tên → không so được, giữ nguyên
+  const names = src.map(x => String(x.name || '').trim());
+  let n = 0;
+  readAll_().forEach(r => {
+    if (r.src !== 'RSS' || [ST.moi, ST.xuly, ST.anh, ST.cho, ST.loi].indexOf(r.st) < 0) return;
+    if (names.indexOf(String(r.by || '').trim()) >= 0) return;
+    props_().deleteProperty('JOB_' + r.id);
+    r.st = ST.bo; r.note = 'Trang nguồn đã xoá'; save_(r); n++;
+  });
+  return n;
+}
 function rssItems_(xml) {
   const root = XmlService.parse(xml).getRootElement();
   const MEDIA = XmlService.getNamespace('http://search.yahoo.com/mrss/');
@@ -693,7 +707,11 @@ function data_() {
     cfg: c, ST: ST, today: nowInfo_().date, tomorrow: Utilities.formatDate(new Date(Date.now() + 86400000), TZ, 'yyyy-MM-dd'), now: nowInfo_().hm
   };
 }
-function appLoad(pw) { auth_(pw); return data_(); }
+function appLoad(pw) {
+  auth_(pw);
+  const n = pruneSrc_();
+  const d = data_(); if (n) d.msg = '🧹 Đã bỏ ' + n + ' bài của trang nguồn đã xoá'; return d;
+}
 function appAction(pw, id, act, arg) { auth_(pw); const msg = action_(id, act, arg); const d = data_(); d.msg = msg; return d; }
 /** Tạo bài từ trang: images = ['data:image/jpeg;base64,...'] (trang đã thu nhỏ ảnh) */
 function appUpload(pw, caption, images, by) {
@@ -740,7 +758,8 @@ function appSaveCfg(pw, c) {
     model: str(c.model, 60) || d.model,
     ntfy: { server: server, topic: topic }, sources: sources
   }));
-  const out = data_(); out.msg = '✅ Đã lưu'; return out;
+  const n = pruneSrc_();
+  const out = data_(); out.msg = '✅ Đã lưu' + (n ? ' · bỏ ' + n + ' bài của trang nguồn đã xoá' : ''); return out;
 }
 /** Lưu mã bí mật. Ô trống = giữ nguyên; "-" = xoá. */
 function appSaveKeys(pw, k) {
