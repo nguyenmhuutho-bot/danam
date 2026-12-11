@@ -1,15 +1,22 @@
 <style>
-/* ===== 📘 Duyệt bài đăng gợi ý (DangBaiAdmin.html) ===== */
-.db-card{display:block;text-decoration:none;color:inherit}
+/* ===== ✅ Duyệt bài đăng gợi ý (DangBaiAdmin.html) ===== */
 .db-card .card-h{background:linear-gradient(90deg,#16a34a,#15803d)}
-.db-go{display:flex;align-items:center;gap:12px;padding:14px 16px}
-.db-go .n{font-size:34px;font-weight:800;line-height:1;color:#16a34a;font-variant-numeric:tabular-nums}
-.db-go .tx{flex:1;min-width:0;font-size:14px;line-height:1.4}
-.db-go .tx b{display:block;font-size:15px}
-.db-go .tx small{color:var(--muted)}
-.db-go .ar{flex:none;background:#16a34a;color:#fff;font-weight:700;border-radius:999px;padding:9px 14px;font-size:14px}
-.db-imgs{display:flex;gap:6px;padding:0 16px 12px;overflow-x:auto;scrollbar-width:none}
-.db-imgs img{width:64px;height:64px;border-radius:10px;object-fit:cover;flex:none;background:#eef2f7}
+.db-top{display:flex;align-items:center;gap:10px;padding:12px 16px;font-size:13.5px;color:var(--muted)}
+.db-top b{color:var(--ink,#0f172a)}
+.db-it{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:12px 16px;border-top:1px solid var(--line)}
+.db-im{position:relative;width:96px;height:96px;border:0;padding:0;border-radius:12px;overflow:hidden;background:#eef2f7;cursor:zoom-in}
+.db-im img{width:100%;height:100%;object-fit:cover;display:block}
+.db-im span{position:absolute;right:5px;bottom:5px;background:rgba(15,23,42,.75);color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:2px 7px}
+.db-cap{font-size:13.5px;line-height:1.45;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.db-cap.open{display:block;-webkit-line-clamp:unset}
+.db-more{font-size:12px;color:#2563eb;font-weight:700;margin-top:2px;cursor:pointer}
+.db-src{font-size:11.5px;color:var(--muted);margin-bottom:4px}
+.db-bt{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.db-bt button{border:0;border-radius:12px;padding:9px 4px;font-weight:800;font-size:13.5px;line-height:1.2;color:#fff;cursor:pointer}
+.db-bt button small{display:block;font-size:11px;font-weight:600;opacity:.9}
+.db-bt .s{background:#d97706}.db-bt .c{background:#2563eb}.db-bt .n{background:#16a34a}
+.db-bt button:disabled{background:#cbd5e1;color:#64748b;cursor:not-allowed}
+.db-warn{margin:0 16px 12px;padding:9px 12px;border-radius:10px;background:#fff7ed;color:#9a3412;font-size:13px;font-weight:700}
 .db-sub{padding:8px 16px 4px;font-size:12.5px;font-weight:700;color:var(--muted);border-top:1px solid var(--line)}
 .db-list{list-style:none;margin:0;padding:0 0 6px}
 .db-list li{display:flex;align-items:center;gap:10px;padding:7px 16px;font-size:13.5px}
@@ -17,11 +24,13 @@
 .db-list .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .db-ca{flex:none;font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap}
 .db-ca.sang{background:#fef3c7;color:#92400e}.db-ca.chieu{background:#dbeafe;color:#1e40af}.db-ca.toi{background:#e2e8f0;color:#334155}
+.db-full{display:block;text-align:center;padding:12px 16px;border-top:1px solid var(--line);font-weight:800;color:#16a34a;text-decoration:none}
 .db-note{padding:10px 16px;font-size:13px;color:var(--muted)}
 </style>
 <script>
 /* =========================================================
    ADMIN 1 · ✅ DUYỆT BÀI ĐĂNG GỢI Ý (DangBai.gs)
+   Duyệt bài TRONG NGÀY: Bài sáng / Bài chiều / Đăng ngay. Muốn chọn ngày khác → trang đầy đủ.
    Gắn thêm lên đầu ADMIN 1 — không sửa Admin.html
    ========================================================= */
 function dbLoad() {
@@ -37,24 +46,59 @@ function dbWhen(w) {
     tmr = new Date(Date.now() + 31 * 3600000).toISOString().slice(0, 10);
   return w.slice(11, 16) + ' ' + (d === now ? 'hôm nay' : d === tmr ? 'ngày mai' : d.slice(8, 10) + '/' + d.slice(5, 7));
 }
+function dbPost(id) { return ((S.admin.db || {}).choList || []).find(p => p.id === id); }
+function dbView(id) {
+  const p = dbPost(id); if (!p || !(p.imgs || []).length) return;
+  openViewer('Bài #' + p.id, p.imgs.length + ' ảnh · ' + (p.by || ''), p.imgs);
+}
+function dbCap(id, el) {
+  const box = el.closest('.db-it'), c = box.querySelector('.db-cap'), m = box.querySelector('.db-more');
+  const open = c.classList.toggle('open');
+  if (m) m.textContent = open ? 'Thu gọn ▴' : 'Xem đủ caption ▾';
+}
+async function dbAct(id, act) {
+  const p = dbPost(id), t = (S.admin.db || {}).today || {};
+  const what = act === 'now' ? 'Đăng ngay bài #' + id + '?' : 'Duyệt bài #' + id + ' · ' + (act === 'sang' ? 'bài sáng ' + t.sang : 'bài chiều ' + t.chieu) + ' hôm nay?';
+  if (!await ask({ t: what, d: 'Kiểm tra kỹ hình ảnh và nội dung trước khi đăng.' + (p ? '\n\n' + p.t : ''), ok: act === 'now' ? 'Đăng ngay' : 'Duyệt', icon: act === 'now' ? '⚡' : '✅' })) return;
+  try {
+    const r = await adminCall('admin1DangBaiAct', id, act);
+    S.admin.db = r; S.admin.dbAt = Date.now();
+    toast(r.msg || (r.ok ? 'Đã duyệt' : 'Không duyệt được'), r.ok ? '' : 'err');
+    renderAdmin();
+  } catch (e) { S.admin.dbAt = 0; }
+}
 function renderDangBaiCard() {
   const A = S.admin, o = A.db;
   if (!o || Date.now() - (A.dbAt || 0) > 60000) setTimeout(dbLoad, 0);
   const head = '<div class="card-h"><span class="ttl">✅ DUYỆT BÀI ĐĂNG GỢI Ý</span><span class="meta">' +
     (o && !o.err && !o.none ? '<span class="cnt-pill">' + (o.cho || 0) + ' chờ duyệt</span>' : '') + '</span></div>';
-  if (!o) return '<div class="card">' + head + '<div class="db-note">⏳ Đang tải…</div></div>';
-  if (o.err) return '<div class="card">' + head + '<div class="db-note">⚠️ ' + esc(o.err) + '</div></div>';
-  if (o.none || !o.url) return '<div class="card">' + head + '<div class="db-note">Chưa có dữ liệu. Mở app Đăng bài Fanpage 1 lần (hoặc đợi 5 phút) để app gửi thông tin sang đây.</div></div>';
-  const cho = o.cho || 0, lich = o.lich || [], caTxt = { sang: '🌅 Ca sáng', chieu: '🌇 Ca chiều' };
-  let h = '<a class="card db-card" href="' + esc(o.url) + '" target="_blank" rel="noopener">' + head +
-    '<div class="db-go"><span class="n">' + cho + '</span><span class="tx"><b>' + (cho ? 'bài đang chờ anh duyệt' : 'Không có bài chờ duyệt') + '</b><small>' +
-    (o.xuly ? o.xuly + ' bài AI đang xử lý · ' : '') + (o.loi ? o.loi + ' bài lỗi · ' : '') + 'cập nhật ' + esc(fmtAt(o.upd || '')) + '</small></span>' +
-    '<span class="ar">Duyệt ›</span></div>' +
-    ((o.choList || []).some(p => p.img) ? '<div class="db-imgs">' + o.choList.filter(p => p.img).map(p => '<img src="' + esc(p.img) + '" alt="" loading="lazy">').join('') + '</div>' : '') + '</a>';
-  const list = lich.length ? '<div class="db-sub">ĐÃ DUYỆT · TỰ VÀO "BÀI SHARE" KHI FACEBOOK ĐĂNG XONG</div><ul class="db-list">' + lich.map(p =>
+  const wrap = b => '<div class="card db-card">' + head + b + '</div>';
+  if (!o) return wrap('<div class="db-note">⏳ Đang tải…</div>');
+  if (o.err) return wrap('<div class="db-note">⚠️ ' + esc(o.err) + '</div>');
+  if (o.none || !o.url) return wrap('<div class="db-note">Chưa có dữ liệu. Mở app Đăng bài Fanpage 1 lần (hoặc đợi 5 phút) để app gửi thông tin sang đây.</div>');
+  const t = o.today || {}, list = o.choList || [], lich = o.lich || [], caTxt = { sang: '🌅 Ca sáng', chieu: '🌇 Ca chiều' };
+  let h = '<div class="db-top"><span>' + (o.xuly ? '<b>' + o.xuly + '</b> bài AI đang xử lý · ' : '') + (o.loi ? '<b>' + o.loi + '</b> bài lỗi · ' : '') +
+    'Giờ trống hôm nay: sáng <b>' + esc(t.sang || 'hết') + '</b> · chiều <b>' + esc(t.chieu || 'hết') + '</b> · cập nhật ' + esc(fmtAt(o.upd || '')) + '</span></div>';
+  h += list.length ? list.map(p => {
+    const n = (p.imgs || []).length;
+    return '<div class="db-it">' +
+      '<button type="button" class="db-im" onclick="dbView(\'' + esc(p.id) + '\')" aria-label="Xem ảnh bài #' + esc(p.id) + '">' +
+        (p.img ? '<img src="' + esc(p.img) + '" alt="" loading="lazy">' : '') + (n > 1 ? '<span>' + n + ' ảnh</span>' : '') + '</button>' +
+      '<div><div class="db-src">#' + esc(p.id) + ' · ' + esc(p.by || '') + (p.at ? ' · ' + esc(fmtAt(String(p.at).slice(0, 16))) : '') + '</div>' +
+        '<div class="db-cap" onclick="dbCap(\'' + esc(p.id) + '\',this)">' + esc(p.cap || p.t) + '</div>' +
+        '<div class="db-more" onclick="dbCap(\'' + esc(p.id) + '\',this)">Xem đủ caption ▾</div></div>' +
+      '<div class="db-bt">' +
+        '<button type="button" class="s" onclick="dbAct(\'' + esc(p.id) + '\',\'sang\')"' + (t.sang ? '' : ' disabled') + '>🌅 Bài sáng<small>' + esc(t.sang || 'hết giờ') + '</small></button>' +
+        '<button type="button" class="c" onclick="dbAct(\'' + esc(p.id) + '\',\'chieu\')"' + (t.chieu ? '' : ' disabled') + '>🌇 Bài chiều<small>' + esc(t.chieu || 'hết giờ') + '</small></button>' +
+        '<button type="button" class="n" onclick="dbAct(\'' + esc(p.id) + '\',\'now\')">⚡ Đăng ngay<small>bây giờ</small></button></div>' +
+      '</div>';
+  }).join('') + '<div class="db-warn">⚠️ Kiểm tra kỹ hình ảnh và nội dung trước khi đăng</div>'
+    : '<div class="db-note">Không có bài chờ duyệt.</div>';
+  if (lich.length) h += '<div class="db-sub">ĐÃ DUYỆT · TỰ VÀO "BÀI SHARE" KHI FACEBOOK ĐĂNG XONG</div><ul class="db-list">' + lich.map(p =>
     '<li>' + (p.img ? '<img src="' + esc(p.img) + '" alt="" loading="lazy">' : '') + '<span class="t">' + esc(p.t) + '</span>' +
-    '<span class="db-ca ' + (p.ca || 'toi') + '">' + (caTxt[p.ca] || '🌙 Không share') + ' · ' + esc(dbWhen(p.when)) + '</span></li>').join('') + '</ul>' : '';
-  return list ? h.replace(/<\/a>$/, '') + list + '</a>' : h;
+    '<span class="db-ca ' + (p.ca || 'toi') + '">' + (caTxt[p.ca] || '🌙 Không share') + ' · ' + esc(dbWhen(p.when)) + '</span></li>').join('') + '</ul>';
+  h += '<a class="db-full" href="' + esc(o.url) + '" target="_blank" rel="noopener">Đăng nhiều hơn, chọn ngày khác, sửa caption → Mở trang đầy đủ ›</a>';
+  return wrap(h);
 }
 (function () {
   const _r = renderAdmin1;

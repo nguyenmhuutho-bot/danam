@@ -21,4 +21,5 @@ Luồng: rss.app (trang nguồn) → GAS lấy bài mỗi 30 phút → Gemini vi
 - Tính năng sửa địa chỉ trên ảnh đã BỎ (anh không cần). Địa chỉ trong caption vẫn tự sửa bằng `fixAddr_`.
 
 - Gắn vào ADMIN 1 của GAS 58250: dangbai tự ghi tóm tắt vào tab `DangBai` của sheet "58250 - AI - Dữ liệu" (`syncSum_`); bên 58250 có 2 file `dangbai/gas/58250/DangBai.gs` + `DangBaiAdmin.html` (anh dán tay, copy qua `copy.html?b=58250`) hiện thẻ "✅ Duyệt bài đăng gợi ý". 58250 KHÔNG dùng Loader: sửa 2 file đó thì anh phải dán lại + triển khai phiên bản mới.
+- ADMIN 1 duyệt TRONG NGÀY: nút Bài sáng / Bài chiều (giờ trống đầu tiên hôm nay của ca) / Đăng ngay → `admin1DangBaiAct` (58250) gọi UrlFetch sang `doPost {bridge}` của dangbai (`bridge_`), kèm mã `BRIDGE_KEY` (chỉ nằm trong tab DangBai, không gửi xuống trình duyệt).
 - Duyệt bài: chọn ngày + ca Sáng/Chiều (ca suy từ giờ: trước `shareSang` = sáng, trước `shareChieu` = chiều), lưu cột "Ca share". Bài vào "Bài share" (sheet Posts) đúng lúc Facebook đăng xong (`addShare_`).

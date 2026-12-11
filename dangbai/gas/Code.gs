@@ -21,7 +21,7 @@ const ST = {
   lich: 'Đã lên lịch', dang: 'Đã đăng', bo: 'Đã bỏ', loi: 'Lỗi'
 };
 const ACTIVE = [ST.moi, ST.xuly, ST.anh, ST.lich];
-const APP_VER = '2026-12-11k (bỏ mật khẩu)'; // hiện ở Cài đặt → Tình trạng để biết đang chạy bản nào
+const APP_VER = '2026-12-11l (duyệt trong ngày từ ADMIN 1)'; // hiện ở Cài đặt → Tình trạng để biết đang chạy bản nào
 const FB_VER = 'v23.0';
 const GH_REPO = 'nguyenmhuutho-bot/danam';
 const SHARE_SHEET_ID = '1oX4G7ff3uI3q4mZEqoivbi9VYwXlPGDXcQZ9iXv3evc'; // "58250 - AI - Dữ liệu"
@@ -261,6 +261,7 @@ function doPost(e) {
   let body = {};
   try { body = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (err) {}
   if (body.dbImg) return imgPost_(body.dbImg);
+  if (body.bridge) return json_(bridge_(body.bridge));
   return json_({ ok: false });
 }
 
@@ -567,19 +568,48 @@ function syncSum_(recs) {
   const title = r => String(r.cap1 || r.cap0 || '').split('\n').map(x => x.trim()).filter(Boolean)[0] || 'Bài #' + r.id;
   const mini = r => ({ id: r.id, t: title(r).slice(0, 120), img: imgs_(r)[0] ? lh3_(imgs_(r)[0], 300) : '', when: r.when || '', ca: r.ca || '' });
   const st = sts => recs.filter(r => sts.indexOf(r.st) >= 0);
+  const today = nowInfo_().date, free = freeSlots_(recs, 12).filter(x => x.label.slice(0, 10) === today);
+  const first = ca => { const x = free.filter(f => f.ca === ca)[0]; return x ? x.label.slice(11, 16) : ''; };
+  let key = props_().getProperty('BRIDGE_KEY');
+  if (!key) { key = Utilities.getUuid().replace(/-/g, ''); props_().setProperty('BRIDGE_KEY', key); }
   const o = {
-    url: appUrl_(),
+    url: appUrl_(), key: key,
     cho: st([ST.cho]).length, xuly: st([ST.moi, ST.xuly, ST.anh]).length, loi: st([ST.loi]).length,
-    choList: st([ST.cho]).slice(-6).reverse().map(mini),
+    today: { date: today, sang: first('sang'), chieu: first('chieu') },
+    choList: st([ST.cho]).slice(-10).reverse().map(r => Object.assign(mini(r), {
+      cap: String(r.cap1 || r.cap0 || '').slice(0, 2500), imgs: imgs_(r).slice(0, MAX_IMG), by: r.by || r.src, at: r.at })),
     lich: st([ST.lich]).sort((a, b) => a.when < b.when ? -1 : 1).slice(0, 12).map(mini)
   };
   const text = JSON.stringify(o);
   const hash = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, c.shareSheet + text, Utilities.Charset.UTF_8));
-  if (props_().getProperty('SUM_HASH') === hash) return;
+  if (props_().getProperty('SUM_HASH') === hash) return o;
   const ss = SpreadsheetApp.openById(c.shareSheet);
   const sh = ss.getSheetByName(SUM_SHEET) || ss.insertSheet(SUM_SHEET);
   sh.getRange(1, 1, 2, 2).setValues([['Dữ liệu (app Đăng bài Fanpage tự ghi, đừng sửa)', text], ['Cập nhật', stamp_()]]);
   props_().setProperty('SUM_HASH', hash);
+  return o;
+}
+/**
+ * ADMIN 1 (app 58250) gọi sang để duyệt bài TRONG NGÀY: act = 'sang' | 'chieu' (giờ trống đầu tiên hôm nay của ca đó) | 'now'.
+ * Mã bí mật BRIDGE_KEY chỉ nằm trong tab DangBai của sheet 58250.
+ */
+function bridge_(b) {
+  const key = props_().getProperty('BRIDGE_KEY');
+  if (!key || String(b.key || '') !== key) return { ok: false, msg: 'Sai mã kết nối, mở app Đăng bài 1 lần rồi thử lại' };
+  try {
+    let msg;
+    if (b.act === 'now') msg = action_(b.id, 'now');
+    else if (b.act === 'sang' || b.act === 'chieu') {
+      const today = nowInfo_().date;
+      const s = freeSlots_(readAll_(), 12).filter(x => x.label.slice(0, 10) === today && x.ca === b.act)[0];
+      if (!s) throw new Error('Hôm nay hết giờ trống cho ' + CA_TXT[b.act].toLowerCase() + ', mở trang đầy đủ để chọn ngày khác');
+      msg = action_(b.id, 'ok', { slot: s.label });
+    } else throw new Error('Lệnh không hợp lệ');
+    return { ok: true, msg: msg, sum: syncSum_() };
+  } catch (e) {
+    let sum = null; try { sum = syncSum_(); } catch (x) {}
+    return { ok: false, msg: e.message, sum: sum };
+  }
 }
 function action_(id, act, arg) {
   const recs = readAll_();
