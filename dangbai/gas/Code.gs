@@ -21,7 +21,7 @@ const ST = {
   lich: 'Đã lên lịch', dang: 'Đã đăng', bo: 'Đã bỏ', loi: 'Lỗi'
 };
 const ACTIVE = [ST.moi, ST.xuly, ST.anh, ST.lich];
-const APP_VER = '2026-12-11g (bỏ qua, đăng ngay, dọn nguồn đã xoá)'; // hiện ở Cài đặt → Tình trạng để biết đang chạy bản nào
+const APP_VER = '2026-12-11h (bỏ ô địa chỉ)'; // hiện ở Cài đặt → Tình trạng để biết đang chạy bản nào
 const FB_VER = 'v23.0';
 const GH_REPO = 'nguyenmhuutho-bot/danam';
 const SHARE_SHEET_ID = '1oX4G7ff3uI3q4mZEqoivbi9VYwXlPGDXcQZ9iXv3evc'; // "58250 - AI - Dữ liệu"
@@ -735,7 +735,7 @@ function appProcess(pw, id) {
 function appSaveCfg(pw, c) {
   auth_(pw);
   const d = defaults_(), str = (v, max) => String(v == null ? '' : v).slice(0, max);
-  const lines = String(c.lines || '').split('\n').map(s => s.trim()).filter(Boolean).slice(0, 5);
+  const lines = c.lines == null ? cfg_().lines : String(c.lines).split('\n').map(s => s.trim()).filter(Boolean).slice(0, 5); // ô này đã bỏ khỏi trang → giữ giá trị cũ
   const slots = String(c.slots || '').split(/[\s,;]+/).map(s => s.trim().replace(/^(\d):/, '0$1:').replace('h', ':'))
     .filter(s => /^([01]\d|2[0-3]):[0-5]\d$/.test(s)).filter((s, i, a) => a.indexOf(s) === i).sort().slice(0, 12);
   const hm = (v, def) => { v = String(v || '').trim().replace(/^(\d):/, '0$1:'); return /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : def; };

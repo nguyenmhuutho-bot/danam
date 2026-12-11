@@ -326,8 +326,6 @@
         <summary><b>Nội dung bài</b><span>caption, cuối bài, hashtag</span></summary>
         <div class="body">
           <label class="lb2" for="shop">Tên cửa hàng</label><input id="shop" class="in" type="text">
-          <label class="lb2" for="lines">Địa chỉ cửa hàng, mỗi dòng một phần</label><textarea id="lines" class="in" style="min-height:90px" placeholder="DMX 07&#10;LÊ VĂN HIẾN&#10;ĐÀ NẴNG"></textarea>
-          <div class="hint">Caption nào ghi địa chỉ shop khác (vd ĐMX 242 Nguyễn Hữu Thọ) sẽ tự đổi sang địa chỉ này.</div>
           <label class="lb2" for="maps">Link Google Maps</label><input id="maps" class="in" type="text">
           <label class="lb2" for="prompt">Câu lệnh cho Gemini</label><textarea id="prompt" class="in" style="min-height:220px;font-size:14px"></textarea>
           <div class="hint">Dùng {shop} và {maps} để chèn tên cửa hàng và link Maps.</div>
@@ -536,7 +534,7 @@ function render(d) {
   if (!document.activeElement || !document.activeElement.closest || !document.activeElement.closest('section[data-p="cai"]')) {
     $('ghRepo').value = s.ghRepo; $('url').value = s.url || '';
     $('ntfyServer').value = c.ntfy.server; $('ntfyTopic').value = c.ntfy.topic;
-    $('lines').value = c.lines.join('\n'); $('shop').value = c.shop; $('maps').value = c.maps;
+    $('shop').value = c.shop; $('maps').value = c.maps;
     $('prompt').value = c.prompt; $('footer').value = c.footer; $('hashtags').value = c.hashtags;
     $('slots').value = c.slots.join(', '); $('remind').value = c.remind || ''; $('share').checked = c.share !== false; $('on').checked = c.on !== false;
     $('shareSang').value = c.shareSang; $('shareChieu').value = c.shareChieu; $('shareSheet').value = c.shareSheet || '';
@@ -654,7 +652,7 @@ function saveKeys() {
 }
 function saveAll() {
   const keys = ['gemini', 'gh', 'appSecret', 'ntfyTok', 'appId'].some(i => $(i).value.trim());
-  call('appSaveCfg', { lines: $('lines').value, shop: $('shop').value, maps: $('maps').value, prompt: $('prompt').value, footer: $('footer').value,
+  call('appSaveCfg', { shop: $('shop').value, maps: $('maps').value, prompt: $('prompt').value, footer: $('footer').value,
     hashtags: $('hashtags').value, slots: $('slots').value, remind: $('remind').value, share: $('share').checked, on: $('on').checked,
     shareSang: $('shareSang').value, shareChieu: $('shareChieu').value, shareSheet: $('shareSheet').value,
     model: $('model').value, ntfyServer: $('ntfyServer').value, ntfyTopic: $('ntfyTopic').value, sources: $('sources').value })
