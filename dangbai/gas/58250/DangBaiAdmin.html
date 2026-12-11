@@ -1,6 +1,10 @@
 <style>
 /* ===== ✅ Duyệt bài đăng gợi ý (DangBaiAdmin.html) ===== */
-.db-card .card-h{background:linear-gradient(90deg,#16a34a,#15803d)}
+.db-card>summary.card-h{background:linear-gradient(90deg,#16a34a,#15803d);cursor:pointer;list-style:none}
+.db-card>summary.card-h::-webkit-details-marker{display:none}
+.db-card>summary .chev{font-style:normal;transition:transform .2s}
+.db-card[open]>summary .chev{transform:rotate(180deg)}
+.db-card .cnt-pill.z{opacity:.75}
 .db-top{display:flex;align-items:center;gap:10px;padding:12px 16px;font-size:13.5px;color:var(--muted)}
 .db-top b{color:var(--ink,#0f172a)}
 .db-it{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:12px 16px;border-top:1px solid var(--line)}
@@ -70,9 +74,11 @@ async function dbAct(id, act) {
 function renderDangBaiCard() {
   const A = S.admin, o = A.db;
   if (!o || Date.now() - (A.dbAt || 0) > 60000) setTimeout(dbLoad, 0);
-  const head = '<div class="card-h"><span class="ttl">✅ DUYỆT BÀI ĐĂNG GỢI Ý</span><span class="meta">' +
-    (o && !o.err && !o.none ? '<span class="cnt-pill">' + (o.cho || 0) + ' chờ duyệt</span>' : '') + '</span></div>';
-  const wrap = b => '<div class="card db-card">' + head + b + '</div>';
+  const n = o && !o.err && !o.none ? (o.cho || 0) : null;
+  const head = '<summary class="card-h"><span class="ttl">🤖 Duyệt bài - AI tự đăng</span><span class="meta">' +
+    (n != null ? '<span class="cnt-pill' + (n ? '' : ' z') + '">' + n + ' chờ duyệt</span>' : '') + '<i class="chev">▾</i></span></summary>';
+  // Mặc định thu nhỏ; nhớ trạng thái mở khi trang vẽ lại
+  const wrap = b => '<details class="card db-card"' + (A.dbOpen ? ' open' : '') + ' ontoggle="S.admin.dbOpen=this.open">' + head + b + '</details>';
   if (!o) return wrap('<div class="db-note">⏳ Đang tải…</div>');
   if (o.err) return wrap('<div class="db-note">⚠️ ' + esc(o.err) + '</div>');
   if (o.none || !o.url) return wrap('<div class="db-note">Chưa có dữ liệu. Mở app Đăng bài Fanpage 1 lần (hoặc đợi 5 phút) để app gửi thông tin sang đây.</div>');
