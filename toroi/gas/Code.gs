@@ -11,7 +11,7 @@
  *
  * Trang gọi máy chủ qua api('appXxx', [...]) của Loader: chỉ các hàm tên appXxx.
  */
-const APP_VER = '1.0.0';
+const APP_VER = '1.0.1';
 const APP_NAME = 'Tuyến tờ rơi · ĐMX 5 Lê Văn Hiến';
 const SHEET_NAME = 'Tờ rơi - Dữ liệu';
 const PHOTO_FOLDER = 'Ảnh tờ rơi - ĐMX 5 Lê Văn Hiến';
@@ -212,6 +212,33 @@ function appPhotoDel(token, id) {
   needAdmin_(token);
   try { DriveApp.getFileById(String(id)).setTrashed(true); } catch (e) { }
   return appWrite(token, [{ op: 'update', col: 'photos', id: id, data: { gone: true, goneAt: Date.now() } }]);
+}
+
+/* ---------- DỮ LIỆU BẢN ĐỒ (dự phòng khi điện thoại không vào được jsDelivr/GitHub) ---------- */
+const DATA_FILES = ['core.json', 'streets.json', 'roofs.json', 'roadgraph.json', 'info.json'];
+const DATA_PART = 1500000;
+/** Trả 1 phần (1,5 triệu ký tự) của file dữ liệu. Bản sao để trong Drive, làm mới mỗi 7 ngày. */
+function appData(name, part) {
+  if (DATA_FILES.indexOf(name) < 0) throw new Error('Không có file ' + name);
+  const P = props_(), k = 'DATA_' + name;
+  let meta = {};
+  try { meta = JSON.parse(P.getProperty(k) || '{}'); } catch (e) { }
+  let text = '';
+  if (meta.id && Date.now() - (meta.at || 0) < 7 * 864e5) {
+    try { text = DriveApp.getFileById(meta.id).getBlob().getDataAsString('UTF-8'); } catch (e) { text = ''; }
+  }
+  if (!text) {
+    const r = UrlFetchApp.fetch('https://raw.githubusercontent.com/nguyenmhuutho-bot/danam/main/toroi/data/' + name, { muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) throw new Error('GitHub ' + r.getResponseCode());
+    text = r.getContentText('UTF-8');
+    const folder = subFolder_(DriveApp.getRootFolder(), 'Tờ rơi - Dữ liệu bản đồ');
+    let f = null;
+    try { f = meta.id ? DriveApp.getFileById(meta.id) : null; } catch (e) { f = null; }
+    if (f) f.setContent(text); else f = folder.createFile(name, text, 'application/json');
+    P.setProperty(k, JSON.stringify({ id: f.getId(), at: Date.now() }));
+  }
+  part = Number(part) || 0;
+  return { t: text.slice(part * DATA_PART, (part + 1) * DATA_PART), more: (part + 1) * DATA_PART < text.length };
 }
 
 /* ---------- FILE XUẤT (Excel, My Maps) ---------- */

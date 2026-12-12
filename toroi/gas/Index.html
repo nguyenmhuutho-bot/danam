@@ -454,6 +454,8 @@ body.pick nav.tabs{display:none!important}
 .phrow.bad{background:var(--bad-soft)}.phrow>.phc{width:84px;flex:none}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>if(!window.L)document.write('<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"><\/script>')</script>
+<script>if(!window.L)document.write('<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>')</script>
 <script>
 /* ===== Lớp kết nối GAS: thay kho dữ liệu chung của Claude bằng Google Sheet qua Apps Script =====
    Giữ đúng các hàm trang cũ dùng: claude.use("db" | "user" | "downloads" | "assets"). */
@@ -465,7 +467,17 @@ function run(fn,...args){return new Promise((ok,no)=>{
     const er=new Error(mm?mm[2]:m);er.code=mm?mm[1]:(/network|timeout|NetworkError|Failed to fetch/i.test(m)?"unavailable":"error");no(er)});
   window.VIA_LOADER?r.api(fn,args):r[fn](...args)})}
 const DATA=["https://cdn.jsdelivr.net/gh/nguyenmhuutho-bot/danam@main/toroi/data/","https://raw.githubusercontent.com/nguyenmhuutho-bot/danam/main/toroi/data/"];
-async function dfetch(name){let last;for(const b of DATA){try{const r=await fetch(b+name);if(r.ok)return r;last=new Error("HTTP "+r.status)}catch(e){last=e}}throw last||new Error("Không tải được "+name)}
+const okSrc={i:Number(LSg("dmx-src")||0)};
+function tfetch(url,ms){const c=typeof AbortController!=="undefined"?new AbortController():null;const t=setTimeout(()=>c&&c.abort(),ms);return fetch(url,c?{signal:c.signal}:{}).finally(()=>clearTimeout(t))}
+function msg(t){const l=document.getElementById("loading");if(l){l.hidden=false;l.textContent=t}}
+/* Dữ liệu bản đồ: jsDelivr → GitHub → máy chủ GAS (luôn được vì đi qua Google). Nhớ nguồn chạy được. */
+async function viaGas(name){let s="";for(let i=0;;i++){const r=await run("appData",name,i);s+=r.t;if(!r.more)break;if(name==="roofs.json"||name==="roadgraph.json")msg("Đang tải "+name+" qua Google… "+Math.round(s.length/1e4)/100+" MB")}return new Response(s)}
+async function dfetch(name){const srcs=[...DATA.map(b=>()=>tfetch(b+name,name==="roofs.json"?20000:7000).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r})),()=>viaGas(name)];
+  const order=[okSrc.i,...srcs.keys()].filter((v,i,a)=>v<srcs.length&&a.indexOf(v)===i);let last;
+  for(const i of order){try{const r=await srcs[i]();if(okSrc.i!==i){okSrc.i=i;LSs("dmx-src",String(i))}return r}catch(e){last=e}}
+  msg("Không tải được "+name+": "+((last&&last.message)||last));throw last||new Error("Không tải được "+name)}
+window.addEventListener("error",e=>msg("Lỗi trang: "+(e.message||"")+" (dòng "+(e.lineno||"?")+")"));
+window.addEventListener("unhandledrejection",e=>{const r=e.reason;msg("Lỗi: "+((r&&r.message)||r))});
 let uid=LSg("dmx-uid");if(!uid){uid="u_"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);LSs("dmx-uid",uid)}
 const GAS=window.GAS={run,dfetch,uid,info:{admin:false,hasPw:false},token:()=>LSg("dmx-tok")||"",setToken:t=>LSs("dmx-tok",t||""),
   thumb:(id,w)=>"https://drive.google.com/thumbnail?id="+encodeURIComponent(id)+"&sz=w"+(w||400),view:id=>"https://drive.google.com/file/d/"+encodeURIComponent(id)+"/view"};
