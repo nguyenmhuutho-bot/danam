@@ -11,7 +11,7 @@
  *
  * Trang gọi máy chủ qua api('appXxx', [...]) của Loader: chỉ các hàm tên appXxx.
  */
-const APP_VER = '1.0.1';
+const APP_VER = '1.0.2';
 const APP_NAME = 'Tuyến tờ rơi · ĐMX 5 Lê Văn Hiến';
 const SHEET_NAME = 'Tờ rơi - Dữ liệu';
 const PHOTO_FOLDER = 'Ảnh tờ rơi - ĐMX 5 Lê Văn Hiến';
@@ -26,13 +26,40 @@ const DUP_BITS = 6;       // 2 ảnh lệch ≤ 6/64 bit dHash = coi như trùng
 
 /* ================== CỔNG VÀO ================== */
 function doGet(e) {
-  const html = (typeof LOADER !== 'undefined' && LOADER && LOADER.html)
-    ? LOADER.html().replace('<head>', '<head><script>window.VIA_LOADER=1</script>')
-    : HtmlService.createHtmlOutputFromFile('Index').getContent();
-  return HtmlService.createHtmlOutput(html).setTitle(APP_NAME)
+  const parts = pageParts_();
+  return HtmlService.createHtmlOutput(parts.html).setTitle(APP_NAME)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
+// HtmlService làm hỏng JS nội tuyến (dòng có https://) → tách hết <script> ra, gửi qua google.script.run (appJs)
+function pageSrc_() {
+  return (typeof LOADER !== 'undefined' && LOADER && LOADER.html)
+    ? LOADER.html() : HtmlService.createHtmlOutputFromFile('Index').getContent();
+}
+function pageParts_() {
+  const src = pageSrc_(), list = [];
+  const re = /<script([^>]*)>([\s\S]*?)<\/script>/gi;
+  const html = src.replace(re, function (m, attrs, code) {
+    const sm = /\bsrc\s*=\s*["']([^"']+)["']/i.exec(attrs);
+    if (sm) {
+      const it = { src: sm[1] };
+      if (/leaflet/i.test(sm[1])) it.alt = ['https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'];
+      list.push(it);
+    } else if (code.trim()) list.push({ code: code });
+    return '';
+  });
+  const via = (typeof LOADER !== 'undefined' && LOADER) ? 1 : 0;
+  const boot = '<script>window.VIA_LOADER=' + via + ';(function(){' +
+    'function fail(m){var l=document.getElementById("loading");if(l){l.hidden=false;l.style.display="";l.textContent=m}}' +
+    'function next(list,i){if(i>=list.length)return;var s=list[i];' +
+    'if(s.src){var alts=[s.src].concat(s.alt||[]),k=0;var one=function(){var e=document.createElement("script");e.src=alts[k];' +
+    'e.onload=function(){next(list,i+1)};e.onerror=function(){k++;if(k<alts.length)one();else{fail("Không tải được thư viện bản đồ.");next(list,i+1)}};document.body.appendChild(e)};one();return}' +
+    'try{var el=document.createElement("script");el.text=s.code;document.body.appendChild(el)}catch(x){fail("Lỗi trang: "+x)}next(list,i+1)}' +
+    'var r=google.script.run.withSuccessHandler(function(list){next(list,0)}).withFailureHandler(function(e){fail("Không tải được trang: "+(e&&e.message||e))});' +
+    'if(window.VIA_LOADER)r.api("appJs",[]);else r.appJs()})()</script>';
+  return { html: html.replace(/<\/body>/i, boot + '</body>'), list: list };
+}
+function appJs() { return pageParts_().list; }
 function doPost(e) { return json_({ ok: false }); }
 /** Chạy tay 1 lần trong trình soạn thảo (hoặc tự chạy lần đầu mở trang): tạo Sheet, thư mục ảnh. */
 function setup() {
