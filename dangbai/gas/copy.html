@@ -29,13 +29,21 @@
 <textarea id="tmp" readonly></textarea>
 <script>
 const B58 = /[?&]b=58250\b/.test(location.search); // copy.html?b=58250 → 2 file gắn vào GAS "58250 - AI"
-const FILES = B58 ? [
+const TOROI = /[?&]b=toroi\b/.test(location.search); // copy.html?b=toroi → GAS "Tuyến tờ rơi"
+const FILES = TOROI ? [
+  { path: '../../toroi/gas/Loader.gs', label: 'Loader.gs', hint: 'dán đè TOÀN BỘ file Code.gs trong dự án GAS mới "Tuyến tờ rơi" (chỉ làm 1 lần)' },
+  { path: '../../toroi/gas/appsscript.json', label: 'appsscript.json', hint: 'dán vào file appsscript.json (bật hiện file này trong ⚙️ Cài đặt dự án)' }
+] : B58 ? [
   { path: '58250/DangBai.gs', label: 'DangBai.gs', hint: 'GAS 58250 - AI › ＋ Tập lệnh › đặt tên "DangBai" › dán' },
   { path: '58250/DangBaiAdmin.html', label: 'DangBaiAdmin.html', hint: 'GAS 58250 - AI › ＋ HTML › đặt tên "DangBaiAdmin" › dán' }
 ] : [
   { path: 'Loader.gs', label: 'Loader.gs', hint: 'dán đè TOÀN BỘ file Code.gs trong GAS (chỉ làm 1 lần, sau đó code tự lấy từ GitHub)' },
   { path: 'appsscript.json', label: 'appsscript.json', hint: 'dán vào file appsscript.json (bật hiện file này trong ⚙️ Cài đặt dự án)' }
 ];
+if (TOROI) {
+  document.title = 'Copy code – Tuyến tờ rơi';
+  document.querySelector('h1').textContent = '📋 Cài trang Tuyến tờ rơi vào Google Apps Script';
+}
 if (B58) {
   document.title = 'Copy code – gắn Đăng bài vào 58250';
   document.querySelector('h1').textContent = '📋 Gắn "Duyệt bài đăng gợi ý" vào ADMIN 1 (58250 - AI)';

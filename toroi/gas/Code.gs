@@ -1,0 +1,532 @@
+/**
+ * 🗺️ TUYẾN TỜ RƠI — MÁY CHỦ (Google Apps Script)
+ * ------------------------------------------------------------
+ * File này KHÔNG dán vào GAS. Anh chỉ dán toroi/gas/Loader.gs một lần,
+ * Loader tự tải file này + Index.html từ nhánh main trên GitHub.
+ *
+ * Dữ liệu: 1 Google Sheet "Tờ rơi - Dữ liệu" (tự tạo lần đầu), mỗi loại dữ liệu 1 tab.
+ *   Cột: id | ver | at | json (dài thì nối sang các cột sau).
+ * Ảnh nhân viên: thư mục Drive "Ảnh tờ rơi - ĐMX 5 Lê Văn Hiến" (tự tạo), ai có link xem được.
+ * Telegram: token + chat ID chỉ nhập trong trang (thẻ Bổ sung › Hệ thống), lưu ở Script Properties.
+ *
+ * Trang gọi máy chủ qua api('appXxx', [...]) của Loader: chỉ các hàm tên appXxx.
+ */
+const APP_VER = '1.0.0';
+const APP_NAME = 'Tuyến tờ rơi · ĐMX 5 Lê Văn Hiến';
+const SHEET_NAME = 'Tờ rơi - Dữ liệu';
+const PHOTO_FOLDER = 'Ảnh tờ rơi - ĐMX 5 Lê Văn Hiến';
+const EXPORT_FOLDER = 'Tờ rơi - File xuất';
+const COLS = ['settings', 'staff', 'campaigns', 'analysis', 'track', 'roadshow', 'extra', 'mpoi',
+  'assign', 'survey', 'wedit', 'log', 'photos'];
+// chỉ quản lý (đã đăng nhập mật khẩu) mới ghi được các loại này — giống quyền của trang cũ
+const ADMIN_COLS = ['settings', 'staff', 'campaigns', 'analysis', 'extra', 'mpoi', 'wedit', 'assign'];
+const CELL_MAX = 45000;   // 1 ô Sheet tối đa 50.000 ký tự
+const LOG_KEEP = 300;     // số dòng nhật ký gửi xuống trang
+const DUP_BITS = 6;       // 2 ảnh lệch ≤ 6/64 bit dHash = coi như trùng
+
+/* ================== CỔNG VÀO ================== */
+function doGet(e) {
+  const html = (typeof LOADER !== 'undefined' && LOADER && LOADER.html)
+    ? LOADER.html().replace('<head>', '<head><script>window.VIA_LOADER=1</script>')
+    : HtmlService.createHtmlOutputFromFile('Index').getContent();
+  return HtmlService.createHtmlOutput(html).setTitle(APP_NAME)
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+function doPost(e) { return json_({ ok: false }); }
+/** Chạy tay 1 lần trong trình soạn thảo (hoặc tự chạy lần đầu mở trang): tạo Sheet, thư mục ảnh. */
+function setup() {
+  const ss = ss_();
+  photoFolder_();
+  Logger.log('Sheet dữ liệu: ' + ss.getUrl());
+  return ss.getUrl();
+}
+/** Hẹn giờ mỗi giờ (tự tạo khi anh bật báo cáo ngày): gửi tóm tắt ngày qua Telegram đúng giờ anh chọn. */
+function tick() {
+  const P = props_(), h = Number(P.getProperty('TG_DAILY') || -1);
+  if (h < 0) return;
+  const now = new Date(), hh = Number(Utilities.formatDate(now, tz_(), 'H'));
+  const day = Utilities.formatDate(now, tz_(), 'yyyy-MM-dd');
+  if (hh !== h || P.getProperty('TG_DAILY_LAST') === day) return;
+  P.setProperty('TG_DAILY_LAST', day);
+  tgSend_(dailyText_());
+}
+/** Quên mật khẩu quản lý: chạy hàm này trong trình soạn thảo, lần vào sau trang cho đặt mật khẩu mới. */
+function datLaiMatKhau() {
+  props_().deleteProperty('ADM_HASH');
+  props_().deleteProperty('ADM_TOKENS');
+  Logger.log('Đã xoá mật khẩu quản lý. Mở trang, bấm ⚙️ để đặt mật khẩu mới.');
+}
+
+/* ================== GỌI TỪ TRANG ================== */
+/** Lần đầu mở trang: phiên bản, quyền, dữ liệu đầy đủ. */
+function appInit(token) {
+  const ss = ss_();
+  const P = props_();
+  const snap = readAll_(0);
+  return {
+    ver: APP_VER, admin: isAdmin_(token), hasPw: !!P.getProperty('ADM_HASH'),
+    sheetUrl: ss.getUrl(), folderUrl: photoFolder_().getUrl(),
+    dataVer: snap.ver, docs: snap.docs
+  };
+}
+/** Hỏi thay đổi từ lần trước (trang gọi mỗi ~12 giây). */
+function appSync(since) {
+  since = Number(since) || 0;
+  const v = curVer_();
+  if (v && v === since) return { dataVer: v, docs: [] };
+  return (function (s) { return { dataVer: s.ver, docs: s.docs }; })(readAll_(since));
+}
+/** Ghi dữ liệu: ops = [{op:'set'|'update'|'delete'|'add', col, id, data}] */
+function appWrite(token, ops) {
+  const admin = isAdmin_(token);
+  ops = ops || [];
+  for (const o of ops) {
+    if (COLS.indexOf(o.col) < 0) throw new Error('Không có loại dữ liệu ' + o.col);
+    if (ADMIN_COLS.indexOf(o.col) >= 0 && !admin) throw err_('invalid_argument', 'Phần này chỉ quản lý sửa được. Bấm ⚙️ đăng nhập lại.');
+    if (o.col === 'photos' && o.op !== 'update') throw err_('invalid_argument', 'Ảnh chỉ thêm qua nút Up hình.');
+    if (o.col === 'photos' && !admin) throw err_('invalid_argument', 'Chỉ quản lý duyệt ảnh.');
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  const out = [];
+  let logs = [];
+  try {
+    const ss = ss_();
+    let ver = nextVer_();
+    for (const o of ops) {
+      const sh = tab_(ss, o.col);
+      const id = o.op === 'add' ? (o.id || newId_()) : String(o.id);
+      const row = findRow_(sh, id);
+      let data = null;
+      if (o.op === 'set' || o.op === 'add') data = o.data || {};
+      else if (o.op === 'update') data = merge_(row ? readRow_(sh, row) || {} : {}, o.data || {});
+      writeRow_(sh, row, id, ver, data);
+      out.push({ col: o.col, id: id });
+      if (o.col === 'log' && data) logs.push(data);
+    }
+    setVer_(ver);
+  } finally { lock.releaseLock(); }
+  if (logs.length) { try { notifyLogs_(logs); } catch (e) { console.warn('Telegram: ' + e.message); } }
+  return { dataVer: curVer_(), ids: out };
+}
+/** Đăng nhập quản lý. Chưa có mật khẩu thì mật khẩu nhập lần đầu thành mật khẩu. */
+function appLogin(pw) {
+  pw = String(pw || '').trim();
+  if (pw.length < 4) throw new Error('Mật khẩu ít nhất 4 ký tự.');
+  const P = props_(), cache = CacheService.getScriptCache();
+  const fails = Number(cache.get('pwfail') || 0);
+  if (fails >= 8) throw new Error('Sai nhiều lần, đợi 10 phút rồi thử lại.');
+  let hash = P.getProperty('ADM_HASH');
+  const salt = salt_();
+  const h = sha_(salt + ':' + pw);
+  let first = false;
+  if (!hash) { P.setProperty('ADM_HASH', h); hash = h; first = true; }
+  if (h !== hash) { cache.put('pwfail', String(fails + 1), 600); throw new Error('Sai mật khẩu.'); }
+  const tok = Utilities.getUuid().replace(/-/g, '');
+  const list = JSON.parse(P.getProperty('ADM_TOKENS') || '[]');
+  list.unshift(sha_(tok));
+  P.setProperty('ADM_TOKENS', JSON.stringify(list.slice(0, 30)));
+  return { token: tok, first: first };
+}
+/** Đổi mật khẩu quản lý (phải đang đăng nhập). Mọi máy khác bị đăng xuất. */
+function appSetPw(token, pw) {
+  needAdmin_(token);
+  pw = String(pw || '').trim();
+  if (pw.length < 4) throw new Error('Mật khẩu ít nhất 4 ký tự.');
+  props_().setProperty('ADM_HASH', sha_(salt_() + ':' + pw));
+  props_().setProperty('ADM_TOKENS', JSON.stringify([sha_(String(token))]));
+  return { ok: true };
+}
+
+/* ---------- ẢNH ---------- */
+/**
+ * Up 1 ảnh (đã thu nhỏ ở điện thoại). meta: {src:'phat'|'survey', cid, cname, staffId, rid, rname, w, h(dHash), uid}
+ * Trả về {id, dup:[...]}: id = mã file Drive, dup = các ảnh cũ trùng.
+ */
+function appUpload(token, b64, mime, meta) {
+  meta = meta || {};
+  mime = /^image\/(jpeg|png|webp|gif)$/.test(mime || '') ? mime : 'image/jpeg';
+  const bytes = Utilities.base64Decode(String(b64 || ''));
+  if (!bytes.length) throw new Error('Ảnh rỗng.');
+  if (bytes.length > 8 * 1024 * 1024) throw err_('too_large', 'Ảnh quá lớn.');
+  const md5 = hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, bytes));
+  const staff = staffName_(meta.staffId);
+  const at = Date.now();
+  const day = Utilities.formatDate(new Date(at), tz_(), 'yyyy-MM-dd HH.mm');
+  const ext = mime.split('/')[1].replace('jpeg', 'jpg');
+  const name = [meta.src === 'survey' ? 'Khảo sát' : (meta.cname || 'Phát tờ'), meta.rname || '', staff || 'Chưa rõ NV', day]
+    .filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]+/g, ' ') + '.' + ext;
+  const folder = subFolder_(photoFolder_(), meta.src === 'survey' ? 'Khảo sát' : (meta.cname || 'Phát tờ rơi'));
+  const file = folder.createFile(Utilities.newBlob(bytes, mime, name));
+  try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { console.warn('share: ' + e.message); }
+  const id = file.getId();
+  // so trùng với mọi ảnh đã có (dHash + md5)
+  const all = readCol_('photos');
+  const dup = [];
+  const h = /^[0-9a-f]{16}$/.test(meta.h || '') ? meta.h : '';
+  for (const p of all) {
+    if (!p || p.gone) continue;
+    let d = 99;
+    if (p.md5 && p.md5 === md5) d = 0;
+    else if (h && p.h) d = ham_(h, p.h);
+    if (d <= DUP_BITS) dup.push({ id: p.id, d: d, staffId: p.staffId || '', at: p.at || 0, rname: p.rname || '', cname: p.cname || '', src: p.src || '' });
+  }
+  dup.sort(function (a, b) { return a.d - b.d; });
+  const doc = {
+    src: meta.src === 'survey' ? 'survey' : 'phat', cid: meta.cid || '', cname: meta.cname || '',
+    staffId: meta.staffId || '', rid: meta.rid || '', rname: meta.rname || '', w: meta.w || '',
+    h: h, md5: md5, size: bytes.length, name: name, at: at, uid: meta.uid || '',
+    dup: dup.slice(0, 5).map(function (x) { return x.id; }), dupD: dup.length ? dup[0].d : null
+  };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const ss = ss_(), sh = tab_(ss, 'photos'), ver = nextVer_();
+    writeRow_(sh, null, id, ver, doc);
+    setVer_(ver);
+  } finally { lock.releaseLock(); }
+  if (dup.length) {
+    try {
+      const o = dup[0];
+      const same = o.staffId && o.staffId === meta.staffId;
+      tgOn_('dup') && tgSend_('⚠️ <b>Ảnh trùng</b>\n' + esc_(staff || 'Nhân viên') + ' vừa up 1 ảnh ' +
+        (o.d === 0 ? 'giống hệt' : 'rất giống') + ' ảnh ' + (same ? 'chính mình' : 'của ' + esc_(staffName_(o.staffId) || '?')) +
+        ' up lúc ' + fmtTime_(o.at) + (o.rname ? ' (' + esc_(o.rname) + ')' : '') + '.\n' +
+        (meta.rname ? 'Tuyến: ' + esc_(meta.rname) + '\n' : '') +
+        '🆕 <a href="' + viewUrl_(id) + '">Ảnh mới</a> · 📁 <a href="' + viewUrl_(o.id) + '">Ảnh cũ</a>');
+    } catch (e) { console.warn('Telegram: ' + e.message); }
+  }
+  return { id: id, dup: dup.slice(0, 5), md5: md5 };
+}
+/** Ảnh nhỏ (base64) để trang tính dấu vân tay cho ảnh cũ chưa có. */
+function appThumb(id) {
+  try {
+    const f = DriveApp.getFileById(String(id));
+    const t = f.getThumbnail();
+    return t ? Utilities.base64Encode(t.getBytes()) : '';
+  } catch (e) { return ''; }
+}
+/** Quản lý xoá ảnh: chuyển vào thùng rác Drive + đánh dấu đã xoá. */
+function appPhotoDel(token, id) {
+  needAdmin_(token);
+  try { DriveApp.getFileById(String(id)).setTrashed(true); } catch (e) { }
+  return appWrite(token, [{ op: 'update', col: 'photos', id: id, data: { gone: true, goneAt: Date.now() } }]);
+}
+
+/* ---------- FILE XUẤT (Excel, My Maps) ---------- */
+/** Lưu file vào Drive rồi trả link (dùng trên điện thoại, nơi trang không tự tải file được). */
+function appSaveFile(b64, name, mime) {
+  const folder = subFolder_(DriveApp.getRootFolder(), EXPORT_FOLDER);
+  const f = folder.createFile(Utilities.newBlob(Utilities.base64Decode(b64), mime || 'application/octet-stream', String(name || 'file')));
+  try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { }
+  return { url: 'https://drive.google.com/uc?export=download&id=' + f.getId(), view: f.getUrl() };
+}
+
+/* ---------- HỆ THỐNG & TELEGRAM ---------- */
+function appSys(token) {
+  needAdmin_(token);
+  const P = props_();
+  return {
+    ver: APP_VER, sheetUrl: ss_().getUrl(), folderUrl: photoFolder_().getUrl(),
+    tg: { hasToken: !!P.getProperty('TG_TOKEN'), chat: P.getProperty('TG_CHAT') || '', on: tgFlags_(), daily: Number(P.getProperty('TG_DAILY') || -1) }
+  };
+}
+/** Lưu cài đặt Telegram. token để trống = giữ token cũ. */
+function appTgSave(token, cfg) {
+  needAdmin_(token);
+  cfg = cfg || {};
+  const P = props_();
+  if (cfg.token) {
+    const t = String(cfg.token).trim();
+    if (!/^\d{5,}:[\w-]{20,}$/.test(t)) throw new Error('Token Telegram không đúng dạng (số:chuỗi).');
+    P.setProperty('TG_TOKEN', t);
+  }
+  if (cfg.clearToken) P.deleteProperty('TG_TOKEN');
+  if (cfg.chat !== undefined) P.setProperty('TG_CHAT', String(cfg.chat).replace(/[^\d,\-\s]/g, '').trim());
+  if (cfg.on) P.setProperty('TG_ON', JSON.stringify(cfg.on));
+  if (cfg.daily !== undefined) {
+    const h = Number(cfg.daily);
+    P.setProperty('TG_DAILY', String(isFinite(h) ? h : -1));
+    ensureTick_(h >= 0);
+  }
+  return appSys(token);
+}
+/** Tìm chat ID: anh nhắn 1 tin bất kỳ cho bot (hoặc thêm bot vào nhóm) rồi bấm nút. */
+function appTgFind(token) {
+  needAdmin_(token);
+  const t = props_().getProperty('TG_TOKEN');
+  if (!t) throw new Error('Chưa lưu token bot.');
+  const r = UrlFetchApp.fetch('https://api.telegram.org/bot' + t + '/getUpdates', { muteHttpExceptions: true });
+  const j = JSON.parse(r.getContentText() || '{}');
+  if (!j.ok) throw new Error('Telegram báo lỗi: ' + (j.description || r.getResponseCode()));
+  const seen = {};
+  (j.result || []).forEach(function (u) {
+    const m = u.message || u.channel_post || u.my_chat_member || u.edited_message;
+    const c = m && m.chat;
+    if (c) seen[c.id] = { id: String(c.id), name: c.title || [c.first_name, c.last_name].filter(Boolean).join(' ') || c.username || '', type: c.type };
+  });
+  return Object.keys(seen).map(function (k) { return seen[k]; });
+}
+function appTgTest(token) {
+  needAdmin_(token);
+  tgSend_('✅ Kết nối Telegram với trang <b>Tuyến tờ rơi</b> thành công.\nBản ' + APP_VER + ' · ' + fmtTime_(Date.now()));
+  return { ok: true };
+}
+function appTgDaily(token) {
+  needAdmin_(token);
+  tgSend_(dailyText_());
+  return { ok: true };
+}
+
+/* ================== DỮ LIỆU (Sheet) ================== */
+function props_() { return PropertiesService.getScriptProperties(); }
+function tz_() { return Session.getScriptTimeZone() || 'Asia/Ho_Chi_Minh'; }
+let SS_ = null;
+function ss_() {
+  if (SS_) return SS_;
+  const P = props_();
+  let id = P.getProperty('SHEET_ID');
+  if (id) { try { SS_ = SpreadsheetApp.openById(id); } catch (e) { SS_ = null; } }
+  if (!SS_) {
+    const it = DriveApp.getFilesByName(SHEET_NAME);
+    while (it.hasNext()) {
+      const f = it.next();
+      if (f.getMimeType() === MimeType.GOOGLE_SHEETS && !f.isTrashed()) { SS_ = SpreadsheetApp.openById(f.getId()); break; }
+    }
+    if (!SS_) SS_ = SpreadsheetApp.create(SHEET_NAME);
+    P.setProperty('SHEET_ID', SS_.getId());
+  }
+  return SS_;
+}
+const HEAD = ['id', 'ver', 'at', 'json'];
+function tab_(ss, col) {
+  let sh = ss.getSheetByName(col);
+  if (!sh) {
+    sh = ss.insertSheet(col);
+    sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    const first = ss.getSheetByName('Sheet1') || ss.getSheetByName('Trang tính1');
+    if (first && first.getLastRow() === 0) { try { ss.deleteSheet(first); } catch (e) { } }
+  }
+  return sh;
+}
+function findRow_(sh, id) {
+  const n = sh.getLastRow();
+  if (n < 2) return 0;
+  const f = sh.getRange(2, 1, n - 1, 1).createTextFinder(String(id)).matchEntireCell(true).findNext();
+  return f ? f.getRow() : 0;
+}
+function readRow_(sh, row) {
+  const w = Math.max(4, sh.getLastColumn());
+  const v = sh.getRange(row, 1, 1, w).getValues()[0];
+  return parseRow_(v);
+}
+function parseRow_(v) {
+  const s = v.slice(3).join('');
+  if (!s) return null;
+  try { return JSON.parse(s); } catch (e) { return null; }
+}
+function writeRow_(sh, row, id, ver, data) {
+  const s = data == null ? '' : JSON.stringify(data);
+  const parts = [];
+  for (let i = 0; i < s.length; i += CELL_MAX) parts.push(s.slice(i, i + CELL_MAX));
+  if (!parts.length) parts.push('');
+  const old = row ? Math.max(4, sh.getLastColumn()) - 3 : 0;
+  const vals = [String(id), ver, new Date()].concat(parts);
+  while (vals.length - 3 < old) vals.push('');
+  if (!row) row = sh.getLastRow() + 1;
+  if (sh.getMaxColumns() < vals.length) sh.insertColumnsAfter(sh.getMaxColumns(), vals.length - sh.getMaxColumns());
+  const r = sh.getRange(row, 1, 1, vals.length);
+  r.setNumberFormat('@');
+  r.setValues([vals.map(String)]);
+}
+function readCol_(col) {
+  const sh = ss_().getSheetByName(col);
+  if (!sh || sh.getLastRow() < 2) return [];
+  const v = sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(4, sh.getLastColumn())).getValues();
+  const out = [];
+  for (const r of v) { const d = parseRow_(r); if (d) { d.id = String(r[0]); out.push(d); } }
+  return out;
+}
+/** Mọi tài liệu có ver > since. Tài liệu đã xoá trả về {del:true}. */
+function readAll_(since) {
+  const ss = ss_();
+  const docs = [];
+  let maxv = curVer_();
+  for (const col of COLS) {
+    const sh = ss.getSheetByName(col);
+    if (!sh || sh.getLastRow() < 2) continue;
+    const v = sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(4, sh.getLastColumn())).getValues();
+    let rows = v.filter(function (r) { return r[0] !== '' && Number(r[1]) > since; });
+    if (col === 'log' && !since) rows = rows.filter(function (r) { return r[3]; }).slice(-LOG_KEEP);
+    for (const r of rows) {
+      const ver = Number(r[1]);
+      if (ver > maxv) maxv = ver;
+      const d = parseRow_(r);
+      if (!d && !since) continue;
+      docs.push(d ? { c: col, id: String(r[0]), v: ver, d: d } : { c: col, id: String(r[0]), v: ver, del: true });
+    }
+  }
+  return { ver: maxv, docs: docs };
+}
+function curVer_() {
+  const c = CacheService.getScriptCache().get('VER');
+  if (c) return Number(c);
+  const v = Number(props_().getProperty('VER') || 0);
+  CacheService.getScriptCache().put('VER', String(v), 21600);
+  return v;
+}
+/** Phiên bản dữ liệu = thời điểm ghi (ms), luôn tăng. */
+function nextVer_() { return Math.max(Number(props_().getProperty('VER') || 0) + 1, Date.now()); }
+function setVer_(v) {
+  props_().setProperty('VER', String(v));
+  CacheService.getScriptCache().put('VER', String(v), 21600);
+}
+/** Gộp sâu như kho dữ liệu cũ: object lồng thì gộp, null = xoá khoá, mảng thì thay. */
+function merge_(a, b) {
+  const o = (a && typeof a === 'object' && !Array.isArray(a)) ? a : {};
+  Object.keys(b).forEach(function (k) {
+    const v = b[k];
+    if (v === null) delete o[k];
+    else if (v && typeof v === 'object' && !Array.isArray(v) && o[k] && typeof o[k] === 'object' && !Array.isArray(o[k])) o[k] = merge_(o[k], v);
+    else o[k] = v;
+  });
+  return o;
+}
+function newId_() { return Date.now().toString(36) + Utilities.getUuid().replace(/-/g, '').slice(0, 8); }
+
+/* ================== QUYỀN ================== */
+function salt_() {
+  const P = props_();
+  let s = P.getProperty('SALT');
+  if (!s) { s = Utilities.getUuid(); P.setProperty('SALT', s); }
+  return s;
+}
+function sha_(t) { return hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(t), Utilities.Charset.UTF_8)); }
+function hex_(b) { return b.map(function (x) { return ('0' + (x & 255).toString(16)).slice(-2); }).join(''); }
+function isAdmin_(token) {
+  if (!token) return false;
+  const list = JSON.parse(props_().getProperty('ADM_TOKENS') || '[]');
+  return list.indexOf(sha_(String(token))) >= 0;
+}
+function needAdmin_(token) { if (!isAdmin_(token)) throw err_('invalid_argument', 'Cần đăng nhập quản lý (bấm ⚙️).'); }
+function err_(code, msg) { return new Error('[' + code + '] ' + msg); }
+
+/* ================== DRIVE ================== */
+function photoFolder_() {
+  const P = props_();
+  const id = P.getProperty('PHOTO_FOLDER');
+  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) { } }
+  const f = subFolder_(DriveApp.getRootFolder(), PHOTO_FOLDER);
+  P.setProperty('PHOTO_FOLDER', f.getId());
+  return f;
+}
+function subFolder_(parent, name) {
+  name = String(name).replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Khác';
+  const it = parent.getFoldersByName(name);
+  return it.hasNext() ? it.next() : parent.createFolder(name);
+}
+function viewUrl_(id) { return 'https://drive.google.com/file/d/' + id + '/view'; }
+function ham_(a, b) {
+  let d = 0;
+  for (let i = 0; i < 16; i++) {
+    let x = parseInt(a[i], 16) ^ parseInt(b[i], 16);
+    while (x) { d += x & 1; x >>= 1; }
+  }
+  return d;
+}
+
+/* ================== TELEGRAM ================== */
+const TG_KINDS = {
+  dup: 'Ảnh trùng', photo: 'Ảnh mới', track: 'Kết quả phát', survey: 'Khảo sát', roadshow: 'Roadshow', admin: 'Thay đổi của quản lý'
+};
+function tgFlags_() {
+  const d = { dup: true, photo: false, track: true, survey: true, roadshow: true, admin: false };
+  try { const o = JSON.parse(props_().getProperty('TG_ON') || '{}'); Object.keys(o).forEach(function (k) { d[k] = !!o[k]; }); } catch (e) { }
+  return d;
+}
+function tgOn_(k) { return !!tgFlags_()[k] && !!props_().getProperty('TG_TOKEN') && !!props_().getProperty('TG_CHAT'); }
+function tgSend_(text) {
+  const P = props_(), t = P.getProperty('TG_TOKEN'), chats = String(P.getProperty('TG_CHAT') || '').split(/[,\s]+/).filter(Boolean);
+  if (!t || !chats.length) throw new Error('Chưa cài Telegram (token + chat ID).');
+  let bad = '';
+  chats.forEach(function (c) {
+    const r = UrlFetchApp.fetch('https://api.telegram.org/bot' + t + '/sendMessage', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      payload: JSON.stringify({ chat_id: c, text: String(text).slice(0, 4000), parse_mode: 'HTML', disable_web_page_preview: true })
+    });
+    if (r.getResponseCode() !== 200) bad = r.getContentText().slice(0, 200);
+  });
+  if (bad) throw new Error('Telegram báo lỗi: ' + bad);
+}
+function esc_(s) { return String(s == null ? '' : s).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
+function fmtTime_(t) { return t ? Utilities.formatDate(new Date(Number(t)), tz_(), 'HH:mm dd/MM') : '?'; }
+let STAFF_ = null;
+function staffName_(id) {
+  if (!id) return '';
+  if (!STAFF_) { STAFF_ = {}; readCol_('staff').forEach(function (s) { STAFF_[s.id] = s.name; }); }
+  return STAFF_[id] || '';
+}
+function routeName_(rid) {
+  const m = String(rid || '').match(/^(.*)_(\d+)$/);
+  return m ? 'tuyến ' + m[2] + ' (' + m[1].replace(/-/g, ' ') + ')' : String(rid || '');
+}
+const LOG_TG = {
+  track: ['track', '📦'], survey: ['survey', '📝'], 'survey-edit': ['survey', '✏️'], 'survey-del': ['survey', '🗑️'],
+  'roadshow-add': ['roadshow', '📣'], 'roadshow-edit': ['roadshow', '📣'], 'roadshow-del': ['roadshow', '📣'],
+  photo: ['photo', '📷']
+};
+const KIND_VI = {
+  track: 'cập nhật phát', survey: 'nhập khảo sát', 'survey-edit': 'sửa khảo sát', 'survey-del': 'xoá khảo sát',
+  'survey-give': 'giao khảo sát', 'roadshow-add': 'thêm roadshow', 'roadshow-edit': 'cập nhật roadshow', 'roadshow-del': 'xoá roadshow',
+  photo: 'up ảnh', 'staff-add': 'thêm nhân viên', 'staff-del': 'xoá nhân viên', assign: 'đổi khu phụ trách', reassign: 'đổi người phụ trách tuyến',
+  'campaign-add': 'tạo đợt', 'campaign-edit': 'sửa đợt', 'campaign-del': 'xoá đợt', settings: 'đổi cài đặt', analysis: 'lưu phân tích',
+  'ward-edit': 'sửa ranh khu', 'ward-add': 'thêm khu', 'ward-del': 'xoá khu', 'ward-rename': 'đổi tên khu', 'ward-reset': 'về ranh gốc', kml: 'xuất My Maps', 'kml-import': 'nhập My Maps'
+};
+function notifyLogs_(logs) {
+  if (!props_().getProperty('TG_TOKEN') || !props_().getProperty('TG_CHAT')) return;
+  const on = tgFlags_();
+  const lines = [];
+  logs.forEach(function (l) {
+    const k = LOG_TG[l.kind];
+    const cat = k ? k[0] : (l.admin ? 'admin' : '');
+    if (!cat || !on[cat]) return;
+    const who = l.admin && !l.staffId ? 'Quản lý' : (staffName_(l.staffId) || 'Nhân viên');
+    let t = (k ? k[1] : '⚙️') + ' <b>' + esc_(who) + '</b> ' + (KIND_VI[l.kind] || l.kind);
+    const tgt = l.rid || l.target;
+    if (l.rname) t += ' · ' + esc_(l.rname);
+    else if (tgt) t += ' · ' + esc_(/_\d+$/.test(tgt) ? routeName_(tgt) : tgt);
+    if (l.item) t += ' · ' + esc_(l.item);
+    if (l.change) t += '\n' + esc_(l.change);
+    if (l.name && !l.change) t += ' · ' + esc_(l.name);
+    lines.push(t);
+  });
+  if (lines.length) tgSend_(lines.join('\n\n'));
+}
+function dailyText_() {
+  const day = Utilities.formatDate(new Date(), tz_(), 'yyyy-MM-dd');
+  const from = new Date(day + 'T00:00:00+07:00').getTime();
+  const logs = readCol_('log').filter(function (l) { return Number(l.at) >= from; });
+  const photos = readCol_('photos').filter(function (p) { return Number(p.at) >= from && !p.gone; });
+  const per = {};
+  const add = function (id, k) { const n = staffName_(id) || (id ? '?' : 'Quản lý'); per[n] = per[n] || { track: 0, survey: 0, photo: 0, dup: 0 }; per[n][k]++; };
+  logs.forEach(function (l) { if (l.kind === 'track') add(l.staffId, 'track'); if (l.kind === 'survey') add(l.staffId, 'survey'); });
+  photos.forEach(function (p) { add(p.staffId, 'photo'); if (p.dup && p.dup.length && !p.okDup) add(p.staffId, 'dup'); });
+  const names = Object.keys(per).sort();
+  let t = '📊 <b>Tổng kết ngày ' + Utilities.formatDate(new Date(), tz_(), 'dd/MM') + '</b> · Tuyến tờ rơi\n';
+  if (!names.length) return t + 'Hôm nay chưa có cập nhật nào.';
+  names.forEach(function (n) {
+    const o = per[n];
+    t += '\n• <b>' + esc_(n) + '</b>: ' + [o.track ? o.track + ' lần cập nhật phát' : '', o.survey ? o.survey + ' tuyến khảo sát' : '', o.photo ? o.photo + ' ảnh' : '', o.dup ? '⚠️ ' + o.dup + ' ảnh trùng' : '']
+      .filter(Boolean).join(', ');
+  });
+  return t;
+}
+function ensureTick_(on) {
+  const has = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'tick'; });
+  if (on && !has.length) ScriptApp.newTrigger('tick').timeBased().everyHours(1).create();
+  if (!on) has.forEach(function (t) { ScriptApp.deleteTrigger(t); });
+}
+
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }

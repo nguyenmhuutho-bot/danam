@@ -23,3 +23,10 @@ Luồng: rss.app (trang nguồn) → GAS lấy bài mỗi 30 phút → Gemini vi
 - Gắn vào ADMIN 1 của GAS 58250: dangbai tự ghi tóm tắt vào tab `DangBai` của sheet "58250 - AI - Dữ liệu" (`syncSum_`); bên 58250 có 2 file `dangbai/gas/58250/DangBai.gs` + `DangBaiAdmin.html` (anh dán tay, copy qua `copy.html?b=58250`) hiện thẻ "✅ Duyệt bài đăng gợi ý". 58250 KHÔNG dùng Loader: sửa 2 file đó thì anh phải dán lại + triển khai phiên bản mới.
 - ADMIN 1 duyệt TRONG NGÀY: nút Bài sáng / Bài chiều (giờ trống đầu tiên hôm nay của ca) / Đăng ngay → `admin1DangBaiAct` (58250) gọi UrlFetch sang `doPost {bridge}` của dangbai (`bridge_`), kèm mã `BRIDGE_KEY` (chỉ nằm trong tab DangBai, không gửi xuống trình duyệt).
 - Duyệt bài: chọn ngày + ca Sáng/Chiều (ca suy từ giờ: trước `shareSang` = sáng, trước `shareChieu` = chiều), lưu cột "Ca share". Bài vào "Bài share" (sheet Posts) đúng lúc Facebook đăng xong (`addShare_`).
+
+## Dự án: Tuyến tờ rơi (thư mục `toroi/`), chuyển từ trang Claude sang GAS 12/12
+- Cùng mô hình Loader: anh dán `toroi/gas/Loader.gs` 1 lần (copy qua `copy.html?b=toroi`), GAS tự lấy `toroi/gas/Code.gs` + `Index.html` từ `main`. Tăng `APP_VER` mỗi lần sửa.
+- Dữ liệu: Google Sheet "Tờ rơi - Dữ liệu" (GAS tự tìm theo tên; mỗi loại 1 tab, cột id|ver|at|json; ver = thời điểm ghi ms). Dữ liệu cũ từ trang Claude đã nạp sẵn.
+- `Index.html` = trang cũ giữ nguyên + lớp giả lập `window.claude.use(...)` (đồng bộ ~12 giây). Dữ liệu bản đồ `toroi/data/*.json` tải qua jsDelivr.
+- Quản lý = mật khẩu kiểm ở máy chủ (`appLogin`, token lưu máy). Quên: chạy `datLaiMatKhau`.
+- Thêm mới: up hình trong trang + báo ảnh trùng (dHash ≤ 6 bit / MD5), Telegram (token, chat ID nhập ở thẻ Bổ sung › Hệ thống; tổng kết ngày qua trigger `tick`).
