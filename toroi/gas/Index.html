@@ -608,6 +608,15 @@ body:not(.staff) #admBtn{position:static!important}
   main#content{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
 }
 .tbl.stk td:first-child{flex-wrap:wrap;row-gap:4px}
+/* menu dưới: thanh trắng, tab đang chọn nhô lên thành vòng tròn vàng (1.9.2) */
+@media (max-width:1099px){
+  html body:not(.pick) nav.tabs{background:var(--panel)!important;overflow:visible!important;padding:6px 6px 4px!important;box-shadow:0 8px 28px rgba(11,27,63,.22),0 0 0 1px var(--line)!important}
+  html body nav.tabs .tab{background:transparent!important;color:var(--mut)!important;justify-content:flex-end!important;min-height:52px!important;font-weight:500;position:relative}
+  html body nav.tabs .tab svg{transition:transform .25s,background .25s}
+  html body nav.tabs .tab[aria-selected="true"]{background:transparent!important;color:var(--fg)!important;font-weight:700}
+  html body nav.tabs .tab[aria-selected="true"] svg{width:24px;height:24px;box-sizing:content-box;padding:12px;margin:-30px 0 -2px;transform:translateY(-14px);border-radius:50%;background:var(--gold);color:var(--gold-ink);box-shadow:0 0 0 6px var(--bg),0 6px 14px rgba(11,27,63,.25)}
+  main#content{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}
+}
 /* kiểu chữ: nhãn luôn dùng chữ thường của trang, số mới dùng chữ đều nét */
 .tbl td[data-l]::before,.pctbl td[data-l]::before{font-family:var(--f-ui)!important;letter-spacing:0}
 .tp .t3 b{font-family:var(--f-ui);letter-spacing:-.01em}

@@ -103,3 +103,7 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 - Đầu trang quản lý còn 1 dòng: tên tab đang mở + sáng/tối + ⚙️. Nút Xuất Excel và Mở Google Sheet chuyển vào Cài đặt (thẻ "Dữ liệu").
 - Tab Nhân viên dạng thẻ: tên, khu, số liệu gọn; bấm "✏️ Sửa" mới hiện đổi tên, màu, khu, đã nghỉ, xoá.
 - Nhãn trong bảng dùng chung kiểu chữ của trang; chữ đều nét chỉ dùng cho số.
+
+### 1.9.1 – 1.9.2
+- Menu dưới (điện thoại, cả trang nhân viên và quản lý): thanh nổi bo tròn, nền trắng (tối: nền tối), tab đang chọn nhô lên thành vòng tròn vàng, phần dưới trong suốt.
+- Lịch công việc: tên nhiều nhân viên kèm ca tự xuống dòng, không chồng chữ.
