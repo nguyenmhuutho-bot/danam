@@ -96,3 +96,10 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
   - Khảo sát: thêm tổng km đường.
   - Roadshow: giờ bắt đầu–kết thúc, khu, "Buổi i/n".
 - Thẻ Đợt (tab Tuyến tờ rơi) liệt kê điểm phát của bạn: tên, ngày, giờ tập trung–kết thúc, nút Chỉ đường.
+
+### 1.9.0
+- Bảng màu mới Navy + Vàng (cả trang nhân viên lẫn quản lý, có chế độ tối): chữ gần đen, nút chính navy, nút UP vàng chữ đen, tab đang chọn vàng.
+- Menu quản lý gộp còn 5 tab có chữ: Bản đồ · Khảo sát · Tờ rơi (Đợt phát / Theo dõi phát) · Tiến độ · Thêm (Roadshow / Nhân viên / Cài đặt). Tab có nhiều mục thì có thanh chọn con ở đầu trang.
+- Đầu trang quản lý còn 1 dòng: tên tab đang mở + sáng/tối + ⚙️. Nút Xuất Excel và Mở Google Sheet chuyển vào Cài đặt (thẻ "Dữ liệu").
+- Tab Nhân viên dạng thẻ: tên, khu, số liệu gọn; bấm "✏️ Sửa" mới hiện đổi tên, màu, khu, đã nghỉ, xoá.
+- Nhãn trong bảng dùng chung kiểu chữ của trang; chữ đều nét chỉ dùng cho số.

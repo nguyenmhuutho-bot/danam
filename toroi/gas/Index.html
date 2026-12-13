@@ -518,10 +518,97 @@ details.card>summary{cursor:pointer;list-style:none}details.card>summary::-webki
 .tbl.jobs td{vertical-align:middle}.tbl.jobs tr.ju0 td:first-child{box-shadow:inset 4px 0 0 var(--bad,#d33)}.tbl.jobs tr.ju1 td:first-child{box-shadow:inset 4px 0 0 #e8590c}.tbl.jobs tr.ju2 td:first-child{box-shadow:inset 4px 0 0 #f2b705}
 .tag.warn2{background:rgba(242,183,5,.18);color:#9a6b00}.lnk{all:unset;cursor:pointer;font-weight:700;color:var(--fg)}.lnk:hover{text-decoration:underline}
 .spc .sti{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:4px 0}.spc .sti .stt{grid-column:2/-1}
+/* ===== Bảng màu Navy + Vàng (1.9.0) ===== */
+:root{
+  --bg:#f4f6fa; --panel:#ffffff; --fg:#0b1220; --mut:#475569; --line:#d9dee7;
+  --accent:#0b2a6f; --accent-soft:#e3e9f7; --ink:#0b1b3f; --gold:#ffc400; --gold-ink:#141000; --gold-soft:#fff3cc;
+  --hot:#c2410c; --hot-soft:#ffe8dc; --ok:#0e7a3b; --ok-soft:#ddf3e6; --warn:#b54708; --warn-soft:#fef0c7; --bad:#b42318; --bad-soft:#fde3e0;
+  --gearc:#0b1b3f;
+}
+:root[data-theme="dark"]{
+  --bg:#0a1022; --panel:#131c33; --fg:#f1f5ff; --mut:#b0bad0; --line:#28344f;
+  --accent:#9db7ff; --accent-soft:#1b2a52; --ink:#060b1a; --gold:#ffc400; --gold-ink:#141000; --gold-soft:#3a3008;
+  --hot:#ff9a6c; --hot-soft:#43261a; --ok:#5fd38d; --ok-soft:#14331f; --warn:#f5c04f; --warn-soft:#3b2f10; --bad:#ff8a80; --bad-soft:#47201f;
+  --land:#111a30; --road:#33405f; --road-case:#1f2a45; --kiet:#28344f; --kiet-case:#1c2640; --label:#c8d2e6; --label-halo:#111a30;
+  --gearc:#ffc400; color-scheme:dark;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0a1022; --panel:#131c33; --fg:#f1f5ff; --mut:#b0bad0; --line:#28344f;
+  --accent:#9db7ff; --accent-soft:#1b2a52; --ink:#060b1a; --gold:#ffc400; --gold-ink:#141000; --gold-soft:#3a3008;
+  --hot:#ff9a6c; --hot-soft:#43261a; --ok:#5fd38d; --ok-soft:#14331f; --warn:#f5c04f; --warn-soft:#3b2f10; --bad:#ff8a80; --bad-soft:#47201f;
+  --land:#111a30; --road:#33405f; --road-case:#1f2a45; --kiet:#28344f; --kiet-case:#1c2640; --label:#c8d2e6; --label-halo:#111a30;
+  --gearc:#ffc400; color-scheme:dark}}
+input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
+/* nút chính: navy (sáng) / vàng (tối) */
+.btn.primary,.pill.on,.pcfl .pill.on,.subtabs .chip[aria-pressed="true"],#filtBtn[aria-pressed="true"],.icbtn.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.num{background:var(--ink);color:#fff}
+.bar i{background:var(--accent)}
+/* UP: vàng chữ đen */
+.pill.up{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
+.upi{background:rgba(0,0,0,.12)}
+/* menu dưới / bên trái: navy, tab đang chọn vàng */
+nav.tabs{background:var(--ink)}
+nav.tabs .tab[aria-selected="true"]{background:var(--gold)!important;color:var(--gold-ink)!important}
+#admBtn.on{outline-color:var(--gold)}
+#tour .tnav button.pr{background:var(--ink);border-color:var(--ink)}
+/* dải tiến độ + 4 ô số */
+.tp .t1{background:var(--accent-soft);color:var(--accent)}.tp .t2{background:var(--ok-soft);color:var(--ok)}.tp .t3{background:var(--gold-soft);color:#7a4b00}
+.tp>button[aria-current=true]{outline:2px solid currentColor}
+.k1{background:var(--accent-soft);color:var(--accent)}.k2{background:var(--ok-soft);color:var(--ok)}.k3{background:var(--hot-soft);color:var(--hot)}.k4{background:var(--gold-soft);color:#7a4b00}
+.thm{background:var(--bg)}.thm .on{background:var(--ink);color:#fff}
+:root[data-theme="dark"] .btn.primary,:root[data-theme="dark"] .pill.on,:root[data-theme="dark"] .pcfl .pill.on,:root[data-theme="dark"] .subtabs .chip[aria-pressed="true"],:root[data-theme="dark"] #filtBtn[aria-pressed="true"],:root[data-theme="dark"] .num,:root[data-theme="dark"] .icbtn.on,:root[data-theme="dark"] #tour .tnav button.pr{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
+:root[data-theme="dark"] .bar i{background:var(--gold)}
+:root[data-theme="dark"] nav.tabs{background:#050913;box-shadow:0 0 0 1px var(--line)}
+:root[data-theme="dark"] .tp .t1,:root[data-theme="dark"] .tp .t2,:root[data-theme="dark"] .tp .t3{color:var(--fg)}
+:root[data-theme="dark"] .tp .t1{background:var(--accent-soft)}:root[data-theme="dark"] .tp .t2{background:var(--ok-soft)}:root[data-theme="dark"] .tp .t3{background:var(--gold-soft)}
+:root[data-theme="dark"] .k4,:root[data-theme="dark"] .tp .t3{color:var(--gold)}
+:root[data-theme="dark"] .thm .on{background:var(--gold);color:var(--gold-ink)}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .btn.primary,:root:not([data-theme="light"]) .pill.on,:root:not([data-theme="light"]) .pcfl .pill.on,:root:not([data-theme="light"]) .subtabs .chip[aria-pressed="true"],:root:not([data-theme="light"]) #filtBtn[aria-pressed="true"],:root:not([data-theme="light"]) .num,:root:not([data-theme="light"]) .icbtn.on,:root:not([data-theme="light"]) #tour .tnav button.pr{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
+  :root:not([data-theme="light"]) .bar i{background:var(--gold)}
+  :root:not([data-theme="light"]) nav.tabs{background:#050913;box-shadow:0 0 0 1px var(--line)}
+  :root:not([data-theme="light"]) .tp .t1,:root:not([data-theme="light"]) .tp .t2{color:var(--fg)}
+  :root:not([data-theme="light"]) .tp .t1{background:var(--accent-soft)}:root:not([data-theme="light"]) .tp .t2{background:var(--ok-soft)}:root:not([data-theme="light"]) .tp .t3{background:var(--gold-soft)}
+  :root:not([data-theme="light"]) .k4,:root:not([data-theme="light"]) .tp .t3{color:var(--gold)}
+  :root:not([data-theme="light"]) .thm .on{background:var(--gold);color:var(--gold-ink)}
+}
+.subnav{display:flex;gap:6px;margin:0 0 12px;padding:4px;background:var(--panel);border-radius:14px;box-shadow:var(--sh)}
+.subnav .sn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border:0;border-radius:10px;background:none;color:var(--mut);font:600 13.5px var(--f-ui);cursor:pointer;padding:0 6px}
+.subnav .sn svg{width:17px;height:17px}.subnav .sn[aria-selected="true"]{background:var(--ink);color:#fff}
+:root[data-theme="dark"] .subnav .sn[aria-selected="true"]{background:var(--gold);color:var(--gold-ink)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .subnav .sn[aria-selected="true"]{background:var(--gold);color:var(--gold-ink)}}
+@media (max-width:1099px){html body:not(.staff) nav.tabs .tab span{display:block!important;font-size:11px}html body:not(.staff) nav.tabs .tab{min-height:54px}}
+@media (min-width:1100px){body:not(.staff) nav.tabs .tab span{display:inline!important}}
+/* đầu trang quản lý: 1 dòng */
+body:not(.staff) header.top{flex-wrap:nowrap!important;align-items:center}
+body:not(.staff) .brand{flex:1 1 auto!important;min-width:0}
+body:not(.staff) .brand .hello{display:none}
+body:not(.staff) .brand h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body:not(.staff) .hctl{order:0!important;width:auto!important;flex-wrap:nowrap!important;flex:none}
+body:not(.staff) .hctl>.btn.admo{display:none!important}
+body:not(.staff) #admBtn{position:static!important}
+/* nhân viên dạng thẻ */
+.nvl{display:grid;gap:0}
+.nvc{padding:12px 16px;border-top:1px solid var(--line)}
+.nvt{display:flex;align-items:center;gap:8px}
+.nvdot{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 0 2px var(--panel),0 0 0 3px var(--line)}
+.nvnm{flex:1;min-width:0}.nvnm b{font-size:15px}.nvnm .mut{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nvt .pill{height:32px;padding:0 10px;font-size:12.5px;flex:none}
+.nvst{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.nvs{display:inline-flex;align-items:baseline;gap:4px;padding:4px 9px;border-radius:999px;background:var(--bg);font-size:12.5px}
+.nvs i{font-style:normal;color:var(--mut)}.nvs b{font-family:var(--f-num);font-variant-numeric:tabular-nums}.nvs small{font-family:var(--f-ui);color:var(--mut);font-weight:500}
+.nved{display:grid;gap:8px;margin-top:10px;padding:12px;border-radius:12px;background:var(--bg)}
+.nved label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}.nved .nvf{display:grid;gap:4px}.nved .nvf input,.nved .nvf select{width:100%;color:var(--fg)}
+.nved input[type=color]{width:44px;height:30px;padding:0;border-radius:8px}
+.nvc .nvdet{margin-top:10px}
+/* kiểu chữ: nhãn luôn dùng chữ thường của trang, số mới dùng chữ đều nét */
+.tbl td[data-l]::before,.pctbl td[data-l]::before{font-family:var(--f-ui)!important;letter-spacing:0}
+.tp .t3 b{font-family:var(--f-ui);letter-spacing:-.01em}
+.sns .mono{font-family:var(--f-ui);font-variant-numeric:tabular-nums}
 </style>
 
 <header class="top pad">
-  <div class="brand"><span class="eyebrow hello admo">Chào Anh Thọ! 👋</span><span class="eyebrow">Tuyến tờ rơi</span><h1>ĐMX 07 Lê Văn Hiến</h1><span id="sub">Phường Ngũ Hành Sơn, Đà Nẵng</span></div>
+  <div class="brand"><span class="eyebrow hello admo">Chào Anh Thọ! 👋</span><span class="eyebrow" id="hEye">Tuyến tờ rơi</span><h1 id="hTitle">ĐMX 07 Lê Văn Hiến</h1><span id="sub">Phường Ngũ Hành Sơn, Đà Nẵng</span></div>
   <div class="hctl">
     <select id="curCamp" hidden aria-label="Đợt đang xem"></select>
     <select id="meSel" hidden aria-label="Tôi là"></select>
@@ -984,7 +1071,16 @@ const TABS=[["khu","Khu & tuyến"],["pt","Phân công"],["nv","Nhân viên"],["
 const STABS=[["me","Khu vực của tôi"],["td","Tuyến tờ rơi"],["rs","Roadshow"]];
 let adm=LS.get("dmx-adm")==="1"&&isAdmin;const curTabs=()=>adm?TABS:STABS;
 let tab=LS.get("dmx-tab")||"khu";if(!curTabs().some(t=>t[0]===tab))tab=curTabs()[0][0];
-function renderTabs(){const n=$("#tabs");n.innerHTML=curTabs().map(([k,t])=>`<button class="tab" role="tab" type="button" aria-selected="${tab===k}" data-k="${k}" title="${t}">${ICO(TICO[k]||"")}<span>${t}</span></button>`).join("");
+const AGRP=[["khu","Bản đồ",["khu"]],["pt","Khảo sát",["pt"]],["to","Tờ rơi",["dot","td"]],["tdo","Tiến độ",["tdo"]],["more","Thêm",["rs","nv","bs"]]];
+const SUBL={dot:"Đợt phát",td:"Theo dõi phát",rs:"Roadshow",nv:"Nhân viên",bs:"Cài đặt"};
+TICO.more='<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>';TICO.to=TICO.dot;
+const tabGrp=t=>AGRP.find(g=>g[2].includes(t));
+function goTab(k){tab=k;LS.set("dmx-tab",tab);const g=tabGrp(k);if(g)LS.set("dmx-sub-"+g[0],k);if(tab!=="rs")rsLayer.clearLayers();else drawRs();if(tab!=="nv"&&tab!=="me")nvLayer.clearLayers();renderAll();const w=$("#work");if(innerWidth<1100&&w.getBoundingClientRect().top<0)$("#content").scrollIntoView({block:"start"})}
+function subNav(){if(!adm)return "";const g=tabGrp(tab);if(!g||g[2].length<2)return "";return `<div class="subnav" role="tablist">${g[2].map(k=>`<button type="button" role="tab" class="sn" data-sn="${k}" aria-selected="${tab===k}">${ICO(TICO[k]||"")}${SUBL[k]||k}</button>`).join("")}</div>`}
+function renderTabs(){const n=$("#tabs");
+  if(adm){n.innerHTML=AGRP.map(([g,t,ks])=>`<button class="tab" role="tab" type="button" aria-selected="${ks.includes(tab)}" data-g="${g}" title="${t}">${ICO(TICO[g]||"")}<span>${t}</span></button>`).join("");
+    n.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{const g=AGRP.find(x=>x[0]===b.dataset.g);const last=LS.get("dmx-sub-"+g[0]);goTab(g[2].includes(last)?last:g[2][0])});return}
+  n.innerHTML=curTabs().map(([k,t])=>`<button class="tab" role="tab" type="button" aria-selected="${tab===k}" data-k="${k}" title="${t}">${ICO(TICO[k]||"")}<span>${t}</span></button>`).join("");
   n.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{tab=b.dataset.k;LS.set("dmx-tab",tab);if(tab!=="rs")rsLayer.clearLayers();else drawRs();if(tab!=="nv"&&tab!=="me")nvLayer.clearLayers();renderAll();const w=$("#work");if(innerWidth<1100&&w.getBoundingClientRect().top<0)$("#content").scrollIntoView({block:"start"})})}
 function staffOpts(sel,{all=false,empty="— Chưa chọn —"}={}){const list=[...S.staff.values()].filter(s=>all||s.active!==false).sort((a,b)=>a.name.localeCompare(b.name,"vi"));
   return `<option value="">${empty}</option>`+list.map(s=>`<option value="${esc(s.id)}"${s.id===sel?" selected":""}>${esc(s.name)}${s.active===false?" (đã nghỉ)":""}</option>`).join("")}
@@ -998,6 +1094,7 @@ function renderHeader(){
   const sb=$("#sheetBtn");if(sb)sb.href=S.settings.sheetUrl||GAS.info.sheetUrl||"#";const ab=$("#admBtn");ab.innerHTML=GEAR;ab.classList.toggle("on",adm);ab.title=adm?"Thoát quản lý":"Quản lý";ab.setAttribute("aria-label",ab.title);
   const st=S.staff.get(me);$("#meBox").innerHTML=!adm&&me?`<button class="mebtn" id="meChg" type="button" title="Bấm để đổi người"><span class="dot" style="background:${esc((st||{}).color||"#888")}"></span><b>${esc(st?st.name:"…")}</b></button><button class="hbtn" id="helpBtn" type="button" title="Hướng dẫn sử dụng">📖 HD</button>`:"";
   {const hb=$("#helpBtn");if(hb)hb.onclick=()=>tourStart(0)}thmDraw();
+  {const g=tabGrp(tab);$("#hEye").textContent=adm?"ĐMX 07 Lê Văn Hiến · Quản lý":"Tuyến tờ rơi";$("#hTitle").textContent=adm&&g?(g[2].length>1?g[1]+" · "+(SUBL[tab]||""):(TABS.find(t=>t[0]===tab)||[,g[1]])[1]):"ĐMX 07 Lê Văn Hiến"}
   const mc=$("#meChg");if(mc)mc.onclick=()=>{me="";LS.set("dmx-me","");nvLayer.clearLayers();renderAll()};
 }
 $("#curCamp").onchange=e=>{curCid=e.target.value;LS.set("dmx-camp",curCid);subTrack();renderAll();drawRoutes()};
@@ -1036,7 +1133,7 @@ function renderAll(){if(!curTabs().some(t=>t[0]===tab))tab=curTabs()[0][0];if(do
   if(pick){c.innerHTML=pickHtml();bindPick(c);$("#loading").hidden=true;return}
   let h=dbNote?`<div class="msg warn">${esc(dbNote)}</div>`:"";
   if(db&&!isAdmin&&!canWrite)h+=`<div class="msg info">Anh/chị đang xem với quyền chỉ đọc. Để cập nhật kết quả phát, chủ trang cần chia sẻ trang với quyền Contributor.</div>`;
-  c.innerHTML=progStrip()+h+`<div id="tabbody"></div>`;const b=$("#tabbody");
+  c.innerHTML=progStrip()+subNav()+h+`<div id="tabbody"></div>`;c.querySelectorAll("[data-sn]").forEach(x=>x.onclick=()=>goTab(x.dataset.sn));const b=$("#tabbody");
   c.querySelectorAll("[data-tp]").forEach(x=>x.onclick=()=>{tab=x.dataset.tp;LS.set("dmx-tab",tab);if(tab!=="rs")rsLayer.clearLayers();if(tab!=="me")nvLayer.clearLayers();renderAll()});
   ({me:renderMe,khu:renderKhu,pt:renderPC,nv:renderNV,dot:renderDot,td:b=>{renderTD(b);if(adm&&isAdmin)phAdmin(b)},tdo:renderTDo,rs:b=>adm?renderRS(b):renderStaffRS(b),bs:b=>{renderBS(b);if(isAdmin)sysCard(b)}})[tab](b);
   kvAfterRender();applyScope();if(adm&&isAdmin)llvLoad(false);
@@ -1510,43 +1607,45 @@ function renderMe(b){const s=S.staff.get(me);if(!s){b.innerHTML=`<div class="emp
   b.querySelectorAll(".pcSt").forEach(x=>x.onchange=async()=>{const k=slug(x.dataset.w);const body={st:{[x.dataset.id]:x.value},updatedAt:Date.now()};
     const ok=S.survey.has(k)?await upd("survey/"+k,body):await put("survey/"+k,{w:x.dataset.w,plan:{},...body});if(ok)toast("Đã lưu trạng thái.")});
 }
+let nvEdit=null;
 function renderNV(b){
   const list=[...S.staff.values()].sort((a,c)=>(c.active!==false)-(a.active!==false)||a.name.localeCompare(c.name,"vi"));
   const ro=!isAdmin;const c=S.campaigns.get(curCid);
   const wOf=id=>WARDS.filter(w=>phuTrach(w.n).includes(id)).map(w=>w.n);
   const groups=WARDS.map(w=>({w:w.n,ss:list.filter(s=>wOf(s.id)[0]===w.n)})).filter(g=>g.ss.length);const empt=WARDS.filter(w=>!list.some(s=>wOf(s.id).includes(w.n))&&routesIn(w.n).length).map(w=>w.n);
   const none=list.filter(s=>!wOf(s.id).length);if(none.length)groups.push({w:"",ss:none});
-  const ncol=ro?7:8;
-  const row=s=>{const w=nvWork(s.id);const cur=wOf(s.id);const op=nvOpen===s.id;
-    let h=`<tr data-id="${esc(s.id)}"${s.active===false?' style="opacity:.55"':""}><td>${ro?`<span class="dot" style="background:${esc(s.color)}"></span>`:`<input type="color" value="${esc(s.color||"#2a7fbf")}" class="nvCol" aria-label="Màu của ${esc(s.name)}" style="width:40px;height:28px;padding:0">`}</td>
-      <td><div class="row" style="flex-wrap:nowrap;gap:4px"><button type="button" class="btn sm nvOp" aria-expanded="${op}" title="Xem chi tiết">${op?"▾":"▸"}</button>${ro?`<b>${esc(s.name)}</b>`:`<input type="text" class="nvN" value="${esc(s.name)}" aria-label="Tên" style="min-width:90px">`}</div>${s.active===false?'<span class="tag">Đã nghỉ</span>':""}${adm&&isAdmin?caStrip(s.id):""}</td>
-      <td>${ro?esc(cur.join(", ")||"–"):`<select class="nvW" aria-label="Khu vực phụ trách của ${esc(s.name)}"><option value="">— Chưa có —</option>${WARDS.map(x=>`<option value="${esc(x.n)}"${cur[0]===x.n?" selected":""}>${esc(x.n)}</option>`).join("")}</select>${cur.length>1?`<div class="rmeta">Đang phụ trách ${cur.length} khu</div>`:""}`}</td>
-      <td class="n">${w.ks.length?`${w.ksDone}/${w.ks.length}`:"–"}</td><td class="n">${w.ph.length?`${fmt(w.planned)}<div class="rmeta">${w.ph.length} tuyến</div>`:"–"}</td>
-      <td class="n">${w.planned?`${fmt(w.act)}<div class="rmeta">${Math.round(w.act/w.planned*100)}%</div>`:"–"}</td><td class="n">${w.rsn||"–"}</td>
-      ${ro?"":`<td><div class="row" style="flex-wrap:nowrap"><button class="btn sm nvTog" type="button">${s.active===false?"Cho làm lại":"Đã nghỉ"}</button><button class="btn sm danger nvDel" type="button">Xoá</button></div></td>`}</tr>`;
-    if(op){h+=`<tr class="nvDet"><td colspan="${ncol}"><div class="nvdet"><div class="row" style="margin-bottom:8px"><b>Việc của ${esc(s.name)}</b><span class="spacer" style="flex:1"></span><button class="btn sm primary nvZ" type="button" data-id="${esc(s.id)}">📋 Copy gửi Zalo</button></div>
+  const row=s=>{const w=nvWork(s.id);const cur=wOf(s.id);const op=nvOpen===s.id;const ed=nvEdit===s.id;
+    const st=(l,v)=>`<span class="nvs"><i>${l}</i> <b>${v}</b></span>`;
+    let h=`<div class="nvc" data-id="${esc(s.id)}"${s.active===false?' style="opacity:.6"':""}><div class="nvt"><span class="nvdot" style="background:${esc(s.color||"#888")}"></span><div class="nvnm"><b>${esc(s.name)}</b>${s.active===false?' <span class="tag">Đã nghỉ</span>':""}<span class="mut">${cur.length?esc(cur.join(", ")):"Chưa gán khu"}</span></div>
+      <button type="button" class="pill nvOp" aria-expanded="${op}">${op?"▾":"▸"} Việc</button>${ro?"":`<button type="button" class="pill nvEd" aria-expanded="${ed}">✏️ Sửa</button>`}</div>
+      <div class="nvst">${st("Khảo sát",w.ks.length?w.ksDone+"/"+w.ks.length:"–")}${st("Tờ",w.ph.length?fmt(w.planned)+` <small>· ${w.ph.length} tuyến</small>`:"–")}${st("Đã phát",w.planned?fmt(w.act)+` <small>· ${Math.round(w.act/w.planned*100)}%</small>`:"–")}${st("Roadshow",w.rsn||"–")}</div>
+      ${adm&&isAdmin?caStrip(s.id):""}
+      ${ro?"":`<div class="nved"${ed?"":" hidden"}><label>Màu <input type="color" value="${esc(s.color||"#2a7fbf")}" class="nvCol" aria-label="Màu của ${esc(s.name)}"></label><label class="nvf">Tên <input type="text" class="nvN" value="${esc(s.name)}"></label>
+        <label class="nvf">Khu phụ trách <select class="nvW"><option value="">— Chưa có —</option>${WARDS.map(x=>`<option value="${esc(x.n)}"${cur[0]===x.n?" selected":""}>${esc(x.n)}</option>`).join("")}</select></label>${cur.length>1?`<div class="rmeta">Đang phụ trách ${cur.length} khu</div>`:""}
+        <div class="row" style="gap:8px"><button class="btn sm nvTog" type="button">${s.active===false?"Cho làm lại":"Đánh dấu đã nghỉ"}</button><button class="btn sm danger nvDel" type="button">Xoá</button></div></div>`}`;
+    if(op){h+=`<div class="nvdet"><div class="row" style="margin-bottom:8px"><b>Việc của ${esc(s.name)}</b><span class="spacer" style="flex:1"></span><button class="btn sm primary nvZ" type="button" data-id="${esc(s.id)}">📋 Copy gửi Zalo</button></div>
       <div class="nvcols"><div><div class="mut" style="margin-bottom:4px">Khảo sát (nét đứt trên bản đồ) · ${w.ksDone}/${w.ks.length} xong</div>${w.ks.length?`<ol class="nvol">${w.ks.map(k=>`<li><span>${esc(k.r.n)} <span class="mut">(${esc(k.r.w)})</span></span><span class="tag${k.st==="xong"?" ok":k.st==="dang"?" warn":""}">${PCST[k.st]}</span></li>`).join("")}</ol>`:`<div class="empty" style="padding:8px">Chưa giao tuyến khảo sát. Giao ở thẻ Phân công.</div>`}</div>
-      <div><div class="mut" style="margin-bottom:4px">Phát tờ ${c?esc(c.name):""} (nét liền) · ${fmt(w.act)}/${fmt(w.planned)} tờ</div>${w.ph.length?`<ol class="nvol">${w.ph.map(p=>`<li><span>${esc(p.r.n)} <span class="mut">(${esc(p.r.w)})</span></span><span class="mono">${fmt(p.x.planned)} tờ</span><span class="tag${p.x.status==="da"?" ok":p.x.status==="dang"?" warn":" bad"}">${TDST[p.x.status]}</span></li>`).join("")}</ol>`:`<div class="empty" style="padding:8px">${c?"Chưa được chia tuyến trong đợt này.":"Chưa có đợt phát."}</div>`}</div></div></div></td></tr>`}
-    return h};
-  const head=`<thead><tr><th>Màu</th><th>Tên</th><th>Khu phụ trách</th><th class="n">Khảo sát<br><small>xong/giao</small></th><th class="n">Tờ đợt này</th><th class="n">Đã phát</th><th class="n">Roadshow</th>${ro?"":"<th></th>"}</tr></thead>`;
+      <div><div class="mut" style="margin-bottom:4px">Phát tờ ${c?esc(c.name):""} (nét liền) · ${fmt(w.act)}/${fmt(w.planned)} tờ</div>${w.ph.length?`<ol class="nvol">${w.ph.map(p=>`<li><span>${esc(p.r.n)} <span class="mut">(${esc(p.r.w)})</span></span><span class="mono">${fmt(p.x.planned)} tờ</span><span class="tag${p.x.status==="da"?" ok":p.x.status==="dang"?" warn":" bad"}">${TDST[p.x.status]}</span></li>`).join("")}</ol>`:`<div class="empty" style="padding:8px">${c?"Chưa được chia tuyến trong đợt này.":"Chưa có đợt phát."}</div>`}</div></div></div>`}
+    return h+`</div>`};
   let h=(ro?adminOnly:"")+`<div class="card"><div class="ch">Nhân viên<span class="spacer"></span><span class="mut" style="font-weight:400;font-size:12px">${list.filter(s=>s.active!==false).length} đang làm${c?" · đợt đang xem: "+esc(c.name):""}</span></div>
     ${ro?"":`<div class="cb"><div class="row"><input id="nvName" type="text" placeholder="Tên nhân viên" style="flex:1;min-width:160px"><button class="btn primary" id="nvAdd" type="button">Thêm</button></div></div>`}</div>`;
   for(const g of groups){const act=g.ss.filter(s=>s.active!==false).length;
     let meta="";if(g.w){const rs=routesIn(g.w);const roofs=rs.reduce((a,r)=>a+r.tot,0);meta=`${rs.length} tuyến · ${fmt(roofs)} mái · ${act?`~${fmt(Math.round(roofs/act))} tờ/người`:'<span class="tag bad">chưa có người</span>'}`}
     h+=`<div class="card"><div class="ch">${g.w?`<span class="dot" style="background:${wcol(g.w)}"></span>${esc(g.w)}`:"Chưa gán khu"}<span class="spacer"></span><span class="mut" style="font-weight:400;font-size:12px">${act} người${meta?" · "+meta:""}</span></div>
-      <div class="tscroll"><table class="tbl">${head}<tbody>${g.ss.map(row).join("")||`<tr><td colspan="${ncol}" class="empty">Chưa có nhân viên phụ trách. Chọn khu ở cột "Khu phụ trách" của nhân viên.</td></tr>`}</tbody></table></div></div>`}
+      <div class="nvl">${g.ss.map(row).join("")}</div></div>`}
   if(empt.length&&list.length)h+=`<div class="msg warn">Khu chưa có người phụ trách: ${empt.map(esc).join(", ")}.</div>`;
   if(!list.length)h+=`<div class="empty">Chưa có nhân viên. ${ro?"":"Nhập tên ở trên rồi bấm Thêm."}</div>`;
-  h+=`<p class="note">Bấm ▸ cạnh tên để xem tuyến của người đó và tô lên bản đồ. "Tờ đợt này" và "Đã phát" theo đợt đang chọn ở góc trên. Nhân viên đã nghỉ vẫn giữ trong lịch sử, nhưng không hiện khi chia tờ mới.</p>`;
+  h+=`<p class="note">Bấm "▸ Việc" để xem tuyến của người đó, "✏️ Sửa" để đổi tên, màu, khu phụ trách. "Tờ" và "Đã phát" theo đợt đang chọn ở góc trên. Nhân viên đã nghỉ vẫn giữ trong lịch sử, nhưng không hiện khi chia tờ mới.</p>`;
   b.innerHTML=h;nvDrawMap();
-  b.querySelectorAll(".nvOp").forEach(x=>x.onclick=()=>{const id=x.closest("tr").dataset.id;nvOpen=nvOpen===id?null:id;renderAll()});
+  b.querySelectorAll(".nvEd").forEach(x=>x.onclick=()=>{const id=x.closest(".nvc").dataset.id;const bx=x.closest(".nvc").querySelector(".nved");bx.hidden=!bx.hidden;x.setAttribute("aria-expanded",!bx.hidden);nvEdit=bx.hidden?null:id});
+  b.querySelectorAll(".nvOp").forEach(x=>x.onclick=()=>{const id=x.closest(".nvc").dataset.id;nvOpen=nvOpen===id?null:id;renderAll()});
   b.querySelectorAll(".nvZ").forEach(x=>x.onclick=()=>{const s=S.staff.get(x.dataset.id);if(s)rtCopy(nvZalo(s,nvWork(s.id)),"Đã copy, dán vào Zalo để gửi.")});
   if(ro)return;
   $("#nvAdd").onclick=async()=>{const n=$("#nvName").value.trim();if(!n){toast("Nhập tên trước.");return}
     if([...S.staff.values()].some(s=>s.name.toLowerCase()===n.toLowerCase())){toast("Tên này đã có.");return}
     const id=uid("s");const used=new Set([...S.staff.values()].map(s=>s.color));const col=SPAL.find(c=>!used.has(c))||SPAL[S.staff.size%SPAL.length];
     if(await put("staff/"+id,{name:n,active:true,color:col,createdAt:Date.now()})){toast("Đã thêm "+n);log("staff-add",{target:id,name:n})}};
-  b.querySelectorAll("tr[data-id]").forEach(tr=>{const id=tr.dataset.id,s=S.staff.get(id);
+  b.querySelectorAll(".nvc[data-id]").forEach(tr=>{const id=tr.dataset.id,s=S.staff.get(id);
     tr.querySelector(".nvCol").onchange=e=>upd("staff/"+id,{color:e.target.value});
     tr.querySelector(".nvN").onchange=e=>{const v=e.target.value.trim();if(v)upd("staff/"+id,{name:v})};
     tr.querySelector(".nvW").onchange=async e=>{const nw=e.target.value;let ok=true;
@@ -2094,7 +2193,8 @@ function renderRS(b){
 /* ================= BỔ SUNG ================= */
 let INFO=null;
 function renderBS(b){if(!isAdmin){b.innerHTML=adminOnly;return}
-  b.innerHTML=settingsCard()+llvCard();bindSettings(b);bindLlv(b)}
+  b.innerHTML=`<div class="card"><div class="ch">📦 Dữ liệu</div><div class="cb row" style="gap:8px"><button class="btn" type="button" id="xlsBtn2">⬇️ Xuất Excel</button><a class="btn" href="${esc(S.settings.sheetUrl||GAS.info.sheetUrl||"#")}" target="_blank" rel="noopener">📊 Mở Google Sheet</a></div></div>`+settingsCard()+llvCard();bindSettings(b);bindLlv(b);
+  {const x=$("#xlsBtn2");if(x)x.onclick=()=>$("#xlsBtn").click()}}
 
 /* ================= KHU: sửa ranh giới, thêm, xoá (lưu ở "wedit") ================= */
 const toM=(lat,lon)=>[(lon-SLON)*KX,(lat-SLAT)*KY];
