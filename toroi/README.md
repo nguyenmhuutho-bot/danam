@@ -60,3 +60,11 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 - Điểm phát: chỉ liệt kê chợ/trường/KCN trong các khu của shop (nhóm theo khu); thêm giờ tập trung + giờ phát đến (hiện ở bảng quản lý, thẻ nhân viên).
 - Ca làm việc (lịch 58250) hiện cạnh tên ở mọi bảng của trang quản lý, theo đúng ngày của việc (roadshow, điểm phát; tuyến/tiến độ = hôm nay; Nhân viên = cả tuần). Nhân viên không thấy lịch.
 - Telegram "Báo việc buổi sáng" (5–8 giờ, chọn ở Hệ thống): điểm phát + roadshow trong ngày, ai đi; không có việc thì không gửi.
+
+## Bản 1.5.0 (13/12)
+- Màn "Bạn là ai" gọn hơn (tiêu đề 1 dòng, khung khu nhỏ, nút tên thấp) để thấy hết không cần cuộn.
+- Nút 📖 HD cạnh tên: hướng dẫn khoanh ô từng chỗ trên trang, ghi chú, bấm ‹ › để đi từng bước (17 bước, tự chuyển menu).
+- Nút sáng / tối ở đầu trang (máy nhớ lựa chọn).
+- Khu vực của tôi: bỏ bản đồ (trang nhân viên không còn bản đồ lớn, chỉ bản đồ từng tuyến); thêm "Người cùng khu".
+- Nhập khảo sát: tuyến cố định theo nút Nhập đã bấm, nút × đóng ở góc, nút Lưu to ở cuối; tự lưu nháp trong máy.
+- Lịch làm việc: thêm PG từ tab Luu_Tru_PG (đúng tuần, Sáng / Chiều / Gãy / OFF / ST khác + giờ).

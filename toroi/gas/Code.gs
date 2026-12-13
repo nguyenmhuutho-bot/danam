@@ -11,7 +11,7 @@
  *
  * Trang gọi máy chủ qua api('appXxx', [...]) của Loader: chỉ các hàm tên appXxx.
  */
-const APP_VER = '1.4.0';
+const APP_VER = '1.5.0';
 const APP_NAME = 'Tuyến tờ rơi · ĐMX 07 Lê Văn Hiến';
 const SHEET_NAME = 'Tờ rơi - Dữ liệu';
 const PHOTO_FOLDER = 'Ảnh tờ rơi - ĐMX 07 Lê Văn Hiến';
@@ -476,11 +476,50 @@ function appLich(token, force) {
       days: week.map(function (w) { return w.cas.filter(function (c) { return String(v[r][c.col] || '').trim() !== ''; }).map(function (c) { return c.n; }); })
     });
   }
+  // PG: tab Luu_Tru_PG (mỗi tuần 1 nhóm dòng, cột T2..CN ghi Sáng / Chiều / Gãy / OFF / ST Khác)
+  try { pgRows_(ss, week).forEach(function (x) { people.push(x); }); } catch (e) { console.warn('PG: ' + e.message); }
   const out = { week: week.map(function (w) { return { label: w.label, date: w.date }; }), people: people, at: Date.now() };
   try { c.put('LLV', JSON.stringify(out), 600); } catch (e) { }
   return out;
 }
 
+function pgRows_(ss, week) {
+  const sh = ss.getSheetByName('Luu_Tru_PG');
+  if (!sh || !week.length) return [];
+  const v = sh.getDataRange().getDisplayValues();
+  const h = v[0].map(function (x) { return String(x).trim().toLowerCase(); });
+  const col = function (n) { return h.indexOf(n.toLowerCase()); };
+  const cR = col('Khoảng thời gian'), cB = col('Hãng'), cN = col('Tên PG');
+  const DK = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(function (d) { return col(d); });
+  const cSv = col('Sáng vào'), cSr = col('Sáng ra'), cCv = col('Chiều vào'), cCr = col('Chiều ra'), cG1 = col('Gãy vào 1'), cG1r = col('Gãy ra 1'), cG2 = col('Gãy vào 2'), cG2r = col('Gãy ra 2');
+  const ddmm = function (iso) { const p = iso.split('-'); return p[2] + '/' + p[1]; };
+  const want = week.map(function (w) { return ddmm(w.date); });
+  const out = [];
+  for (let r = 1; r < v.length; r++) {
+    const m = String(v[r][cR] || '').match(/(\d{1,2})\/(\d{1,2})/);
+    if (!m) continue;
+    const start = ('0' + m[1]).slice(-2) + '/' + ('0' + m[2]).slice(-2);
+    const i0 = want.indexOf(start);
+    if (i0 < 0) continue;
+    const name = String(v[r][cN] || '').trim();
+    if (!name) continue;
+    const g = function (c) { return c >= 0 ? String(v[r][c] || '').trim() : ''; };
+    const span = function (a, b) { return a ? a + '–' + b : ''; };
+    const hrs = { s: span(g(cSv), g(cSr)), c: span(g(cCv), g(cCr)), g: [span(g(cG1), g(cG1r)), span(g(cG2), g(cG2r))].filter(Boolean).join(', ') };
+    const txt = [], days = [], hr = [];
+    week.forEach(function (w, i) {
+      const lab = w.label.split(' ')[0];
+      const di = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].indexOf(lab);
+      const t = di >= 0 && DK[di] >= 0 ? String(v[r][DK[di]] || '').trim() : '';
+      const k = t.toLowerCase();
+      txt.push(t);
+      days.push(/^sáng/.test(k) ? [1, 2, 3] : /^chiều/.test(k) ? [4, 5, 6] : /^gãy/.test(k) ? [1, 2, 3, 4, 5, 6] : []);
+      hr.push(/^sáng/.test(k) ? hrs.s : /^chiều/.test(k) ? hrs.c : /^gãy/.test(k) ? hrs.g : '');
+    });
+    out.push({ user: 'pg:' + name + '|' + g(cB), name: name, brand: g(cB), pg: true, days: days, txt: txt, hrs: hr });
+  }
+  return out;
+}
 /* ================== DỮ LIỆU (Sheet) ================== */
 function props_() { return PropertiesService.getScriptProperties(); }
 function tz_() { return Session.getScriptTimeZone() || 'Asia/Ho_Chi_Minh'; }
