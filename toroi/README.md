@@ -68,3 +68,7 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 - Khu vực của tôi: bỏ bản đồ (trang nhân viên không còn bản đồ lớn, chỉ bản đồ từng tuyến); thêm "Người cùng khu".
 - Nhập khảo sát: tuyến cố định theo nút Nhập đã bấm, nút × đóng ở góc, nút Lưu to ở cuối; tự lưu nháp trong máy.
 - Lịch làm việc: thêm PG từ tab Luu_Tru_PG (đúng tuần, Sáng / Chiều / Gãy / OFF / ST khác + giờ).
+
+## Bản 1.6.0 (13/12)
+- Tab "Bổ sung" đổi thành "Cài đặt" (biểu tượng bánh răng): bỏ các bảng chung cư / trường học / thông tin bổ sung; gom về đây Cài đặt chung, Lịch làm việc, Hệ thống (Telegram, tự xoá ảnh, đổi mật khẩu, tải code mới).
+- Lịch làm việc thêm nhân viên thực tập: đọc file "1896 - LAYOUT", tab "NV MỚI - LLV" (khối tuần có dòng ngày dd/MM, dòng "user - tên", ô ghi số ca như "123", OFF hoặc ghi chú như "Học VHCT").

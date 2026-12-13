@@ -11,7 +11,7 @@
  *
  * Trang gọi máy chủ qua api('appXxx', [...]) của Loader: chỉ các hàm tên appXxx.
  */
-const APP_VER = '1.5.0';
+const APP_VER = '1.6.0';
 const APP_NAME = 'Tuyến tờ rơi · ĐMX 07 Lê Văn Hiến';
 const SHEET_NAME = 'Tờ rơi - Dữ liệu';
 const PHOTO_FOLDER = 'Ảnh tờ rơi - ĐMX 07 Lê Văn Hiến';
@@ -436,6 +436,7 @@ function appTgDaily(token) {
 
 /* ================== LỊCH LÀM VIỆC (đọc file "58250 - QL LLV" trong Drive của anh, chỉ đọc) ================== */
 const LLV_NAME = '58250 - QL LLV';
+const TT_NAME = '1896 - LAYOUT', TT_TAB = 'NV MỚI - LLV'; // lịch nhân viên thực tập (mỗi tuần 1 khối: dòng ngày dd/MM, dòng "user - tên", ô ghi số ca "123" / OFF / ghi chú)
 /** Trả {week:[{label,date}], people:[{user,name,days:[[số ca]]}]} của tuần trong tab đầu (Trang tính1). */
 function appLich(token, force) {
   needAdmin_(token);
@@ -478,11 +479,50 @@ function appLich(token, force) {
   }
   // PG: tab Luu_Tru_PG (mỗi tuần 1 nhóm dòng, cột T2..CN ghi Sáng / Chiều / Gãy / OFF / ST Khác)
   try { pgRows_(ss, week).forEach(function (x) { people.push(x); }); } catch (e) { console.warn('PG: ' + e.message); }
+  try { ttRows_(week).forEach(function (x) { if (!people.some(function (p) { return p.user && p.user === x.user; })) people.push(x); }); } catch (e) { console.warn('Thực tập: ' + e.message); }
   const out = { week: week.map(function (w) { return { label: w.label, date: w.date }; }), people: people, at: Date.now() };
   try { c.put('LLV', JSON.stringify(out), 600); } catch (e) { }
   return out;
 }
 
+function ttRows_(week) {
+  if (!week.length) return [];
+  const P = props_();
+  let ss = null;
+  const id = P.getProperty('TT_ID');
+  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
+  if (!ss) {
+    const it = DriveApp.getFilesByName(TT_NAME);
+    while (it.hasNext()) { const f = it.next(); if (f.getMimeType() === MimeType.GOOGLE_SHEETS && !f.isTrashed()) { ss = SpreadsheetApp.openById(f.getId()); P.setProperty('TT_ID', f.getId()); break; } }
+  }
+  const sh = ss && ss.getSheetByName(TT_TAB);
+  if (!sh) return [];
+  const v = sh.getDataRange().getDisplayValues();
+  const want = week.map(function (w) { const p = w.date.split('-'); return p[2] + '/' + p[1]; });
+  const dm = function (x) { const m = String(x || '').trim().match(/^(\d{1,2})\/(\d{1,2})/); return m ? ('0' + m[1]).slice(-2) + '/' + ('0' + m[2]).slice(-2) : ''; };
+  for (let r = 0; r < v.length; r++) {
+    const cols = {};
+    v[r].forEach(function (x, c) { const d = dm(x); const i = d ? want.indexOf(d) : -1; if (i >= 0) cols[i] = c; });
+    if (Object.keys(cols).length < 3) continue;   // dòng ngày của đúng tuần này
+    const out = [];
+    for (let k = r + 1; k < v.length; k++) {
+      const row = v[k], cell = row.map(function (x) { return String(x).trim(); });
+      const lab = cell.find(function (x) { return /^\d{4,}\s*-\s*\S/.test(x); });
+      if (!lab) { if (cell.join('') === '' || /nhân sự/i.test(cell.join(' '))) break; continue; }
+      const m = lab.match(/^(\d+)\s*-\s*(.+)$/);
+      const days = [], txt = [];
+      week.forEach(function (w, i) {
+        const t = cols[i] != null ? cell[cols[i]] : '';
+        const digits = /^[1-6]+$/.test(t.replace(/[\s,]/g, ''));
+        days.push(digits ? t.replace(/[^1-6]/g, '').split('').map(Number) : []);
+        txt.push(digits ? '' : (/^off$/i.test(t) ? 'Nghỉ' : t));
+      });
+      out.push({ user: m[1], name: m[2].trim(), intern: true, days: days, txt: txt });
+    }
+    return out;
+  }
+  return [];
+}
 function pgRows_(ss, week) {
   const sh = ss.getSheetByName('Luu_Tru_PG');
   if (!sh || !week.length) return [];

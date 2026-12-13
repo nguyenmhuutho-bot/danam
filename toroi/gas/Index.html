@@ -949,10 +949,10 @@ dot:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
 td:'<path d="M20 6 9 17l-5-5"/>',
 tdo:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
 rs:'<path d="M3 10v4h4l6 4V6L7 10H3z"/><path d="M17 8a5 5 0 0 1 0 8"/>',
-bs:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'};
+bs:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'};
 const GEAR='<svg viewBox="0 0 48 48" width="30" height="30" aria-hidden="true"><g style="fill:var(--gearc,#22304d)"><rect x="20.2" y="2.5" width="7.6" height="9" rx="2" transform="rotate(0 24 24)"/><rect x="20.2" y="2.5" width="7.6" height="9" rx="2" transform="rotate(45 24 24)"/><rect x="20.2" y="2.5" width="7.6" height="9" rx="2" transform="rotate(90 24 24)"/><rect x="20.2" y="2.5" width="7.6" height="9" rx="2" transform="rotate(135 24 24)"/><rect x="20.2" y="2.5" width="7.6" height="9" rx="2" transform="rotate(180 24 24)"/><rect x="20.2" y="2.5" width="7.6" height="9" rx="2" transform="rotate(225 24 24)"/><rect x="20.2" y="2.5" width="7.6" height="9" rx="2" transform="rotate(270 24 24)"/><rect x="20.2" y="2.5" width="7.6" height="9" rx="2" transform="rotate(315 24 24)"/><circle cx="24" cy="24" r="16.5"/></g><circle cx="24" cy="24" r="11.2" fill="#fff"/><circle cx="24" cy="20.4" r="4.3" fill="#2f74f0"/><path d="M15.6 31.6c1-4 4.4-6.4 8.4-6.4s7.4 2.4 8.4 6.4a11.2 11.2 0 0 1-16.8 0z" fill="#2f74f0"/><path d="M23 25.4h2l-.4 3.2h-1.2z" fill="#fff"/></svg>';
 
-const TABS=[["khu","Khu & tuyến"],["pt","Phân công"],["nv","Nhân viên"],["dot","Tờ rơi"],["td","Theo dõi phát"],["tdo","Tiến độ"],["rs","Roadshow"],["bs","Bổ sung"]];
+const TABS=[["khu","Khu & tuyến"],["pt","Phân công"],["nv","Nhân viên"],["dot","Tờ rơi"],["td","Theo dõi phát"],["tdo","Tiến độ"],["rs","Roadshow"],["bs","Cài đặt"]];
 const STABS=[["me","Khu vực của tôi"],["td","Tuyến tờ rơi"],["rs","Roadshow"]];
 let adm=LS.get("dmx-adm")==="1"&&isAdmin;const curTabs=()=>adm?TABS:STABS;
 let tab=LS.get("dmx-tab")||"khu";if(!curTabs().some(t=>t[0]===tab))tab=curTabs()[0][0];
@@ -1540,11 +1540,9 @@ function renderDot(b){
       return `<tr><td><b>${esc(c.name)}</b>${c.id===curCid?' <span class="tag ok">đang xem</span>':""}</td><td>${fdate(c.start)}</td><td>${fdate(c.deadline)}</td><td class="n">${fmt(c.total)}</td><td class="n">${fmt(s)}</td><td>${esc((c.wards||[]).join(", "))}</td><td>${esc((c.staffIds||[]).map(sname).join(", "))}</td>
       <td><div class="row"><button class="btn sm dView" data-id="${esc(c.id)}" type="button">Xem</button>${ro?"":`<button class="btn sm dEdit" data-id="${esc(c.id)}" type="button">Sửa / chia lại</button><button class="btn sm danger dDel" data-id="${esc(c.id)}" type="button">Xoá</button>`}</div></td></tr>`}).join("")||`<tr><td colspan="8" class="empty">Chưa có đợt nào.${ro?"":" Bấm \"Tạo đợt mới\"."}</td></tr>`}
     </tbody></table></div></div>`;
-  if(!ro)h+=llvCard();
   if(!ro&&dotEdit!==null)h+=dotForm();
   const c=S.campaigns.get(curCid);
   if(c&&dotEdit===null)h+=campView(c,ro)+spotCard(c,ro);
-  if(!ro)h+=settingsCard();
   b.innerHTML=h;
   b.querySelectorAll(".dView").forEach(x=>x.onclick=()=>{curCid=x.dataset.id;LS.set("dmx-camp",curCid);subTrack();dotEdit=null;draft=null;renderAll();drawRoutes()});
   if(ro)return bindCampView(b,c,true);
@@ -1554,7 +1552,6 @@ function renderDot(b){
     const tr=await trackOf(c.id);for(const t of tr)await del("track/"+t.id);if(await del("campaigns/"+c.id)){toast("Đã xoá đợt.");log("campaign-del",{target:c.id,name:c.name})}});
   if(dotEdit!==null){bindForm(b);bindManual(b)}
   if(c&&dotEdit===null){bindCampView(b,c,false);bindSpot(b,c)}
-  bindLlv(b);bindSettings(b);
 }
 function dotForm(){
   const c=dotEdit?S.campaigns.get(dotEdit):null;const f=draft&&draft.form||{
@@ -1990,22 +1987,8 @@ function renderRS(b){
 
 /* ================= BỔ SUNG ================= */
 let INFO=null;
-function renderBS(b){
-  if(INFO===null){INFO=false;GAS.dfetch("info.json").then(r=>r.json()).then(j=>{INFO=j;renderAll()}).catch(()=>{INFO={items:[]};renderAll()})}
-  const items=(INFO&&INFO.items)||[];
-  const ex=[...S.extra.values()].sort((a,c)=>(c.createdAt||0)-(a.createdAt||0));
-  const cats=[...new Set(items.map(i=>i.cat))];
-  b.innerHTML=`${cats.map(cat=>`<div class="card"><div class="ch">${esc(cat)}</div><div class="tscroll"><table class="tbl"><thead><tr><th>Tên</th><th>Số liệu</th><th class="n">Cách shop</th><th>Nguồn</th></tr></thead><tbody>
-    ${items.filter(i=>i.cat===cat).map(i=>`<tr><td><b>${esc(i.name)}</b>${i.addr?`<div class="rmeta">${esc(i.addr)}</div>`:""}</td><td>${i.value?esc(i.value):'<span class="mut">Chưa có số liệu</span>'}${i.asof?`<div class="rmeta">${esc(i.asof)}</div>`:""}</td><td class="n">${i.d!=null?fkm(i.d):"–"}</td><td>${(i.src||[]).map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join("<br>")||"–"}</td></tr>`).join("")}</tbody></table></div></div>`).join("")||(INFO===false?`<div class="empty">Đang tải…</div>`:"")}
-  <div class="card"><div class="ch">Thông tin anh tự bổ sung</div>
-   ${isAdmin?`<div class="cb"><div class="form"><label>Loại<select id="xCat"><option>Trường học</option><option>Công trình mới</option><option>Ban quản lý chung cư / khu dân cư</option><option>Doanh nghiệp / xưởng</option><option>Khác</option></select></label><label>Tên<input id="xName" type="text"></label><label>Số liệu / nội dung<input id="xVal" type="text"></label><label>Link nguồn (nếu có)<input id="xUrl" type="url" placeholder="https://…"></label></div><div class="row" style="margin-top:8px"><button class="btn primary" id="xAdd" type="button">Thêm</button></div></div>`:""}
-   <div class="tscroll"><table class="tbl"><thead><tr><th>Loại</th><th>Tên</th><th>Nội dung</th><th>Nguồn</th>${isAdmin?"<th></th>":""}</tr></thead><tbody>
-   ${ex.map(x=>`<tr data-id="${esc(x.id)}"><td>${esc(x.cat)}</td><td>${esc(x.name)}</td><td>${esc(x.value||"")}</td><td>${isUrl(x.url)?`<a href="${esc(x.url)}" target="_blank" rel="noopener">Link</a>`:"Anh nhập"}</td>${isAdmin?`<td><button class="btn sm danger xDel" type="button">Xoá</button></td>`:""}</tr>`).join("")||`<tr><td colspan="5" class="empty">Chưa có.</td></tr>`}</tbody></table></div></div>
-  <p class="note">${esc(INFO&&INFO.note||"")}</p>`;
-  const a=$("#xAdd");if(a)a.onclick=async()=>{const n=$("#xName").value.trim();if(!n){toast("Nhập tên.");return}const u=$("#xUrl").value.trim();if(u&&!isUrl(u)){toast("Link phải bắt đầu bằng http.");return}
-    if(await put("extra/"+uid("x"),{cat:$("#xCat").value,name:n,value:$("#xVal").value.trim(),url:u,createdAt:Date.now()}))toast("Đã thêm.")};
-  b.querySelectorAll(".xDel").forEach(x=>x.onclick=async()=>{if(await askOk("Xoá dòng này?"))await del("extra/"+x.closest("tr").dataset.id)});
-}
+function renderBS(b){if(!isAdmin){b.innerHTML=adminOnly;return}
+  b.innerHTML=settingsCard()+llvCard();bindSettings(b);bindLlv(b)}
 
 /* ================= KHU: sửa ranh giới, thêm, xoá (lưu ở "wedit") ================= */
 const toM=(lat,lon)=>[(lon-SLON)*KX,(lat-SLAT)*KY];
@@ -2448,8 +2431,8 @@ function llvPerson(sid){if(!LLV||!LLV.people)return null;const s=S.staff.get(sid
   const n=nrmN(s.name);if(!n)return null;const hits=LLV.people.filter(x=>{const f=nrmN(x.name);return f===n||f.endsWith(" "+n)});return hits.length===1?hits[0]:null}
 /* PG: chữ gốc trong lịch (Sáng / Chiều / Gãy / OFF / ST Khác) */
 const pgTxt=t=>{const k=String(t||"").toLowerCase();return !k?"Chưa xếp":/^off/.test(k)?"Nghỉ":/^st/.test(k)?"ST khác":/^gãy/.test(k)?"Gãy":/^sáng/.test(k)?"Sáng":/^chiều/.test(k)?"Chiều":t};
-const dayTxt=(p,i)=>p.pg?pgTxt(p.txt[i]):caTxt(p.days[i]);
-const dayCls=t=>t==="Nghỉ"||t==="ST khác"||t==="Chưa xếp"?"n":t==="Sáng"?"s":t==="Chiều"?"c":"f";
+const dayTxt=(p,i)=>p.pg?pgTxt(p.txt[i]):p.txt&&p.txt[i]?p.txt[i]:caTxt(p.days[i]);
+const dayCls=t=>t==="Sáng"?"s":t==="Chiều"?"c":t==="Cả ngày"||t==="Gãy"?"f":"n";
 const daySub=(p,i)=>p.pg?(p.hrs&&p.hrs[i]||""):(p.days[i].length?"Ca "+caRange(p.days[i]):"");
 const caTxt=cas=>{if(!cas||!cas.length)return "Nghỉ";const a=cas.some(n=>n<=3),c=cas.some(n=>n>=4);return a&&c?"Cả ngày":a?"Sáng":"Chiều"};
 const caRange=cas=>{const a=[...cas].sort((x,y)=>x-y);return a.length>1&&a[a.length-1]-a[0]===a.length-1?a[0]+"–"+a[a.length-1]:a.join(",")};
@@ -2463,9 +2446,9 @@ function llvCard(){if(!isAdmin)return "";llvLoad(false);
   else{const td=today();const act=[...S.staff.values()].filter(s=>s.active!==false).sort((a,c)=>a.name.localeCompare(c.name,"vi"));
     const ppl=LLV.people.slice().sort((a,c)=>(!!a.pg-!!c.pg)||a.name.localeCompare(c.name,"vi"));
     body=`<div class="tscroll"><table class="tbl llv"><thead><tr><th>Nhân viên</th><th>Trong lịch</th>${LLV.week.map(w=>`<th class="${w.date===td?"llvT":""}">${esc(w.label)}</th>`).join("")}</tr></thead><tbody>
-      ${act.map(s=>{const p=llvPerson(s.id);return `<tr><td><span class="dot" style="background:${esc(s.color||"#888")}"></span> ${esc(s.name)}</td><td><select class="llvSel" data-id="${esc(s.id)}"><option value="">${p?"":"— chưa khớp —"}</option>${ppl.map(x=>`<option value="${esc(x.user)}"${p&&p.user===x.user?" selected":""}>${esc(x.name)}${x.pg?" · PG "+esc(x.brand||""):""}</option>`).join("")}</select></td>
+      ${act.map(s=>{const p=llvPerson(s.id);return `<tr><td><span class="dot" style="background:${esc(s.color||"#888")}"></span> ${esc(s.name)}</td><td><select class="llvSel" data-id="${esc(s.id)}"><option value="">${p?"":"— chưa khớp —"}</option>${ppl.map(x=>`<option value="${esc(x.user)}"${p&&p.user===x.user?" selected":""}>${esc(x.name)}${x.pg?" · PG "+esc(x.brand||""):x.intern?" · thực tập":""}</option>`).join("")}</select></td>
         ${LLV.week.map((w,i)=>{if(!p)return `<td class="mut">?</td>`;const t=dayTxt(p,i);const sb=daySub(p,i);return `<td class="llvC c-${dayCls(t)}${w.date===td?" llvT":""}">${esc(t)}${sb?`<small>${esc(sb)}</small>`:""}</td>`}).join("")}</tr>`}).join("")}</tbody></table></div>
-      <div class="cb"><p class="note" style="margin:0">Nhân viên: Sáng = Ca 1–3, Chiều = Ca 4–6 (tab Trang tính1). PG: theo tab Luu_Tru_PG đúng tuần (Sáng / Chiều / Gãy / OFF / ST khác, kèm giờ). Đọc từ file "58250 - QL LLV", tự làm mới 10 phút. Tên tự khớp theo tên ngắn; khớp sai thì chọn lại ở cột "Trong lịch".</p></div>`}
+      <div class="cb"><p class="note" style="margin:0">Nhân viên: Sáng = Ca 1–3, Chiều = Ca 4–6 (tab Trang tính1). Thực tập: file "1896 - LAYOUT", tab "NV MỚI - LLV". PG: theo tab Luu_Tru_PG đúng tuần (Sáng / Chiều / Gãy / OFF / ST khác, kèm giờ). Đọc từ file "58250 - QL LLV", tự làm mới 10 phút. Tên tự khớp theo tên ngắn; khớp sai thì chọn lại ở cột "Trong lịch".</p></div>`}
   return `<div class="card" id="llvCard"><div class="ch">🗓 Lịch làm việc tuần này<span class="spacer"></span><button class="btn sm" id="llvRl" type="button">↻ Tải lại</button></div>${body}</div>`}
 function bindLlv(b){const r=b.querySelector("#llvRl");if(r)r.onclick=()=>{LLV=null;llvLoad(true);renderAll()};
   b.querySelectorAll(".llvSel").forEach(x=>x.onchange=async()=>{if(await upd("staff/"+x.dataset.id,{llv:x.value||null,updatedAt:Date.now()}))toast("Đã lưu khớp lịch.")})}
