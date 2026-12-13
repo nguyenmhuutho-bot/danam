@@ -1,4 +1,4 @@
-# Tuyến tờ rơi · ĐMX 5 Lê Văn Hiến (bản Google Apps Script)
+# Tuyến tờ rơi · ĐMX 07 Lê Văn Hiến (bản Google Apps Script)
 
 Chuyển từ trang Claude sang GAS, giữ nguyên tính năng. Thêm: **báo ảnh trùng** khi nhân viên up hình, **Telegram**.
 
@@ -15,7 +15,7 @@ Sau đó em sửa code trên GitHub → anh bấm **Tải code mới ngay** (th�
 
 ## Thành phần
 - `gas/Loader.gs`: thứ duy nhất dán vào GAS; tự tải `Code.gs` + `Index.html` từ nhánh `main` (cache 10 phút, dự phòng Drive).
-- `gas/Code.gs`: máy chủ. Dữ liệu ở Google Sheet **"Tờ rơi - Dữ liệu"** (mỗi loại 1 tab, cột `id | ver | at | json`). Ảnh ở Drive **"Ảnh tờ rơi - ĐMX 5 Lê Văn Hiến"**.
+- `gas/Code.gs`: máy chủ. Dữ liệu ở Google Sheet **"Tờ rơi - Dữ liệu"** (mỗi loại 1 tab, cột `id | ver | at | json`). Ảnh ở Drive **"Ảnh tờ rơi - ĐMX 07 Lê Văn Hiến"**.
 - `gas/Index.html`: giao diện cũ + lớp kết nối GAS (giả lập `claude.use("db"/"user"/"downloads"/"assets")`), đồng bộ ~12 giây.
 - `data/*.json`: dữ liệu bản đồ, trang tải qua jsDelivr (dự phòng raw.githubusercontent).
   `roofs.json` dựng lại từ Microsoft Building Footprints (bản 2026-02) + OSM, gắn tuyến theo `core.json`; số tờ vẫn lấy từ `core.json`.
@@ -26,3 +26,12 @@ Trùng → nhân viên thấy cảnh báo trước khi up, phải tick "Vẫn up
 
 ## Quên mật khẩu quản lý
 Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần vào sau đặt mật khẩu mới.
+
+## Bản 1.1 (13/12)
+- Nhân viên: trang chọn tên chưa tải bản đồ; chọn tên xong bản đồ chỉ hiện (và chỉ kéo/thu nhỏ trong) khu mình phụ trách.
+- Menu "Tuyến tờ rơi": bỏ bản đồ to; mỗi tuyến có nút 🗺 Bản đồ. Mỗi mục (mặt đường, kiệt) có 📷 Up · Chỉ đường (Google Maps) · Sửa.
+- Hoàn tất mục = tự động khi đủ ảnh: số ảnh ≥ 80% số tờ thực tế (Cài đặt chung › "Số ảnh tối thiểu so với số tờ"). Ảnh trùng không tính.
+- Ảnh nén 1024px (~100KB), up nền qua hàng đợi (IndexedDB), mất sóng tự up lại. Ghi vị trí (EXIF hoặc GPS máy) + giờ chụp; quản lý lọc "📍 Sai chỗ / ảnh cũ".
+- Menu Roadshow cho nhân viên: lịch của mình + của bạn khác, khu vực, thứ tự đường, bản đồ lộ trình; bắt buộc 1 ảnh Strava + ≥ 5 ảnh roadshow mới bấm Hoàn tất.
+- Telegram: báo khi xong cả tuyến / xong roadshow (không báo từng ảnh); tổng kết ngày có số tuyến xong.
+- Tự xoá ảnh cũ hơn 90 ngày (đổi/tắt ở Bổ sung › Hệ thống), chạy 1–5 giờ sáng qua trigger `tick`.
