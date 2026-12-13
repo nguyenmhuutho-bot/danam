@@ -110,3 +110,6 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 
 ### 1.9.3
 - Menu dưới: sửa lỗi iPhone hiện vòng tròn vàng ở nhiều tab sau khi bấm qua lại (bỏ hiệu ứng chuyển động, vẽ vòng tròn bằng lớp riêng). Vòng tròn thấp hơn, thanh menu sát đáy hơn.
+
+### 1.9.4
+- Tab Khảo sát (quản lý) › khu: thêm nút "🗑 Xoá danh sách giao" (hỏi lại trước khi xoá). Chỉ bỏ người được giao; số liệu và trạng thái khảo sát đã nhập vẫn giữ.
