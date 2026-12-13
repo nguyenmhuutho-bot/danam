@@ -643,6 +643,9 @@ details.mfree{margin-top:6px}details.mfree>summary{cursor:pointer;font-weight:70
 .mrMap{margin:8px 0 4px}.mrMapC{height:260px;border-radius:12px;border:1px solid var(--line);overflow:hidden}.mrLeg{font-size:12px;margin-top:4px}
 @media(min-width:900px){.mrMapC{height:340px}}
 .mrTip{background:#fff;border:1.5px solid #0b2a5b;color:#0b2a5b;font:700 11px/1 "Be Vietnam Pro",sans-serif;padding:2px 4px;border-radius:6px;box-shadow:none}.mrTip.off{border-color:#9aa3b2;color:#7a8494}.mrTip::before{display:none}
+.rsN{display:inline-block;font:700 11px/1 "Be Vietnam Pro",sans-serif;padding:3px 6px;border-radius:999px;background:var(--accent-soft);color:var(--fg);vertical-align:1px}.rsN.lo{background:#d9f5e3;color:#0d6b34}.rsN.hi{background:#ffe6cc;color:#9a4a00}
+[data-theme=dark] .rsN.lo{background:#12402a;color:#8ee6b0}[data-theme=dark] .rsN.hi{background:#4a2c0a;color:#ffc48a}
+.rsEd{margin-top:10px;padding:12px;border:1.5px solid var(--gold);border-radius:12px;background:var(--gold-soft)}.hEd.on{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
 /* kiểu chữ: nhãn luôn dùng chữ thường của trang, số mới dùng chữ đều nét */
 .tbl td[data-l]::before,.pctbl td[data-l]::before{font-family:var(--f-ui)!important;letter-spacing:0}
 .tp .t3 b{font-family:var(--f-ui);letter-spacing:-.01em}
@@ -1605,6 +1608,9 @@ function meDetRow(r,extra,cols){return `<tr class="meDet"><td colspan="${cols}">
   <div class="rmeta" style="margin:4px 0 8px">${fkm(rLen(r))} đường · ${r.s.length} kiệt · ${fmt(r.tot)} mái${extra||""}</div>
   <div class="mut" style="font-size:12px;margin-bottom:8px"><span class="abk">A</span> điểm đầu · <span class="abk">B</span> điểm cuối · nét liền: mặt đường · nét đứt: kiệt</div>
   <div class="row"><a class="btn sm primary" href="${dirUrl(r)}" target="_blank" rel="noopener">🧭 Chỉ đường A → B</a><button class="btn sm meClose" type="button">Đóng</button></div></div></div></td></tr>`}
+function rsTally(b,d){const mo=String(d||today()).slice(0,7),c=new Map();for(const x of S.roadshow.values())if(String(x.date||"").slice(0,7)===mo)for(const id of x.staffIds||[])c.set(id,(c.get(id)||0)+1);
+  const els=[...b.querySelectorAll(".rsN")];const v=els.map(e=>c.get(e.dataset.id)||0);const lo=Math.min(...v),hi=Math.max(...v);
+  els.forEach((e,i)=>{e.textContent="🎤 "+v[i];e.className="rsN"+(hi>lo?(v[i]===lo?" lo":v[i]===hi?" hi":""):"");e.title=`${v[i]} buổi roadshow tháng ${mo.slice(5)}/${mo.slice(0,4)}`})}
 function rsNext(id){const td=today();return [...S.roadshow.values()].filter(x=>(x.staffIds||[]).includes(id)&&x.status!=="xong"&&String(x.date||"")>=td).sort((a,c)=>String(a.date+a.time).localeCompare(String(c.date+c.time)))[0]||null}
 function tdNext(c){if(!c)return null;const ix=phIndex();for(const o of tdMine(c)){if(o.x.status==="da")continue;let left=0,miss=0;
   for(const [k,q] of Object.entries(o.x.p.items||{})){const v=o.x.its[k]||{};if(v.st==="da")continue;left++;miss+=Math.max(0,phNeed(v.qty??q)-(ix.get(c.id+"|"+o.id+"|"+k)||0))}
@@ -2160,7 +2166,7 @@ function renderTDo(b){
 }
 
 /* ================= ROADSHOW ================= */
-let G=null,Gp=null,rsRes=null,rsForm=null;
+let G=null,Gp=null,rsRes=null,rsForm=null,rsEd=null;
 async function loadGraph(){if(G)return G;if(!Gp)Gp=GAS.dfetch("roadgraph.json").then(r=>r.json()).then(j=>{
   const n=j.nodes.length,adj=Array.from({length:n},()=>[]);
   j.edges.forEach((e,i)=>{const [a,b2,len,rf,hw,ow,ni,kind]=e;adj[a].push([b2,i,1]);if(!ow)adj[b2].push([a,i,-1])});
@@ -2237,6 +2243,11 @@ function drawRs(){rsLayer.clearLayers();if(!rsRes||!G||tab!=="rs")return;const E
   const b2=L.latLngBounds(rsLayer.getLayers().filter(l=>l.getLatLngs).flatMap(l=>l.getLatLngs()));if(b2.isValid())map.fitBounds(b2,{padding:[10,10]})}
 function rsAdmPh(x){const c=rsCnt(x.id);const ph=rsPhotos(x.id);const nd=ph.filter(p=>p.dup&&p.dup.length&&!p.okDup).length;
   return `<div class="rmeta">📷 Strava <b class="${c.s>=RS_MIN.strava?"phok":"phno"}">${c.s}/1</b> · Roadshow <b class="${c.r>=RS_MIN.rs?"phok":"phno"}">${c.r}/5</b>${nd?` · <span style="color:var(--bad)">${nd} ảnh trùng</span>`:""}${x.status==="xong"&&x.doneAt?` · ✓ hoàn tất ${fdt(x.doneAt)}${x.doneBy?" bởi "+esc(sname(x.doneBy)):""}`:""}</div>${ph.length?`<details class="rsst"><summary>🖼 Xem ảnh (${ph.length})</summary><div class="phg" style="margin-top:8px">${ph.slice(0,40).map(p=>phThumb(p,{who:true})).join("")}</div></details>`:""}`}
+function rsEdForm(x){const ids=new Set(x.staffIds||[]);const st=[...S.staff.values()].filter(y=>y.active!==false||ids.has(y.id));
+  return `<div class="rsEd"><div class="ch" style="padding:0 0 8px;border:0">✏️ Sửa lịch roadshow</div><div class="form"><label>Ngày<input class="eD" type="date" value="${esc(x.date||"")}"></label><label>Giờ bắt đầu<input class="eT" type="time" value="${esc(x.time||"")}"></label>
+    <label class="wide">Nhân viên<div class="checks">${st.map(y=>`<label><input type="checkbox" class="eS" value="${esc(y.id)}"${ids.has(y.id)?" checked":""}>${esc(y.name)} <span class="rsN" data-id="${esc(y.id)}"></span> <span class="caB" data-id="${esc(y.id)}"></span></label>`).join("")}</div></label>
+    <label class="wide">Khu vực<input class="eA" type="text" value="${esc((x.areas||[]).join(", "))}"></label></div>
+    <div class="row" style="margin-top:8px"><button class="btn primary sm eSave" type="button">Lưu thay đổi</button><button class="btn sm eCancel" type="button">Huỷ</button></div><p class="note" style="margin:6px 0 0">Lộ trình giữ nguyên. Số 🎤 = số buổi trong tháng (tính cả buổi này).</p></div>`}
 function renderRS(b){
   const s=S.settings;const f=rsForm||{minutes:s.rsMinutes??60,speed:s.rsSpeed??15,kiet:false,wards:[]};const fw=f.wards||[];
   const rwards=WARDS.filter(w=>routesIn(w.n).length).map(w=>({n:w.n,t:routesIn(w.n).reduce((a,r)=>a+r.tot,0)})).sort((a,c)=>(NHS.includes(c.n)-NHS.includes(a.n))||c.t-a.t);
@@ -2253,7 +2264,7 @@ function renderRS(b){
      <h4 style="margin:14px 0 6px">Chỉ đường Google Maps (chia ${links.length} chặng, mỗi chặng tối đa 9 điểm dừng)</h4><div class="links">${links.map((u,i)=>`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">Chặng ${i+1}</a>`).join("")}</div>
      <p class="note">Google Maps có thể tự đổi sang đường khác giữa hai điểm dừng. Bám theo thứ tự đường ở trên.</p>
      ${isAdmin?`<h4 style="margin:14px 0 6px">Lưu thành kế hoạch roadshow</h4><div class="form"><label>Ngày<input id="rsDate" type="date" value="${today()}"></label><label>Giờ bắt đầu<input id="rsTime" type="time" value="08:00"></label>
-       <label class="wide">Nhân viên<div class="checks">${[...S.staff.values()].filter(x=>x.active!==false).map(x=>`<label><input type="checkbox" name="rsS" value="${esc(x.id)}">${esc(x.name)} <span class="caB" data-id="${esc(x.id)}"></span></label>`).join("")||'<span class="mut">Chưa có nhân viên.</span>'}</div></label>
+       <label class="wide">Nhân viên<div class="checks">${[...S.staff.values()].filter(x=>x.active!==false).map(x=>`<label><input type="checkbox" name="rsS" value="${esc(x.id)}">${esc(x.name)} <span class="rsN" data-id="${esc(x.id)}"></span> <span class="caB" data-id="${esc(x.id)}"></span></label>`).join("")||'<span class="mut">Chưa có nhân viên.</span>'}</div></label>
        <label class="wide">Khu vực<input id="rsArea" type="text" value="${esc(((rsForm&&rsForm.wards&&rsForm.wards.length)?rsForm.wards:rsAreas(r)).join(", "))}"></label>
        <label class="wide">Ghi chú<input id="rsNote" type="text"></label></div><div class="row" style="margin-top:8px"><button class="btn primary" id="rsSave" type="button">Lưu kế hoạch</button></div>`:""}
      </div></div>`}
@@ -2261,7 +2272,7 @@ function renderRS(b){
   h+=`<div class="card"><div class="ch">Lịch sử roadshow (${hist.length})</div>${hist.map(x=>`<div class="detail" data-id="${esc(x.id)}" style="background:var(--panel)"><div class="row"><b>${fdate(x.date)} ${esc(x.time||"")}</b><span class="tag">${(x.km||0).toLocaleString("vi-VN",{maximumFractionDigits:1})} km · ${fmt(x.minutes)} phút · ${fmt(x.roofs)} mái</span><span class="mut">${(x.staffIds||[]).map(i=>nmCa(i,x.date)).join(", ")}</span></div>
     <div class="rmeta">${x.areas&&x.areas.length?"📍 "+esc(x.areas.join(", "))+" · ":""}${esc((x.streets||[]).join(" → "))}</div>${rsAdmPh(x)}
     <div class="form"><label>Trạng thái<select class="hSt"><option value="kehoach"${x.status!=="xong"?" selected":""}>Kế hoạch</option><option value="xong"${x.status==="xong"?" selected":""}>Đã chạy</option></select></label><label>Link ảnh<input class="hPh" type="url" value="${esc(x.photo||"")}" placeholder="https://…"></label><label>Ghi chú<input class="hNo" type="text" value="${esc(x.note||"")}"></label></div>
-    <div class="row"><button class="btn sm primary hSave" type="button"${canWrite?"":" disabled"}>Lưu</button>${isUrl(x.photo)?`<a class="btn sm" href="${esc(x.photo)}" target="_blank" rel="noopener">Ảnh</a>`:""}${(x.links||[]).map((u,i)=>`<a class="btn sm" href="${esc(gfix(u))}" target="_blank" rel="noopener">Chặng ${i+1}</a>`).join("")}${isAdmin?`<button class="btn sm danger hDel" type="button">Xoá</button>`:""}</div></div>`).join("")||`<div class="empty">Chưa có roadshow nào.</div>`}</div>`;
+    <div class="row"><button class="btn sm primary hSave" type="button"${canWrite?"":" disabled"}>Lưu</button>${isUrl(x.photo)?`<a class="btn sm" href="${esc(x.photo)}" target="_blank" rel="noopener">Ảnh</a>`:""}${(x.links||[]).map((u,i)=>`<a class="btn sm" href="${esc(gfix(u))}" target="_blank" rel="noopener">Chặng ${i+1}</a>`).join("")}${isAdmin?`<button class="btn sm hEd${rsEd===x.id?" on":""}" type="button">✏️ Sửa</button><button class="btn sm danger hDel" type="button">Xoá</button>`:""}</div>${isAdmin&&rsEd===x.id?rsEdForm(x):""}</div>`).join("")||`<div class="empty">Chưa có roadshow nào.</div>`}</div>`;
   b.innerHTML=h;
   $("#rGo").onclick=async()=>{const o={minutes:Number($("#rMin").value),speed:Number($("#rSpd").value),kiet:$("#rKiet").checked,wards:[...b.querySelectorAll("input[name=rW]:checked")].map(x=>x.value)};
     if(!(o.minutes>0&&o.speed>0)){toast("Nhập thời lượng, tốc độ lớn hơn 0.");return}if(!o.wards.length){toast("Chọn ít nhất 1 khu chạy.");return}
@@ -2269,7 +2280,7 @@ function renderRS(b){
     try{await loadGraph();await new Promise(r=>setTimeout(r,20));rsRes=planRoadshow({...o,radius:Infinity,avoid:String(S.settings.rsAvoid??"Võ Nguyên Giáp").split(",")});
       if(!rsRes)toast("Không tìm được đường quanh shop.");}catch(e){toast("Không tải được dữ liệu đường cho roadshow. Tải lại trang.")}
     renderAll();drawRs()};
-  llvLoad(false);const rd=$("#rsDate");if(rd){const cf=()=>caFill(b,rd.value);rd.onchange=cf;cf()}
+  llvLoad(false);const rd=$("#rsDate");if(rd){const cf=()=>{caFill(b,rd.value);rsTally(b,rd.value)};rd.onchange=cf;cf()}
   const sv=$("#rsSave");if(sv)sv.onclick=async()=>{const r=rsRes;const id=uid("r");
     const body={date:$("#rsDate").value,time:$("#rsTime").value,staffIds:[...b.querySelectorAll("input[name=rsS]:checked")].map(x=>x.value),note:$("#rsNote").value.trim(),photo:"",status:"kehoach",
       km:Math.round(r.km*10)/10,minutes:Math.round(r.minutes),speed:rsForm.speed,roofs:r.roofs,streets:r.seq.map(s=>s.n),links:legLinks(r),params:rsForm,createdAt:Date.now(),
@@ -2278,6 +2289,11 @@ function renderRS(b){
   b.querySelectorAll(".detail[data-id]").forEach(el=>{const id=el.dataset.id;
     el.querySelector(".hSave").onclick=async()=>{const ph=el.querySelector(".hPh").value.trim();if(ph&&!isUrl(ph)){toast("Link ảnh phải bắt đầu bằng http.");return}
       if(await upd("roadshow/"+id,{status:el.querySelector(".hSt").value,photo:ph,note:el.querySelector(".hNo").value.trim(),updatedAt:Date.now(),updatedBy:me||null})){toast("Đã lưu.");log("roadshow-edit",{target:id})}};
+    const eb=el.querySelector(".hEd");if(eb)eb.onclick=()=>{rsEd=rsEd===id?null:id;renderAll()};
+    const fe=el.querySelector(".rsEd");if(fe){const ed=fe.querySelector(".eD");const cf=()=>{caFill(fe,ed.value);rsTally(fe,ed.value)};ed.onchange=cf;cf();
+      fe.querySelector(".eCancel").onclick=()=>{rsEd=null;renderAll()};
+      fe.querySelector(".eSave").onclick=async()=>{const date=ed.value;if(!date){toast("Chọn ngày.");return}const staffIds=[...fe.querySelectorAll(".eS:checked")].map(x=>x.value);if(!staffIds.length){toast("Chọn ít nhất 1 nhân viên.");return}
+        if(await upd("roadshow/"+id,{date,time:fe.querySelector(".eT").value,staffIds,areas:fe.querySelector(".eA").value.split(",").map(z=>z.trim()).filter(Boolean),updatedAt:Date.now(),updatedBy:me||null})){rsEd=null;toast("Đã sửa lịch roadshow.");log("roadshow-edit",{target:id});renderAll()}}}
     const d=el.querySelector(".hDel");if(d)d.onclick=async()=>{if(await askOk("Xoá roadshow này?")&&await del("roadshow/"+id))log("roadshow-del",{target:id})}});
 }
 

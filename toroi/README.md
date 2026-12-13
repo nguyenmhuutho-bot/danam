@@ -134,3 +134,7 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 
 ## 1.10.2
 - Màn chọn tuyến (chia tờ / tự chọn): mỗi tuyến có nút 🗺 mở bản đồ nhỏ ngay dưới tuyến. Mặt đường nét liền, kiệt nét đứt có nhãn số kiệt, A/B điểm đầu/cuối. Đoạn đã tick vẽ màu nhân viên, đoạn bỏ tick màu xám; tick/bỏ thì map đổi ngay, đoạn vừa đổi vẽ đậm hơn.
+
+## 1.11.0
+- Roadshow: cạnh tên mỗi nhân viên (ô lưu kế hoạch) có số 🎤 = số buổi roadshow trong tháng của ngày đang chọn; bạn ít nhất tô xanh, nhiều nhất tô cam.
+- Lịch sử roadshow: nút ✏️ Sửa mở form sửa ngày, giờ, nhân viên, khu vực (lộ trình giữ nguyên).
