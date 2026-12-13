@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body class="boot staff">
 <title>Tuyến tờ rơi · ĐMX 07 Lê Văn Hiến</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -401,7 +401,7 @@ body.pick nav.tabs{display:none!important}
 }
 
 /* ===== 1.1: màn hình nhân viên gọn, có màu ===== */
-body.nomap .mapwrap,body.nomap .toolbar{display:none!important}
+body.nomap .mapwrap,body.nomap .toolbar,body.boot .mapwrap,body.boot .toolbar,body.boot #tabs{display:none!important}
 .stsum .cb{padding-top:14px}.stsn{font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 10px}
 .kp>div{border-radius:12px;padding:8px 4px 7px;text-align:center;min-width:0}
@@ -459,7 +459,7 @@ details.card>summary{cursor:pointer;list-style:none}details.card>summary::-webki
     <div class="chips" id="chips"></div>
   </div>
   <nav class="tabs pad" id="tabs" role="tablist"></nav>
-  <main id="content" class="pad"></main>
+  <main id="content" class="pad"><div class="empty" id="bootMsg">Đang tải…</div></main>
 </div>
 
 <dialog id="admDlg">
@@ -502,7 +502,7 @@ function run(fn,...args){return new Promise((ok,no)=>{
 const DATA=["https://cdn.jsdelivr.net/gh/nguyenmhuutho-bot/danam@main/toroi/data/","https://raw.githubusercontent.com/nguyenmhuutho-bot/danam/main/toroi/data/"];
 const okSrc={i:Number(LSg("dmx-src")||0)};
 function tfetch(url,ms){const c=typeof AbortController!=="undefined"?new AbortController():null;const t=setTimeout(()=>c&&c.abort(),ms);return fetch(url,c?{signal:c.signal}:{}).finally(()=>clearTimeout(t))}
-function msg(t){const l=document.getElementById("loading");if(l){l.hidden=false;l.textContent=t}}
+function msg(t){const l=document.getElementById("loading");if(l){l.hidden=false;l.textContent=t}const b=document.getElementById("bootMsg");if(b)b.textContent=t}
 /* Dữ liệu bản đồ: jsDelivr → GitHub → máy chủ GAS (luôn được vì đi qua Google). Nhớ nguồn chạy được. */
 async function viaGas(name){let s="";for(let i=0;;i++){const r=await run("appData",name,i);s+=r.t;if(!r.more)break;if(name==="roofs.json"||name==="roadgraph.json")msg("Đang tải "+name+" qua Google… "+Math.round(s.length/1e4)/100+" MB")}return new Response(s)}
 async function dfetch(name){const srcs=[...DATA.map(b=>()=>tfetch(b+name,name==="roofs.json"?20000:7000).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r})),()=>viaGas(name)];
@@ -646,8 +646,9 @@ function askOk(msg){return new Promise(res=>{const d=document.createElement("dia
   d.querySelector("p").textContent=msg;document.body.appendChild(d);let v=false;d.querySelectorAll("button").forEach(b=>b.onclick=()=>{v=b.dataset.v==="1";d.close()});d.addEventListener("close",()=>{d.remove();res(v)});d.showModal()})}
 function toast(t,ms=3200){document.querySelectorAll(".toast").forEach(x=>x.remove());const el=document.createElement("div");el.className="toast";el.setAttribute("role","status");el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),ms)}
 
+const dbP0=window.claude&&window.claude.use?window.claude.use("db").catch(()=>null):Promise.resolve(null);
 let D;
-try{ D=await (await GAS.dfetch("core.json")).json(); }catch(e){ $("#loading").textContent="Không tải được dữ liệu. Tải lại trang để thử lại."; return; }
+try{ D=await (await GAS.dfetch("core.json")).json(); }catch(e){ $("#loading").textContent="Không tải được dữ liệu. Tải lại trang để thử lại.";{const bm=$("#bootMsg");if(bm)bm.textContent="Không tải được dữ liệu. Tải lại trang để thử lại."} return; }
 const [SLAT,SLON]=D.shop, KX=D.kx, KY=D.ky;
 let WARDS=D.wards;for(const r of D.routes)r.k=r.w;for(const p of D.pois)p.k=p.ward;
 const ll=(x,y)=>[SLAT+y/KY,SLON+x/KX];
@@ -723,7 +724,7 @@ const poiDist=p=>center.home?p.d:Math.hypot((p.lon-center.lon)*KX,(p.lat-center.
 const S={settings:{tolerance:0.2,photoMin:20,payLead:[2,3],rsSpeed:15,rsMinutes:60,rsAvoid:"Võ Nguyên Giáp"},staff:new Map(),campaigns:new Map(),analysis:new Map(),track:new Map(),roadshow:new Map(),log:[],extra:new Map(),photos:new Map()};
 const cl=window.claude;
 let db=null,user=null,isAdmin=false,canWrite=false,myUid=null,dbNote="";
-try{db=cl&&cl.use?await cl.use("db"):null}catch(e){db=null}
+try{db=await dbP0}catch(e){db=null}
 try{user=cl&&cl.use?await cl.use("user"):null}catch(e){user=null}
 if(user){try{isAdmin=await user.canEdit()}catch(e){}try{const w=await user.can("data.write");canWrite=w===null?true:!!w}catch(e){canWrite=true}try{myUid=await user.id()}catch(e){}}
 if(!db){dbNote="Trang đang ở chế độ chỉ xem: không kết nối được máy chủ Apps Script (mạng chập chờn?). Tải lại trang để thử lại.";canWrite=false;isAdmin=false}
@@ -883,7 +884,7 @@ function applyScope(){const sc=staffScope();const vis=$("#map").offsetWidth>0;co
   maskL=L.polygon([rect(sc.b.pad(3)),...(holes.length?holes:[rect(sc.b)])],{stroke:false,fillColor:css("--bg")||"#eef0f3",fillOpacity:.86,interactive:false}).addTo(map);
   drawWards();drawPois();nvFlown=null;nvDrawMap();
   if(vis){map.invalidateSize();const z=map.getBoundsZoom(sc.b);map.setMaxBounds(null);map.setMinZoom(Math.max(12,Math.min(z,17)));map.fitBounds(sc.b,{padding:[10,10],animate:false});map.setMaxBounds(sc.b.pad(.3))}}
-function renderAll(){if(!curTabs().some(t=>t[0]===tab))tab=curTabs()[0][0];
+function renderAll(){if(!curTabs().some(t=>t[0]===tab))tab=curTabs()[0][0];document.body.classList.remove("boot");
   const pick=!adm&&(!me||(loaded.has("staff")&&!S.staff.has(me)));document.body.classList.toggle("staff",!adm);document.body.classList.toggle("pick",pick);
   const nm=!adm&&!pick&&tab!=="me";const wasNm=document.body.classList.contains("nomap");document.body.classList.toggle("nomap",nm);if(wasNm&&!nm)setTimeout(()=>map.invalidateSize(),40);
   renderHeader();renderTabs();const c=$("#content");
