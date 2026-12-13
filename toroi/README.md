@@ -35,3 +35,9 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 - Menu Roadshow cho nhân viên: lịch của mình + của bạn khác, khu vực, thứ tự đường, bản đồ lộ trình; bắt buộc 1 ảnh Strava + ≥ 5 ảnh roadshow mới bấm Hoàn tất.
 - Telegram: báo khi xong cả tuyến / xong roadshow (không báo từng ảnh); tổng kết ngày có số tuyến xong.
 - Tự xoá ảnh cũ hơn 90 ngày (đổi/tắt ở Bổ sung › Hệ thống), chạy 1–5 giờ sáng qua trigger `tick`.
+
+## Bản 1.2 (13/12)
+- Roadshow (quản lý): chọn khu thay cho bán kính/tên đường; lộ trình từ shop → chạy vòng trong khu → về shop, ưu tiên đường đông mái nhà và đoạn liền nhau. Lưu kèm khu vực + lộ trình (bản đồ cho nhân viên).
+- Roadshow (nhân viên): ghi "Bạn + … (chạy cùng)".
+- Điểm phát trong đợt (thẻ Tờ rơi): chợ / trường học / KCN (chọn từ dữ liệu hoặc dán link Google Maps), số tờ, ngày, nhân viên bất kỳ. Nhân viên up ≥ 5 ảnh (Cài đặt chung) là tự hoàn tất.
+- Lịch làm việc: máy chủ đọc (chỉ đọc) file Drive "58250 - QL LLV", tab "Trang tính1" (`appLich`, cache 10 phút). Thẻ "Lịch làm việc tuần này" ở tab Tờ rơi; ca hiện cạnh tên khi chọn người (Sáng = Ca 1–3, Chiều = Ca 4–6). Khớp tên tự động, sửa tay lưu ở `staff.llv` (mã user).

@@ -11,7 +11,7 @@
  *
  * Trang gọi máy chủ qua api('appXxx', [...]) của Loader: chỉ các hàm tên appXxx.
  */
-const APP_VER = '1.1.2';
+const APP_VER = '1.2.0';
 const APP_NAME = 'Tuyến tờ rơi · ĐMX 07 Lê Văn Hiến';
 const SHEET_NAME = 'Tờ rơi - Dữ liệu';
 const PHOTO_FOLDER = 'Ảnh tờ rơi - ĐMX 07 Lê Văn Hiến';
@@ -381,6 +381,54 @@ function appTgDaily(token) {
   return { ok: true };
 }
 
+
+/* ================== LỊCH LÀM VIỆC (đọc file "58250 - QL LLV" trong Drive của anh, chỉ đọc) ================== */
+const LLV_NAME = '58250 - QL LLV';
+/** Trả {week:[{label,date}], people:[{user,name,days:[[số ca]]}]} của tuần trong tab đầu (Trang tính1). */
+function appLich(token, force) {
+  needAdmin_(token);
+  const c = CacheService.getScriptCache(), hit = force ? null : c.get('LLV');
+  if (hit) return JSON.parse(hit);
+  const P = props_();
+  let ss = null;
+  const id = P.getProperty('LLV_ID');
+  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
+  if (!ss) {
+    const it = DriveApp.getFilesByName(LLV_NAME);
+    while (it.hasNext()) { const f = it.next(); if (f.getMimeType() === MimeType.GOOGLE_SHEETS && !f.isTrashed()) { ss = SpreadsheetApp.openById(f.getId()); P.setProperty('LLV_ID', f.getId()); break; } }
+  }
+  if (!ss) return { none: true };
+  const sh = ss.getSheetByName('Trang tính1') || ss.getSheets()[0];
+  const v = sh.getDataRange().getDisplayValues();
+  if (v.length < 3) return { none: true };
+  const head = v[0], sub = v[1];
+  const now = new Date(), y = now.getFullYear(), m0 = now.getMonth() + 1;
+  const week = [];
+  head.forEach(function (h, col) {
+    const mm = String(h).match(/^\s*(T[2-7]|CN)\s*\((\d{1,2})\/(\d{1,2})\)/i);
+    if (!mm) return;
+    const d = +mm[2], mo = +mm[3];
+    let yy = y; if (mo - m0 > 6) yy--; else if (m0 - mo > 6) yy++;
+    const cas = [];
+    for (let k = col; k < Math.min(col + 8, sub.length); k++) { const cm = String(sub[k]).match(/Ca\s*(\d)/i); if (cm) cas.push({ col: k, n: +cm[1] }); else if (k > col) break; }
+    week.push({ label: mm[1].toUpperCase() + ' ' + ('0' + d).slice(-2) + '/' + ('0' + mo).slice(-2), date: yy + '-' + ('0' + mo).slice(-2) + '-' + ('0' + d).slice(-2), cas: cas });
+  });
+  const hc = sub.map(function (x) { return String(x).trim().toLowerCase(); });
+  const cU = hc.indexOf('user'), cN = hc.indexOf('họ tên');
+  const people = [];
+  for (let r = 2; r < v.length; r++) {
+    const name = String(v[r][cN >= 0 ? cN : 2] || '').trim();
+    if (!name) continue;
+    people.push({
+      user: String(v[r][cU >= 0 ? cU : 1] || '').trim(), name: name,
+      days: week.map(function (w) { return w.cas.filter(function (c) { return String(v[r][c.col] || '').trim() !== ''; }).map(function (c) { return c.n; }); })
+    });
+  }
+  const out = { week: week.map(function (w) { return { label: w.label, date: w.date }; }), people: people, at: Date.now() };
+  try { c.put('LLV', JSON.stringify(out), 600); } catch (e) { }
+  return out;
+}
+
 /* ================== DỮ LIỆU (Sheet) ================== */
 function props_() { return PropertiesService.getScriptProperties(); }
 function tz_() { return Session.getScriptTimeZone() || 'Asia/Ho_Chi_Minh'; }
@@ -584,7 +632,7 @@ const KIND_VI = {
   'survey-give': 'giao khảo sát', 'roadshow-add': 'thêm roadshow', 'roadshow-edit': 'cập nhật roadshow', 'roadshow-del': 'xoá roadshow',
   photo: 'up ảnh', 'route-done': 'hoàn tất tuyến', 'track-item': 'xong mục', 'track-qty': 'sửa số tờ thực tế', 'roadshow-done': 'hoàn tất roadshow',
   'staff-add': 'thêm nhân viên', 'staff-del': 'xoá nhân viên', assign: 'đổi khu phụ trách', reassign: 'đổi người phụ trách tuyến',
-  'campaign-add': 'tạo đợt', 'campaign-edit': 'sửa đợt', 'campaign-del': 'xoá đợt', settings: 'đổi cài đặt', analysis: 'lưu phân tích',
+  'spot-add': 'thêm điểm phát', 'spot-del': 'xoá điểm phát', 'campaign-add': 'tạo đợt', 'campaign-edit': 'sửa đợt', 'campaign-del': 'xoá đợt', settings: 'đổi cài đặt', analysis: 'lưu phân tích',
   'ward-edit': 'sửa ranh khu', 'ward-add': 'thêm khu', 'ward-del': 'xoá khu', 'ward-rename': 'đổi tên khu', 'ward-reset': 'về ranh gốc', kml: 'xuất My Maps', 'kml-import': 'nhập My Maps'
 };
 function notifyLogs_(logs) {
