@@ -639,6 +639,10 @@ body:not(.staff) #admBtn{position:static!important}
 .mgb{height:5px;background:var(--line);margin:0 12px 8px;border-radius:5px;overflow:hidden}.mgb i{display:block;height:100%;background:var(--ok);border-radius:5px;transition:width .2s}.mgb i.over{background:var(--bad)}
 .mgrp .mlist{border-top:1px solid var(--line)}
 details.mfree{margin-top:6px}details.mfree>summary{cursor:pointer;font-weight:700;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;list-style:none}details.mfree>summary::-webkit-details-marker{display:none}
+.mrM{padding:4px 8px!important}.mrM.on{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
+.mrMap{margin:8px 0 4px}.mrMapC{height:260px;border-radius:12px;border:1px solid var(--line);overflow:hidden}.mrLeg{font-size:12px;margin-top:4px}
+@media(min-width:900px){.mrMapC{height:340px}}
+.mrTip{background:#fff;border:1.5px solid #0b2a5b;color:#0b2a5b;font:700 11px/1 "Be Vietnam Pro",sans-serif;padding:2px 4px;border-radius:6px;box-shadow:none}.mrTip.off{border-color:#9aa3b2;color:#7a8494}.mrTip::before{display:none}
 /* kiểu chữ: nhãn luôn dùng chữ thường của trang, số mới dùng chữ đều nét */
 .tbl td[data-l]::before,.pctbl td[data-l]::before{font-family:var(--f-ui)!important;letter-spacing:0}
 .tp .t3 b{font-family:var(--f-ui);letter-spacing:-.01em}
@@ -1808,10 +1812,20 @@ function kietTags(r,items){if(!items)return "";const its=itemsOf(r).filter(it=>i
 function initPick(){const m=new Map();const c=dotEdit?S.campaigns.get(dotEdit):null;if(c&&c.plan)for(const [id,p] of Object.entries(c.plan))m.set(id,{staff:p.staff||"",items:{...(p.items||{})}});return m}
 function defStaff(r,f){const pt=phuTrach(r.k).filter(id=>f.staffIds.includes(id));return pt[0]||f.staffIds[0]||""}
 function mQuota(f){return f.total&&f.staffIds.length?Math.ceil(f.total/f.staffIds.length):0}
+const MMAP=new Set();let mMaps=[];
+function mDraw(row,r,fk){const el=row.querySelector(".mrMapC");if(!el)return;if(el._m){el._m.remove();el._m=null}
+  const m=L.map(el,{zoomControl:true,attributionControl:false,preferCanvas:true,maxZoom:20,scrollWheelZoom:false,dragging:!L.Browser.mobile,tap:false});new Base({tileSize:256,updateWhenZooming:false,pane:"tilePane"}).addTo(m);el._m=m;mMaps.push(m);
+  const col=(S.staff.get(row.querySelector(".mrS").value)||{}).color||"#1f4fd1";const b=L.latLngBounds([]);const on=new Set([...row.querySelectorAll(".mrIt:checked")].map(x=>x.dataset.k));
+  const its=itemsOf(r);const ord=its.filter(it=>!on.has(it.k)).concat(its.filter(it=>on.has(it.k)));
+  for(const it of ord){const sel=on.has(it.k),foc=it.k===fk,kt=it.k!=="m";const g=kt?it.s.g:r.g;
+    for(const ln of lineLL(g)){L.polyline(ln,{color:sel?col:"#9aa3b2",weight:(kt?4:7)+(foc?4:0),opacity:sel?.95:.6,dashArray:kt?"5 6":null,lineCap:"round"}).addTo(m);ln.forEach(p=>b.extend(p))}
+    if(kt){const ls=lineLL(g),ln=ls[0];if(ln&&ln.length){const q=ln[Math.floor(ln.length/2)];L.tooltip({permanent:true,direction:"center",className:"mrTip"+(sel?"":" off")}).setLatLng(q).setContent(esc(String(it.s.no))).addTo(m)}}}
+  const e=rEnds(r);if(e){L.marker(e[0],{icon:abIcon("A"),zIndexOffset:1000}).addTo(m);L.marker(e[1],{icon:abIcon("B"),zIndexOffset:1000}).addTo(m)}
+  if(b.isValid())m.fitBounds(b,{padding:[16,16],maxZoom:18});setTimeout(()=>m.invalidateSize(),60)}
 function manualHtml(){const f=draft.form,P=draft.pick;
   const rowH=r=>{const id=rid(r);const its=itemsOf(r);const p=P.get(id);const sel=p?its.filter(it=>it.k in p.items).length:0;const st=p&&f.staffIds.includes(p.staff)?p.staff:defStaff(r,f);
-    return `<div class="mr" data-rid="${id}"><div class="mrh"><label class="mrl"><input type="checkbox" class="mrAll"${sel&&sel===its.length?" checked":""}><span><b>${r.no}. ${esc(r.n)}</b> <span class="mut">(${esc(r.w)})</span></span></label><span class="mrq mono"></span>${its.length>1?`<button class="btn sm mrT" type="button">${sel?"▾":"▸"} ${its.filter(it=>it.k!=="m").length} kiệt</button>`:""}<select class="mrS" aria-label="Nhân viên phát">${f.staffIds.map(s=>`<option value="${esc(s)}"${st===s?" selected":""}>${esc(sname(s))}</option>`).join("")}</select></div>
-      <div class="mrI"${sel&&its.length>1?"":" hidden"}>${its.map(it=>{const q=(p&&p.items[it.k])??it.rf;return `<label><input type="checkbox" class="mrIt" data-k="${it.k}" data-q="${q}"${p&&it.k in p.items?" checked":""}>${esc(kname(it))} – <b class="mono">${fmt(q)}</b>${q<it.rf?` <span class="tag warn" style="font-size:11px">1 phần / ${fmt(it.rf)}</span>`:""}</label>`}).join("")}</div></div>`};
+    return `<div class="mr" data-rid="${id}"><div class="mrh"><label class="mrl"><input type="checkbox" class="mrAll"${sel&&sel===its.length?" checked":""}><span><b>${r.no}. ${esc(r.n)}</b> <span class="mut">(${esc(r.w)})</span></span></label><span class="mrq mono"></span>${its.length>1?`<button class="btn sm mrT" type="button">${sel?"▾":"▸"} ${its.filter(it=>it.k!=="m").length} kiệt</button>`:""}<button class="btn sm mrM${MMAP.has(id)?" on":""}" type="button" title="Xem bản đồ tuyến" aria-label="Bản đồ">🗺</button><select class="mrS" aria-label="Nhân viên phát">${f.staffIds.map(s=>`<option value="${esc(s)}"${st===s?" selected":""}>${esc(sname(s))}</option>`).join("")}</select></div>
+      <div class="mrI"${sel&&its.length>1?"":" hidden"}>${its.map(it=>{const q=(p&&p.items[it.k])??it.rf;return `<label><input type="checkbox" class="mrIt" data-k="${it.k}" data-q="${q}"${p&&it.k in p.items?" checked":""}>${esc(kname(it))} – <b class="mono">${fmt(q)}</b>${q<it.rf?` <span class="tag warn" style="font-size:11px">1 phần / ${fmt(it.rf)}</span>`:""}</label>`}).join("")}</div>${MMAP.has(id)?`<div class="mrMap"><div class="mrMapC"></div><div class="mrLeg mut">Nét liền: mặt đường · nét đứt: kiệt · <b>màu</b> = đã chọn, <span style="color:#9aa3b2">xám</span> = bỏ</div></div>`:""}</div>`};
   const isPicked=r=>{const p=P.get(rid(r));return p&&Object.keys(p.items||{}).length};
   const all=f.wards.flatMap(w=>routesIn(w));const picked=all.filter(isPicked);
   let h=`<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">${draft.note?`<div class="msg ok">${draft.note}</div>`:""}<div class="mBar" id="mBar"></div><div class="msg info" id="mSum"></div>`;
@@ -1836,11 +1850,14 @@ function bindManual(b){const sumEl=$("#mSum");if(!sumEl||!draft||!draft.pick)ret
   const rows=[...b.querySelectorAll(".mr[data-rid]")];rows.forEach(sync);sum();
   const openI=(row,on)=>{const i=row.querySelector(".mrI"),t=row.querySelector(".mrT");if(!t)return;i.hidden=!on;t.textContent=(on?"▾ ":"▸ ")+t.textContent.replace(/^[▸▾]\s*/,"")};
   const rr=()=>{draft.form={...readForm(b),mode:draft.form.mode};const w=$("#work"),y=scrollY,wy=w?w.scrollTop:0;renderAll();scrollTo(0,y);if(w)w.scrollTop=wy};
+  mMaps.forEach(m=>{try{m.remove()}catch(e){}});mMaps=[];
+  const dm=(row,fk)=>{const r=RBYID.get(row.dataset.rid);if(r&&MMAP.has(row.dataset.rid))try{mDraw(row,r,fk)}catch(e){}};
+  for(const row of rows){dm(row);const mb=row.querySelector(".mrM");if(mb)mb.onclick=()=>{const id=row.dataset.rid;if(MMAP.has(id))MMAP.delete(id);else{MMAP.add(id);openI(row,true)}rr()}}
   for(const row of rows){const free=!!row.closest(".mfree");
-    row.querySelector(".mrAll").onchange=e=>{row.querySelectorAll(".mrIt").forEach(x=>x.checked=e.target.checked);if(e.target.checked)openI(row,true);sync(row);sum();if(free||!e.target.checked)rr()};
-    row.querySelectorAll(".mrIt").forEach(x=>x.onchange=()=>{sync(row);sum();if(free)rr()});
+    row.querySelector(".mrAll").onchange=e=>{row.querySelectorAll(".mrIt").forEach(x=>x.checked=e.target.checked);if(e.target.checked)openI(row,true);sync(row);sum();if(free||!e.target.checked)rr();else dm(row)};
+    row.querySelectorAll(".mrIt").forEach(x=>x.onchange=()=>{sync(row);sum();if(free)rr();else dm(row,x.dataset.k)});
     const t=row.querySelector(".mrT");if(t)t.onclick=()=>openI(row,row.querySelector(".mrI").hidden);
-    row.querySelector(".mrS").onchange=()=>{sync(row);sum();if(!free)rr()}}
+    row.querySelector(".mrS").onchange=()=>{sync(row);sum();if(!free)rr();else dm(row)}}
   const setW=(wi,on)=>{const l=b.querySelector(`.mlist[data-wi="${wi}"]`);if(!l)return;l.querySelectorAll(".mr").forEach(row=>{row.querySelectorAll(".mrIt").forEach(x=>x.checked=on);sync(row)});sum();rr()};
   b.querySelectorAll(".mAllW").forEach(x=>x.onclick=()=>setW(x.dataset.wi,true));
   $("#mSave").onclick=async()=>{const f=readForm(b);f.mode="tay";

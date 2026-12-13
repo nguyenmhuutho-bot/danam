@@ -131,3 +131,6 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 - Màn chọn tuyến khi chia tờ: nhóm theo nhân viên (mỗi bạn 1 khối: số tờ / mức chia đều, còn hoặc vượt bao nhiêu, thanh tiến độ; tuyến xếp theo thứ tự đi gần shop trước). Đổi người ở 1 tuyến thì tuyến chuyển khối.
 - Thanh số tờ từng bạn dính trên đầu khi cuộn (xanh = đủ, đỏ = vượt).
 - Tuyến chưa chọn gom vào mục "➕ Tuyến chưa chọn" ở cuối (theo khu), tick là tuyến lên khối của bạn được chọn.
+
+## 1.10.2
+- Màn chọn tuyến (chia tờ / tự chọn): mỗi tuyến có nút 🗺 mở bản đồ nhỏ ngay dưới tuyến. Mặt đường nét liền, kiệt nét đứt có nhãn số kiệt, A/B điểm đầu/cuối. Đoạn đã tick vẽ màu nhân viên, đoạn bỏ tick màu xám; tick/bỏ thì map đổi ngay, đoạn vừa đổi vẽ đậm hơn.
