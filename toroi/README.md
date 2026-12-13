@@ -120,3 +120,6 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 ### 1.9.6
 - Trang nhân viên: "Việc hôm nay" lên trên cùng, hiện ở cả 3 menu; dạng gọn với biểu tượng vuông bo góc (vàng = roadshow, xanh lá = phát tờ, navy = khảo sát).
 - "Khu vực của tôi" bỏ bảng Phát tờ, chỉ còn Người cùng khu + Khảo sát.
+
+### 1.9.7
+- Ngưỡng "Ẩn tuyến ít mái nhà" áp dụng cả cho từng kiệt: kiệt dưới ngưỡng không hiện khi chia tờ / theo dõi (kiệt đã chia trong đợt trước vẫn giữ).

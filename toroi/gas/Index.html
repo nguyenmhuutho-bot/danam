@@ -920,7 +920,7 @@ const wcol=w=>WCOL.get(w)||(WARDS.find(x=>x.n===w)||{}).color||"#888";
 const rid=r=>slug(r.w)+"_"+r.no;                         // route id used in db documents
 const ikey=s=>s?"k"+String(s.no).replace(/\./g,"_"):"m";  // item key: m = mặt đường, k3_1 = kiệt 3.1
 const RBYID=new Map(D.routes.map(r=>[rid(r),r]));
-function itemsOf(r){const a=[];if(r.g.length&&r.rf>0)a.push({k:"m",n:"Mặt đường "+r.n,rf:r.rf,s:null});for(const s of r.s)if(s.rf>0)a.push({k:ikey(s),n:s.no+" · "+s.n,rf:s.rf,s});if(!a.length&&r.g.length)a.push({k:"m",n:"Mặt đường "+r.n,rf:r.rf,s:null});return a}
+function itemsOf(r){const a=[];if(r.g.length&&r.rf>0)a.push({k:"m",n:"Mặt đường "+r.n,rf:r.rf,s:null});for(const s of r.s)if(s.rf>0&&(s.rf>=minRoof()||RUSEDK.has(rid(r)+"|"+ikey(s))))a.push({k:ikey(s),n:s.no+" · "+s.n,rf:s.rf,s});if(!a.length&&r.g.length)a.push({k:"m",n:"Mặt đường "+r.n,rf:r.rf,s:null});return a}
 const rc=new Map();function rcentre(r){if(rc.has(r))return rc.get(r);let sx=0,sy=0,n=0;for(const ln of r.g.concat(...r.s.map(s=>s.g)))for(const p of ln){sx+=p[0];sy+=p[1];n++}const c=n?[sx/n,sy/n]:[0,0];rc.set(r,c);return c}
 
 /* ---------- map ---------- */
@@ -972,7 +972,7 @@ function dist(r){if(center.home)return r.md;const k=rid(r);if(mdCache.has(k))ret
   const cx=(center.lon-SLON)*KX,cy=(center.lat-SLAT)*KY;let m=1e12;for(const ln of r.g.concat(...r.s.map(s=>s.g)))for(const p of ln){const d=Math.hypot(p[0]-cx,p[1]-cy);if(d<m)m=d}
   mdCache.set(k,m);return m}
 const minRoof=()=>{const v=Number((S.settings||{}).minRoof);return Number.isFinite(v)&&v>=0?v:10};
-let RUSED=new Set();function calcUsed(){const u=new Set();for(const sv of S.survey.values()){for(const k of Object.keys(sv.plan||{}))if(sv.plan[k])u.add(k);for(const k of Object.keys(sv.data||{}))u.add(k);for(const k of Object.keys(sv.st||{}))if(sv.st[k]&&sv.st[k]!=="chua")u.add(k)}for(const c of S.campaigns.values())for(const k of Object.keys(c.plan||{}))u.add(k);RUSED=u}
+let RUSED=new Set(),RUSEDK=new Set();function calcUsed(){const u=new Set();for(const sv of S.survey.values()){for(const k of Object.keys(sv.plan||{}))if(sv.plan[k])u.add(k);for(const k of Object.keys(sv.data||{}))u.add(k);for(const k of Object.keys(sv.st||{}))if(sv.st[k]&&sv.st[k]!=="chua")u.add(k)}const uk=new Set();for(const c of S.campaigns.values())for(const k of Object.keys(c.plan||{})){u.add(k);for(const i of Object.keys((c.plan[k]||{}).items||{}))uk.add(k+"|"+i)}RUSED=u;RUSEDK=uk}
 const rOk=r=>r.tot>=minRoof()||RUSED.has(rid(r));
 const routesIn=w=>D.routes.filter(r=>r.k===w&&dist(r)<=R&&rOk(r));
 const poiDist=p=>center.home?p.d:Math.hypot((p.lon-center.lon)*KX,(p.lat-center.lat)*KY);
@@ -1787,7 +1787,7 @@ function manualHtml(){const f=draft.form,P=draft.pick;
   f.wards.forEach((w,wi)=>{const rs=routesIn(w).sort(khuSort(w));
     h+=`<h4 class="mw"><span class="dot" style="background:${wcol(w)}"></span>${esc(w)} · ${rs.length} tuyến<span style="flex:1"></span><button class="btn sm mAllW" type="button" data-wi="${wi}">Chọn hết khu</button><button class="btn sm mNoneW" type="button" data-wi="${wi}">Bỏ hết</button></h4><div class="mlist" data-wi="${wi}">`;
     for(const r of rs){const id=rid(r);const its=itemsOf(r);const p=P.get(id);const sel=p?its.filter(it=>it.k in p.items).length:0;const tot=its.reduce((a,it)=>a+((p&&p.items[it.k])??it.rf),0);const st=p&&f.staffIds.includes(p.staff)?p.staff:defStaff(r,f);
-      h+=`<div class="mr" data-rid="${id}"><div class="mrh"><label class="mrl"><input type="checkbox" class="mrAll"${sel&&sel===its.length?" checked":""}><span><b>${r.no}. ${esc(r.n)}</b> <span class="mut">(${esc(r.w)})</span></span></label><span class="mrq mono"></span>${its.length>1?`<button class="btn sm mrT" type="button">${sel?"▾":"▸"} ${r.s.length} kiệt</button>`:""}<select class="mrS" aria-label="Nhân viên phát">${f.staffIds.map(s=>`<option value="${esc(s)}"${st===s?" selected":""}>${esc(sname(s))}</option>`).join("")}</select></div>
+      h+=`<div class="mr" data-rid="${id}"><div class="mrh"><label class="mrl"><input type="checkbox" class="mrAll"${sel&&sel===its.length?" checked":""}><span><b>${r.no}. ${esc(r.n)}</b> <span class="mut">(${esc(r.w)})</span></span></label><span class="mrq mono"></span>${its.length>1?`<button class="btn sm mrT" type="button">${sel?"▾":"▸"} ${its.filter(it=>it.k!=="m").length} kiệt</button>`:""}<select class="mrS" aria-label="Nhân viên phát">${f.staffIds.map(s=>`<option value="${esc(s)}"${st===s?" selected":""}>${esc(sname(s))}</option>`).join("")}</select></div>
         <div class="mrI"${sel&&its.length>1?"":" hidden"}>${its.map(it=>{const q=(p&&p.items[it.k])??it.rf;return `<label><input type="checkbox" class="mrIt" data-k="${it.k}" data-q="${q}"${p&&it.k in p.items?" checked":""}>${esc(kname(it))} – <b class="mono">${fmt(q)}</b></label>`}).join("")}</div></div>`}
     h+=`</div>`});
   return h+`<div class="row" style="margin-top:12px"><button class="btn primary" id="mSave" type="button">Lưu đợt${dotEdit?" (ghi đè phân công cũ)":""}</button></div>`}
