@@ -116,3 +116,7 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 
 ### 1.9.5
 - Cài đặt chung: "Ẩn tuyến có ít hơn … mái nhà" (mặc định 10, 0 = hiện hết; tính cả tuyến kèm kiệt). Tuyến dưới ngưỡng ẩn khỏi bản đồ, danh sách khảo sát, giao khảo sát, chia tờ và các tổng. Tuyến đã giao / đã có số liệu / đã nằm trong đợt phát thì vẫn hiện để không mất dữ liệu.
+
+### 1.9.6
+- Trang nhân viên: "Việc hôm nay" lên trên cùng, hiện ở cả 3 menu; dạng gọn với biểu tượng vuông bo góc (vàng = roadshow, xanh lá = phát tờ, navy = khảo sát).
+- "Khu vực của tôi" bỏ bảng Phát tờ, chỉ còn Người cùng khu + Khảo sát.
