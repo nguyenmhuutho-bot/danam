@@ -89,3 +89,10 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 ### 1.8.1
 - Trang quản lý: bản đồ chỉ hiện ở tab "Khu & tuyến"; các tab khác bỏ bản đồ, nội dung dùng hết chiều rộng (cả trên máy tính).
 - Điện thoại: bảng có tiêu đề tự chuyển thành dạng thẻ (nhãn bên trái, giá trị bên phải) nên không phải cuộn ngang; nút lọc khảo sát tự xuống dòng.
+
+### 1.8.2
+- Dải tiến độ đầu trang nhân viên:
+  - Tờ rơi: số tờ, số tuyến xong / tổng, số điểm phát theo loại (🛒 chợ, 🏫 trường…).
+  - Khảo sát: thêm tổng km đường.
+  - Roadshow: giờ bắt đầu–kết thúc, khu, "Buổi i/n".
+- Thẻ Đợt (tab Tuyến tờ rơi) liệt kê điểm phát của bạn: tên, ngày, giờ tập trung–kết thúc, nút Chỉ đường.

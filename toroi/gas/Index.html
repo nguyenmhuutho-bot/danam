@@ -444,6 +444,7 @@ body.boot .mapwrap,body.nomap .mapwrap{position:fixed!important;left:-300vw!impo
 .tp>button[aria-current=true]{outline:2px solid currentColor;outline-offset:-2px}
 .tp .t{display:block;font-size:11px;font-weight:700;opacity:.85;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tp b{display:block;font:700 18px var(--f-num);line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stspl{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px;display:grid;gap:6px}.stsp{display:flex;align-items:center;gap:8px;font-size:13px}.stsp>span{flex:1;min-width:0}.stsp .pill{flex:none}
 .tp small{display:block;font-size:11.5px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tp .t1{background:#e7f0ff;color:#1d4fb8}.tp .t2{background:#e6f6ec;color:#17733d}.tp .t3{background:#fff1e3;color:#b4540a}
 .tp i{display:block;height:4px;border-radius:3px;background:rgba(0,0,0,.08);margin-top:5px;overflow:hidden}.tp i>i{margin:0;height:100%;background:currentColor;border-radius:0}
@@ -1472,9 +1473,16 @@ function bindToday(b,w){b.querySelectorAll(".tdo").forEach(x=>x.onclick=()=>{con
   tab=g;LS.set("dmx-tab",tab);nvLayer.clearLayers();renderAll();
   if(g==="td"&&x.dataset.rid)setTimeout(()=>{const el=document.querySelector(`.stc[data-rid="${CSS.escape(x.dataset.rid)}"]`);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},80)})}
 function progStrip(){if(adm||!me||!S.staff.has(me))return "";const w=nvWork(me);const rs=rsNext(me);
-  let dp=0;if(w.c)for(const o of tdMine(w.c))dp+=o.x.doneP;const pc=w.planned?Math.min(100,Math.round(dp/w.planned*100)):0;const kp=w.ks.length?Math.round(w.ksDone/w.ks.length*100):0;
-  const cell=(k,cls,t,big,sm,pct)=>`<button type="button" class="${cls}" data-tp="${k}" aria-current="${tab===k}"><span class="t">${t}</span><b>${big}</b><small>${sm}</small>${pct!=null?`<i><i style="width:${pct}%"></i></i>`:""}</button>`;
-  return `<div class="tp">${cell("me","t1","Khảo sát",w.ks.length?w.ksDone+"/"+w.ks.length:"—",w.ks.length?"tuyến xong":"chưa giao",w.ks.length?kp:null)}${cell("td","t2","Tờ rơi",w.planned?pc+"%":"—",w.planned?fmt(w.act)+"/"+fmt(w.planned)+" tờ":"chưa chia",w.planned?pc:null)}${cell("rs","t3","Roadshow",rs?(rs.date===today()?"Hôm nay":fdate(rs.date).slice(0,5)):"—",rs?(rs.time||"")+(rs.time&&(rs.area||(rs.areas||[]).length)?" · ":"")+esc(rs.area||(rs.areas||[]).join(", ")):"chưa có lịch",null)}</div>`}
+  let dp=0,rd=0,nr=0;if(w.c)for(const o of tdMine(w.c)){dp+=o.x.doneP;nr++;if(o.x.status==="da")rd++}const pc=w.planned?Math.min(100,Math.round(dp/w.planned*100)):0;const kp=w.ks.length?Math.round(w.ksDone/w.ks.length*100):0;
+  const cell=(k,cls,t,big,sm,pct)=>`<button type="button" class="${cls}" data-tp="${k}" aria-current="${tab===k}"><span class="t">${t}</span><b>${big}</b>${sm}${pct!=null?`<i><i style="width:${pct}%"></i></i>`:""}</button>`;
+  const sm=x=>`<small>${x}</small>`;
+  const ksKm=w.ks.reduce((t,k)=>t+rLen(k.r),0);
+  const spC={};if(w.c)for(const z of Object.values(w.c.spots||{}))if((z.staffIds||[]).includes(me))spC[z.type||"khac"]=(spC[z.type||"khac"]||0)+1;
+  const spL=Object.entries(spC).map(([t,n])=>`${SPI[t]||"📍"} ${n} ${({cho:"chợ",truong:"trường",kcn:"KCN",khac:"điểm"})[t]||"điểm"}`).join(" · ");
+  const myRs=[...S.roadshow.values()].filter(x=>(x.staffIds||[]).includes(me)).sort((a,c)=>String(a.date+a.time).localeCompare(String(c.date+c.time)));
+  const hm=(t,m)=>{const q=String(t||"").match(/^(\d{1,2}):(\d{2})/);if(!q||!m)return "";const v=+q[1]*60+ +q[2]+Number(m);return String(Math.floor(v/60)%24).padStart(2,"0")+":"+String(v%60).padStart(2,"0")};
+  let rsS=sm("chưa có lịch");if(rs){const e=hm(rs.time,rs.minutes);const ar=esc(rs.area||(rs.areas||[]).join(", "));rsS=(rs.time?sm(rs.time+(e?"–"+e:"")):"")+(ar?sm(ar):"")+sm(`Buổi ${myRs.indexOf(rs)+1}/${myRs.length}`)}
+  return `<div class="tp">${cell("me","t1","Khảo sát",w.ks.length?w.ksDone+"/"+w.ks.length:"—",w.ks.length?sm("tuyến xong")+sm(fkm(ksKm)+" đường"):sm("chưa giao"),w.ks.length?kp:null)}${cell("td","t2","Tờ rơi",w.planned?pc+"%":"—",w.planned||spL?sm(fmt(w.act)+"/"+fmt(w.planned)+" tờ")+(nr?sm(rd+"/"+nr+" tuyến"):"")+(spL?sm(spL):""):sm("chưa chia"),w.planned?pc:null)}${cell("rs","t3","Roadshow",rs?(rs.date===today()?"Hôm nay":fdate(rs.date).slice(0,5)):"—",rsS,null)}</div>`}
 function renderMe(b){const s=S.staff.get(me);if(!s){b.innerHTML=`<div class="empty">Đang tải…</div>`;return}
   const w=nvWork(me);const kh=WARDS.filter(x=>phuTrach(x.n).includes(me)).map(x=>x.n);
   let h=todayCard(w);
@@ -1847,7 +1855,7 @@ function renderStaffTD(b,c){stMaps.forEach(m=>{try{m.remove()}catch(e){}});stMap
   const dleft=c.deadline?Math.ceil((new Date(c.deadline+"T23:59:59")-new Date())/864e5):null;const pc=P?Math.min(100,Math.round(DP/P*100)):0;
   let h=`<div class="card stsum"><div class="cb"><div class="row" style="flex-wrap:nowrap;gap:8px"><b class="stsn">${esc(c.name)}</b><span class="spacer"></span>${dleft!=null?`<span class="tag ${dleft<0?"bad":dleft<=2?"warn":"ok"}">Hạn ${fdate(c.deadline).slice(0,5)} · ${dleft<0?"quá hạn":"còn "+dleft+" ngày"}</span>`:""}</div>
     <div class="kp"><div class="k1"><b>${fmt(P)}</b><span>Giao</span></div><div class="k2"><b>${fmt(A)}</b><span>Đã phát</span></div><div class="k3"><b>${fmt(Math.max(0,P-DP))}</b><span>Còn</span></div><div class="k4"><b>${RD}/${xs.length}</b><span>Tuyến</span></div></div>
-    <div class="row" style="flex-wrap:nowrap;gap:8px"><div class="bar" style="flex:1"><i style="width:${pc}%"></i></div><b class="mono">${pc}%</b></div></div></div>`;
+    <div class="row" style="flex-wrap:nowrap;gap:8px"><div class="bar" style="flex:1"><i style="width:${pc}%"></i></div><b class="mono">${pc}%</b></div>${(()=>{const sp=Object.values(c.spots||{}).filter(z=>(z.staffIds||[]).includes(me)).sort((a,b2)=>String(a.date+(a.t0||"")).localeCompare(String(b2.date+(b2.t0||""))));return sp.length?`<div class="stspl">${sp.map(z=>`<div class="stsp"><span>${SPI[z.type]||"📍"} <b>${esc(z.name)}</b> · ${z.date===today()?"Hôm nay":fdate(z.date).slice(0,5)}${z.t0?" · "+esc(z.t0)+(z.t1?"–"+esc(z.t1):""):""}</span><a class="pill" href="${spDir(z)}" target="_blank" rel="noopener">Chỉ đường</a></div>`).join("")}</div>`:""})()}</div></div>`;
   if(!xs.length&&!Object.values(c.spots||{}).some(z=>(z.staffIds||[]).includes(me)))h+=`<div class="empty">Bạn chưa được giao tuyến nào trong đợt này.</div>`;
   let hd="",nd=0;
   xs.forEach((o,i)=>{const r=o.r,x=o.x;const its=itemsOf(r).filter(it=>it.k in (x.p.items||{}));const open=stOpen.has(o.id);
