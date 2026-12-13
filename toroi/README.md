@@ -41,3 +41,8 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 - Roadshow (nhân viên): ghi "Bạn + … (chạy cùng)".
 - Điểm phát trong đợt (thẻ Tờ rơi): chợ / trường học / KCN (chọn từ dữ liệu hoặc dán link Google Maps), số tờ, ngày, nhân viên bất kỳ. Nhân viên up ≥ 5 ảnh (Cài đặt chung) là tự hoàn tất.
 - Lịch làm việc: máy chủ đọc (chỉ đọc) file Drive "58250 - QL LLV", tab "Trang tính1" (`appLich`, cache 10 phút). Thẻ "Lịch làm việc tuần này" ở tab Tờ rơi; ca hiện cạnh tên khi chọn người (Sáng = Ca 1–3, Chiều = Ca 4–6). Khớp tên tự động, sửa tay lưu ở `staff.llv` (mã user).
+
+## Bản 1.2.1 (13/12)
+- "Chỉ đường" mở Google Maps chế độ **đi bộ** (đi xuyên kiệt, không bị kéo ra đường lớn như chế độ ô tô). Link roadshow đã lưu cũng tự đổi.
+- Thêm điểm giữa tuyến/kiệt làm điểm dừng; roadshow dùng điểm giữa từng đường thay vì giao lộ.
+- Nhắc nhân viên: lộ trình chuẩn là nét vẽ trên bản đồ tuyến trong app.

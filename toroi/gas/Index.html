@@ -641,7 +641,10 @@ const fkm=m=>m<1000?fmt(m)+" m":(m/1000).toLocaleString("vi-VN",{maximumFraction
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const gq=(lat,lon)=>`https://www.google.com/maps/search/?api=1&query=${lat.toFixed(6)},${lon.toFixed(6)}`;
-const gd=(a,b)=>`https://www.google.com/maps/dir/?api=1&origin=${a[1].toFixed(6)},${a[0].toFixed(6)}&destination=${b[1].toFixed(6)},${b[0].toFixed(6)}&travelmode=driving`;
+const gMid=g=>{let b=null;for(const ln of g||[])if(ln&&ln.length>=2&&(!b||ln.length>b.length))b=ln;if(!b)return null;const q=b.length>2?b[b.length>>1]:[(b[0][0]+b[1][0])/2,(b[0][1]+b[1][1])/2];return ll(q[0],q[1])};
+const GMODE="walking"; // đi bộ: Google đi xuyên kiệt, không kéo ra đường lớn như chế độ ô tô
+const gd=(a,b,g)=>{const m=gMid(g);return `https://www.google.com/maps/dir/?api=1&origin=${a[1].toFixed(6)},${a[0].toFixed(6)}&destination=${b[1].toFixed(6)},${b[0].toFixed(6)}${m?"&waypoints="+m[0].toFixed(6)+","+m[1].toFixed(6):""}&travelmode=${GMODE}`};
+const gfix=u=>String(u||"").replace("travelmode=driving","travelmode="+GMODE);
 const slug=s=>String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/đ/g,"d").replace(/Đ/g,"D").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
@@ -976,8 +979,8 @@ function poiRoutes(){if(PRc)return PRc;const C=100,grid=new Map(),segs=[];
   return PRc}
 function routeDetail(r){const a=r.a||(r.s[0]&&r.s[0].a),bb=r.b||(r.s[0]&&r.s[0].b);
   return `<div class="detail" style="border:0;padding:6px 0"><div class="rmeta">Mặt đường: <b>${fmt(r.rf)}</b> mái${r.g.length?" · dài "+fmt(r.len)+" m":" · đường chính chưa có trên OpenStreetMap"}. Cả tuyến kèm ${r.s.length} kiệt: <b>${fmt(r.tot)}</b> tờ.</div>${(()=>{const p=poles(r),sp=poleSp();return p?`<div class="rmeta">Cột đèn ước tính: mặt đường ~${p.main} trụ (${p.major?"đường lớn, "+sp.mj:"đường dân cư, "+sp.rs} m/trụ)${r.s.length?`, kiệt ~${p.k} trụ (${sp.rs} m/trụ)`:""}.</div>`:""})()}${anaLine(r.w,r.no)}
-    ${r.g.length&&a&&bb?`<div class="links"><a class="btn sm" href="${gq(a[1],a[0])}" target="_blank" rel="noopener">Điểm đầu</a><a class="btn sm" href="${gq(bb[1],bb[0])}" target="_blank" rel="noopener">Điểm cuối</a><a class="btn sm primary" href="${gd(a,bb)}" target="_blank" rel="noopener">Chỉ đường cả tuyến</a></div>`:""}</div>
-    <div class="zres" style="grid-template-columns:1fr"><details class="zero"><summary><span class="dot" style="background:${wcol(r.w)}"></span>Mặt đường ${esc(r.n)}<b>${fmt(r.rf)}</b></summary></details>${r.s.map(s=>`<details><summary><span class="num sub" style="display:inline-block;min-width:34px;padding:1px 3px;font-size:11px">${s.no}</span>${esc(s.n)}<b>${fmt(s.rf)}</b></summary><ul><li>${fmt(s.len)} m · <a href="${gq(s.a[1],s.a[0])}" target="_blank" rel="noopener">Đầu</a> · <a href="${gq(s.b[1],s.b[0])}" target="_blank" rel="noopener">Cuối</a> · <a href="${gd(s.a,s.b)}" target="_blank" rel="noopener">Chỉ đường</a></li></ul></details>`).join("")}</div>`}
+    ${r.g.length&&a&&bb?`<div class="links"><a class="btn sm" href="${gq(a[1],a[0])}" target="_blank" rel="noopener">Điểm đầu</a><a class="btn sm" href="${gq(bb[1],bb[0])}" target="_blank" rel="noopener">Điểm cuối</a><a class="btn sm primary" href="${gd(a,bb,r.g)}" target="_blank" rel="noopener">Chỉ đường cả tuyến</a></div>`:""}</div>
+    <div class="zres" style="grid-template-columns:1fr"><details class="zero"><summary><span class="dot" style="background:${wcol(r.w)}"></span>Mặt đường ${esc(r.n)}<b>${fmt(r.rf)}</b></summary></details>${r.s.map(s=>`<details><summary><span class="num sub" style="display:inline-block;min-width:34px;padding:1px 3px;font-size:11px">${s.no}</span>${esc(s.n)}<b>${fmt(s.rf)}</b></summary><ul><li>${fmt(s.len)} m · <a href="${gq(s.a[1],s.a[0])}" target="_blank" rel="noopener">Đầu</a> · <a href="${gq(s.b[1],s.b[0])}" target="_blank" rel="noopener">Cuối</a> · <a href="${gd(s.a,s.b,s.g)}" target="_blank" rel="noopener">Chỉ đường</a></li></ul></details>`).join("")}</div>`}
 function catDetail(r,k){const C=PCAT[k];const ps=(poiRoutes().get(rid(r))||[]).filter(C.m);const g=new Map();for(const p of ps){const s=C.sub(p);let l=g.get(s);if(!l)g.set(s,l=[]);l.push(p)}
   const col=k==="dt"?(s=>(SHOPT.find(t=>t.n===s)||{}).c||"#888"):()=>colorOf(k==="th"?"Trường học":"Nơi làm việc");
   return `<div class="zres" style="grid-template-columns:1fr;padding:4px 0">${[...g.entries()].sort((a,c)=>c[1].length-a[1].length).map(([s,l])=>`<details open><summary><span class="dot" style="background:${col(s)}"></span>${esc(s)}<b>${l.length}</b></summary><ul>${l.map(p=>`<li>${esc(p.n||"Chưa có tên")}${p.chain&&k==="dt"?` <span class="mut">· ${esc(p.chain)}</span>`:""}${p.addr?` <span class="mut">· ${esc(p.addr)}</span>`:""} · <a href="${gq(p.lat,p.lon)}" target="_blank" rel="noopener">Maps</a></li>`).join("")}</ul></details>`).join("")}</div>`}
@@ -998,8 +1001,8 @@ function khuKmlFiles(){const wt=w=>routesIn(w.n).reduce((a,r)=>a+r.tot,0);const 
     const st=`<Style id="m"><LineStyle><color>${kmlCol(c,"ff")}</color><width>4</width></LineStyle></Style><Style id="k"><LineStyle><color>${kmlCol(c,"b0")}</color><width>2</width></LineStyle></Style>`;
     const geo=g=>g.filter(ln=>ln.length>1).map(ln=>`<LineString><tessellate>1</tessellate><coordinates>${co(ln)}</coordinates></LineString>`).join("");
     const pm=[];for(const r of rs){
-      if(r.g.length)pm.push(`<Placemark><name>${xmlEsc(r.no+" · "+r.n)}</name><description>${xmlEsc(`Khu ${w.n}, tuyến ${r.no}. Mặt đường ${fmt(r.rf)} tờ, dài ${fmt(r.len)} m. Cả tuyến kèm ${r.s.length} kiệt: ${fmt(r.tot)} tờ.${r.a&&r.b?" Chỉ đường: "+gd(r.a,r.b):""}`)}</description><styleUrl>#m</styleUrl><MultiGeometry>${geo(r.g)}</MultiGeometry></Placemark>`);
-      for(const k of r.s)pm.push(`<Placemark><name>${xmlEsc(k.no+" · "+k.n)}</name><description>${xmlEsc(`Kiệt ${k.no} thuộc tuyến ${r.no} ${r.n}: ${fmt(k.rf)} tờ, dài ${fmt(k.len)} m. Chỉ đường: ${gd(k.a,k.b)}`)}</description><styleUrl>#k</styleUrl><MultiGeometry>${geo(k.g)}</MultiGeometry></Placemark>`)}
+      if(r.g.length)pm.push(`<Placemark><name>${xmlEsc(r.no+" · "+r.n)}</name><description>${xmlEsc(`Khu ${w.n}, tuyến ${r.no}. Mặt đường ${fmt(r.rf)} tờ, dài ${fmt(r.len)} m. Cả tuyến kèm ${r.s.length} kiệt: ${fmt(r.tot)} tờ.${r.a&&r.b?" Chỉ đường: "+gd(r.a,r.b,r.g):""}`)}</description><styleUrl>#m</styleUrl><MultiGeometry>${geo(r.g)}</MultiGeometry></Placemark>`);
+      for(const k of r.s)pm.push(`<Placemark><name>${xmlEsc(k.no+" · "+k.n)}</name><description>${xmlEsc(`Kiệt ${k.no} thuộc tuyến ${r.no} ${r.n}: ${fmt(k.rf)} tờ, dài ${fmt(k.len)} m. Chỉ đường: ${gd(k.a,k.b,k.g)}`)}</description><styleUrl>#k</styleUrl><MultiGeometry>${geo(k.g)}</MultiGeometry></Placemark>`)}
     files.push({name:`${i+1}-tuyen-${slug(w.n)}.kml`,data:doc(`Tuyến ${w.n}`,`${rs.length} tuyến chính, số tờ = số mái nhà sát đường (mỗi nhà 1 tờ). Nét đậm: mặt đường, nét mảnh: kiệt.`,st+pm.join(""))})});
   // điểm
   const PG=[["Đối thủ","dt","ff1c73e8"],["Cùng hệ thống","cht","ff85720b"],["Trường học","th","ff327d2f"],["Nơi làm việc","nlv","ffb04f6a"],["Nơi ở","no","ff1f79b7"]];
@@ -1288,7 +1291,7 @@ function dirUrl(r){const e=rEnds(r);if(!e)return "";const f=p=>(+p[0]).toFixed(6
   const lines=r.g.length?r.g:(r.s[0]?r.s[0].g:[]);let best=null,bl=0;for(const ln of lines)if(ln.length>bl){bl=ln.length;best=ln}
   let wp=[];if(best&&best.length>4){for(let i=1;i<=3;i++){const q=best[Math.round(i*(best.length-1)/4)];wp.push(ll(q[0],q[1]))}
     const d=p=>Math.hypot(p[0]-e[0][0],p[1]-e[0][1]);wp.sort((a,b)=>d(a)-d(b))}
-  return `https://www.google.com/maps/dir/?api=1&origin=${f(e[0])}&destination=${f(e[1])}${wp.length?"&waypoints="+wp.map(f).join("%7C"):""}&travelmode=driving`}
+  return `https://www.google.com/maps/dir/?api=1&origin=${f(e[0])}&destination=${f(e[1])}${wp.length?"&waypoints="+wp.map(f).join("%7C"):""}&travelmode=${GMODE}`}
 function meDetRow(r,extra,cols){return `<tr class="meDet"><td colspan="${cols}"><div class="medet"><div class="memap" id="meMap"></div><div class="meinfo"><div><b>${r.no} · ${esc(r.n)}</b> <span class="mut">(${esc(r.w)})</span></div>
   <div class="rmeta" style="margin:4px 0 8px">${fkm(rLen(r))} đường · ${r.s.length} kiệt · ${fmt(r.tot)} mái${extra||""}</div>
   <div class="mut" style="font-size:12px;margin-bottom:8px"><span class="abk">A</span> điểm đầu · <span class="abk">B</span> điểm cuối · nét liền: mặt đường · nét đứt: kiệt</div>
@@ -1582,7 +1585,7 @@ function renderTD(b){
     if(open){
       h+=`<div class="items"><div class="ihead"><span>Mục</span><span>Kế hoạch</span><span>Trạng thái</span><span>Số tờ</span><span>Ngày</span><span>Link ảnh</span><span>Ghi chú</span><span></span></div>`;
       for(const it of itemsOf(r)){if(!(it.k in (x.p.items||{})))continue;const q=x.p.items[it.k];const v=x.its[it.k]||{};const need=it.k==="m"||q>=phMin;
-        h+=`<div class="item" data-k="${it.k}"><div class="iname">${esc(it.n)}<small>${need?"bắt buộc ảnh":"ảnh không bắt buộc"}${it.s?` · <a href="${gd(it.s.a,it.s.b)}" target="_blank" rel="noopener">Chỉ đường</a>`:r.g.length?` · <a href="${gd(r.a,r.b)}" target="_blank" rel="noopener">Chỉ đường</a>`:""}</small></div>
+        h+=`<div class="item" data-k="${it.k}"><div class="iname">${esc(it.n)}<small>${need?"bắt buộc ảnh":"ảnh không bắt buộc"}${it.s?` · <a href="${gd(it.s.a,it.s.b,it.s.g)}" target="_blank" rel="noopener">Chỉ đường</a>`:r.g.length?` · <a href="${gd(r.a,r.b,r.g)}" target="_blank" rel="noopener">Chỉ đường</a>`:""}</small></div>
         <div class="mono lbl"><span>Kế hoạch</span>${fmt(q)}</div>
         <label class="lbl"><span>Trạng thái</span><select class="iSt">${Object.entries(ST).map(([k2,v2])=>`<option value="${k2}"${(v.st||"chua")===k2?" selected":""}>${v2}</option>`).join("")}</select></label>
         <label class="lbl"><span>Số tờ</span><input class="iQ" type="number" min="0" step="1" value="${v.qty??q}"></label>
@@ -1660,12 +1663,12 @@ function renderStaffTD(b,c){stMaps.forEach(m=>{try{m.remove()}catch(e){}});stMap
   xs.forEach((o,i)=>{const r=o.r,x=o.x;const its=itemsOf(r).filter(it=>it.k in (x.p.items||{}));const open=stOpen.has(o.id);
     const needR=x.out&&!(x.t&&x.t.reason);
     h+=`<div class="card stc" data-rid="${o.id}"><div class="ch"><span class="num" style="display:inline-block;min-width:34px;padding:3px 6px">${r.no}</span><span style="min-width:0">${esc(r.n)} <span class="mut" style="font-weight:400">(${esc(r.w)})</span></span><span class="spacer"></span><span class="tag ${x.status==="da"?"ok":x.status==="dang"?"warn":"bad"}">${TDST[x.status]}</span><button class="pill stMap${open?" on":""}" type="button" aria-expanded="${open}">🗺 Bản đồ</button></div><div class="cb">
-    ${open?`<div class="stmap" id="stm${i}"></div><div class="row" style="margin:8px 0 6px"><a class="btn sm" href="${dirUrl(r)}" target="_blank" rel="noopener">🧭 Chỉ đường cả tuyến A → B</a></div>`:""}
+    ${open?`<div class="stmap" id="stm${i}"></div><div class="row" style="margin:8px 0 6px"><a class="btn sm" href="${dirUrl(r)}" target="_blank" rel="noopener">🧭 Chỉ đường cả tuyến A → B</a></div><div class="mut" style="font-size:12px;margin-bottom:6px">Google chỉ để dẫn đường gần đúng. Lộ trình chuẩn là nét vẽ trên bản đồ này (đã có đủ kiệt).</div>`:""}
     ${x.out||x.t&&x.t.reason?`<div class="streason${needR?" need":""}"><b>${needR?"⚠️ ":""}Số tờ thực tế lệch ${fspct(x.dev)} so với kế hoạch (cho phép ±${Math.round((S.settings.tolerance??.2)*100)}%). ${needR?"Chọn lý do:":"Lý do:"}</b>
       <div class="row" style="margin-top:6px"><select class="sR"><option value="">— Chọn lý do —</option>${REASONS.map(v=>`<option${x.t&&x.t.reason===v?" selected":""}>${esc(v)}</option>`).join("")}</select><input class="sRN" type="text" placeholder="Ghi thêm (nếu cần)" value="${esc(x.t&&x.t.reasonNote||"")}"><button class="btn sm primary sRS" type="button"${canWrite?"":" disabled"}>Lưu lý do</button></div></div>`:""}
     ${its.map(it=>{const q=x.p.items[it.k];const v=x.its[it.k]||{};const done=v.st==="da";const qa=v.qty??q;const t=v.doneAt||(done?v.at:0);
       const key=c.id+"|"+o.id+"|"+it.k;const n=ix.get(key)||0;const need=phNeed(qa);const pend=uqPend(key);const pct=need?Math.min(100,Math.round(n/need*100)):100;
-      const mu=it.s?gd(it.s.a,it.s.b):(r.g.length&&r.a&&r.b?gd(r.a,r.b):dirUrl(r));
+      const mu=it.s?gd(it.s.a,it.s.b,it.s.g):(r.g.length&&r.a&&r.b?gd(r.a,r.b,r.g):dirUrl(r));
       return `<div class="sti${done?" on":""}" data-k="${it.k}"><span class="sdot" aria-label="${done?"Đã hoàn tất":"Chưa xong"}">${done?"✓":""}</span>
         <div class="snm"><div class="snt">${esc(kname(it))}</div><div class="sns"><span class="mono">${fmt(qa)} tờ</span>${Number(qa)!==Number(q)?` <span class="mut">(KH ${fmt(q)})</span>`:""} · <span class="${n>=need?"phok":"phno"}">📷 ${n}/${need}</span>${pend?` <span class="mut">+${pend} đang up</span>`:""}</div>${done?"":`<div class="pbar"><i style="width:${pct}%"></i></div>`}</div>
         <div class="sbt"><button class="pill up sUp" type="button"${canWrite&&db?"":" disabled"}>📷 Up</button><a class="pill" href="${mu}" target="_blank" rel="noopener">Chỉ đường</a><button class="pill sEd" type="button"${canWrite?"":" disabled"}>Sửa</button></div>
@@ -1782,17 +1785,21 @@ function planRoadshow(o){
   {let v=cur;const seg=[];while(v!==s0){const ei=back.pe[v];if(ei<0)break;const nx=back.pn[v];seg.push([ei,E[ei][0]===v?1:-1]);v=nx}
    for(const [ei,dir] of seg){path.push([ei,dir]);used+=realLen(ei);if(!covered[ei]&&val[ei]>0){roofs+=E[ei][3];covered[ei]=1}}}
   // street sequence
-  const seq=[];for(const [ei,dir] of path){const nm=g.names[E[ei][6]]||"(đường không tên)";const last=seq[seq.length-1];if(last&&last.n===nm){last.len+=E[ei][2];last.end=dir>0?E[ei][1]:E[ei][0]}else seq.push({n:nm,len:E[ei][2],start:dir>0?E[ei][0]:E[ei][1],end:dir>0?E[ei][1]:E[ei][0]})}
+  const seq=[];for(const [ei,dir] of path){const nm=g.names[E[ei][6]]||"(đường không tên)";const last=seq[seq.length-1];if(last&&last.n===nm){last.len+=E[ei][2];last.es.push(ei);last.end=dir>0?E[ei][1]:E[ei][0]}else seq.push({n:nm,es:[ei],len:E[ei][2],start:dir>0?E[ei][0]:E[ei][1],end:dir>0?E[ei][1]:E[ei][0]})}
   // merge tiny unnamed hops into neighbours for readability
   const km=used/1000;
   return {path,seq,km,minutes:km/o.speed*60,roofs,s0}
 }
 function nodeLL(i){const p=G.nodes[i];return ll(p[0],p[1])}
-function legLinks(res){ // Google Maps legs of up to 9 waypoints (street-change points)
-  const pts=[res.s0,...res.seq.map(s=>s.end)];const uniq=[];for(const p of pts)if(uniq[uniq.length-1]!==p)uniq.push(p);
-  const legs=[];let i=0;while(i<uniq.length-1){const chunk=uniq.slice(i,i+11);legs.push(chunk);i+=chunk.length-1}
-  return legs.map(c=>{const a=nodeLL(c[0]),b2=nodeLL(c[c.length-1]);const wp=c.slice(1,-1).map(nodeLL).map(p=>p[0].toFixed(6)+","+p[1].toFixed(6)).join("|");
-    return `https://www.google.com/maps/dir/?api=1&origin=${a[0].toFixed(6)},${a[1].toFixed(6)}&destination=${b2[0].toFixed(6)},${b2[1].toFixed(6)}${wp?"&waypoints="+encodeURIComponent(wp):""}&travelmode=driving`})}
+function edgeMid(ei){const c=G.edges[ei][8];const n=c.length>>1;const k=n>1?(n>>1)*2:0;return ll(c[k],c[k+1])}
+function legLinks(res){ // Google Maps legs, tối đa 9 điểm giữa mỗi chặng (điểm giữa từng đường, tránh bị kéo ra giao lộ)
+  const f=p=>p[0].toFixed(6)+","+p[1].toFixed(6);const pts=[nodeLL(res.s0)];
+  for(const s of res.seq){if(!s.es||s.len<40)continue;pts.push(edgeMid(s.es[s.es.length>>1]))}
+  pts.push(nodeLL(res.seq.length?res.seq[res.seq.length-1].end:res.s0));
+  for(let k=pts.length-1;k>0;k--)if(f(pts[k])===f(pts[k-1]))pts.splice(k,1);
+  const legs=[];let i=0;while(i<pts.length-1){const ch=pts.slice(i,i+11);legs.push(ch);i+=ch.length-1}
+  return legs.map(c=>{const wp=c.slice(1,-1).map(f).join("|");
+    return `https://www.google.com/maps/dir/?api=1&origin=${f(c[0])}&destination=${f(c[c.length-1])}${wp?"&waypoints="+encodeURIComponent(wp):""}&travelmode=${GMODE}`})}
 function drawRs(){rsLayer.clearLayers();if(!rsRes||!G||tab!=="rs")return;const E=G.edges;const col=css("--hot");
   for(const [ei] of rsRes.path){const c=E[ei][8];const pts=[];for(let j=0;j<c.length;j+=2)pts.push(ll(c[j],c[j+1]));L.polyline(pts,{color:col,weight:5,opacity:.85}).addTo(rsLayer)}
   rsRes.seq.forEach((s,i)=>{if(i%2&&rsRes.seq.length>20)return;L.marker(nodeLL(s.start),{icon:L.divIcon({className:"rmark",html:`<div style="--mc:${col}">${i+1}</div>`,iconSize:[0,0]})}).bindTooltip(esc(s.n)).addTo(rsLayer)});
@@ -1823,7 +1830,7 @@ function renderRS(b){
   h+=`<div class="card"><div class="ch">Lịch sử roadshow (${hist.length})</div>${hist.map(x=>`<div class="detail" data-id="${esc(x.id)}" style="background:var(--panel)"><div class="row"><b>${fdate(x.date)} ${esc(x.time||"")}</b><span class="tag">${(x.km||0).toLocaleString("vi-VN",{maximumFractionDigits:1})} km · ${fmt(x.minutes)} phút · ${fmt(x.roofs)} mái</span><span class="mut">${esc((x.staffIds||[]).map(sname).join(", "))}</span></div>
     <div class="rmeta">${x.areas&&x.areas.length?"📍 "+esc(x.areas.join(", "))+" · ":""}${esc((x.streets||[]).join(" → "))}</div>${rsAdmPh(x)}
     <div class="form"><label>Trạng thái<select class="hSt"><option value="kehoach"${x.status!=="xong"?" selected":""}>Kế hoạch</option><option value="xong"${x.status==="xong"?" selected":""}>Đã chạy</option></select></label><label>Link ảnh<input class="hPh" type="url" value="${esc(x.photo||"")}" placeholder="https://…"></label><label>Ghi chú<input class="hNo" type="text" value="${esc(x.note||"")}"></label></div>
-    <div class="row"><button class="btn sm primary hSave" type="button"${canWrite?"":" disabled"}>Lưu</button>${isUrl(x.photo)?`<a class="btn sm" href="${esc(x.photo)}" target="_blank" rel="noopener">Ảnh</a>`:""}${(x.links||[]).map((u,i)=>`<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener">Chặng ${i+1}</a>`).join("")}${isAdmin?`<button class="btn sm danger hDel" type="button">Xoá</button>`:""}</div></div>`).join("")||`<div class="empty">Chưa có roadshow nào.</div>`}</div>`;
+    <div class="row"><button class="btn sm primary hSave" type="button"${canWrite?"":" disabled"}>Lưu</button>${isUrl(x.photo)?`<a class="btn sm" href="${esc(x.photo)}" target="_blank" rel="noopener">Ảnh</a>`:""}${(x.links||[]).map((u,i)=>`<a class="btn sm" href="${esc(gfix(u))}" target="_blank" rel="noopener">Chặng ${i+1}</a>`).join("")}${isAdmin?`<button class="btn sm danger hDel" type="button">Xoá</button>`:""}</div></div>`).join("")||`<div class="empty">Chưa có roadshow nào.</div>`}</div>`;
   b.innerHTML=h;
   $("#rGo").onclick=async()=>{const o={minutes:Number($("#rMin").value),speed:Number($("#rSpd").value),kiet:$("#rKiet").checked,wards:[...b.querySelectorAll("input[name=rW]:checked")].map(x=>x.value)};
     if(!(o.minutes>0&&o.speed>0)){toast("Nhập thời lượng, tốc độ lớn hơn 0.");return}if(!o.wards.length){toast("Chọn ít nhất 1 khu chạy.");return}
@@ -2264,7 +2271,7 @@ function rsCard(x,mine,ix){const td=today();const c=rsCnt(x.id,ix);const done=x.
       <div>⏱ ${fmt(x.minutes)} phút · ${(x.km||0).toLocaleString("vi-VN",{maximumFractionDigits:1})} km${x.roofs?` · ${fmt(x.roofs)} mái nhà`:""}</div>
       ${x.areas&&x.areas.length?`<div>📍 Khu vực: <b>${esc(x.areas.join(", "))}</b></div>`:""}${x.note?`<div>📝 ${esc(x.note)}</div>`:""}</div>
     ${x.streets&&x.streets.length?`<details class="rsst"><summary>🛣 Thứ tự đường (${x.streets.length} đoạn)</summary><ol class="steps">${x.streets.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></details>`:""}
-    <div class="links" style="margin-top:8px">${(x.links||[]).map((u,i)=>`<a class="pill" href="${esc(u)}" target="_blank" rel="noopener">🧭 Chặng ${i+1}</a>`).join("")}<button class="pill rsMap${open?" on":""}" type="button" aria-expanded="${open}">🗺 Bản đồ</button></div>
+    <div class="links" style="margin-top:8px">${(x.links||[]).map((u,i)=>`<a class="pill" href="${esc(gfix(u))}" target="_blank" rel="noopener">🧭 Chặng ${i+1}</a>`).join("")}<button class="pill rsMap${open?" on":""}" type="button" aria-expanded="${open}">🗺 Bản đồ</button></div>
     ${open?`<div class="stmap rsmap" id="rsm-${esc(x.id)}"><div class="empty">Đang tải bản đồ…</div></div>`:""}
     ${mine&&!done?`<div class="rsph">${row("strava",c.s,"Ảnh Strava (chụp màn hình sau khi chạy)")}${row("rs",c.r,"Ảnh roadshow (ít nhất 5)")}
       <div class="row"><button class="btn primary rsDone" type="button"${ok&&canWrite?"":" disabled"}>✅ Hoàn tất roadshow</button>${ok?"":`<span class="mut" style="font-size:12.5px">Up đủ 1 ảnh Strava + 5 ảnh roadshow mới bấm được.</span>`}</div></div>`:""}
@@ -2329,7 +2336,7 @@ const spNeed=()=>{const v=Number(S.settings.spotPhotos);return v>=1?Math.round(v
 function spotPois(t){const a=t==="cho"?D.pois.filter(p=>p.t==="Chợ"):t==="truong"?D.pois.filter(p=>p.g==="Trường học"):t==="kcn"?D.pois.filter(p=>/Xí nghiệp|công nghiệp|Cơ sở thủ công|sản xuất/i.test(p.t||"")):[];
   return a.filter(p=>p.n).sort((x,y)=>x.n.localeCompare(y.n,"vi"))}
 function spotTrack(c,id){const t=S.track.get(c.id+"__spot-"+id);return t&&t.items&&t.items.p||{}}
-const spDir=sp=>`https://www.google.com/maps/dir/?api=1&destination=${(+sp.lat).toFixed(6)},${(+sp.lon).toFixed(6)}&travelmode=driving`;
+const spDir=sp=>`https://www.google.com/maps/dir/?api=1&destination=${(+sp.lat).toFixed(6)},${(+sp.lon).toFixed(6)}&travelmode=${GMODE}`;
 function spotCard(c,ro){const sp=c.spots||{};const ix=phIndex();const list=Object.entries(sp).sort((a,b2)=>String(a[1].date||"").localeCompare(String(b2[1].date||"")));
   const act=[...S.staff.values()].filter(s=>s.active!==false).sort((a,b2)=>a.name.localeCompare(b2.name,"vi"));
   return `<div class="card" id="spCard"><div class="ch">📍 Điểm phát: chợ, trường học, khu công nghiệp (${list.length})</div><div class="cb">
