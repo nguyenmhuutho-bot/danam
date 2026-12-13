@@ -11,7 +11,7 @@
  *
  * Trang gọi máy chủ qua api('appXxx', [...]) của Loader: chỉ các hàm tên appXxx.
  */
-const APP_VER = '1.3.0';
+const APP_VER = '1.4.0';
 const APP_NAME = 'Tuyến tờ rơi · ĐMX 07 Lê Văn Hiến';
 const SHEET_NAME = 'Tờ rơi - Dữ liệu';
 const PHOTO_FOLDER = 'Ảnh tờ rơi - ĐMX 07 Lê Văn Hiến';
@@ -82,10 +82,39 @@ function tick() {
     P.setProperty('PH_CLEAN_LAST', day);
     try { cleanPhotos_(); } catch (e) { console.warn('Dọn ảnh: ' + e.message); }
   }
+  const m = Number(P.getProperty('TG_MORNING') == null ? -1 : P.getProperty('TG_MORNING'));
+  if (m >= 0 && hh === m && P.getProperty('TG_MORNING_LAST') !== day) {
+    P.setProperty('TG_MORNING_LAST', day);
+    try { const t = morningText_(); if (t) tgSend_(t); } catch (e) { console.warn('Báo sáng: ' + e.message); }
+  }
   if (h < 0) return;
   if (hh !== h || P.getProperty('TG_DAILY_LAST') === day) return;
   P.setProperty('TG_DAILY_LAST', day);
   tgSend_(dailyText_());
+}
+/** Báo sáng: việc trong ngày (điểm phát chợ/trường/KCN + roadshow). Không có việc thì không gửi. */
+function morningText_() {
+  const day = Utilities.formatDate(new Date(), tz_(), 'yyyy-MM-dd');
+  const SPT = { cho: '🛒', truong: '🏫', kcn: '🏭', khac: '📍' };
+  const names = function (ids) { return (ids || []).map(staffName_).filter(Boolean).join(', ') || 'chưa phân người'; };
+  const lines = [];
+  readCol_('campaigns').forEach(function (c) {
+    const sp = c.spots || {};
+    Object.keys(sp).map(function (k) { return sp[k]; }).filter(function (s) { return s && s.date === day; })
+      .sort(function (a, b) { return String(a.t0 || '').localeCompare(String(b.t0 || '')); })
+      .forEach(function (s) {
+        lines.push((SPT[s.type] || '📍') + ' <b>' + esc_(s.name) + '</b>' + (s.t0 ? ' · tập trung <b>' + esc_(s.t0) + '</b>' + (s.t1 ? ', phát đến ' + esc_(s.t1) : '') : '') +
+          ' · ' + Number(s.qty || 0) + ' tờ\n   👥 ' + esc_(names(s.staffIds)));
+      });
+  });
+  readCol_('roadshow').filter(function (x) { return x.date === day && x.status !== 'xong'; })
+    .sort(function (a, b) { return String(a.time || '').localeCompare(String(b.time || '')); })
+    .forEach(function (x) {
+      lines.push('📣 <b>Roadshow</b>' + (x.time ? ' lúc <b>' + esc_(x.time) + '</b>' : '') + ((x.areas || []).length ? ' · khu ' + esc_(x.areas.join(', ')) : '') +
+        (x.km ? ' · ' + x.km + ' km' : '') + '\n   👥 ' + esc_(names(x.staffIds)));
+    });
+  if (!lines.length) return '';
+  return '☀️ <b>Việc hôm nay ' + Utilities.formatDate(new Date(), tz_(), 'dd/MM') + '</b> · Tuyến tờ rơi\n\n' + lines.join('\n\n');
 }
 /** Quên mật khẩu quản lý: chạy hàm này trong trình soạn thảo, lần vào sau trang cho đặt mật khẩu mới. */
 function datLaiMatKhau() {
@@ -313,7 +342,7 @@ function appSys(token) {
   const P = props_();
   return {
     ver: APP_VER, sheetUrl: ss_().getUrl(), folderUrl: photoFolder_().getUrl(),
-    tg: { hasToken: !!P.getProperty('TG_TOKEN'), chat: P.getProperty('TG_CHAT') || '', on: tgFlags_(), daily: Number(P.getProperty('TG_DAILY') || -1) },
+    tg: { hasToken: !!P.getProperty('TG_TOKEN'), chat: P.getProperty('TG_CHAT') || '', on: tgFlags_(), daily: Number(P.getProperty('TG_DAILY') || -1), morning: Number(P.getProperty('TG_MORNING') == null ? -1 : P.getProperty('TG_MORNING')) },
     phKeep: phKeep_()
   };
 }
@@ -365,6 +394,11 @@ function appTgSave(token, cfg) {
   if (cfg.clearToken) P.deleteProperty('TG_TOKEN');
   if (cfg.chat !== undefined) P.setProperty('TG_CHAT', String(cfg.chat).replace(/[^\d,\-\s]/g, '').trim());
   if (cfg.on) P.setProperty('TG_ON', JSON.stringify(cfg.on));
+  if (cfg.morning !== undefined) {
+    const mh = Number(cfg.morning);
+    P.setProperty('TG_MORNING', String(isFinite(mh) ? mh : -1));
+    ensureTick_(true);
+  }
   if (cfg.daily !== undefined) {
     const h = Number(cfg.daily);
     P.setProperty('TG_DAILY', String(isFinite(h) ? h : -1));

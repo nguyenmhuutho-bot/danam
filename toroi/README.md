@@ -53,3 +53,10 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 - Nhân viên: thanh tiến độ 1 hàng (Khảo sát · Tờ rơi · Roadshow) ở đầu mọi menu; thẻ "Việc hôm nay"; tuyến sắp từ shop đi dần tuyến gần nhau; thẻ tuyến tờ rơi đánh số 1, 2, 3…; mục/tuyến đã xong thu gọn xuống cuối.
 - Khu vực của tôi: số liệu gọn 1 hàng, bỏ nút Nhập khảo sát, nút Copy lên góc bảng Khảo sát.
 - Up ảnh: chỉ chọn ảnh (bỏ nút chụp), nút UP kiểu mới có biểu tượng đám mây.
+
+## Bản 1.4.0 (13/12)
+- Màn "Bạn là ai": mỗi khu 1 khung màu riêng, tên nhân viên 3 cột (máy rộng 4 cột).
+- Nút vào quản lý: biểu tượng bánh răng + người.
+- Điểm phát: chỉ liệt kê chợ/trường/KCN trong các khu của shop (nhóm theo khu); thêm giờ tập trung + giờ phát đến (hiện ở bảng quản lý, thẻ nhân viên).
+- Ca làm việc (lịch 58250) hiện cạnh tên ở mọi bảng của trang quản lý, theo đúng ngày của việc (roadshow, điểm phát; tuyến/tiến độ = hôm nay; Nhân viên = cả tuần). Nhân viên không thấy lịch.
+- Telegram "Báo việc buổi sáng" (5–8 giờ, chọn ở Hệ thống): điểm phát + roadshow trong ngày, ai đi; không có việc thì không gửi.
