@@ -141,3 +141,7 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 
 ## 1.11.1
 - Sửa lỗi đọc lịch làm việc: trước đây mỗi ngày đọc lấn sang Ca 1, Ca 2 của ngày hôm sau (VD Vũ T4 ca 1–3 bị hiện "Ca 1,1,2,2,3"). Giờ mỗi ngày chỉ đọc đúng 6 cột ca của ngày đó.
+
+## 1.12.0
+- Roadshow (lưu kế hoạch + form sửa): ô nhân viên chia nhóm theo ca của ngày đang chọn: ☀️ Sáng · 🌙 Chiều · 🔁 Cả ngày/Gãy · ⛔ Nghỉ/ST khác · ❔ Chưa có lịch; trong nhóm bạn ít 🎤 lên trước. Đổi ngày thì xếp lại.
+- Dòng đếm bên dưới: "Đã chọn N" + từng nhóm (số người: tên). Chọn bạn đang nghỉ/đi ST khác thì báo đỏ.

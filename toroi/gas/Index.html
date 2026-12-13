@@ -646,6 +646,8 @@ details.mfree{margin-top:6px}details.mfree>summary{cursor:pointer;font-weight:70
 .rsN{display:inline-block;font:700 11px/1 "Be Vietnam Pro",sans-serif;padding:3px 6px;border-radius:999px;background:var(--accent-soft);color:var(--fg);vertical-align:1px}.rsN.lo{background:#d9f5e3;color:#0d6b34}.rsN.hi{background:#ffe6cc;color:#9a4a00}
 [data-theme=dark] .rsN.lo{background:#12402a;color:#8ee6b0}[data-theme=dark] .rsN.hi{background:#4a2c0a;color:#ffc48a}
 .rsEd{margin-top:10px;padding:12px;border:1.5px solid var(--gold);border-radius:12px;background:var(--gold-soft)}.hEd.on{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
+.rsPkG{display:flex;flex-direction:column;gap:8px;margin-top:4px}.rsG{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--panel)}.rsGh{font-weight:700;font-size:13px;margin-bottom:6px}
+.rsG.g-n,.rsG.g-x{opacity:.7}.rsCt{margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--accent-soft);font-size:14px;line-height:1.6}.rsCt .bad{color:var(--bad);font-weight:600}
 /* kiểu chữ: nhãn luôn dùng chữ thường của trang, số mới dùng chữ đều nét */
 .tbl td[data-l]::before,.pctbl td[data-l]::before{font-family:var(--f-ui)!important;letter-spacing:0}
 .tp .t3 b{font-family:var(--f-ui);letter-spacing:-.01em}
@@ -1608,6 +1610,18 @@ function meDetRow(r,extra,cols){return `<tr class="meDet"><td colspan="${cols}">
   <div class="rmeta" style="margin:4px 0 8px">${fkm(rLen(r))} đường · ${r.s.length} kiệt · ${fmt(r.tot)} mái${extra||""}</div>
   <div class="mut" style="font-size:12px;margin-bottom:8px"><span class="abk">A</span> điểm đầu · <span class="abk">B</span> điểm cuối · nét liền: mặt đường · nét đứt: kiệt</div>
   <div class="row"><a class="btn sm primary" href="${dirUrl(r)}" target="_blank" rel="noopener">🧭 Chỉ đường A → B</a><button class="btn sm meClose" type="button">Đóng</button></div></div></div></td></tr>`}
+const RSG=[["s","☀️ Sáng"],["c","🌙 Chiều"],["f","🔁 Cả ngày / Gãy"],["n","⛔ Nghỉ / ST khác"],["x","❔ Chưa có lịch"]];
+function rsGroup(pk,d){if(!pk)return;if(!pk._labs)pk._labs=[...pk.querySelectorAll("label")];const labs=pk._labs;
+  const gOf=l=>{const o=caOf(l.querySelector("input").value,d);return o?dayCls(o.t):"x"};const nOf=l=>parseInt((l.querySelector(".rsN")||{}).textContent?.replace(/\D/g,"")||"0",10)||0;
+  const by={};labs.forEach(l=>{const g=gOf(l);l.dataset.g=g;(by[g]=by[g]||[]).push(l)});
+  pk.classList.remove("checks");pk.classList.add("rsPkG");pk.innerHTML="";
+  for(const [g,t] of RSG){const a=by[g];if(!a||!a.length)continue;a.sort((x,y)=>nOf(x)-nOf(y)||x.textContent.localeCompare(y.textContent,"vi"));
+    const sec=document.createElement("div");sec.className="rsG g-"+g;sec.innerHTML=`<div class="rsGh">${t} <span class="mut">(${a.length})</span></div><div class="checks"></div>`;a.forEach(l=>sec.lastChild.appendChild(l));pk.appendChild(sec)}
+  let ct=pk.nextElementSibling;if(!ct||!ct.classList.contains("rsCt")){ct=document.createElement("div");ct.className="rsCt";pk.after(ct)}
+  const upd=()=>{const on=labs.filter(l=>l.querySelector("input").checked);if(!on.length){ct.innerHTML=`<span class="mut">Chưa chọn nhân viên.</span>`;return}
+    const nm=l=>esc(sname(l.querySelector("input").value));
+    ct.innerHTML=`<b>Đã chọn ${on.length}</b>`+RSG.map(([g,t])=>{const a=on.filter(l=>l.dataset.g===g);return a.length?`<div class="${g==="n"?"bad":""}">${t} <b>${a.length}</b>: ${a.map(nm).join(", ")}${g==="n"?" — đang nghỉ/đi ST khác!":""}</div>`:""}).join("")};
+  pk.onchange=upd;upd()}
 function rsTally(b,d){const mo=String(d||today()).slice(0,7),c=new Map();for(const x of S.roadshow.values())if(String(x.date||"").slice(0,7)===mo)for(const id of x.staffIds||[])c.set(id,(c.get(id)||0)+1);
   const els=[...b.querySelectorAll(".rsN")];const v=els.map(e=>c.get(e.dataset.id)||0);const lo=Math.min(...v),hi=Math.max(...v);
   els.forEach((e,i)=>{e.textContent="🎤 "+v[i];e.className="rsN"+(hi>lo?(v[i]===lo?" lo":v[i]===hi?" hi":""):"");e.title=`${v[i]} buổi roadshow tháng ${mo.slice(5)}/${mo.slice(0,4)}`})}
@@ -2245,7 +2259,7 @@ function rsAdmPh(x){const c=rsCnt(x.id);const ph=rsPhotos(x.id);const nd=ph.filt
   return `<div class="rmeta">📷 Strava <b class="${c.s>=RS_MIN.strava?"phok":"phno"}">${c.s}/1</b> · Roadshow <b class="${c.r>=RS_MIN.rs?"phok":"phno"}">${c.r}/5</b>${nd?` · <span style="color:var(--bad)">${nd} ảnh trùng</span>`:""}${x.status==="xong"&&x.doneAt?` · ✓ hoàn tất ${fdt(x.doneAt)}${x.doneBy?" bởi "+esc(sname(x.doneBy)):""}`:""}</div>${ph.length?`<details class="rsst"><summary>🖼 Xem ảnh (${ph.length})</summary><div class="phg" style="margin-top:8px">${ph.slice(0,40).map(p=>phThumb(p,{who:true})).join("")}</div></details>`:""}`}
 function rsEdForm(x){const ids=new Set(x.staffIds||[]);const st=[...S.staff.values()].filter(y=>y.active!==false||ids.has(y.id));
   return `<div class="rsEd"><div class="ch" style="padding:0 0 8px;border:0">✏️ Sửa lịch roadshow</div><div class="form"><label>Ngày<input class="eD" type="date" value="${esc(x.date||"")}"></label><label>Giờ bắt đầu<input class="eT" type="time" value="${esc(x.time||"")}"></label>
-    <label class="wide">Nhân viên<div class="checks">${st.map(y=>`<label><input type="checkbox" class="eS" value="${esc(y.id)}"${ids.has(y.id)?" checked":""}>${esc(y.name)} <span class="rsN" data-id="${esc(y.id)}"></span> <span class="caB" data-id="${esc(y.id)}"></span></label>`).join("")}</div></label>
+    <label class="wide">Nhân viên<div class="checks rsPk">${st.map(y=>`<label><input type="checkbox" class="eS" value="${esc(y.id)}"${ids.has(y.id)?" checked":""}>${esc(y.name)} <span class="rsN" data-id="${esc(y.id)}"></span> <span class="caB" data-id="${esc(y.id)}"></span></label>`).join("")}</div></label>
     <label class="wide">Khu vực<input class="eA" type="text" value="${esc((x.areas||[]).join(", "))}"></label></div>
     <div class="row" style="margin-top:8px"><button class="btn primary sm eSave" type="button">Lưu thay đổi</button><button class="btn sm eCancel" type="button">Huỷ</button></div><p class="note" style="margin:6px 0 0">Lộ trình giữ nguyên. Số 🎤 = số buổi trong tháng (tính cả buổi này).</p></div>`}
 function renderRS(b){
@@ -2264,7 +2278,7 @@ function renderRS(b){
      <h4 style="margin:14px 0 6px">Chỉ đường Google Maps (chia ${links.length} chặng, mỗi chặng tối đa 9 điểm dừng)</h4><div class="links">${links.map((u,i)=>`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">Chặng ${i+1}</a>`).join("")}</div>
      <p class="note">Google Maps có thể tự đổi sang đường khác giữa hai điểm dừng. Bám theo thứ tự đường ở trên.</p>
      ${isAdmin?`<h4 style="margin:14px 0 6px">Lưu thành kế hoạch roadshow</h4><div class="form"><label>Ngày<input id="rsDate" type="date" value="${today()}"></label><label>Giờ bắt đầu<input id="rsTime" type="time" value="08:00"></label>
-       <label class="wide">Nhân viên<div class="checks">${[...S.staff.values()].filter(x=>x.active!==false).map(x=>`<label><input type="checkbox" name="rsS" value="${esc(x.id)}">${esc(x.name)} <span class="rsN" data-id="${esc(x.id)}"></span> <span class="caB" data-id="${esc(x.id)}"></span></label>`).join("")||'<span class="mut">Chưa có nhân viên.</span>'}</div></label>
+       <label class="wide">Nhân viên<div class="checks rsPk">${[...S.staff.values()].filter(x=>x.active!==false).map(x=>`<label><input type="checkbox" name="rsS" value="${esc(x.id)}">${esc(x.name)} <span class="rsN" data-id="${esc(x.id)}"></span> <span class="caB" data-id="${esc(x.id)}"></span></label>`).join("")||'<span class="mut">Chưa có nhân viên.</span>'}</div></label>
        <label class="wide">Khu vực<input id="rsArea" type="text" value="${esc(((rsForm&&rsForm.wards&&rsForm.wards.length)?rsForm.wards:rsAreas(r)).join(", "))}"></label>
        <label class="wide">Ghi chú<input id="rsNote" type="text"></label></div><div class="row" style="margin-top:8px"><button class="btn primary" id="rsSave" type="button">Lưu kế hoạch</button></div>`:""}
      </div></div>`}
@@ -2280,7 +2294,7 @@ function renderRS(b){
     try{await loadGraph();await new Promise(r=>setTimeout(r,20));rsRes=planRoadshow({...o,radius:Infinity,avoid:String(S.settings.rsAvoid??"Võ Nguyên Giáp").split(",")});
       if(!rsRes)toast("Không tìm được đường quanh shop.");}catch(e){toast("Không tải được dữ liệu đường cho roadshow. Tải lại trang.")}
     renderAll();drawRs()};
-  llvLoad(false);const rd=$("#rsDate");if(rd){const cf=()=>{caFill(b,rd.value);rsTally(b,rd.value)};rd.onchange=cf;cf()}
+  llvLoad(false);const rd=$("#rsDate");if(rd){const pf=b.querySelector(".rsPk");const cf=()=>{caFill(pf,rd.value);rsTally(pf,rd.value);rsGroup(pf,rd.value)};rd.onchange=cf;cf()}
   const sv=$("#rsSave");if(sv)sv.onclick=async()=>{const r=rsRes;const id=uid("r");
     const body={date:$("#rsDate").value,time:$("#rsTime").value,staffIds:[...b.querySelectorAll("input[name=rsS]:checked")].map(x=>x.value),note:$("#rsNote").value.trim(),photo:"",status:"kehoach",
       km:Math.round(r.km*10)/10,minutes:Math.round(r.minutes),speed:rsForm.speed,roofs:r.roofs,streets:r.seq.map(s=>s.n),links:legLinks(r),params:rsForm,createdAt:Date.now(),
@@ -2290,7 +2304,7 @@ function renderRS(b){
     el.querySelector(".hSave").onclick=async()=>{const ph=el.querySelector(".hPh").value.trim();if(ph&&!isUrl(ph)){toast("Link ảnh phải bắt đầu bằng http.");return}
       if(await upd("roadshow/"+id,{status:el.querySelector(".hSt").value,photo:ph,note:el.querySelector(".hNo").value.trim(),updatedAt:Date.now(),updatedBy:me||null})){toast("Đã lưu.");log("roadshow-edit",{target:id})}};
     const eb=el.querySelector(".hEd");if(eb)eb.onclick=()=>{rsEd=rsEd===id?null:id;renderAll()};
-    const fe=el.querySelector(".rsEd");if(fe){const ed=fe.querySelector(".eD");const cf=()=>{caFill(fe,ed.value);rsTally(fe,ed.value)};ed.onchange=cf;cf();
+    const fe=el.querySelector(".rsEd");if(fe){const ed=fe.querySelector(".eD");const cf=()=>{caFill(fe,ed.value);rsTally(fe,ed.value);rsGroup(fe.querySelector(".rsPk"),ed.value)};ed.onchange=cf;cf();
       fe.querySelector(".eCancel").onclick=()=>{rsEd=null;renderAll()};
       fe.querySelector(".eSave").onclick=async()=>{const date=ed.value;if(!date){toast("Chọn ngày.");return}const staffIds=[...fe.querySelectorAll(".eS:checked")].map(x=>x.value);if(!staffIds.length){toast("Chọn ít nhất 1 nhân viên.");return}
         if(await upd("roadshow/"+id,{date,time:fe.querySelector(".eT").value,staffIds,areas:fe.querySelector(".eA").value.split(",").map(z=>z.trim()).filter(Boolean),updatedAt:Date.now(),updatedBy:me||null})){rsEd=null;toast("Đã sửa lịch roadshow.");log("roadshow-edit",{target:id});renderAll()}}}
