@@ -411,6 +411,22 @@ body.pick nav.tabs{display:none!important}
 
 /* ===== 1.1: màn hình nhân viên gọn, có màu ===== */
 body.nomap .toolbar,body.boot .toolbar,body.boot #tabs{display:none!important}
+@media (min-width:1100px){body.nomap{grid-template-columns:minmax(0,1fr)!important}body.nomap .work{grid-column:1/-1;border-left:0}}
+@media (max-width:700px){
+  .tbl.stk thead{display:none}
+  .tbl.stk,.tbl.stk tbody,.tbl.stk tfoot,.tbl.stk tr{display:block;width:auto!important}
+  .tbl.stk tr{border-bottom:1px solid var(--line);padding:8px 12px}
+  .tbl.stk td{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;border:0;padding:2px 0;text-align:left!important;white-space:normal!important;min-width:0!important;width:auto!important}
+  .tbl.stk td:first-child{font-weight:600;font-size:14px}
+  .tbl.stk td[data-l]::before{content:attr(data-l);flex:0 0 108px;color:var(--mut);font-size:12px;font-weight:500}
+  .tbl.stk td:empty{display:none}
+  .tbl.stk td>*{min-width:0}.tbl.stk td>input:not([type=color]):not([type=checkbox]),.tbl.stk td>select{flex:1}
+  .tbl.stk td[colspan]{display:block}
+  .tbl.stk select,.tbl.stk input:not([type=checkbox]):not([type=radio]):not([type=color]){max-width:100%;min-width:0}
+  .tbl:not(.stk) td,.tbl:not(.stk) th{padding:6px 7px}
+  .tbl:not(.stk) td{white-space:normal}
+  .pcfl{flex-wrap:wrap;overflow:visible}
+}
 body.boot .mapwrap,body.nomap .mapwrap{position:fixed!important;left:-300vw!important;top:0!important;width:100vw!important;height:60vh!important;visibility:hidden!important}
 .stsum .cb{padding-top:14px}.stsn{font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 10px}
@@ -1008,10 +1024,13 @@ function applyScope(){const sc=staffScope();const vis=$("#map").offsetWidth>0;co
   maskL=L.polygon([rect(sc.b.pad(3)),...(holes.length?holes:[rect(sc.b)])],{stroke:false,fillColor:css("--bg")||"#eef0f3",fillOpacity:.86,interactive:false}).addTo(map);
   drawWards();drawPois();nvFlown=null;nvDrawMap();
   if(vis){map.invalidateSize();const z=map.getBoundsZoom(sc.b);map.setMaxBounds(null);map.setMinZoom(Math.max(12,Math.min(z,17)));map.fitBounds(sc.b,{padding:[10,10],animate:false});map.setMaxBounds(sc.b.pad(.3))}}
+function stackTables(root){if(!root)return;root.querySelectorAll("table.tbl:not(.stk):not(.pctbl)").forEach(t=>{const th=[...t.querySelectorAll("thead th")].map(x=>x.textContent.trim());if(th.length<3)return;t.classList.add("stk");
+  t.querySelectorAll("tbody tr,tfoot tr").forEach(tr=>{let i=0;for(const td of tr.children){if(i>0&&!td.dataset.l&&th[i])td.dataset.l=th[i];i+=td.colSpan||1}})})}
+{let stT=null;new MutationObserver(()=>{clearTimeout(stT);stT=setTimeout(()=>stackTables($("#content")),30)}).observe(document.getElementById("content"),{childList:true,subtree:true})}
 function renderAll(){if(!curTabs().some(t=>t[0]===tab))tab=curTabs()[0][0];if(document.body.classList.contains("boot")){document.body.classList.remove("boot");const refit=()=>{if(!$("#map").offsetWidth)return;map.invalidateSize({pan:false});if(SC){scKey=null;applyScope()}else fitAll(false);if(tab==="rs")drawRs()};setTimeout(refit,30);
     if(window.ResizeObserver){let lw=0,lh=0,rt=null;const t0=Date.now();const ro=new ResizeObserver(()=>{const el=$("#map");if(Date.now()-t0>6000){ro.disconnect();return}if(el.offsetWidth===lw&&el.offsetHeight===lh)return;lw=el.offsetWidth;lh=el.offsetHeight;clearTimeout(rt);rt=setTimeout(refit,120)});ro.observe($("#map"))}}
   const pick=!adm&&(!me||(loaded.has("staff")&&!S.staff.has(me)));document.body.classList.toggle("staff",!adm);document.body.classList.toggle("pick",pick);
-  const nm=!adm&&!pick;const wasNm=document.body.classList.contains("nomap");document.body.classList.toggle("nomap",nm);if(wasNm&&!nm)setTimeout(()=>map.invalidateSize(),40);
+  const nm=(!adm&&!pick)||(adm&&tab!=="khu");const wasNm=document.body.classList.contains("nomap");document.body.classList.toggle("nomap",nm);if(wasNm&&!nm)setTimeout(()=>map.invalidateSize(),40);
   renderHeader();renderTabs();const c=$("#content");
   if(pick){c.innerHTML=pickHtml();bindPick(c);$("#loading").hidden=true;return}
   let h=dbNote?`<div class="msg warn">${esc(dbNote)}</div>`:"";

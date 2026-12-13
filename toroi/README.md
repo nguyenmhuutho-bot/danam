@@ -85,3 +85,7 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 - Tab Phân công › khu › danh sách khảo sát gọn lại: mỗi tuyến 1–2 dòng (tên, km, kiệt, mái + ô NV + trạng thái). Bấm tên tuyến mới mở số liệu; chưa có thì ghi "Chưa có số liệu khảo sát".
 - Nút lọc nhanh: Tất cả / Chưa khảo sát / Đang / Xong / Chưa giao. Bấm ô của từng NV để chỉ xem tuyến của bạn đó.
 - Nhóm theo NV, gập/mở được (mặc định gập; đang lọc thì tự mở).
+
+### 1.8.1
+- Trang quản lý: bản đồ chỉ hiện ở tab "Khu & tuyến"; các tab khác bỏ bản đồ, nội dung dùng hết chiều rộng (cả trên máy tính).
+- Điện thoại: bảng có tiêu đề tự chuyển thành dạng thẻ (nhãn bên trái, giá trị bên phải) nên không phải cuộn ngang; nút lọc khảo sát tự xuống dòng.
