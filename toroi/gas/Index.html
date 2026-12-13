@@ -962,7 +962,10 @@ const mdCache=new Map();
 function dist(r){if(center.home)return r.md;const k=rid(r);if(mdCache.has(k))return mdCache.get(k);
   const cx=(center.lon-SLON)*KX,cy=(center.lat-SLAT)*KY;let m=1e12;for(const ln of r.g.concat(...r.s.map(s=>s.g)))for(const p of ln){const d=Math.hypot(p[0]-cx,p[1]-cy);if(d<m)m=d}
   mdCache.set(k,m);return m}
-const routesIn=w=>D.routes.filter(r=>r.k===w&&dist(r)<=R);
+const minRoof=()=>{const v=Number((S.settings||{}).minRoof);return Number.isFinite(v)&&v>=0?v:10};
+let RUSED=new Set();function calcUsed(){const u=new Set();for(const sv of S.survey.values()){for(const k of Object.keys(sv.plan||{}))if(sv.plan[k])u.add(k);for(const k of Object.keys(sv.data||{}))u.add(k);for(const k of Object.keys(sv.st||{}))if(sv.st[k]&&sv.st[k]!=="chua")u.add(k)}for(const c of S.campaigns.values())for(const k of Object.keys(c.plan||{}))u.add(k);RUSED=u}
+const rOk=r=>r.tot>=minRoof()||RUSED.has(rid(r));
+const routesIn=w=>D.routes.filter(r=>r.k===w&&dist(r)<=R&&rOk(r));
 const poiDist=p=>center.home?p.d:Math.hypot((p.lon-center.lon)*KX,(p.lat-center.lat)*KY);
 
 /* ---------- shared data (db) ---------- */
@@ -1143,7 +1146,7 @@ function applyScope(){const sc=staffScope();const vis=$("#map").offsetWidth>0;co
 function stackTables(root){if(!root)return;root.querySelectorAll("table.tbl:not(.stk):not(.pctbl)").forEach(t=>{const th=[...t.querySelectorAll("thead th")].map(x=>x.textContent.trim());if(th.length<3)return;t.classList.add("stk");
   t.querySelectorAll("tbody tr,tfoot tr").forEach(tr=>{let i=0;for(const td of tr.children){if(i>0&&!td.dataset.l&&th[i])td.dataset.l=th[i];i+=td.colSpan||1}})})}
 {let stT=null;new MutationObserver(()=>{clearTimeout(stT);stT=setTimeout(()=>stackTables($("#content")),30)}).observe(document.getElementById("content"),{childList:true,subtree:true})}
-function renderAll(){if(!curTabs().some(t=>t[0]===tab))tab=curTabs()[0][0];if(document.body.classList.contains("boot")){document.body.classList.remove("boot");const refit=()=>{if(!$("#map").offsetWidth)return;map.invalidateSize({pan:false});if(SC){scKey=null;applyScope()}else fitAll(false);if(tab==="rs")drawRs()};setTimeout(refit,30);
+function renderAll(){calcUsed();if(!curTabs().some(t=>t[0]===tab))tab=curTabs()[0][0];if(document.body.classList.contains("boot")){document.body.classList.remove("boot");const refit=()=>{if(!$("#map").offsetWidth)return;map.invalidateSize({pan:false});if(SC){scKey=null;applyScope()}else fitAll(false);if(tab==="rs")drawRs()};setTimeout(refit,30);
     if(window.ResizeObserver){let lw=0,lh=0,rt=null;const t0=Date.now();const ro=new ResizeObserver(()=>{const el=$("#map");if(Date.now()-t0>6000){ro.disconnect();return}if(el.offsetWidth===lw&&el.offsetHeight===lh)return;lw=el.offsetWidth;lh=el.offsetHeight;clearTimeout(rt);rt=setTimeout(refit,120)});ro.observe($("#map"))}}
   const pick=!adm&&(!me||(loaded.has("staff")&&!S.staff.has(me)));document.body.classList.toggle("staff",!adm);document.body.classList.toggle("pick",pick);
   const nm=(!adm&&!pick)||(adm&&tab!=="khu");const wasNm=document.body.classList.contains("nomap");document.body.classList.toggle("nomap",nm);if(wasNm&&!nm)setTimeout(()=>map.invalidateSize(),40);
@@ -1693,7 +1696,7 @@ const fd=d=>String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padSt
 function allocate(o){
   // o: {wards,total,staffIds,skip:Set(rid),prevQty:Map(rid->{key:qty})}
   const cand=[];
-  for(const r of D.routes){if(!o.wards.includes(r.k)||dist(r)>R)continue;const id=rid(r);if(o.skip.has(id))continue;
+  for(const r of D.routes){if(!o.wards.includes(r.k)||dist(r)>R||!rOk(r))continue;const id=rid(r);if(o.skip.has(id))continue;
     const items={};for(const it of itemsOf(r)){const pq=o.prevQty&&o.prevQty.get(id)&&o.prevQty.get(id)[it.k];items[it.k]=pq!=null?pq:it.rf}
     const q=Object.values(items).reduce((a,b)=>a+b,0);if(q>0)cand.push({r,id,items,q})}
   cand.sort((a,b)=>b.q-a.q);
@@ -1853,6 +1856,7 @@ function settingsCard(){const s=S.settings;return `<div class="card"><div class=
   <label>Kiệt từ bao nhiêu tờ thì bắt buộc ảnh<input id="sPh" type="number" min="1" step="1" value="${s.photoMin??20}"></label>
   <label>Số ảnh tối thiểu so với số tờ (%) để tính hoàn tất<input id="sPR" type="number" min="10" max="100" step="5" value="${Math.round((s.photoRate||.8)*100)}"></label>
   <label>Ảnh tối thiểu mỗi điểm phát (chợ, trường, KCN)<input id="sSP" type="number" min="1" max="50" step="1" value="${s.spotPhotos||5}"></label>
+  <label>Ẩn tuyến có ít hơn … mái nhà (cả tuyến kèm kiệt; 0 = hiện hết)<input id="sMinR" type="number" min="0" max="500" step="1" value="${minRoof()}"></label>
   <label>Hạn khảo sát (số ngày sau khi giao tuyến)<input id="sSvD" type="number" min="1" max="60" step="1" value="${svDays()}"></label>
   <label>Phát trước ngày lương (ngày, cách nhau dấu phẩy)<input id="sLead" type="text" value="${esc((s.payLead||[2,3]).join(", "))}"></label>
   <label>Ước tính cột đèn: đường lớn (m/trụ)<input id="sPoleM" type="number" min="10" max="200" step="5" value="${s.poleMajor||45}"></label>
@@ -1863,9 +1867,10 @@ function bindSettings(b){const x=$("#sSave");if(!x)return;x.onclick=async()=>{co
   const pm=Number($("#sPoleM").value),pr=Number($("#sPoleR").value);const gasUrl=$("#sGas").value.trim();if(gasUrl&&!isUrl(gasUrl)){toast("Link up hình phải bắt đầu bằng http.");return}
   const prt=Number($("#sPR").value)/100;if(!(prt>=.1&&prt<=1)){toast("Tỉ lệ ảnh phải từ 10 đến 100%.");return}
   const ssp=Math.round(Number($("#sSP").value));if(!(ssp>=1&&ssp<=50)){toast("Ảnh mỗi điểm phát từ 1 đến 50.");return}
+  const mr=Math.round(Number($("#sMinR").value));if(!(mr>=0&&mr<=500)){toast("Số mái nhà tối thiểu từ 0 đến 500.");return}
   const svd=Math.round(Number($("#sSvD").value));if(!(svd>=1&&svd<=60)){toast("Hạn khảo sát từ 1 đến 60 ngày.");return}
   if(!(tol>=0&&tol<=1)||!(ph>=1)||lead.some(n=>!Number.isInteger(n)||n<0||n>15)||!(pm>=10&&pm<=200)||!(pr>=10&&pr<=200)){toast("Giá trị cài đặt chưa hợp lệ.");return}
-  if(await put("settings/main",{...S.settings,tolerance:tol,photoMin:ph,photoRate:prt,spotPhotos:ssp,svDays:svd,payLead:lead,poleMajor:pm,poleRes:pr,gasUrl,updatedAt:Date.now()})){toast("Đã lưu cài đặt.");log("settings",{})}}}
+  if(await put("settings/main",{...S.settings,tolerance:tol,photoMin:ph,photoRate:prt,spotPhotos:ssp,svDays:svd,minRoof:mr,payLead:lead,poleMajor:pm,poleRes:pr,gasUrl,updatedAt:Date.now()})){toast("Đã lưu cài đặt.");log("settings",{})}}}
 
 /* ================= THEO DÕI PHÁT ================= */
 const ST={chua:"Chưa phát",dang:"Đang phát",da:"Đã phát"};

@@ -113,3 +113,6 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 
 ### 1.9.4
 - Tab Khảo sát (quản lý) › khu: thêm nút "🗑 Xoá danh sách giao" (hỏi lại trước khi xoá). Chỉ bỏ người được giao; số liệu và trạng thái khảo sát đã nhập vẫn giữ.
+
+### 1.9.5
+- Cài đặt chung: "Ẩn tuyến có ít hơn … mái nhà" (mặc định 10, 0 = hiện hết; tính cả tuyến kèm kiệt). Tuyến dưới ngưỡng ẩn khỏi bản đồ, danh sách khảo sát, giao khảo sát, chia tờ và các tổng. Tuyến đã giao / đã có số liệu / đã nằm trong đợt phát thì vẫn hiện để không mất dữ liệu.
