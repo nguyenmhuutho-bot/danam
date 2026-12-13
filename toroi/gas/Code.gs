@@ -11,7 +11,7 @@
  *
  * Trang gọi máy chủ qua api('appXxx', [...]) của Loader: chỉ các hàm tên appXxx.
  */
-const APP_VER = '1.2.1';
+const APP_VER = '1.3.0';
 const APP_NAME = 'Tuyến tờ rơi · ĐMX 07 Lê Văn Hiến';
 const SHEET_NAME = 'Tờ rơi - Dữ liệu';
 const PHOTO_FOLDER = 'Ảnh tờ rơi - ĐMX 07 Lê Văn Hiến';
@@ -21,7 +21,8 @@ const COLS = ['settings', 'staff', 'campaigns', 'analysis', 'track', 'roadshow',
 // chỉ quản lý (đã đăng nhập mật khẩu) mới ghi được các loại này — giống quyền của trang cũ
 const ADMIN_COLS = ['settings', 'staff', 'campaigns', 'analysis', 'extra', 'mpoi', 'wedit', 'assign'];
 const CELL_MAX = 45000;   // 1 ô Sheet tối đa 50.000 ký tự
-const LOG_KEEP = 300;     // số dòng nhật ký gửi xuống trang
+const LOG_KEEP = 300;
+const LITE_SKIP = ['photos', 'log']; // lần đầu mở trang: tải sau ở nền     // số dòng nhật ký gửi xuống trang
 const DUP_BITS = 6;       // 2 ảnh lệch ≤ 6/64 bit dHash = coi như trùng
 
 /* ================== CỔNG VÀO ================== */
@@ -49,14 +50,18 @@ function pageParts_() {
     return '';
   });
   const via = (typeof LOADER !== 'undefined' && LOADER) ? 1 : 0;
-  const boot = '<script>window.VIA_LOADER=' + via + ';(function(){' +
+  let boot = '<script>window.VIA_LOADER=' + via + ';(function(){' +
     'function fail(m){var l=document.getElementById("loading");if(l){l.hidden=false;l.style.display="";l.textContent=m}}' +
     'function next(list,i){if(i>=list.length)return;var s=list[i];' +
     'if(s.src){var alts=[s.src].concat(s.alt||[]),k=0;var one=function(){var e=document.createElement("script");e.src=alts[k];' +
     'e.onload=function(){next(list,i+1)};e.onerror=function(){k++;if(k<alts.length)one();else{fail("Không tải được thư viện bản đồ.");next(list,i+1)}};document.body.appendChild(e)};one();return}' +
     'try{var el=document.createElement("script");el.text=s.code;document.body.appendChild(el)}catch(x){fail("Lỗi trang: "+x)}next(list,i+1)}' +
+    'var J=document.getElementById("jsb");if(J&&window.TextDecoder){try{var raw=atob(J.textContent.trim()),u=new Uint8Array(raw.length);for(var q=0;q<raw.length;q++)u[q]=raw.charCodeAt(q);next(JSON.parse(new TextDecoder().decode(u)),0);return}catch(x){}}' +
     'var r=google.script.run.withSuccessHandler(function(list){next(list,0)}).withFailureHandler(function(e){fail("Không tải được trang: "+(e&&e.message||e))});' +
     'if(window.VIA_LOADER)r.api("appJs",[]);else r.appJs()})()</script>';
+  // Gửi luôn code JS trong trang (base64, HtmlService không sửa được) → bớt 1 lượt hỏi máy chủ
+  const b64 = Utilities.base64Encode(JSON.stringify(list), Utilities.Charset.UTF_8);
+  boot = '<div id="jsb" hidden style="display:none">' + b64 + '</div>' + boot;
   return { html: html.replace(/<\/body>/i, boot + '</body>'), list: list };
 }
 function appJs() { return pageParts_().list; }
@@ -91,16 +96,29 @@ function datLaiMatKhau() {
 
 /* ================== GỌI TỪ TRANG ================== */
 /** Lần đầu mở trang: phiên bản, quyền, dữ liệu đầy đủ. */
-function appInit(token) {
+function appInit(token, lite) {
+  const info = appInfo(token);
+  const snap = readAll_(0, lite ? LITE_SKIP : null);
+  info.dataVer = snap.ver; info.docs = snap.docs; if (lite) info.rest = LITE_SKIP;
+  return info;
+}
+/** Thông tin trang (không đọc dữ liệu) — trang có bản lưu sẵn trong máy thì chỉ cần cái này. */
+function appInfo(token) {
   const ss = ss_();
   const P = props_();
   if (P.getProperty('TICK_ON') !== '2') { try { ensureTick_(true); P.setProperty('TICK_ON', '2'); } catch (e) { console.warn('tick: ' + e.message); } }
-  const snap = readAll_(0);
+  const fid = P.getProperty('PHOTO_FOLDER');
   return {
     ver: APP_VER, admin: isAdmin_(token), hasPw: !!P.getProperty('ADM_HASH'),
-    sheetUrl: ss.getUrl(), folderUrl: photoFolder_().getUrl(),
-    dataVer: snap.ver, docs: snap.docs
+    sheetUrl: ss.getUrl(), folderUrl: fid ? 'https://drive.google.com/drive/folders/' + fid : photoFolder_().getUrl(),
+    serverVer: curVer_()
   };
+}
+/** Tải riêng vài loại dữ liệu (ảnh, nhật ký) sau khi trang đã hiện. */
+function appCols(cols) {
+  cols = (cols || []).filter(function (c) { return COLS.indexOf(c) >= 0; });
+  const snap = readAll_(0, null, cols);
+  return { dataVer: snap.ver, docs: snap.docs };
 }
 /** Hỏi thay đổi từ lần trước (trang gọi mỗi ~12 giây). */
 function appSync(since) {
@@ -500,11 +518,13 @@ function readCol_(col) {
   return out;
 }
 /** Mọi tài liệu có ver > since. Tài liệu đã xoá trả về {del:true}. */
-function readAll_(since) {
+function readAll_(since, skip, only) {
   const ss = ss_();
   const docs = [];
   let maxv = curVer_();
   for (const col of COLS) {
+    if (skip && skip.indexOf(col) >= 0) continue;
+    if (only && only.indexOf(col) < 0) continue;
     const sh = ss.getSheetByName(col);
     if (!sh || sh.getLastRow() < 2) continue;
     const v = sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(4, sh.getLastColumn())).getValues();

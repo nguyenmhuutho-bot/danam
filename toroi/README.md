@@ -46,3 +46,10 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 - "Chỉ đường" mở Google Maps chế độ **đi bộ** (đi xuyên kiệt, không bị kéo ra đường lớn như chế độ ô tô). Link roadshow đã lưu cũng tự đổi.
 - Thêm điểm giữa tuyến/kiệt làm điểm dừng; roadshow dùng điểm giữa từng đường thay vì giao lộ.
 - Nhắc nhân viên: lộ trình chuẩn là nét vẽ trên bản đồ tuyến trong app.
+
+## Bản 1.3.0 (13/12)
+- Tải nhanh hơn: code JS gửi luôn trong trang (base64), dữ liệu lưu sẵn trong máy (`dmx-snap1`) để lần sau hiện ngay rồi chỉ hỏi phần thay đổi; lần đầu chưa tải ảnh + nhật ký (tải sau ở nền: `appCols`). Máy chủ thêm `appInfo`, `appCols`, `appInit(token, lite)`.
+- Bản đồ không còn lệch khi mở trang (canh lại khu khi khung bản đồ đổi kích thước).
+- Nhân viên: thanh tiến độ 1 hàng (Khảo sát · Tờ rơi · Roadshow) ở đầu mọi menu; thẻ "Việc hôm nay"; tuyến sắp từ shop đi dần tuyến gần nhau; thẻ tuyến tờ rơi đánh số 1, 2, 3…; mục/tuyến đã xong thu gọn xuống cuối.
+- Khu vực của tôi: số liệu gọn 1 hàng, bỏ nút Nhập khảo sát, nút Copy lên góc bảng Khảo sát.
+- Up ảnh: chỉ chọn ảnh (bỏ nút chụp), nút UP kiểu mới có biểu tượng đám mây.
