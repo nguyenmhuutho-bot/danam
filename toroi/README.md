@@ -123,3 +123,6 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 
 ### 1.9.7
 - Ngưỡng "Ẩn tuyến ít mái nhà" áp dụng cả cho từng kiệt: kiệt dưới ngưỡng không hiện khi chia tờ / theo dõi (kiệt đã chia trong đợt trước vẫn giữ).
+
+### 1.10.0
+- Tạo đợt phát › Cách chia: thêm "Chia đều cho từng bạn". Nhập tổng số tờ + tick nhân viên → bấm "⚖️ Gợi ý chia đều": mỗi bạn ~ tổng/N tờ, tuyến gần shop trước rồi nối liền nhau trong khu bạn đó phụ trách (thiếu thì lấy thêm ở khu khác đã chọn). Tuyến cuối có thể giao 1 phần (mặt đường + kiệt tới khi đủ, mục cuối giảm số tờ, có nhãn "1 phần"). Kết quả hiện trong màn chọn tuyến để sửa tay trước khi Lưu đợt.

@@ -1716,6 +1716,20 @@ function allocate(o){
   const out=[];for(const [k,l] of by){const pt=phuTrach(k).filter(id=>o.staffIds.includes(id));out.push(...chainSplit(l,pt.length?pt:o.staffIds))}
   return {chosen:out,rest,sum,leftover:o.total?o.total-sum:0,cand}
 }
+/* Chia đều: mỗi bạn ~ tổng/N tờ, lấy tuyến gần shop rồi tuyến kế bên trong khu mình phụ trách; tuyến cuối có thể giao 1 phần. */
+function evenSplit(f,skip,prevQty){const N=f.staffIds.length,quota=Math.ceil(f.total/N);const taken=new Set(),pick=new Map();
+  const cand=new Map();for(const r of D.routes){if(!f.wards.includes(r.k)||dist(r)>R||!rOk(r))continue;const id=rid(r);if(skip.has(id))continue;
+    const its=itemsOf(r).map(it=>{const pq=prevQty&&prevQty.get(id)&&prevQty.get(id)[it.k];return {k:it.k,q:pq!=null?pq:it.rf}}).filter(x=>x.q>0);if(its.length)cand.set(id,{r,its})}
+  const got=new Map();const short=[];
+  for(const sid of f.staffIds){const own=f.wards.filter(w=>phuTrach(w).includes(sid));let left=quota,cur=[0,0];
+    const next=pool=>{let best=null,bd=1e18;for(const [id,c] of cand){if(taken.has(id)||!pool.includes(c.r.k))continue;const p=rcentre(c.r);const d=Math.hypot(p[0]-cur[0],p[1]-cur[1]);if(d<bd){bd=d;best=id}}return best};
+    while(left>=5){let id=next(own.length?own:f.wards);if(!id&&own.length)id=next(f.wards);if(!id)break;
+      const c=cand.get(id);taken.add(id);cur=rcentre(c.r);const items={};
+      for(const it of c.its){if(left<=0)break;const q=Math.min(it.q,left);items[it.k]=q;left-=q}
+      pick.set(id,{staff:sid,items})}
+    got.set(sid,quota-Math.max(0,left));if(left>=5)short.push(sname(sid))}
+  const note=`⚖️ Gợi ý chia đều <b>~${fmt(quota)} tờ/người</b> cho ${N} bạn: tuyến gần shop trước, nối liền nhau trong khu mỗi bạn phụ trách; tuyến cuối có thể chỉ phát 1 phần (số tờ đã giảm cho vừa).${short.length?` <br>⚠️ Không đủ tuyến cho: ${esc(short.join(", "))} — chọn thêm khu hoặc giảm tổng số tờ.`:""} Có thể sửa tick / số người bên dưới rồi bấm Lưu đợt.`;
+  return {pick,note,got}}
 function overlaps(c){ // routes of c that are also in another campaign with overlapping dates
   const res=new Map();if(!c.plan)return res;
   for(const o of S.campaigns.values()){if(o.id===c.id||!o.plan)continue;if(String(o.start)>String(c.deadline)||String(o.deadline)<String(c.start))continue;
@@ -1750,11 +1764,11 @@ function dotForm(){
   const wards=WARDS.filter(w=>routesIn(w.n).length).map(w=>({n:w.n,t:routesIn(w.n).reduce((s,r)=>s+r.tot,0)})).sort((a,b)=>(NHS.includes(b.n)-NHS.includes(a.n))||b.t-a.t);
   let h=`<div class="card" id="dForm"><div class="ch">${c?"Sửa đợt: "+esc(c.name):"Tạo đợt mới"}</div><div class="cb">
    <div class="form"><label>Tên đợt<input id="fName" type="text" value="${esc(f.name)}"></label><label>Ngày bắt đầu<input id="fStart" type="date" value="${esc(f.start||"")}"></label>
-   <label>Hạn phát (trước ngày)<input id="fDead" type="date" value="${esc(f.deadline||"")}"></label><label>Tổng số tờ (để trống = phát hết các khu chọn)<input id="fTotal" type="number" min="1" step="50" value="${esc(f.total||"")}"></label><label>Cách chia<select id="fMode"><option value="tay"${f.mode!=="auto"?" selected":""}>Tự chọn tuyến</option><option value="auto"${f.mode==="auto"?" selected":""}>Máy tự chia</option></select></label>
+   <label>Hạn phát (trước ngày)<input id="fDead" type="date" value="${esc(f.deadline||"")}"></label><label>Tổng số tờ (để trống = phát hết các khu chọn)<input id="fTotal" type="number" min="1" step="50" value="${esc(f.total||"")}"></label><label>Cách chia<select id="fMode"><option value="tay"${f.mode!=="auto"?" selected":""}>Tự chọn tuyến</option><option value="auto"${f.mode==="auto"?" selected":""}>Máy tự chia</option><option value="deu"${f.mode==="deu"?" selected":""}>Chia đều cho từng bạn</option></select></label>
    <label class="wide">Khu vực · số mái nhà = số tờ<div class="checks">${wards.map(w=>{const pt=phuTrach(w.n);return `<label><input type="checkbox" name="fW" value="${esc(w.n)}"${f.wards.includes(w.n)?" checked":""}><span class="dot" style="background:${wcol(w.n)}"></span>${esc(w.n)} <span class="mut mono">${fmt(w.t)}</span>${pt.length?` <span class="mut">· ${esc(pt.map(sname).join(", "))}</span>`:""}</label>`}).join("")}</div></label>
    <label class="wide">Nhân viên tham gia (tự tick người phụ trách của khu đã chọn; tuyến mỗi khu chia cho người phụ trách khu đó)<div class="checks">${[...S.staff.values()].filter(s=>s.active!==false).map(s=>{const pw=f.wards.filter(w=>phuTrach(w).includes(s.id));return `<label><input type="checkbox" name="fS" value="${esc(s.id)}"${f.staffIds.includes(s.id)?" checked":""}><span class="dot" style="background:${esc(s.color)}"></span>${esc(s.name)}${pw.length?` <span class="tag">PT ${esc(pw.join(", "))}</span>`:""}${caStrip(s.id)}</label>`}).join("")||'<span class="mut">Chưa có nhân viên: thêm ở thẻ Nhân viên.</span>'}</div></label>
    <label class="wide"><span class="checks"><label><input type="checkbox" id="fSkip"${f.skipPrev?" checked":""}>Bỏ qua tuyến đã phát ở đợt gần nhất</label><label><input type="checkbox" id="fPrev"${f.usePrev?" checked":""}>Dùng số tờ thực tế của đợt gần nhất (thay cho số mái nhà) nếu có</label></span></label>
-   </div><div class="row" style="margin-top:10px"><button class="btn primary" id="fCalc" type="button">${f.mode==="auto"?"Tính chia tờ":"Hiện tuyến để chọn"}</button><button class="btn" id="fCancel" type="button">Huỷ</button></div>`;
+   </div><div class="row" style="margin-top:10px"><button class="btn primary" id="fCalc" type="button">${f.mode==="auto"?"Tính chia tờ":f.mode==="deu"?"⚖️ Gợi ý chia đều":"Hiện tuyến để chọn"}</button><button class="btn" id="fCancel" type="button">Huỷ</button></div>`;
   if(draft&&draft.shown&&draft.form.mode!=="auto")h+=manualHtml();
   if(draft&&draft.res&&draft.form.mode==="auto"){const r=draft.res;const N=draft.form.staffIds.length;
     const per=new Map(draft.form.staffIds.map(id=>[id,{n:0,q:0}]));for(const x of r.chosen){const p=per.get(x.staff);if(p){p.n++;p.q+=x.q}}
@@ -1783,12 +1797,12 @@ function kietTags(r,items){if(!items)return "";const its=itemsOf(r).filter(it=>i
 function initPick(){const m=new Map();const c=dotEdit?S.campaigns.get(dotEdit):null;if(c&&c.plan)for(const [id,p] of Object.entries(c.plan))m.set(id,{staff:p.staff||"",items:{...(p.items||{})}});return m}
 function defStaff(r,f){const pt=phuTrach(r.k).filter(id=>f.staffIds.includes(id));return pt[0]||f.staffIds[0]||""}
 function manualHtml(){const f=draft.form,P=draft.pick;
-  let h=`<hr style="border:0;border-top:1px solid var(--line);margin:14px 0"><div class="msg info" id="mSum"></div><p class="note" style="margin-top:0">Tick cả tuyến, hoặc bấm ▸ kiệt để chọn riêng mặt đường / từng kiệt. Chọn nhân viên phát ở ô bên phải mỗi tuyến.</p>`;
+  let h=`<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">${draft.note?`<div class="msg ok">${draft.note}</div>`:""}<div class="msg info" id="mSum"></div><p class="note" style="margin-top:0">Tick cả tuyến, hoặc bấm ▸ kiệt để chọn riêng mặt đường / từng kiệt. Chọn nhân viên phát ở ô bên phải mỗi tuyến.</p>`;
   f.wards.forEach((w,wi)=>{const rs=routesIn(w).sort(khuSort(w));
     h+=`<h4 class="mw"><span class="dot" style="background:${wcol(w)}"></span>${esc(w)} · ${rs.length} tuyến<span style="flex:1"></span><button class="btn sm mAllW" type="button" data-wi="${wi}">Chọn hết khu</button><button class="btn sm mNoneW" type="button" data-wi="${wi}">Bỏ hết</button></h4><div class="mlist" data-wi="${wi}">`;
     for(const r of rs){const id=rid(r);const its=itemsOf(r);const p=P.get(id);const sel=p?its.filter(it=>it.k in p.items).length:0;const tot=its.reduce((a,it)=>a+((p&&p.items[it.k])??it.rf),0);const st=p&&f.staffIds.includes(p.staff)?p.staff:defStaff(r,f);
       h+=`<div class="mr" data-rid="${id}"><div class="mrh"><label class="mrl"><input type="checkbox" class="mrAll"${sel&&sel===its.length?" checked":""}><span><b>${r.no}. ${esc(r.n)}</b> <span class="mut">(${esc(r.w)})</span></span></label><span class="mrq mono"></span>${its.length>1?`<button class="btn sm mrT" type="button">${sel?"▾":"▸"} ${its.filter(it=>it.k!=="m").length} kiệt</button>`:""}<select class="mrS" aria-label="Nhân viên phát">${f.staffIds.map(s=>`<option value="${esc(s)}"${st===s?" selected":""}>${esc(sname(s))}</option>`).join("")}</select></div>
-        <div class="mrI"${sel&&its.length>1?"":" hidden"}>${its.map(it=>{const q=(p&&p.items[it.k])??it.rf;return `<label><input type="checkbox" class="mrIt" data-k="${it.k}" data-q="${q}"${p&&it.k in p.items?" checked":""}>${esc(kname(it))} – <b class="mono">${fmt(q)}</b></label>`}).join("")}</div></div>`}
+        <div class="mrI"${sel&&its.length>1?"":" hidden"}>${its.map(it=>{const q=(p&&p.items[it.k])??it.rf;return `<label><input type="checkbox" class="mrIt" data-k="${it.k}" data-q="${q}"${p&&it.k in p.items?" checked":""}>${esc(kname(it))} – <b class="mono">${fmt(q)}</b>${q<it.rf?` <span class="tag warn" style="font-size:11px">1 phần / ${fmt(it.rf)}</span>`:""}</label>`}).join("")}</div></div>`}
     h+=`</div>`});
   return h+`<div class="row" style="margin-top:12px"><button class="btn primary" id="mSave" type="button">Lưu đợt${dotEdit?" (ghi đè phân công cũ)":""}</button></div>`}
 function bindManual(b){const sumEl=$("#mSum");if(!sumEl||!draft||!draft.pick)return;
@@ -1818,17 +1832,19 @@ function readForm(b){return {name:$("#fName").value.trim()||"Đợt mới",start
 function bindForm(b){
   b.querySelectorAll("input[name=fW]").forEach(x=>x.onchange=()=>{const ws=[...b.querySelectorAll("input[name=fW]:checked")].map(y=>y.value);const u=new Set(ws.flatMap(phuTrach));if(u.size)b.querySelectorAll("input[name=fS]").forEach(y=>y.checked=u.has(y.value));if(draft&&draft.shown&&$("#fMode").value!=="auto"){draft.form=readForm(b);renderAll()}});
   b.querySelectorAll("input[name=fS]").forEach(x=>x.onchange=()=>{if(draft&&draft.shown&&$("#fMode").value!=="auto"){draft.form=readForm(b);renderAll()}});
-  $("#fMode").onchange=()=>{draft={...(draft||{}),form:readForm(b)};renderAll()};
+  $("#fMode").onchange=()=>{draft={...(draft||{}),form:readForm(b),note:null};renderAll()};
   $("#fCancel").onclick=()=>{dotEdit=null;draft=null;renderAll()};
   $("#fCalc").onclick=async()=>{const f=readForm(b);
     if(!f.start||!f.deadline){toast("Nhập ngày bắt đầu và hạn phát.");return}if(f.deadline<f.start){toast("Hạn phát trước ngày bắt đầu.");return}
     if(!f.wards.length){toast("Chọn ít nhất 1 khu.");return}if(!f.staffIds.length){toast("Chọn ít nhất 1 nhân viên.");return}
-    if(f.mode!=="auto"){draft={form:f,shown:true,pick:(draft&&draft.pick)||initPick()};renderAll();return}
+    if(f.mode==="tay"){draft={form:f,shown:true,pick:(draft&&draft.pick)||initPick()};renderAll();return}
+    if(f.mode==="deu"&&!f.total){toast("Nhập tổng số tờ để chia đều.");return}
     const prev=prevCampaign({id:dotEdit||"",start:f.start});const skip=new Set();const prevQty=new Map();let usedPrev=0;
     if(prev&&(f.skipPrev||f.usePrev)){const tr=await trackOf(prev.id);
       for(const t of tr){const its=t.items||{};const done=Object.entries(its).filter(([k,v])=>v&&v.st==="da");
         if(f.skipPrev&&done.length)skip.add(t.rid);
         if(f.usePrev&&done.length){const m={};for(const [k,v] of done)if(v.qty!=null)m[k]=Number(v.qty);prevQty.set(t.rid,m)}}}
+    if(f.mode==="deu"){const r=evenSplit(f,skip,f.usePrev?prevQty:null);draft={form:f,shown:true,pick:r.pick,note:r.note};if((f.skipPrev||f.usePrev)&&!prev)toast("Chưa có đợt trước để so.");renderAll();return}
     const res=allocate({wards:f.wards,total:f.total,staffIds:f.staffIds,skip,prevQty:f.usePrev?prevQty:null});if(!f.total)f.total=res.sum;
     if(f.usePrev)usedPrev=res.chosen.filter(x=>prevQty.has(x.id)).length;
     draft={form:f,res,skipped:f.skipPrev?[...skip].filter(id=>RBYID.get(id)&&f.wards.includes(RBYID.get(id).k)).length:0,usedPrev,prevName:prev?prev.name:""};
