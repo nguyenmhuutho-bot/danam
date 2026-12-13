@@ -628,6 +628,17 @@ body:not(.staff) #admBtn{position:static!important}
 .today .r .ti{background:var(--gold);color:var(--gold-ink)}.today .t .ti{background:var(--ok-soft);color:var(--ok)}.today .k .ti{background:var(--accent-soft);color:var(--accent)}
 .today .x{flex:1;min-width:0}.today .x b{display:block;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.today .x span{display:block;font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .today .go{flex:none;color:var(--mut)}.today .go svg{width:18px;height:18px}
+/* chia tờ: nhóm theo nhân viên + thanh còn lại */
+.mBar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:6px;padding:8px;margin:0 -4px 10px;background:var(--panel);border-radius:12px;box-shadow:0 4px 14px rgba(11,27,63,.12)}
+.mBar:empty{display:none}
+#dForm{overflow:visible}
+.mbc{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;background:var(--bg);font-size:12.5px;border:1px solid var(--line)}
+.mbc small{color:var(--mut);font-weight:600}.mbc.ok{background:var(--ok-soft);border-color:transparent}.mbc.ok small{color:var(--ok)}.mbc.bad{background:var(--bad-soft);border-color:transparent}.mbc.bad small{color:var(--bad)}
+.mgrp{border:1px solid var(--line);border-radius:14px;margin:0 0 12px;overflow:hidden;background:var(--panel)}
+.mgh{display:flex;align-items:center;gap:8px;padding:10px 12px 6px;font-size:14.5px}.mgh .mut{font-size:12px}.mgq{font-size:13px}
+.mgb{height:5px;background:var(--line);margin:0 12px 8px;border-radius:5px;overflow:hidden}.mgb i{display:block;height:100%;background:var(--ok);border-radius:5px;transition:width .2s}.mgb i.over{background:var(--bad)}
+.mgrp .mlist{border-top:1px solid var(--line)}
+details.mfree{margin-top:6px}details.mfree>summary{cursor:pointer;font-weight:700;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;list-style:none}details.mfree>summary::-webkit-details-marker{display:none}
 /* kiểu chữ: nhãn luôn dùng chữ thường của trang, số mới dùng chữ đều nét */
 .tbl td[data-l]::before,.pctbl td[data-l]::before{font-family:var(--f-ui)!important;letter-spacing:0}
 .tp .t3 b{font-family:var(--f-ui);letter-spacing:-.01em}
@@ -1796,14 +1807,21 @@ function kietTags(r,items){if(!items)return "";const its=itemsOf(r).filter(it=>i
 /* ---- tự chọn tuyến & kiệt khi chia đợt ---- */
 function initPick(){const m=new Map();const c=dotEdit?S.campaigns.get(dotEdit):null;if(c&&c.plan)for(const [id,p] of Object.entries(c.plan))m.set(id,{staff:p.staff||"",items:{...(p.items||{})}});return m}
 function defStaff(r,f){const pt=phuTrach(r.k).filter(id=>f.staffIds.includes(id));return pt[0]||f.staffIds[0]||""}
+function mQuota(f){return f.total&&f.staffIds.length?Math.ceil(f.total/f.staffIds.length):0}
 function manualHtml(){const f=draft.form,P=draft.pick;
-  let h=`<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">${draft.note?`<div class="msg ok">${draft.note}</div>`:""}<div class="msg info" id="mSum"></div><p class="note" style="margin-top:0">Tick cả tuyến, hoặc bấm ▸ kiệt để chọn riêng mặt đường / từng kiệt. Chọn nhân viên phát ở ô bên phải mỗi tuyến.</p>`;
-  f.wards.forEach((w,wi)=>{const rs=routesIn(w).sort(khuSort(w));
-    h+=`<h4 class="mw"><span class="dot" style="background:${wcol(w)}"></span>${esc(w)} · ${rs.length} tuyến<span style="flex:1"></span><button class="btn sm mAllW" type="button" data-wi="${wi}">Chọn hết khu</button><button class="btn sm mNoneW" type="button" data-wi="${wi}">Bỏ hết</button></h4><div class="mlist" data-wi="${wi}">`;
-    for(const r of rs){const id=rid(r);const its=itemsOf(r);const p=P.get(id);const sel=p?its.filter(it=>it.k in p.items).length:0;const tot=its.reduce((a,it)=>a+((p&&p.items[it.k])??it.rf),0);const st=p&&f.staffIds.includes(p.staff)?p.staff:defStaff(r,f);
-      h+=`<div class="mr" data-rid="${id}"><div class="mrh"><label class="mrl"><input type="checkbox" class="mrAll"${sel&&sel===its.length?" checked":""}><span><b>${r.no}. ${esc(r.n)}</b> <span class="mut">(${esc(r.w)})</span></span></label><span class="mrq mono"></span>${its.length>1?`<button class="btn sm mrT" type="button">${sel?"▾":"▸"} ${its.filter(it=>it.k!=="m").length} kiệt</button>`:""}<select class="mrS" aria-label="Nhân viên phát">${f.staffIds.map(s=>`<option value="${esc(s)}"${st===s?" selected":""}>${esc(sname(s))}</option>`).join("")}</select></div>
-        <div class="mrI"${sel&&its.length>1?"":" hidden"}>${its.map(it=>{const q=(p&&p.items[it.k])??it.rf;return `<label><input type="checkbox" class="mrIt" data-k="${it.k}" data-q="${q}"${p&&it.k in p.items?" checked":""}>${esc(kname(it))} – <b class="mono">${fmt(q)}</b>${q<it.rf?` <span class="tag warn" style="font-size:11px">1 phần / ${fmt(it.rf)}</span>`:""}</label>`}).join("")}</div></div>`}
-    h+=`</div>`});
+  const rowH=r=>{const id=rid(r);const its=itemsOf(r);const p=P.get(id);const sel=p?its.filter(it=>it.k in p.items).length:0;const st=p&&f.staffIds.includes(p.staff)?p.staff:defStaff(r,f);
+    return `<div class="mr" data-rid="${id}"><div class="mrh"><label class="mrl"><input type="checkbox" class="mrAll"${sel&&sel===its.length?" checked":""}><span><b>${r.no}. ${esc(r.n)}</b> <span class="mut">(${esc(r.w)})</span></span></label><span class="mrq mono"></span>${its.length>1?`<button class="btn sm mrT" type="button">${sel?"▾":"▸"} ${its.filter(it=>it.k!=="m").length} kiệt</button>`:""}<select class="mrS" aria-label="Nhân viên phát">${f.staffIds.map(s=>`<option value="${esc(s)}"${st===s?" selected":""}>${esc(sname(s))}</option>`).join("")}</select></div>
+      <div class="mrI"${sel&&its.length>1?"":" hidden"}>${its.map(it=>{const q=(p&&p.items[it.k])??it.rf;return `<label><input type="checkbox" class="mrIt" data-k="${it.k}" data-q="${q}"${p&&it.k in p.items?" checked":""}>${esc(kname(it))} – <b class="mono">${fmt(q)}</b>${q<it.rf?` <span class="tag warn" style="font-size:11px">1 phần / ${fmt(it.rf)}</span>`:""}</label>`}).join("")}</div></div>`};
+  const isPicked=r=>{const p=P.get(rid(r));return p&&Object.keys(p.items||{}).length};
+  const all=f.wards.flatMap(w=>routesIn(w));const picked=all.filter(isPicked);
+  let h=`<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">${draft.note?`<div class="msg ok">${draft.note}</div>`:""}<div class="mBar" id="mBar"></div><div class="msg info" id="mSum"></div>`;
+  for(const sid of f.staffIds){const rs=nearOrder(picked.filter(r=>{const p=P.get(rid(r));return (f.staffIds.includes(p.staff)?p.staff:f.staffIds[0])===sid}),r=>r);const st=S.staff.get(sid)||{};
+    h+=`<div class="mgrp" data-sid="${esc(sid)}"><div class="mgh"><span class="dot" style="background:${esc(st.color||"#888")}"></span><b>${esc(sname(sid))}</b><span class="mut">${rs.length} tuyến</span><span class="spacer" style="flex:1"></span><span class="mgq" data-sid="${esc(sid)}"></span></div><div class="mgb"><i data-sid="${esc(sid)}"></i></div>
+      <div class="mlist">${rs.map(rowH).join("")||`<div class="mut" style="padding:10px 4px">Chưa có tuyến. Tick ở mục "Tuyến chưa chọn" bên dưới rồi chọn tên bạn này.</div>`}</div></div>`}
+  h+=`<details class="mfree"${picked.length?"":" open"}><summary>➕ Tuyến chưa chọn (${all.length-picked.length}) — bấm để thêm</summary><p class="note" style="margin:6px 0">Chọn tên bạn ở ô bên phải trước, rồi tick tuyến: tuyến sẽ chuyển lên khối của bạn đó.</p>`;
+  f.wards.forEach((w,wi)=>{const rs=routesIn(w).sort(khuSort(w)).filter(r=>!isPicked(r));if(!rs.length)return;
+    h+=`<h4 class="mw"><span class="dot" style="background:${wcol(w)}"></span>${esc(w)} · ${rs.length} tuyến<span style="flex:1"></span><button class="btn sm mAllW" type="button" data-wi="${wi}">Chọn hết khu</button></h4><div class="mlist" data-wi="${wi}">${rs.map(rowH).join("")}</div>`});
+  h+=`</details>`;
   return h+`<div class="row" style="margin-top:12px"><button class="btn primary" id="mSave" type="button">Lưu đợt${dotEdit?" (ghi đè phân công cũ)":""}</button></div>`}
 function bindManual(b){const sumEl=$("#mSum");if(!sumEl||!draft||!draft.pick)return;
   const sync=row=>{const id=row.dataset.rid;const its=[...row.querySelectorAll(".mrIt")];const on=its.filter(x=>x.checked);const all=row.querySelector(".mrAll");
@@ -1811,16 +1829,20 @@ function bindManual(b){const sumEl=$("#mSum");if(!sumEl||!draft||!draft.pick)ret
     const tot=its.reduce((a,x)=>a+Number(x.dataset.q),0),q=on.reduce((a,x)=>a+Number(x.dataset.q),0);row.querySelector(".mrq").textContent=fmt(q)+"/"+fmt(tot)+" tờ";
     if(on.length){const items={};for(const x of on)items[x.dataset.k]=Number(x.dataset.q);draft.pick.set(id,{staff:row.querySelector(".mrS").value,items})}else draft.pick.delete(id)};
   const sum=()=>{const f=draft.form;let n=0,q=0;const per=new Map();for(const [id,p] of draft.pick){const r=RBYID.get(id);if(!r||!f.wards.includes(r.k))continue;const v=Object.values(p.items).reduce((a,x)=>a+x,0);if(!v&&!Object.keys(p.items).length)continue;n++;q+=v;per.set(p.staff,(per.get(p.staff)||0)+v)}
+    const qt=mQuota(f);const bar=$("#mBar");if(bar)bar.innerHTML=f.staffIds.map(sid=>{const v=per.get(sid)||0;const cls=qt?(v>qt+5?"bad":v>=qt-5?"ok":""):"";return `<span class="mbc ${cls}"><span class="dot" style="background:${esc((S.staff.get(sid)||{}).color||"#888")}"></span><b>${esc(sname(sid))}</b> <span class="mono">${fmt(v)}${qt?"/"+fmt(qt):""}</span>${qt?` <small>${v>qt?"vượt "+fmt(v-qt):v<qt?"còn "+fmt(qt-v):"✓ đủ"}</small>`:""}</span>`}).join("");
+    b.querySelectorAll(".mgq").forEach(x=>{const v=per.get(x.dataset.sid)||0;x.innerHTML=`<b class="mono">${fmt(v)}${qt?" / "+fmt(qt):""}</b> tờ${qt?` · <span class="${v>qt+5?"phno":v>=qt-5?"phok":""}">${v>qt?"vượt "+fmt(v-qt):v<qt?"còn "+fmt(qt-v):"đủ"}</span>`:""}`});
+    b.querySelectorAll(".mgb i").forEach(x=>{const v=per.get(x.dataset.sid)||0;x.style.width=(qt?Math.min(100,v/qt*100):0)+"%";x.classList.toggle("over",qt&&v>qt+5)});
     sumEl.innerHTML=`Đã chọn <b>${n}</b> tuyến · <b>${fmt(q)}</b> tờ${f.total?` / ${fmt(f.total)} tờ dự kiến${q>f.total?` <span class="tag bad">vượt ${fmt(q-f.total)}</span>`:q<f.total?` <span class="tag">còn ${fmt(f.total-q)}</span>`:""}`:""}${per.size?`<div class="rmeta" style="margin-top:3px">${[...per].map(([s,v])=>`<span class="dot" style="background:${esc((S.staff.get(s)||{}).color||"#888")};width:8px;height:8px"></span> ${esc(sname(s))}: ${fmt(v)}`).join(" · ")}</div>`:""}`};
   const rows=[...b.querySelectorAll(".mr[data-rid]")];rows.forEach(sync);sum();
   const openI=(row,on)=>{const i=row.querySelector(".mrI"),t=row.querySelector(".mrT");if(!t)return;i.hidden=!on;t.textContent=(on?"▾ ":"▸ ")+t.textContent.replace(/^[▸▾]\s*/,"")};
-  for(const row of rows){
-    row.querySelector(".mrAll").onchange=e=>{row.querySelectorAll(".mrIt").forEach(x=>x.checked=e.target.checked);if(e.target.checked)openI(row,true);sync(row);sum()};
-    row.querySelectorAll(".mrIt").forEach(x=>x.onchange=()=>{sync(row);sum()});
+  const rr=()=>{draft.form={...readForm(b),mode:draft.form.mode};const w=$("#work"),y=scrollY,wy=w?w.scrollTop:0;renderAll();scrollTo(0,y);if(w)w.scrollTop=wy};
+  for(const row of rows){const free=!!row.closest(".mfree");
+    row.querySelector(".mrAll").onchange=e=>{row.querySelectorAll(".mrIt").forEach(x=>x.checked=e.target.checked);if(e.target.checked)openI(row,true);sync(row);sum();if(free||!e.target.checked)rr()};
+    row.querySelectorAll(".mrIt").forEach(x=>x.onchange=()=>{sync(row);sum();if(free)rr()});
     const t=row.querySelector(".mrT");if(t)t.onclick=()=>openI(row,row.querySelector(".mrI").hidden);
-    row.querySelector(".mrS").onchange=()=>{sync(row);sum()}}
-  const setW=(wi,on)=>{const l=b.querySelector(`.mlist[data-wi="${wi}"]`);if(!l)return;l.querySelectorAll(".mr").forEach(row=>{row.querySelectorAll(".mrIt").forEach(x=>x.checked=on);sync(row)});sum()};
-  b.querySelectorAll(".mAllW").forEach(x=>x.onclick=()=>setW(x.dataset.wi,true));b.querySelectorAll(".mNoneW").forEach(x=>x.onclick=()=>setW(x.dataset.wi,false));
+    row.querySelector(".mrS").onchange=()=>{sync(row);sum();if(!free)rr()}}
+  const setW=(wi,on)=>{const l=b.querySelector(`.mlist[data-wi="${wi}"]`);if(!l)return;l.querySelectorAll(".mr").forEach(row=>{row.querySelectorAll(".mrIt").forEach(x=>x.checked=on);sync(row)});sum();rr()};
+  b.querySelectorAll(".mAllW").forEach(x=>x.onclick=()=>setW(x.dataset.wi,true));
   $("#mSave").onclick=async()=>{const f=readForm(b);f.mode="tay";
     if(!f.start||!f.deadline){toast("Nhập ngày bắt đầu và hạn phát.");return}if(f.deadline<f.start){toast("Hạn phát trước ngày bắt đầu.");return}if(!f.staffIds.length){toast("Chọn ít nhất 1 nhân viên.");return}
     const plan={};let s=0;for(const [id,p] of draft.pick){const r=RBYID.get(id);if(!r||!f.wards.includes(r.k)||!Object.keys(p.items).length)continue;plan[id]={staff:f.staffIds.includes(p.staff)?p.staff:f.staffIds[0],items:p.items};s+=Object.values(p.items).reduce((a,x)=>a+x,0)}

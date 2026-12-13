@@ -126,3 +126,8 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 
 ### 1.10.0
 - Tạo đợt phát › Cách chia: thêm "Chia đều cho từng bạn". Nhập tổng số tờ + tick nhân viên → bấm "⚖️ Gợi ý chia đều": mỗi bạn ~ tổng/N tờ, tuyến gần shop trước rồi nối liền nhau trong khu bạn đó phụ trách (thiếu thì lấy thêm ở khu khác đã chọn). Tuyến cuối có thể giao 1 phần (mặt đường + kiệt tới khi đủ, mục cuối giảm số tờ, có nhãn "1 phần"). Kết quả hiện trong màn chọn tuyến để sửa tay trước khi Lưu đợt.
+
+### 1.10.1
+- Màn chọn tuyến khi chia tờ: nhóm theo nhân viên (mỗi bạn 1 khối: số tờ / mức chia đều, còn hoặc vượt bao nhiêu, thanh tiến độ; tuyến xếp theo thứ tự đi gần shop trước). Đổi người ở 1 tuyến thì tuyến chuyển khối.
+- Thanh số tờ từng bạn dính trên đầu khi cuộn (xanh = đủ, đỏ = vượt).
+- Tuyến chưa chọn gom vào mục "➕ Tuyến chưa chọn" ở cuối (theo khu), tick là tuyến lên khối của bạn được chọn.
