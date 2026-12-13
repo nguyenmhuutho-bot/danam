@@ -359,6 +359,15 @@ body.pick nav.tabs{display:none!important}
 .pcSt.st-chua{background:var(--bad-soft);color:var(--bad);border-color:transparent;font-weight:600}
 .pcSt.st-dang{background:var(--warn-soft);color:var(--warn);border-color:transparent;font-weight:600}
 .pcSt.st-xong{background:var(--ok-soft);color:var(--ok);border-color:transparent;font-weight:600}
+.pcfl{display:flex;gap:6px;overflow-x:auto;padding:4px 14px 10px;scrollbar-width:none}.pcfl .pill{flex:none}.pcfl .pill.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.stat.pcS{font:inherit;text-align:left;cursor:pointer;border:2px solid transparent;color:inherit}.stat.pcS.on{border-color:var(--accent)}
+.pcg{margin:0 10px 8px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}.pcg>summary{display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;list-style:none}.pcg>summary::-webkit-details-marker{display:none}.pcg>summary::before{content:"▸";color:var(--mut)}.pcg>summary>*{white-space:nowrap}.pcg[open]>summary::before{content:"▾"}
+.pcl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 12px;border-top:1px dashed var(--line)}
+.pcTg{flex:1 1 200px;min-width:0;display:flex;gap:8px;align-items:flex-start;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.pcno{flex:none;min-width:26px;padding:1px 5px;border-radius:8px;background:var(--bg);font-weight:700;text-align:center;font-size:13px}.pcnm{min-width:0}.pcnm .rmeta{display:block;margin:1px 0 0}
+.pcctl{display:flex;gap:6px;margin-left:auto}.pcctl select{width:auto;max-width:130px;padding:5px 8px;font-size:13px;min-height:34px}
+.pcd{flex-basis:100%;padding:4px 0 2px 34px;font-size:13px}.pcdv{display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:4px}.pcdv i{font-style:normal;color:var(--mut)}
+.pcsum{padding:4px 14px 10px;font-size:12.5px;color:var(--mut)}
 .pctbl tfoot td{font-weight:700;border-top:2px solid var(--line);background:var(--bg)}
 @media (max-width:1099px){
   html body:not(.pick) nav.tabs{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);left:0!important;right:0!important;bottom:0!important;transform:none!important;width:100%!important;max-width:none!important;border-radius:18px 18px 0 0!important;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))!important;gap:2px!important;overflow:hidden!important}
@@ -1159,7 +1168,7 @@ function poisHtml(){const k=khuSub;const rows=poiRows(p=>k==="Đối thủ"?(p.g
   return leg+`<div class="card">`+(rows.length?rows.map(p=>{const same=p.chain&&p.chain.startsWith("Cùng");const st=k==="Đối thủ"?shopType(p):null;return `<div class="poi"${st?` style="background:color-mix(in srgb,${st.c} 14%,var(--panel));border-left:4px solid ${st.c}"`:""}><div style="min-width:0"><b>${esc(p.n||"Chưa có tên")}</b> ${p.chain?`<span class="tag${same?"":" hot"}">${esc(p.chain)}</span>`:`<span class="tag">${esc(p.t)}</span>`}</div><div class="rright">${fkm(poiDist(p))}</div><div class="rmeta">${p.chain?esc(p.t)+" · ":""}${p.addr?esc(p.addr)+" · ":""}${esc(p.ward||"")} · <a href="${gq(p.lat,p.lon)}" target="_blank" rel="noopener">Google Maps</a></div></div>`}).join(""):`<div class="empty">Không có điểm nào trong khu.</div>`)+`</div><p class="note">Nguồn: OpenStreetMap. Chỉ gồm điểm đã có trên bản đồ, có thể thiếu hoặc cũ. Số học sinh có nguồn chính thức xem ở thẻ Bổ sung.</p>`}
 
 /* ================= PHÂN CÔNG ================= */
-let pcWard="";
+let pcWard="",pcF="all",pcSF="";const pcOpen=new Set(),pcDet=new Set();
 const PCST={chua:"Chưa khảo sát",dang:"Đang khảo sát",xong:"Đã khảo sát"};
 function phuTrach(w){const a=S.assign.get(slug(w));return ((a&&a.staffIds)||[]).filter(id=>S.staff.has(id))}
 const khuSort=w=>(a,c)=>(a.w===w?0:1)-(c.w===w?0:1)||a.w.localeCompare(c.w,"vi")||Number(a.no)-Number(c.no);
@@ -1239,10 +1248,8 @@ function renderPC(b){
   if(pcWard){const rows=pcRows(pcWard);const pt=phuTrach(pcWard);
     const per=new Map();for(const x of rows)if(x.staff){const o=per.get(x.staff)||{n:0,m:0,d:0};o.n++;o.m+=rLen(x.r);if(x.st==="xong")o.d++;per.set(x.staff,o)}
     h+=`<div class="card" id="pcCard"><div class="ch"><span class="dot" style="background:${wcol(pcWard)}"></span>${esc(pcWard)} · ${rows.length} tuyến<span class="spacer"></span>${ro?"":`<button class="btn sm primary" type="button" id="pcGive">${per.size?"Giao lại khảo sát":"Giao khảo sát"} cho phụ trách</button>`}${isAdmin?drvBtn():""}<button class="btn sm" type="button" id="pcCopy">Copy để dán vào Sheet</button><button class="btn sm" type="button" id="pcXls">Xuất Excel</button></div>
-      <div class="cb">${pt.length?`<div class="stats">${pt.map(id=>{const o=per.get(id)||{n:0,m:0,d:0};return `<div class="stat"><b>${o.d}/${o.n}</b><span><span class="dot" style="background:${esc((S.staff.get(id)||{}).color||"#888")}"></span> ${esc(sname(id))} · ${fkm(o.m)} đường</span></div>`}).join("")}</div>`:`<div class="msg warn" style="margin:0">Khu này chưa có người phụ trách. Chọn khu phụ trách cho nhân viên ở thẻ Nhân viên trước khi giao khảo sát.</div>`}</div>
-      <div style="overflow-x:auto"><table class="tbl pctbl"><thead><tr><th class="pcr">Tuyến đường (Phường)</th>${PCCOL.map((c,i)=>`<th class="${i<3?"pcn":"pct"}">${c}</th>`).join("")}<th>Ảnh</th><th>NV khảo sát</th><th>Trạng thái</th></tr></thead><tbody>
-      ${rows.map(x=>`<tr><td class="pcr"><b>${x.r.no}</b> · ${esc(x.r.n)} <span class="mut">(${esc(x.r.w)})</span><div class="rmeta">${fkm(rLen(x.r))} đường · ${x.r.s.length} kiệt · ${fmt(x.r.tot)} mái</div></td>${svVals(x.d).map((v,i)=>`<td data-l="${PCCOL[i]}" class="${i<3?"pcn":"pct"}${v===""?" mut":""}">${v===""?"–":esc(String(v))}</td>`).join("")}<td data-l="Ảnh">${picCell(x.d)}</td>
-        <td data-l="NV khảo sát">${ro?esc(x.staff?sname(x.staff):"–"):`<select class="pcA" data-id="${x.id}">${staffOpts(x.staff,{all:true,empty:"(chưa giao)"})}</select>`}</td><td data-l="Trạng thái">${pcStSel(pcWard,x.id,x.st,isAdmin||(me&&x.staff===me))}${isAdmin&&x.st==="xong"?`<button class="btn sm pcUn" type="button" data-id="${x.id}" title="Cho nhân viên nhập lại">🔓 Mở khoá</button>`:""}</td></tr>`).join("")}</tbody>${(()=>{const s=[0,0,0];let n=0;for(const x of rows)if(x.d){n++;s[0]+=+x.d.dv||0;s[1]+=+x.d.db||0;s[2]+=+x.d.ph||0}return `<tfoot><tr><td class="pcr">Tổng ${rows.length} tuyến <span class="mut" style="font-weight:400">· đã nhập ${n}</span></td>${s.map((v,i)=>`<td class="pcn" data-l="${PCCOL[i]}">${fmt(v)}</td>`).join("")}<td colspan="6"></td></tr></tfoot>`})()}</table></div>
+      <div class="cb">${pt.length?`<div class="stats">${pt.map(id=>{const o=per.get(id)||{n:0,m:0,d:0};return `<button type="button" class="stat pcS${pcSF===id?" on":""}" data-s="${id}"><b>${o.d}/${o.n}</b><span><span class="dot" style="background:${esc((S.staff.get(id)||{}).color||"#888")}"></span> ${esc(sname(id))} · ${fkm(o.m)} đường</span></button>`}).join("")}</div>`:`<div class="msg warn" style="margin:0">Khu này chưa có người phụ trách. Chọn khu phụ trách cho nhân viên ở thẻ Nhân viên trước khi giao khảo sát.</div>`}</div>
+      ${pcList(rows,ro)}
       <p class="note" style="padding:0 14px">Tuyến đường tự hiện theo khu. Các cột cột đèn, phướn, ngành nghề, ngày lương do nhân viên nhập ở mục "Việc của tôi" → "Nhập khảo sát". Tuyến đã nhập bị khoá, bấm "Mở khoá" để cho nhập lại. "Copy để dán vào Sheet" và "Xuất Excel" có kèm số liệu đã nhập. Giao khảo sát chia tuyến cho người phụ trách theo chiều dài đường (gồm kiệt), tuyến gần nhau về cùng một người.</p></div>`}
   h+=`<details class="card" id="ptOldWrap"${S.ptOld?" open":""}><summary class="ch" style="cursor:pointer">Phân tích thu nhập, nhóm khách (cũ)</summary><div class="cb" id="ptOld"></div></details>`;
   b.innerHTML=h;
@@ -1250,6 +1257,10 @@ function renderPC(b){
   b.querySelectorAll("[data-pcw]").forEach(x=>x.onclick=()=>{pcWard=pcWard===x.dataset.pcw?"":x.dataset.pcw;renderAll();if(pcWard)setTimeout(()=>{const c=$("#pcCard");if(c)c.scrollIntoView({block:"start"})},50)});
   b.querySelectorAll(".pcSt").forEach(x=>x.onchange=async()=>{const k=slug(x.dataset.w);const body={st:{[x.dataset.id]:x.value},updatedAt:Date.now()};
     const ok=S.survey.has(k)?await upd("survey/"+k,body):await put("survey/"+k,{w:x.dataset.w,plan:{},...body});if(ok)toast("Đã lưu trạng thái.")});
+  b.querySelectorAll("[data-pcf]").forEach(x=>x.onclick=()=>{pcF=x.dataset.pcf;renderAll()});
+  b.querySelectorAll(".pcS").forEach(x=>x.onclick=()=>{pcSF=pcSF===x.dataset.s?"":x.dataset.s;renderAll()});
+  b.querySelectorAll(".pcg").forEach(x=>x.addEventListener("toggle",()=>{x.open?pcOpen.add(x.dataset.g):pcOpen.delete(x.dataset.g)}));
+  b.querySelectorAll(".pcTg").forEach(x=>x.onclick=()=>{const id=x.dataset.id,d=x.closest(".pcl").querySelector(".pcd");const on=d.hidden;d.hidden=!on;x.setAttribute("aria-expanded",on);on?pcDet.add(id):pcDet.delete(id)});
   b.querySelectorAll(".pcA").forEach(x=>x.onchange=async()=>{const k=slug(pcWard);const body={plan:{[x.dataset.id]:x.value},planAt:{[x.dataset.id]:x.value?Date.now():null},updatedAt:Date.now()};
     const ok=S.survey.has(k)?await upd("survey/"+k,body):await put("survey/"+k,{w:pcWard,st:{},...body});if(ok)toast("Đã đổi người khảo sát.")});
   const gv=$("#pcGive");if(gv)gv.onclick=async()=>{const pt=phuTrach(pcWard);if(!pt.length){toast("Khu chưa có người phụ trách.");return}const rows=pcRows(pcWard);
@@ -1264,6 +1275,23 @@ function renderPC(b){
       const dl=cl&&cl.use?await cl.use("downloads"):null;if(!dl){toast("Trang này không lưu file được ở đây. Mở trang trong trình duyệt trên máy tính để xuất.",5000);return}
       await dl.save({filename:`khao-sat-${slug(pcWard)}-${today()}.xlsx`,data:X.write(wb,{bookType:"xlsx",type:"array"})})}catch(e){if(!(e&&e.code==="declined"))toast("Không xuất được file.")}finally{xb.disabled=false}};
 }
+function pcList(rows,ro){
+  const F={all:["Tất cả",()=>1],chua:["Chưa khảo sát",x=>x.st==="chua"],dang:["Đang",x=>x.st==="dang"],xong:["Xong",x=>x.st==="xong"],ng:["Chưa giao",x=>!x.staff]};
+  if(!F[pcF])pcF="all";if(pcSF&&!rows.some(x=>x.staff===pcSF))pcSF="";
+  let h=`<div class="pcfl" role="group" aria-label="Lọc tuyến">${Object.entries(F).map(([k,[t,f]])=>`<button type="button" class="pill${pcF===k?" on":""}" data-pcf="${k}" aria-pressed="${pcF===k}">${t} <b>${rows.filter(f).length}</b></button>`).join("")}</div>`;
+  const vis=rows.filter(F[pcF][1]).filter(x=>!pcSF||x.staff===pcSF);
+  if(!vis.length)return h+`<div class="empty">Không có tuyến nào khớp bộ lọc.</div>`;
+  const pt=phuTrach(pcWard);const gs=new Map();for(const x of vis){const g=x.staff||"";if(!gs.has(g))gs.set(g,[]);gs.get(g).push(x)}
+  const ord=[...gs.keys()].sort((a,c)=>(!a)-(!c)||((pt.indexOf(a)+1||99)-(pt.indexOf(c)+1||99))||sname(a).localeCompare(sname(c),"vi"));
+  const filt=pcF!=="all"||!!pcSF;
+  for(const g of ord){const xs=gs.get(g);const d=xs.filter(x=>x.st==="xong").length;const km=xs.reduce((t,x)=>t+rLen(x.r),0);const st=S.staff.get(g);
+    h+=`<details class="pcg" data-g="${g||"-"}"${filt||pcOpen.has(g||"-")?" open":""}><summary><span class="dot" style="background:${g?esc((st||{}).color||"#888"):"#bbb"}"></span><b>${g?esc(sname(g)):"Chưa giao"}</b><span class="mut">${xs.length} tuyến · ${fkm(km)}</span><span class="spacer"></span><span class="tag ${d===xs.length?"ok":d?"warn":""}">${d}/${xs.length} xong</span></summary>
+      ${xs.map(x=>{const v=svVals(x.d);const has=v.some(z=>z!=="")||picIds(x.d).length||(x.d&&x.d.photo);const op=pcDet.has(x.id);
+        return `<div class="pcl"><button type="button" class="pcTg" data-id="${x.id}" aria-expanded="${op}"><span class="pcno">${x.r.no}</span><span class="pcnm"><b>${esc(x.r.n)}</b> <span class="mut">(${esc(x.r.w)})</span><span class="rmeta">${fkm(rLen(x.r))} · ${x.r.s.length} kiệt · ${fmt(x.r.tot)} mái${has?" · 📊 có số liệu":""}</span></span></button>
+        <div class="pcctl">${ro?`<span class="mut">${esc(x.staff?sname(x.staff):"–")}</span>`:`<select class="pcA" data-id="${x.id}" aria-label="NV khảo sát">${staffOpts(x.staff,{all:true,empty:"(chưa giao)"})}</select>`}${pcStSel(pcWard,x.id,x.st,isAdmin||(me&&x.staff===me))}</div>
+        <div class="pcd"${op?"":" hidden"}>${has?`<div class="pcdv">${v.map((z,i)=>z===""?"":`<span><i>${PCCOL[i]}</i> ${esc(String(z))}</span>`).join("")}${x.d&&x.d.note?`<span><i>Ghi chú</i> ${esc(x.d.note)}</span>`:""}</div>${picCell(x.d)}`:`<span class="mut">Chưa có số liệu khảo sát.</span>`}${isAdmin&&x.st==="xong"?` <button class="btn sm pcUn" type="button" data-id="${x.id}" title="Cho nhân viên nhập lại">🔓 Mở khoá</button>`:""}</div></div>`}).join("")}</details>`}
+  const t=[0,0,0];let n=0;for(const x of rows)if(x.d){n++;t[0]+=+x.d.dv||0;t[1]+=+x.d.db||0;t[2]+=+x.d.ph||0}
+  return h+`<div class="pcsum">Tổng ${rows.length} tuyến · đã nhập ${n} · ${PCCOL.slice(0,3).map((c,i)=>c+" "+fmt(t[i])).join(" · ")}</div>`}
 function pcStSel(w,id,st,can){return can&&canWrite?`<select class="pcSt st-${st}" data-w="${esc(w)}" data-id="${id}">${Object.entries(PCST).map(([k,v])=>`<option value="${k}"${st===k?" selected":""}>${v}</option>`).join("")}</select>`:`<span class="tag ${st==="xong"?"ok":st==="dang"?"warn":""}">${PCST[st]}</span>`}
 
 /* ---- ảnh khảo sát → Google Drive của chủ trang ---- */

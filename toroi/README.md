@@ -80,3 +80,8 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 ### 1.7.1
 - Thẻ "Tuyến tờ rơi" của nhân viên: dòng mặt đường ghi "N · Đường chính"; kiệt đánh số N.1, N.2…
 - Kiệt không tên ghi gọn "Kiệt không tên", kèm dòng nhỏ "📍 cách đầu đường X m · bên trái/phải" (đầu đường = điểm A của "Chỉ đường cả tuyến"). Kiệt rẽ từ kiệt khác ghi "rẽ từ kiệt khác".
+
+### 1.8.0
+- Tab Phân công › khu › danh sách khảo sát gọn lại: mỗi tuyến 1–2 dòng (tên, km, kiệt, mái + ô NV + trạng thái). Bấm tên tuyến mới mở số liệu; chưa có thì ghi "Chưa có số liệu khảo sát".
+- Nút lọc nhanh: Tất cả / Chưa khảo sát / Đang / Xong / Chưa giao. Bấm ô của từng NV để chỉ xem tuyến của bạn đó.
+- Nhóm theo NV, gập/mở được (mặc định gập; đang lọc thì tự mở).
