@@ -138,3 +138,6 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 ## 1.11.0
 - Roadshow: cạnh tên mỗi nhân viên (ô lưu kế hoạch) có số 🎤 = số buổi roadshow trong tháng của ngày đang chọn; bạn ít nhất tô xanh, nhiều nhất tô cam.
 - Lịch sử roadshow: nút ✏️ Sửa mở form sửa ngày, giờ, nhân viên, khu vực (lộ trình giữ nguyên).
+
+## 1.11.1
+- Sửa lỗi đọc lịch làm việc: trước đây mỗi ngày đọc lấn sang Ca 1, Ca 2 của ngày hôm sau (VD Vũ T4 ca 1–3 bị hiện "Ca 1,1,2,2,3"). Giờ mỗi ngày chỉ đọc đúng 6 cột ca của ngày đó.

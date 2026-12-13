@@ -11,7 +11,7 @@
  *
  * Trang gọi máy chủ qua api('appXxx', [...]) của Loader: chỉ các hàm tên appXxx.
  */
-const APP_VER = '1.11.0';
+const APP_VER = '1.11.1';
 const APP_NAME = 'Tuyến tờ rơi · ĐMX 07 Lê Văn Hiến';
 const SHEET_NAME = 'Tờ rơi - Dữ liệu';
 const PHOTO_FOLDER = 'Ảnh tờ rơi - ĐMX 07 Lê Văn Hiến';
@@ -463,7 +463,13 @@ function appLich(token, force) {
     const d = +mm[2], mo = +mm[3];
     let yy = y; if (mo - m0 > 6) yy--; else if (m0 - mo > 6) yy++;
     const cas = [];
-    for (let k = col; k < Math.min(col + 8, sub.length); k++) { const cm = String(sub[k]).match(/Ca\s*(\d)/i); if (cm) cas.push({ col: k, n: +cm[1] }); else if (k > col) break; }
+    for (let k = col; k < sub.length; k++) {
+      if (k > col && String(head[k] || '').trim() !== '') break;              // sang ngày kế tiếp
+      const cm = String(sub[k]).match(/Ca\s*(\d)/i);
+      if (!cm) { if (k > col) break; else continue; }
+      if (cas.some(function (c) { return c.n === +cm[1]; })) break;           // ca lặp lại = đã sang ngày khác
+      cas.push({ col: k, n: +cm[1] });
+    }
     week.push({ label: mm[1].toUpperCase() + ' ' + ('0' + d).slice(-2) + '/' + ('0' + mo).slice(-2), date: yy + '-' + ('0' + mo).slice(-2) + '-' + ('0' + d).slice(-2), cas: cas });
   });
   const hc = sub.map(function (x) { return String(x).trim().toLowerCase(); });
