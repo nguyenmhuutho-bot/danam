@@ -72,3 +72,7 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 ## Bản 1.6.0 (13/12)
 - Tab "Bổ sung" đổi thành "Cài đặt" (biểu tượng bánh răng): bỏ các bảng chung cư / trường học / thông tin bổ sung; gom về đây Cài đặt chung, Lịch làm việc, Hệ thống (Telegram, tự xoá ảnh, đổi mật khẩu, tải code mới).
 - Lịch làm việc thêm nhân viên thực tập: đọc file "1896 - LAYOUT", tab "NV MỚI - LLV" (khối tuần có dòng ngày dd/MM, dòng "user - tên", ô ghi số ca như "123", OFF hoặc ghi chú như "Học VHCT").
+
+## Bản 1.7.0 (13/12)
+- Tab Tiến độ: bảng "📋 Lịch công việc" (Nhân viên + ca | Công việc | Tiến độ | Deadline | Trạng thái), gồm khảo sát (gộp theo NV + khu), phát tờ (đợt đang xem, gộp theo NV), điểm phát, roadshow. Xếp theo mức gấp (Quá hạn → Hôm nay → Sắp tới (≤3 ngày) → Còn xa), việc đã xong thu gọn; lọc Quá hạn / Hôm nay / Tuần này / theo nhân viên; bấm tên việc để mở menu tương ứng.
+- Hạn khảo sát = ngày giao tuyến (`survey.planAt`) + N ngày (Cài đặt chung, mặc định 3). Tuyến giao trước bản này: lần đầu quản lý mở bảng sẽ lấy hôm nay làm ngày giao.
