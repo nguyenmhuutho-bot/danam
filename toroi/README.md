@@ -76,3 +76,7 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 ## Bản 1.7.0 (13/12)
 - Tab Tiến độ: bảng "📋 Lịch công việc" (Nhân viên + ca | Công việc | Tiến độ | Deadline | Trạng thái), gồm khảo sát (gộp theo NV + khu), phát tờ (đợt đang xem, gộp theo NV), điểm phát, roadshow. Xếp theo mức gấp (Quá hạn → Hôm nay → Sắp tới (≤3 ngày) → Còn xa), việc đã xong thu gọn; lọc Quá hạn / Hôm nay / Tuần này / theo nhân viên; bấm tên việc để mở menu tương ứng.
 - Hạn khảo sát = ngày giao tuyến (`survey.planAt`) + N ngày (Cài đặt chung, mặc định 3). Tuyến giao trước bản này: lần đầu quản lý mở bảng sẽ lấy hôm nay làm ngày giao.
+
+### 1.7.1
+- Thẻ "Tuyến tờ rơi" của nhân viên: dòng mặt đường ghi "N · Đường chính"; kiệt đánh số N.1, N.2…
+- Kiệt không tên ghi gọn "Kiệt không tên", kèm dòng nhỏ "📍 cách đầu đường X m · bên trái/phải" (đầu đường = điểm A của "Chỉ đường cả tuyến"). Kiệt rẽ từ kiệt khác ghi "rẽ từ kiệt khác".

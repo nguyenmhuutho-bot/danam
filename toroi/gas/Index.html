@@ -466,7 +466,7 @@ body.pick .pickh{margin:2px 2px 8px;font-size:13px;color:var(--mut)}body.pick .p
 .stc .sti:last-child{border-bottom:0}
 .sdot{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;flex:none;box-sizing:border-box}
 .sti.on .sdot,.sdot.ok{background:var(--ok);border-color:var(--ok)}
-.snm{min-width:0}.snt{font-size:14px;font-weight:600;line-height:1.3}.sti.on .snt{color:var(--ok)}
+.snm{min-width:0}.sloc{grid-column:2/-1;font-size:12px;color:var(--mut,#6b7280);margin-top:1px}.snt{font-size:14px;font-weight:600;line-height:1.3}.sti.on .snt{color:var(--ok)}
 .sns{font-size:12px;color:var(--mut);margin-top:2px}.phok{color:var(--ok);font-weight:700}.phno{color:var(--hot);font-weight:600}
 .pbar{height:4px;border-radius:4px;background:var(--line);margin-top:5px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--ok);border-radius:4px;transition:width .3s}
 .sbt{display:flex;gap:5px}
@@ -1581,6 +1581,13 @@ function dotForm(){
   }
   return h+`</div></div>`;
 }
+function kLoc(r,s){if(!r.g.length||!s||!s.g.length)return "";const P=[];for(const ln of r.g)for(const q of ln)P.push(q);if(P.length<2)return "";
+  const cum=[0];for(let i=1;i<P.length;i++)cum.push(cum[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));const tot=cum[cum.length-1];
+  const proj=q=>{let b=null;for(let i=1;i<P.length;i++){const ax=P[i-1][0],ay=P[i-1][1],dx=P[i][0]-ax,dy=P[i][1]-ay,L=dx*dx+dy*dy;let t=L?((q[0]-ax)*dx+(q[1]-ay)*dy)/L:0;t=Math.max(0,Math.min(1,t));const px=ax+t*dx,py=ay+t*dy,d=Math.hypot(q[0]-px,q[1]-py);if(!b||d<b.d)b={d,at:cum[i-1]+t*Math.sqrt(L),dx,dy,px,py}}return b};
+  const f=s.g[0][0],ls=s.g[s.g.length-1],l=ls[ls.length-1];const pf=proj(f),pl=proj(l);const j=pf.d<=pl.d?pf:pl,far=pf.d<=pl.d?l:f;
+  let at=j.at,cr=j.dx*(far[1]-j.py)-j.dy*(far[0]-j.px);
+  if(r.a){const ax=(r.a[0]-SLON)*KX,ay=(r.a[1]-SLAT)*KY;if(Math.hypot(ax-P[P.length-1][0],ay-P[P.length-1][1])<Math.hypot(ax-P[0][0],ay-P[0][1])){at=tot-at;cr=-cr}}
+  const m=Math.round(at/10)*10;return "cách đầu đường "+(m<10?"~0":fmt(m))+" m"+(j.d>40?" · rẽ từ kiệt khác":" · bên "+(cr>0?"trái":"phải"))}
 function kname(it){if(it.k==="m")return "Mặt đường";const m=String(it.n).match(/^([\d.]+)\s*·\s*(.*)$/);const no=m?m[1]:"";let nm=m?m[2]:String(it.n);nm=nm.replace(/^Kiệt\s+(?=\d)/,"K").replace(/^Kiệt\s+/,"K ");return (no?no+" ":"")+nm}
 function kietTags(r,items){if(!items)return "";const its=itemsOf(r).filter(it=>it.k in items);if(!its.length)return "";
   return `<div class="kl2">${its.map(it=>`<div${it.k==="m"?' class="m"':""}>${esc(kname(it))} – <b>${fmt(items[it.k])}</b></div>`).join("")}</div>`}
@@ -1797,7 +1804,7 @@ function renderStaffTD(b,c){stMaps.forEach(m=>{try{m.remove()}catch(e){}});stMap
   if(!xs.length&&!Object.values(c.spots||{}).some(z=>(z.staffIds||[]).includes(me)))h+=`<div class="empty">Bạn chưa được giao tuyến nào trong đợt này.</div>`;
   let hd="",nd=0;
   xs.forEach((o,i)=>{const r=o.r,x=o.x;const its=itemsOf(r).filter(it=>it.k in (x.p.items||{}));const open=stOpen.has(o.id);
-    const needR=x.out&&!(x.t&&x.t.reason);const N=o.n;let kj=0;const knm=it=>it.k==="m"?"Mặt đường":N+"."+(++kj)+" "+kname(it).replace(/^[\d.]+\s+/,"");
+    const needR=x.out&&!(x.t&&x.t.reason);const N=o.n;let kj=0;const knm=it=>{if(it.k==="m")return N+" · Đường chính";const nm=kname(it).replace(/^[\d.]+\s+/,"");return N+"."+(++kj)+" "+(/không tên/i.test(nm)?"Kiệt không tên":nm)};const kloc=it=>it.s&&/không tên/i.test(it.s.n||"")?kLoc(r,it.s):"";
     const nmap=new Map(its.map(it=>[it.k,knm(it)]));const isD=it=>(x.its[it.k]||{}).st==="da";const its2=[...its.filter(it=>!isD(it)),...its.filter(isD)];let rowsDone="";let rowsTodo="";
     let card=`<div class="card stc" data-rid="${o.id}"${x.status==="da"?' data-done="1"':""}><div class="ch"><span class="num" style="display:inline-block;min-width:34px;padding:3px 6px">${N}</span><span style="min-width:0">${esc(r.n)} <span class="mut" style="font-weight:400">(${esc(r.w)})</span></span><span class="spacer"></span><span class="tag ${x.status==="da"?"ok":x.status==="dang"?"warn":"bad"}">${TDST[x.status]}</span><button class="pill stMap${open?" on":""}" type="button" aria-expanded="${open}">🗺 Bản đồ</button></div><div class="cb">
     ${open?`<div class="stmap" id="stm${i}"></div><div class="row" style="margin:8px 0 6px"><a class="btn sm" href="${dirUrl(r)}" target="_blank" rel="noopener">🧭 Chỉ đường cả tuyến A → B</a></div><div class="mut" style="font-size:12px;margin-bottom:6px">Google chỉ để dẫn đường gần đúng. Lộ trình chuẩn là nét vẽ trên bản đồ này (đã có đủ kiệt).</div>`:""}
@@ -1808,7 +1815,7 @@ function renderStaffTD(b,c){stMaps.forEach(m=>{try{m.remove()}catch(e){}});stMap
       const mu=it.s?gd(it.s.a,it.s.b,it.s.g):(r.g.length&&r.a&&r.b?gd(r.a,r.b,r.g):dirUrl(r));
       const rowH=`<div class="sti${done?" on":""}" data-k="${it.k}"><span class="sdot" aria-label="${done?"Đã hoàn tất":"Chưa xong"}">${done?"✓":""}</span>
         <div class="snm"><div class="snt">${esc(nmap.get(it.k))}</div><div class="sns"><span class="mono">${fmt(qa)} tờ</span>${Number(qa)!==Number(q)?` <span class="mut">(KH ${fmt(q)})</span>`:""} · <span class="${n>=need?"phok":"phno"}">📷 ${n}/${need}</span>${pend?` <span class="mut">+${pend} đang up</span>`:""}</div>${done?"":`<div class="pbar"><i style="width:${pct}%"></i></div>`}</div>
-        <div class="sbt"><button class="pill up upb sUp" type="button"${canWrite&&db?"":" disabled"}>${UPB}</button><a class="pill" href="${mu}" target="_blank" rel="noopener">Chỉ đường</a><button class="pill sEd" type="button"${canWrite?"":" disabled"}>Sửa</button></div>
+        <div class="sbt"><button class="pill up upb sUp" type="button"${canWrite&&db?"":" disabled"}>${UPB}</button><a class="pill" href="${mu}" target="_blank" rel="noopener">Chỉ đường</a><button class="pill sEd" type="button"${canWrite?"":" disabled"}>Sửa</button></div>${kloc(it)?`<div class="sloc">📍 ${kloc(it)}</div>`:""}
         ${done?`<div class="rmeta stt">✓ Hoàn tất lúc ${fdt(t)}${v.pn?" · "+v.pn+" ảnh":""}</div>`:n&&n<need?`<div class="rmeta stt phno">Còn thiếu ${need-n} ảnh. Thực tế ít nhà hơn thì bấm <b>Sửa</b> số tờ.</div>`:""}
         <div class="sEdBox row" hidden><span class="mut" style="font-size:12px">Số tờ thực tế</span><input type="number" class="sQ" min="0" step="1" inputmode="numeric" value="${qa}" style="width:100px"><button class="btn sm primary sQOk" type="button">Lưu</button></div></div>`;
       if(done)rowsDone+=rowH;else rowsTodo+=rowH}),rowsTodo+(rowsDone?(rowsTodo?`<details class="done"><summary>✓ Đã xong ${rowsDone.split('class="sti on"').length-1} mục — bấm để xem</summary>${rowsDone}</details>`:rowsDone):""))}
