@@ -107,3 +107,6 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 ### 1.9.1 – 1.9.2
 - Menu dưới (điện thoại, cả trang nhân viên và quản lý): thanh nổi bo tròn, nền trắng (tối: nền tối), tab đang chọn nhô lên thành vòng tròn vàng, phần dưới trong suốt.
 - Lịch công việc: tên nhiều nhân viên kèm ca tự xuống dòng, không chồng chữ.
+
+### 1.9.3
+- Menu dưới: sửa lỗi iPhone hiện vòng tròn vàng ở nhiều tab sau khi bấm qua lại (bỏ hiệu ứng chuyển động, vẽ vòng tròn bằng lớp riêng). Vòng tròn thấp hơn, thanh menu sát đáy hơn.
