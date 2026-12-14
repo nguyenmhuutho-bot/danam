@@ -238,3 +238,9 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 - Dữ liệu ở tab `lead` của Sheet, KHÔNG đồng bộ xuống máy NV (NV chỉ thấy khách mình nhập, SĐT che bớt). Số khách mỗi tuyến ghi vào `track.leadN`.
 - Quản lý: Tiến độ › Khách hàng: lọc đợt/NV/trạng thái; tổng khách, khách/100 tờ, sẽ ghé, đã gọi, đã mua, doanh số; theo nhu cầu, theo khu/tuyến/NV; bản đồ GPS; danh sách sửa trạng thái (Mới/Đã gọi/Đã mua/Không mua), doanh số, sẽ ghé; xoá; xuất Excel.
 - Hàm máy chủ mới: appLeadAdd, appLeadMine, appLeads, appLeadUpd, appLeadDel.
+
+## 1.17.1 – Đo lường khách hàng
+- 🔻 Phễu chuyển đổi: tờ đã phát → khách → sẽ ghé → đã gọi → đã mua → doanh số (khách/100 tờ, % mỗi bước, DS/1.000 tờ).
+- 🏆 Xếp hạng khu / tuyến / NV: gồm cả nơi đã phát mà 0 khách; cột DS/1.000 tờ; đánh giá so với trung vị khách/100 tờ (≥1,3× "Nên phát lại", ≤0,7× "Kém hiệu quả", <50 tờ "Ít dữ liệu").
+- 🗺 Bản đồ "Hiệu quả theo tuyến": tô màu tuyến theo đánh giá.
+- Sửa lỗi bản đồ GPS khách không vẽ (trùng tên biến L).
