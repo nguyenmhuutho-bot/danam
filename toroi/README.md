@@ -157,3 +157,7 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 
 ## 1.14.1
 - Hiện số km đoạn đường (📏) theo phần được giao: màn chọn tuyến khi tạo đợt (mỗi kiệt, mỗi tuyến = tổng các mục đang tick, đầu khối nhân viên = tổng km) và trang nhân viên (mỗi tuyến + mỗi mục). Giao 1 phần thì km tính theo tỉ lệ số tờ.
+
+## 1.14.2
+- Thêm điểm phát: ô nhân viên chia nhóm theo ca của Ngày phát (☀️ Sáng · 🌙 Chiều · 🔁 Cả ngày/Gãy · ⛔ Nghỉ/ST khác · ❔ Chưa có lịch) + dòng đếm người đã chọn, giống Roadshow.
+- Cạnh tên có 📍 số buổi điểm phát trong tháng (mọi đợt); ít nhất xanh, nhiều nhất cam; trong nhóm bạn ít buổi lên trước.

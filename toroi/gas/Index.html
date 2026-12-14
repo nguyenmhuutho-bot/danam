@@ -1630,6 +1630,9 @@ function rsGroup(pk,d){if(!pk)return;if(!pk._labs)pk._labs=[...pk.querySelectorA
     const nm=l=>esc(sname(l.querySelector("input").value));
     ct.innerHTML=`<b>Đã chọn ${on.length}</b>`+RSG.map(([g,t])=>{const a=on.filter(l=>l.dataset.g===g);return a.length?`<div class="${g==="n"?"bad":""}">${t} <b>${a.length}</b>: ${a.map(nm).join(", ")}${g==="n"?" — đang nghỉ/đi ST khác!":""}</div>`:""}).join("")};
   pk.onchange=upd;upd()}
+function spTally(b,d){const mo=String(d||today()).slice(0,7),c=new Map();for(const cp of S.campaigns.values())for(const z of Object.values(cp.spots||{}))if(String(z.date||"").slice(0,7)===mo)for(const id of z.staffIds||[])c.set(id,(c.get(id)||0)+1);
+  const els=[...b.querySelectorAll(".rsN")];const v=els.map(e=>c.get(e.dataset.id)||0);const lo=Math.min(...v),hi=Math.max(...v);
+  els.forEach((e,i)=>{e.textContent="📍 "+v[i];e.className="rsN"+(hi>lo?(v[i]===lo?" lo":v[i]===hi?" hi":""):"");e.title=`${v[i]} buổi điểm phát tháng ${mo.slice(5)}/${mo.slice(0,4)}`})}
 function rsTally(b,d){const mo=String(d||today()).slice(0,7),c=new Map();for(const x of S.roadshow.values())if(String(x.date||"").slice(0,7)===mo)for(const id of x.staffIds||[])c.set(id,(c.get(id)||0)+1);
   const els=[...b.querySelectorAll(".rsN")];const v=els.map(e=>c.get(e.dataset.id)||0);const lo=Math.min(...v),hi=Math.max(...v);
   els.forEach((e,i)=>{e.textContent="🎤 "+v[i];e.className="rsN"+(hi>lo?(v[i]===lo?" lo":v[i]===hi?" hi":""):"");e.title=`${v[i]} buổi roadshow tháng ${mo.slice(5)}/${mo.slice(0,4)}`})}
@@ -2866,7 +2869,7 @@ function spotCard(c,ro){const sp=c.spots||{};const ix=phIndex();const list=Objec
       <label>Ngày phát<input id="spDate" type="date" value="${esc(c.start&&c.start>today()?c.start:today())}"></label>
       <label>Giờ tập trung<input id="spT0" type="time" value="06:30"></label>
       <label>Phát đến<input id="spT1" type="time" value="08:30"></label>
-      <label class="wide">Nhân viên (chọn bất kỳ, không theo khu)<div class="checks">${act.map(s=>`<label><input type="checkbox" name="spS" value="${esc(s.id)}"><span class="dot" style="background:${esc(s.color||"#888")}"></span>${esc(s.name)} <span class="caB" data-id="${esc(s.id)}"></span></label>`).join("")}</div></label></div>
+      <label class="wide">Nhân viên (chọn bất kỳ, không theo khu)<div class="checks rsPk">${act.map(s=>`<label><input type="checkbox" name="spS" value="${esc(s.id)}"><span class="dot" style="background:${esc(s.color||"#888")}"></span>${esc(s.name)} <span class="rsN" data-id="${esc(s.id)}"></span> <span class="caB" data-id="${esc(s.id)}"></span></label>`).join("")}</div></label></div>
       <div class="row" style="margin-top:8px"><button class="btn primary" id="spSave" type="button">+ Thêm điểm phát</button><span class="mut" style="font-size:12.5px">Nhân viên up ít nhất ${spNeed()} ảnh là tự hoàn tất (đổi ở Cài đặt chung).</span></div>`}</div></div>`}
 function parseLL(v){const m=String(v||"").match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||String(v||"").match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/)||String(v||"").match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{2,3}\.\d+)/);return m?[+m[1],+m[2]]:null}
 function bindSpot(b,c){const T=b.querySelector("#spT");b.querySelectorAll(".spDel").forEach(x=>x.onclick=async()=>{const s=(c.spots||{})[x.dataset.id];if(!s||!await askOk(`Xoá điểm phát "${s.name}"?`))return;
@@ -2874,7 +2877,7 @@ function bindSpot(b,c){const T=b.querySelector("#spT");b.querySelectorAll(".spDe
   if(!T)return;const P=b.querySelector("#spP"),N=b.querySelector("#spName"),LL=b.querySelector("#spLinkL"),D2=b.querySelector("#spDate");let pois=[];
   const fillP=()=>{pois=spotPois(T.value);P.innerHTML=[...new Set(pois.map(p=>p.k))].map(k=>`<optgroup label="Khu ${esc(k)}">${pois.map((p,i)=>p.k===k?`<option value="${i}">${esc(p.n)}${p.t&&T.value!=="cho"?" · "+esc(p.t):""}</option>`:"").join("")}</optgroup>`).join("")+`<option value="new">➕ Điểm khác (dán link / toạ độ)</option>`;if(!pois.length)P.value="new";syncP()};
   const syncP=()=>{const nw=P.value==="new";LL.hidden=!nw;N.value=nw?"":(pois[+P.value]||{}).n||""};
-  T.onchange=fillP;P.onchange=syncP;fillP();const cf=()=>caFill(b.querySelector("#spCard"),D2.value);D2.onchange=cf;cf();
+  T.onchange=fillP;P.onchange=syncP;fillP();const cf=()=>{const pk=b.querySelector("#spCard .rsPk");caFill(b.querySelector("#spCard"),D2.value);if(pk){spTally(pk,D2.value);rsGroup(pk,D2.value)}};D2.onchange=cf;cf();
   b.querySelector("#spSave").onclick=async()=>{let ll,poi=null;if(P.value==="new"){ll=parseLL(b.querySelector("#spLink").value);if(!ll){toast("Không đọc được toạ độ. Dán link Google Maps dạng dài hoặc toạ độ 16.03, 108.24.",5000);return}}
     else{poi=pois[+P.value];ll=[poi.lat,poi.lon]}
     const name=N.value.trim(),qty=Number(b.querySelector("#spQty").value),date=D2.value,t0=b.querySelector("#spT0").value,t1=b.querySelector("#spT1").value,staffIds=[...b.querySelectorAll("input[name=spS]:checked")].map(x=>x.value);
