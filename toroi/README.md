@@ -150,3 +150,7 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 - Roadshow: thêm **điểm dừng** khi gợi ý lộ trình. Mỗi điểm: dán link Google Maps (link rút gọn maps.app.goo.gl do máy chủ `appMapLL` mở ra lấy toạ độ; link dài / toạ độ thì đọc ngay trên máy), tên chỗ, số phút dừng.
 - Lộ trình tự xếp thứ tự các điểm cho gần, đi qua từng điểm rồi về shop; quãng đường dư chia cho từng chặng theo độ dài. Thời gian dừng **cộng thêm** vào thời lượng chạy (VD 30′ chạy + 2×5′ dừng = 40′).
 - Hiện điểm dừng: ghim đỏ có số + phút trên bản đồ, chèn "⏸ Dừng i" trong thứ tự đường, danh sách + nút 📍 Maps ở thẻ roadshow của nhân viên và Lịch sử.
+
+## 1.14.0
+- Tạo/sửa đợt phát tờ: bỏ ô cũ "Bỏ qua tuyến đã phát ở đợt gần nhất", thay bằng **🔒 Lọc kiệt đã có ở đợt khác**: tick các đợt cần tránh (mặc định các đợt còn hạn) + chọn bỏ kiệt **đang chờ phát** / **đã phát**. Lọc theo từng kiệt/mặt đường, áp dụng cả 3 cách chia.
+- Màn chọn tuyến: mục bị lọc ẩn đi; tuyến còn phần trống có nút "🔒 N" để hiện lại (kèm nhãn "Đợt 1 · Nhung · chờ phát/đã phát"); tuyến bị lọc hết gom vào mục gập "🔒 Đã có ở đợt khác", vẫn tick được.
