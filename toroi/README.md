@@ -191,3 +191,8 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 
 ## 1.15.6
 - Trang nhân viên (Tuyến tờ rơi): hộp thông báo đổi thành **hộp đỏ nhấp nháy**: "⚠️ Bạn có N đợt tờ rơi, M lần roadshow gần tới hạn" (đợt còn việc + roadshow chưa chạy từ hôm nay), dòng nhỏ ghi hạn từng đợt. Máy bật "giảm chuyển động" thì không nháy.
+
+## 1.15.7 – Điểm phát tập trung (trang NV)
+- Đổi tiêu đề "Điểm phát của bạn" → "📍 Điểm phát tập trung".
+- Chỉ hiện "⏰ ngày · tập trung từ HH:MM" (bỏ "phát đến").
+- Đồng đội tách dòng riêng "👥 Đồng đội (N)", mỗi tên 1 thẻ cho dễ xem.
