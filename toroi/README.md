@@ -188,3 +188,6 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 ## 1.15.5
 - Trang nhân viên: bỏ thẻ "Việc hôm nay".
 - 3 ô tổng ghi rõ: **Tờ rơi** % chung + từng đợt "Đợt 1: 0/200 tờ · 10 tuyến" + số chợ/điểm phát; **Roadshow** số buổi sắp tới + "RS 1 · 06:45 16/12" (tối đa 3 dòng); **Khảo sát** chưa giao thì "Chưa có".
+
+## 1.15.6
+- Trang nhân viên (Tuyến tờ rơi): hộp thông báo đổi thành **hộp đỏ nhấp nháy**: "⚠️ Bạn có N đợt tờ rơi, M lần roadshow gần tới hạn" (đợt còn việc + roadshow chưa chạy từ hôm nay), dòng nhỏ ghi hạn từng đợt. Máy bật "giảm chuyển động" thì không nháy.
