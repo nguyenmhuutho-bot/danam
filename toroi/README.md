@@ -230,3 +230,11 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 ## 1.16.6 – Tải code mới tự tải lại trang
 - Bấm "🔄 Tải code mới ngay": xoá bộ nhớ đệm rồi tự mở lại trang (link web app lấy qua `appUrl`).
 - Nếu trình duyệt chặn tự chuyển trang, hiện hộp "🔄 Tải lại trang" để bấm 1 lần.
+
+## 1.17.0 – Khách hàng xin được khi phát tờ
+- Trang NV: nút "🗺 Bản đồ" ở mỗi tuyến bỏ, thay bằng "📋 Khách a/b". Hộp nhập: SĐT, Tên, Nhu cầu (chọn nhóm hàng), ô "🏪 Khách sẽ ghé cửa hàng", ghi chú. Lưu kèm ngày, tuyến, đợt, khu, NV, GPS + khoảng cách tới tuyến.
+- Rule: chỉ khách tick "sẽ ghé" mới tính. Cần ≥ % số tờ của tuyến (mặc định 10%, làm tròn lên; Cài đặt chung › "Khách cần xin mỗi tuyến", 0 = tắt). Chưa đủ thì tuyến không tính hoàn tất, hiện nhắc đỏ.
+- SĐT kiểm định dạng VN, trùng thì báo, không tính thêm.
+- Dữ liệu ở tab `lead` của Sheet, KHÔNG đồng bộ xuống máy NV (NV chỉ thấy khách mình nhập, SĐT che bớt). Số khách mỗi tuyến ghi vào `track.leadN`.
+- Quản lý: Tiến độ › Khách hàng: lọc đợt/NV/trạng thái; tổng khách, khách/100 tờ, sẽ ghé, đã gọi, đã mua, doanh số; theo nhu cầu, theo khu/tuyến/NV; bản đồ GPS; danh sách sửa trạng thái (Mới/Đã gọi/Đã mua/Không mua), doanh số, sẽ ghé; xoá; xuất Excel.
+- Hàm máy chủ mới: appLeadAdd, appLeadMine, appLeads, appLeadUpd, appLeadDel.

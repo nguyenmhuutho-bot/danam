@@ -673,6 +673,7 @@ details.mfree{margin-top:6px}details.mfree>summary{cursor:pointer;font-weight:70
 .rsc{border:3px solid var(--rc,var(--line))}.card .ch.rsH{flex-wrap:nowrap;align-items:flex-start}.rsH>span:first-child{flex:1 1 auto}.rsH .tag{flex-shrink:0}.rsH>span:first-child{display:flex;flex-direction:column;font-weight:800}.rsH small{font-size:13px;font-weight:500;color:var(--mut);margin-top:2px}.rsH small b{color:var(--rc)}.rsc .spMate{margin:0 0 6px}
 .rsSpd{white-space:nowrap;font-style:normal;font-weight:800;color:#dc2626}
 .jG{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:10px}.jG.ju0{border-left-color:var(--bad)}.jG.ju1,.jG.ju2{border-left-color:var(--gold)}.jG.ju5{border-left-color:var(--ok)}.jGh{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}.jGh .lnk{font-weight:700}.jGh .spacer{flex:1}.jGh .mut{font-size:12.5px}.jTs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px}.jT{background:var(--accent-soft);border-radius:10px;padding:6px 8px}.jTn{font-size:13px;font-weight:600;margin-bottom:3px}.jOne+.jOne{margin-top:8px}.jMs{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px;font-size:13px}
+.stLead{font-weight:700}.stLead.ok{background:var(--ok);color:#fff;border-color:var(--ok)}.stLeadW{background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.35);color:#b91c1c;border-radius:10px;padding:8px 10px;font-size:13px;margin-bottom:8px}.ldHd{margin:10px 0;font-size:14px}.ldF{display:grid;gap:8px}.ldF label{display:grid;gap:3px;font-size:13px;font-weight:600}.ldF input[type=tel],.ldF input[type=text]{font-size:16px}.ldL{font-size:13px;font-weight:600}.ldF label.ldV{display:flex;gap:8px;align-items:flex-start;background:var(--gold-soft);border-radius:10px;padding:8px 10px}.ldV input{width:20px;height:20px;margin:0;flex-shrink:0}.ldV small{display:block;font-weight:400;color:var(--mut)}.ldNd{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.ldNd label{display:block}.ldNd input{position:absolute;opacity:0}.ldNd span{display:inline-block;padding:6px 12px;border:1px solid var(--line);border-radius:999px;font-size:13.5px;font-weight:600;cursor:pointer}.ldNd input:checked+span{background:var(--accent,#1d4ed8);color:#fff;border-color:transparent}.ldNd input:focus-visible+span{outline:2px solid var(--gold)}.ldList{margin-top:12px;display:grid;gap:6px}.ldI{border-top:1px dashed var(--line);padding-top:6px;font-size:13px}.khK{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.khK>div{background:var(--accent-soft);border-radius:12px;padding:10px}.khK b{display:block;font-size:22px}.khK span{font-size:12px;color:var(--mut)}.khNd{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.khNd span{background:var(--gold-soft);color:var(--gold-ink);border-radius:999px;padding:3px 10px;font-size:13px}.khMap{height:320px;margin:0 14px 8px;border-radius:12px;overflow:hidden}
 /* kiểu chữ: nhãn luôn dùng chữ thường của trang, số mới dùng chữ đều nét */
 .tbl td[data-l]::before,.pctbl td[data-l]::before{font-family:var(--f-ui)!important;letter-spacing:0}
 .tp .t3 b{font-family:var(--f-ui);letter-spacing:-.01em}
@@ -1141,13 +1142,13 @@ rs:'<path d="M3 10v4h4l6 4V6L7 10H3z"/><path d="M17 8a5 5 0 0 1 0 8"/>',
 bs:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'};
 const GEAR='<svg viewBox="0 0 48 48" width="30" height="30" aria-hidden="true"><g style="fill:var(--gearc,#22304d)"><rect x="20.2" y="2.5" width="7.6" height="9" rx="2" transform="rotate(0 24 24)"/><rect x="20.2" y="2.5" width="7.6" height="9" rx="2" transform="rotate(45 24 24)"/><rect x="20.2" y="2.5" width="7.6" height="9" rx="2" transform="rotate(90 24 24)"/><rect x="20.2" y="2.5" width="7.6" height="9" rx="2" transform="rotate(135 24 24)"/><rect x="20.2" y="2.5" width="7.6" height="9" rx="2" transform="rotate(180 24 24)"/><rect x="20.2" y="2.5" width="7.6" height="9" rx="2" transform="rotate(225 24 24)"/><rect x="20.2" y="2.5" width="7.6" height="9" rx="2" transform="rotate(270 24 24)"/><rect x="20.2" y="2.5" width="7.6" height="9" rx="2" transform="rotate(315 24 24)"/><circle cx="24" cy="24" r="16.5"/></g><circle cx="24" cy="24" r="11.2" fill="#fff"/><circle cx="24" cy="20.4" r="4.3" fill="#2f74f0"/><path d="M15.6 31.6c1-4 4.4-6.4 8.4-6.4s7.4 2.4 8.4 6.4a11.2 11.2 0 0 1-16.8 0z" fill="#2f74f0"/><path d="M23 25.4h2l-.4 3.2h-1.2z" fill="#fff"/></svg>';
 
-const TABS=[["khu","Khu & tuyến"],["pt","Phân công"],["nv","Nhân viên"],["dot","Tờ rơi"],["td","Theo dõi phát"],["tdo","Tiến độ"],["rs","Roadshow"],["bs","Cài đặt"]];
+const TABS=[["khu","Khu & tuyến"],["pt","Phân công"],["nv","Nhân viên"],["dot","Tờ rơi"],["td","Theo dõi phát"],["tdo","Tiến độ"],["kh","Khách hàng"],["rs","Roadshow"],["bs","Cài đặt"]];
 const STABS=[["td","Tuyến tờ rơi"],["rs","Roadshow"],["me","Khảo sát"]];
 let adm=LS.get("dmx-adm")==="1"&&isAdmin;const curTabs=()=>adm?TABS:STABS;
 let tab=LS.get("dmx-tab")||"khu";if(!curTabs().some(t=>t[0]===tab))tab=curTabs()[0][0];
-const AGRP=[["khu","Bản đồ",["khu"]],["pt","Khảo sát",["pt"]],["to","Tờ rơi",["dot","td"]],["rs","Roadshow",["rs"]],["tdo","Tiến độ",["tdo"]],["more","Thêm",["nv","bs"]]];
-const SUBL={dot:"Đợt phát",td:"Theo dõi phát",rs:"Roadshow",nv:"Nhân viên",bs:"Cài đặt"};
-TICO.more='<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>';TICO.to=TICO.dot;
+const AGRP=[["khu","Bản đồ",["khu"]],["pt","Khảo sát",["pt"]],["to","Tờ rơi",["dot","td"]],["rs","Roadshow",["rs"]],["tdo","Tiến độ",["tdo","kh"]],["more","Thêm",["nv","bs"]]];
+const SUBL={tdo:"Lịch & tiến độ",kh:"Khách hàng",dot:"Đợt phát",td:"Theo dõi phát",rs:"Roadshow",nv:"Nhân viên",bs:"Cài đặt"};
+TICO.kh='<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>';TICO.more='<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>';TICO.to=TICO.dot;
 const tabGrp=t=>AGRP.find(g=>g[2].includes(t));
 function goTab(k){tab=k;LS.set("dmx-tab",tab);const g=tabGrp(k);if(g)LS.set("dmx-sub-"+g[0],k);if(tab!=="rs")rsLayer.clearLayers();else drawRs();if(tab!=="nv"&&tab!=="me")nvLayer.clearLayers();renderAll();const w=$("#work");if(innerWidth<1100&&w.getBoundingClientRect().top<0)$("#content").scrollIntoView({block:"start"})}
 function subNav(){if(!adm)return "";const g=tabGrp(tab);if(!g||g[2].length<2)return "";return `<div class="subnav" role="tablist">${g[2].map(k=>`<button type="button" role="tab" class="sn" data-sn="${k}" aria-selected="${tab===k}">${ICO(TICO[k]||"")}${SUBL[k]||k}</button>`).join("")}</div>`}
@@ -1209,7 +1210,7 @@ function renderAll(){calcUsed();if(!curTabs().some(t=>t[0]===tab))tab=curTabs()[
   if(db&&!isAdmin&&!canWrite)h+=`<div class="msg info">Anh/chị đang xem với quyền chỉ đọc. Để cập nhật kết quả phát, chủ trang cần chia sẻ trang với quyền Contributor.</div>`;
   c.innerHTML=progStrip()+subNav()+h+`<div id="tabbody"></div>`;c.querySelectorAll("[data-sn]").forEach(x=>x.onclick=()=>goTab(x.dataset.sn));const b=$("#tabbody");
   c.querySelectorAll("[data-tp]").forEach(x=>x.onclick=()=>{tab=x.dataset.tp;LS.set("dmx-tab",tab);if(tab!=="rs")rsLayer.clearLayers();if(tab!=="me")nvLayer.clearLayers();renderAll()});
-  ({me:renderMe,khu:renderKhu,pt:renderPC,nv:renderNV,dot:renderDot,td:b=>{renderTD(b);if(adm&&isAdmin)phAdmin(b)},tdo:renderTDo,rs:b=>adm?renderRS(b):renderStaffRS(b),bs:b=>{renderBS(b);if(isAdmin)sysCard(b)}})[tab](b);
+  ({me:renderMe,khu:renderKhu,pt:renderPC,nv:renderNV,dot:renderDot,td:b=>{renderTD(b);if(adm&&isAdmin)phAdmin(b)},tdo:renderTDo,kh:renderKH,rs:b=>adm?renderRS(b):renderStaffRS(b),bs:b=>{renderBS(b);if(isAdmin)sysCard(b)}})[tab](b);
   kvAfterRender();applyScope();if(adm&&isAdmin)llvLoad(false);
 }
 const adminOnly=`<div class="msg info">Phần này chỉ anh (chủ trang) chỉnh được. Nhân viên chỉ xem.</div>`;
@@ -2058,6 +2059,7 @@ function settingsCard(){const s=S.settings;return `<div class="card"><div class=
   <label>Ảnh tối thiểu mỗi điểm phát (chợ, trường, KCN)<input id="sSP" type="number" min="1" max="50" step="1" value="${s.spotPhotos||5}"></label>
   <label class="wide">Giờ ca 1–6 (cách nhau dấu phẩy, dùng để xếp người roadshow / điểm phát)<input id="sCaT" type="text" value="${esc(S.settings.caTimes||CAT_DEF)}" placeholder="${CAT_DEF}"></label>
   <label>Ẩn tuyến có ít hơn … mái nhà (cả tuyến kèm kiệt; 0 = hiện hết)<input id="sMinR" type="number" min="0" max="500" step="1" value="${minRoof()}"></label>
+  <label>Khách cần xin mỗi tuyến (% số tờ, 0 = tắt)<input id="sLeadP" type="number" min="0" max="100" step="1" value="${leadPct()}"></label>
   <label>Hạn khảo sát (số ngày sau khi giao tuyến)<input id="sSvD" type="number" min="1" max="60" step="1" value="${svDays()}"></label>
   <label>Phát trước ngày lương (ngày, cách nhau dấu phẩy)<input id="sLead" type="text" value="${esc((s.payLead||[2,3]).join(", "))}"></label>
   <label>Ước tính cột đèn: đường lớn (m/trụ)<input id="sPoleM" type="number" min="10" max="200" step="5" value="${s.poleMajor||45}"></label>
@@ -2070,19 +2072,23 @@ function bindSettings(b){const x=$("#sSave");if(!x)return;x.onclick=async()=>{co
   const ssp=Math.round(Number($("#sSP").value));if(!(ssp>=1&&ssp<=50)){toast("Ảnh mỗi điểm phát từ 1 đến 50.");return}
   const caT=$("#sCaT").value.trim().replace(/\s+/g,"");{const a=caT.split(",");if(a.length!==6||a.some(x=>{const q=x.split(/[-–]/).map(tmin);return q.length!==2||q[0]==null||q[1]==null||q[1]<=q[0]})){toast("Giờ ca: nhập đủ 6 ca dạng 07:30-09:00, cách nhau dấu phẩy.",5000);return}}
   const mr=Math.round(Number($("#sMinR").value));if(!(mr>=0&&mr<=500)){toast("Số mái nhà tối thiểu từ 0 đến 500.");return}
+  const lp=Math.round(Number($("#sLeadP").value));if(!(lp>=0&&lp<=100)){toast("% khách từ 0 đến 100.");return}
   const svd=Math.round(Number($("#sSvD").value));if(!(svd>=1&&svd<=60)){toast("Hạn khảo sát từ 1 đến 60 ngày.");return}
   if(!(tol>=0&&tol<=1)||!(ph>=1)||lead.some(n=>!Number.isInteger(n)||n<0||n>15)||!(pm>=10&&pm<=200)||!(pr>=10&&pr<=200)){toast("Giá trị cài đặt chưa hợp lệ.");return}
-  if(await put("settings/main",{...S.settings,tolerance:tol,photoMin:ph,photoRate:prt,spotPhotos:ssp,svDays:svd,minRoof:mr,caTimes:caT,payLead:lead,poleMajor:pm,poleRes:pr,gasUrl,updatedAt:Date.now()})){toast("Đã lưu cài đặt.");log("settings",{})}}}
+  if(await put("settings/main",{...S.settings,tolerance:tol,photoMin:ph,photoRate:prt,spotPhotos:ssp,svDays:svd,leadPct:lp,minRoof:mr,caTimes:caT,payLead:lead,poleMajor:pm,poleRes:pr,gasUrl,updatedAt:Date.now()})){toast("Đã lưu cài đặt.");log("settings",{})}}}
 
 /* ================= THEO DÕI PHÁT ================= */
 const ST={chua:"Chưa phát",dang:"Đang phát",da:"Đã phát"};
 const REASONS=["Nhà đóng cửa / không có người","Nhà mới, bản đồ chưa có","Chung cư / dãy trọ nhiều hộ","Kiệt bị chặn / không vào được","Đất trống / nhà đã phá","Khác"];
 let tdAll=false,tdOpen=new Set(),tdFilter="";
+const leadPct=()=>Number(S.settings.leadPct??10);
+const LNEED=["Tivi","Tủ lạnh","Máy lạnh","Máy giặt","Điện thoại","Laptop","Gia dụng","Khác"];
 function routeCalc(c,id){const p=c.plan[id];const t=S.track.get(c.id+"__"+id);const its=t&&t.items||{};
   let planned=0,doneP=0,act=0,nDone=0,nItems=0;
   for(const [k,q] of Object.entries(p.items||{})){nItems++;planned+=q;const v=its[k];if(v&&v.st==="da"){nDone++;doneP+=q;act+=Number(v.qty)||0}}
   const dev=doneP?(act-doneP)/doneP:null;const tol=S.settings.tolerance??.2;
-  return {p,t,its,planned,doneP,act,nDone,nItems,dev,out:dev!=null&&Math.abs(dev)>tol,status:nDone===nItems&&nItems?"da":(nDone||Object.values(its).some(v=>v&&v.st&&v.st!=="chua"))?"dang":"chua"}}
+  const leadN=Number(t&&t.leadN)||0,leadNeed=leadPct()?Math.ceil(planned*leadPct()/100):0,leadShort=nDone===nItems&&nItems&&leadN<leadNeed;
+  return {p,t,its,planned,doneP,act,nDone,nItems,dev,leadN,leadNeed,leadShort,out:dev!=null&&Math.abs(dev)>tol,status:nDone===nItems&&nItems&&!leadShort?"da":(nDone||Object.values(its).some(v=>v&&v.st&&v.st!=="chua"))?"dang":"chua"}}
 function renderTD(b){
   if(!adm&&me){const cs=staffActive();if(cs.length){stMaps.forEach(m=>{try{m.remove()}catch(e){}});stMaps=[];const nL=cs.filter(campLeft).length,nR=[...S.roadshow.values()].filter(x=>(x.staffIds||[]).includes(me)&&x.status!=="xong"&&String(x.date||"")>=today()).length;
     b.innerHTML=(nL||nR?`<div class="alertBlink" role="alert">⚠️ Bạn có ${nL?`<b>${nL} đợt tờ rơi</b>`:""}${nL&&nR?", ":""}${nR?`<b>${nR} lần roadshow</b>`:""} gần tới hạn${nL>1?`<small>${cs.filter(campLeft).map(c=>esc(c.name)+" · hạn "+fdate(c.deadline).slice(0,5)).join(" · ")}</small>`:""}</div>`:"")+cs.map((c,i)=>`<div class="stCamp" style="--cc:${CCOL[i%CCOL.length]}" data-cid="${esc(c.id)}"></div>`).join("");
@@ -2198,8 +2204,8 @@ function renderStaffTD(b,c,noSp){
   xs.forEach((o,i)=>{const r=o.r,x=o.x;const its=itemsOf(r).filter(it=>it.k in (x.p.items||{}));const open=stOpen.has(o.id);
     const needR=x.out&&!(x.t&&x.t.reason);const N=o.n;let kj=0;const knm=it=>{if(it.k==="m")return N+" · Đường chính";const nm=kname(it).replace(/^[\d.]+\s+/,"");return N+"."+(++kj)+" "+(/không tên/i.test(nm)?"Kiệt không tên":nm)};const kloc=it=>it.s&&/không tên/i.test(it.s.n||"")?kLoc(r,it.s):"";
     const nmap=new Map(its.map(it=>[it.k,knm(it)]));const isD=it=>(x.its[it.k]||{}).st==="da";const its2=[...its.filter(it=>!isD(it)),...its.filter(isD)];let rowsDone="";let rowsTodo="";
-    let card=`<div class="card stc" data-rid="${o.id}"${x.status==="da"?' data-done="1"':""}><div class="ch"><span class="num" style="display:inline-block;min-width:34px;padding:3px 6px">${N}</span><span style="min-width:0">${esc(r.n)} <span class="mut" style="font-weight:400">(${esc(r.w)})</span> <span class="mut mono" style="font-weight:500;font-size:12.5px;white-space:nowrap">📏 ${fkm(its.reduce((a,it)=>a+itLen(r,it,x.p.items[it.k]),0))}</span></span><span class="spacer"></span><span class="tag ${x.status==="da"?"ok":x.status==="dang"?"warn":"bad"}">${TDST[x.status]}</span><button class="pill stMap${open?" on":""}" type="button" aria-expanded="${open}">🗺 Bản đồ</button></div><div class="cb">
-    ${open?`<div class="stmap" id="stm${i}"></div><div class="row" style="margin:8px 0 6px"><a class="btn sm" href="${dirUrl(r)}" target="_blank" rel="noopener">🧭 Chỉ đường cả tuyến A → B</a></div><div class="mut" style="font-size:12px;margin-bottom:6px">Google chỉ để dẫn đường gần đúng. Lộ trình chuẩn là nét vẽ trên bản đồ này (đã có đủ kiệt).</div>`:""}
+    let card=`<div class="card stc" data-rid="${o.id}"${x.status==="da"?' data-done="1"':""}><div class="ch"><span class="num" style="display:inline-block;min-width:34px;padding:3px 6px">${N}</span><span style="min-width:0">${esc(r.n)} <span class="mut" style="font-weight:400">(${esc(r.w)})</span> <span class="mut mono" style="font-weight:500;font-size:12.5px;white-space:nowrap">📏 ${fkm(its.reduce((a,it)=>a+itLen(r,it,x.p.items[it.k]),0))}</span></span><span class="spacer"></span><span class="tag ${x.status==="da"?"ok":x.status==="dang"?"warn":"bad"}">${TDST[x.status]}</span><button class="pill stLead${x.leadN>=x.leadNeed?" ok":""}" type="button" aria-label="Nhập khách hàng">📋 Khách ${x.leadN}${x.leadNeed?"/"+x.leadNeed:""}</button></div><div class="cb">
+    ${x.leadShort?`<div class="stLeadW">⚠️ Đã phát xong, cần xin thêm <b>${x.leadNeed-x.leadN} khách</b> (SĐT) mới tính hoàn tất tuyến. Bấm <b>📋 Khách</b> để nhập.</div>`:""}
     ${x.out||x.t&&x.t.reason?`<div class="streason${needR?" need":""}"><b>${needR?"⚠️ ":""}Số tờ thực tế lệch ${fspct(x.dev)} so với kế hoạch (cho phép ±${Math.round((S.settings.tolerance??.2)*100)}%). ${needR?"Chọn lý do:":"Lý do:"}</b>
       <div class="row" style="margin-top:6px"><select class="sR"><option value="">— Chọn lý do —</option>${REASONS.map(v=>`<option${x.t&&x.t.reason===v?" selected":""}>${esc(v)}</option>`).join("")}</select><input class="sRN" type="text" placeholder="Ghi thêm (nếu cần)" value="${esc(x.t&&x.t.reasonNote||"")}"><button class="btn sm primary sRS" type="button"${canWrite?"":" disabled"}>Lưu lý do</button></div></div>`:""}
     ${(its2.forEach(it=>{const q=x.p.items[it.k];const v=x.its[it.k]||{};const done=v.st==="da";const qa=v.qty??q;const t=v.doneAt||(done?v.at:0);
@@ -2222,7 +2228,7 @@ function renderStaffTD(b,c,noSp){
     const lc=L.control({position:"topright"});lc.onAdd=()=>{const bt=L.DomUtil.create("button","ib loc");bt.type="button";bt.title="Vị trí của tôi";bt.setAttribute("aria-label","Vị trí của tôi");bt.textContent="📍";L.DomEvent.disableClickPropagation(bt);bt.onclick=()=>locMe(m,bb,bt);return bt};lc.addTo(m);
     stMaps.push(m)}catch(e){}});
   b.querySelectorAll(".stc").forEach(card=>{const id=card.dataset.rid;const r=RBYID.get(id);
-    card.querySelector(".stMap").onclick=()=>{if(stOpen.has(id))stOpen.delete(id);else stOpen.add(id);renderAll()};
+    card.querySelector(".stLead").onclick=()=>leadDlg(c,r,id,card.querySelector(".num").textContent);
     const rs=card.querySelector(".sRS");if(rs)rs.onclick=async()=>{const rr=card.querySelector(".sR").value,rn=card.querySelector(".sRN").value.trim();if(!rr){toast("Chọn lý do lệch số tờ.");return}
       const x=routeCalc(c,id);const path="track/"+c.id+"__"+id;const ok=x.t?await upd(path,{reason:rr,reasonNote:rn,updatedAt:Date.now()}):await put(path,{campaignId:c.id,rid:id,w:r.w,no:r.no,items:{},reason:rr,reasonNote:rn,updatedAt:Date.now()});
       if(ok){toast("Đã lưu lý do.");log("track",{cid:c.id,rid:id,change:"Lý do lệch: "+rr+(rn?" – "+rn:"")})}};
@@ -2822,6 +2828,82 @@ function routeDist(r,lat,lon){const x=(lon-SLON)*KX,y=(lat-SLAT)*KY;let best=Inf
   for(const ln of r.g.concat(...r.s.map(s=>s.g)))for(let i=1;i<ln.length;i++){const ax=ln[i-1][0],ay=ln[i-1][1],bx=ln[i][0],by=ln[i][1];const dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;
     const t=L2?Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/L2)):0;const d=Math.hypot(x-ax-t*dx,y-ay-t*dy);if(d<best)best=d}return best}
 let upCur=null,phMineOpen=false;
+/* ===== Khách hàng xin được khi phát tờ ===== */
+const btnBusy=async(btn,fn)=>{btn.disabled=true;try{await fn()}catch(e){toast((e&&e.message)||"Lỗi",5000)}finally{btn.disabled=false}};
+function leadDlg(c,r,rid,N){let d=$("#leadDlg");if(!d){d=document.createElement("dialog");d.id="leadDlg";d.className="updlg";document.body.appendChild(d)}
+  let pos=null;if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{pos={lat:p.coords.latitude,lon:p.coords.longitude,acc:Math.round(p.coords.accuracy)}},()=>{},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+  const x=()=>routeCalc(c,rid);
+  const head=()=>{const v=x();return `Khách sẽ ghé: <b>${v.leadN}</b>${v.leadNeed?` / cần <b>${v.leadNeed}</b> khách (${leadPct()}% của ${fmt(v.planned)} tờ)`:" khách"}`};
+  d.innerHTML=`<div class="row" style="flex-wrap:nowrap;align-items:flex-start"><div style="min-width:0"><h3 style="margin:0">📋 Khách hàng · Tuyến ${esc(N)}</h3><div class="mut" style="font-size:12.5px">${esc(r.n)} (${esc(r.w)}) · ${esc(c.name)}</div></div><span class="spacer"></span><button class="ib" id="ldX" type="button" aria-label="Đóng">×</button></div>
+    <div class="ldHd" id="ldHd">${head()}</div>
+    <div class="ldF"><label>SĐT<input id="ldP" type="tel" inputmode="numeric" autocomplete="off" placeholder="09xx xxx xxx"></label>
+    <label>Tên<input id="ldN" type="text" autocomplete="off" placeholder="Anh/chị …"></label>
+    <div><span class="ldL">Nhu cầu</span><div class="ldNd">${LNEED.map(n=>`<label><input type="checkbox" value="${n}"><span>${n}</span></label>`).join("")}</div></div>
+    <label class="ldV"><input id="ldV" type="checkbox"><span>🏪 Khách sẽ ghé cửa hàng <small>(chỉ khách được tick mới tính vào số khách của tuyến)</small></span></label>
+    <label>Ghi chú<input id="ldT" type="text" placeholder="VD: định mua tháng sau, nhà số 12…"></label>
+    <div class="row"><button class="btn primary" id="ldS" type="button">💾 Lưu khách</button><span class="mut" id="ldM" style="font-size:12.5px"></span></div></div>
+    <div id="ldList" class="ldList"></div>`;
+  const list=async()=>{const el=d.querySelector("#ldList");try{const a=await GAS.run("appLeadMine",me,c.id,rid);el.innerHTML=a.length?`<b style="font-size:13px">Bạn đã nhập (${a.length})</b>`+a.map(l=>`<div class="ldI"><b>${esc(l.name||"(không tên)")}</b> · <span class="mono">${esc(l.phone)}</span> ${l.visit?`<span class="tag ok">🏪 Sẽ ghé</span>`:`<span class="tag">Không tính</span>`}<div class="mut">${esc((l.needs||[]).join(", "))}${l.note?" · "+esc(l.note):""} · ${fdt(l.at)}</div></div>`).join(""):""}catch(e){}};
+  d.querySelector("#ldX").onclick=()=>d.close();
+  d.querySelector("#ldS").onclick=e=>btnBusy(e.currentTarget,async()=>{const ph=d.querySelector("#ldP").value.trim();const nd=[...d.querySelectorAll(".ldNd input:checked")].map(i=>i.value);
+    if(!/^(\+?84|0)[35789]\d{8}$/.test(ph.replace(/[\s.\-]/g,""))){toast("SĐT chưa đúng (10 số, bắt đầu 03/05/07/08/09).");return}
+    if(!nd.length){toast("Chọn ít nhất 1 nhu cầu.");return}
+    const rs=await GAS.run("appLeadAdd",{phone:ph,name:d.querySelector("#ldN").value,needs:nd,note:d.querySelector("#ldT").value,visit:d.querySelector("#ldV").checked,staffId:me,cid:c.id,cname:c.name,rid,rname:`${N} · ${r.n} (${r.w})`,w:r.w,no:r.no,lat:pos&&pos.lat,lon:pos&&pos.lon,acc:pos&&pos.acc,dist:pos?Math.round(routeDist(r,pos.lat,pos.lon)):null});
+    if(rs&&rs.dup){toast(`SĐT này đã có${rs.mine?" (bạn đã nhập)":""} · ${rs.rname||""} · ${fdt(rs.at)}. Không tính thêm.`,6000);return}
+    toast(d.querySelector("#ldV").checked?"Đã lưu khách (tính vào tuyến).":"Đã lưu khách (không tính vì chưa tick sẽ ghé).",4000);d.querySelector("#ldV").checked=false;d.querySelector("#ldP").value="";d.querySelector("#ldN").value="";d.querySelector("#ldT").value="";d.querySelectorAll(".ldNd input").forEach(i=>i.checked=false);
+    const t=S.track.get(c.id+"__"+rid);if(t)t.leadN=rs.n;else S.track.set(c.id+"__"+rid,{campaignId:c.id,rid,items:{},leadN:rs.n});d.querySelector("#ldHd").innerHTML=head();list();schedule()});
+  d.addEventListener("close",()=>renderAll(),{once:true});
+  d.showModal();list()}
+let KH=null,khF={c:"",s:"",st:""},khBusy=false;const KST={moi:["","Mới"],goi:["warn2","Đã gọi"],mua:["ok","Đã mua"],khong:["bad","Không mua"]};
+function khLoad(){if(khBusy)return;khBusy=true;GAS.run("appLeads",GAS.token()).then(a=>{KH=a||[];khBusy=false;if(tab==="kh")renderAll()}).catch(e=>{khBusy=false;KH={err:(e&&e.message)||"Lỗi"};if(tab==="kh")renderAll()})}
+function renderKH(b){khMaps.forEach(m=>{try{m.remove()}catch(e){}});khMaps=[];
+  if(!KH){b.innerHTML=`<div class="card"><div class="cb"><div class="empty">Đang tải khách hàng…</div></div></div>`;khLoad();return}
+  if(KH.err){b.innerHTML=`<div class="msg warn">${esc(KH.err)}</div>`;return}
+  const camps=[...S.campaigns.values()].sort((a,c)=>String(c.start||"").localeCompare(String(a.start||"")));
+  const L=KH.filter(l=>(!khF.c||l.cid===khF.c)&&(!khF.s||l.staffId===khF.s)&&(!khF.st||l.st===khF.st)).sort((a,c)=>c.at-a.at);
+  // tờ đã phát theo khu / NV / tuyến (để tính khách / 100 tờ)
+  const sheets={w:new Map(),s:new Map(),r:new Map()};let actAll=0;
+  for(const c of camps){if(khF.c&&c.id!==khF.c)continue;for(const id of Object.keys(c.plan||{})){const r=RBYID.get(id);if(!r)continue;const x=routeCalc(c,id);if(khF.s&&x.p.staff!==khF.s)continue;const a=x.act||0;actAll+=a;
+    sheets.w.set(r.w,(sheets.w.get(r.w)||0)+a);sheets.s.set(x.p.staff,(sheets.s.get(x.p.staff)||0)+a);sheets.r.set(c.id+"|"+id,(sheets.r.get(c.id+"|"+id)||0)+a)}}
+  const per=(n,a)=>a?(n/a*100).toLocaleString("vi-VN",{maximumFractionDigits:1}):"–";
+  const nMua=L.filter(l=>l.st==="mua").length,nGoi=L.filter(l=>l.st==="goi"||l.st==="mua"||l.st==="khong").length,ds=L.reduce((a,l)=>a+(Number(l.amount)||0),0);
+  const grp=(key,lab,sh)=>{const m=new Map();for(const l of L){const k=key(l);const o=m.get(k)||{n:0,m:0,ds:0};o.n++;if(l.st==="mua"){o.m++;o.ds+=Number(l.amount)||0}m.set(k,o)}
+    return [...m.entries()].sort((a,c)=>c[1].n-a[1].n).map(([k,o])=>`<tr><td>${esc(lab(k))}</td><td class="n">${o.n}</td>${sh?`<td class="n">${fmt(sh.get(k)||0)}</td><td class="n"><b>${per(o.n,sh.get(k)||0)}</b></td>`:""}<td class="n">${o.m}</td><td class="n">${o.n?Math.round(o.m/o.n*100)+"%":"–"}</td><td class="n">${o.ds?fmt(o.ds):""}</td></tr>`).join("")};
+  const th=sh=>`<thead><tr><th></th><th class="n">Khách</th>${sh?`<th class="n">Tờ đã phát</th><th class="n">Khách/100 tờ</th>`:""}<th class="n">Đã mua</th><th class="n">Tỉ lệ mua</th><th class="n">Doanh số</th></tr></thead>`;
+  const nd=new Map();for(const l of L)for(const n of (l.needs||[]))nd.set(n,(nd.get(n)||0)+1);
+  const far=l=>l.dist!=null&&l.dist>300;
+  b.innerHTML=`<div class="card"><div class="ch">👥 Khách hàng từ phát tờ<span class="spacer"></span><button class="btn sm" id="khRl" type="button">🔄 Tải lại</button><button class="btn sm" id="khX" type="button">⬇️ Excel</button></div><div class="cb">
+    <div class="row" style="gap:8px;margin-bottom:10px"><select id="khC"><option value="">Tất cả đợt</option>${camps.map(c=>`<option value="${esc(c.id)}"${khF.c===c.id?" selected":""}>${esc(c.name)}</option>`).join("")}</select>
+      <select id="khS"><option value="">Tất cả NV</option>${[...S.staff.values()].sort((a,c)=>a.name.localeCompare(c.name,"vi")).map(x=>`<option value="${esc(x.id)}"${khF.s===x.id?" selected":""}>${esc(x.name)}</option>`).join("")}</select>
+      <select id="khT"><option value="">Mọi trạng thái</option>${Object.entries(KST).map(([k,v])=>`<option value="${k}"${khF.st===k?" selected":""}>${v[1]}</option>`).join("")}</select></div>
+    <div class="khK"><div><b>${L.length}</b><span>Khách</span></div><div><b>${per(L.length,actAll)}</b><span>Khách / 100 tờ</span></div><div><b>${L.filter(l=>l.visit).length}</b><span>Sẽ ghé CH</span></div><div><b>${nGoi}</b><span>Đã gọi</span></div><div><b>${nMua}</b><span>Đã mua · ${L.length?Math.round(nMua/L.length*100):0}%</span></div><div><b>${fmt(ds)}</b><span>Doanh số (đ)</span></div></div>
+    ${nd.size?`<div class="khNd">${[...nd.entries()].sort((a,c)=>c[1]-a[1]).map(([n,k])=>`<span>${esc(n)} <b>${k}</b></span>`).join("")}</div>`:""}</div></div>
+    ${L.length?`${L.some(l=>l.lat!=null)?`<div class="card"><div class="ch">🗺 Nơi xin được khách</div><div class="khMap" id="khMap"></div><p class="note" style="padding:0 14px 10px">Chấm theo GPS lúc NV nhập: xanh dương = mới/đã gọi, xanh lá = đã mua, đỏ = không mua.</p></div>`:""}
+    <div class="card"><div class="ch">📍 Theo khu</div><div class="tscroll"><table class="tbl">${th(1)}<tbody>${grp(l=>l.w,k=>k||"?",sheets.w)}</tbody></table></div></div>
+    <div class="card"><div class="ch">🛣 Theo tuyến</div><div class="tscroll"><table class="tbl">${th(1)}<tbody>${grp(l=>l.cid+"|"+l.rid,k=>{const l=L.find(z=>z.cid+"|"+z.rid===k);return (l&&l.cname?l.cname+" · ":"")+(l&&l.rname||k)},sheets.r)}</tbody></table></div></div>
+    <div class="card"><div class="ch">🧑 Theo nhân viên</div><div class="tscroll"><table class="tbl">${th(1)}<tbody>${grp(l=>l.staffId,k=>sname(k),sheets.s)}</tbody></table></div></div>
+    <div class="card"><div class="ch">📇 Danh sách (${L.length})</div><div class="tscroll"><table class="tbl khT"><thead><tr><th>Ngày</th><th>Khách</th><th>Nhu cầu</th><th>Tuyến · NV</th><th>Sẽ ghé</th><th>Trạng thái</th><th class="n">Doanh số</th><th></th></tr></thead><tbody>
+    ${L.map(l=>`<tr data-id="${esc(l.id)}"><td>${fdt(l.at)}</td><td><b>${esc(l.name||"(không tên)")}</b><br><a href="tel:${esc(l.phone)}" class="mono">${esc(l.phone)}</a></td><td>${esc((l.needs||[]).join(", "))}${l.note?`<div class="mut">${esc(l.note)}</div>`:""}</td>
+      <td>${esc((l.cname?l.cname+" · ":"")+(l.rname||""))}<div class="mut">${esc(l.staff||sname(l.staffId))}${l.dist!=null?` · <span class="${far(l)?"phno":""}">${far(l)?"⚠️ ":""}cách tuyến ${fmt(l.dist)} m</span>`:" · không có GPS"}</div></td>
+      <td><label><input class="khV" type="checkbox"${l.visit?" checked":""}> Sẽ ghé</label></td>
+      <td><select class="khSt">${Object.entries(KST).map(([k,v])=>`<option value="${k}"${(l.st||"moi")===k?" selected":""}>${v[1]}</option>`).join("")}</select></td>
+      <td class="n"><input class="khA" type="number" min="0" step="1000" inputmode="numeric" value="${l.amount||""}" placeholder="0" style="width:110px"></td><td><button class="ib khD" type="button" aria-label="Xoá">🗑</button></td></tr>`).join("")}</tbody></table></div></div>`
+    :`<div class="empty">Chưa có khách nào${khF.c||khF.s||khF.st?" theo bộ lọc này":""}.</div>`}`;
+  const sv=(id,k)=>$("#"+id).onchange=e=>{khF[k]=e.target.value;renderAll()};sv("khC","c");sv("khS","s");sv("khT","st");
+  $("#khRl").onclick=()=>{KH=null;renderAll()};
+  b.querySelectorAll(".khT tr[data-id]").forEach(tr=>{const id=tr.dataset.id;const l=KH.find(z=>z.id===id);
+    const save=async d=>{try{const o=await GAS.run("appLeadUpd",GAS.token(),id,d);Object.assign(l,o);toast("Đã lưu.");renderAll()}catch(e){toast("Không lưu được: "+((e&&e.message)||""))}};
+    tr.querySelector(".khSt").onchange=e=>save({st:e.target.value});tr.querySelector(".khV").onchange=e=>save({visit:e.target.checked});tr.querySelector(".khA").onchange=e=>save({amount:Number(e.target.value)||0,st:Number(e.target.value)>0?"mua":l.st});
+    tr.querySelector(".khD").onclick=async()=>{if(!await askOk(`Xoá khách ${l.name||l.phone}? Số khách của tuyến sẽ giảm.`))return;try{await GAS.run("appLeadDel",GAS.token(),id);KH=KH.filter(z=>z.id!==id);renderAll()}catch(e){toast("Không xoá được.")}}});
+  $("#khX").onclick=async()=>{try{if(!window.XLSX)await loadScript("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js");const X=window.XLSX,wb=X.utils.book_new();
+    const rows=[["Ngày nhập","Tên","SĐT","Nhu cầu","Ghi chú","Đợt","Tuyến","Khu","Nhân viên","Cách tuyến (m)","Vĩ độ","Kinh độ","Sẽ ghé","Trạng thái","Doanh số","Ghi chú QL"]].concat(L.map(l=>[fdt(l.at),l.name||"",l.phone,(l.needs||[]).join(", "),l.note||"",l.cname||"",l.rname||"",l.w||"",l.staff||sname(l.staffId),l.dist??"",l.lat??"",l.lon??"",l.visit?"Có":"Không",KST[l.st||"moi"][1],l.amount||"",l.memo||""]));
+    X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(rows),"Khách hàng");const blob=new Blob([X.write(wb,{bookType:"xlsx",type:"array"})],{type:"application/octet-stream"});
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`khach-hang-${today()}.xlsx`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}catch(e){toast("Không xuất được file.")}};
+  const el=$("#khMap");if(el){try{const m=L.map(el,{zoomControl:true,attributionControl:false,preferCanvas:true,maxZoom:20,scrollWheelZoom:false});new Base({tileSize:256,updateWhenZooming:false,pane:"tilePane"}).addTo(m);
+    const bb=L.latLngBounds([[SLAT,SLON]]);L.marker([SLAT,SLON],{icon:L.divIcon({className:"shopmark",html:"<div></div>",iconSize:[0,0]})}).addTo(m);
+    for(const l of L){if(l.lat==null)continue;const col=l.st==="mua"?"#16a34a":l.st==="khong"?"#dc2626":"#2563eb";L.circleMarker([l.lat,l.lon],{radius:6,color:"#fff",weight:1.5,fillColor:col,fillOpacity:.9}).bindTooltip(esc((l.name||l.phone)+" · "+(l.needs||[]).join(", "))).addTo(m);bb.extend([l.lat,l.lon])}
+    m.fitBounds(bb,{padding:[20,20],maxZoom:17});khMaps.push(m)}catch(e){}}}
+let khMaps=[];
 function upDlg(o){let dlg=$("#upDlg");if(!dlg){dlg=document.createElement("dialog");dlg.id="upDlg";dlg.className="updlg";document.body.appendChild(dlg)}
   const rows=[];let pos=null,posAt=0;
   const getPos=()=>{if(!navigator.geolocation||Date.now()-posAt<120000)return;posAt=Date.now();navigator.geolocation.getCurrentPosition(p=>{pos={lat:p.coords.latitude,lon:p.coords.longitude}},()=>{},{enableHighAccuracy:true,timeout:15000,maximumAge:60000})};

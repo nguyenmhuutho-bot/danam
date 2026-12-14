@@ -11,7 +11,7 @@
  *
  * Trang gọi máy chủ qua api('appXxx', [...]) của Loader: chỉ các hàm tên appXxx.
  */
-const APP_VER = '1.16.6';
+const APP_VER = '1.17.0';
 const APP_NAME = 'Tuyến tờ rơi · ĐMX 07 Lê Văn Hiến';
 const SHEET_NAME = 'Tờ rơi - Dữ liệu';
 const PHOTO_FOLDER = 'Ảnh tờ rơi - ĐMX 07 Lê Văn Hiến';
@@ -337,6 +337,87 @@ function appSaveFile(b64, name, mime) {
 }
 
 /* ---------- HỆ THỐNG & TELEGRAM ---------- */
+/* ===== Khách hàng xin được khi phát tờ =====
+ * Lưu ở tab 'lead' (KHÔNG nằm trong COLS → không đồng bộ xuống máy NV, SĐT chỉ quản lý xem).
+ * Số khách mỗi tuyến ghi vào track/<cid>__<rid>.leadN để trang NV tính rule % khách. */
+const LEAD_NEEDS = ['Tivi', 'Tủ lạnh', 'Máy lạnh', 'Máy giặt', 'Điện thoại', 'Laptop', 'Gia dụng', 'Khác'];
+function phoneNorm_(p) {
+  let s = String(p || '').replace(/[^\d+]/g, '');
+  if (s.indexOf('+84') === 0) s = '0' + s.slice(3); else if (s.indexOf('84') === 0 && s.length === 11) s = '0' + s.slice(2);
+  return /^0[35789]\d{8}$/.test(s) ? s : '';
+}
+function leadCount_(ss, cid, rid, meta) {
+  const all = readCol_('lead');
+  const n = all.filter(function (x) { return x.cid === cid && x.rid === rid && x.visit; }).length;
+  const sh = tab_(ss, 'track'), id = cid + '__' + rid, row = findRow_(sh, id);
+  const old = row ? readRow_(sh, row) || {} : { campaignId: cid, rid: rid, w: meta.w || '', no: meta.no || '', items: {} };
+  old.leadN = n;
+  const ver = nextVer_();
+  writeRow_(sh, row, id, ver, old);
+  setVer_(ver);
+  return n;
+}
+/** NV nhập khách. d = {phone,name,needs[],note,staffId,cid,cname,rid,rname,w,no,lat,lon,acc,dist} */
+function appLeadAdd(d) {
+  d = d || {};
+  const phone = phoneNorm_(d.phone);
+  if (!phone) throw new Error('SĐT không đúng (cần 10 số, bắt đầu 03/05/07/08/09).');
+  if (!d.cid || !d.rid) throw new Error('Thiếu tuyến.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const ss = ss_();
+    const dup = readCol_('lead').filter(function (x) { return x.phone === phone; })[0];
+    if (dup) return { dup: true, at: dup.at, rname: dup.rname || '', mine: dup.staffId === d.staffId };
+    const lead = {
+      phone: phone, name: String(d.name || '').trim().slice(0, 80),
+      needs: (d.needs || []).filter(function (x) { return LEAD_NEEDS.indexOf(x) >= 0; }),
+      note: String(d.note || '').trim().slice(0, 300), at: Date.now(),
+      staffId: String(d.staffId || ''), staff: staffName_(d.staffId) || '',
+      cid: String(d.cid), cname: String(d.cname || ''), rid: String(d.rid), rname: String(d.rname || ''), w: String(d.w || ''),
+      lat: Number(d.lat) || null, lon: Number(d.lon) || null, acc: Number(d.acc) || null, dist: d.dist == null ? null : Number(d.dist),
+      visit: !!d.visit, st: 'moi'
+    };
+    const id = newId_();
+    writeRow_(tab_(ss, 'lead'), 0, id, nextVer_(), lead);
+    const n = leadCount_(ss, lead.cid, lead.rid, d);
+    return { ok: true, id: id, n: n };
+  } finally { lock.releaseLock(); }
+}
+function leadMask_(p) { return p ? p.slice(0, 4) + ' ••• ' + p.slice(-3) : ''; }
+/** NV xem khách mình đã nhập ở 1 tuyến (SĐT che bớt). */
+function appLeadMine(staffId, cid, rid) {
+  return readCol_('lead').filter(function (x) { return x.staffId === staffId && x.cid === cid && x.rid === rid; })
+    .sort(function (a, b) { return b.at - a.at; })
+    .map(function (x) { return { name: x.name, phone: leadMask_(x.phone), needs: x.needs, note: x.note, at: x.at, visit: !!x.visit }; });
+}
+/** Quản lý: toàn bộ khách. */
+function appLeads(token) { needAdmin_(token); return readCol_('lead'); }
+/** Quản lý: cập nhật trạng thái (moi|goi|mua|khong), doanh số, ghi chú. */
+function appLeadUpd(token, id, d) {
+  needAdmin_(token);
+  const ss = ss_(), sh = tab_(ss, 'lead'), row = findRow_(sh, id);
+  if (!row) throw new Error('Không tìm thấy khách.');
+  const o = readRow_(sh, row) || {};
+  if (d.st && ['moi', 'goi', 'mua', 'khong'].indexOf(d.st) >= 0) o.st = d.st;
+  if (d.amount != null) o.amount = Math.max(0, Number(d.amount) || 0);
+  if (d.memo != null) o.memo = String(d.memo).slice(0, 300);
+  if (d.visit != null) o.visit = !!d.visit;
+  o.updAt = Date.now();
+  writeRow_(sh, row, id, nextVer_(), o);
+  if (d.visit != null && o.cid && o.rid) leadCount_(ss, o.cid, o.rid, o);
+  return o;
+}
+function appLeadDel(token, id) {
+  needAdmin_(token);
+  const ss = ss_(), sh = tab_(ss, 'lead'), row = findRow_(sh, id);
+  if (!row) return { ok: true };
+  const o = readRow_(sh, row) || {};
+  sh.deleteRow(row);
+  if (o.cid && o.rid) leadCount_(ss, o.cid, o.rid, o);
+  return { ok: true };
+}
+
 /* link web app hiện tại, để trang tự tải lại sau khi cập nhật code */
 function appUrl() { try { return ScriptApp.getService().getUrl() || ''; } catch (e) { return ''; } }
 
