@@ -662,7 +662,7 @@ details.mfree{margin-top:6px}details.mfree>summary{cursor:pointer;font-weight:70
 .wkC{font-weight:600}.wkC span{font-weight:400;color:var(--mut)}.wkB{margin-top:3px;padding:2px 5px;border-radius:6px;background:var(--gold-soft);color:var(--gold-ink);font-weight:600;white-space:nowrap}
 .rsG.pri{border:2px solid var(--gold);background:var(--gold-soft)}.rsG.pri .rsGh{color:var(--gold-ink)}
 .rsG.g-pair{border:2px solid var(--ok);background:rgba(22,163,74,.08)}.rsG.g-pair .pkW{color:var(--ok);font-weight:600}
-.stCamp+.stCamp{margin-top:22px;padding-top:14px;border-top:3px dashed var(--line)}
+.stCamp{border:3px solid var(--cc);border-radius:18px;padding:6px;margin-bottom:18px;background:color-mix(in srgb,var(--cc) 6%,transparent)}.stCamp .stsn{color:var(--cc)}.stCamp:empty{display:none}.stSpots{border:3px solid #ea580c;border-radius:18px;padding:4px 10px 10px;background:rgba(234,88,12,.06)}.stSpots>.sech{color:#c2410c}.spCn{font-size:12px;font-weight:700;color:#c2410c;background:rgba(234,88,12,.12);border-radius:999px;padding:1px 8px;margin-left:4px;white-space:nowrap}
 #hEye{white-space:nowrap}
 .tp small b{display:inline;font:inherit;font-weight:700}.tp small{white-space:normal;overflow:visible;line-height:1.3;margin-top:1px}
 .alertBlink{margin-bottom:12px;padding:12px 14px;border-radius:14px;background:#d62d20;color:#fff;font-weight:600;font-size:15px;line-height:1.4;box-shadow:0 4px 14px rgba(214,45,32,.35);animation:abk 1.2s ease-in-out infinite}
@@ -2082,8 +2082,13 @@ function routeCalc(c,id){const p=c.plan[id];const t=S.track.get(c.id+"__"+id);co
   return {p,t,its,planned,doneP,act,nDone,nItems,dev,out:dev!=null&&Math.abs(dev)>tol,status:nDone===nItems&&nItems?"da":(nDone||Object.values(its).some(v=>v&&v.st&&v.st!=="chua"))?"dang":"chua"}}
 function renderTD(b){
   if(!adm&&me){const cs=staffActive();if(cs.length){stMaps.forEach(m=>{try{m.remove()}catch(e){}});stMaps=[];const nL=cs.filter(campLeft).length,nR=[...S.roadshow.values()].filter(x=>(x.staffIds||[]).includes(me)&&x.status!=="xong"&&String(x.date||"")>=today()).length;
-    b.innerHTML=(nL||nR?`<div class="alertBlink" role="alert">⚠️ Bạn có ${nL?`<b>${nL} đợt tờ rơi</b>`:""}${nL&&nR?", ":""}${nR?`<b>${nR} lần roadshow</b>`:""} gần tới hạn${nL>1?`<small>${cs.filter(campLeft).map(c=>esc(c.name)+" · hạn "+fdate(c.deadline).slice(0,5)).join(" · ")}</small>`:""}</div>`:"")+cs.map((c,i)=>`<div class="stCamp" data-cid="${esc(c.id)}"></div>`).join("");
-    cs.forEach(c=>renderStaffTD(b.querySelector(`.stCamp[data-cid="${CSS.escape(c.id)}"]`),c));return}}
+    b.innerHTML=(nL||nR?`<div class="alertBlink" role="alert">⚠️ Bạn có ${nL?`<b>${nL} đợt tờ rơi</b>`:""}${nL&&nR?", ":""}${nR?`<b>${nR} lần roadshow</b>`:""} gần tới hạn${nL>1?`<small>${cs.filter(campLeft).map(c=>esc(c.name)+" · hạn "+fdate(c.deadline).slice(0,5)).join(" · ")}</small>`:""}</div>`:"")+cs.map((c,i)=>`<div class="stCamp" style="--cc:${CCOL[i%CCOL.length]}" data-cid="${esc(c.id)}"></div>`).join("");
+    cs.forEach(c=>renderStaffTD(b.querySelector(`.stCamp[data-cid="${CSS.escape(c.id)}"]`),c,true));
+    const spC=[...S.campaigns.values()].filter(c=>Object.values(c.spots||{}).some(z=>(z.staffIds||[]).includes(me)&&(z.date>=today()||spotTrack(c,Object.keys(c.spots).find(k=>c.spots[k]===z)).st!=="da"))).sort((a,b2)=>String(a.deadline||"").localeCompare(String(b2.deadline||"")));
+    if(spC.length){const tot=spC.reduce((a,c)=>a+Object.values(c.spots||{}).filter(z=>(z.staffIds||[]).includes(me)).length,0);
+      b.insertAdjacentHTML("beforeend",`<div class="stSpots"><h3 class="sech">📍 Điểm phát tập trung (${tot})</h3>${spC.map(c=>`<div class="stSpC" data-cid="${esc(c.id)}">${spotsStaffHtml(c,true)}</div>`).join("")}</div>`);
+      spC.forEach(c=>bindSpotsStaff(b.querySelector(`.stSpC[data-cid="${CSS.escape(c.id)}"]`),c))}
+    return}}
   const c=S.campaigns.get(curCid);
   if(!c){b.innerHTML=`<div class="empty">Chưa có đợt phát. ${isAdmin?"Tạo đợt ở thẻ \"Tờ rơi\".":"Chờ anh quản lý tạo đợt."}</div>`;return}
   if(!adm){renderStaffTD(b,c);return}
@@ -2177,7 +2182,8 @@ async function tdAuto(cid,id,k){const c=S.campaigns.get(cid);if(!c||!c.plan||!c.
         log("route-done",{cid,rid:id,item:`${fmt(tot)} tờ · ${pn} ảnh`});toast("🎉 Hoàn tất cả tuyến!",4000)}}}finally{tdBusy.delete(key)}}
 function tdMine(c){const pl=c&&c.plan||{};const ids=Object.keys(pl).filter(id=>RBYID.has(id)&&pl[id].staff===me);
   return nearOrder(ids.map(id=>({id,r:RBYID.get(id),x:routeCalc(c,id)})),o=>o.r).map((o,i)=>(o.n=i+1,o))}
-function renderStaffTD(b,c){
+const CCOL=["#e0a800","#2563eb","#16a34a","#7c3aed","#db2777"];
+function renderStaffTD(b,c,noSp){
   const xs=tdMine(c);const ix=phIndex();
   const P=xs.reduce((a,o)=>a+o.x.planned,0),DP=xs.reduce((a,o)=>a+o.x.doneP,0),A=xs.reduce((a,o)=>a+o.x.act,0),RD=xs.filter(o=>o.x.status==="da").length;
   const dleft=c.deadline?Math.ceil((new Date(c.deadline+"T23:59:59")-new Date())/864e5):null;const pc=P?Math.min(100,Math.round(DP/P*100)):0;
@@ -2205,7 +2211,7 @@ function renderStaffTD(b,c){
     </div></div>`;
     if(x.status==="da"){hd+=card;nd++}else h+=card});
   if(nd)h+=`<details class="done card" style="padding:8px 12px"><summary>✓ Tuyến đã phát xong (${nd}) — bấm để xem</summary>${hd}</details>`;
-  h+=spotsStaffHtml(c);
+  if(!noSp)h+=spotsStaffHtml(c);
   h+=phStaffCard(c);
   b.innerHTML=h;bindSpotsStaff(b,c);const pm=b.querySelector("#phMine");if(pm)pm.ontoggle=()=>{phMineOpen=pm.open};
   const col=css("--hot")||"#e0322c";
@@ -2981,10 +2987,10 @@ async function spotAuto(cid,sid){const c=S.campaigns.get(cid);const sp=c&&c.spot
   try{const path="track/"+cid+"__spot-"+sid;const it={p:{st:"da",doneAt:Date.now(),date:today(),qty:sp.qty,pn:n,staffId:me||"",at:Date.now()}};
     const ok=t?await upd(path,{items:it,updatedAt:Date.now()}):await put(path,{campaignId:cid,rid:"spot-"+sid,spot:1,items:it,updatedAt:Date.now()});
     if(ok){toast("🎉 Hoàn tất điểm phát!",4000);log("route-done",{cid,target:"spot-"+sid,rname:(SPT[sp.type]||"Điểm phát")+": "+sp.name,item:`${fmt(sp.qty)} tờ · ${n} ảnh`})}}finally{tdBusy.delete(key)}}
-function spotsStaffHtml(c){const sp=Object.entries(c.spots||{}).filter(([,s])=>(s.staffIds||[]).includes(me)).sort((a,b2)=>String(a[1].date||"").localeCompare(String(b2[1].date||"")));if(!sp.length)return "";const ix=phIndex();const need=spNeed();
-  return `<h3 class="sech">📍 Điểm phát tập trung (${sp.length})</h3>`+sp.map(([id,s])=>{const v=spotTrack(c,id);const done=v.st==="da";const key=c.id+"|spot-"+id+"|p";const n=ix.get(key)||0;const pend=uqPend(key);const others=(s.staffIds||[]).filter(x=>x!==me);
+function spotsStaffHtml(c,inAll){const sp=Object.entries(c.spots||{}).filter(([,s])=>(s.staffIds||[]).includes(me)).sort((a,b2)=>String(a[1].date||"").localeCompare(String(b2[1].date||"")));if(!sp.length)return "";const ix=phIndex();const need=spNeed();
+  return (inAll?"":`<h3 class="sech">📍 Điểm phát tập trung (${sp.length})</h3>`)+sp.map(([id,s])=>{const v=spotTrack(c,id);const done=v.st==="da";const key=c.id+"|spot-"+id+"|p";const n=ix.get(key)||0;const pend=uqPend(key);const others=(s.staffIds||[]).filter(x=>x!==me);
     return `<div class="card spc" data-sp="${esc(id)}"><div class="ch">${SPI[s.type]||"📍"} <span style="min-width:0">${esc(s.name)}</span><span class="spacer"></span><span class="tag ${done?"ok":s.date===today()?"warn":""}">${done?"Đã phát":s.date===today()?"Hôm nay":fdate(s.date).slice(0,5)}</span></div><div class="cb">
-      <div class="sti${done?" on":""}"><span class="sdot">${done?"✓":""}</span><div class="snm"><div class="snt">${esc(SPT[s.type]||"")} · ${fmt(s.qty)} tờ</div>${s.t0?`<div class="sns"><b>⏰ ${s.date===today()?"Hôm nay":fdate(s.date).slice(0,5)} · tập trung từ ${esc(s.t0)}</b></div>`:""}${others.length?`<div class="spMate"><b>👥 Đồng đội (${others.length})</b><div>${others.map(x=>`<span>${esc(sname(x))}</span>`).join("")}</div></div>`:""}<div class="sns"><span class="${n>=need?"phok":"phno"}">📷 ${n}/${need}</span>${pend?` <span class="mut">+${pend} đang up</span>`:""}</div>${done?"":`<div class="pbar"><i style="width:${Math.min(100,Math.round(n/need*100))}%"></i></div>`}</div>
+      <div class="sti${done?" on":""}"><span class="sdot">${done?"✓":""}</span><div class="snm"><div class="snt">${esc(SPT[s.type]||"")} · ${fmt(s.qty)} tờ${inAll?` <span class="spCn">${esc(c.name)}</span>`:""}</div>${s.t0?`<div class="sns"><b>⏰ ${s.date===today()?"Hôm nay":fdate(s.date).slice(0,5)} · tập trung từ ${esc(s.t0)}</b></div>`:""}${others.length?`<div class="spMate"><b>👥 Đồng đội (${others.length})</b><div>${others.map(x=>`<span>${esc(sname(x))}</span>`).join("")}</div></div>`:""}<div class="sns"><span class="${n>=need?"phok":"phno"}">📷 ${n}/${need}</span>${pend?` <span class="mut">+${pend} đang up</span>`:""}</div>${done?"":`<div class="pbar"><i style="width:${Math.min(100,Math.round(n/need*100))}%"></i></div>`}</div>
         <div class="sbt"><button class="pill up upb spUp" type="button"${canWrite&&db?"":" disabled"}>${UPB}</button><a class="pill" href="${spDir(s)}" target="_blank" rel="noopener">Chỉ đường</a></div>${done?`<div class="rmeta stt">✓ Hoàn tất lúc ${fdt(v.doneAt)}${v.pn?" · "+v.pn+" ảnh":""}</div>`:""}</div></div></div>`}).join("")}
 function bindSpotsStaff(b,c){b.querySelectorAll(".spc").forEach(card=>{const id=card.dataset.sp;const s=(c.spots||{})[id];if(!s)return;
   card.querySelector(".spUp").onclick=()=>upDlg({title:s.name,sub:(SPT[s.type]||"")+" · "+fdate(s.date),key:c.id+"|spot-"+id+"|p",need:spNeed,pt:[s.lat,s.lon],start:c.start,

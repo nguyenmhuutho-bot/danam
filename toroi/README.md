@@ -202,3 +202,7 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 - Chỉ hiện ngày có roadshow/điểm phát và NV có việc; ẩn ngày đã qua (xem tuần trước thì hiện đủ).
 - Ô: ca tô màu (Sáng xanh lá, Chiều xanh dương, Cả ngày cam) + "📣 RS HH:MM" / "📍 tên điểm HH:MM". Cột "Số buổi".
 - Nút "📋 Copy ảnh": html2canvas (cdnjs) chụp bảng kèm tiêu đề "ĐMX 07 Lê Văn Hiến · Lịch công việc …", copy vào bộ nhớ tạm; máy không cho copy thì hiện ảnh để nhấn giữ.
+
+## 1.16.1 – Trang NV: tách khung từng đợt
+- Mỗi đợt 1 khung viền màu (Đợt 1 vàng, 2 xanh dương, 3 xanh lá, 4 tím, 5 hồng, lặp lại); tên đợt cùng màu.
+- Điểm phát tập trung gom 1 khung viền cam cuối trang, mỗi điểm ghi nhãn tên đợt.
