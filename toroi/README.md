@@ -172,3 +172,7 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 - Roadshow (lưu kế hoạch + sửa): chạy ngoài giờ làm nên ô nhân viên chia theo **ca** của ngày đó, nhóm ưu tiên lên đầu (viền vàng): roadshow **trước 12:00** ưu tiên bạn **làm chiều**, sau 12:00 ưu tiên bạn **làm sáng**. Trùng giờ với roadshow/điểm phát khác vẫn ghi đỏ cạnh tên.
 - ✨ Gợi ý người (roadshow): lấy nhóm ưu tiên → cùng ca → cả ngày/gãy → chưa có lịch; bỏ người nghỉ và người trùng lịch; ít buổi trước. Lưu mà có người nghỉ / trùng lịch thì hỏi lại.
 - Điểm phát vẫn xếp theo giờ (rảnh đúng giờ / một phần / trùng / ngoài ca).
+
+## 1.15.2
+- Ghép phát chợ + roadshow cùng buổi (trước 12:00 = sáng): thêm roadshow → nhóm đầu "🤝 Đã có lịch phát chợ buổi sáng/chiều hôm đó"; thêm điểm phát → nhóm đầu "🤝 Đã có roadshow buổi … hôm đó". Không cần trùng giờ; chồng giờ thật thì vẫn báo trùng.
+- ✨ Gợi ý người lấy nhóm 🤝 trước, rồi theo luật cũ (roadshow: ca ngược → cùng ca → cả ngày; điểm phát: rảnh đúng giờ → một phần).

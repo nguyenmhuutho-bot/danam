@@ -661,6 +661,7 @@ details.mfree{margin-top:6px}details.mfree>summary{cursor:pointer;font-weight:70
 .wkt td.c-s{background:rgba(22,163,74,.07)}.wkt td.c-c{background:rgba(37,99,235,.07)}.wkt td.c-f{background:rgba(234,88,12,.08)}.wkt td.c-n{background:rgba(127,127,127,.08)}.wkt .wkT{outline:2px solid var(--gold);outline-offset:-2px}
 .wkC{font-weight:600}.wkC span{font-weight:400;color:var(--mut)}.wkB{margin-top:3px;padding:2px 5px;border-radius:6px;background:var(--gold-soft);font-weight:600;white-space:nowrap}
 .rsG.pri{border:2px solid var(--gold);background:var(--gold-soft)}.rsG.pri .rsGh{color:var(--gold-ink)}
+.rsG.g-pair{border:2px solid var(--ok);background:rgba(22,163,74,.08)}.rsG.g-pair .pkW{color:var(--ok);font-weight:600}
 /* kiểu chữ: nhãn luôn dùng chữ thường của trang, số mới dùng chữ đều nét */
 .tbl td[data-l]::before,.pctbl td[data-l]::before{font-family:var(--f-ui)!important;letter-spacing:0}
 .tp .t3 b{font-family:var(--f-ui);letter-spacing:-.01em}
@@ -1637,8 +1638,8 @@ function workIv(sid,date){const p=llvPerson(sid);if(!p||!LLV||!LLV.week)return n
   else{for(const n of p.days[i]||[]){const c=CT[n-1];if(c&&c[0]!=null&&c[1]!=null)iv.push(c.slice())}}
   iv.sort((a,b)=>a[0]-b[0]);const out=[];for(const x of iv){const l=out[out.length-1];if(l&&x[0]<=l[1])l[1]=Math.max(l[1],x[1]);else out.push(x)}return out}
 function busyOf(sid,date,skip){const a=[];skip=skip||{};
-  for(const x of S.roadshow.values()){if(x.date!==date||x.id===skip.rs||!(x.staffIds||[]).includes(sid))continue;const t0=tmin(x.time);if(t0==null)continue;a.push({t0,t1:t0+Math.round(Number(x.minutes)||60),lab:"📣 Roadshow "+fhm(t0)})}
-  for(const c of S.campaigns.values())for(const [zid,z] of Object.entries(c.spots||{})){if(!z||z.date!==date||c.id+"/"+zid===skip.sp||!(z.staffIds||[]).includes(sid))continue;const t0=tmin(z.t0);if(t0==null)continue;const t1=tmin(z.t1);a.push({t0,t1:t1>t0?t1:t0+60,lab:"📍 "+(z.name||"Điểm phát")+" "+fhm(t0)})}
+  for(const x of S.roadshow.values()){if(x.date!==date||x.id===skip.rs||!(x.staffIds||[]).includes(sid))continue;const t0=tmin(x.time);if(t0==null)continue;a.push({t0,t1:t0+Math.round(Number(x.minutes)||60),lab:"📣 Roadshow "+fhm(t0),k:"rs"})}
+  for(const c of S.campaigns.values())for(const [zid,z] of Object.entries(c.spots||{})){if(!z||z.date!==date||c.id+"/"+zid===skip.sp||!(z.staffIds||[]).includes(sid))continue;const t0=tmin(z.t0);if(t0==null)continue;const t1=tmin(z.t1);a.push({t0,t1:t1>t0?t1:t0+60,lab:"📍 "+(z.name||"Điểm phát")+" "+fhm(t0),k:"sp"})}
   return a}
 function focCount(d){const mo=String(d||today()).slice(0,7),r=new Map(),p=new Map();
   for(const x of S.roadshow.values())if(String(x.date||"").slice(0,7)===mo)for(const id of x.staffIds||[])r.set(id,(r.get(id)||0)+1);
@@ -1653,9 +1654,11 @@ function rsGroup(pk,ctx){if(!pk)return;if(typeof ctx==="string")ctx={date:ctx};p
   const T0=tmin(ctx.t0);let T1=tmin(ctx.t1);if(T0!=null&&!(T1>T0))T1=T0+Math.round(Number(ctx.dur)||60);const byT=T0!=null;
   const RS=ctx.mode==="rs"&&byT,AM=RS&&T0<12*60;
   labs.forEach(l=>{const id=l.querySelector("input").value;let g,why="";l.dataset.cf="";
-    if(RS){const o=caOf(id,d);g=o?dayCls(o.t):"x";const bz=busyOf(id,d,ctx.skip).filter(b=>b.t0<T1&&b.t1>T0);if(bz.length){l.dataset.cf="1";why="trùng "+bz.map(b=>b.lab).join(", ")}}
+    const all=byT?busyOf(id,d,ctx.skip):[],pair=all.filter(b=>b.k===(RS?"sp":"rs")&&(b.t0<12*60)===(T0<12*60)&&!(b.t0<T1&&b.t1>T0));
+    if(RS){const o=caOf(id,d);g=o?dayCls(o.t):"x";const bz=all.filter(b=>b.t0<T1&&b.t1>T0);if(bz.length){l.dataset.cf="1";why="trùng "+bz.map(b=>b.lab).join(", ")}else if(pair.length){g="pair";why="có "+pair.map(b=>b.lab).join(", ")}}
     else if(byT){const bz=busyOf(id,d,ctx.skip).filter(b=>b.t0<T1&&b.t1>T0);const iv=workIv(id,d);
       if(bz.length){g="x";why="trùng "+bz.map(b=>b.lab).join(", ")}
+      else if(pair.length){g="pair";why="có "+pair.map(b=>b.lab).join(", ")}
       else if(iv==null)g="q";else if(!iv.length){g="n";why="nghỉ"}
       else if(iv.some(x=>x[0]<=T0&&x[1]>=T1)){g="ok"}
       else if(iv.some(x=>x[0]<T1&&x[1]>T0)){g="part";why="làm "+iv.map(x=>fhm(x[0])+"–"+fhm(x[1])).join(", ")}
@@ -1663,20 +1666,21 @@ function rsGroup(pk,ctx){if(!pk)return;if(typeof ctx==="string")ctx={date:ctx};p
     else{const o=caOf(id,d);g=o?dayCls(o.t):"x"}
     l.dataset.g=g;let w=l.querySelector(".pkW");if(!w){w=document.createElement("span");w.className="pkW";l.appendChild(w)}w.textContent=why?"· "+why:""});
   const RSO=AM?[["c","🌙 Làm chiều · ⭐ ưu tiên roadshow sáng"],["s","☀️ Làm sáng"],["f","🔁 Cả ngày / Gãy"],["n","⛔ Nghỉ / ST khác"],["x","❔ Chưa có lịch"]]:[["s","☀️ Làm sáng · ⭐ ưu tiên roadshow chiều"],["c","🌙 Làm chiều"],["f","🔁 Cả ngày / Gãy"],["n","⛔ Nghỉ / ST khác"],["x","❔ Chưa có lịch"]];
-  const GR=RS?RSO:byT?PKG:RSG,warnG=RS?["n"]:byT?["x","n"]:["n"];
+  const BU=T0!=null&&T0<12*60?"sáng":"chiều";
+  const GR=RS?[["pair",`🤝 Đã có lịch phát chợ buổi ${BU} hôm đó · ⭐ ưu tiên`],...RSO]:byT?[["pair",`🤝 Đã có roadshow buổi ${BU} hôm đó · ⭐ ưu tiên`],...PKG]:RSG,warnG=RS?["n"]:byT?["x","n"]:["n"];
   const by={};labs.forEach(l=>{(by[l.dataset.g]=by[l.dataset.g]||[]).push(l)});
   pk.classList.remove("checks");pk.classList.add("rsPkG");pk.innerHTML="";
   for(const [g,t] of GR){const a=by[g];if(!a||!a.length)continue;a.sort((x,y)=>(x.dataset.cf?1:0)-(y.dataset.cf?1:0)||nOf(x)-nOf(y)||x.textContent.localeCompare(y.textContent,"vi"));
-    const sec=document.createElement("div");sec.className="rsG g-"+g+(RS&&g===GR[0][0]?" pri":"");sec.innerHTML=`<div class="rsGh">${t} <span class="mut">(${a.length})</span></div><div class="checks"></div>`;a.forEach(l=>sec.lastChild.appendChild(l));pk.appendChild(sec)}
+    const sec=document.createElement("div");sec.className="rsG g-"+g+(g==="pair"||RS&&g===GR[1][0]?" pri":"");sec.innerHTML=`<div class="rsGh">${t} <span class="mut">(${a.length})</span></div><div class="checks"></div>`;a.forEach(l=>sec.lastChild.appendChild(l));pk.appendChild(sec)}
   let ct=pk.nextElementSibling;if(!ct||!ct.classList.contains("rsCt")){ct=document.createElement("div");ct.className="rsCt";pk.after(ct)}
   const upd=()=>{const on=labs.filter(l=>l.querySelector("input").checked);if(!on.length){ct.innerHTML=`<span class="mut">Chưa chọn nhân viên.</span>`;return}
     const nm=l=>esc(sname(l.querySelector("input").value));
     ct.innerHTML=`<b>Đã chọn ${on.length}</b>${byT?` <span class="mut">· ${fhm(T0)}–${fhm(T1)}</span>`:""}`+GR.map(([g,t])=>{const a=on.filter(l=>l.dataset.g===g);const bad=warnG.includes(g);const cfs=a.filter(l=>l.dataset.cf);return a.length?`<div class="${bad?"bad":""}">${t} <b>${a.length}</b>: ${a.map(nm).join(", ")}${bad?" — kiểm tra lại!":""}${cfs.length&&!bad?` <span class="bad">· ${cfs.map(nm).join(", ")} trùng lịch!</span>`:""}</div>`:""}).join("")};
   let sg=pk.previousElementSibling;if(!sg||!sg.classList.contains("pkSug")){sg=document.createElement("div");sg.className="pkSug";sg.innerHTML=`<span>Cần</span><input type="number" min="1" max="30" value="3" inputmode="numeric"><span>người</span><button class="btn sm" type="button">✨ Gợi ý người</button><span class="mut pkHint"></span>`;pk.before(sg)}
-  sg.querySelector("button").onclick=()=>{const N=Math.max(1,Number(sg.querySelector("input").value)||1);const pool=(RS?[GR[0][0],GR[1][0],"f","x"]:byT?["ok","part"]:["s","c","f"]).flatMap(g=>(by[g]||[]).filter(l=>!l.dataset.cf).sort((x,y)=>nOf(x)-nOf(y)));
+  sg.querySelector("button").onclick=()=>{const N=Math.max(1,Number(sg.querySelector("input").value)||1);const pool=(RS?["pair",GR[1][0],GR[2][0],"f","x"]:byT?["pair","ok","part"]:["s","c","f"]).flatMap(g=>(by[g]||[]).filter(l=>!l.dataset.cf).sort((x,y)=>nOf(x)-nOf(y)));
     labs.forEach(l=>l.querySelector("input").checked=false);pool.slice(0,N).forEach(l=>l.querySelector("input").checked=true);upd();
     if(pool.length<N)toast(`Chỉ có ${pool.length} bạn phù hợp${byT?" giờ này":""}.`,4000)};
-  sg.querySelector(".pkHint").textContent=RS?(AM?"ưu tiên bạn làm chiều, ":"ưu tiên bạn làm sáng, ")+"không trùng lịch, ít buổi nhất trong tháng":"đúng ca, không trùng lịch, ít buổi tập trung nhất trong tháng";
+  sg.querySelector(".pkHint").textContent=RS?`ưu tiên bạn đã có lịch phát chợ buổi ${BU}, rồi bạn làm ${AM?"chiều":"sáng"}; không trùng giờ, ít buổi nhất`:byT?`ưu tiên bạn đã có roadshow buổi ${BU}, rồi bạn rảnh đúng giờ; không trùng giờ, ít buổi nhất`:"đúng ca, ít buổi tập trung nhất trong tháng";
   pk.onchange=upd;upd()}
 /* trước khi lưu: hỏi lại nếu chọn người trùng lịch / ngoài ca */
 async function pkCheck(pk){if(!pk||!pk._labs)return true;const rsM=pk.dataset.mode==="rs";const bad=pk._labs.filter(l=>l.querySelector("input").checked&&(rsM?(l.dataset.cf||l.dataset.g==="n"):["x","n"].includes(l.dataset.g)));if(!bad.length)return true;
