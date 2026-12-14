@@ -664,6 +664,7 @@ details.mfree{margin-top:6px}details.mfree>summary{cursor:pointer;font-weight:70
 .rsG.g-pair{border:2px solid var(--ok);background:rgba(22,163,74,.08)}.rsG.g-pair .pkW{color:var(--ok);font-weight:600}
 .stCamp+.stCamp{margin-top:22px;padding-top:14px;border-top:3px dashed var(--line)}
 #hEye{white-space:nowrap}
+.tp small b{display:inline;font:inherit;font-weight:700}.tp small{white-space:normal;overflow:visible;line-height:1.3;margin-top:1px}
 /* kiểu chữ: nhãn luôn dùng chữ thường của trang, số mới dùng chữ đều nét */
 .tbl td[data-l]::before,.pctbl td[data-l]::before{font-family:var(--f-ui)!important;letter-spacing:0}
 .tp .t3 b{font-family:var(--f-ui);letter-spacing:-.01em}
@@ -902,7 +903,6 @@ const TOUR=()=>[
   {sel:"#meChg",h:"Tên của bạn",p:"Đây là tên bạn đã chọn. Chọn nhầm người thì bấm vào đây để đổi."},
   {sel:"#helpBtn",h:"Nút hướng dẫn",p:"Quên cách dùng thì bấm 📖 HD để xem lại các bước này."},
   {sel:"#thmBtn",h:"Giao diện sáng / tối",p:"Bấm để đổi nền sáng hoặc tối cho dễ nhìn."},
-  {tab:"me",sel:".today",h:"Việc hôm nay",p:"Việc cần làm tiếp theo. Bấm vào dòng nào là tới thẳng việc đó."},
   {tab:"me",sel:".tp",h:"Thanh tiến độ",p:"3 ô: Khảo sát · Tờ rơi · Roadshow. Bấm ô nào thì chuyển sang menu đó."},
   {tab:"me",sel:"#meMates",h:"Người cùng khu",p:"Những bạn phụ trách chung khu với bạn."},
   {tab:"me",sel:"#ksCard .svGo",alt:"#ksCard",h:"Nhập khảo sát",p:"Bấm Nhập ở đúng tuyến bạn đã khảo sát → điền các ô → bấm 💾 Lưu khảo sát ở cuối. Nhập dở lỡ đóng thì mở lại vẫn còn."},
@@ -1199,7 +1199,7 @@ function renderAll(){calcUsed();if(!curTabs().some(t=>t[0]===tab))tab=curTabs()[
   if(pick){c.innerHTML=pickHtml();bindPick(c);$("#loading").hidden=true;return}
   let h=dbNote?`<div class="msg warn">${esc(dbNote)}</div>`:"";
   if(db&&!isAdmin&&!canWrite)h+=`<div class="msg info">Anh/chị đang xem với quyền chỉ đọc. Để cập nhật kết quả phát, chủ trang cần chia sẻ trang với quyền Contributor.</div>`;
-  const tw=!adm&&me&&S.staff.has(me)?nvWork(me):null;c.innerHTML=(tw?todayCard(tw):"")+progStrip()+subNav()+h+`<div id="tabbody"></div>`;if(tw)bindToday(c,tw);c.querySelectorAll("[data-sn]").forEach(x=>x.onclick=()=>goTab(x.dataset.sn));const b=$("#tabbody");
+  c.innerHTML=progStrip()+subNav()+h+`<div id="tabbody"></div>`;c.querySelectorAll("[data-sn]").forEach(x=>x.onclick=()=>goTab(x.dataset.sn));const b=$("#tabbody");
   c.querySelectorAll("[data-tp]").forEach(x=>x.onclick=()=>{tab=x.dataset.tp;LS.set("dmx-tab",tab);if(tab!=="rs")rsLayer.clearLayers();if(tab!=="me")nvLayer.clearLayers();renderAll()});
   ({me:renderMe,khu:renderKhu,pt:renderPC,nv:renderNV,dot:renderDot,td:b=>{renderTD(b);if(adm&&isAdmin)phAdmin(b)},tdo:renderTDo,rs:b=>adm?renderRS(b):renderStaffRS(b),bs:b=>{renderBS(b);if(isAdmin)sysCard(b)}})[tab](b);
   kvAfterRender();applyScope();if(adm&&isAdmin)llvLoad(false);
@@ -1723,8 +1723,10 @@ function progStrip(){if(adm||!me||!S.staff.has(me))return "";const w=nvWork(me);
   const spL=Object.entries(spC).map(([t,n])=>`${SPI[t]||"📍"} ${n} ${({cho:"chợ",truong:"trường",kcn:"KCN",khac:"điểm"})[t]||"điểm"}`).join(" · ");
   const myRs=[...S.roadshow.values()].filter(x=>(x.staffIds||[]).includes(me)).sort((a,c)=>String(a.date+a.time).localeCompare(String(c.date+c.time)));
   const hm=(t,m)=>{const q=String(t||"").match(/^(\d{1,2}):(\d{2})/);if(!q||!m)return "";const v=+q[1]*60+ +q[2]+Number(m);return String(Math.floor(v/60)%24).padStart(2,"0")+":"+String(v%60).padStart(2,"0")};
-  let rsS=sm("chưa có lịch");if(rs){const e=hm(rs.time,rs.minutes);const ar=esc(rs.area||(rs.areas||[]).join(", "));rsS=(rs.time?sm(rs.time+(e?"–"+e:"")):"")+(ar?sm(ar):"")+sm(`Buổi ${myRs.indexOf(rs)+1}/${myRs.length}`)}
-  return `<div class="tp">${cell("td","t2","Tờ rơi",w.planned?pc+"%":"—",w.planned||spL?sm(fmt(w.act)+"/"+fmt(w.planned)+" tờ")+(nr?sm(rd+"/"+nr+" tuyến"):"")+(spL?sm(spL):""):sm("chưa chia"),w.planned?pc:null)}${cell("rs","t3","Roadshow",rs?(rs.date===today()?"Hôm nay":fdate(rs.date).slice(0,5)):"—",rsS,null)}${cell("me","t1","Khảo sát",w.ks.length?w.ksDone+"/"+w.ks.length:"—",w.ks.length?sm("tuyến xong")+sm(fkm(ksKm)+" đường"):sm("chưa giao"),w.ks.length?kp:null)}</div>`}
+  const tdL=(w.cs||[]).map(cc=>{const xs=tdMine(cc);const P=xs.reduce((a,o)=>a+o.x.planned,0),A=xs.reduce((a,o)=>a+o.x.act,0);return xs.length?sm(`<b>${esc(cc.name)}</b>: ${fmt(A)}/${fmt(P)} tờ · ${xs.length} tuyến`):""}).join("");
+  const up=myRs.filter(x=>x.status!=="xong"&&String(x.date||"")>=today());
+  const rsL=up.slice(0,3).map(x=>sm(`<b>RS ${myRs.indexOf(x)+1}</b> · ${esc(x.time||"")} ${fdate(x.date).slice(0,5)}`)).join("")+(up.length>3?sm(`+${up.length-3} buổi nữa`):"");
+  return `<div class="tp">${cell("td","t2","Tờ rơi",w.planned?pc+"%":"Chưa có",(tdL||"")+(spL?sm(spL):""),w.planned?pc:null)}${cell("rs","t3","Roadshow",up.length?up.length+" buổi":"Chưa có",rsL,null)}${cell("me","t1","Khảo sát",w.ks.length?w.ksDone+"/"+w.ks.length:"Chưa có",w.ks.length?sm("tuyến xong")+sm(fkm(ksKm)+" đường"):"",w.ks.length?kp:null)}</div>`}
 function renderMe(b){const s=S.staff.get(me);if(!s){b.innerHTML=`<div class="empty">Đang tải…</div>`;return}
   const w=nvWork(me);const kh=WARDS.filter(x=>phuTrach(x.n).includes(me)).map(x=>x.n);
   let h="";

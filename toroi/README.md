@@ -184,3 +184,7 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 ## 1.15.4
 - Trang nhân viên: menu dưới + ô tiến độ đổi thứ tự **Tuyến tờ rơi – Roadshow – Khảo sát** (đổi tên "Khu vực của tôi" → "Khảo sát"); thoát quản lý thì về Tuyến tờ rơi.
 - Đầu trang nhân viên: dòng nhỏ "Khu vực phụ trách", dòng to = tên khu bạn đó phụ trách (nhiều khu thì cách dấu phẩy; chưa giao thì "Chưa giao khu").
+
+## 1.15.5
+- Trang nhân viên: bỏ thẻ "Việc hôm nay".
+- 3 ô tổng ghi rõ: **Tờ rơi** % chung + từng đợt "Đợt 1: 0/200 tờ · 10 tuyến" + số chợ/điểm phát; **Roadshow** số buổi sắp tới + "RS 1 · 06:45 16/12" (tối đa 3 dòng); **Khảo sát** chưa giao thì "Chưa có".
