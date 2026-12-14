@@ -657,9 +657,9 @@ details.mfree{margin-top:6px}details.mfree>summary{cursor:pointer;font-weight:70
 .mrkm{font-size:12px;color:var(--mut);white-space:nowrap;margin-right:4px}.mkm{font-size:12px;font-weight:400}
 .pkW{font-size:11.5px;color:var(--mut);margin-left:2px}.rsG.g-x .pkW,.rsG.g-n .pkW{color:var(--bad)}.rsG.g-x{border-color:var(--bad)}
 .pkSug{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 2px;font-size:13.5px}.pkSug input{width:64px!important}.pkSug .mut{font-size:12px}
-.wkt{border-collapse:collapse;width:100%;min-width:760px;font-size:12px}.wkt th,.wkt td{border:1px solid var(--line);padding:5px 6px;vertical-align:top;text-align:left}.wkt thead th{background:var(--accent-soft);font-weight:700;white-space:nowrap}.wkt tbody th{white-space:nowrap;font-weight:600;background:var(--panel);position:sticky;left:0;z-index:1}
+.wkt{border-collapse:collapse;width:100%;min-width:0;font-size:12px}.wkt th,.wkt td{border:1px solid var(--line);padding:5px 6px;vertical-align:top;text-align:left}.wkt thead th{background:var(--accent-soft);font-weight:700;white-space:nowrap}.wkt tbody th{white-space:nowrap;font-weight:600;background:var(--panel);position:sticky;left:0;z-index:1}
 .wkt td.c-s{background:rgba(22,163,74,.07)}.wkt td.c-c{background:rgba(37,99,235,.07)}.wkt td.c-f{background:rgba(234,88,12,.08)}.wkt td.c-n{background:rgba(127,127,127,.08)}.wkt .wkT{outline:2px solid var(--gold);outline-offset:-2px}
-.wkC{font-weight:600}.wkC span{font-weight:400;color:var(--mut)}.wkB{margin-top:3px;padding:2px 5px;border-radius:6px;background:var(--gold-soft);font-weight:600;white-space:nowrap}
+.wkC{font-weight:600}.wkC span{font-weight:400;color:var(--mut)}.wkB{margin-top:3px;padding:2px 5px;border-radius:6px;background:var(--gold-soft);color:var(--gold-ink);font-weight:600;white-space:nowrap}
 .rsG.pri{border:2px solid var(--gold);background:var(--gold-soft)}.rsG.pri .rsGh{color:var(--gold-ink)}
 .rsG.g-pair{border:2px solid var(--ok);background:rgba(22,163,74,.08)}.rsG.g-pair .pkW{color:var(--ok);font-weight:600}
 .stCamp+.stCamp{margin-top:22px;padding-top:14px;border-top:3px dashed var(--line)}
@@ -669,6 +669,7 @@ details.mfree{margin-top:6px}details.mfree>summary{cursor:pointer;font-weight:70
 .alertBlink b{font-weight:800}.alertBlink small{display:block;font-weight:500;font-size:12.5px;opacity:.9;margin-top:3px}
 @keyframes abk{0%,100%{background:#d62d20;box-shadow:0 4px 14px rgba(214,45,32,.35)}50%{background:#ff5a3c;box-shadow:0 0 0 6px rgba(255,90,60,.25)}}
 @media (prefers-reduced-motion:reduce){.alertBlink{animation:none}}
+.wkt .wk-s{color:#15803d}.wkt .wk-c{color:#1d4ed8}.wkt .wk-f{color:#c2410c}.wkt .wkB-rs{}.wkShot{position:fixed;left:-10000px;top:0;padding:14px;width:max-content;color:var(--ink,#111)}.wkShotT{font-weight:800;font-size:16px;margin-bottom:8px}.wkShot .wkT{outline:none}.wkShot .wkt{width:auto;min-width:0}.wkShot .wkt tbody th{position:static}.wkImgO{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}.wkImgO>div{background:var(--panel);border-radius:14px;padding:12px;max-width:100%;max-height:100%;overflow:auto;text-align:center}.wkImgO img{max-width:100%;display:block;margin:8px auto}
 /* kiểu chữ: nhãn luôn dùng chữ thường của trang, số mới dùng chữ đều nét */
 .tbl td[data-l]::before,.pctbl td[data-l]::before{font-family:var(--f-ui)!important;letter-spacing:0}
 .tp .t3 b{font-family:var(--f-ui);letter-spacing:-.01em}
@@ -1694,16 +1695,31 @@ async function pkCheck(pk){if(!pk||!pk._labs)return true;const rsM=pk.dataset.mo
 /* Bảng tuần: hàng = nhân viên, cột = T2…CN; ô = ca + buổi tập trung */
 let wkOff=0;
 function weekBoard(){const base=new Date(today()+"T00:00:00");const dw=(base.getDay()+6)%7;base.setDate(base.getDate()-dw+wkOff*7);
-  const days=[...Array(7)].map((_,i)=>{const d=new Date(base);d.setDate(d.getDate()+i);const iso=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");return {iso,lab:["T2","T3","T4","T5","T6","T7","CN"][i]+" "+iso.slice(8)+"/"+iso.slice(5,7)}});
-  const st=[...S.staff.values()].filter(x=>x.active!==false);
+  const all=[...Array(7)].map((_,i)=>{const d=new Date(base);d.setDate(d.getDate()+i);const iso=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");return {iso,lab:["T2","T3","T4","T5","T6","T7","CN"][i]+" "+iso.slice(8)+"/"+iso.slice(5,7)}});
+  const st0=[...S.staff.values()].filter(x=>x.active!==false);
+  /* chỉ giữ ngày có việc (bỏ ngày đã qua ở tuần này/tuần sau) và NV có việc */
+  const days=all.filter(d=>(wkOff<0||d.iso>=today())&&st0.some(x=>busyOf(x.id,d.iso).length));
+  const st=st0.filter(x=>days.some(d=>busyOf(x.id,d.iso).length));
+  const rng=all[0].lab.slice(3)+" – "+all[6].lab.slice(3);
+  const CAL={s:"Sáng",c:"Chiều",f:"Cả ngày"};
   const cell=(sid,d)=>{const o=caOf(sid,d);const bz=busyOf(sid,d).sort((a,b)=>a.t0-b.t0);const k=o?dayCls(o.t):"";
-    return `<td class="${k?"c-"+k:""}${d===today()?" wkT":""}">${o?`<div class="wkC">${esc(o.t)}${o.sub?` <span>${esc(o.sub)}</span>`:""}</div>`:""}${bz.map(b=>`<div class="wkB">${esc(b.lab)}</div>`).join("")}</td>`};
+    return `<td class="${k?"c-"+k:""}${d===today()?" wkT":""}">${o?`<div class="wkC"><b class="wk-${k}">${esc(CAL[k]||o.t)}</b>${o.sub?` ${esc(String(o.sub).replace(/^Ca\s*/,""))}`:""}</div>`:`<div class="wkC mut">—</div>`}${bz.map(b=>`<div class="wkB wkB-${b.k}">${esc(b.lab.replace("📣 Roadshow ","📣 RS "))}</div>`).join("")}</td>`};
   const tot=sid=>days.reduce((a,d)=>a+busyOf(sid,d.iso).length,0);
-  return `<div class="card wkb"><div class="ch">📅 Lịch tập trung theo tuần<span class="spacer"></span><button class="btn sm wkP" type="button" aria-label="Tuần trước">‹</button><span class="mut" style="margin:0 6px;font-size:13px">${days[0].lab.slice(3)} – ${days[6].lab.slice(3)}</span><button class="btn sm wkN" type="button" aria-label="Tuần sau">›</button></div>
-    <div class="tscroll"><table class="wkt"><thead><tr><th>Nhân viên</th>${days.map(d=>`<th${d.iso===today()?' class="wkT"':""}>${d.lab}</th>`).join("")}<th>Tuần</th></tr></thead><tbody>
-    ${st.map(x=>`<tr><th><span class="dot" style="background:${esc(x.color||"#888")}"></span> ${esc(x.name)}</th>${days.map(d=>cell(x.id,d.iso)).join("")}<td class="n"><b>${tot(x.id)}</b></td></tr>`).join("")}</tbody></table></div>
-    <p class="note" style="padding:0 14px 10px">Ô = ca làm (từ lịch làm việc, chỉ có tuần đang xếp) + các buổi 📣 roadshow / 📍 điểm phát. Cột Tuần = số buổi tập trung.</p></div>`}
-function bindWeek(b){b.querySelectorAll(".wkP").forEach(x=>x.onclick=()=>{wkOff--;renderAll()});b.querySelectorAll(".wkN").forEach(x=>x.onclick=()=>{wkOff++;renderAll()})}
+  return `<div class="card wkb"><div class="ch">📅 Lịch công việc tuần<span class="spacer"></span><button class="btn sm wkP" type="button" aria-label="Tuần trước">‹</button><span class="mut" style="margin:0 6px;font-size:13px">${rng}</span><button class="btn sm wkN" type="button" aria-label="Tuần sau">›</button>${days.length?`<button class="btn sm wkCp" type="button" style="margin-left:6px">📋 Copy ảnh</button>`:""}</div>
+    ${days.length?`<div class="tscroll"><div class="wkCap" data-t="ĐMX 07 Lê Văn Hiến · Lịch công việc ${rng}"><table class="wkt"><thead><tr><th>Nhân viên</th>${days.map(d=>`<th${d.iso===today()?' class="wkT"':""}>${d.lab}</th>`).join("")}<th>Số buổi</th></tr></thead><tbody>
+    ${st.map(x=>`<tr><th><span class="dot" style="background:${esc(x.color||"#888")}"></span> ${esc(x.name)}</th>${days.map(d=>cell(x.id,d.iso)).join("")}<td class="n"><b>${tot(x.id)}</b></td></tr>`).join("")}</tbody></table></div></div>
+    <p class="note" style="padding:0 14px 10px">Chỉ hiện ngày và nhân viên có việc${wkOff<0?"":" (đã ẩn ngày đã qua)"}. Ô = ca làm + 📣 roadshow / 📍 điểm phát.</p>`:`<p class="note" style="padding:6px 14px 14px">Không có roadshow / điểm phát ${wkOff<0?"trong tuần này":"từ hôm nay đến hết tuần"}.</p>`}</div>`}
+function bindWeek(b){b.querySelectorAll(".wkP").forEach(x=>x.onclick=()=>{wkOff--;renderAll()});b.querySelectorAll(".wkN").forEach(x=>x.onclick=()=>{wkOff++;renderAll()});
+  b.querySelectorAll(".wkCp").forEach(x=>{const cap=x.closest(".wkb").querySelector(".wkCap");if(!cap)return;
+    if(!window.html2canvas)loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js").catch(()=>{});
+    x.onclick=()=>{const png=wkPng(cap);
+      if(navigator.clipboard&&window.ClipboardItem){navigator.clipboard.write([new ClipboardItem({"image/png":png})]).then(()=>toast("Đã copy ảnh — dán vào Zalo / Messenger.")).catch(()=>wkShow(png))}else wkShow(png)}})}
+async function wkPng(cap){if(!window.html2canvas)await loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+  const box=document.createElement("div");box.className="wkShot";box.innerHTML=`<div class="wkShotT">${esc(cap.dataset.t)}</div>`;box.appendChild(cap.firstElementChild.cloneNode(true));
+  box.style.background=getComputedStyle(document.body).getPropertyValue("--panel")||"#fff";document.body.appendChild(box);
+  try{const cv=await html2canvas(box,{scale:2,backgroundColor:null,logging:false});return await new Promise(r=>cv.toBlob(r,"image/png"))}finally{box.remove()}}
+async function wkShow(p){try{const bl=await p;const u=URL.createObjectURL(bl);const o=document.createElement("div");o.className="wkImgO";o.innerHTML=`<div><p>Nhấn giữ ảnh để Sao chép / Lưu ảnh</p><img alt="Lịch công việc tuần" src="${u}"><button class="btn" type="button">Đóng</button></div>`;
+  o.onclick=e=>{if(e.target===o||e.target.tagName==="BUTTON"){o.remove();URL.revokeObjectURL(u)}};document.body.appendChild(o)}catch(e){toast("Không tạo được ảnh.")}}
 function rsNext(id){const td=today();return [...S.roadshow.values()].filter(x=>(x.staffIds||[]).includes(id)&&x.status!=="xong"&&String(x.date||"")>=td).sort((a,c)=>String(a.date+a.time).localeCompare(String(c.date+c.time)))[0]||null}
 function tdNext(c){if(!c)return null;const ix=phIndex();for(const o of tdMine(c)){if(o.x.status==="da")continue;let left=0,miss=0;
   for(const [k,q] of Object.entries(o.x.p.items||{})){const v=o.x.its[k]||{};if(v.st==="da")continue;left++;miss+=Math.max(0,phNeed(v.qty??q)-(ix.get(c.id+"|"+o.id+"|"+k)||0))}
