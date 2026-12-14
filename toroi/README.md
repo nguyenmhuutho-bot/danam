@@ -161,3 +161,9 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 ## 1.14.2
 - Thêm điểm phát: ô nhân viên chia nhóm theo ca của Ngày phát (☀️ Sáng · 🌙 Chiều · 🔁 Cả ngày/Gãy · ⛔ Nghỉ/ST khác · ❔ Chưa có lịch) + dòng đếm người đã chọn, giống Roadshow.
 - Cạnh tên có 📍 số buổi điểm phát trong tháng (mọi đợt); ít nhất xanh, nhiều nhất cam; trong nhóm bạn ít buổi lên trước.
+
+## 1.15.0 — xếp người cho ca tập trung (Roadshow + Điểm phát)
+- **Giờ ca 1–6** sửa ở Cài đặt (mặc định 07:30-09:00, 09:00-12:00, 12:00-15:00, 15:00-18:00, 18:00-21:00, 21:00-22:00). PG dùng giờ ghi trong lịch.
+- Ô nhân viên (lưu kế hoạch roadshow, sửa roadshow, thêm điểm phát) xếp theo **giờ** của buổi: ✅ Rảnh đúng giờ · ⚠️ Chỉ rảnh một phần · 🔴 Trùng lịch khác (roadshow/điểm phát chồng giờ) · ⛔ Không trong ca/nghỉ · ❔ Chưa có lịch; ghi lý do cạnh tên. Lưu mà có người 🔴/⛔ thì hỏi lại.
+- Số đếm gộp **📣 roadshow + 📍 điểm phát** trong tháng; nút **✨ Gợi ý người** (nhập số người cần): tự tick bạn đúng ca, không trùng, ít buổi nhất.
+- **📅 Lịch tập trung theo tuần** (thẻ Roadshow + dưới Điểm phát): hàng = nhân viên, cột = T2…CN, ô = ca + các buổi; chuyển tuần ‹ ›.

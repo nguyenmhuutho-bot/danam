@@ -655,6 +655,11 @@ details.mfree{margin-top:6px}details.mfree>summary{cursor:pointer;font-weight:70
 .spmark div{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;gap:3px;background:var(--bad,#d62d20);color:#fff;border:2px solid #fff;border-radius:14px;padding:2px 7px;font:700 12px/1.2 "Be Vietnam Pro",sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35);white-space:nowrap}.spmark i{font-style:normal;font-weight:600;font-size:11px}
 .xtag{font-size:10.5px!important;padding:1px 6px!important;margin-left:4px}.mrXs{padding:4px 8px!important}.mrXs.on{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}.mlock summary{color:var(--mut)}
 .mrkm{font-size:12px;color:var(--mut);white-space:nowrap;margin-right:4px}.mkm{font-size:12px;font-weight:400}
+.pkW{font-size:11.5px;color:var(--mut);margin-left:2px}.rsG.g-x .pkW,.rsG.g-n .pkW{color:var(--bad)}.rsG.g-x{border-color:var(--bad)}
+.pkSug{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 2px;font-size:13.5px}.pkSug input{width:64px!important}.pkSug .mut{font-size:12px}
+.wkt{border-collapse:collapse;width:100%;min-width:760px;font-size:12px}.wkt th,.wkt td{border:1px solid var(--line);padding:5px 6px;vertical-align:top;text-align:left}.wkt thead th{background:var(--accent-soft);font-weight:700;white-space:nowrap}.wkt tbody th{white-space:nowrap;font-weight:600;background:var(--panel);position:sticky;left:0;z-index:1}
+.wkt td.c-s{background:rgba(22,163,74,.07)}.wkt td.c-c{background:rgba(37,99,235,.07)}.wkt td.c-f{background:rgba(234,88,12,.08)}.wkt td.c-n{background:rgba(127,127,127,.08)}.wkt .wkT{outline:2px solid var(--gold);outline-offset:-2px}
+.wkC{font-weight:600}.wkC span{font-weight:400;color:var(--mut)}.wkB{margin-top:3px;padding:2px 5px;border-radius:6px;background:var(--gold-soft);font-weight:600;white-space:nowrap}
 /* kiểu chữ: nhãn luôn dùng chữ thường của trang, số mới dùng chữ đều nét */
 .tbl td[data-l]::before,.pctbl td[data-l]::before{font-family:var(--f-ui)!important;letter-spacing:0}
 .tp .t3 b{font-family:var(--f-ui);letter-spacing:-.01em}
@@ -1618,24 +1623,72 @@ function meDetRow(r,extra,cols){return `<tr class="meDet"><td colspan="${cols}">
   <div class="rmeta" style="margin:4px 0 8px">${fkm(rLen(r))} đường · ${r.s.length} kiệt · ${fmt(r.tot)} mái${extra||""}</div>
   <div class="mut" style="font-size:12px;margin-bottom:8px"><span class="abk">A</span> điểm đầu · <span class="abk">B</span> điểm cuối · nét liền: mặt đường · nét đứt: kiệt</div>
   <div class="row"><a class="btn sm primary" href="${dirUrl(r)}" target="_blank" rel="noopener">🧭 Chỉ đường A → B</a><button class="btn sm meClose" type="button">Đóng</button></div></div></div></td></tr>`}
+/* ===== Xếp người cho ca tập trung (roadshow + điểm phát): theo giờ ca, trùng lịch, đếm buổi, gợi ý N người ===== */
+const CAT_DEF="07:30-09:00,09:00-12:00,12:00-15:00,15:00-18:00,18:00-21:00,21:00-22:00";
+const tmin=v=>{const m=String(v||"").match(/(\d{1,2})\s*[:hH]\s*(\d{2})?/);return m?(+m[1])*60+(+(m[2]||0)):null};
+const fhm=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+function caTimes(){return String(S.settings.caTimes||CAT_DEF).split(",").map(x=>{const q=x.split(/[-–]/).map(tmin);return [q[0],q[1]]})}
+function workIv(sid,date){const p=llvPerson(sid);if(!p||!LLV||!LLV.week)return null;const i=LLV.week.findIndex(w=>w.date===date);if(i<0)return null;
+  const CT=caTimes(),iv=[];
+  if(p.pg){const t=pgTxt(p.txt[i]);if(t==="Nghỉ"||t==="ST khác"||t==="Chưa xếp")return [];
+    for(const m of String(p.hrs&&p.hrs[i]||"").matchAll(/(\d{1,2})\s*h\s*(\d{2})?\s*[-–]\s*(\d{1,2})\s*h\s*(\d{2})?/g))iv.push([+m[1]*60+(+(m[2]||0)),+m[3]*60+(+(m[4]||0))]);
+    if(!iv.length){const S1=[CT[0][0],CT[2][1]],C1=[CT[3][0],CT[5][1]];if(t==="Sáng")iv.push(S1);else if(t==="Chiều")iv.push(C1);else iv.push([S1[0],C1[1]])}}
+  else{for(const n of p.days[i]||[]){const c=CT[n-1];if(c&&c[0]!=null&&c[1]!=null)iv.push(c.slice())}}
+  iv.sort((a,b)=>a[0]-b[0]);const out=[];for(const x of iv){const l=out[out.length-1];if(l&&x[0]<=l[1])l[1]=Math.max(l[1],x[1]);else out.push(x)}return out}
+function busyOf(sid,date,skip){const a=[];skip=skip||{};
+  for(const x of S.roadshow.values()){if(x.date!==date||x.id===skip.rs||!(x.staffIds||[]).includes(sid))continue;const t0=tmin(x.time);if(t0==null)continue;a.push({t0,t1:t0+Math.round(Number(x.minutes)||60),lab:"📣 Roadshow "+fhm(t0)})}
+  for(const c of S.campaigns.values())for(const [zid,z] of Object.entries(c.spots||{})){if(!z||z.date!==date||c.id+"/"+zid===skip.sp||!(z.staffIds||[]).includes(sid))continue;const t0=tmin(z.t0);if(t0==null)continue;const t1=tmin(z.t1);a.push({t0,t1:t1>t0?t1:t0+60,lab:"📍 "+(z.name||"Điểm phát")+" "+fhm(t0)})}
+  return a}
+function focCount(d){const mo=String(d||today()).slice(0,7),r=new Map(),p=new Map();
+  for(const x of S.roadshow.values())if(String(x.date||"").slice(0,7)===mo)for(const id of x.staffIds||[])r.set(id,(r.get(id)||0)+1);
+  for(const c of S.campaigns.values())for(const z of Object.values(c.spots||{}))if(z&&String(z.date||"").slice(0,7)===mo)for(const id of z.staffIds||[])p.set(id,(p.get(id)||0)+1);return {r,p}}
+const PKG=[["ok","✅ Rảnh đúng giờ"],["part","⚠️ Chỉ rảnh một phần giờ"],["x","🔴 Trùng lịch khác"],["n","⛔ Không trong ca / nghỉ"],["q","❔ Chưa có lịch"]];
 const RSG=[["s","☀️ Sáng"],["c","🌙 Chiều"],["f","🔁 Cả ngày / Gãy"],["n","⛔ Nghỉ / ST khác"],["x","❔ Chưa có lịch"]];
-function rsGroup(pk,d){if(!pk)return;if(!pk._labs)pk._labs=[...pk.querySelectorAll("label")];const labs=pk._labs;
-  const gOf=l=>{const o=caOf(l.querySelector("input").value,d);return o?dayCls(o.t):"x"};const nOf=l=>parseInt((l.querySelector(".rsN")||{}).textContent?.replace(/\D/g,"")||"0",10)||0;
-  const by={};labs.forEach(l=>{const g=gOf(l);l.dataset.g=g;(by[g]=by[g]||[]).push(l)});
+/* ctx: {date, t0:"HH:MM", t1:"HH:MM"|"", dur:phút, skip:{rs:id}|{sp:"cid/zid"}} */
+function rsGroup(pk,ctx){if(!pk)return;if(typeof ctx==="string")ctx={date:ctx};const d=ctx.date||"";if(!pk._labs)pk._labs=[...pk.querySelectorAll("label")];const labs=pk._labs;
+  const {r:CR,p:CP}=focCount(d);const nOf=l=>Number(l.dataset.n||0);
+  labs.forEach(l=>{const id=l.querySelector("input").value,a=CR.get(id)||0,b=CP.get(id)||0;l.dataset.n=a+b;const e=l.querySelector(".rsN");if(e){e.textContent=`📣${a} 📍${b}`;e.title=`Tháng ${d.slice(5,7)}: ${a} roadshow + ${b} điểm phát = ${a+b} buổi tập trung`}});
+  {const v=labs.map(nOf),lo=Math.min(...v),hi=Math.max(...v);labs.forEach(l=>{const e=l.querySelector(".rsN");if(e)e.className="rsN"+(hi>lo?(nOf(l)===lo?" lo":nOf(l)===hi?" hi":""):"")})}
+  const T0=tmin(ctx.t0);let T1=tmin(ctx.t1);if(T0!=null&&!(T1>T0))T1=T0+Math.round(Number(ctx.dur)||60);const byT=T0!=null;
+  labs.forEach(l=>{const id=l.querySelector("input").value;let g,why="";
+    if(byT){const bz=busyOf(id,d,ctx.skip).filter(b=>b.t0<T1&&b.t1>T0);const iv=workIv(id,d);
+      if(bz.length){g="x";why="trùng "+bz.map(b=>b.lab).join(", ")}
+      else if(iv==null)g="q";else if(!iv.length){g="n";why="nghỉ"}
+      else if(iv.some(x=>x[0]<=T0&&x[1]>=T1)){g="ok"}
+      else if(iv.some(x=>x[0]<T1&&x[1]>T0)){g="part";why="làm "+iv.map(x=>fhm(x[0])+"–"+fhm(x[1])).join(", ")}
+      else{g="n";why="làm "+iv.map(x=>fhm(x[0])+"–"+fhm(x[1])).join(", ")}}
+    else{const o=caOf(id,d);g=o?dayCls(o.t):"x"}
+    l.dataset.g=g;let w=l.querySelector(".pkW");if(!w){w=document.createElement("span");w.className="pkW";l.appendChild(w)}w.textContent=why?"· "+why:""});
+  const GR=byT?PKG:RSG,warnG=byT?["x","n"]:["n"];
+  const by={};labs.forEach(l=>{(by[l.dataset.g]=by[l.dataset.g]||[]).push(l)});
   pk.classList.remove("checks");pk.classList.add("rsPkG");pk.innerHTML="";
-  for(const [g,t] of RSG){const a=by[g];if(!a||!a.length)continue;a.sort((x,y)=>nOf(x)-nOf(y)||x.textContent.localeCompare(y.textContent,"vi"));
+  for(const [g,t] of GR){const a=by[g];if(!a||!a.length)continue;a.sort((x,y)=>nOf(x)-nOf(y)||x.textContent.localeCompare(y.textContent,"vi"));
     const sec=document.createElement("div");sec.className="rsG g-"+g;sec.innerHTML=`<div class="rsGh">${t} <span class="mut">(${a.length})</span></div><div class="checks"></div>`;a.forEach(l=>sec.lastChild.appendChild(l));pk.appendChild(sec)}
   let ct=pk.nextElementSibling;if(!ct||!ct.classList.contains("rsCt")){ct=document.createElement("div");ct.className="rsCt";pk.after(ct)}
   const upd=()=>{const on=labs.filter(l=>l.querySelector("input").checked);if(!on.length){ct.innerHTML=`<span class="mut">Chưa chọn nhân viên.</span>`;return}
     const nm=l=>esc(sname(l.querySelector("input").value));
-    ct.innerHTML=`<b>Đã chọn ${on.length}</b>`+RSG.map(([g,t])=>{const a=on.filter(l=>l.dataset.g===g);return a.length?`<div class="${g==="n"?"bad":""}">${t} <b>${a.length}</b>: ${a.map(nm).join(", ")}${g==="n"?" — đang nghỉ/đi ST khác!":""}</div>`:""}).join("")};
+    ct.innerHTML=`<b>Đã chọn ${on.length}</b>${byT?` <span class="mut">· ${fhm(T0)}–${fhm(T1)}</span>`:""}`+GR.map(([g,t])=>{const a=on.filter(l=>l.dataset.g===g);const bad=warnG.includes(g);return a.length?`<div class="${bad?"bad":""}">${t} <b>${a.length}</b>: ${a.map(nm).join(", ")}${bad?" — kiểm tra lại!":""}</div>`:""}).join("")};
+  let sg=pk.previousElementSibling;if(!sg||!sg.classList.contains("pkSug")){sg=document.createElement("div");sg.className="pkSug";sg.innerHTML=`<span>Cần</span><input type="number" min="1" max="30" value="3" inputmode="numeric"><span>người</span><button class="btn sm" type="button">✨ Gợi ý người</button><span class="mut">đúng ca, không trùng lịch, ít buổi tập trung nhất trong tháng</span>`;pk.before(sg)}
+  sg.querySelector("button").onclick=()=>{const N=Math.max(1,Number(sg.querySelector("input").value)||1);const pool=(byT?["ok","part"]:["s","c","f"]).flatMap(g=>(by[g]||[]).slice().sort((x,y)=>nOf(x)-nOf(y)));
+    labs.forEach(l=>l.querySelector("input").checked=false);pool.slice(0,N).forEach(l=>l.querySelector("input").checked=true);upd();
+    if(pool.length<N)toast(`Chỉ có ${pool.length} bạn phù hợp${byT?" giờ này":""}.`,4000)};
   pk.onchange=upd;upd()}
-function spTally(b,d){const mo=String(d||today()).slice(0,7),c=new Map();for(const cp of S.campaigns.values())for(const z of Object.values(cp.spots||{}))if(String(z.date||"").slice(0,7)===mo)for(const id of z.staffIds||[])c.set(id,(c.get(id)||0)+1);
-  const els=[...b.querySelectorAll(".rsN")];const v=els.map(e=>c.get(e.dataset.id)||0);const lo=Math.min(...v),hi=Math.max(...v);
-  els.forEach((e,i)=>{e.textContent="📍 "+v[i];e.className="rsN"+(hi>lo?(v[i]===lo?" lo":v[i]===hi?" hi":""):"");e.title=`${v[i]} buổi điểm phát tháng ${mo.slice(5)}/${mo.slice(0,4)}`})}
-function rsTally(b,d){const mo=String(d||today()).slice(0,7),c=new Map();for(const x of S.roadshow.values())if(String(x.date||"").slice(0,7)===mo)for(const id of x.staffIds||[])c.set(id,(c.get(id)||0)+1);
-  const els=[...b.querySelectorAll(".rsN")];const v=els.map(e=>c.get(e.dataset.id)||0);const lo=Math.min(...v),hi=Math.max(...v);
-  els.forEach((e,i)=>{e.textContent="🎤 "+v[i];e.className="rsN"+(hi>lo?(v[i]===lo?" lo":v[i]===hi?" hi":""):"");e.title=`${v[i]} buổi roadshow tháng ${mo.slice(5)}/${mo.slice(0,4)}`})}
+/* trước khi lưu: hỏi lại nếu chọn người trùng lịch / ngoài ca */
+async function pkCheck(pk){if(!pk||!pk._labs)return true;const bad=pk._labs.filter(l=>l.querySelector("input").checked&&["x","n"].includes(l.dataset.g)&&l.querySelector(".pkW")&&l.querySelector(".pkW").textContent);if(!bad.length)return true;
+  return await askOk(`${bad.map(l=>sname(l.querySelector("input").value)+" ("+l.querySelector(".pkW").textContent.replace(/^·\s*/,"")+")").join(", ")} — đang trùng lịch hoặc ngoài ca. Vẫn lưu?`)}
+/* Bảng tuần: hàng = nhân viên, cột = T2…CN; ô = ca + buổi tập trung */
+let wkOff=0;
+function weekBoard(){const base=new Date(today()+"T00:00:00");const dw=(base.getDay()+6)%7;base.setDate(base.getDate()-dw+wkOff*7);
+  const days=[...Array(7)].map((_,i)=>{const d=new Date(base);d.setDate(d.getDate()+i);const iso=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");return {iso,lab:["T2","T3","T4","T5","T6","T7","CN"][i]+" "+iso.slice(8)+"/"+iso.slice(5,7)}});
+  const st=[...S.staff.values()].filter(x=>x.active!==false);
+  const cell=(sid,d)=>{const o=caOf(sid,d);const bz=busyOf(sid,d).sort((a,b)=>a.t0-b.t0);const k=o?dayCls(o.t):"";
+    return `<td class="${k?"c-"+k:""}${d===today()?" wkT":""}">${o?`<div class="wkC">${esc(o.t)}${o.sub?` <span>${esc(o.sub)}</span>`:""}</div>`:""}${bz.map(b=>`<div class="wkB">${esc(b.lab)}</div>`).join("")}</td>`};
+  const tot=sid=>days.reduce((a,d)=>a+busyOf(sid,d.iso).length,0);
+  return `<div class="card wkb"><div class="ch">📅 Lịch tập trung theo tuần<span class="spacer"></span><button class="btn sm wkP" type="button" aria-label="Tuần trước">‹</button><span class="mut" style="margin:0 6px;font-size:13px">${days[0].lab.slice(3)} – ${days[6].lab.slice(3)}</span><button class="btn sm wkN" type="button" aria-label="Tuần sau">›</button></div>
+    <div class="tscroll"><table class="wkt"><thead><tr><th>Nhân viên</th>${days.map(d=>`<th${d.iso===today()?' class="wkT"':""}>${d.lab}</th>`).join("")}<th>Tuần</th></tr></thead><tbody>
+    ${st.map(x=>`<tr><th><span class="dot" style="background:${esc(x.color||"#888")}"></span> ${esc(x.name)}</th>${days.map(d=>cell(x.id,d.iso)).join("")}<td class="n"><b>${tot(x.id)}</b></td></tr>`).join("")}</tbody></table></div>
+    <p class="note" style="padding:0 14px 10px">Ô = ca làm (từ lịch làm việc, chỉ có tuần đang xếp) + các buổi 📣 roadshow / 📍 điểm phát. Cột Tuần = số buổi tập trung.</p></div>`}
+function bindWeek(b){b.querySelectorAll(".wkP").forEach(x=>x.onclick=()=>{wkOff--;renderAll()});b.querySelectorAll(".wkN").forEach(x=>x.onclick=()=>{wkOff++;renderAll()})}
 function rsNext(id){const td=today();return [...S.roadshow.values()].filter(x=>(x.staffIds||[]).includes(id)&&x.status!=="xong"&&String(x.date||"")>=td).sort((a,c)=>String(a.date+a.time).localeCompare(String(c.date+c.time)))[0]||null}
 function tdNext(c){if(!c)return null;const ix=phIndex();for(const o of tdMine(c)){if(o.x.status==="da")continue;let left=0,miss=0;
   for(const [k,q] of Object.entries(o.x.p.items||{})){const v=o.x.its[k]||{};if(v.st==="da")continue;left++;miss+=Math.max(0,phNeed(v.qty??q)-(ix.get(c.id+"|"+o.id+"|"+k)||0))}
@@ -1967,6 +2020,7 @@ function settingsCard(){const s=S.settings;return `<div class="card"><div class=
   <label>Kiệt từ bao nhiêu tờ thì bắt buộc ảnh<input id="sPh" type="number" min="1" step="1" value="${s.photoMin??20}"></label>
   <label>Số ảnh tối thiểu so với số tờ (%) để tính hoàn tất<input id="sPR" type="number" min="10" max="100" step="5" value="${Math.round((s.photoRate||.8)*100)}"></label>
   <label>Ảnh tối thiểu mỗi điểm phát (chợ, trường, KCN)<input id="sSP" type="number" min="1" max="50" step="1" value="${s.spotPhotos||5}"></label>
+  <label class="wide">Giờ ca 1–6 (cách nhau dấu phẩy, dùng để xếp người roadshow / điểm phát)<input id="sCaT" type="text" value="${esc(S.settings.caTimes||CAT_DEF)}" placeholder="${CAT_DEF}"></label>
   <label>Ẩn tuyến có ít hơn … mái nhà (cả tuyến kèm kiệt; 0 = hiện hết)<input id="sMinR" type="number" min="0" max="500" step="1" value="${minRoof()}"></label>
   <label>Hạn khảo sát (số ngày sau khi giao tuyến)<input id="sSvD" type="number" min="1" max="60" step="1" value="${svDays()}"></label>
   <label>Phát trước ngày lương (ngày, cách nhau dấu phẩy)<input id="sLead" type="text" value="${esc((s.payLead||[2,3]).join(", "))}"></label>
@@ -1978,10 +2032,11 @@ function bindSettings(b){const x=$("#sSave");if(!x)return;x.onclick=async()=>{co
   const pm=Number($("#sPoleM").value),pr=Number($("#sPoleR").value);const gasUrl=$("#sGas").value.trim();if(gasUrl&&!isUrl(gasUrl)){toast("Link up hình phải bắt đầu bằng http.");return}
   const prt=Number($("#sPR").value)/100;if(!(prt>=.1&&prt<=1)){toast("Tỉ lệ ảnh phải từ 10 đến 100%.");return}
   const ssp=Math.round(Number($("#sSP").value));if(!(ssp>=1&&ssp<=50)){toast("Ảnh mỗi điểm phát từ 1 đến 50.");return}
+  const caT=$("#sCaT").value.trim().replace(/\s+/g,"");{const a=caT.split(",");if(a.length!==6||a.some(x=>{const q=x.split(/[-–]/).map(tmin);return q.length!==2||q[0]==null||q[1]==null||q[1]<=q[0]})){toast("Giờ ca: nhập đủ 6 ca dạng 07:30-09:00, cách nhau dấu phẩy.",5000);return}}
   const mr=Math.round(Number($("#sMinR").value));if(!(mr>=0&&mr<=500)){toast("Số mái nhà tối thiểu từ 0 đến 500.");return}
   const svd=Math.round(Number($("#sSvD").value));if(!(svd>=1&&svd<=60)){toast("Hạn khảo sát từ 1 đến 60 ngày.");return}
   if(!(tol>=0&&tol<=1)||!(ph>=1)||lead.some(n=>!Number.isInteger(n)||n<0||n>15)||!(pm>=10&&pm<=200)||!(pr>=10&&pr<=200)){toast("Giá trị cài đặt chưa hợp lệ.");return}
-  if(await put("settings/main",{...S.settings,tolerance:tol,photoMin:ph,photoRate:prt,spotPhotos:ssp,svDays:svd,minRoof:mr,payLead:lead,poleMajor:pm,poleRes:pr,gasUrl,updatedAt:Date.now()})){toast("Đã lưu cài đặt.");log("settings",{})}}}
+  if(await put("settings/main",{...S.settings,tolerance:tol,photoMin:ph,photoRate:prt,spotPhotos:ssp,svDays:svd,minRoof:mr,caTimes:caT,payLead:lead,poleMajor:pm,poleRes:pr,gasUrl,updatedAt:Date.now()})){toast("Đã lưu cài đặt.");log("settings",{})}}}
 
 /* ================= THEO DÕI PHÁT ================= */
 const ST={chua:"Chưa phát",dang:"Đang phát",da:"Đã phát"};
@@ -2341,7 +2396,8 @@ function renderRS(b){
     <div class="rmeta">${x.areas&&x.areas.length?"📍 "+esc(x.areas.join(", "))+" · ":""}${esc((x.streets||[]).join(" → "))}</div>${spList(x.stops)}${rsAdmPh(x)}
     <div class="form"><label>Trạng thái<select class="hSt"><option value="kehoach"${x.status!=="xong"?" selected":""}>Kế hoạch</option><option value="xong"${x.status==="xong"?" selected":""}>Đã chạy</option></select></label><label>Link ảnh<input class="hPh" type="url" value="${esc(x.photo||"")}" placeholder="https://…"></label><label>Ghi chú<input class="hNo" type="text" value="${esc(x.note||"")}"></label></div>
     <div class="row"><button class="btn sm primary hSave" type="button"${canWrite?"":" disabled"}>Lưu</button>${isUrl(x.photo)?`<a class="btn sm" href="${esc(x.photo)}" target="_blank" rel="noopener">Ảnh</a>`:""}${(x.links||[]).map((u,i)=>`<a class="btn sm" href="${esc(gfix(u))}" target="_blank" rel="noopener">Chặng ${i+1}</a>`).join("")}${isAdmin?`<button class="btn sm hEd${rsEd===x.id?" on":""}" type="button">✏️ Sửa</button><button class="btn sm danger hDel" type="button">Xoá</button>`:""}</div>${isAdmin&&rsEd===x.id?rsEdForm(x):""}</div>`).join("")||`<div class="empty">Chưa có roadshow nào.</div>`}</div>`;
-  b.innerHTML=h;
+  if(isAdmin)h+=weekBoard();
+  b.innerHTML=h;bindWeek(b);
   const rdF=()=>({minutes:Number($("#rMin").value),speed:Number($("#rSpd").value),kiet:$("#rKiet").checked,wards:[...b.querySelectorAll("input[name=rW]:checked")].map(x=>x.value)});
   const spRR=()=>{rsForm={...(rsForm||{}),...rdF()};const y=scrollY,w=$("#work"),wy=w?w.scrollTop:0;renderAll();scrollTo(0,y);if(w)w.scrollTop=wy};
   $("#spAdd").onclick=()=>{rsStops.push({url:"",name:"",min:5});spRR();setTimeout(()=>{const a=[...document.querySelectorAll(".spU")];if(a.length)a[a.length-1].focus()},50)};
@@ -2358,8 +2414,8 @@ function renderRS(b){
     try{await loadGraph();await new Promise(r=>setTimeout(r,20));rsRes=planRoadshow({...o,radius:Infinity,avoid:String(S.settings.rsAvoid??"Võ Nguyên Giáp").split(",")});
       if(!rsRes)toast("Không tìm được đường quanh shop.");}catch(e){toast("Không tải được dữ liệu đường cho roadshow. Tải lại trang.")}
     renderAll();drawRs()};
-  llvLoad(false);const rd=$("#rsDate");if(rd){const pf=b.querySelector(".rsPk");const cf=()=>{caFill(pf,rd.value);rsTally(pf,rd.value);rsGroup(pf,rd.value)};rd.onchange=cf;cf()}
-  const sv=$("#rsSave");if(sv)sv.onclick=async()=>{const r=rsRes;const id=uid("r");
+  llvLoad(false);const rd=$("#rsDate");if(rd){const pf=b.querySelector(".rsPk");const cf=()=>{caFill(pf,rd.value);rsGroup(pf,{date:rd.value,t0:$("#rsTime").value,dur:rsRes&&rsRes.minutes})};rd.onchange=cf;$("#rsTime").onchange=cf;cf()}
+  const sv=$("#rsSave");if(sv)sv.onclick=async()=>{const r=rsRes;const id=uid("r");if(!await pkCheck(b.querySelector(".rsPk")))return;
     const body={date:$("#rsDate").value,time:$("#rsTime").value,staffIds:[...b.querySelectorAll("input[name=rsS]:checked")].map(x=>x.value),note:$("#rsNote").value.trim(),photo:"",status:"kehoach",
       km:Math.round(r.km*10)/10,minutes:Math.round(r.minutes),speed:rsForm.speed,roofs:r.roofs,streets:r.seq.map(s=>s.n),links:legLinks(r),params:rsForm,createdAt:Date.now(),
       edges:r.path.map(q=>q[0]),stops:(r.stops||[]).map(x=>({name:x.name,url:x.url,lat:x.lat,lng:x.lng,min:x.min,after:x.after})),drive:Math.round(r.drive||r.minutes),stopMin:r.stopMin||0,areas:$("#rsArea").value.split(",").map(z=>z.trim()).filter(Boolean)};
@@ -2368,9 +2424,9 @@ function renderRS(b){
     el.querySelector(".hSave").onclick=async()=>{const ph=el.querySelector(".hPh").value.trim();if(ph&&!isUrl(ph)){toast("Link ảnh phải bắt đầu bằng http.");return}
       if(await upd("roadshow/"+id,{status:el.querySelector(".hSt").value,photo:ph,note:el.querySelector(".hNo").value.trim(),updatedAt:Date.now(),updatedBy:me||null})){toast("Đã lưu.");log("roadshow-edit",{target:id})}};
     const eb=el.querySelector(".hEd");if(eb)eb.onclick=()=>{rsEd=rsEd===id?null:id;renderAll()};
-    const fe=el.querySelector(".rsEd");if(fe){const ed=fe.querySelector(".eD");const cf=()=>{caFill(fe,ed.value);rsTally(fe,ed.value);rsGroup(fe.querySelector(".rsPk"),ed.value)};ed.onchange=cf;cf();
+    const fe=el.querySelector(".rsEd");if(fe){const ed=fe.querySelector(".eD");const xo=S.roadshow.get(id)||{};const cf=()=>{caFill(fe,ed.value);rsGroup(fe.querySelector(".rsPk"),{date:ed.value,t0:fe.querySelector(".eT").value,dur:xo.minutes,skip:{rs:id}})};ed.onchange=cf;fe.querySelector(".eT").onchange=cf;cf();
       fe.querySelector(".eCancel").onclick=()=>{rsEd=null;renderAll()};
-      fe.querySelector(".eSave").onclick=async()=>{const date=ed.value;if(!date){toast("Chọn ngày.");return}const staffIds=[...fe.querySelectorAll(".eS:checked")].map(x=>x.value);if(!staffIds.length){toast("Chọn ít nhất 1 nhân viên.");return}
+      fe.querySelector(".eSave").onclick=async()=>{const date=ed.value;if(!date){toast("Chọn ngày.");return}const staffIds=[...fe.querySelectorAll(".eS:checked")].map(x=>x.value);if(!staffIds.length){toast("Chọn ít nhất 1 nhân viên.");return}if(!await pkCheck(fe.querySelector(".rsPk")))return;
         if(await upd("roadshow/"+id,{date,time:fe.querySelector(".eT").value,staffIds,areas:fe.querySelector(".eA").value.split(",").map(z=>z.trim()).filter(Boolean),updatedAt:Date.now(),updatedBy:me||null})){rsEd=null;toast("Đã sửa lịch roadshow.");log("roadshow-edit",{target:id});renderAll()}}}
     const d=el.querySelector(".hDel");if(d)d.onclick=async()=>{if(await askOk("Xoá roadshow này?")&&await del("roadshow/"+id))log("roadshow-del",{target:id})}});
 }
@@ -2855,7 +2911,8 @@ function spotPois(t){const a=t==="cho"?D.pois.filter(p=>p.t==="Chợ"):t==="truo
   const KS=new Set(WARDS.map(w=>w.n));return a.filter(p=>p.n&&KS.has(p.k)).sort((x,y)=>String(x.k).localeCompare(String(y.k),"vi")||x.n.localeCompare(y.n,"vi"))}
 function spotTrack(c,id){const t=S.track.get(c.id+"__spot-"+id);return t&&t.items&&t.items.p||{}}
 const spDir=sp=>`https://www.google.com/maps/dir/?api=1&destination=${(+sp.lat).toFixed(6)},${(+sp.lon).toFixed(6)}&travelmode=${GMODE}`;
-function spotCard(c,ro){const sp=c.spots||{};const ix=phIndex();const list=Object.entries(sp).sort((a,b2)=>String(a[1].date||"").localeCompare(String(b2[1].date||"")));
+function spotCard(c,ro){return spotCard0(c,ro)+(isAdmin&&!ro?weekBoard():"")}
+function spotCard0(c,ro){const sp=c.spots||{};const ix=phIndex();const list=Object.entries(sp).sort((a,b2)=>String(a[1].date||"").localeCompare(String(b2[1].date||"")));
   const act=[...S.staff.values()].filter(s=>s.active!==false).sort((a,b2)=>a.name.localeCompare(b2.name,"vi"));
   return `<div class="card" id="spCard"><div class="ch">📍 Điểm phát: chợ, trường học, khu công nghiệp (${list.length})</div><div class="cb">
     ${list.length?`<div class="tscroll"><table class="tbl"><thead><tr><th>Điểm</th><th>Ngày</th><th class="n">Tờ</th><th>Nhân viên</th><th>Ảnh / trạng thái</th>${ro?"":"<th></th>"}</tr></thead><tbody>${list.map(([id,s])=>{const v=spotTrack(c,id);const n=ix.get(c.id+"|spot-"+id+"|p")||0;
@@ -2872,16 +2929,16 @@ function spotCard(c,ro){const sp=c.spots||{};const ix=phIndex();const list=Objec
       <label class="wide">Nhân viên (chọn bất kỳ, không theo khu)<div class="checks rsPk">${act.map(s=>`<label><input type="checkbox" name="spS" value="${esc(s.id)}"><span class="dot" style="background:${esc(s.color||"#888")}"></span>${esc(s.name)} <span class="rsN" data-id="${esc(s.id)}"></span> <span class="caB" data-id="${esc(s.id)}"></span></label>`).join("")}</div></label></div>
       <div class="row" style="margin-top:8px"><button class="btn primary" id="spSave" type="button">+ Thêm điểm phát</button><span class="mut" style="font-size:12.5px">Nhân viên up ít nhất ${spNeed()} ảnh là tự hoàn tất (đổi ở Cài đặt chung).</span></div>`}</div></div>`}
 function parseLL(v){const m=String(v||"").match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||String(v||"").match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/)||String(v||"").match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{2,3}\.\d+)/);return m?[+m[1],+m[2]]:null}
-function bindSpot(b,c){const T=b.querySelector("#spT");b.querySelectorAll(".spDel").forEach(x=>x.onclick=async()=>{const s=(c.spots||{})[x.dataset.id];if(!s||!await askOk(`Xoá điểm phát "${s.name}"?`))return;
+function bindSpot(b,c){const T=b.querySelector("#spT");bindWeek(b);b.querySelectorAll(".spDel").forEach(x=>x.onclick=async()=>{const s=(c.spots||{})[x.dataset.id];if(!s||!await askOk(`Xoá điểm phát "${s.name}"?`))return;
     if(await upd("campaigns/"+c.id,{spots:{[x.dataset.id]:null},updatedAt:Date.now()})){toast("Đã xoá điểm phát.");log("spot-del",{cid:c.id,name:s.name})}});
   if(!T)return;const P=b.querySelector("#spP"),N=b.querySelector("#spName"),LL=b.querySelector("#spLinkL"),D2=b.querySelector("#spDate");let pois=[];
   const fillP=()=>{pois=spotPois(T.value);P.innerHTML=[...new Set(pois.map(p=>p.k))].map(k=>`<optgroup label="Khu ${esc(k)}">${pois.map((p,i)=>p.k===k?`<option value="${i}">${esc(p.n)}${p.t&&T.value!=="cho"?" · "+esc(p.t):""}</option>`:"").join("")}</optgroup>`).join("")+`<option value="new">➕ Điểm khác (dán link / toạ độ)</option>`;if(!pois.length)P.value="new";syncP()};
   const syncP=()=>{const nw=P.value==="new";LL.hidden=!nw;N.value=nw?"":(pois[+P.value]||{}).n||""};
-  T.onchange=fillP;P.onchange=syncP;fillP();const cf=()=>{const pk=b.querySelector("#spCard .rsPk");caFill(b.querySelector("#spCard"),D2.value);if(pk){spTally(pk,D2.value);rsGroup(pk,D2.value)}};D2.onchange=cf;cf();
+  T.onchange=fillP;P.onchange=syncP;fillP();const T0i=b.querySelector("#spT0"),T1i=b.querySelector("#spT1");const cf=()=>{const pk=b.querySelector("#spCard .rsPk");caFill(b.querySelector("#spCard"),D2.value);if(pk)rsGroup(pk,{date:D2.value,t0:T0i.value,t1:T1i.value})};D2.onchange=cf;T0i.onchange=cf;T1i.onchange=cf;cf();
   b.querySelector("#spSave").onclick=async()=>{let ll,poi=null;if(P.value==="new"){ll=parseLL(b.querySelector("#spLink").value);if(!ll){toast("Không đọc được toạ độ. Dán link Google Maps dạng dài hoặc toạ độ 16.03, 108.24.",5000);return}}
     else{poi=pois[+P.value];ll=[poi.lat,poi.lon]}
     const name=N.value.trim(),qty=Number(b.querySelector("#spQty").value),date=D2.value,t0=b.querySelector("#spT0").value,t1=b.querySelector("#spT1").value,staffIds=[...b.querySelectorAll("input[name=spS]:checked")].map(x=>x.value);
-    if(!name){toast("Nhập tên điểm.");return}if(!(qty>0)){toast("Nhập số tờ.");return}if(!staffIds.length){toast("Chọn ít nhất 1 nhân viên.");return}if(t0&&t1&&t1<=t0){toast("Giờ phát đến phải sau giờ tập trung.");return}
+    if(!name){toast("Nhập tên điểm.");return}if(!(qty>0)){toast("Nhập số tờ.");return}if(!staffIds.length){toast("Chọn ít nhất 1 nhân viên.");return}if(t0&&t1&&t1<=t0){toast("Giờ phát đến phải sau giờ tập trung.");return}if(!await pkCheck(b.querySelector("#spCard .rsPk")))return;
     const id=uid("sp");if(await upd("campaigns/"+c.id,{spots:{[id]:{type:T.value,name,lat:ll[0],lon:ll[1],qty,date,t0,t1,staffIds,poi:poi?(poi.osm||poi.n):null,createdAt:Date.now()}},updatedAt:Date.now()})){toast("Đã thêm điểm phát.");log("spot-add",{cid:c.id,name})}}}
 async function spotAuto(cid,sid){const c=S.campaigns.get(cid);const sp=c&&c.spots&&c.spots[sid];if(!sp||!canWrite)return;const key=cid+"|spot-"+sid+"|p";if(tdBusy.has(key))return;
   const t=S.track.get(cid+"__spot-"+sid);if(t&&t.items&&t.items.p&&t.items.p.st==="da")return;const n=phIndex().get(key)||0;if(n<spNeed())return;tdBusy.add(key);
