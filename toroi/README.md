@@ -206,3 +206,9 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 ## 1.16.1 – Trang NV: tách khung từng đợt
 - Mỗi đợt 1 khung viền màu (Đợt 1 vàng, 2 xanh dương, 3 xanh lá, 4 tím, 5 hồng, lặp lại); tên đợt cùng màu.
 - Điểm phát tập trung gom 1 khung viền cam cuối trang, mỗi điểm ghi nhãn tên đợt.
+
+## 1.16.2 – Trang NV: thẻ roadshow bố trí lại
+- Khung viền: buổi sáng (trước 12:00) xanh lá, chiều xanh dương, đã chạy xám.
+- Tiêu đề: "📍 Khu vực" + dòng "Tập trung HH:MM dd/mm".
+- "👥 Chạy cùng (N)" dạng thẻ tên; "⏱ Dự kiến X phút (giờ–giờ) · Y km" (bỏ mái nhà).
+- "Thứ tự đường" → "🛣 Gợi ý tuyến đường".

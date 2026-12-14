@@ -670,6 +670,7 @@ details.mfree{margin-top:6px}details.mfree>summary{cursor:pointer;font-weight:70
 @keyframes abk{0%,100%{background:#d62d20;box-shadow:0 4px 14px rgba(214,45,32,.35)}50%{background:#ff5a3c;box-shadow:0 0 0 6px rgba(255,90,60,.25)}}
 @media (prefers-reduced-motion:reduce){.alertBlink{animation:none}}
 .wkt .wk-s{color:#15803d}.wkt .wk-c{color:#1d4ed8}.wkt .wk-f{color:#c2410c}.wkt .wkB-rs{}.wkShot{position:fixed;left:-10000px;top:0;padding:14px;width:max-content;color:var(--ink,#111)}.wkShotT{font-weight:800;font-size:16px;margin-bottom:8px}.wkShot .wkT{outline:none}.wkShot .wkt{width:auto;min-width:0}.wkShot .wkt tbody th{position:static}.wkImgO{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}.wkImgO>div{background:var(--panel);border-radius:14px;padding:12px;max-width:100%;max-height:100%;overflow:auto;text-align:center}.wkImgO img{max-width:100%;display:block;margin:8px auto}
+.rsc{border:3px solid var(--rc,var(--line))}.rsH>span:first-child{display:flex;flex-direction:column;font-weight:800}.rsH small{font-size:13px;font-weight:500;color:var(--mut);margin-top:2px}.rsH small b{color:var(--rc)}.rsc .spMate{margin:0 0 6px}
 /* kiểu chữ: nhãn luôn dùng chữ thường của trang, số mới dùng chữ đều nét */
 .tbl td[data-l]::before,.pctbl td[data-l]::before{font-family:var(--f-ui)!important;letter-spacing:0}
 .tp .t3 b{font-family:var(--f-ui);letter-spacing:-.01em}
@@ -2875,11 +2876,13 @@ function rsCard(x,mine,ix){const td=today();const c=rsCnt(x.id,ix);const done=x.
   const st=done?["ok","Đã chạy"]:x.date===td?["warn","Hôm nay"]:String(x.date||"")<td?["bad","Quá ngày, chưa xong"]:["","Sắp tới"];
   const ph=(mine||done)?rsPhotos(x.id):[];
   const row=(kind,n,lab)=>{const need=RS_MIN[kind];const pend=uqPend("rs|"+x.id+"|"+kind);return `<div class="rsk"><span class="sdot${n>=need?" ok":""}">${n>=need?"✓":""}</span><div class="snm"><div class="snt">${lab}</div><div class="sns"><span class="${n>=need?"phok":"phno"}">📷 ${n}/${need}${kind==="rs"?"+":""}</span>${pend?` <span class="mut">+${pend} đang up</span>`:""}</div></div><button class="pill up upb rsUp" type="button" data-kind="${kind}"${canWrite&&db?"":" disabled"}>${UPB}</button></div>`};
-  return `<div class="card rsc" data-id="${esc(x.id)}"><div class="ch">📣 ${esc(rsWhen(x))}<span class="spacer"></span><span class="tag ${st[0]}">${st[1]}</span></div><div class="cb">
-    <div class="rsmeta"><div>${(()=>{const ids=x.staffIds||[];const ot=ids.filter(i=>i!==me);return ids.includes(me)?`👥 Người chạy: <b>Bạn (${esc(sname(me))})</b>${ot.length?` + <b>${esc(ot.map(sname).join(", "))}</b> <span class="mut">(chạy cùng)</span>`:` <span class="mut">(chạy một mình)</span>`}`:`👥 Người chạy: <b>${esc(ids.map(sname).join(", ")||"Chưa phân người")}</b>`})()}</div>
-      <div>⏱ ${fmt(x.minutes)} phút${x.stopMin?` <span class="mut">(chạy ${fmt(x.drive)}′ + dừng ${fmt(x.stopMin)}′)</span>`:""} · ${(x.km||0).toLocaleString("vi-VN",{maximumFractionDigits:1})} km${x.roofs?` · ${fmt(x.roofs)} mái nhà`:""}</div>
-      ${x.areas&&x.areas.length?`<div>📍 Khu vực: <b>${esc(x.areas.join(", "))}</b></div>`:""}${x.note?`<div>📝 ${esc(x.note)}</div>`:""}</div>${spList(x.stops)}
-    ${x.streets&&x.streets.length?`<details class="rsst"><summary>🛣 Thứ tự đường (${x.streets.length} đoạn)</summary><ol class="steps">${x.streets.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></details>`:""}
+  const t0=tmin(x.time);const ids=x.staffIds||[];const mates=mine?ids.filter(i=>i!==me):ids;const kmS=(x.km||0).toLocaleString("vi-VN",{maximumFractionDigits:1});
+  const rc=done?"#9aa3b2":t0!=null&&t0<720?"#16a34a":"#2563eb";
+  return `<div class="card rsc" style="--rc:${rc}" data-id="${esc(x.id)}"><div class="ch rsH"><span style="min-width:0">📍 ${esc(x.areas&&x.areas.length?x.areas.join(", "):"Roadshow")}<small>Tập trung <b>${esc(x.time||"?")}</b> ${x.date?fdate(x.date).slice(0,5):""}</small></span><span class="spacer"></span><span class="tag ${st[0]}">${st[1]}</span></div><div class="cb">
+    <div class="rsmeta">${mates.length?`<div class="spMate"><b>👥 ${mine?"Chạy cùng":"Người chạy"} (${mates.length})</b><div>${mates.map(i=>`<span>${esc(sname(i))}</span>`).join("")}</div></div>`:`<div>👥 ${mine?"Chạy một mình":"Chưa phân người"}</div>`}
+      <div>⏱ Dự kiến <b>${fmt(x.minutes)} phút</b>${t0!=null?` (${fhm(t0)}–${fhm(t0+Math.round(Number(x.minutes)||0))})`:""}${x.stopMin?` <span class="mut">· chạy ${fmt(x.drive)}′ + dừng ${fmt(x.stopMin)}′</span>`:""} · <b>${kmS} km</b></div>
+      ${x.note?`<div>📝 ${esc(x.note)}</div>`:""}</div>${spList(x.stops)}
+    ${x.streets&&x.streets.length?`<details class="rsst"><summary>🛣 Gợi ý tuyến đường (${x.streets.length} đoạn)</summary><ol class="steps">${x.streets.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></details>`:""}
     <div class="links" style="margin-top:8px">${(x.links||[]).map((u,i)=>`<a class="pill" href="${esc(gfix(u))}" target="_blank" rel="noopener">🧭 Chặng ${i+1}</a>`).join("")}<button class="pill rsMap${open?" on":""}" type="button" aria-expanded="${open}">🗺 Bản đồ</button></div>
     ${open?`<div class="stmap rsmap" id="rsm-${esc(x.id)}"><div class="empty">Đang tải bản đồ…</div></div>`:""}
     ${mine&&!done?`<div class="rsph">${row("strava",c.s,"Ảnh Strava (chụp màn hình sau khi chạy)")}${row("rs",c.r,"Ảnh roadshow (ít nhất 5)")}
