@@ -180,3 +180,7 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 ## 1.15.3
 - Sửa: trang nhân viên chỉ thấy đợt mới nhất. Giờ nhân viên thấy **mọi đợt còn việc của mình** (hạn chưa quá 30 ngày), đợt gần hạn ở trên, mỗi đợt 1 khối; đợt đã xong hết thì ẩn (không còn đợt nào thì hiện đợt mới nhất). Dữ liệu phát (`track`) tải cho tất cả các đợt đó.
 - Ô tiến độ "Tờ rơi" và "Việc hôm nay" của nhân viên tính gộp các đợt.
+
+## 1.15.4
+- Trang nhân viên: menu dưới + ô tiến độ đổi thứ tự **Tuyến tờ rơi – Roadshow – Khảo sát** (đổi tên "Khu vực của tôi" → "Khảo sát"); thoát quản lý thì về Tuyến tờ rơi.
+- Đầu trang nhân viên: dòng nhỏ "Khu vực phụ trách", dòng to = tên khu bạn đó phụ trách (nhiều khu thì cách dấu phẩy; chưa giao thì "Chưa giao khu").
