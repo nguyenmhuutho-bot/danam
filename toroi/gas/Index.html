@@ -662,6 +662,7 @@ details.mfree{margin-top:6px}details.mfree>summary{cursor:pointer;font-weight:70
 .wkC{font-weight:600}.wkC span{font-weight:400;color:var(--mut)}.wkB{margin-top:3px;padding:2px 5px;border-radius:6px;background:var(--gold-soft);font-weight:600;white-space:nowrap}
 .rsG.pri{border:2px solid var(--gold);background:var(--gold-soft)}.rsG.pri .rsGh{color:var(--gold-ink)}
 .rsG.g-pair{border:2px solid var(--ok);background:rgba(22,163,74,.08)}.rsG.g-pair .pkW{color:var(--ok);font-weight:600}
+.stCamp+.stCamp{margin-top:22px;padding-top:14px;border-top:3px dashed var(--line)}
 /* kiểu chữ: nhãn luôn dùng chữ thường của trang, số mới dùng chữ đều nét */
 .tbl td[data-l]::before,.pctbl td[data-l]::before{font-family:var(--f-ui)!important;letter-spacing:0}
 .tp .t3 b{font-family:var(--f-ui);letter-spacing:-.01em}
@@ -756,7 +757,7 @@ function merge(a,b){const o=isObj(a)?a:{};for(const k of Object.keys(b)){const v
 const clone=v=>v==null?v:JSON.parse(JSON.stringify(v));
 function apply(docs){const ch=new Set();for(const x of docs||[]){const m=colMap(x.c);if(x.del)m.delete(x.id);else m.set(x.id,x.d);ch.add(x.c)}return ch}
 function snap(q){let a=[...colMap(q.col).entries()].map(([id,d])=>({id,d}));
-  for(const w of q.where)a=a.filter(x=>x.d&&x.d[w[0]]===w[2]);
+  for(const w of q.where)a=a.filter(x=>x.d&&(w[1]==="in"?(w[2]||[]).includes(x.d[w[0]]):x.d[w[0]]===w[2]));
   if(q.order){const [f,dir]=q.order;a.sort((x,y)=>{const p=x.d[f],r=y.d[f];return (p>r?1:p<r?-1:0)*(dir==="desc"?-1:1)})}
   if(q.limit)a=a.slice(0,q.limit);
   return {docs:a.map(x=>({id:x.id,exists:true,data:()=>x.d})),size:a.length,empty:!a.length,metadata:{fromCache:false}}}
@@ -1152,7 +1153,7 @@ const sname=id=>{const s=S.staff.get(id);return s?s.name:"(chưa phân)"};
 function campsSorted(){return [...S.campaigns.values()].sort((a,b)=>String(b.start||"").localeCompare(String(a.start||""))||String(b.id).localeCompare(String(a.id)))}
 function renderHeader(){
   const cs=campsSorted();if(curCid&&!S.campaigns.has(curCid)&&loaded.has("campaigns"))curCid="";if(!curCid&&cs.length)curCid=cs[0].id;
-  if(!adm&&cs.length&&loaded.has("campaigns")&&curCid!==cs[0].id){curCid=cs[0].id;LS.set("dmx-camp",curCid);subTrack()}
+  if(!adm&&cs.length&&loaded.has("campaigns")){const a=staffActive();const n=a.length?a[0].id:cs[0].id;if(curCid!==n){curCid=n;LS.set("dmx-camp",curCid)}subTrack()}else if(loaded.has("campaigns"))subTrack();
   $("#curCamp").innerHTML=(cs.length?"":`<option value="">Chưa có đợt</option>`)+cs.map(c=>`<option value="${esc(c.id)}"${c.id===curCid?" selected":""}>${esc(c.name)} · hạn ${fdate(c.deadline)}</option>`).join("");
   $("#meSel").innerHTML=staffOpts(me,{empty:isAdmin?"Anh (quản lý)":"— Chọn tên —"});
   const sb=$("#sheetBtn");if(sb)sb.href=S.settings.sheetUrl||GAS.info.sheetUrl||"#";const ab=$("#admBtn");ab.innerHTML=GEAR;ab.classList.toggle("on",adm);ab.title=adm?"Thoát quản lý":"Quản lý";ab.setAttribute("aria-label",ab.title);
@@ -1575,13 +1576,13 @@ function renderPT(b){
 /* ================= NHÂN VIÊN ================= */
 const SPAL=["#2a7fbf","#e0732c","#3a9a5b","#c2417a","#7b5cc4","#c9a227","#1f9e9e","#b5533c","#5f7f2a","#d05d9c","#4a6fd1","#8a6d5a"];
 let nvOpen=null,nvFlown=null;const nvLayer=L.layerGroup().addTo(map);
-function nvWork(id){const c=S.campaigns.get(curCid);
+function nvWork(id){const cs=!adm&&id===me?staffActive():[S.campaigns.get(curCid)].filter(Boolean);const c=cs[0]||null;
   const ks=[];for(const sv of S.survey.values()){const pl=sv.plan||{},st=sv.st||{};for(const [r,s] of Object.entries(pl))if(s===id&&RBYID.has(r))ks.push({r:RBYID.get(r),st:st[r]||"chua",w:sv.w,d:(sv.data||{})[r]||null})}
   const ks2=nearOrder(ks,k=>k.r);ks.length=0;ks.push(...ks2);
-  const ph=[];let planned=0,act=0;if(c&&c.plan)for(const [r,p] of Object.entries(c.plan))if(p.staff===id&&RBYID.has(r)){const x=routeCalc(c,r);ph.push({r:RBYID.get(r),x});planned+=x.planned;act+=x.act}
+  const ph=[];let planned=0,act=0;for(const c of cs)if(c&&c.plan)for(const [r,p] of Object.entries(c.plan))if(p.staff===id&&RBYID.has(r)){const x=routeCalc(c,r);ph.push({r:RBYID.get(r),x});planned+=x.planned;act+=x.act}
   const ph2=nearOrder(ph,p=>p.r);ph.length=0;ph.push(...ph2);
   const rsn=[...S.roadshow.values()].filter(x=>(x.staffIds||[]).includes(id)).length;
-  return {c,ks,ksDone:ks.filter(k=>k.st==="xong").length,ph,planned,act,rsn}}
+  return {c,cs,ks,ksDone:ks.filter(k=>k.st==="xong").length,ph,planned,act,rsn}}
 const TDST={da:"Đã phát",dang:"Đang phát",chua:"Chưa phát"};
 /* Sắp tuyến: bắt đầu từ shop, mỗi bước chọn tuyến gần tuyến trước nhất */
 function rC(r){if(r._c)return r._c;let sx=0,sy=0,n=0;for(const ln of r.g.concat(...r.s.map(z=>z.g)))for(const q of ln){sx+=q[0];sy+=q[1];n++}return r._c=n?[sx/n,sy/n]:[0,0]}
@@ -1702,7 +1703,7 @@ function rsNext(id){const td=today();return [...S.roadshow.values()].filter(x=>(
 function tdNext(c){if(!c)return null;const ix=phIndex();for(const o of tdMine(c)){if(o.x.status==="da")continue;let left=0,miss=0;
   for(const [k,q] of Object.entries(o.x.p.items||{})){const v=o.x.its[k]||{};if(v.st==="da")continue;left++;miss+=Math.max(0,phNeed(v.qty??q)-(ix.get(c.id+"|"+o.id+"|"+k)||0))}
   return {o,left,miss}}return null}
-function todayCard(w){const t=tdNext(w.c),k=w.ks.find(x=>x.st!=="xong"),rs=rsNext(me);let h="";
+function todayCard(w){let t=null;for(const cc of w.cs||[w.c]){t=tdNext(cc);if(t){t.c=cc;break}}const k=w.ks.find(x=>x.st!=="xong"),rs=rsNext(me);let h="";
   const row=(go,cls,ic,ti,sub,extra)=>`<button class="tdo ${cls}" type="button" data-go="${go}"${extra||""}><span class="ti">${ICO(ic)}</span><span class="x"><b>${ti}</b><span>${sub}</span></span><span class="go">${ICO('<path d="m9 6 6 6-6 6"/>')}</span></button>`;
   if(rs)h+=row("rs","r",TICO.rs,`Roadshow ${rs.date===today()?"hôm nay":fdate(rs.date).slice(0,5)}${rs.time?" · "+esc(rs.time):""}`,esc(rs.area||(rs.areas||[]).join(", ")||"Xem lộ trình"));
   if(t)h+=row("td","t",TICO.dot,`Phát tiếp: tuyến ${t.o.n} · ${esc(t.o.r.n)}`,`Còn ${t.left} mục${t.miss?" · thiếu "+fmt(t.miss)+" ảnh":""}`,` data-rid="${esc(t.o.id)}"`);
@@ -1713,11 +1714,11 @@ function bindToday(b,w){b.querySelectorAll(".tdo").forEach(x=>x.onclick=()=>{con
   tab=g;LS.set("dmx-tab",tab);nvLayer.clearLayers();renderAll();
   if(g==="td"&&x.dataset.rid)setTimeout(()=>{const el=document.querySelector(`.stc[data-rid="${CSS.escape(x.dataset.rid)}"]`);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},80)})}
 function progStrip(){if(adm||!me||!S.staff.has(me))return "";const w=nvWork(me);const rs=rsNext(me);
-  let dp=0,rd=0,nr=0;if(w.c)for(const o of tdMine(w.c)){dp+=o.x.doneP;nr++;if(o.x.status==="da")rd++}const pc=w.planned?Math.min(100,Math.round(dp/w.planned*100)):0;const kp=w.ks.length?Math.round(w.ksDone/w.ks.length*100):0;
+  let dp=0,rd=0,nr=0;for(const cc of w.cs||[])for(const o of tdMine(cc)){dp+=o.x.doneP;nr++;if(o.x.status==="da")rd++}const pc=w.planned?Math.min(100,Math.round(dp/w.planned*100)):0;const kp=w.ks.length?Math.round(w.ksDone/w.ks.length*100):0;
   const cell=(k,cls,t,big,sm,pct)=>`<button type="button" class="${cls}" data-tp="${k}" aria-current="${tab===k}"><span class="t">${t}</span><b>${big}</b>${sm}${pct!=null?`<i><i style="width:${pct}%"></i></i>`:""}</button>`;
   const sm=x=>`<small>${x}</small>`;
   const ksKm=w.ks.reduce((t,k)=>t+rLen(k.r),0);
-  const spC={};if(w.c)for(const z of Object.values(w.c.spots||{}))if((z.staffIds||[]).includes(me))spC[z.type||"khac"]=(spC[z.type||"khac"]||0)+1;
+  const spC={};for(const cc of w.cs||[])for(const z of Object.values(cc.spots||{}))if(z&&(z.staffIds||[]).includes(me))spC[z.type||"khac"]=(spC[z.type||"khac"]||0)+1;
   const spL=Object.entries(spC).map(([t,n])=>`${SPI[t]||"📍"} ${n} ${({cho:"chợ",truong:"trường",kcn:"KCN",khac:"điểm"})[t]||"điểm"}`).join(" · ");
   const myRs=[...S.roadshow.values()].filter(x=>(x.staffIds||[]).includes(me)).sort((a,c)=>String(a.date+a.time).localeCompare(String(c.date+c.time)));
   const hm=(t,m)=>{const q=String(t||"").match(/^(\d{1,2}):(\d{2})/);if(!q||!m)return "";const v=+q[1]*60+ +q[2]+Number(m);return String(Math.floor(v/60)%24).padStart(2,"0")+":"+String(v%60).padStart(2,"0")};
@@ -2057,6 +2058,8 @@ function routeCalc(c,id){const p=c.plan[id];const t=S.track.get(c.id+"__"+id);co
   const dev=doneP?(act-doneP)/doneP:null;const tol=S.settings.tolerance??.2;
   return {p,t,its,planned,doneP,act,nDone,nItems,dev,out:dev!=null&&Math.abs(dev)>tol,status:nDone===nItems&&nItems?"da":(nDone||Object.values(its).some(v=>v&&v.st&&v.st!=="chua"))?"dang":"chua"}}
 function renderTD(b){
+  if(!adm&&me){const cs=staffActive();if(cs.length){stMaps.forEach(m=>{try{m.remove()}catch(e){}});stMaps=[];b.innerHTML=(cs.length>1?`<div class="msg info" style="margin-bottom:10px">Bạn đang có <b>${cs.length} đợt</b> phát tờ: ${cs.map(c=>esc(c.name)).join(", ")}. Đợt gần hạn ở trên.</div>`:"")+cs.map((c,i)=>`<div class="stCamp" data-cid="${esc(c.id)}"></div>`).join("");
+    cs.forEach(c=>renderStaffTD(b.querySelector(`.stCamp[data-cid="${CSS.escape(c.id)}"]`),c));return}}
   const c=S.campaigns.get(curCid);
   if(!c){b.innerHTML=`<div class="empty">Chưa có đợt phát. ${isAdmin?"Tạo đợt ở thẻ \"Tờ rơi\".":"Chờ anh quản lý tạo đợt."}</div>`;return}
   if(!adm){renderStaffTD(b,c);return}
@@ -2150,7 +2153,7 @@ async function tdAuto(cid,id,k){const c=S.campaigns.get(cid);if(!c||!c.plan||!c.
         log("route-done",{cid,rid:id,item:`${fmt(tot)} tờ · ${pn} ảnh`});toast("🎉 Hoàn tất cả tuyến!",4000)}}}finally{tdBusy.delete(key)}}
 function tdMine(c){const pl=c&&c.plan||{};const ids=Object.keys(pl).filter(id=>RBYID.has(id)&&pl[id].staff===me);
   return nearOrder(ids.map(id=>({id,r:RBYID.get(id),x:routeCalc(c,id)})),o=>o.r).map((o,i)=>(o.n=i+1,o))}
-function renderStaffTD(b,c){stMaps.forEach(m=>{try{m.remove()}catch(e){}});stMaps=[];
+function renderStaffTD(b,c){
   const xs=tdMine(c);const ix=phIndex();
   const P=xs.reduce((a,o)=>a+o.x.planned,0),DP=xs.reduce((a,o)=>a+o.x.doneP,0),A=xs.reduce((a,o)=>a+o.x.act,0),RD=xs.filter(o=>o.x.status==="da").length;
   const dleft=c.deadline?Math.ceil((new Date(c.deadline+"T23:59:59")-new Date())/864e5):null;const pc=P?Math.min(100,Math.round(DP/P*100)):0;
@@ -3025,12 +3028,19 @@ function sysCard(b){const el=document.createElement("div");el.className="card";e
 
 /* ---------- subscriptions ---------- */
 let trackUnsub=null;
-function subTrack(){if(trackUnsub){trackUnsub();trackUnsub=null}S.track.clear();if(!db||!curCid)return;
-  trackUnsub=listen("track",s=>{docsToMap(s,S.track);if(colorMode==="tt")drawRoutes()},q=>q.where("campaignId","==",curCid))}
+/* Nhân viên: mọi đợt có phần của mình (hạn chưa quá 30 ngày), đợt gần hạn trước */
+function staffCamps(){if(!me)return [];const lim=addD(today(),-30);return [...S.campaigns.values()].filter(c=>Object.values(c.plan||{}).some(p=>p&&p.staff===me)||Object.values(c.spots||{}).some(z=>z&&(z.staffIds||[]).includes(me))).filter(c=>String(c.deadline||"9999")>=lim)
+  .sort((a,b)=>String(a.deadline||"9").localeCompare(String(b.deadline||"9"))||String(a.start||"").localeCompare(String(b.start||"")))}
+function campLeft(c){return tdMine(c).some(o=>o.x.status!=="da")||Object.entries(c.spots||{}).some(([id,z])=>z&&(z.staffIds||[]).includes(me)&&spotTrack(c,id).st!=="da")}
+function staffActive(){const a=staffCamps();const l=a.filter(campLeft);if(l.length)return l;const n=campsSorted().find(c=>a.includes(c));return n?[n]:[]}
+let trackKey="";
+function trackIds(){if(!adm&&me){const ids=staffCamps().map(c=>c.id);if(ids.length)return ids}return curCid?[curCid]:[]}
+function subTrack(force){const ids=trackIds();const k=ids.join(",");if(!force&&k===trackKey&&trackUnsub)return;trackKey=k;if(trackUnsub){trackUnsub();trackUnsub=null}S.track.clear();if(!db||!ids.length)return;
+  trackUnsub=listen("track",s=>{docsToMap(s,S.track);if(colorMode==="tt")drawRoutes()},q=>ids.length===1?q.where("campaignId","==",ids[0]):q.where("campaignId","in",ids))}
 if(db){
   listen("settings",s=>{const d=s.docs.find(x=>x.id==="main");if(d)Object.assign(S.settings,d.data())});
   listen("staff",s=>{docsToMap(s,S.staff);if(colorMode==="nv")drawRoutes()});
-  listen("campaigns",s=>{docsToMap(s,S.campaigns);if(!adm||!curCid||!S.campaigns.has(curCid)){const cs=campsSorted();const n=cs.length?cs[0].id:"";if(n!==curCid){curCid=n;subTrack()}}drawRoutes()});
+  listen("campaigns",s=>{docsToMap(s,S.campaigns);if(!adm){const a=staffActive(),cs=campsSorted();const n=a.length?a[0].id:cs.length?cs[0].id:"";if(n!==curCid)curCid=n;subTrack()}else if(!curCid||!S.campaigns.has(curCid)){const cs=campsSorted();const n=cs.length?cs[0].id:"";if(n!==curCid){curCid=n;subTrack(true)}}drawRoutes()});
   listen("analysis",s=>docsToMap(s,S.analysis));
   listen("roadshow",s=>docsToMap(s,S.roadshow));
   listen("extra",s=>docsToMap(s,S.extra));

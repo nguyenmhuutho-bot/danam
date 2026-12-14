@@ -176,3 +176,7 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 ## 1.15.2
 - Ghép phát chợ + roadshow cùng buổi (trước 12:00 = sáng): thêm roadshow → nhóm đầu "🤝 Đã có lịch phát chợ buổi sáng/chiều hôm đó"; thêm điểm phát → nhóm đầu "🤝 Đã có roadshow buổi … hôm đó". Không cần trùng giờ; chồng giờ thật thì vẫn báo trùng.
 - ✨ Gợi ý người lấy nhóm 🤝 trước, rồi theo luật cũ (roadshow: ca ngược → cùng ca → cả ngày; điểm phát: rảnh đúng giờ → một phần).
+
+## 1.15.3
+- Sửa: trang nhân viên chỉ thấy đợt mới nhất. Giờ nhân viên thấy **mọi đợt còn việc của mình** (hạn chưa quá 30 ngày), đợt gần hạn ở trên, mỗi đợt 1 khối; đợt đã xong hết thì ẩn (không còn đợt nào thì hiện đợt mới nhất). Dữ liệu phát (`track`) tải cho tất cả các đợt đó.
+- Ô tiến độ "Tờ rơi" và "Việc hôm nay" của nhân viên tính gộp các đợt.
