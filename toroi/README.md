@@ -217,3 +217,9 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 - Dòng tiêu đề phụ: "Tập trung HH:MM dd/mm · Tốc độ xe N km/h" (tốc độ tô đỏ).
 - "⏱ Dự kiến X phút - Y km".
 - "Lịch của các bạn khác" thu gọn, bấm để mở (nhớ trạng thái khi trang vẽ lại).
+
+## 1.16.4 – Tiến độ: Lịch công việc gọn
+- Gom theo việc: mỗi việc 1 khung (tên · hạn · còn N ngày · trạng thái), viền trái theo mức gấp.
+- Phát tờ / khảo sát: lưới ô nhỏ mỗi NV (tên + ca, thanh %, tuyến/tờ), % thấp lên đầu.
+- Roadshow / điểm phát: 1 thanh % + danh sách NV.
+- Việc đã xong thu vào "✓ Đã xong"; bỏ dòng ghi chú cuối.
