@@ -11,7 +11,7 @@
  *
  * Trang gọi máy chủ qua api('appXxx', [...]) của Loader: chỉ các hàm tên appXxx.
  */
-const APP_VER = '1.12.0';
+const APP_VER = '1.13.0';
 const APP_NAME = 'Tuyến tờ rơi · ĐMX 07 Lê Văn Hiến';
 const SHEET_NAME = 'Tờ rơi - Dữ liệu';
 const PHOTO_FOLDER = 'Ảnh tờ rơi - ĐMX 07 Lê Văn Hiến';
@@ -699,6 +699,34 @@ function isAdmin_(token) {
   const list = JSON.parse(props_().getProperty('ADM_TOKENS') || '[]');
   return list.indexOf(sha_(String(token))) >= 0;
 }
+/* Điểm dừng roadshow: mở link Google Maps (kể cả maps.app.goo.gl) để lấy toạ độ + tên chỗ */
+function mapLLParse_(u) {
+  u = String(u || '');
+  let d = u; try { d = decodeURIComponent(u); } catch (e) { }
+  const nm = (d.match(/\/maps\/place\/([^\/@?]+)/) || [])[1];
+  const name = nm ? nm.replace(/\+/g, ' ').trim() : '';
+  let m = d.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+  if (!m) m = d.match(/[?&](?:q|query|ll|destination|center)=(-?\d+\.\d+)\s*,\s*\+?(-?\d+\.\d+)/);
+  if (!m) m = d.match(/\/(?:place|search|dir)\/(-?\d+\.\d+)\s*,\s*\+?(-?\d+\.\d+)/);
+  if (!m) m = d.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+  return m ? { lat: +m[1], lng: +m[2], name: name } : null;
+}
+function appMapLL(token, url) {
+  needAdmin_(token);
+  let u = String(url || '').trim();
+  const direct = u.match(/^(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)$/);
+  if (direct) return { lat: +direct[1], lng: +direct[2], name: '' };
+  if (!/^https?:\/\/([\w-]+\.)*(google\.[a-z.]+|goo\.gl|g\.co)\//i.test(u)) throw err_('invalid_argument', 'Link không phải Google Maps.');
+  for (let i = 0; i < 6; i++) {
+    const hit = mapLLParse_(u); if (hit) return hit;
+    const r = UrlFetchApp.fetch(u, { followRedirects: false, muteHttpExceptions: true });
+    const h = r.getAllHeaders(), loc = h.Location || h.location;
+    if (!loc) { const b = r.getContentText().slice(0, 200000); const hb = mapLLParse_(b.replace(/\\u0026/g, '&')); if (hb) return hb; break; }
+    u = Array.isArray(loc) ? loc[0] : loc;
+  }
+  throw err_('invalid_argument', 'Không đọc được toạ độ từ link này.');
+}
+
 function needAdmin_(token) { if (!isAdmin_(token)) throw err_('invalid_argument', 'Cần đăng nhập quản lý (bấm ⚙️).'); }
 function err_(code, msg) { return new Error('[' + code + '] ' + msg); }
 

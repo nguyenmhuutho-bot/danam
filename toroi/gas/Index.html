@@ -648,6 +648,11 @@ details.mfree{margin-top:6px}details.mfree>summary{cursor:pointer;font-weight:70
 .rsEd{margin-top:10px;padding:12px;border:1.5px solid var(--gold);border-radius:12px;background:var(--gold-soft)}.hEd.on{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
 .rsPkG{display:flex;flex-direction:column;gap:8px;margin-top:4px}.rsG{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--panel)}.rsGh{font-weight:700;font-size:13px;margin-bottom:6px}
 .rsG.g-n,.rsG.g-x{opacity:.7}.rsCt{margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--accent-soft);font-size:14px;line-height:1.6}.rsCt .bad{color:var(--bad);font-weight:600}
+.rsStops{display:flex;flex-direction:column;gap:8px}.spH{font-weight:700;font-size:13.5px}.spH .mut{font-weight:400;font-size:12px}
+.rstp{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--panel)}.spNo{flex:0 0 26px;height:26px;border-radius:50%;background:var(--bad);color:#fff;font-weight:800;display:grid;place-items:center;font-size:13px}
+.spF{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.spF input{width:100%}.spR{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.spR .spN{flex:1 1 160px;width:auto}.spM{display:flex!important;flex-direction:row!important;align-items:center;gap:4px;font-size:13px;white-space:nowrap;margin:0}.spM input{width:64px!important}.spS{font-size:12.5px}
+.spl{margin-top:8px;display:flex;flex-direction:column;gap:4px;font-size:13.5px}.spl .pill{padding:2px 8px;font-size:12px}.spIn{font-size:12.5px;color:var(--bad);font-weight:600;margin-top:2px}
+.spmark div{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;gap:3px;background:var(--bad,#d62d20);color:#fff;border:2px solid #fff;border-radius:14px;padding:2px 7px;font:700 12px/1.2 "Be Vietnam Pro",sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35);white-space:nowrap}.spmark i{font-style:normal;font-weight:600;font-size:11px}
 /* kiểu chữ: nhãn luôn dùng chữ thường của trang, số mới dùng chữ đều nét */
 .tbl td[data-l]::before,.pctbl td[data-l]::before{font-family:var(--f-ui)!important;letter-spacing:0}
 .tp .t3 b{font-family:var(--f-ui);letter-spacing:-.01em}
@@ -2180,7 +2185,16 @@ function renderTDo(b){
 }
 
 /* ================= ROADSHOW ================= */
-let G=null,Gp=null,rsRes=null,rsForm=null,rsEd=null;
+let G=null,Gp=null,rsRes=null,rsForm=null,rsEd=null,rsStops=[];
+function mapLLParse(u){u=String(u||"");let d=u;try{d=decodeURIComponent(u)}catch(e){}const nm=(d.match(/\/maps\/place\/([^\/@?]+)/)||[])[1];const name=nm?nm.replace(/\+/g," ").trim():"";
+  let m=d.match(/^\s*(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\s*$/)||d.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||d.match(/[?&](?:q|query|ll|destination|center)=(-?\d+\.\d+)\s*,\s*\+?(-?\d+\.\d+)/)||d.match(/\/(?:place|search|dir)\/(-?\d+\.\d+)\s*,\s*\+?(-?\d+\.\d+)/)||d.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+  return m?{lat:+m[1],lng:+m[2],name}:null}
+const spUrl=x=>x.url&&/^https?:/i.test(x.url)?x.url:`https://www.google.com/maps/search/?api=1&query=${(+x.lat).toFixed(6)},${(+x.lng).toFixed(6)}`;
+const spIcon=(i,min)=>L.divIcon({className:"spmark",html:`<div><b>${i}</b>${min?`<i>⏱${min}′</i>`:""}</div>`,iconSize:[0,0]});
+const spList=(stops,cls)=>stops&&stops.length?`<div class="${cls||"spl"}">${stops.map((x,i)=>`<div>⏸ <b>Dừng ${i+1}</b>: ${esc(x.name||"Điểm dừng")} · <b>${fmt(x.min)} phút</b>${x.after?` <span class="mut">(trên ${esc(x.after)})</span>`:""} <a class="pill" href="${esc(spUrl(x))}" target="_blank" rel="noopener">📍 Maps</a></div>`).join("")}</div>`:"";
+async function spResolve(i){const x=rsStops[i];if(!x)return;const u=String(x.url||"").trim();x.lat=x.lng=null;x.err="";if(!u){x.busy=false;return}
+  const hit=mapLLParse(u);if(hit){x.busy=false;Object.assign(x,{lat:hit.lat,lng:hit.lng});if(!x.name&&hit.name)x.name=hit.name;return}
+  x.busy=true;try{const r=await GAS.run("appMapLL",GAS.token(),u);if(rsStops[i]!==x)return;Object.assign(x,{lat:r.lat,lng:r.lng});if(!x.name&&r.name)x.name=r.name}catch(e){x.err=(e&&e.message)||"Không đọc được link"}finally{x.busy=false}}
 async function loadGraph(){if(G)return G;if(!Gp)Gp=GAS.dfetch("roadgraph.json").then(r=>r.json()).then(j=>{
   const n=j.nodes.length,adj=Array.from({length:n},()=>[]);
   j.edges.forEach((e,i)=>{const [a,b2,len,rf,hw,ow,ni,kind]=e;adj[a].push([b2,i,1]);if(!ow)adj[b2].push([a,i,-1])});
@@ -2206,11 +2220,10 @@ function planRoadshow(o){
     // reverse search for "back to shop": walk edges backwards (respect one-way)
     while(h.size){const [dd,u]=h.pop();if(dd>d[u])continue;for(const [v,ei,dir] of (rev?radj[u]:g.adj[u])){if(!ok[ei])continue;const w=E[ei][2]*pen[ei];if(dd+w<d[v]){d[v]=dd+w;pe[v]=ei;pn[v]=u;h.push([d[v],v])}}}return {d,pe,pn}}
   const radj=Array.from({length:g.nodes.length},()=>[]);g.adj.forEach((l,u)=>{for(const [v,ei,dir] of l)radj[v].push([u,ei,dir])});
-  const back=dijkstra(s0,true); // cost from node to shop
   const realLen=ei=>E[ei][2];
   const covered=new Uint8Array(E.length);
-  let cur=s0,used=0;const path=[]; // list of edge indices with direction
-  let roofs=0,guard=0;
+  const path=[]; // list of edge indices with direction
+  let roofs=0,used=0;
   // targets are whole streets: drive to the nearest end of the best street, then along it to its far end
   const streetsBy=new Map();
   E.forEach((e,i)=>{if(!ok[i]||!g.names[e[6]]||val[i]<=0&&pen[i]>1)return;const ni=e[6];let s=streetsBy.get(ni);if(!s){s={adj:new Map(),edges:[]};streetsBy.set(ni,s)}
@@ -2218,13 +2231,15 @@ function planRoadshow(o){
   function run(st,entry){const d=new Map([[entry,0]]),pe=new Map(),h=new Heap();h.push([0,entry]);let far=entry,fd=0;
     while(h.size){const [dd,u]=h.pop();if(dd>d.get(u))continue;if(dd>fd){fd=dd;far=u}for(const [v,ei,dir] of st.adj.get(u)||[]){const nd=dd+E[ei][2];if(nd<(d.get(v)??Infinity)){d.set(v,nd);pe.set(v,[ei,dir,u]);h.push([nd,v])}}}
     const edges=[];let v=far;while(v!==entry){const [ei,dir,u]=pe.get(v);edges.push([ei,dir]);v=u}edges.reverse();return {edges,end:far,len:fd}}
-  while(guard++<300){
+  function legRun(start,target,budget){const back=dijkstra(target,true);let cur=start,u0=used,guard=0;
+    const left=()=>budget-(used-u0);
+    while(guard++<300){
     const fw=dijkstra(cur,false);
     let best=null,bs=0;
     for(const [ni,st] of streetsBy){let left=0;for(const ei of st.edges)if(!covered[ei])left+=val[ei];if(left<=0)continue;
       let entry=-1,de=Infinity;for(const u of st.adj.keys())if(fw.d[u]<de){de=fw.d[u];entry=u}if(entry<0)continue;
       const r=run(st,entry);let gain=0,plen=0;for(const [ei] of r.edges){if(!covered[ei])gain+=val[ei];plen+=E[ei][2]*pen[ei]}
-      if(gain<=0)continue;if(used+de+plen+back.d[r.end]>budget)continue;
+      if(gain<=0)continue;if((used-u0)+de+plen+back.d[r.end]>budget)continue;
       const sc=gain/((inW?1.6:1)*de+r.len+50);if(sc>bs){bs=sc;best={entry,r}}}
     if(!best)break;
     const seg=[];let v=best.entry;while(v!==cur){const ei=fw.pe[v];if(ei<0)break;seg.push([ei,E[ei][1]===v?1:-1]);v=fw.pn[v]}
@@ -2232,14 +2247,23 @@ function planRoadshow(o){
     for(const [ei,dir] of seg){path.push([ei,dir]);used+=realLen(ei);if(!covered[ei]){if(val[ei]>0)roofs+=E[ei][3];covered[ei]=1}}
     cur=best.r.end;
   }
-  // return to shop
-  {let v=cur;const seg=[];while(v!==s0){const ei=back.pe[v];if(ei<0)break;const nx=back.pn[v];seg.push([ei,E[ei][0]===v?1:-1]);v=nx}
+    {let v=cur;const seg=[];while(v!==target){const ei=back.pe[v];if(ei<0)break;const nx=back.pn[v];seg.push([ei,E[ei][0]===v?1:-1]);v=nx}
    for(const [ei,dir] of seg){path.push([ei,dir]);used+=realLen(ei);if(!covered[ei]&&val[ei]>0){roofs+=E[ei][3];covered[ei]=1}}}
+  }
+  // điểm dừng: bám vào nút đường gần nhất, xếp thứ tự gần nhau, chia quãng đường dư cho từng chặng
+  const snap=(lat,lng)=>{const [x,y]=toM(lat,lng);let bi=-1,bd2=1e18;g.nodes.forEach((p,i)=>{if(!g.adj[i].some(([t,ei])=>ok[ei]))return;const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd2){bd2=d;bi=i}});return bi};
+  let sts=(o.stops||[]).filter(x=>x&&isFinite(x.lat)&&isFinite(x.lng)).map(x=>({...x,node:snap(x.lat,x.lng)})).filter(x=>x.node>=0);
+  {const ord=[];let px=g.nodes[s0];const rest=sts.slice();while(rest.length){let bi=0,bd3=1e18;rest.forEach((x,i)=>{const q=g.nodes[x.node];const d=Math.hypot(q[0]-px[0],q[1]-px[1]);if(d<bd3){bd3=d;bi=i}});const x=rest.splice(bi,1)[0];ord.push(x);px=g.nodes[x.node]}sts=ord}
+  const pts=[s0,...sts.map(x=>x.node),s0];const Ls=[];for(let i=0;i+1<pts.length;i++){const d=dijkstra(pts[i],false).d[pts[i+1]];Ls.push(isFinite(d)?d:0)}
+  const sumL=Ls.reduce((a,x)=>a+x,0),extra=Math.max(0,budget-sumL);const stopAt=[];
+  for(let i=0;i+1<pts.length;i++){legRun(pts[i],pts[i+1],Ls[i]+(sumL?extra*Ls[i]/sumL:extra));if(i<sts.length)stopAt.push(path.length)}
   // street sequence
   const seq=[];for(const [ei,dir] of path){const nm=g.names[E[ei][6]]||"(đường không tên)";const last=seq[seq.length-1];if(last&&last.n===nm){last.len+=E[ei][2];last.es.push(ei);last.end=dir>0?E[ei][1]:E[ei][0]}else seq.push({n:nm,es:[ei],len:E[ei][2],start:dir>0?E[ei][0]:E[ei][1],end:dir>0?E[ei][1]:E[ei][0]})}
   // merge tiny unnamed hops into neighbours for readability
   const km=used/1000;
-  return {path,seq,km,minutes:km/o.speed*60,roofs,s0}
+  const stops=sts.map((x,i)=>{const at=stopAt[i];let si=0,c=0;for(let k=0;k<seq.length;k++){c+=seq[k].es.length;if(c>=at){si=k;break}}return {name:x.name||"",url:x.url||"",lat:x.lat,lng:x.lng,min:Number(x.min)||0,node:x.node,at,si,after:seq[si]?seq[si].n:""}});
+  const stopMin=stops.reduce((a,x)=>a+x.min,0);
+  return {path,seq,km,minutes:km/o.speed*60+stopMin,drive:km/o.speed*60,stopMin,stops,short:sumL>budget,roofs,s0}
 }
 function nodeLL(i){const p=G.nodes[i];return ll(p[0],p[1])}
 function edgeMid(ei){const c=G.edges[ei][8];const n=c.length>>1;const k=n>1?(n>>1)*2:0;return ll(c[k],c[k+1])}
@@ -2253,6 +2277,7 @@ function legLinks(res){ // Google Maps legs, tối đa 9 điểm giữa mỗi ch
     return `https://www.google.com/maps/dir/?api=1&origin=${f(c[0])}&destination=${f(c[c.length-1])}${wp?"&waypoints="+encodeURIComponent(wp):""}&travelmode=${GMODE}`})}
 function drawRs(){rsLayer.clearLayers();if(!rsRes||!G||tab!=="rs")return;const E=G.edges;const col=css("--hot");
   for(const [ei] of rsRes.path){const c=E[ei][8];const pts=[];for(let j=0;j<c.length;j+=2)pts.push(ll(c[j],c[j+1]));L.polyline(pts,{color:col,weight:5,opacity:.85}).addTo(rsLayer)}
+  (rsRes.stops||[]).forEach((x,i)=>L.marker([x.lat,x.lng],{icon:spIcon(i+1,x.min),zIndexOffset:2000}).bindTooltip(esc(`Dừng ${i+1}: ${x.name||""} · ${x.min} phút`)).addTo(rsLayer));
   rsRes.seq.forEach((s,i)=>{if(i%2&&rsRes.seq.length>20)return;L.marker(nodeLL(s.start),{icon:L.divIcon({className:"rmark",html:`<div style="--mc:${col}">${i+1}</div>`,iconSize:[0,0]})}).bindTooltip(esc(s.n)).addTo(rsLayer)});
   const b2=L.latLngBounds(rsLayer.getLayers().filter(l=>l.getLatLngs).flatMap(l=>l.getLatLngs()));if(b2.isValid())map.fitBounds(b2,{padding:[10,10]})}
 function rsAdmPh(x){const c=rsCnt(x.id);const ph=rsPhotos(x.id);const nd=ph.filter(p=>p.dup&&p.dup.length&&!p.okDup).length;
@@ -2269,12 +2294,19 @@ function renderRS(b){
     <label>Thời lượng (phút)<input id="rMin" type="number" min="10" max="480" step="5" value="${f.minutes}"></label>
     <label>Tốc độ chạy (km/h)<input id="rSpd" type="number" min="3" max="40" step="1" value="${f.speed}"></label>
     <label class="wide">Khu chạy (chọn 1 hoặc nhiều khu)<div class="checks">${rwards.map(w=>`<label><input type="checkbox" name="rW" value="${esc(w.n)}"${fw.includes(w.n)?" checked":""}><span class="dot" style="background:${wcol(w.n)}"></span>${esc(w.n)} <span class="mut mono">${fmt(w.t)} mái</span></label>`).join("")}</div></label>
-    <label class="wide"><span class="checks"><label><input type="checkbox" id="rKiet"${f.kiet?" checked":""}>Cho đi cả kiệt / hẻm</label></span></label></div>
+    <label class="wide"><span class="checks"><label><input type="checkbox" id="rKiet"${f.kiet?" checked":""}>Cho đi cả kiệt / hẻm</label></span></label>
+    <div class="wide rsStops"><div class="spH">📍 Điểm dừng <span class="mut">(không bắt buộc · thời gian dừng cộng thêm vào thời lượng chạy)</span></div>
+      ${rsStops.map((x,i)=>`<div class="rstp" data-i="${i}"><span class="spNo">${i+1}</span><div class="spF"><input class="spU" type="url" inputmode="url" placeholder="Dán link Google Maps (Chia sẻ › Sao chép đường liên kết)" value="${esc(x.url||"")}">
+        <div class="spR"><input class="spN" type="text" placeholder="Tên chỗ, VD: Chợ Mỹ An" value="${esc(x.name||"")}"><label class="spM">Dừng<input class="spMi" type="number" min="0" max="180" step="1" value="${esc(x.min??5)}">phút</label><button class="btn sm danger spX" type="button" aria-label="Xoá điểm dừng">✕</button></div>
+        <div class="spS">${x.busy?'<span class="mut">Đang đọc link…</span>':x.err?`<span class="phno">⚠️ ${esc(x.err)}</span>`:x.lat!=null?`<span class="phok">✓ Đã lấy vị trí</span> <a href="${esc(spUrl(x))}" target="_blank" rel="noopener" class="mut">${(+x.lat).toFixed(5)}, ${(+x.lng).toFixed(5)}</a>`:'<span class="mut">Chưa có vị trí</span>'}</div></div></div>`).join("")}
+      <button class="btn sm" id="spAdd" type="button">➕ Thêm điểm dừng</button></div></div>
     <p class="note">Lộ trình xuất phát từ shop, chạy vòng trong các khu đã chọn rồi về shop: ưu tiên đường đông dân (nhiều mái nhà sát mặt đường) và các đoạn liền nhau, ít chạy vòng lại. Đường trục chính (quốc lộ, đường lớn) chỉ dùng để nối đường, không tính mái nhà. Thời gian = quãng đường ÷ tốc độ anh nhập, chưa tính dừng đèn đỏ hay kẹt xe.</p>
     <div class="row"><button class="btn primary" id="rGo" type="button">Gợi ý lộ trình</button><span class="mut" id="rWait"></span></div></div></div>`;
   if(rsRes){const r=rsRes;const links=legLinks(r);
-    h+=`<div class="card"><div class="ch">Lộ trình gợi ý</div><div class="cb"><div class="stats"><div class="stat"><b>${r.km.toLocaleString("vi-VN",{maximumFractionDigits:1})} km</b><span>quãng đường</span></div><div class="stat"><b>${fmt(r.minutes)} phút</b><span>tính theo ${rsForm.speed} km/h anh nhập</span></div><div class="stat"><b>${fmt(r.roofs)}</b><span>mái nhà sát đường đi qua</span></div><div class="stat"><b>${r.seq.length}</b><span>đoạn đường</span></div></div>
-     <h4 style="margin:14px 0 6px">Thứ tự đường</h4><ol class="steps">${r.seq.map(s=>`<li>${esc(s.n)} <span class="mut mono">${fkm(s.len)}</span></li>`).join("")}</ol>
+    h+=`<div class="card"><div class="ch">Lộ trình gợi ý</div><div class="cb"><div class="stats"><div class="stat"><b>${r.km.toLocaleString("vi-VN",{maximumFractionDigits:1})} km</b><span>quãng đường</span></div><div class="stat"><b>${fmt(r.minutes)} phút</b><span>${r.stopMin?`chạy ${fmt(r.drive)}′ (${rsForm.speed} km/h) + dừng ${fmt(r.stopMin)}′`:`tính theo ${rsForm.speed} km/h anh nhập`}</span></div><div class="stat"><b>${fmt(r.roofs)}</b><span>mái nhà sát đường đi qua</span></div><div class="stat"><b>${r.seq.length}</b><span>đoạn đường</span></div></div>
+     ${r.short?`<div class="msg warn" style="margin-top:10px">⚠️ Thời lượng chạy không đủ để đi qua hết các điểm dừng rồi về shop, nên lộ trình chỉ nối thẳng các điểm (dài hơn thời lượng). Tăng thời lượng hoặc bớt điểm dừng.</div>`:""}
+     ${r.stops&&r.stops.length?`<h4 style="margin:14px 0 6px">Điểm dừng (${r.stops.length})</h4>`+spList(r.stops):""}
+     <h4 style="margin:14px 0 6px">Thứ tự đường</h4><ol class="steps">${r.seq.map((s,k)=>`<li>${esc(s.n)} <span class="mut mono">${fkm(s.len)}</span>${(r.stops||[]).map((x,i)=>x.si===k?`<div class="spIn">⏸ Dừng ${i+1}: ${esc(x.name||"Điểm dừng")} · ${fmt(x.min)} phút</div>`:"").join("")}</li>`).join("")}</ol>
      <h4 style="margin:14px 0 6px">Chỉ đường Google Maps (chia ${links.length} chặng, mỗi chặng tối đa 9 điểm dừng)</h4><div class="links">${links.map((u,i)=>`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">Chặng ${i+1}</a>`).join("")}</div>
      <p class="note">Google Maps có thể tự đổi sang đường khác giữa hai điểm dừng. Bám theo thứ tự đường ở trên.</p>
      ${isAdmin?`<h4 style="margin:14px 0 6px">Lưu thành kế hoạch roadshow</h4><div class="form"><label>Ngày<input id="rsDate" type="date" value="${today()}"></label><label>Giờ bắt đầu<input id="rsTime" type="time" value="08:00"></label>
@@ -2284,11 +2316,21 @@ function renderRS(b){
      </div></div>`}
   const hist=[...S.roadshow.values()].sort((a,c)=>String(c.date||"").localeCompare(String(a.date||""))||(c.createdAt||0)-(a.createdAt||0));
   h+=`<div class="card"><div class="ch">Lịch sử roadshow (${hist.length})</div>${hist.map(x=>`<div class="detail" data-id="${esc(x.id)}" style="background:var(--panel)"><div class="row"><b>${fdate(x.date)} ${esc(x.time||"")}</b><span class="tag">${(x.km||0).toLocaleString("vi-VN",{maximumFractionDigits:1})} km · ${fmt(x.minutes)} phút · ${fmt(x.roofs)} mái</span><span class="mut">${(x.staffIds||[]).map(i=>nmCa(i,x.date)).join(", ")}</span></div>
-    <div class="rmeta">${x.areas&&x.areas.length?"📍 "+esc(x.areas.join(", "))+" · ":""}${esc((x.streets||[]).join(" → "))}</div>${rsAdmPh(x)}
+    <div class="rmeta">${x.areas&&x.areas.length?"📍 "+esc(x.areas.join(", "))+" · ":""}${esc((x.streets||[]).join(" → "))}</div>${spList(x.stops)}${rsAdmPh(x)}
     <div class="form"><label>Trạng thái<select class="hSt"><option value="kehoach"${x.status!=="xong"?" selected":""}>Kế hoạch</option><option value="xong"${x.status==="xong"?" selected":""}>Đã chạy</option></select></label><label>Link ảnh<input class="hPh" type="url" value="${esc(x.photo||"")}" placeholder="https://…"></label><label>Ghi chú<input class="hNo" type="text" value="${esc(x.note||"")}"></label></div>
     <div class="row"><button class="btn sm primary hSave" type="button"${canWrite?"":" disabled"}>Lưu</button>${isUrl(x.photo)?`<a class="btn sm" href="${esc(x.photo)}" target="_blank" rel="noopener">Ảnh</a>`:""}${(x.links||[]).map((u,i)=>`<a class="btn sm" href="${esc(gfix(u))}" target="_blank" rel="noopener">Chặng ${i+1}</a>`).join("")}${isAdmin?`<button class="btn sm hEd${rsEd===x.id?" on":""}" type="button">✏️ Sửa</button><button class="btn sm danger hDel" type="button">Xoá</button>`:""}</div>${isAdmin&&rsEd===x.id?rsEdForm(x):""}</div>`).join("")||`<div class="empty">Chưa có roadshow nào.</div>`}</div>`;
   b.innerHTML=h;
-  $("#rGo").onclick=async()=>{const o={minutes:Number($("#rMin").value),speed:Number($("#rSpd").value),kiet:$("#rKiet").checked,wards:[...b.querySelectorAll("input[name=rW]:checked")].map(x=>x.value)};
+  const rdF=()=>({minutes:Number($("#rMin").value),speed:Number($("#rSpd").value),kiet:$("#rKiet").checked,wards:[...b.querySelectorAll("input[name=rW]:checked")].map(x=>x.value)});
+  const spRR=()=>{rsForm={...(rsForm||{}),...rdF()};const y=scrollY,w=$("#work"),wy=w?w.scrollTop:0;renderAll();scrollTo(0,y);if(w)w.scrollTop=wy};
+  $("#spAdd").onclick=()=>{rsStops.push({url:"",name:"",min:5});spRR();setTimeout(()=>{const a=[...document.querySelectorAll(".spU")];if(a.length)a[a.length-1].focus()},50)};
+  b.querySelectorAll(".rstp").forEach(row=>{const i=+row.dataset.i,x=rsStops[i];
+    row.querySelector(".spX").onclick=()=>{rsStops.splice(i,1);spRR()};
+    row.querySelector(".spN").oninput=e=>{x.name=e.target.value};row.querySelector(".spMi").oninput=e=>{x.min=Math.max(0,Number(e.target.value)||0)};
+    row.querySelector(".spU").onchange=async e=>{x.url=e.target.value.trim();x.busy=true;spRR();await spResolve(i);spRR()}});
+  $("#rGo").onclick=async()=>{const o={...rdF(),stops:[]};
+    if(rsStops.some(x=>x.busy)){toast("Đang đọc link điểm dừng, chờ chút rồi bấm lại.");return}
+    const bad=rsStops.findIndex(x=>String(x.url||"").trim()&&x.lat==null);if(bad>=0){toast(`Điểm dừng ${bad+1}: chưa đọc được vị trí từ link.`);return}
+    o.stops=rsStops.filter(x=>x.lat!=null).map(x=>({url:x.url,name:x.name||"",lat:x.lat,lng:x.lng,min:Number(x.min)||0}));
     if(!(o.minutes>0&&o.speed>0)){toast("Nhập thời lượng, tốc độ lớn hơn 0.");return}if(!o.wards.length){toast("Chọn ít nhất 1 khu chạy.");return}
     rsForm=o;$("#rWait").textContent="Đang tính…";$("#rGo").disabled=true;
     try{await loadGraph();await new Promise(r=>setTimeout(r,20));rsRes=planRoadshow({...o,radius:Infinity,avoid:String(S.settings.rsAvoid??"Võ Nguyên Giáp").split(",")});
@@ -2298,7 +2340,7 @@ function renderRS(b){
   const sv=$("#rsSave");if(sv)sv.onclick=async()=>{const r=rsRes;const id=uid("r");
     const body={date:$("#rsDate").value,time:$("#rsTime").value,staffIds:[...b.querySelectorAll("input[name=rsS]:checked")].map(x=>x.value),note:$("#rsNote").value.trim(),photo:"",status:"kehoach",
       km:Math.round(r.km*10)/10,minutes:Math.round(r.minutes),speed:rsForm.speed,roofs:r.roofs,streets:r.seq.map(s=>s.n),links:legLinks(r),params:rsForm,createdAt:Date.now(),
-      edges:r.path.map(q=>q[0]),areas:$("#rsArea").value.split(",").map(z=>z.trim()).filter(Boolean)};
+      edges:r.path.map(q=>q[0]),stops:(r.stops||[]).map(x=>({name:x.name,url:x.url,lat:x.lat,lng:x.lng,min:x.min,after:x.after})),drive:Math.round(r.drive||r.minutes),stopMin:r.stopMin||0,areas:$("#rsArea").value.split(",").map(z=>z.trim()).filter(Boolean)};
     if(await put("roadshow/"+id,body)){toast("Đã lưu kế hoạch roadshow.");log("roadshow-add",{target:id})}};
   b.querySelectorAll(".detail[data-id]").forEach(el=>{const id=el.dataset.id;
     el.querySelector(".hSave").onclick=async()=>{const ph=el.querySelector(".hPh").value.trim();if(ph&&!isUrl(ph)){toast("Link ảnh phải bắt đầu bằng http.");return}
@@ -2715,8 +2757,8 @@ function rsCard(x,mine,ix){const td=today();const c=rsCnt(x.id,ix);const done=x.
   const row=(kind,n,lab)=>{const need=RS_MIN[kind];const pend=uqPend("rs|"+x.id+"|"+kind);return `<div class="rsk"><span class="sdot${n>=need?" ok":""}">${n>=need?"✓":""}</span><div class="snm"><div class="snt">${lab}</div><div class="sns"><span class="${n>=need?"phok":"phno"}">📷 ${n}/${need}${kind==="rs"?"+":""}</span>${pend?` <span class="mut">+${pend} đang up</span>`:""}</div></div><button class="pill up upb rsUp" type="button" data-kind="${kind}"${canWrite&&db?"":" disabled"}>${UPB}</button></div>`};
   return `<div class="card rsc" data-id="${esc(x.id)}"><div class="ch">📣 ${esc(rsWhen(x))}<span class="spacer"></span><span class="tag ${st[0]}">${st[1]}</span></div><div class="cb">
     <div class="rsmeta"><div>${(()=>{const ids=x.staffIds||[];const ot=ids.filter(i=>i!==me);return ids.includes(me)?`👥 Người chạy: <b>Bạn (${esc(sname(me))})</b>${ot.length?` + <b>${esc(ot.map(sname).join(", "))}</b> <span class="mut">(chạy cùng)</span>`:` <span class="mut">(chạy một mình)</span>`}`:`👥 Người chạy: <b>${esc(ids.map(sname).join(", ")||"Chưa phân người")}</b>`})()}</div>
-      <div>⏱ ${fmt(x.minutes)} phút · ${(x.km||0).toLocaleString("vi-VN",{maximumFractionDigits:1})} km${x.roofs?` · ${fmt(x.roofs)} mái nhà`:""}</div>
-      ${x.areas&&x.areas.length?`<div>📍 Khu vực: <b>${esc(x.areas.join(", "))}</b></div>`:""}${x.note?`<div>📝 ${esc(x.note)}</div>`:""}</div>
+      <div>⏱ ${fmt(x.minutes)} phút${x.stopMin?` <span class="mut">(chạy ${fmt(x.drive)}′ + dừng ${fmt(x.stopMin)}′)</span>`:""} · ${(x.km||0).toLocaleString("vi-VN",{maximumFractionDigits:1})} km${x.roofs?` · ${fmt(x.roofs)} mái nhà`:""}</div>
+      ${x.areas&&x.areas.length?`<div>📍 Khu vực: <b>${esc(x.areas.join(", "))}</b></div>`:""}${x.note?`<div>📝 ${esc(x.note)}</div>`:""}</div>${spList(x.stops)}
     ${x.streets&&x.streets.length?`<details class="rsst"><summary>🛣 Thứ tự đường (${x.streets.length} đoạn)</summary><ol class="steps">${x.streets.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></details>`:""}
     <div class="links" style="margin-top:8px">${(x.links||[]).map((u,i)=>`<a class="pill" href="${esc(gfix(u))}" target="_blank" rel="noopener">🧭 Chặng ${i+1}</a>`).join("")}<button class="pill rsMap${open?" on":""}" type="button" aria-expanded="${open}">🗺 Bản đồ</button></div>
     ${open?`<div class="stmap rsmap" id="rsm-${esc(x.id)}"><div class="empty">Đang tải bản đồ…</div></div>`:""}
@@ -2729,7 +2771,8 @@ function rsMountMaps(b,list){list.forEach(x=>{if(!rsOpen.has(x.id))return;const 
   if(!x.edges||!x.edges.length){el.innerHTML=`<div class="empty">Lịch này tạo trước khi có bản đồ. Xem thứ tự đường và nút Chặng ở trên.</div>`;el.style.height="auto";return}
   loadGraph().then(()=>{if(!el.isConnected)return;el.innerHTML="";const m=L.map(el,{zoomControl:true,attributionControl:false,preferCanvas:true,maxZoom:20,scrollWheelZoom:false,dragging:!L.Browser.mobile});new Base({tileSize:256,updateWhenZooming:false,pane:"tilePane"}).addTo(m);
     const bb=L.latLngBounds([]);const col=css("--hot")||"#e0322c";for(const ei of x.edges){const g=G.edges[ei];if(!g)continue;const c8=g[8];const pts=[];for(let j=0;j<c8.length;j+=2)pts.push(ll(c8[j],c8[j+1]));L.polyline(pts,{color:col,weight:5,opacity:.85}).addTo(m);pts.forEach(p=>bb.extend(p))}
-    L.marker([SLAT,SLON],{icon:L.divIcon({className:"shopmark",html:"<div></div>",iconSize:[0,0]})}).bindTooltip("Shop").addTo(m);bb.extend([SLAT,SLON]);m.fitBounds(bb,{padding:[16,16],maxZoom:17});
+    L.marker([SLAT,SLON],{icon:L.divIcon({className:"shopmark",html:"<div></div>",iconSize:[0,0]})}).bindTooltip("Shop").addTo(m);bb.extend([SLAT,SLON]);
+    (x.stops||[]).forEach((p,i)=>{L.marker([p.lat,p.lng],{icon:spIcon(i+1,p.min),zIndexOffset:2000}).bindTooltip(esc(`Dừng ${i+1}: ${p.name||""} · ${p.min} phút`)).addTo(m);bb.extend([p.lat,p.lng])});m.fitBounds(bb,{padding:[16,16],maxZoom:17});
     const lc=L.control({position:"topright"});lc.onAdd=()=>{const bt=L.DomUtil.create("button","ib loc");bt.type="button";bt.title="Vị trí của tôi";bt.textContent="📍";L.DomEvent.disableClickPropagation(bt);bt.onclick=()=>locMe(m,bb,bt);return bt};lc.addTo(m);rsMaps.push(m)})
   .catch(()=>{el.innerHTML=`<div class="empty">Không tải được bản đồ. Tải lại trang.</div>`})})}
 function renderStaffRS(b){rsMaps.forEach(m=>{try{m.remove()}catch(e){}});rsMaps=[];const td=today();const ix=phIndex();

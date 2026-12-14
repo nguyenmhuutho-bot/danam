@@ -145,3 +145,8 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 ## 1.12.0
 - Roadshow (lưu kế hoạch + form sửa): ô nhân viên chia nhóm theo ca của ngày đang chọn: ☀️ Sáng · 🌙 Chiều · 🔁 Cả ngày/Gãy · ⛔ Nghỉ/ST khác · ❔ Chưa có lịch; trong nhóm bạn ít 🎤 lên trước. Đổi ngày thì xếp lại.
 - Dòng đếm bên dưới: "Đã chọn N" + từng nhóm (số người: tên). Chọn bạn đang nghỉ/đi ST khác thì báo đỏ.
+
+## 1.13.0
+- Roadshow: thêm **điểm dừng** khi gợi ý lộ trình. Mỗi điểm: dán link Google Maps (link rút gọn maps.app.goo.gl do máy chủ `appMapLL` mở ra lấy toạ độ; link dài / toạ độ thì đọc ngay trên máy), tên chỗ, số phút dừng.
+- Lộ trình tự xếp thứ tự các điểm cho gần, đi qua từng điểm rồi về shop; quãng đường dư chia cho từng chặng theo độ dài. Thời gian dừng **cộng thêm** vào thời lượng chạy (VD 30′ chạy + 2×5′ dừng = 40′).
+- Hiện điểm dừng: ghim đỏ có số + phút trên bản đồ, chèn "⏸ Dừng i" trong thứ tự đường, danh sách + nút 📍 Maps ở thẻ roadshow của nhân viên và Lịch sử.
