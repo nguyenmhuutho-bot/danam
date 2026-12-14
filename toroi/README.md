@@ -212,3 +212,8 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 - Tiêu đề: "📍 Khu vực" + dòng "Tập trung HH:MM dd/mm".
 - "👥 Chạy cùng (N)" dạng thẻ tên; "⏱ Dự kiến X phút (giờ–giờ) · Y km" (bỏ mái nhà).
 - "Thứ tự đường" → "🛣 Gợi ý tuyến đường".
+
+## 1.16.3 – Thẻ roadshow NV
+- Dòng tiêu đề phụ: "Tập trung HH:MM dd/mm · Tốc độ xe N km/h" (tốc độ tô đỏ).
+- "⏱ Dự kiến X phút - Y km".
+- "Lịch của các bạn khác" thu gọn, bấm để mở (nhớ trạng thái khi trang vẽ lại).
