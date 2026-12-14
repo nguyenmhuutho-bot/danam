@@ -154,3 +154,6 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 ## 1.14.0
 - Tạo/sửa đợt phát tờ: bỏ ô cũ "Bỏ qua tuyến đã phát ở đợt gần nhất", thay bằng **🔒 Lọc kiệt đã có ở đợt khác**: tick các đợt cần tránh (mặc định các đợt còn hạn) + chọn bỏ kiệt **đang chờ phát** / **đã phát**. Lọc theo từng kiệt/mặt đường, áp dụng cả 3 cách chia.
 - Màn chọn tuyến: mục bị lọc ẩn đi; tuyến còn phần trống có nút "🔒 N" để hiện lại (kèm nhãn "Đợt 1 · Nhung · chờ phát/đã phát"); tuyến bị lọc hết gom vào mục gập "🔒 Đã có ở đợt khác", vẫn tick được.
+
+## 1.14.1
+- Hiện số km đoạn đường (📏) theo phần được giao: màn chọn tuyến khi tạo đợt (mỗi kiệt, mỗi tuyến = tổng các mục đang tick, đầu khối nhân viên = tổng km) và trang nhân viên (mỗi tuyến + mỗi mục). Giao 1 phần thì km tính theo tỉ lệ số tờ.
