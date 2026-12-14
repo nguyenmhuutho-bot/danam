@@ -223,3 +223,6 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 - Phát tờ / khảo sát: lưới ô nhỏ mỗi NV (tên + ca, thanh %, tuyến/tờ), % thấp lên đầu.
 - Roadshow / điểm phát: 1 thanh % + danh sách NV.
 - Việc đã xong thu vào "✓ Đã xong"; bỏ dòng ghi chú cuối.
+
+## 1.16.5 – Menu quản lý
+- Roadshow ra menu chính, nằm sau Tờ rơi (Bản đồ · Khảo sát · Tờ rơi · Roadshow · Tiến độ · Thêm). "Thêm" còn Nhân viên + Cài đặt.

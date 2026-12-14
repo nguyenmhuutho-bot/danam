@@ -1145,7 +1145,7 @@ const TABS=[["khu","Khu & tuyến"],["pt","Phân công"],["nv","Nhân viên"],["
 const STABS=[["td","Tuyến tờ rơi"],["rs","Roadshow"],["me","Khảo sát"]];
 let adm=LS.get("dmx-adm")==="1"&&isAdmin;const curTabs=()=>adm?TABS:STABS;
 let tab=LS.get("dmx-tab")||"khu";if(!curTabs().some(t=>t[0]===tab))tab=curTabs()[0][0];
-const AGRP=[["khu","Bản đồ",["khu"]],["pt","Khảo sát",["pt"]],["to","Tờ rơi",["dot","td"]],["tdo","Tiến độ",["tdo"]],["more","Thêm",["rs","nv","bs"]]];
+const AGRP=[["khu","Bản đồ",["khu"]],["pt","Khảo sát",["pt"]],["to","Tờ rơi",["dot","td"]],["rs","Roadshow",["rs"]],["tdo","Tiến độ",["tdo"]],["more","Thêm",["nv","bs"]]];
 const SUBL={dot:"Đợt phát",td:"Theo dõi phát",rs:"Roadshow",nv:"Nhân viên",bs:"Cài đặt"};
 TICO.more='<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>';TICO.to=TICO.dot;
 const tabGrp=t=>AGRP.find(g=>g[2].includes(t));
