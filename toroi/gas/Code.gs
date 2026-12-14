@@ -11,7 +11,7 @@
  *
  * Trang gọi máy chủ qua api('appXxx', [...]) của Loader: chỉ các hàm tên appXxx.
  */
-const APP_VER = '1.16.5';
+const APP_VER = '1.16.6';
 const APP_NAME = 'Tuyến tờ rơi · ĐMX 07 Lê Văn Hiến';
 const SHEET_NAME = 'Tờ rơi - Dữ liệu';
 const PHOTO_FOLDER = 'Ảnh tờ rơi - ĐMX 07 Lê Văn Hiến';
@@ -337,6 +337,9 @@ function appSaveFile(b64, name, mime) {
 }
 
 /* ---------- HỆ THỐNG & TELEGRAM ---------- */
+/* link web app hiện tại, để trang tự tải lại sau khi cập nhật code */
+function appUrl() { try { return ScriptApp.getService().getUrl() || ''; } catch (e) { return ''; } }
+
 function appSys(token) {
   needAdmin_(token);
   const P = props_();

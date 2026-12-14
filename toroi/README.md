@@ -226,3 +226,7 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 
 ## 1.16.5 – Menu quản lý
 - Roadshow ra menu chính, nằm sau Tờ rơi (Bản đồ · Khảo sát · Tờ rơi · Roadshow · Tiến độ · Thêm). "Thêm" còn Nhân viên + Cài đặt.
+
+## 1.16.6 – Tải code mới tự tải lại trang
+- Bấm "🔄 Tải code mới ngay": xoá bộ nhớ đệm rồi tự mở lại trang (link web app lấy qua `appUrl`).
+- Nếu trình duyệt chặn tự chuyển trang, hiện hộp "🔄 Tải lại trang" để bấm 1 lần.
