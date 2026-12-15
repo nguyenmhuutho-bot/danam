@@ -682,7 +682,7 @@ details.mfree{margin-top:6px}details.mfree>summary{cursor:pointer;font-weight:70
 .ctB{display:inline-flex;gap:6px;flex-shrink:0}.ct{width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;text-decoration:none;font-size:10.5px;font-weight:800;letter-spacing:-.2px}.ctT{background:#16a34a}.ctZ{background:#0068ff}.ctS{background:#f59e0b}
 .khCs,.mkL{display:grid;gap:10px;padding:0 12px 12px}.khC,.mkC{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:5px;background:var(--panel)}.khCh{display:flex;align-items:center;gap:8px}.khCh b{font-size:15.5px}.khCn{font-size:13.5px}.khCm{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
 .khCa{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px dashed var(--line);padding-top:7px;margin-top:2px}.khCa .khA{width:110px}.khVl{display:flex;gap:5px;align-items:center;font-size:13.5px;font-weight:600}
-.mkF{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}.mkC.done{opacity:.85}.mkC .mkM{width:100%;font-size:15px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit}
+.mkF{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}.mkC.done{opacity:.9}.mkCk{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;font-weight:700;font-size:14px;cursor:pointer}.mkCk input{width:20px;height:20px;margin:0}.mkCk.on{border-color:var(--ok);color:var(--ok)}.mkCk small{font-weight:500;color:var(--mut)}.mkC .mkM{width:100%;font-size:15px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit}
 .khFn{display:grid;gap:8px}.khFr{display:grid;grid-template-columns:150px 1fr 80px 150px;gap:10px;align-items:center}.khFl{font-weight:600;font-size:13.5px}.khFb{height:14px;background:var(--accent-soft);border-radius:7px;overflow:hidden}.khFb i{display:block;height:100%;background:var(--accent,#1d4ed8);border-radius:7px}.khFr b{text-align:right}.khFp{font-size:12.5px}@media(max-width:640px){.khFr{grid-template-columns:1fr 70px;row-gap:2px}.khFb{grid-column:1/-1;grid-row:2}.khFp{grid-column:1/-1}}
 .cpShot{position:absolute!important}.cpShot .card{box-shadow:none;border:0;margin:0}.cpShot .tscroll,.cpShot [style*="max-height"]{max-height:none!important;overflow:visible!important}.cpShot th,.cpShot thead{position:static!important}.cpShot details>*{display:block}.ch .cpImg{flex-shrink:0}
 th.thS{cursor:pointer;user-select:none;white-space:nowrap}th.thS:hover{color:var(--accent,#1d4ed8)}th.thS[data-sort]:not([data-sort=""])::after{content:" " attr(data-sort);color:var(--gold-ink)}.tblQ{padding:0 14px 6px}.tblQ input{max-width:260px;width:100%;font-size:14px}.cpShot .tblQ{display:none}
@@ -1155,7 +1155,7 @@ bs:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2
 const GEAR='<svg viewBox="0 0 48 48" width="30" height="30" aria-hidden="true"><g style="fill:var(--gearc,#22304d)"><rect x="20.2" y="2.5" width="7.6" height="9" rx="2" transform="rotate(0 24 24)"/><rect x="20.2" y="2.5" width="7.6" height="9" rx="2" transform="rotate(45 24 24)"/><rect x="20.2" y="2.5" width="7.6" height="9" rx="2" transform="rotate(90 24 24)"/><rect x="20.2" y="2.5" width="7.6" height="9" rx="2" transform="rotate(135 24 24)"/><rect x="20.2" y="2.5" width="7.6" height="9" rx="2" transform="rotate(180 24 24)"/><rect x="20.2" y="2.5" width="7.6" height="9" rx="2" transform="rotate(225 24 24)"/><rect x="20.2" y="2.5" width="7.6" height="9" rx="2" transform="rotate(270 24 24)"/><rect x="20.2" y="2.5" width="7.6" height="9" rx="2" transform="rotate(315 24 24)"/><circle cx="24" cy="24" r="16.5"/></g><circle cx="24" cy="24" r="11.2" fill="#fff"/><circle cx="24" cy="20.4" r="4.3" fill="#2f74f0"/><path d="M15.6 31.6c1-4 4.4-6.4 8.4-6.4s7.4 2.4 8.4 6.4a11.2 11.2 0 0 1-16.8 0z" fill="#2f74f0"/><path d="M23 25.4h2l-.4 3.2h-1.2z" fill="#fff"/></svg>';
 
 const TABS=[["khu","Khu & tuyến"],["pt","Phân công"],["nv","Nhân viên"],["dot","Tờ rơi"],["td","Theo dõi phát"],["tdo","Tiến độ"],["kh","Khách hàng"],["rs","Roadshow"],["bs","Cài đặt"]];
-const STABS=[["td","Tuyến tờ rơi"],["mk","Khách của tôi"],["rs","Roadshow"],["me","Khảo sát"]];
+const STABS=[["td","Tuyến tờ rơi"],["rs","Roadshow"],["me","Khảo sát"],["mk","Khách của tôi"]];
 let adm=LS.get("dmx-adm")==="1"&&isAdmin;const curTabs=()=>adm?TABS:STABS;
 let tab=LS.get("dmx-tab")||"khu";if(!curTabs().some(t=>t[0]===tab))tab=curTabs()[0][0];
 const AGRP=[["khu","Bản đồ",["khu"]],["pt","Khảo sát",["pt"]],["to","Tờ rơi",["dot","td"]],["rs","Roadshow",["rs"]],["tdo","Tiến độ",["tdo","kh"]],["more","Thêm",["nv","bs"]]];
@@ -1402,7 +1402,7 @@ async function shrinkImg(f){try{const bm=await createImageBitmap(f);const M=1600
 const SV_EDIT=60*60*1000;
 const svFirst=d=>d&&(d.first||d.at)||0;
 function svEditable(k){return k.st==="xong"&&!!k.d&&(k.d.by||"")===(me||"")&&Date.now()-svFirst(k.d)<SV_EDIT}
-setInterval(()=>{if(tab==="me"&&!document.querySelector("dialog[open]"))schedule()},60000); // cập nhật số phút còn sửa
+setInterval(()=>{if((tab==="me"||tab==="mk"&&!(document.activeElement&&document.activeElement.matches("input")))&&!document.querySelector("dialog[open]"))schedule()},60000); // cập nhật số phút còn sửa
 const svLeft=k=>Math.max(1,Math.ceil((SV_EDIT-(Date.now()-svFirst(k.d)))/60000));
 function svOpen(list,pre){let dlg=$("#svDlg");if(!dlg){dlg=document.createElement("dialog");dlg.id="svDlg";document.body.appendChild(dlg)}
   const open=list.filter(k=>k.st!=="xong");if(!open.length){toast("Bạn đã khảo sát xong hết các tuyến được giao.");return}
@@ -2898,7 +2898,7 @@ let KH=null,khF={c:"",s:"",st:"",d:"",q:""},khBusy=false,khV=LS.get("dmx-khv")||
 /* nút liên hệ: gọi · Zalo · SMS (biểu tượng) */
 const CTI={tel:'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
   sms:'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>'};
-function ctBtns(p){p=String(p||"").replace(/\D/g,"");if(!p)return "";return `<span class="ctB"><a class="ct ctT" href="tel:${p}" title="Gọi" aria-label="Gọi">${CTI.tel}</a><a class="ct ctZ" href="https://zalo.me/${p}" target="_blank" rel="noopener" title="Zalo" aria-label="Zalo">Zalo</a><a class="ct ctS" href="sms:${p}" title="Nhắn tin" aria-label="Nhắn tin SMS">${CTI.sms}</a></span>`}const KST={moi:["","Mới"],goi:["warn2","Đã gọi"],mua:["ok","Đã mua"],khong:["bad","Không mua"]};
+function ctBtns(p){p=String(p||"").replace(/\D/g,"");if(!p)return "";return `<span class="ctB"><a class="ct ctT" href="tel:${p}" target="_top" title="Gọi" aria-label="Gọi">${CTI.tel}</a><a class="ct ctZ" href="https://zalo.me/${p}" target="_blank" rel="noopener" title="Zalo" aria-label="Zalo">Zalo</a><a class="ct ctS" href="sms:${p}" target="_top" title="Nhắn tin" aria-label="Nhắn tin SMS">${CTI.sms}</a></span>`}const KST={moi:["","Mới"],goi:["warn2","Đã gọi"],mua:["ok","Đã mua"],khong:["bad","Không mua"]};
 function khLoad(){if(khBusy)return;khBusy=true;GAS.run("appLeads",GAS.token()).then(a=>{KH=a||[];khBusy=false;if(tab==="kh")renderAll()}).catch(e=>{khBusy=false;KH={err:(e&&e.message)||"Lỗi"};if(tab==="kh")renderAll()})}
 function renderKH(b){khMaps.forEach(m=>{try{m.remove()}catch(e){}});khMaps=[];
   if(!KH){b.innerHTML=`<div class="card"><div class="cb"><div class="empty">Đang tải khách hàng…</div></div></div>`;khLoad();return}
@@ -3000,6 +3000,8 @@ function renderMK(b){if(!me||!S.staff.has(me)){b.innerHTML=`<div class="empty">C
   const A=MK.filter(l=>(!d0||l.at>=d0)&&(!mkF.st||(mkF.st==="chua"?l.st==="moi":l.st!=="moi")));
   const nV=MK.filter(l=>l.visit).length,nG=MK.filter(l=>l.st!=="moi").length;
   const chip=(k,v,t)=>`<button type="button" class="pill mkP${(mkF[k]||"")===v?" on":""}" data-k="${k}" data-v="${v}">${t}</button>`;
+  const mkLeft=l=>l.st==="goi"&&l.callAt?Math.ceil((l.callAt+36e5-Date.now())/6e4):0;
+  const mkCk=l=>{const done=l.st!=="moi",left=mkLeft(l),lock=done&&left<=0;return `<label class="mkCk${done?" on":""}"><input class="mkCall" type="checkbox"${done?" checked":""}${lock?" disabled":""}> Đã gọi${l.callAt?` <small>${fdt(l.callAt)}${left>0?` · còn ${left}′ sửa`:" 🔒"}</small>`:""}</label>`};
   const stT=l=>{const v=KST[l.st||"moi"]||KST.moi;return `<span class="tag ${v[0]}">${v[1]}</span>`};
   b.innerHTML=`<div class="card"><div class="ch">📋 Khách của tôi<span class="spacer"></span><button class="btn sm" id="mkRl" type="button">🔄 Tải lại</button></div><div class="cb">
     <div class="khK"><div><b>${MK.length}</b><span>Khách đã xin</span></div><div><b>${nV}</b><span>Sẽ ghé CH</span></div><div><b>${nG}</b><span>Đã gọi</span></div><div><b>${MK.length-nG}</b><span>Chưa gọi</span></div></div>
@@ -3010,7 +3012,7 @@ function renderMK(b){if(!me||!S.staff.has(me)){b.innerHTML=`<div class="empty">C
       <div class="khCh"><div style="min-width:0"><b>${esc(l.name||"(không tên)")}</b><div class="mono">${esc(l.phone)}</div></div><span class="spacer"></span>${ctBtns(l.phone)}</div>
       ${(l.needs||[]).length||l.note?`<div class="khCn">${esc((l.needs||[]).join(", "))}${l.note?`<span class="mut"> · ${esc(l.note)}</span>`:""}</div>`:""}
       <div class="khCm mut">${esc(l.rname||"")} · ${fdt(l.at)}</div>
-      <div class="khCm">${l.visit?`<span class="tag ok">🏪 Sẽ ghé</span>`:`<span class="tag">Không tính</span>`}${stT(l)}${l.callAt?`<span class="mut">gọi ${fdt(l.callAt)}</span>`:""}<span class="spacer"></span>${l.st==="moi"?`<button class="btn sm primary mkCall" type="button">✅ Đã gọi</button>`:""}</div>
+      <div class="khCm">${l.visit?`<span class="tag ok">🏪 Sẽ ghé</span>`:`<span class="tag">Không tính</span>`}${stT(l)}<span class="spacer"></span>${mkCk(l)}</div>
       <input class="mkM" type="text" maxlength="300" placeholder="📝 Ghi chú sau khi gọi (khách hẹn ngày nào ghé…)" value="${esc(l.smemo||"")}"></div>`).join("")}</div>`
     :`<div class="empty" style="padding:16px">${MK.length?"Không có khách theo bộ lọc này.":"Bạn chưa nhập khách nào. Nhập ở nút 📋 Khách trên từng tuyến."}</div>`}</div>
     <p class="note">Số điện thoại chỉ hiện khi mở mục này, không lưu trên máy. Đã mua và doanh số do quản lý cập nhật.</p>`;
@@ -3018,8 +3020,8 @@ function renderMK(b){if(!me||!S.staff.has(me)){b.innerHTML=`<div class="empty">C
   b.querySelectorAll(".mkP").forEach(x=>x.onclick=()=>{mkF[x.dataset.k]=x.dataset.v;renderAll()});
   {const q=$("#mkQ");const ap=()=>{const t=q.value.trim().toLowerCase();mkF.q=q.value;b.querySelectorAll(".mkC").forEach(r=>r.hidden=!!t&&!r.dataset.q.includes(t))};q.oninput=ap;ap()}
   b.querySelectorAll(".mkC").forEach(c=>{const id=c.dataset.id;const l=MK.find(z=>z.id===id);
-    const save=async(d,btn)=>{if(btn)btn.disabled=true;try{const o=await GAS.run("appLeadCall",me,id,d);Object.assign(l,o);toast(d.called?"Đã đánh dấu đã gọi.":"Đã lưu ghi chú.");if(d.called)renderAll()}catch(e){toast("Không lưu được: "+((e&&e.message)||""));if(btn)btn.disabled=false}};
-    const cb=c.querySelector(".mkCall");if(cb)cb.onclick=()=>save({called:true},cb);
+    const save=async(d,btn)=>{if(btn)btn.disabled=true;try{const o=await GAS.run("appLeadCall",me,id,d);Object.assign(l,o);toast(d.called?"Đã đánh dấu đã gọi.":d.called===false?"Đã bỏ đánh dấu.":"Đã lưu ghi chú.");if(d.called!=null)renderAll()}catch(e){toast("Không lưu được: "+((e&&e.message)||""));if(btn){btn.disabled=false;if(d.called!=null)btn.checked=!d.called}}};
+    const cb=c.querySelector(".mkCall");if(cb)cb.onchange=async()=>{const on=cb.checked;cb.checked=!on;if(!await askOk(on?`Xác nhận đã gọi cho ${l.name||l.phone}? Bấm nhầm thì bỏ được trong 60 phút.`:`Bỏ đánh dấu đã gọi cho ${l.name||l.phone}?`))return;cb.checked=on;save({called:on},cb)};
     c.querySelector(".mkM").onchange=e=>save({memo:e.target.value})})}
 function upDlg(o){let dlg=$("#upDlg");if(!dlg){dlg=document.createElement("dialog");dlg.id="upDlg";dlg.className="updlg";document.body.appendChild(dlg)}
   const rows=[];let pos=null,posAt=0;

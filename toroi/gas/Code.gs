@@ -11,7 +11,7 @@
  *
  * Trang gọi máy chủ qua api('appXxx', [...]) của Loader: chỉ các hàm tên appXxx.
  */
-const APP_VER = '1.18.0';
+const APP_VER = '1.18.1';
 const APP_NAME = 'Tuyến tờ rơi · ĐMX 07 Lê Văn Hiến';
 const SHEET_NAME = 'Tờ rơi - Dữ liệu';
 const PHOTO_FOLDER = 'Ảnh tờ rơi - ĐMX 07 Lê Văn Hiến';
@@ -419,6 +419,11 @@ function appLeadCall(staffId, id, d) {
     const o = readRow_(sh, row) || {};
     if (!staffId || o.staffId !== staffId) throw new Error('Đây không phải khách của bạn.');
     if (d.called) { o.callAt = Date.now(); if (!o.st || o.st === 'moi') o.st = 'goi'; }
+    if (d.called === false) {
+      if (o.st !== 'goi' || !o.callAt) throw new Error('Khách này quản lý đã cập nhật, không bỏ được.');
+      if (Date.now() - o.callAt > 3600000) throw new Error('Quá 60 phút, báo quản lý sửa.');
+      o.st = 'moi'; o.callAt = 0;
+    }
     if (d.memo != null) o.smemo = String(d.memo).slice(0, 300);
     o.updAt = Date.now();
     writeRow_(sh, row, id, nextVer_(), o);

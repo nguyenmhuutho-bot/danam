@@ -262,3 +262,8 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 - Tiến độ › Khách hàng: phần đầu là bộ lọc (đợt, NV, trạng thái, Hôm nay / 7 ngày / Tất cả) + 6 số tổng. Dưới có 3 thẻ con: 📇 Danh sách · 📊 Hiệu quả (phễu + xếp hạng NV/khu/tuyến) · 🗺 Bản đồ.
 - Danh sách: cột "Nhân viên" riêng (chấm màu, bấm để lọc), ô tìm tên/SĐT/NV/tuyến, nút Gọi · Zalo · SMS. Trên điện thoại hiện dạng thẻ. Hiện ghi chú NV ghi sau khi gọi.
 - Menu NV "Khách của tôi" (`appLeadMy`): NV xem đủ SĐT khách mình nhập (không lưu trên máy), gọi/Zalo/SMS, bấm "✅ Đã gọi" và ghi chú (`appLeadCall`, chỉ khách của chính NV). Đã mua / doanh số vẫn do quản lý nhập.
+
+## 1.18.1 — Ô "Đã gọi" dạng checkbox, menu NV sang phải, sửa SMS
+- "Khách của tôi": ô ☑ Đã gọi, tick thì hỏi xác nhận; bấm nhầm bỏ tick được trong 60 phút (`appLeadCall` với `called:false`), quá 60 phút khoá 🔒.
+- Menu "Khách của tôi" nằm ngoài cùng bên phải.
+- Nút Gọi / SMS mở bằng `target="_top"` (trong khung GAS link sms: bị chặn).
