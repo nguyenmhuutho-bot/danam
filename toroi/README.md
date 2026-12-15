@@ -244,3 +244,8 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 - 🏆 Xếp hạng khu / tuyến / NV: gồm cả nơi đã phát mà 0 khách; cột DS/1.000 tờ; đánh giá so với trung vị khách/100 tờ (≥1,3× "Nên phát lại", ≤0,7× "Kém hiệu quả", <50 tờ "Ít dữ liệu").
 - 🗺 Bản đồ "Hiệu quả theo tuyến": tô màu tuyến theo đánh giá.
 - Sửa lỗi bản đồ GPS khách không vẽ (trùng tên biến L).
+
+## 1.17.2 – Tiến độ / Khách hàng: copy ảnh + sắp xếp, lọc bảng
+- Mỗi bảng có nút "📋 Copy" ở góc: chụp riêng bảng đó (html2canvas), tiêu đề ảnh "ĐMX 07 Lê Văn Hiến · tên bảng · ngày", copy vào bộ nhớ tạm (không được thì hiện ảnh để nhấn giữ). Bảng có bản đồ thì không có nút.
+- Bấm tiêu đề cột để sắp xếp (lần 1: số giảm dần / chữ A→Z, bấm lại đảo chiều, mũi tên ↑↓).
+- Bảng từ 4 dòng có ô "🔍 Lọc trong bảng…". Sắp xếp + lọc giữ nguyên khi trang tự làm mới.
