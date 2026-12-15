@@ -257,3 +257,8 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 - Nguyên nhân (soát 1.288 ảnh thật): cả 34 ảnh bị báo trùng đều là CÙNG 1 file (md5 giống hệt), cùng NV, cùng tuyến/mục, cách nhau 7 giây–19 phút → máy tự up lại khi mạng chập chờn (máy chủ đã lưu nhưng điện thoại không nhận được trả lời), bản up lại bị so với chính bản đầu.
 - Sửa: mỗi lần up gửi kèm mã hàng đợi `qid`; máy chủ gặp lại qid đó, hoặc cùng file + cùng NV + cùng mục, thì trả lại ảnh cũ (`again`), không tạo file mới, không báo trùng. Trang hiện "↩️ Ảnh này đã up rồi (tính 1 lần)".
 - Vẫn báo trùng khi: ảnh giống ảnh của NV khác, hoặc dùng lại ảnh cho tuyến/mục khác.
+
+## 1.18.0 — Bố cục lại trang Khách hàng + menu "Khách của tôi" cho NV
+- Tiến độ › Khách hàng: phần đầu là bộ lọc (đợt, NV, trạng thái, Hôm nay / 7 ngày / Tất cả) + 6 số tổng. Dưới có 3 thẻ con: 📇 Danh sách · 📊 Hiệu quả (phễu + xếp hạng NV/khu/tuyến) · 🗺 Bản đồ.
+- Danh sách: cột "Nhân viên" riêng (chấm màu, bấm để lọc), ô tìm tên/SĐT/NV/tuyến, nút Gọi · Zalo · SMS. Trên điện thoại hiện dạng thẻ. Hiện ghi chú NV ghi sau khi gọi.
+- Menu NV "Khách của tôi" (`appLeadMy`): NV xem đủ SĐT khách mình nhập (không lưu trên máy), gọi/Zalo/SMS, bấm "✅ Đã gọi" và ghi chú (`appLeadCall`, chỉ khách của chính NV). Đã mua / doanh số vẫn do quản lý nhập.

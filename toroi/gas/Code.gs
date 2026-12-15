@@ -11,7 +11,7 @@
  *
  * Trang gọi máy chủ qua api('appXxx', [...]) của Loader: chỉ các hàm tên appXxx.
  */
-const APP_VER = '1.17.4';
+const APP_VER = '1.18.0';
 const APP_NAME = 'Tuyến tờ rơi · ĐMX 07 Lê Văn Hiến';
 const SHEET_NAME = 'Tờ rơi - Dữ liệu';
 const PHOTO_FOLDER = 'Ảnh tờ rơi - ĐMX 07 Lê Văn Hiến';
@@ -401,6 +401,29 @@ function appLeadMine(staffId, cid, rid) {
   return readCol_('lead').filter(function (x) { return x.staffId === staffId && x.cid === cid && x.rid === rid; })
     .sort(function (a, b) { return b.at - a.at; })
     .map(function (x) { return { name: x.name, phone: leadMask_(x.phone), needs: x.needs, note: x.note, at: x.at, visit: !!x.visit }; });
+}
+/** NV: tất cả khách mình đã nhập, đủ SĐT để gọi/Zalo/SMS (không lưu trên máy NV). */
+function leadMy_(x) { return { id: x.id, name: x.name, phone: x.phone, needs: x.needs, note: x.note, at: x.at, visit: !!x.visit, st: x.st || 'moi', callAt: x.callAt || 0, smemo: x.smemo || '', cname: x.cname, rname: x.rname, w: x.w }; }
+function appLeadMy(staffId) {
+  if (!staffId) return [];
+  return readCol_('lead').filter(function (x) { return x.staffId === staffId; })
+    .sort(function (a, b) { return b.at - a.at; }).map(leadMy_);
+}
+/** NV: đánh dấu đã gọi + ghi chú cho khách của chính mình. Đã mua / doanh số chỉ quản lý nhập. */
+function appLeadCall(staffId, id, d) {
+  d = d || {};
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const ss = ss_(), sh = tab_(ss, 'lead'), row = findRow_(sh, id);
+    if (!row) throw new Error('Không tìm thấy khách.');
+    const o = readRow_(sh, row) || {};
+    if (!staffId || o.staffId !== staffId) throw new Error('Đây không phải khách của bạn.');
+    if (d.called) { o.callAt = Date.now(); if (!o.st || o.st === 'moi') o.st = 'goi'; }
+    if (d.memo != null) o.smemo = String(d.memo).slice(0, 300);
+    o.updAt = Date.now();
+    writeRow_(sh, row, id, nextVer_(), o);
+    return leadMy_(Object.assign({ id: id }, o));
+  } finally { lock.releaseLock(); }
 }
 /** Quản lý: toàn bộ khách. */
 function appLeads(token) { needAdmin_(token); return readCol_('lead'); }
