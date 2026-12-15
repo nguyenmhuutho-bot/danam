@@ -252,3 +252,8 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 
 ## 1.17.3 – Sửa nút Copy chụp thiếu
 - Bảng có khung cuộn (max-height) bị cắt: ảnh giờ bỏ giới hạn chiều cao/cuộn, chụp đủ mọi dòng (bảng rất dài tự giảm độ nét để vừa).
+
+## 1.17.4 – Sửa báo ảnh trùng sai
+- Nguyên nhân (soát 1.288 ảnh thật): cả 34 ảnh bị báo trùng đều là CÙNG 1 file (md5 giống hệt), cùng NV, cùng tuyến/mục, cách nhau 7 giây–19 phút → máy tự up lại khi mạng chập chờn (máy chủ đã lưu nhưng điện thoại không nhận được trả lời), bản up lại bị so với chính bản đầu.
+- Sửa: mỗi lần up gửi kèm mã hàng đợi `qid`; máy chủ gặp lại qid đó, hoặc cùng file + cùng NV + cùng mục, thì trả lại ảnh cũ (`again`), không tạo file mới, không báo trùng. Trang hiện "↩️ Ảnh này đã up rồi (tính 1 lần)".
+- Vẫn báo trùng khi: ảnh giống ảnh của NV khác, hoặc dùng lại ảnh cho tuyến/mục khác.

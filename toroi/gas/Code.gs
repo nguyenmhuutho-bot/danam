@@ -11,7 +11,7 @@
  *
  * Trang gọi máy chủ qua api('appXxx', [...]) của Loader: chỉ các hàm tên appXxx.
  */
-const APP_VER = '1.17.3';
+const APP_VER = '1.17.4';
 const APP_NAME = 'Tuyến tờ rơi · ĐMX 07 Lê Văn Hiến';
 const SHEET_NAME = 'Tờ rơi - Dữ liệu';
 const PHOTO_FOLDER = 'Ảnh tờ rơi - ĐMX 07 Lê Văn Hiến';
@@ -238,12 +238,22 @@ function appUpload(token, b64, mime, meta) {
   const kindVi = src === 'rs' ? (meta.kind === 'strava' ? 'Strava' : 'Roadshow') : '';
   const name = [src === 'survey' ? 'Khảo sát' : src === 'rs' ? 'Roadshow ' + (meta.rsDate || '') : (meta.cname || 'Phát tờ'), kindVi, meta.rname || '', staff || 'Chưa rõ NV', day]
     .filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]+/g, ' ') + '.' + ext;
+  // Ảnh đã up rồi (máy up lại khi mạng chập chờn, hoặc NV chọn lại đúng ảnh đó cho cùng mục):
+  // không tạo file mới, không tính là trùng, trả lại ảnh cũ.
+  const all = readCol_('photos');
+  const qid = String(meta.qid || '').slice(0, 40);
+  const again = all.filter(function (p) {
+    if (!p || p.gone) return false;
+    if (qid && p.qid === qid) return true;
+    return p.md5 === md5 && (p.staffId || '') === String(meta.staffId || '') && p.src === src &&
+      (p.rid || '') === String(meta.rid || '') && (p.k || '') === String(meta.k || '') && (p.rsId || '') === String(meta.rsId || '') && (p.kind || '') === (src === 'rs' ? (meta.kind === 'strava' ? 'strava' : 'rs') : '');
+  })[0];
+  if (again) return { id: again.id, dup: [], md5: md5, again: true };
   const folder = subFolder_(photoFolder_(), src === 'survey' ? 'Khảo sát' : src === 'rs' ? 'Roadshow' : (meta.cname || 'Phát tờ rơi'));
   const file = folder.createFile(Utilities.newBlob(bytes, mime, name));
   try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { console.warn('share: ' + e.message); }
   const id = file.getId();
   // so trùng với mọi ảnh đã có (dHash + md5)
-  const all = readCol_('photos');
   const dup = [];
   const h = /^[0-9a-f]{16}$/.test(meta.h || '') ? meta.h : '';
   for (const p of all) {
@@ -260,6 +270,7 @@ function appUpload(token, b64, mime, meta) {
     h: h, md5: md5, at: at, dup: dup.slice(0, 5).map(function (x) { return x.id; }), dupD: dup.length ? dup[0].d : null
   };
   if (meta.k) doc.k = String(meta.k).slice(0, 20);
+  if (qid) doc.qid = qid;
   if (src === 'rs') { doc.rsId = String(meta.rsId || ''); doc.kind = meta.kind === 'strava' ? 'strava' : 'rs'; }
   if (num(meta.lat, 6) != null && num(meta.lon, 6) != null) { doc.lat = num(meta.lat, 6); doc.lon = num(meta.lon, 6); doc.gps = meta.gps === 'exif' ? 'exif' : 'dev'; }
   if (num(meta.far, 0) != null) doc.far = num(meta.far, 0);

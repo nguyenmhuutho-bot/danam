@@ -867,7 +867,7 @@ GAS.uq=UQ;
 GAS.uqAdd=async(prep,meta)=>{const it={qid:"q"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),blob:prep.blob,h:prep.h,w:prep.w,meta,at:Date.now(),tries:0};
   UQ.items.push(it);try{await uqTx("readwrite",s=>s.put({qid:it.qid,blob:it.blob,h:it.h,w:it.w,meta:it.meta,at:it.at}))}catch(e){}uqEmit({add:it});uqKick();return it};
 async function uqRun(it){it.run=1;UQ.busy++;uqEmit({run:it});
-  try{const r=await GAS.upload({blob:it.blob,h:it.h,w:it.w},it.meta);UQ.items=UQ.items.filter(x=>x!==it);try{await uqTx("readwrite",s=>s.delete(it.qid))}catch(e){}it.done=1;it.res=r;uqEmit({done:it,res:r})}
+  try{const r=await GAS.upload({blob:it.blob,h:it.h,w:it.w},{...(it.meta||{}),qid:it.qid});UQ.items=UQ.items.filter(x=>x!==it);try{await uqTx("readwrite",s=>s.delete(it.qid))}catch(e){}it.done=1;it.res=r;uqEmit({done:it,res:r})}
   catch(e){it.tries++;it.err=(e&&e.message)||"lỗi mạng";it.wait=Date.now()+Math.min(60000,3000*Math.pow(2,Math.min(it.tries,5)));uqEmit({err:it});setTimeout(uqKick,it.wait-Date.now()+50)}
   finally{it.run=0;UQ.busy--;uqKick()}}
 function uqKick(){while(UQ.busy<UQ.max){const it=UQ.items.find(x=>!x.run&&!x.done&&!(x.wait>Date.now()));if(!it)break;uqRun(it)}}
@@ -2982,10 +2982,10 @@ function uqPill(){let el=$("#uqPill");const n=GAS.uq.items.length;if(!n){if(el)e
   const w=GAS.uq.items.filter(x=>x.wait>Date.now()&&!x.run).length;el.textContent=w&&w===n?`⏳ ${n} ảnh chờ mạng, máy sẽ tự up lại`:`⬆️ Đang up ${n} ảnh…`}
 GAS.uq.fns.add(e=>{
   if(e.done){const m=e.done.meta||{},r=e.res||{};
-    if(r.id)S.photos.set(r.id,{id:r.id,src:m.src,cid:m.cid||"",staffId:m.staffId||"",rid:m.rid||"",k:m.k,rsId:m.rsId,kind:m.kind,rname:m.rname||"",h:e.done.h,at:Date.now(),dup:(r.dup||[]).map(x=>x.id),dupD:r.dup&&r.dup.length?r.dup[0].d:null,far:m.far,old:m.old,lat:m.lat,lon:m.lon});
+    if(r.id&&!(r.again&&S.photos.has(r.id)))S.photos.set(r.id,{id:r.id,src:m.src,cid:m.cid||"",staffId:m.staffId||"",rid:m.rid||"",k:m.k,rsId:m.rsId,kind:m.kind,rname:m.rname||"",h:e.done.h,at:Date.now(),dup:(r.dup||[]).map(x=>x.id),dupD:r.dup&&r.dup.length?r.dup[0].d:null,far:m.far,old:m.old,lat:m.lat,lon:m.lon});
     if(m.src==="phat"&&m.k)setTimeout(()=>String(m.rid).startsWith("spot-")?spotAuto(m.cid,String(m.rid).slice(5)):tdAuto(m.cid,m.rid,m.k),60)}
   if(upCur){for(const it of upCur.rows){if(!it.qi)continue;
-      if(e.done===it.qi){const d=e.res&&e.res.dup&&e.res.dup.length;it.bad=!!d;it.html=d?`<b style="color:var(--bad)">⚠️ Trùng ảnh cũ: không tính, đã báo quản lý</b>`:"✅ Đã up"}
+      if(e.done===it.qi){const d=e.res&&e.res.dup&&e.res.dup.length;it.bad=!!d;it.html=e.res&&e.res.again?`<span class="mut">↩️ Ảnh này đã up rồi (tính 1 lần)</span>`:d?`<b style="color:var(--bad)">⚠️ Trùng ảnh cũ: không tính, đã báo quản lý</b>`:"✅ Đã up"}
       else if(e.err===it.qi)it.html="⏳ Mạng yếu, máy sẽ tự up lại…"}
     upCur.draw()}
   uqPill();if(e.done)schedule()});
