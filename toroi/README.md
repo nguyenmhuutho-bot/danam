@@ -249,3 +249,6 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 - Mỗi bảng có nút "📋 Copy" ở góc: chụp riêng bảng đó (html2canvas), tiêu đề ảnh "ĐMX 07 Lê Văn Hiến · tên bảng · ngày", copy vào bộ nhớ tạm (không được thì hiện ảnh để nhấn giữ). Bảng có bản đồ thì không có nút.
 - Bấm tiêu đề cột để sắp xếp (lần 1: số giảm dần / chữ A→Z, bấm lại đảo chiều, mũi tên ↑↓).
 - Bảng từ 4 dòng có ô "🔍 Lọc trong bảng…". Sắp xếp + lọc giữ nguyên khi trang tự làm mới.
+
+## 1.17.3 – Sửa nút Copy chụp thiếu
+- Bảng có khung cuộn (max-height) bị cắt: ảnh giờ bỏ giới hạn chiều cao/cuộn, chụp đủ mọi dòng (bảng rất dài tự giảm độ nét để vừa).
