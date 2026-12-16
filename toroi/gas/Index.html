@@ -2412,6 +2412,33 @@ function bcCalc(a,b){const z=()=>({q:0,r:0,sp:0,kh:0,v:0,rs:0,km:0});const per=n
   if(Array.isArray(KH))for(const l of KH){if(!inW(isoD(l.at)))continue;T.kh++;P(l.staffId).kh++;if(l.visit){T.v++;P(l.staffId).v++}}
   for(const x of S.roadshow.values()){if(x.status!=="xong"||!inW(x.date))continue;T.rs++;T.km+=Number(x.km)||0;for(const i of x.staffIds||[]){const o=P(i);o.rs++;o.km+=Number(x.km)||0}}
   per.delete("");return {T,per}}
+/* ===== Bảng điểm tháng + mục tiêu tháng ===== */
+function monthRange(){const td=today();const a=td.slice(0,8)+"01";const d=new Date(a+"T12:00:00");d.setMonth(d.getMonth()+1);return [a,addD(isoD(d),-1)]}
+function bcScore(){const [a,e]=monthRange(),td=today();const inM=d=>d&&d>=a&&d<=e;const per=new Map();const P=id=>{if(!per.has(id))per.set(id,{on:0,due:0,phOk:0,ph:0,kOk:0,kC:0,lai:0});return per.get(id)};
+  for(const c of S.campaigns.values()){const dl=c.deadline||"";if(!inM(dl))continue;
+    for(const id of Object.keys(c.plan||{})){if(!RBYID.has(id))continue;const x=routeCalc(c,id);const sid=x.p.staff;if(!sid)continue;
+      const ds=Object.values(x.its).map(v=>v&&v.st==="da"&&v.date).filter(Boolean).sort();const last=ds[ds.length-1];
+      if(x.status==="da"){const o=P(sid);o.due++;if(last<=dl)o.on++}else if(dl<td)P(sid).due++}}
+  for(const p of phLive()){if(p.src!=="phat"||p.far==null||!p.staffId||!inM(isoD(p.at||0)))continue;const o=P(p.staffId);o.ph++;if(p.far<=300)o.phOk++}
+  if(Array.isArray(KH))for(const l of KH){if(!l.staffId||!inM(isoD(l.at)))continue;const o=P(l.staffId);if(l.st==="goi"||l.st==="mua"||l.st==="khong"){o.kC++;o.kOk++}else if(l.st==="sai")o.kC++}
+  const t0=new Date(a+"T00:00:00").getTime();for(const l of S.log){if((l.at||0)<t0)continue;const lai=(l.kind==="track"&&/^Yêu cầu làm lại/.test(l.change||""))||l.kind==="roadshow-redo";if(!lai)continue;
+    if(l.kind==="track"){const c=S.campaigns.get(l.cid);const sp=String(l.rid||"").startsWith("spot-")?(c&&c.spots||{})[String(l.rid).slice(5)]:null;const ids=sp?(sp.staffIds||[]):[c&&c.plan&&c.plan[l.rid]&&c.plan[l.rid].staff].filter(Boolean);ids.forEach(i=>P(i).lai++)}
+    else{const x=S.roadshow.get(l.target);(x&&x.staffIds||[]).forEach(i=>P(i).lai++)}}
+  const pc=(n,d)=>d?Math.round(n/d*100):null;const cell=v=>v==null?'<span class="mut">–</span>':`<b class="${v>=80?"phok":v<60?"phno":""}">${v}%</b>`;
+  const rows=[...per.entries()].filter(([id])=>S.staff.has(id)).map(([id,o])=>{const a1=pc(o.on,o.due),a2=pc(o.phOk,o.ph),a3=pc(o.kOk,o.kC);const xs=[a1,a2,a3].filter(v=>v!=null);let sc=xs.length?Math.round(xs.reduce((x,y)=>x+y,0)/xs.length):null;if(sc!=null)sc=Math.max(0,sc-o.lai*5);return {id,o,a1,a2,a3,sc}}).sort((x,y)=>(y.sc??-1)-(x.sc??-1));
+  const dot=id=>`<span class="dot" style="background:${esc((S.staff.get(id)||{}).color||"#888")}"></span>`;
+  return `<div class="card"><div class="ch">📋 Bảng điểm tháng ${+a.slice(5,7)}</div><div class="cb"><div class="hnL">${rows.map(r=>`<div class="hnR" data-nv="${esc(r.id)}" style="align-items:flex-start">${dot(r.id)}<div style="min-width:0;flex:1"><b>${esc(sname(r.id))}</b><div class="rmeta" style="display:flex;flex-wrap:wrap;gap:2px 10px"><span>⏱ đúng hạn ${cell(r.a1)}</span><span>📍 ảnh đúng chỗ ${cell(r.a2)}</span><span>📞 gọi được ${cell(r.a3)}</span>${r.o.lai?`<span class="phno">↩️ ${r.o.lai} lần làm lại</span>`:""}</div></div><b class="mono" style="font-size:18px;${r.sc==null?"":r.sc>=80?"color:var(--ok)":r.sc<60?"color:var(--bad)":""}">${r.sc==null?"–":r.sc}</b></div>`).join("")||'<div class="empty">Chưa có số liệu tháng này.</div>'}</div>
+    <p class="note" style="margin:8px 0 0">Điểm = trung bình 3 tỉ lệ (tuyến xong đúng hạn của đợt hết hạn trong tháng · ảnh chụp cách tuyến ≤ 300 m · khách gọi được), trừ 5 điểm mỗi lần bị yêu cầu làm lại. Xanh ≥ 80, đỏ &lt; 60.</p></div></div>`}
+const GOALS=[["to","tờ phát","q"],["kh","khách mới","kh"],["rs","buổi roadshow","rs"]];
+function goalBars(edit){const g=S.settings.goals||{};const [a,e]=monthRange();const {T}=bcCalc(a,e);const has=GOALS.some(([k])=>Number(g[k])>0);
+  if(!has&&!edit)return "";const td=today();const dIn=Number(e.slice(8)),dNow=Number(td.slice(8));const exp=dNow/dIn;
+  const bars=GOALS.filter(([k])=>Number(g[k])>0).map(([k,n,f])=>{const v=T[f]||0,G=Number(g[k]);const p=Math.min(1,v/G);const late=p<exp-0.1;
+    return `<div style="margin:6px 0"><div class="row" style="justify-content:space-between;font-size:13.5px"><span>${n}</span><span class="mono"><b>${fmt(v)}</b>/${fmt(G)} · ${Math.round(p*100)}%</span></div><div class="bar" style="position:relative"><i style="width:${Math.round(p*100)}%;${late?"background:var(--bad)":""}"></i><span style="position:absolute;top:-2px;bottom:-2px;left:${Math.round(exp*100)}%;width:2px;background:var(--fg);opacity:.5"></span></div></div>`}).join("");
+  return `<div class="card"><div class="ch">🎯 Mục tiêu tháng ${+a.slice(5,7)}</div><div class="cb">${bars||'<div class="mut">Chưa đặt mục tiêu.</div>'}
+    ${has?`<p class="note" style="margin:6px 0 0">Vạch đen = tiến độ nên đạt tới hôm nay (${Math.round(exp*100)}% tháng). Thanh đỏ = đang chậm.${Array.isArray(KH)?"":" Số khách đang tải…"}</p>`:""}
+    ${edit?`<details style="margin-top:8px"${has?"":" open"}><summary class="mut" style="cursor:pointer">✏️ Đặt mục tiêu</summary><div class="form" style="margin-top:8px">${GOALS.map(([k,n])=>`<label>${n[0].toUpperCase()+n.slice(1)}<input class="gIn" data-k="${k}" type="number" min="0" step="1" value="${esc(g[k]||"")}"></label>`).join("")}</div><button class="btn sm primary" id="gSave" type="button" style="margin-top:8px">Lưu mục tiêu</button></details>`:""}</div></div>`}
+function bindGoals(b){const sv=b.querySelector("#gSave");if(!sv)return;sv.onclick=async()=>{const g={};b.querySelectorAll(".gIn").forEach(x=>{const v=Number(x.value);g[x.dataset.k]=v>0?Math.round(v):null});
+  if(await upd("settings/main",{goals:g,updatedAt:Date.now()})){toast("Đã lưu mục tiêu.");log("settings",{item:"mục tiêu tháng"})}}}
 function renderBC(b){if(!KH)khLoad();const [a,e]=bcWeek(bcOff);const {T,per}=bcCalc(a,e);const [pa,pe]=bcWeek(bcOff-1);const P0=bcCalc(pa,pe).T;
   const dl=(n,o)=>{const d=n-o;return d?` <small class="${d>0?"phok":"phno"}" style="font-size:12px;white-space:nowrap">${d>0?"▲":"▼"}${fmt(Math.abs(d))}</small>`:""};
   const st=(v,o,l)=>`<div class="stat"><b>${fmt(v)}${dl(v,o)}</b><span>${l}</span></div>`;
@@ -2423,8 +2450,10 @@ function renderBC(b){if(!KH)khLoad();const [a,e]=bcWeek(bcOff);const {T,per}=bcC
     <p class="note" style="margin:8px 0 0">▲▼ so với tuần trước. Roadshow: ${rsKm(T.km)} km.</p></div></div>
   <div class="card"><div class="ch">🏆 Xếp hạng nhân viên</div><div class="cb"><div class="hnL">${rows.map(([id,o],i)=>`<div class="hnR bcR" data-nv="${esc(id)}"><b class="mono" style="width:20px">${i+1}</b>${dot(id)}<div style="min-width:0;flex:1"><b>${esc(sname(id))}</b><div class="rmeta">${[o.q?fmt(o.q)+" tờ":"",o.r?o.r+" tuyến":"",o.sp?o.sp+" điểm":"",o.kh?o.kh+" khách"+(o.v?" ("+o.v+" ghé)":""):"",o.rs?o.rs+" RS":""].filter(Boolean).join(" · ")}</div></div></div>`).join("")||'<div class="empty">Tuần này chưa có số liệu.</div>'}</div>
     ${idle.length?`<p class="note" style="margin:10px 0 0">💤 Không có số liệu tuần này: ${idle.map(y=>esc(y.name)).join(", ")}</p>`:""}</div></div>
+  ${goalBars(true)}${bcScore()}
   <div class="card"><div class="cb"><button class="btn" id="bcTg" type="button">📨 Gửi báo cáo tuần này qua Telegram</button><p class="note" style="margin:8px 0 0">Tự gửi mỗi Chủ nhật vào giờ gửi tổng kết ngày (Cài đặt › Hệ thống). Bấm 📋 Copy trên mỗi thẻ để gửi ảnh qua Zalo.</p></div></div>`;
   b.innerHTML=h;
+  bindGoals(b);
   b.querySelector("#bcP").onclick=()=>{bcOff--;renderAll()};b.querySelector("#bcN").onclick=()=>{if(bcOff<0){bcOff++;renderAll()}};
   {const bt=b.querySelector("#bcTg");bt.onclick=async()=>{bt.disabled=true;try{await GAS.run("appTgWeek",GAS.token(),bcOff);toast("Đã gửi báo cáo tuần.")}catch(e){toast((e&&e.message)||"Lỗi",5000)}finally{bt.disabled=false}}}}
 function renderHN(b){const td=today();const J=jobList();
@@ -2441,6 +2470,7 @@ function renderHN(b){const td=today();const J=jobList();
     <button type="button" class="stat hnGo" data-go="today"><b>${now.length}</b><span>việc hôm nay</span></button>
     <div class="stat"><b>${fmt(tot)}</b><span>tờ đã phát hôm nay</span></div>
     <button type="button" class="stat hnGo" data-go="kh"><b>${kl?kl.length:"…"}</b><span>khách mới hôm nay</span></button></div></div></div>`;
+  h+=goalBars(false);
   h+=`<div class="card"><div class="ch">⚠️ Quá hạn (${late.length})</div><div class="cb">${late.length?jobsHtml(late):'<div class="empty">Không có việc nào quá hạn ✓</div>'}</div></div>`;
   h+=`<div class="card"><div class="ch">📅 Việc hôm nay (${now.length})</div><div class="cb">${now.length?jobsHtml(now):'<div class="empty">Hôm nay không có việc tới hạn.</div>'}${soon.length?`<button class="btn sm hnGo" type="button" data-go="week" style="margin-top:8px">Sắp tới 3 ngày: ${soon.length} việc ›</button>`:""}</div></div>`;
   if(slow.length)h+=`<div class="card"><div class="ch">🐢 Phát tờ chậm nhất</div><div class="cb"><div class="jTs">${slow.map(j=>`<div class="jT" data-nv="${esc(j.ids[0])}"><div class="jTn">${dot(j.ids[0])} <b>${esc(sname(j.ids[0]))}</b> <span class="mut">${esc(j.name.replace(/^Phát tờ /,""))}${j.left!=null?j.left<0?" · quá "+(-j.left)+" ngày":" · còn "+j.left+" ngày":""}</span></div><div class="row" style="flex-wrap:nowrap;gap:6px"><div class="bar" style="flex:1"><i style="width:${Math.round(j.pct*100)}%"></i></div><b class="mono" style="font-size:12px">${Math.round(j.pct*100)}%</b></div><div class="rmeta">${esc(j.txt)}</div></div>`).join("")}</div><p class="note" style="margin:8px 0 0">Bấm tên để xem tuyến của bạn đó.</p></div></div>`;
@@ -3471,12 +3501,13 @@ function sysCard(b){const el=document.createElement("div");el.className="card";e
   if(!SYS){el.innerHTML=`<div class="ch">⚙️ Hệ thống</div><div class="cb mut">Đang tải…</div>`;GAS.run("appSys",GAS.token()).then(r=>{SYS=r;if(tab==="bs")renderAll()}).catch(e=>{el.querySelector(".cb").textContent="Không tải được: "+e.message});return}
   const t=SYS.tg,on=t.on;const K=[["dup","⚠️ Ảnh trùng"],["track","✅ Hoàn tất tuyến"],["survey","📝 Khảo sát"],["roadshow","📣 Roadshow"],["admin","⚙️ Thay đổi của quản lý"]];
   el.innerHTML=`<div class="ch">⚙️ Hệ thống<span class="spacer"></span><span class="tag">Bản ${esc(SYS.ver)}</span></div><div class="cb">
-    <div class="links" style="margin-bottom:12px"><button class="btn sm" type="button" id="syRl">🔄 Tải code mới ngay</button><a class="btn sm" href="${esc(SYS.sheetUrl)}" target="_blank" rel="noopener">📊 Sheet dữ liệu</a><a class="btn sm" href="${esc(SYS.folderUrl)}" target="_blank" rel="noopener">📁 Ảnh trên Drive</a></div>
+    <div class="links" style="margin-bottom:12px"><button class="btn sm" type="button" id="syRl">🔄 Tải code mới ngay</button><a class="btn sm" href="${esc(SYS.sheetUrl)}" target="_blank" rel="noopener">📊 Sheet dữ liệu</a><a class="btn sm" href="${esc(SYS.folderUrl)}" target="_blank" rel="noopener">📁 Ảnh trên Drive</a><button class="btn sm" type="button" id="syApp">📲 Copy link cài app</button></div>
     <h4 style="margin:6px 0">📨 Telegram</h4>
     <ol class="steps note" style="margin:0 0 8px"><li>Trên Telegram mở <b>@BotFather</b>, gõ <code>/newbot</code>, đặt tên → nhận token.</li><li>Dán token vào ô dưới, bấm Lưu.</li><li>Nhắn 1 tin bất kỳ cho bot (hoặc thêm bot vào nhóm quản lý), bấm <b>Tìm chat ID</b>.</li><li>Bấm Gửi thử.</li></ol>
     <div class="form"><label>Token bot<input id="syTok" type="password" autocomplete="off" placeholder="${t.hasToken?"Đã lưu ✓ (để trống = giữ)":"123456:ABC…"}"></label>
       <label>Chat ID (nhiều nơi: cách nhau dấu phẩy)<input id="syChat" type="text" inputmode="numeric" value="${esc(t.chat)}"></label>
       <label>Báo việc buổi sáng<select id="syMorn"><option value="-1">Tắt</option>${[5,6,7,8].map(h=>`<option value="${h}"${t.morning===h?" selected":""}>${h} giờ</option>`).join("")}</select></label>
+      <label>Nhắc NV chưa hoạt động<select id="syNudge"><option value="-1">Tắt</option>${[10,11,14,15,16].map(h=>`<option value="${h}"${t.nudge===h?" selected":""}>${h} giờ</option>`).join("")}</select></label>
       <label>Tổng kết ngày<select id="syDaily"><option value="-1">Tắt</option>${[17,18,19,20,21,22].map(h=>`<option value="${h}"${t.daily===h?" selected":""}>${h} giờ</option>`).join("")}</select></label></div>
     <div id="syChats" class="links" style="margin:6px 0"></div>
     <div class="checks" style="margin:8px 0">${K.map(([k,n])=>`<label><input type="checkbox" class="syOn" data-k="${k}"${on[k]?" checked":""}>${n}</label>`).join("")}</div>
@@ -3488,13 +3519,16 @@ function sysCard(b){const el=document.createElement("div");el.className="card";e
     <div class="row"><input id="syPw" type="password" autocomplete="new-password" placeholder="Mật khẩu mới" style="max-width:220px"><button class="btn sm" type="button" id="syPwOk">Đổi mật khẩu</button></div>
     <p class="note">Token và mật khẩu chỉ lưu trong máy chủ GAS của anh, không hiện lại trên trang.</p></div>`;
   const busy=async(btn,fn)=>{btn.disabled=true;try{await fn()}catch(e){toast(e.message||"Lỗi",5000)}finally{btn.disabled=false}};
+  el.querySelector("#syApp").onclick=e=>busy(e.target,async()=>{let u="";try{u=await GAS.run("appUrl")}catch(x){}const m=String(u||"").match(/\/s\/([A-Za-z0-9_-]{20,})\//);
+    if(!m){toast("Không lấy được link GAS. Mở Cài đặt từ trang GAS (link /exec) rồi thử lại.",5000);return}
+    const L="https://nguyenmhuutho-bot.github.io/danam/toroi/app/?g="+m[1];try{await navigator.clipboard.writeText(L);toast("Đã copy link cài app. Gửi nhân viên qua Zalo: mở bằng Safari › Chia sẻ › Thêm vào MH chính.",6000)}catch(x){prompt("Copy link cài app:",L)}});
   el.querySelector("#syRl").onclick=e=>busy(e.target,async()=>{const r=await GAS.run("appReload");const v=r&&r.ver||"?";let u="";try{u=await GAS.run("appUrl")}catch(x){}
     if(window.APP_SHELL){toast("Đã tải code mới. Đang mở lại…",3000);setTimeout(()=>location.reload(),1500);return}
     if(!u){toast("Đã tải code mới (bản "+v+"). Đóng trang và mở lại link để dùng.",6000);return}
     try{window.top.location.href=u}catch(x){}
     setTimeout(()=>{const o=document.createElement("div");o.className="wkImgO";o.innerHTML=`<div style="padding:18px 16px"><p style="margin:0 0 12px;font-weight:700">✅ Đã tải code mới (bản ${esc(v)})</p><a class="btn primary" href="${esc(u)}" target="_top">🔄 Tải lại trang</a></div>`;document.body.appendChild(o)},1200)});
   el.querySelector("#sySave").onclick=e=>busy(e.target,async()=>{const o={};el.querySelectorAll(".syOn").forEach(x=>o[x.dataset.k]=x.checked);
-    SYS=await GAS.run("appTgSave",GAS.token(),{token:$("#syTok").value.trim(),chat:$("#syChat").value.trim(),on:o,daily:Number($("#syDaily").value),morning:Number($("#syMorn").value)});toast("Đã lưu Telegram.");renderAll()});
+    SYS=await GAS.run("appTgSave",GAS.token(),{token:$("#syTok").value.trim(),chat:$("#syChat").value.trim(),on:o,daily:Number($("#syDaily").value),morning:Number($("#syMorn").value),nudge:Number($("#syNudge").value)});toast("Đã lưu Telegram.");renderAll()});
   el.querySelector("#syFind").onclick=e=>busy(e.target,async()=>{const l=await GAS.run("appTgFind",GAS.token());const box=el.querySelector("#syChats");
     box.innerHTML=l.length?l.map(x=>`<button class="btn sm" type="button" data-id="${esc(x.id)}">${esc(x.name||x.id)} · ${esc(x.type)}</button>`).join(""):'<span class="mut">Chưa thấy tin nào. Nhắn cho bot 1 tin rồi bấm lại.</span>';
     box.querySelectorAll("[data-id]").forEach(x=>x.onclick=()=>{const i=$("#syChat");const v=i.value.split(/[,\s]+/).filter(Boolean);if(!v.includes(x.dataset.id))v.push(x.dataset.id);i.value=v.join(", ");toast("Đã chọn. Bấm Lưu.")})});

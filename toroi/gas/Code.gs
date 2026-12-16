@@ -11,7 +11,7 @@
  *
  * Trang gọi máy chủ qua api('appXxx', [...]) của Loader: chỉ các hàm tên appXxx.
  */
-const APP_VER = '1.21.0';
+const APP_VER = '1.22.0';
 const APP_NAME = 'Tuyến tờ rơi · ĐMX 07 Lê Văn Hiến';
 const SHEET_NAME = 'Tờ rơi - Dữ liệu';
 const PHOTO_FOLDER = 'Ảnh tờ rơi - ĐMX 07 Lê Văn Hiến';
@@ -111,6 +111,11 @@ function tick() {
     P.setProperty('TG_MORNING_LAST', day);
     try { const t = morningText_(); if (t) tgSend_(t); } catch (e) { console.warn('Báo sáng: ' + e.message); }
   }
+  const nu = Number(P.getProperty('TG_NUDGE') == null ? -1 : P.getProperty('TG_NUDGE'));
+  if (nu >= 0 && hh === nu && P.getProperty('TG_NUDGE_LAST') !== day) {
+    P.setProperty('TG_NUDGE_LAST', day);
+    try { const t = nudgeText_(day); if (t) tgSend_(t); } catch (e) { console.warn('Nhắc: ' + e.message); }
+  }
   if (h < 0) return;
   if (hh !== h || P.getProperty('TG_DAILY_LAST') === day) return;
   P.setProperty('TG_DAILY_LAST', day);
@@ -181,6 +186,48 @@ function appTgWeek(token, off) {
   needAdmin_(token);
   tgSend_(weeklyText_(Math.min(0, Math.round(Number(off) || 0))));
   return { ok: true };
+}
+/** Nhắc buổi chiều: NV có việc tới hạn / quá hạn mà từ 0h chưa hoạt động (chưa cập nhật tuyến, up ảnh, nhập khách). */
+function nudgeText_(day) {
+  const from = new Date(day + 'T00:00:00+07:00').getTime();
+  const act = {};
+  readCol_('log').forEach(function (l) { if (Number(l.at) >= from && l.staffId && !l.admin) act[l.staffId] = 1; });
+  readCol_('photos').forEach(function (p) { if (Number(p.at) >= from && p.staffId) act[p.staffId] = 1; });
+  readCol_('lead').forEach(function (l) { if (Number(l.at) >= from && l.staffId) act[l.staffId] = 1; });
+  const tr = {};
+  readCol_('track').forEach(function (t) {
+    tr[t.id] = t;
+    const its = t.items || {};
+    Object.keys(its).forEach(function (k) { const v = its[k]; if (v && v.date === day && v.staffId) act[v.staffId] = 1; });
+  });
+  const need = {};
+  const add = function (id, txt) { if (!id || act[id]) return; (need[id] = need[id] || []).push(txt); };
+  readCol_('campaigns').forEach(function (c) {
+    if (c.deadline && c.deadline <= day && c.plan) {
+      const per = {};
+      Object.keys(c.plan).forEach(function (rid) {
+        const p = c.plan[rid] || {}; if (!p.staff) return;
+        const t = tr[c.id + '__' + rid] || {}, its = t.items || {}, ks = Object.keys(p.items || {});
+        const done = ks.length && ks.every(function (k) { return its[k] && its[k].st === 'da'; }) && !(t.rv && t.rv.s === 'lai');
+        if (!done) per[p.staff] = (per[p.staff] || 0) + 1;
+      });
+      Object.keys(per).forEach(function (i) { add(i, esc_(c.name || 'Đợt phát') + ' ' + per[i] + ' tuyến' + (c.deadline < day ? ' (quá hạn)' : ' (hạn hôm nay)')); });
+    }
+    const sp = c.spots || {};
+    Object.keys(sp).forEach(function (k) {
+      const x = sp[k]; if (!x || !x.date || x.date > day) return;
+      const t = tr[c.id + '__spot-' + k] || {}; if (t.items && t.items.p && t.items.p.st === 'da') return;
+      (x.staffIds || []).forEach(function (i) { add(i, 'điểm phát ' + esc_(x.name || '')); });
+    });
+  });
+  readCol_('roadshow').forEach(function (x) {
+    if (x.status === 'xong' || !x.date || x.date >= day) return;
+    (x.staffIds || []).forEach(function (i) { add(i, 'roadshow ' + x.date.slice(8, 10) + '/' + x.date.slice(5, 7) + ' chưa xong'); });
+  });
+  const ids = Object.keys(need);
+  if (!ids.length) return '';
+  return '⏰ <b>Nhắc việc ' + day.slice(8, 10) + '/' + day.slice(5, 7) + '</b>: ' + ids.length + ' bạn có việc nhưng hôm nay chưa hoạt động\n' +
+    ids.map(function (i) { return '\n• <b>' + esc_(staffName_(i) || '?') + '</b>: ' + need[i].join(', '); }).join('');
 }
 /** Việc quá hạn: tuyến của đợt đã qua hạn chưa xong (theo NV) + roadshow quá ngày chưa xong. */
 function overdueLines_(day) {
@@ -587,7 +634,7 @@ function appSys(token) {
   const P = props_();
   return {
     ver: APP_VER, sheetUrl: ss_().getUrl(), folderUrl: photoFolder_().getUrl(),
-    tg: { hasToken: !!P.getProperty('TG_TOKEN'), chat: P.getProperty('TG_CHAT') || '', on: tgFlags_(), daily: Number(P.getProperty('TG_DAILY') || -1), morning: Number(P.getProperty('TG_MORNING') == null ? -1 : P.getProperty('TG_MORNING')) },
+    tg: { hasToken: !!P.getProperty('TG_TOKEN'), chat: P.getProperty('TG_CHAT') || '', on: tgFlags_(), daily: Number(P.getProperty('TG_DAILY') || -1), morning: Number(P.getProperty('TG_MORNING') == null ? -1 : P.getProperty('TG_MORNING')), nudge: Number(P.getProperty('TG_NUDGE') == null ? -1 : P.getProperty('TG_NUDGE')) },
     phKeep: phKeep_()
   };
 }
@@ -642,6 +689,11 @@ function appTgSave(token, cfg) {
   if (cfg.morning !== undefined) {
     const mh = Number(cfg.morning);
     P.setProperty('TG_MORNING', String(isFinite(mh) ? mh : -1));
+    ensureTick_(true);
+  }
+  if (cfg.nudge !== undefined) {
+    const nh = Number(cfg.nudge);
+    P.setProperty('TG_NUDGE', String(isFinite(nh) ? nh : -1));
     ensureTick_(true);
   }
   if (cfg.daily !== undefined) {

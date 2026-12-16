@@ -288,6 +288,11 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 - GAS phải triển khai cho "Bất kỳ ai" truy cập (không cần đăng nhập Google).
 - IPA (`toroi/ios/`, workflow `toroi-ios`): tạm dừng, máy Mac của GitHub không nhận việc.
 
+### 1.22.0
+- Tiến độ › Báo cáo tuần: 🎯 Mục tiêu tháng (tờ, khách, buổi roadshow; vạch "nên đạt tới hôm nay", thanh đỏ = chậm; cũng hiện ở Hôm nay) + 📋 Bảng điểm tháng mỗi NV (đúng hạn, ảnh đúng chỗ, gọi được, trừ điểm làm lại).
+- Telegram "Nhắc NV chưa hoạt động" (chọn giờ ở Cài đặt › Hệ thống): ai có việc tới hạn/quá hạn mà từ 0h chưa làm gì.
+- Cài đặt › Hệ thống: nút "📲 Copy link cài app".
+
 ### 1.21.0
 - `doPost` + `appReload` cho app điện thoại (GitHub Pages).
 
