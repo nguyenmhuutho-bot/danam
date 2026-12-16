@@ -62,7 +62,7 @@
     ui.innerHTML='<div class="wrap"><div class="top"><img src="icon-180.png" alt=""><div><h1>Tờ rơi</h1><div class="mut">ĐMX 07 Lê Văn Hiến · cài lên điện thoại</div></div></div>'+
       '<div class="card"><b>Cài app (1 lần)</b>'+steps+'</div>'+
       (ios&&inSafari?'':'<div class="card"><button class="btn g" id="go" type="button">Mở luôn không cài ›</button></div>')+
-      '<div class="card"><b>Gửi cho nhân viên</b><div class="mut">Gửi link này qua Zalo. Nhân viên mở bằng Safari rồi làm 3 bước trên.</div><div class="out" id="lk"></div><div class="row"><button class="btn" id="cp" type="button">📋 Copy link</button></div></div>'+
+      '<div class="card"><b>Gửi cho nhân viên</b><div class="mut">Gửi link này qua Zalo. Nhân viên mở bằng Safari rồi làm theo các bước trên.</div><div class="out" id="lk"></div><div class="row"><button class="btn" id="cp" type="button">📋 Copy link</button></div></div>'+
       '<div class="mut" style="text-align:center"><a href="#" id="rs" style="color:var(--mut)">Đổi link app</a></div></div>';
     document.getElementById('lk').textContent=share();
     document.getElementById('cp').onclick=function(){copy(share(),this)};
