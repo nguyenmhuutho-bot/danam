@@ -282,7 +282,7 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 - Khách hàng: trạng thái mới **"Sai số / không nghe"** (máy chủ nhận `sai`); bảng **📞 Khách gọi được** theo NV (% gọi được, dưới 70% tô đỏ).
 
 ### App trên điện thoại
-- Cách 2 (mọi máy, không cần cài gì): https://nguyenmhuutho-bot.github.io/danam/toroi/app/ (`toroi/app/index.html`). Quản lý dán link GAS /exec 1 lần, trang tạo link `?g=ID` gửi nhân viên; nhân viên mở bằng Safari › Chia sẻ › Thêm vào MH chính. Link GAS không lưu trong repo.
+- Cách 2 (mọi máy, không cần cài gì): https://nguyenmhuutho-bot.github.io/danam/toroi/app/ (`toroi/app/index.html`). Quản lý dán link GAS /exec 1 lần, trang tạo link `?g=ID` gửi nhân viên; nhân viên mở bằng Safari › Mở app (sang thẳng trang GAS, KHÔNG lồng iframe vì iPhone chặn → màn trắng) › Chia sẻ › Thêm vào MH chính. Code.gs thêm meta apple-mobile-web-app-capable để mở toàn màn hình. Link GAS không lưu trong repo.
 - Cách 1 (IPA, chỉ máy quản lý, ký bằng eSign): code `toroi/ios/`, GitHub Actions `toroi-ios` dịch ra `ToRoi.ipa` ở Release `toroi-ios`. Lần đầu mở app dán link GAS. Giữ 2 ngón tay: Tải lại / Đổi link.
 
 ### 1.20.0 — Quản lý tổng quan hơn

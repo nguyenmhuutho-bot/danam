@@ -53,22 +53,22 @@
   if(id&&!ios){var mf={name:'Tờ rơi',short_name:'Tờ rơi',start_url:share(),display:'standalone',background_color:'#ffffff',theme_color:'#ffffff',
     icons:[{src:new URL('icon-192.png',location.href).href,sizes:'192x192',type:'image/png'},{src:new URL('icon-512.png',location.href).href,sizes:'512x512',type:'image/png'}]};
     var l=document.createElement('link');l.rel='manifest';l.href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify(mf));document.head.appendChild(l)}
-  function openApp(){ui.innerHTML='';document.body.className='';var f=document.getElementById('app'),ld=document.getElementById('load');
+  function openApp(){location.replace(exec());return;ui.innerHTML='';document.body.className='';var f=document.getElementById('app'),ld=document.getElementById('load');
     ld.style.display='flex';f.style.display='block';f.onload=function(){ld.style.opacity='0';setTimeout(function(){ld.style.display='none'},400)};f.src=exec()}
   function copy(t,btn){var done=function(){btn.textContent='✓ Đã copy';setTimeout(function(){btn.textContent='📋 Copy link'},1800)};
     if(navigator.clipboard)navigator.clipboard.writeText(t).then(done,function(){prompt('Copy link:',t)});else prompt('Copy link:',t)}
   function guide(){document.body.className='guide';
-    var steps=ios?(inSafari?'<ol><li>Bấm nút <b>Chia sẻ</b> <span class="ico">⬆︎</span> ở thanh dưới cùng của Safari.</li><li>Kéo xuống, chọn <b>Thêm vào MH chính</b> <span class="ico">＋</span>.</li><li>Bấm <b>Thêm</b>. Mở app <b>Tờ rơi</b> trên màn hình chính.</li></ol>'
+    var steps=ios?(inSafari?'<ol><li>Bấm nút xanh <b>Mở app</b> bên dưới, chờ trang Tờ rơi hiện ra.</li><li>Bấm nút <b>Chia sẻ</b> <span class="ico">⬆︎</span> ở thanh dưới cùng của Safari.</li><li>Kéo xuống, chọn <b>Thêm vào MH chính</b> <span class="ico">＋</span>, sửa tên thành <b>Tờ rơi</b>, bấm <b>Thêm</b>.</li></ol><button class="btn" id="go2" type="button">Mở app ›</button>'
         :'<div class="warn">⚠️ Đang mở trong Zalo hoặc trình duyệt khác. Bấm <b>⋯</b> (góc trên) › <b>Mở bằng Safari</b>, hoặc copy link dán vào Safari, rồi làm theo hướng dẫn.</div>')
-      :'<ol><li>Bấm <b>⋮</b> (góc trên Chrome).</li><li>Chọn <b>Cài đặt ứng dụng</b> hoặc <b>Thêm vào Màn hình chính</b>.</li><li>Mở app <b>Tờ rơi</b> trên màn hình chính.</li></ol>';
+      :'<ol><li>Bấm <b>Mở luôn</b> bên dưới, chờ trang Tờ rơi hiện ra.</li><li>Bấm <b>⋮</b> (góc trên Chrome) › <b>Thêm vào Màn hình chính</b>.</li><li>Mở app <b>Tờ rơi</b> trên màn hình chính.</li></ol>';
     ui.innerHTML='<div class="wrap"><div class="top"><img src="icon-180.png" alt=""><div><h1>Tờ rơi</h1><div class="mut">ĐMX 07 Lê Văn Hiến · cài lên điện thoại</div></div></div>'+
       '<div class="card"><b>Cài app (1 lần)</b>'+steps+'</div>'+
-      '<div class="card"><button class="btn g" id="go" type="button">Mở luôn không cài ›</button></div>'+
+      (ios&&inSafari?'':'<div class="card"><button class="btn g" id="go" type="button">Mở luôn không cài ›</button></div>')+
       '<div class="card"><b>Gửi cho nhân viên</b><div class="mut">Gửi link này qua Zalo. Nhân viên mở bằng Safari rồi làm 3 bước trên.</div><div class="out" id="lk"></div><div class="row"><button class="btn" id="cp" type="button">📋 Copy link</button></div></div>'+
       '<div class="mut" style="text-align:center"><a href="#" id="rs" style="color:var(--mut)">Đổi link app</a></div></div>';
     document.getElementById('lk').textContent=share();
     document.getElementById('cp').onclick=function(){copy(share(),this)};
-    document.getElementById('go').onclick=openApp;
+    var g1=document.getElementById('go');if(g1)g1.onclick=openApp;var g2=document.getElementById('go2');if(g2)g2.onclick=openApp;
     document.getElementById('rs').onclick=function(e){e.preventDefault();try{localStorage.removeItem(K)}catch(x){}location.href=location.pathname}}
   function setup(){document.body.className='guide';
     ui.innerHTML='<div class="wrap"><div class="top"><img src="icon-180.png" alt=""><div><h1>Tờ rơi</h1><div class="mut">Cài đặt lần đầu (chỉ quản lý)</div></div></div>'+

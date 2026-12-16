@@ -11,7 +11,7 @@
  *
  * Trang gọi máy chủ qua api('appXxx', [...]) của Loader: chỉ các hàm tên appXxx.
  */
-const APP_VER = '1.20.0';
+const APP_VER = '1.20.1';
 const APP_NAME = 'Tuyến tờ rơi · ĐMX 07 Lê Văn Hiến';
 const SHEET_NAME = 'Tờ rơi - Dữ liệu';
 const PHOTO_FOLDER = 'Ảnh tờ rơi - ĐMX 07 Lê Văn Hiến';
@@ -28,9 +28,13 @@ const DUP_BITS = 6;       // 2 ảnh lệch ≤ 6/64 bit dHash = coi như trùng
 /* ================== CỔNG VÀO ================== */
 function doGet(e) {
   const parts = pageParts_();
-  return HtmlService.createHtmlOutput(parts.html).setTitle(APP_NAME)
+  const out = HtmlService.createHtmlOutput(parts.html).setTitle(APP_NAME)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  // Thêm vào MH chính trên iPhone: mở toàn màn hình như app
+  try { out.addMetaTag('apple-mobile-web-app-capable', 'yes'); out.addMetaTag('mobile-web-app-capable', 'yes'); } catch (x) { }
+  try { out.setFaviconUrl('https://nguyenmhuutho-bot.github.io/danam/toroi/app/icon-180.png'); } catch (x) { }
+  return out;
 }
 // HtmlService làm hỏng JS nội tuyến (dòng có https://) → tách hết <script> ra, gửi qua google.script.run (appJs)
 function pageSrc_() {
