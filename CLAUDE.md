@@ -30,4 +30,5 @@ Luồng: rss.app (trang nguồn) → GAS lấy bài mỗi 30 phút → Gemini vi
 - `Index.html` = trang cũ giữ nguyên + lớp giả lập `window.claude.use(...)` (đồng bộ ~12 giây). Dữ liệu bản đồ `toroi/data/*.json` tải qua jsDelivr.
 - Quản lý = mật khẩu kiểm ở máy chủ (`appLogin`, token lưu máy). Quên: chạy `datLaiMatKhau`.
 - Thêm mới: up hình trong trang + báo ảnh trùng (dHash ≤ 6 bit / MD5), Telegram (token, chat ID nhập ở Cài đặt › Hệ thống; tổng kết ngày qua trigger `tick`).
+- App điện thoại `toroi/app/` (GitHub Pages): tải `toroi/gas/Index.html`, gọi GAS qua `doPost` {fn,args} (chỉ hàm appXxx). Link /exec chỉ nằm trong link `?g=ID` + bộ nhớ máy, không commit.
 - Lịch làm việc: toroi chỉ ĐỌC (qua `appLich`) file Drive "58250 - QL LLV" (tab Trang tính1 = nhân viên, tab Luu_Tru_PG = PG) và file "1896 - LAYOUT" (tab "NV MỚI - LLV" = thực tập); không chép dữ liệu lịch vào repo.

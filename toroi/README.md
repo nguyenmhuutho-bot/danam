@@ -281,9 +281,15 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 - Đợt phát: cột % đã phát + số tuyến xong, nhãn **Quá hạn**; ô số NV ghi "tờ". Khảo sát: tên phụ trách tự xuống dòng.
 - Khách hàng: trạng thái mới **"Sai số / không nghe"** (máy chủ nhận `sai`); bảng **📞 Khách gọi được** theo NV (% gọi được, dưới 70% tô đỏ).
 
-### App trên điện thoại
-- Cách 2 (mọi máy, không cần cài gì): https://nguyenmhuutho-bot.github.io/danam/toroi/app/ (`toroi/app/index.html`). Quản lý dán link GAS /exec 1 lần, trang tạo link `?g=ID` gửi nhân viên; nhân viên mở bằng Safari › Mở app (sang thẳng trang GAS, KHÔNG lồng iframe vì iPhone chặn → màn trắng) › Chia sẻ › Thêm vào MH chính. Code.gs thêm meta apple-mobile-web-app-capable để mở toàn màn hình. Link GAS không lưu trong repo.
-- Cách 1 (IPA, chỉ máy quản lý, ký bằng eSign): code `toroi/ios/`, GitHub Actions `toroi-ios` dịch ra `ToRoi.ipa` ở Release `toroi-ios`. Lần đầu mở app dán link GAS. Giữ 2 ngón tay: Tải lại / Đổi link.
+### App trên điện thoại (1.21.0)
+- App độc lập: https://nguyenmhuutho-bot.github.io/danam/toroi/app/ (`toroi/app/index.html`). Trang tải giao diện `toroi/gas/Index.html` từ GitHub Pages, gọi máy chủ GAS qua `doPost` (POST `{fn:"appXxx",args}` → `{ok,r|error}`), giả lập `google.script.run`. Chạy toàn màn hình, có logo, không bị màn trắng như khi mở trang GAS ở chế độ web app.
+- Lần đầu (quản lý): mở `…/toroi/app/?setup=1`, dán link GAS /exec → ra link `?g=ID` gửi nhân viên. Link GAS không lưu trong repo.
+- Cài: mở link bằng Safari › Chia sẻ › Thêm vào MH chính (để BẬT "Mở dưới dạng ứng dụng web").
+- GAS phải triển khai cho "Bất kỳ ai" truy cập (không cần đăng nhập Google).
+- IPA (`toroi/ios/`, workflow `toroi-ios`): tạm dừng, máy Mac của GitHub không nhận việc.
+
+### 1.21.0
+- `doPost` + `appReload` cho app điện thoại (GitHub Pages).
 
 ### 1.20.0 — Quản lý tổng quan hơn
 - Roadshow (quản lý): 4 số tháng (đã chạy, sắp chạy, quá giờ/làm lại, km) + 4 mục Danh sách · Lịch tuần · Tạo mới · Thống kê. Thẻ gọn bấm mở: ✅ Đạt / ↩️ Làm lại / ✓ Đánh dấu đã chạy / ✏️ Sửa (có ghi chú) / Xoá. Thứ tự: quá giờ → hôm nay → sắp tới → chờ duyệt. Thống kê: số buổi mỗi người trong tháng, khu lâu chưa chạy.

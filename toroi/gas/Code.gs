@@ -11,7 +11,7 @@
  *
  * Trang gọi máy chủ qua api('appXxx', [...]) của Loader: chỉ các hàm tên appXxx.
  */
-const APP_VER = '1.20.2';
+const APP_VER = '1.21.0';
 const APP_NAME = 'Tuyến tờ rơi · ĐMX 07 Lê Văn Hiến';
 const SHEET_NAME = 'Tờ rơi - Dữ liệu';
 const PHOTO_FOLDER = 'Ảnh tờ rơi - ĐMX 07 Lê Văn Hiến';
@@ -67,7 +67,29 @@ function pageParts_() {
   return { html: html.replace(/<\/body>/i, boot + '</body>'), list: list };
 }
 function appJs() { return pageParts_().list; }
-function doPost(e) { return json_({ ok: false }); }
+/** Cổng cho app điện thoại (GitHub Pages): POST {fn:"appXxx", args:[...]} → {ok, r | error}. Chỉ cho gọi hàm appXxx, quyền kiểm như google.script.run. */
+function doPost(e) {
+  let body;
+  try { body = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (x) { return json_({ ok: false, error: '[invalid_argument] Dữ liệu gửi lên sai.' }); }
+  const name = String(body && body.fn || '');
+  if (!name) return json_({ ok: false });
+  if (!/^app[A-Z]\w*$/.test(name)) return json_({ ok: false, error: '[invalid_argument] Không có chức năng ' + name });
+  let fn = null;
+  try { fn = eval(name); } catch (x) { fn = null; }
+  if (typeof fn !== 'function') return json_({ ok: false, error: '[not_found] Không có chức năng ' + name });
+  try { return json_({ ok: true, r: fn.apply(null, Array.isArray(body.args) ? body.args : []) }); }
+  catch (x) { return json_({ ok: false, error: String((x && x.message) || x) }); }
+}
+/** App điện thoại: xoá bộ nhớ đệm Loader (giống nút Tải code mới trong trang GAS). */
+function appReload() {
+  const c = CacheService.getScriptCache();
+  ['Code.gs', 'Index.html'].forEach(function (n) {
+    const k = Number(c.get('L_' + n + '_n') || 0), keys = ['L_' + n + '_n'];
+    for (let i = 0; i < k; i++) keys.push('L_' + n + '_' + i);
+    c.removeAll(keys);
+  });
+  return { ver: APP_VER };
+}
 /** Chạy tay 1 lần trong trình soạn thảo (hoặc tự chạy lần đầu mở trang): tạo Sheet, thư mục ảnh. */
 function setup() {
   const ss = ss_();

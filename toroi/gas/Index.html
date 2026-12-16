@@ -3489,6 +3489,7 @@ function sysCard(b){const el=document.createElement("div");el.className="card";e
     <p class="note">Token và mật khẩu chỉ lưu trong máy chủ GAS của anh, không hiện lại trên trang.</p></div>`;
   const busy=async(btn,fn)=>{btn.disabled=true;try{await fn()}catch(e){toast(e.message||"Lỗi",5000)}finally{btn.disabled=false}};
   el.querySelector("#syRl").onclick=e=>busy(e.target,async()=>{const r=await GAS.run("appReload");const v=r&&r.ver||"?";let u="";try{u=await GAS.run("appUrl")}catch(x){}
+    if(window.APP_SHELL){toast("Đã tải code mới. Đang mở lại…",3000);setTimeout(()=>location.reload(),1500);return}
     if(!u){toast("Đã tải code mới (bản "+v+"). Đóng trang và mở lại link để dùng.",6000);return}
     try{window.top.location.href=u}catch(x){}
     setTimeout(()=>{const o=document.createElement("div");o.className="wkImgO";o.innerHTML=`<div style="padding:18px 16px"><p style="margin:0 0 12px;font-weight:700">✅ Đã tải code mới (bản ${esc(v)})</p><a class="btn primary" href="${esc(u)}" target="_top">🔄 Tải lại trang</a></div>`;document.body.appendChild(o)},1200)});
