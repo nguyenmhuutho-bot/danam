@@ -11,7 +11,7 @@
  *
  * Trang gọi máy chủ qua api('appXxx', [...]) của Loader: chỉ các hàm tên appXxx.
  */
-const APP_VER = '1.19.1';
+const APP_VER = '1.20.0';
 const APP_NAME = 'Tuyến tờ rơi · ĐMX 07 Lê Văn Hiến';
 const SHEET_NAME = 'Tờ rơi - Dữ liệu';
 const PHOTO_FOLDER = 'Ảnh tờ rơi - ĐMX 07 Lê Văn Hiến';
@@ -91,6 +91,100 @@ function tick() {
   if (hh !== h || P.getProperty('TG_DAILY_LAST') === day) return;
   P.setProperty('TG_DAILY_LAST', day);
   tgSend_(dailyText_());
+  if (Utilities.formatDate(now, tz_(), 'u') === '7' && P.getProperty('TG_WEEK_LAST') !== day) {
+    P.setProperty('TG_WEEK_LAST', day);
+    try { tgSend_(weeklyText_(0)); } catch (e) { console.warn('Báo tuần: ' + e.message); }
+  }
+}
+/** Thứ 2 → Chủ nhật của tuần hiện tại (+off tuần). */
+function weekRange_(off) {
+  const day = Utilities.formatDate(new Date(), tz_(), 'yyyy-MM-dd');
+  const d = new Date(day + 'T12:00:00+07:00');
+  const dw = Number(Utilities.formatDate(d, tz_(), 'u')) - 1;
+  const a = new Date(d.getTime() - (dw - 7 * (off || 0)) * 864e5), b = new Date(a.getTime() + 6 * 864e5);
+  return [Utilities.formatDate(a, tz_(), 'yyyy-MM-dd'), Utilities.formatDate(b, tz_(), 'yyyy-MM-dd')];
+}
+/** Báo cáo tuần: tổng + xếp hạng nhân viên. */
+function weeklyText_(off) {
+  const r = weekRange_(off || 0), a = r[0], b = r[1];
+  const from = new Date(a + 'T00:00:00+07:00').getTime(), to = new Date(b + 'T23:59:59+07:00').getTime();
+  const z = function () { return { q: 0, r: 0, sp: 0, kh: 0, v: 0, rs: 0 }; };
+  const T = z(), per = {}, km = [0];
+  const P = function (id) { const n = staffName_(id); if (!n) return z(); per[n] = per[n] || z(); return per[n]; };
+  const trk = readCol_('track'), tm = {};
+  trk.forEach(function (t) { tm[t.id] = t; });
+  readCol_('campaigns').forEach(function (c) {
+    Object.keys(c.plan || {}).forEach(function (rid) {
+      const p = c.plan[rid] || {}, its = (tm[c.id + '__' + rid] || {}).items || {}, ks = Object.keys(p.items || {});
+      if (!ks.length || !ks.every(function (k) { return its[k] && its[k].st === 'da'; })) return;
+      const last = ks.map(function (k) { return its[k].date || ''; }).sort().pop();
+      if (last && last >= a && last <= b) { T.r++; P(p.staff).r++; }
+    });
+  });
+  trk.forEach(function (t) {
+    const its = t.items || {};
+    Object.keys(its).forEach(function (k) {
+      const v = its[k]; if (!v || v.st !== 'da' || !v.date || v.date < a || v.date > b) return;
+      const q = Number(v.qty) || 0; T.q += q; P(v.staffId).q += q; if (t.spot) { T.sp++; P(v.staffId).sp++; }
+    });
+  });
+  readCol_('lead').forEach(function (l) {
+    const at = Number(l.at); if (!(at >= from && at <= to)) return; T.kh++; P(l.staffId).kh++; if (l.visit) { T.v++; P(l.staffId).v++; }
+  });
+  readCol_('roadshow').forEach(function (x) {
+    if (x.status !== 'xong' || !x.date || x.date < a || x.date > b) return; T.rs++; km[0] += Number(x.km) || 0;
+    (x.staffIds || []).forEach(function (i) { P(i).rs++; });
+  });
+  const f = function (n) { return Number(n).toLocaleString('vi-VN'); };
+  const dm = function (iso) { return iso.slice(8, 10) + '/' + iso.slice(5, 7); };
+  let t = '📈 <b>Báo cáo tuần ' + dm(a) + ' – ' + dm(b) + '</b> · Tuyến tờ rơi\n\n' +
+    '📮 ' + f(T.q) + ' tờ · ✅ ' + T.r + ' tuyến xong · 📍 ' + T.sp + ' điểm phát\n' +
+    '👤 ' + T.kh + ' khách mới (' + T.v + ' sẽ ghé)\n' +
+    '📣 ' + T.rs + ' buổi roadshow · ' + String(Math.round(km[0] * 10) / 10).replace('.', ',') + ' km\n';
+  const names = Object.keys(per).sort(function (x, y) { return per[y].q - per[x].q || per[y].kh - per[x].kh; });
+  if (names.length) {
+    t += '\n🏆 <b>Xếp hạng</b>';
+    names.forEach(function (n, i) {
+      const o = per[n];
+      t += '\n' + (i + 1) + '. <b>' + esc_(n) + '</b>: ' + [o.q ? f(o.q) + ' tờ' : '', o.r ? o.r + ' tuyến' : '', o.sp ? o.sp + ' điểm' : '', o.kh ? o.kh + ' khách' + (o.v ? ' (' + o.v + ' ghé)' : '') : '', o.rs ? o.rs + ' RS' : ''].filter(Boolean).join(', ');
+    });
+  }
+  const act = readCol_('staff').filter(function (x) { return x.active !== false && !per[x.name]; }).map(function (x) { return x.name; });
+  if (act.length) t += '\n\n💤 Không có số liệu: ' + esc_(act.join(', '));
+  return t;
+}
+function appTgWeek(token, off) {
+  needAdmin_(token);
+  tgSend_(weeklyText_(Math.min(0, Math.round(Number(off) || 0))));
+  return { ok: true };
+}
+/** Việc quá hạn: tuyến của đợt đã qua hạn chưa xong (theo NV) + roadshow quá ngày chưa xong. */
+function overdueLines_(day) {
+  const tr = {}; readCol_('track').forEach(function (t) { tr[t.id] = t; });
+  const lines = [];
+  readCol_('campaigns').forEach(function (c) {
+    if (!c.deadline || c.deadline >= day || !c.plan) return;
+    const per = {};
+    Object.keys(c.plan).forEach(function (rid) {
+      const p = c.plan[rid] || {}; if (!p.staff) return;
+      const t = tr[c.id + '__' + rid] || {}, its = t.items || {};
+      const ks = Object.keys(p.items || {});
+      const done = ks.length && ks.every(function (k) { return its[k] && its[k].st === 'da'; }) && !(t.rv && t.rv.s === 'lai');
+      if (!done) per[p.staff] = (per[p.staff] || 0) + 1;
+    });
+    const sp = c.spots || {};
+    Object.keys(sp).forEach(function (k) {
+      const s = sp[k]; if (!s || !s.date || s.date >= day) return;
+      const t = tr[c.id + '__spot-' + k] || {}; if (t.items && t.items.p && t.items.p.st === 'da') return;
+      (s.staffIds || []).forEach(function (i) { per[i] = (per[i] || 0) + 1; });
+    });
+    const ids = Object.keys(per);
+    if (ids.length) lines.push('📮 <b>' + esc_(c.name || 'Đợt phát') + '</b> (hạn ' + c.deadline.slice(8, 10) + '/' + c.deadline.slice(5, 7) + '): ' +
+      ids.map(function (i) { return esc_(staffName_(i) || '?') + ' ' + per[i]; }).join(', '));
+  });
+  readCol_('roadshow').filter(function (x) { return x.status !== 'xong' && x.date && x.date < day; })
+    .forEach(function (x) { lines.push('📣 Roadshow ' + x.date.slice(8, 10) + '/' + x.date.slice(5, 7) + ((x.areas || []).length ? ' · ' + esc_(x.areas.join(', ')) : '') + ': chưa hoàn tất'); });
+  return lines;
 }
 /** Báo sáng: việc trong ngày (điểm phát chợ/trường/KCN + roadshow). Không có việc thì không gửi. */
 function morningText_() {
@@ -113,8 +207,12 @@ function morningText_() {
       lines.push('📣 <b>Roadshow</b>' + (x.time ? ' lúc <b>' + esc_(x.time) + '</b>' : '') + ((x.areas || []).length ? ' · khu ' + esc_(x.areas.join(', ')) : '') +
         (x.km ? ' · ' + x.km + ' km' : '') + '\n   👥 ' + esc_(names(x.staffIds)));
     });
-  if (!lines.length) return '';
-  return '☀️ <b>Việc hôm nay ' + Utilities.formatDate(new Date(), tz_(), 'dd/MM') + '</b> · Tuyến tờ rơi\n\n' + lines.join('\n\n');
+  let od = [];
+  try { od = overdueLines_(day); } catch (e) { console.warn('Quá hạn: ' + e.message); }
+  if (!lines.length && !od.length) return '';
+  return '☀️ <b>Việc hôm nay ' + Utilities.formatDate(new Date(), tz_(), 'dd/MM') + '</b> · Tuyến tờ rơi' +
+    (lines.length ? '\n\n' + lines.join('\n\n') : '') +
+    (od.length ? '\n\n⚠️ <b>Quá hạn chưa xong</b> (số tuyến/điểm)\n' + od.join('\n') : '');
 }
 /** Quên mật khẩu quản lý: chạy hàm này trong trình soạn thảo, lần vào sau trang cho đặt mật khẩu mới. */
 function datLaiMatKhau() {

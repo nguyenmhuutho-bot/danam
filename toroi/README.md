@@ -281,6 +281,14 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 - Đợt phát: cột % đã phát + số tuyến xong, nhãn **Quá hạn**; ô số NV ghi "tờ". Khảo sát: tên phụ trách tự xuống dòng.
 - Khách hàng: trạng thái mới **"Sai số / không nghe"** (máy chủ nhận `sai`); bảng **📞 Khách gọi được** theo NV (% gọi được, dưới 70% tô đỏ).
 
+### 1.20.0 — Quản lý tổng quan hơn
+- Roadshow (quản lý): 4 số tháng (đã chạy, sắp chạy, quá giờ/làm lại, km) + 4 mục Danh sách · Lịch tuần · Tạo mới · Thống kê. Thẻ gọn bấm mở: ✅ Đạt / ↩️ Làm lại / ✓ Đánh dấu đã chạy / ✏️ Sửa (có ghi chú) / Xoá. Thứ tự: quá giờ → hôm nay → sắp tới → chờ duyệt. Thống kê: số buổi mỗi người trong tháng, khu lâu chưa chạy.
+- Nhân viên thấy khung đỏ "Làm lại" + lý do trên roadshow và điểm phát; làm xong thì vào lại Chờ duyệt.
+- Điểm phát: duyệt Đạt / Làm lại ở Theo dõi phát (có ảnh, số ảnh xa điểm, trùng).
+- Hôm nay: "💤 Có việc nhưng chưa hoạt động" + "🕑 Hoạt động hôm nay" (cập nhật tuyến, ảnh up, roadshow).
+- Tiến độ › Báo cáo tuần: chọn tuần, tổng tờ/tuyến/điểm/khách/roadshow so với tuần trước, xếp hạng NV, Copy ảnh, nút gửi Telegram. Tự gửi Telegram mỗi Chủ nhật vào giờ tổng kết ngày.
+- Báo sáng Telegram thêm "⚠️ Quá hạn chưa xong" (đợt quá hạn theo NV, roadshow quá ngày).
+
 ### 1.19.1 — Trang nhân viên gọn hơn trên điện thoại
 - Thẻ tuyến: tên tuyến 1 dòng riêng (không còn bẻ từng chữ), nhãn trạng thái + nút "📋 Khách" xuống dòng dưới.
 - Mỗi mục (mặt đường, kiệt): tên + số tờ/ảnh ở trên, hàng nút UP · Chỉ đường · Sửa ở dưới. Điểm phát: tên đồng đội xếp nối nhau.
