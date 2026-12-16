@@ -1,0 +1,28 @@
+# Dịch app iPhone "Tờ rơi" (toroi/ios) thành IPA chưa ký, đăng vào Release "toroi-ios".
+name: toroi-ios
+on:
+  push:
+    branches: [main]
+    paths: ['toroi/ios/**', '.github/workflows/toroi-ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dịch IPA
+        env:
+          BUILD_NO: ${{ github.run_number }}
+        run: toroi/ios/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ToRoi-ipa
+          path: toroi/ios/build/ToRoi.ipa
+      - name: Đăng vào Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view toroi-ios >/dev/null 2>&1 || gh release create toroi-ios --title "App Tờ rơi (iPhone)" --notes "File IPA chưa ký. Tải về, mở bằng eSign để ký và cài." --latest=false
+          gh release upload toroi-ios toroi/ios/build/ToRoi.ipa --clobber

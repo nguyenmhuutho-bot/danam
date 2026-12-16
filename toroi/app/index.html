@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tờ rơi</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tờ rơi">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--a:#1e5aa8;--fg:#18202e;--mut:#5d6778;--bg:#f3f5f9}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#fff;color:var(--fg);font:16px/1.5 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+  #app{position:fixed;left:0;right:0;top:env(safe-area-inset-top);bottom:0;border:0;width:100%;height:calc(100% - env(safe-area-inset-top));display:none}
+  .wrap{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 20px) 18px 40px;background:var(--bg);min-height:100%}
+  body.guide{background:var(--bg)}
+  h1{font-size:22px;margin:0 0 4px}.mut{color:var(--mut);font-size:14px}
+  .card{background:#fff;border-radius:16px;padding:16px;margin:14px 0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .top{display:flex;gap:12px;align-items:center}.top img{width:56px;height:56px;border-radius:13px}
+  ol{padding-left:22px;margin:8px 0}li{margin:8px 0}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:12px 16px;font:600 15px inherit;background:var(--a);color:#fff;text-decoration:none;cursor:pointer;width:100%}
+  .btn.g{background:#e6ebf3;color:var(--fg)}
+  input{width:100%;font:15px inherit;padding:12px;border:1px solid #cdd4df;border-radius:12px;margin:8px 0}
+  .ico{display:inline-block;border:1px solid #cdd4df;border-radius:6px;padding:0 6px;font-size:13px;background:#fff}
+  .out{word-break:break-all;font-size:13px;background:var(--bg);border-radius:10px;padding:10px;margin:8px 0}
+  .warn{background:#fff6d6;border-radius:12px;padding:10px 12px;font-size:14px}
+  .row{display:flex;gap:8px;margin-top:8px}
+  #load{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:var(--mut);font-size:14px;background:#fff;pointer-events:none;transition:opacity .4s}
+  #load img{width:72px;height:72px;border-radius:16px}
+</style>
+</head>
+<body>
+<iframe id="app" title="Tờ rơi" allow="geolocation *; camera *; microphone *; clipboard-read *; clipboard-write *; fullscreen *"></iframe>
+<div id="load"><img src="icon-180.png" alt=""><div>Đang mở…</div></div>
+<div id="ui"></div>
+<script>
+(function(){
+  var K='toroi-g',q=new URLSearchParams(location.search);
+  function idOf(v){v=String(v||'').trim();var m=v.match(/\/macros\/s\/([A-Za-z0-9_-]{20,})/);if(m)return m[1];m=v.match(/[?&]g=([A-Za-z0-9_-]{20,})/);if(m)return m[1];return /^[A-Za-z0-9_-]{20,}$/.test(v)?v:''}
+  var id=idOf(q.get('g'))||localStorage.getItem(K)||'';
+  if(id)try{localStorage.setItem(K,id)}catch(e){}
+  var standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+  var ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  var inSafari=ios&&/Safari/.test(navigator.userAgent)&&!/CriOS|FxiOS|EdgiOS|Zalo|FBAN|FBAV|Instagram|Line/i.test(navigator.userAgent);
+  var exec=function(){return 'https://script.google.com/macros/s/'+id+'/exec'};
+  var share=function(){return location.origin+location.pathname+'?g='+id};
+  var ui=document.getElementById('ui');
+  // Android: manifest có link riêng để cài
+  if(id&&!ios){var mf={name:'Tờ rơi',short_name:'Tờ rơi',start_url:share(),display:'standalone',background_color:'#ffffff',theme_color:'#ffffff',
+    icons:[{src:new URL('icon-192.png',location.href).href,sizes:'192x192',type:'image/png'},{src:new URL('icon-512.png',location.href).href,sizes:'512x512',type:'image/png'}]};
+    var l=document.createElement('link');l.rel='manifest';l.href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify(mf));document.head.appendChild(l)}
+  function openApp(){ui.innerHTML='';document.body.className='';var f=document.getElementById('app'),ld=document.getElementById('load');
+    ld.style.display='flex';f.style.display='block';f.onload=function(){ld.style.opacity='0';setTimeout(function(){ld.style.display='none'},400)};f.src=exec()}
+  function copy(t,btn){var done=function(){btn.textContent='✓ Đã copy';setTimeout(function(){btn.textContent='📋 Copy link'},1800)};
+    if(navigator.clipboard)navigator.clipboard.writeText(t).then(done,function(){prompt('Copy link:',t)});else prompt('Copy link:',t)}
+  function guide(){document.body.className='guide';
+    var steps=ios?(inSafari?'<ol><li>Bấm nút <b>Chia sẻ</b> <span class="ico">⬆︎</span> ở thanh dưới cùng của Safari.</li><li>Kéo xuống, chọn <b>Thêm vào MH chính</b> <span class="ico">＋</span>.</li><li>Bấm <b>Thêm</b>. Mở app <b>Tờ rơi</b> trên màn hình chính.</li></ol>'
+        :'<div class="warn">⚠️ Đang mở trong Zalo hoặc trình duyệt khác. Bấm <b>⋯</b> (góc trên) › <b>Mở bằng Safari</b>, hoặc copy link dán vào Safari, rồi làm theo hướng dẫn.</div>')
+      :'<ol><li>Bấm <b>⋮</b> (góc trên Chrome).</li><li>Chọn <b>Cài đặt ứng dụng</b> hoặc <b>Thêm vào Màn hình chính</b>.</li><li>Mở app <b>Tờ rơi</b> trên màn hình chính.</li></ol>';
+    ui.innerHTML='<div class="wrap"><div class="top"><img src="icon-180.png" alt=""><div><h1>Tờ rơi</h1><div class="mut">ĐMX 07 Lê Văn Hiến · cài lên điện thoại</div></div></div>'+
+      '<div class="card"><b>Cài app (1 lần)</b>'+steps+'</div>'+
+      '<div class="card"><button class="btn g" id="go" type="button">Mở luôn không cài ›</button></div>'+
+      '<div class="card"><b>Gửi cho nhân viên</b><div class="mut">Gửi link này qua Zalo. Nhân viên mở bằng Safari rồi làm 3 bước trên.</div><div class="out" id="lk"></div><div class="row"><button class="btn" id="cp" type="button">📋 Copy link</button></div></div>'+
+      '<div class="mut" style="text-align:center"><a href="#" id="rs" style="color:var(--mut)">Đổi link app</a></div></div>';
+    document.getElementById('lk').textContent=share();
+    document.getElementById('cp').onclick=function(){copy(share(),this)};
+    document.getElementById('go').onclick=openApp;
+    document.getElementById('rs').onclick=function(e){e.preventDefault();try{localStorage.removeItem(K)}catch(x){}location.href=location.pathname}}
+  function setup(){document.body.className='guide';
+    ui.innerHTML='<div class="wrap"><div class="top"><img src="icon-180.png" alt=""><div><h1>Tờ rơi</h1><div class="mut">Cài đặt lần đầu (chỉ quản lý)</div></div></div>'+
+      '<div class="card"><b>Dán link app GAS</b><div class="mut">Mở GAS › Triển khai › Quản lý triển khai › copy "URL ứng dụng web" (đuôi /exec).</div><input id="u" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"><button class="btn" id="ok" type="button">Tạo link cài app</button><div class="mut" id="er" style="color:#c0262d"></div></div>'+
+      '<div class="mut">Nhân viên: nếu thấy trang này, hỏi quản lý xin link cài app.</div></div>';
+    document.getElementById('ok').onclick=function(){var v=idOf(document.getElementById('u').value);if(!v){document.getElementById('er').textContent='Link không đúng. Phải có dạng …/macros/s/…/exec';return}
+      id=v;try{localStorage.setItem(K,id)}catch(e){}history.replaceState(null,'',share());guide()}}
+  if(!id)setup();else if(standalone||q.get('open')==='1')openApp();else guide();
+})();
+</script>
+</body>
+</html>
