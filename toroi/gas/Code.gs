@@ -11,7 +11,7 @@
  *
  * Trang gọi máy chủ qua api('appXxx', [...]) của Loader: chỉ các hàm tên appXxx.
  */
-const APP_VER = '1.18.2';
+const APP_VER = '1.19.0';
 const APP_NAME = 'Tuyến tờ rơi · ĐMX 07 Lê Văn Hiến';
 const SHEET_NAME = 'Tờ rơi - Dữ liệu';
 const PHOTO_FOLDER = 'Ảnh tờ rơi - ĐMX 07 Lê Văn Hiến';
@@ -432,13 +432,13 @@ function appLeadCall(staffId, id, d) {
 }
 /** Quản lý: toàn bộ khách. */
 function appLeads(token) { needAdmin_(token); return readCol_('lead'); }
-/** Quản lý: cập nhật trạng thái (moi|goi|mua|khong), doanh số, ghi chú. */
+/** Quản lý: cập nhật trạng thái (moi|goi|mua|khong|sai), doanh số, ghi chú. */
 function appLeadUpd(token, id, d) {
   needAdmin_(token);
   const ss = ss_(), sh = tab_(ss, 'lead'), row = findRow_(sh, id);
   if (!row) throw new Error('Không tìm thấy khách.');
   const o = readRow_(sh, row) || {};
-  if (d.st && ['moi', 'goi', 'mua', 'khong'].indexOf(d.st) >= 0) o.st = d.st;
+  if (d.st && ['moi', 'goi', 'mua', 'khong', 'sai'].indexOf(d.st) >= 0) o.st = d.st;
   if (d.amount != null) o.amount = Math.max(0, Number(d.amount) || 0);
   if (d.memo != null) o.memo = String(d.memo).slice(0, 300);
   if (d.visit != null) o.visit = !!d.visit;

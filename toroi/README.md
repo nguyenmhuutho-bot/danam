@@ -270,3 +270,13 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 
 ## 1.18.2 — Đổi hạn đợt không cần chia lại tuyến
 - Tờ rơi › Đợt phát › "Sửa / chia lại": thêm nút "📅 Chỉ lưu tên & ngày (giữ tuyến)". Chỉ ghi name/start/deadline, tuyến và nhân viên giữ nguyên.
+
+## 1.19.0 — Sắp lại trang quản lý
+- Tab đầu tiên **Hôm nay**: số việc quá hạn, việc hôm nay, tờ đã phát hôm nay, khách mới hôm nay; danh sách việc quá hạn (mọi đợt), việc hôm nay, 3 bạn phát tờ chậm nhất, ai đã phát gì hôm nay. Bản đồ chuyển vào **Thêm › Bản đồ**.
+- Bỏ "đợt đang xem" dùng chung: Lịch công việc, Hôm nay, Nhân viên tính **gộp mọi đợt còn hạn hoặc quá hạn chưa xong** (đợt hạn trong 30 ngày). Máy quản lý tải kết quả phát của các đợt đó. Màn nào cần 1 đợt thì có ô chọn đợt riêng (Tiến độ, Theo dõi phát).
+- Bấm tên / ô nhân viên ở Hôm nay, Tiến độ, Khách hàng → mở việc của bạn đó ở thẻ Nhân viên (`goNV`).
+- **Theo dõi phát = màn duyệt**: lọc nhanh Chờ duyệt / Chưa phát xong / Làm lại / Đã duyệt + chọn NV. Mỗi tuyến hiện ảnh, 📍 xa tuyến, ảnh trùng/cũ, số khách; nút **✅ Đạt** / **↩️ Làm lại** (ghi lý do, lưu `track.rv`). Nhập tay gập trong "✏️ Nhập tay / sửa số liệu".
+  - Làm lại: tuyến tính lại "Đang phát"; NV thấy hộp đỏ + lý do trên tuyến, bấm "✅ Đã làm lại xong" → về Chờ duyệt.
+- **Roadshow**: "Sắp chạy" lên đầu, nút "+ Tạo roadshow" mới mở form; "Đã chạy" gập lại. Form và Bản đồ chỉ hiện các khu của shop, khu khác gập trong "Khu khác ngoài địa bàn".
+- Đợt phát: cột % đã phát + số tuyến xong, nhãn **Quá hạn**; ô số NV ghi "tờ". Khảo sát: tên phụ trách tự xuống dòng.
+- Khách hàng: trạng thái mới **"Sai số / không nghe"** (máy chủ nhận `sai`); bảng **📞 Khách gọi được** theo NV (% gọi được, dưới 70% tô đỏ).
