@@ -734,6 +734,16 @@ th.thS{cursor:pointer;user-select:none;white-space:nowrap}th.thS:hover{color:var
 </dialog>
 
 <style>
+/* trang NV: tên tuyến 1 dòng riêng, nút xuống hàng dưới (không bóp chữ) */
+.stc .ch{flex-wrap:wrap;row-gap:6px}
+.stc .ch .stNm{flex:1 1 calc(100% - 50px);min-width:0;line-height:1.35}
+.stc .ch .spacer{display:none}
+.stc .ch .stNm~.tag{margin-left:44px}
+.stc .sti,.spc .sti{grid-template-columns:22px minmax(0,1fr)}
+.stc .sti .sbt,.spc .sti .sbt{grid-column:2/-1;flex-wrap:wrap;margin-top:2px}
+.stc .sti .sbt .upb,.spc .sti .sbt .upb{min-width:96px;justify-content:center}
+.stc .sti .sloc{grid-column:2/-1}
+.tpNo{font-family:var(--f-ui);font-size:15px;font-weight:700;letter-spacing:0}
 .hnTop{font-size:13px;color:var(--mut);margin-bottom:8px}
 button.stat{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}
 .hnL{display:flex;flex-direction:column;gap:6px}.hnR{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:var(--bg);cursor:pointer;font-size:14px}
@@ -1190,7 +1200,7 @@ function renderHeader(){
   const sb=$("#sheetBtn");if(sb)sb.href=S.settings.sheetUrl||GAS.info.sheetUrl||"#";const ab=$("#admBtn");ab.innerHTML=GEAR;ab.classList.toggle("on",adm);ab.title=adm?"Thoát quản lý":"Quản lý";ab.setAttribute("aria-label",ab.title);
   const st=S.staff.get(me);$("#meBox").innerHTML=!adm&&me?`<button class="mebtn" id="meChg" type="button" title="Bấm để đổi người"><span class="dot" style="background:${esc((st||{}).color||"#888")}"></span><b>${esc(st?st.name:"…")}</b></button><button class="hbtn" id="helpBtn" type="button" title="Hướng dẫn sử dụng">📖 HD</button>`:"";
   {const hb=$("#helpBtn");if(hb)hb.onclick=()=>tourStart(0)}thmDraw();
-  {const g=tabGrp(tab);$("#hEye").textContent=adm?"ĐMX 07 Lê Văn Hiến · Quản lý":me&&S.staff.has(me)?"Khu vực phụ trách":"Tuyến tờ rơi";$("#hTitle").textContent=adm&&g?(g[2].length>1?g[1]+" · "+(SUBL[tab]||""):(TABS.find(t=>t[0]===tab)||[,g[1]])[1]):!adm&&me&&S.staff.has(me)?(()=>{const k=WARDS.filter(x=>phuTrach(x.n).includes(me)).map(x=>x.n);return k.length?k.join(", "):"Chưa giao khu"})():"ĐMX 07 Lê Văn Hiến"}
+  {const g=tabGrp(tab);$("#hEye").textContent=adm?"ĐMX 07 Lê Văn Hiến · Quản lý":me&&S.staff.has(me)?"Khu phụ trách":"Tuyến tờ rơi";$("#hTitle").textContent=adm&&g?(g[2].length>1?g[1]+" · "+(SUBL[tab]||""):(TABS.find(t=>t[0]===tab)||[,g[1]])[1]):!adm&&me&&S.staff.has(me)?(()=>{const k=WARDS.filter(x=>phuTrach(x.n).includes(me)).map(x=>x.n);return k.length?k.join(", "):"Chưa giao khu"})():"ĐMX 07 Lê Văn Hiến"}
   const mc=$("#meChg");if(mc)mc.onclick=()=>{me="";LS.set("dmx-me","");nvLayer.clearLayers();renderAll()};
 }
 $("#curCamp").onchange=e=>{curCid=e.target.value;LS.set("dmx-camp",curCid);subTrack();renderAll();drawRoutes()};
@@ -1789,6 +1799,7 @@ function bindToday(b,w){b.querySelectorAll(".tdo").forEach(x=>x.onclick=()=>{con
   if(g==="sv"){svOpen(w.ks,x.dataset.rid);return}
   tab=g;LS.set("dmx-tab",tab);nvLayer.clearLayers();renderAll();
   if(g==="td"&&x.dataset.rid)setTimeout(()=>{const el=document.querySelector(`.stc[data-rid="${CSS.escape(x.dataset.rid)}"]`);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},80)})}
+const NOC=`<span class="tpNo">Chưa có</span>`;
 function progStrip(){if(adm||!me||!S.staff.has(me))return "";const w=nvWork(me);const rs=rsNext(me);
   let dp=0,rd=0,nr=0;for(const cc of w.cs||[])for(const o of tdMine(cc)){dp+=o.x.doneP;nr++;if(o.x.status==="da")rd++}const pc=w.planned?Math.min(100,Math.round(dp/w.planned*100)):0;const kp=w.ks.length?Math.round(w.ksDone/w.ks.length*100):0;
   const cell=(k,cls,t,big,sm,pct)=>`<button type="button" class="${cls}" data-tp="${k}" aria-current="${tab===k}"><span class="t">${t}</span><b>${big}</b>${sm}${pct!=null?`<i><i style="width:${pct}%"></i></i>`:""}</button>`;
@@ -1801,7 +1812,7 @@ function progStrip(){if(adm||!me||!S.staff.has(me))return "";const w=nvWork(me);
   const tdL=(w.cs||[]).map(cc=>{const xs=tdMine(cc);const P=xs.reduce((a,o)=>a+o.x.planned,0),A=xs.reduce((a,o)=>a+o.x.act,0);return xs.length?sm(`<b>${esc(cc.name)}</b>: ${fmt(A)}/${fmt(P)} tờ · ${xs.length} tuyến`):""}).join("");
   const up=myRs.filter(x=>x.status!=="xong"&&String(x.date||"")>=today());
   const rsL=up.slice(0,3).map(x=>sm(`<b>RS ${myRs.indexOf(x)+1}</b> · ${esc(x.time||"")} ${fdate(x.date).slice(0,5)}`)).join("")+(up.length>3?sm(`+${up.length-3} buổi nữa`):"");
-  return `<div class="tp">${cell("td","t2","Tờ rơi",w.planned?pc+"%":"Chưa có",(tdL||"")+(spL?sm(spL):""),w.planned?pc:null)}${cell("rs","t3","Roadshow",up.length?up.length+" buổi":"Chưa có",rsL,null)}${cell("me","t1","Khảo sát",w.ks.length?w.ksDone+"/"+w.ks.length:"Chưa có",w.ks.length?sm("tuyến xong")+sm(fkm(ksKm)+" đường"):"",w.ks.length?kp:null)}</div>`}
+  return `<div class="tp">${cell("td","t2","Tờ rơi",w.planned?pc+"%":NOC,(tdL||"")+(spL?sm(spL):""),w.planned?pc:null)}${cell("rs","t3","Roadshow",up.length?up.length+" buổi":NOC,rsL,null)}${cell("me","t1","Khảo sát",w.ks.length?w.ksDone+"/"+w.ks.length:NOC,w.ks.length?sm("tuyến xong")+sm(fkm(ksKm)+" đường"):"",w.ks.length?kp:null)}</div>`}
 function renderMe(b){const s=S.staff.get(me);if(!s){b.innerHTML=`<div class="empty">Đang tải…</div>`;return}
   const w=nvWork(me);const kh=WARDS.filter(x=>phuTrach(x.n).includes(me)).map(x=>x.n);
   let h="";
@@ -2283,7 +2294,7 @@ function renderStaffTD(b,c,noSp){
   xs.forEach((o,i)=>{const r=o.r,x=o.x;const its=itemsOf(r).filter(it=>it.k in (x.p.items||{}));const open=stOpen.has(o.id);
     const needR=x.out&&!(x.t&&x.t.reason);const N=o.n;let kj=0;const knm=it=>{if(it.k==="m")return N+" · Đường chính";const nm=kname(it).replace(/^[\d.]+\s+/,"");return N+"."+(++kj)+" "+(/không tên/i.test(nm)?"Kiệt không tên":nm)};const kloc=it=>it.s&&/không tên/i.test(it.s.n||"")?kLoc(r,it.s):"";
     const nmap=new Map(its.map(it=>[it.k,knm(it)]));const isD=it=>(x.its[it.k]||{}).st==="da";const its2=[...its.filter(it=>!isD(it)),...its.filter(isD)];let rowsDone="";let rowsTodo="";
-    let card=`<div class="card stc" data-rid="${o.id}"${x.status==="da"?' data-done="1"':""}><div class="ch"><span class="num" style="display:inline-block;min-width:34px;padding:3px 6px">${N}</span><span style="min-width:0">${esc(r.n)} <span class="mut" style="font-weight:400">(${esc(r.w)})</span> <span class="mut mono" style="font-weight:500;font-size:12.5px;white-space:nowrap">📏 ${fkm(its.reduce((a,it)=>a+itLen(r,it,x.p.items[it.k]),0))}</span></span><span class="spacer"></span><span class="tag ${x.status==="da"?"ok":x.status==="dang"?"warn":"bad"}">${TDST[x.status]}</span><button class="pill stLead${x.leadN>=x.leadNeed?" ok":""}" type="button" aria-label="Nhập khách hàng">📋 Khách ${x.leadN}${x.leadNeed?"/"+x.leadNeed:""}</button></div><div class="cb">
+    let card=`<div class="card stc" data-rid="${o.id}"${x.status==="da"?' data-done="1"':""}><div class="ch"><span class="num" style="display:inline-block;min-width:34px;padding:3px 6px">${N}</span><span class="stNm">${esc(r.n)} <span class="mut" style="font-weight:400">(${esc(r.w)})</span> <span class="mut mono" style="font-weight:500;font-size:12.5px;white-space:nowrap">📏 ${fkm(its.reduce((a,it)=>a+itLen(r,it,x.p.items[it.k]),0))}</span></span><span class="spacer"></span><span class="tag ${x.status==="da"?"ok":x.status==="dang"?"warn":"bad"}">${TDST[x.status]}</span><button class="pill stLead${x.leadN>=x.leadNeed?" ok":""}" type="button" aria-label="Nhập khách hàng">📋 Khách ${x.leadN}${x.leadNeed?"/"+x.leadNeed:""}</button></div><div class="cb">
     ${x.rv&&x.rv.s==="lai"?`<div class="stLeadW stRedo">↩️ <b>Quản lý yêu cầu làm lại</b>${x.rv.note?": "+esc(x.rv.note):""}<div class="row" style="margin-top:6px"><button class="btn sm primary sRedo" type="button"${canWrite?"":" disabled"}>✅ Đã làm lại xong</button></div></div>`:""}
     ${x.leadShort?`<div class="stLeadW">⚠️ Đã phát xong, cần xin thêm <b>${x.leadNeed-x.leadN} khách</b> (SĐT) mới tính hoàn tất tuyến. Bấm <b>📋 Khách</b> để nhập.</div>`:""}
     ${x.out||x.t&&x.t.reason?`<div class="streason${needR?" need":""}"><b>${needR?"⚠️ ":""}Số tờ thực tế lệch ${fspct(x.dev)} so với kế hoạch (cho phép ±${Math.round((S.settings.tolerance??.2)*100)}%). ${needR?"Chọn lý do:":"Lý do:"}</b>

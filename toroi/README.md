@@ -280,3 +280,8 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 - **Roadshow**: "Sắp chạy" lên đầu, nút "+ Tạo roadshow" mới mở form; "Đã chạy" gập lại. Form và Bản đồ chỉ hiện các khu của shop, khu khác gập trong "Khu khác ngoài địa bàn".
 - Đợt phát: cột % đã phát + số tuyến xong, nhãn **Quá hạn**; ô số NV ghi "tờ". Khảo sát: tên phụ trách tự xuống dòng.
 - Khách hàng: trạng thái mới **"Sai số / không nghe"** (máy chủ nhận `sai`); bảng **📞 Khách gọi được** theo NV (% gọi được, dưới 70% tô đỏ).
+
+### 1.19.1 — Trang nhân viên gọn hơn trên điện thoại
+- Thẻ tuyến: tên tuyến 1 dòng riêng (không còn bẻ từng chữ), nhãn trạng thái + nút "📋 Khách" xuống dòng dưới.
+- Mỗi mục (mặt đường, kiệt): tên + số tờ/ảnh ở trên, hàng nút UP · Chỉ đường · Sửa ở dưới. Điểm phát: tên đồng đội xếp nối nhau.
+- Đầu trang ghi "Khu phụ trách" (không bị cắt); ô "Chưa có" dùng chữ thường thay chữ số.
