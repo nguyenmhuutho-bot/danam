@@ -1947,7 +1947,7 @@ function dotForm(){
    ${(()=>{const cs=campsSorted().filter(x=>x.id!==dotEdit);if(!cs.length)return "";const xc=f.xCamps||cs.filter(x=>String(x.deadline||"9")>=today()).map(x=>x.id);
      return `<label class="wide">🔒 Lọc kiệt đã có ở đợt khác (để không phát trùng)<div class="checks">${cs.map(x=>`<label><input type="checkbox" name="fX" value="${esc(x.id)}"${xc.includes(x.id)?" checked":""}>${esc(x.name)} <span class="mut">${fdate(x.start).slice(0,5)}–${fdate(x.deadline).slice(0,5)}</span>${String(x.deadline||"9")<today()?' <span class="tag" style="font-size:11px">hết hạn</span>':""}</label>`).join("")}</div>
        <div class="checks" style="margin-top:6px"><label><input type="checkbox" id="fXw"${f.xWait!==false?" checked":""}>Bỏ kiệt <b>đang chờ phát</b></label><label><input type="checkbox" id="fXd"${f.xDone!==false?" checked":""}>Bỏ kiệt <b>đã phát</b></label></div></label>`})()}
-   </div><div class="row" style="margin-top:10px"><button class="btn primary" id="fCalc" type="button">${f.mode==="auto"?"Tính chia tờ":f.mode==="deu"?"⚖️ Gợi ý chia đều":"Hiện tuyến để chọn"}</button><button class="btn" id="fCancel" type="button">Huỷ</button></div>`;
+   </div><div class="row" style="margin-top:10px"><button class="btn primary" id="fCalc" type="button">${f.mode==="auto"?"Tính chia tờ":f.mode==="deu"?"⚖️ Gợi ý chia đều":"Hiện tuyến để chọn"}</button>${c?`<button class="btn" id="fDates" type="button" title="Chỉ đổi tên, ngày bắt đầu, hạn phát. Tuyến và nhân viên giữ nguyên.">📅 Chỉ lưu tên &amp; ngày (giữ tuyến)</button>`:""}<button class="btn" id="fCancel" type="button">Huỷ</button></div>`;
   if(draft&&draft.shown&&draft.form.mode!=="auto")h+=manualHtml();
   if(draft&&draft.res&&draft.form.mode==="auto"){const r=draft.res;const N=draft.form.staffIds.length;
     const per=new Map(draft.form.staffIds.map(id=>[id,{n:0,q:0}]));for(const x of r.chosen){const p=per.get(x.staff);if(p){p.n++;p.q+=x.q}}
@@ -2049,6 +2049,11 @@ function bindForm(b){
   [...b.querySelectorAll("input[name=fX]"),$("#fXw"),$("#fXd")].filter(Boolean).forEach(x=>x.onchange=async()=>{if(draft&&draft.shown&&$("#fMode").value!=="auto"){draft.form={...readForm(b),mode:draft.form.mode};await buildXcl(draft.form);const y=scrollY;renderAll();scrollTo(0,y)}});
   $("#fMode").onchange=()=>{draft={...(draft||{}),form:readForm(b),note:null};renderAll()};
   $("#fCancel").onclick=()=>{dotEdit=null;draft=null;renderAll()};
+  {const fd=$("#fDates");if(fd)fd.onclick=async()=>{const c=S.campaigns.get(dotEdit);if(!c)return;const name=$("#fName").value.trim()||c.name,start=$("#fStart").value,deadline=$("#fDead").value;
+    if(!start||!deadline){toast("Chọn đủ ngày bắt đầu và hạn phát.");return}if(deadline<start){toast("Hạn phát phải sau ngày bắt đầu.");return}
+    if(name===c.name&&start===c.start&&deadline===c.deadline){toast("Chưa đổi gì.");return}
+    if(!await askOk(`Lưu ${name}: ${fdate(start)} → hạn ${fdate(deadline)}? Tuyến và nhân viên giữ nguyên.`))return;
+    fd.disabled=true;if(await upd("campaigns/"+c.id,{name,start,deadline})){toast("Đã lưu ngày đợt.");log("camp-dates",{target:c.id});dotEdit=null;draft=null;renderAll()}else fd.disabled=false}}
   $("#fCalc").onclick=async()=>{const f=readForm(b);
     if(!f.start||!f.deadline){toast("Nhập ngày bắt đầu và hạn phát.");return}if(f.deadline<f.start){toast("Hạn phát trước ngày bắt đầu.");return}
     if(!f.wards.length){toast("Chọn ít nhất 1 khu.");return}if(!f.staffIds.length){toast("Chọn ít nhất 1 nhân viên.");return}

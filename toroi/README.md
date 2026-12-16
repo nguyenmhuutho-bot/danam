@@ -267,3 +267,6 @@ Trong trình soạn thảo GAS chọn hàm `datLaiMatKhau` → Chạy. Lần và
 - "Khách của tôi": ô ☑ Đã gọi, tick thì hỏi xác nhận; bấm nhầm bỏ tick được trong 60 phút (`appLeadCall` với `called:false`), quá 60 phút khoá 🔒.
 - Menu "Khách của tôi" nằm ngoài cùng bên phải.
 - Nút Gọi / SMS mở bằng `target="_top"` (trong khung GAS link sms: bị chặn).
+
+## 1.18.2 — Đổi hạn đợt không cần chia lại tuyến
+- Tờ rơi › Đợt phát › "Sửa / chia lại": thêm nút "📅 Chỉ lưu tên & ngày (giữ tuyến)". Chỉ ghi name/start/deadline, tuyến và nhân viên giữ nguyên.
