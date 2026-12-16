@@ -4,8 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tờ rơi</title>
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tờ rơi">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#ffffff">
@@ -50,7 +48,7 @@
   var share=function(){return location.origin+location.pathname+'?g='+id};
   var ui=document.getElementById('ui');
   // Android: manifest có link riêng để cài
-  if(id&&!ios){var mf={name:'Tờ rơi',short_name:'Tờ rơi',start_url:share(),display:'standalone',background_color:'#ffffff',theme_color:'#ffffff',
+  if(id&&!ios){var mf={name:'Tờ rơi',short_name:'Tờ rơi',start_url:share(),display:'browser',background_color:'#ffffff',theme_color:'#ffffff',
     icons:[{src:new URL('icon-192.png',location.href).href,sizes:'192x192',type:'image/png'},{src:new URL('icon-512.png',location.href).href,sizes:'512x512',type:'image/png'}]};
     var l=document.createElement('link');l.rel='manifest';l.href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify(mf));document.head.appendChild(l)}
   function openApp(){location.replace(exec());return;ui.innerHTML='';document.body.className='';var f=document.getElementById('app'),ld=document.getElementById('load');
@@ -58,9 +56,9 @@
   function copy(t,btn){var done=function(){btn.textContent='✓ Đã copy';setTimeout(function(){btn.textContent='📋 Copy link'},1800)};
     if(navigator.clipboard)navigator.clipboard.writeText(t).then(done,function(){prompt('Copy link:',t)});else prompt('Copy link:',t)}
   function guide(){document.body.className='guide';
-    var steps=ios?(inSafari?'<ol><li>Bấm nút xanh <b>Mở app</b> bên dưới, chờ trang Tờ rơi hiện ra.</li><li>Bấm nút <b>Chia sẻ</b> <span class="ico">⬆︎</span> ở thanh dưới cùng của Safari.</li><li>Kéo xuống, chọn <b>Thêm vào MH chính</b> <span class="ico">＋</span>, sửa tên thành <b>Tờ rơi</b>, bấm <b>Thêm</b>.</li></ol><button class="btn" id="go2" type="button">Mở app ›</button>'
+    var steps=ios?(inSafari?'<ol><li>Bấm nút <b>Chia sẻ</b> <span class="ico">⬆︎</span> ở thanh dưới cùng của Safari (hoặc <b>⋯</b> › Chia sẻ).</li><li>Kéo xuống, chọn <b>Thêm vào MH chính</b> <span class="ico">＋</span>.</li><li><b style="color:#c0262d">TẮT</b> dòng <b>"Mở dưới dạng ứng dụng web"</b> (nếu có), rồi bấm <b>Thêm</b>.</li><li>Quay lại đây bấm nút xanh bên dưới.</li></ol><button class="btn" id="go2" type="button">✓ Đã thêm xong, mở app ›</button>'
         :'<div class="warn">⚠️ Đang mở trong Zalo hoặc trình duyệt khác. Bấm <b>⋯</b> (góc trên) › <b>Mở bằng Safari</b>, hoặc copy link dán vào Safari, rồi làm theo hướng dẫn.</div>')
-      :'<ol><li>Bấm <b>Mở luôn</b> bên dưới, chờ trang Tờ rơi hiện ra.</li><li>Bấm <b>⋮</b> (góc trên Chrome) › <b>Thêm vào Màn hình chính</b>.</li><li>Mở app <b>Tờ rơi</b> trên màn hình chính.</li></ol>';
+      :'<ol><li>Bấm <b>⋮</b> (góc trên Chrome) › <b>Thêm vào Màn hình chính</b>.</li><li>Quay lại đây bấm nút xanh bên dưới.</li></ol><button class="btn" id="go2" type="button">✓ Đã thêm xong, mở app ›</button>';
     ui.innerHTML='<div class="wrap"><div class="top"><img src="icon-180.png" alt=""><div><h1>Tờ rơi</h1><div class="mut">ĐMX 07 Lê Văn Hiến · cài lên điện thoại</div></div></div>'+
       '<div class="card"><b>Cài app (1 lần)</b>'+steps+'</div>'+
       (ios&&inSafari?'':'<div class="card"><button class="btn g" id="go" type="button">Mở luôn không cài ›</button></div>')+
@@ -68,15 +66,16 @@
       '<div class="mut" style="text-align:center"><a href="#" id="rs" style="color:var(--mut)">Đổi link app</a></div></div>';
     document.getElementById('lk').textContent=share();
     document.getElementById('cp').onclick=function(){copy(share(),this)};
-    var g1=document.getElementById('go');if(g1)g1.onclick=openApp;var g2=document.getElementById('go2');if(g2)g2.onclick=openApp;
-    document.getElementById('rs').onclick=function(e){e.preventDefault();try{localStorage.removeItem(K)}catch(x){}location.href=location.pathname}}
+    var g1=document.getElementById('go');if(g1)g1.onclick=openApp;var g2=document.getElementById('go2');if(g2)g2.onclick=function(){try{localStorage.setItem(IK,'1')}catch(e){}openApp()};
+    document.getElementById('rs').onclick=function(e){e.preventDefault();try{localStorage.removeItem(K)}catch(x){}try{localStorage.removeItem(IK)}catch(x){}location.href=location.pathname+'?guide=1'}}
   function setup(){document.body.className='guide';
     ui.innerHTML='<div class="wrap"><div class="top"><img src="icon-180.png" alt=""><div><h1>Tờ rơi</h1><div class="mut">Cài đặt lần đầu (chỉ quản lý)</div></div></div>'+
       '<div class="card"><b>Dán link app GAS</b><div class="mut">Mở GAS › Triển khai › Quản lý triển khai › copy "URL ứng dụng web" (đuôi /exec).</div><input id="u" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"><button class="btn" id="ok" type="button">Tạo link cài app</button><div class="mut" id="er" style="color:#c0262d"></div></div>'+
       '<div class="mut">Nhân viên: nếu thấy trang này, hỏi quản lý xin link cài app.</div></div>';
     document.getElementById('ok').onclick=function(){var v=idOf(document.getElementById('u').value);if(!v){document.getElementById('er').textContent='Link không đúng. Phải có dạng …/macros/s/…/exec';return}
       id=v;try{localStorage.setItem(K,id)}catch(e){}history.replaceState(null,'',share());guide()}}
-  if(!id)setup();else if(standalone||q.get('open')==='1')openApp();else guide();
+  var IK='toroi-inst';var inst=false;try{inst=localStorage.getItem(IK)==='1'}catch(e){}
+  if(!id)setup();else if(q.get('guide')!=='1'&&(standalone||inst||q.get('open')==='1'))openApp();else guide();
 })();
 </script>
 </body>
