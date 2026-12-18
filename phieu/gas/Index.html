@@ -40,6 +40,11 @@
   .hint.bad{color:var(--bad);font-weight:600}
   input.bad{border-color:var(--bad)}
   input.good{border-color:var(--ok)}
+  .donWrap{position:relative}
+  .donWrap input{padding-right:84px}
+  .dan{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:5px;font:inherit;font-size:13px;font-weight:700;color:var(--pri);background:#eef3fc;border:1px solid #d3def3;border-radius:9px;padding:7px 10px;cursor:pointer;transition:opacity .15s}
+  .dan:active{background:#dfe8f8}
+  .dan.an{opacity:0;pointer-events:none}
   #don{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;letter-spacing:1px;text-transform:uppercase}
   /* Hộp hướng dẫn: gọn, căn giữa, viền nhấp nháy */
   .guide{background:#fff8d6;border:3px solid #d92d20;border-radius:var(--r);padding:12px 14px;color:#3d2e00;animation:nhay 1.6s ease-in-out infinite}
@@ -209,7 +214,10 @@
     <div class="hint" id="loaiHint"></div>
     <div class="fld" style="margin-top:12px">
       <label for="don">Mã đơn hàng</label>
-      <input id="don" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="01896SO…" maxlength="24">
+      <div class="donWrap">
+        <input id="don" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="01896SO…" maxlength="60">
+        <button type="button" id="btnDan" class="dan" aria-label="Dán mã đơn"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></svg>Dán</button>
+      </div>
       <div class="hint" id="donHint">01896SO + 11 số (18 ký tự)</div>
     </div>
     <button class="btn main" id="btnLay">🎟 LẤY MÃ</button>
@@ -414,7 +422,26 @@
     h.className = 'hint' + (ok ? ' ok' : dangGo ? '' : ' bad');
     return ok;
   }
-  $('don').addEventListener('input', ktDon);
+  // Lấy đúng mã 01896SO + 11 số từ đoạn chữ dán vào (POS có thể copy kèm chữ khác)
+  const locDon = txt => { const t = String(txt || '').toUpperCase().replace(/\s+/g, ''); const m = t.match(/01896SO\d{11}/); return m ? m[0] : t; };
+  const anDan = () => $('btnDan').classList.toggle('an', !!$('don').value);
+  $('don').addEventListener('input', () => { ktDon(); anDan(); });
+  $('don').addEventListener('paste', e => {
+    const t = (e.clipboardData || window.clipboardData) && (e.clipboardData || window.clipboardData).getData('text');
+    if (!t) return;
+    e.preventDefault(); $('don').value = locDon(t); ktDon(); anDan();
+  });
+  $('btnDan').onclick = async () => {
+    try {
+      const t = await navigator.clipboard.readText();
+      if (!t || !t.trim()) return toast('Chưa copy mã đơn nào');
+      $('don').value = locDon(t); ktDon(); anDan();
+      if (!DON_RE.test(donVal())) $('don').focus();
+    } catch (e) {
+      $('don').focus();
+      toast('Chạm giữ vào ô rồi chọn "Dán"', 3000);   // trình duyệt không cho đọc bộ nhớ copy
+    }
+  };
 
   /* ---------- Hành động ---------- */
   $('btnLay').onclick = async () => {
@@ -438,7 +465,7 @@
         if (!ok) { tai(); return; }
         d = await lay(true);
       }
-      nhan(d); hienMa(d.phieu); $('don').value = ''; ktDon(); toast('✅ Đã lấy mã ' + d.phieu.ma);
+      nhan(d); hienMa(d.phieu); $('don').value = ''; ktDon(); anDan(); toast('✅ Đã lấy mã ' + d.phieu.ma);
     }
     catch (e) { toast('❌ ' + e, 6000); tai(); }
     finally { b.disabled = false; b.innerHTML = '🎟 LẤY MÃ'; }
