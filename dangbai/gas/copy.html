@@ -30,7 +30,11 @@
 <script>
 const B58 = /[?&]b=58250\b/.test(location.search); // copy.html?b=58250 → 2 file gắn vào GAS "58250 - AI"
 const TOROI = /[?&]b=toroi\b/.test(location.search); // copy.html?b=toroi → GAS "Tuyến tờ rơi"
-const FILES = TOROI ? [
+const PG = /[?&]b=pg\b/.test(location.search); // copy.html?b=pg → GAS "DATA PG" (báo cáo bán hàng PG)
+const FILES = PG ? [
+  { path: '../../pg/gas/Loader.gs', label: 'Loader.gs', hint: 'dán đè TOÀN BỘ file Code.gs trong GAS "DATA PG" (chỉ làm 1 lần)' },
+  { path: '../../pg/gas/appsscript.json', label: 'appsscript.json', hint: 'dán đè file appsscript.json (bật hiện file này trong ⚙️ Cài đặt dự án)' }
+] : TOROI ? [
   { path: '../../toroi/gas/Loader.gs', label: 'Loader.gs', hint: 'dán đè TOÀN BỘ file Code.gs trong dự án GAS mới "Tuyến tờ rơi" (chỉ làm 1 lần)' },
   { path: '../../toroi/gas/appsscript.json', label: 'appsscript.json', hint: 'dán vào file appsscript.json (bật hiện file này trong ⚙️ Cài đặt dự án)' }
 ] : B58 ? [
@@ -40,6 +44,11 @@ const FILES = TOROI ? [
   { path: 'Loader.gs', label: 'Loader.gs', hint: 'dán đè TOÀN BỘ file Code.gs trong GAS (chỉ làm 1 lần, sau đó code tự lấy từ GitHub)' },
   { path: 'appsscript.json', label: 'appsscript.json', hint: 'dán vào file appsscript.json (bật hiện file này trong ⚙️ Cài đặt dự án)' }
 ];
+if (PG) {
+  document.title = 'Copy code – Báo cáo bán hàng PG';
+  document.querySelector('h1').textContent = '📋 Chuyển GAS "DATA PG" sang tự lấy code từ GitHub';
+  document.querySelector('main p').innerHTML = 'Làm <b>1 lần</b>: dán 2 file dưới đây, bấm <b>Lưu</b>, chạy hàm <b>caiDat</b> để cấp quyền, rồi <b>Triển khai › Quản lý bản triển khai › ✏️ › Phiên bản mới › Triển khai</b>. Sau đó code tự cập nhật từ GitHub.';
+}
 if (TOROI) {
   document.title = 'Copy code – Tuyến tờ rơi';
   document.querySelector('h1').textContent = '📋 Cài trang Tuyến tờ rơi vào Google Apps Script';

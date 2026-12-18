@@ -32,3 +32,9 @@ Luồng: rss.app (trang nguồn) → GAS lấy bài mỗi 30 phút → Gemini vi
 - Thêm mới: up hình trong trang + báo ảnh trùng (dHash ≤ 6 bit / MD5), Telegram (token, chat ID nhập ở Cài đặt › Hệ thống; tổng kết ngày qua trigger `tick`).
 - App điện thoại `toroi/app/` (GitHub Pages): tải `toroi/gas/Index.html`, gọi GAS qua `doPost` {fn,args} (chỉ hàm appXxx). Link /exec chỉ nằm trong link `?g=ID` + bộ nhớ máy, không commit.
 - Lịch làm việc: toroi chỉ ĐỌC (qua `appLich`) file Drive "58250 - QL LLV" (tab Trang tính1 = nhân viên, tab Luu_Tru_PG = PG) và file "1896 - LAYOUT" (tab "NV MỚI - LLV" = thực tập); không chép dữ liệu lịch vào repo.
+
+## Dự án: Báo cáo bán hàng PG (thư mục `pg/`), GAS "DATA PG", chuyển lên GitHub 18/12
+- Cùng mô hình Loader: anh dán `pg/gas/Loader.gs` + `appsscript.json` 1 lần (copy qua `copy.html?b=pg`), GAS tự lấy `pg/gas/Code.gs` + `Index.html` từ `main`. Tăng `APP_VER` mỗi lần sửa. Nút "🔄 Cập nhật code" ở ⚙ Admin › Hệ thống.
+- Bí mật KHÔNG trong code: `SHEET_ID` (tự tìm Sheet "Báo cáo bán hàng PG - ĐMX"), `NTFY_TOPIC` (nhập ở Admin › Hệ thống), `ADMIN_PIN` (quên: chạy `datLaiMatKhau`, xem Nhật ký) đều nằm trong Script Properties.
+- Trang gọi máy chủ qua `RUN().withSuccessHandler(..).appXxx(...)` (tự đi `api()` khi chạy qua Loader).
+- Thống kê đọc lịch PG (chỉ đọc) tab `Luu_Tru_PG` của "58250 - QL LLV" để biết ngày làm / OFF / ST khác: báo động nhấp nháy chỉ cho PG có ca hôm nay mà chưa có đơn; bảng lịch theo dõi PG × ngày.
