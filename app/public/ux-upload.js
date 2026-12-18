@@ -10,7 +10,7 @@
 '.u032,.u032 *,.u032 *::before,.u032 *::after{box-sizing:border-box}' +
 '.u032 :is(button){font:inherit;color:inherit;cursor:pointer}' +
 '.u032 [hidden]{display:none!important}' +
-'.u032-zone{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:196px;border:0;padding:0;border-radius:26px;background:var(--ux-surface);color:var(--ux-ink);cursor:pointer;transition:transform .5s var(--ux-spring),background-color .3s var(--ux-ease)}' +
+'.u032-zone{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:150px;border:0;padding:0;border-radius:26px;background:var(--ux-surface);color:var(--ux-ink);cursor:pointer;transition:transform .5s var(--ux-spring),background-color .3s var(--ux-ease)}' +
 '.u032-zone:focus-visible{outline:2px solid var(--ux-accent);outline-offset:4px}' +
 '.u032-zone svg.u032-dash{position:absolute;left:1px;top:1px;width:calc(100% - 2px);height:calc(100% - 2px);overflow:visible;pointer-events:none}' +
 '.u032-dash rect{fill:none;stroke:var(--ux-line-2);stroke-width:2;stroke-dasharray:8 7;transition:stroke .3s var(--ux-ease)}' +
@@ -27,7 +27,7 @@
 '.u032-zone small{margin-top:4px;padding:0 14px;font-size:12.5px;color:var(--ux-ink-3);text-align:center}' +
 '.u032-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}' +
 '.u032-list{margin:14px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}' +
-'.u032-row{position:relative;display:flex;align-items:center;gap:12px;height:62px;padding:0 12px;border-radius:18px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line);overflow:hidden;animation:u032-in .5s var(--ux-spring)}' +
+'.u032-row{position:relative;display:flex;align-items:center;gap:10px;height:54px;padding:0 10px;border-radius:18px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line);overflow:hidden;animation:u032-in .5s var(--ux-spring)}' +
 '.u032-row.seen{animation:none}' +
 '@keyframes u032-in{from{transform:translateY(-10px) scale(.96);opacity:0}}' +
 '.u032-ic{position:relative;width:36px;height:40px;flex:none;border-radius:9px;overflow:hidden;background:var(--ux-surface-3)}' +
