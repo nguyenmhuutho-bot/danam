@@ -147,7 +147,13 @@
   .it button{font:inherit;font-weight:700;font-size:14px;padding:9px 12px;border-radius:10px;border:2px solid var(--bad);color:var(--bad);background:#fff;cursor:pointer;flex:none}
   .empty{color:var(--mute);text-align:center;padding:14px;font-size:14px}
   footer{text-align:center;color:var(--mute);font-size:13px;padding:4px 0 10px}
-  footer button{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 12px;margin-left:6px;cursor:pointer}
+  footer{display:flex;flex-direction:column;align-items:center;gap:4px}
+  footer .logoBtn{width:34px;height:34px;border-radius:10px;border:0;background:var(--pri);color:var(--acc);font-size:17px;cursor:pointer;opacity:.75;display:grid;place-items:center}
+  footer .logoBtn:active{opacity:1}
+  footer #ver{font-size:11px;opacity:.7}
+  .it.khac .c{color:var(--mute)}
+  .it .own{font-size:11px;font-weight:800;color:var(--ok);background:var(--okbg);border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:middle;letter-spacing:0;font-family:'Be Vietnam Pro',sans-serif}
+  .hint.warn{color:var(--warn);font-weight:600}
   /* Hộp hỏi + thông báo */
   .mask{position:fixed;inset:0;background:rgba(11,18,32,.55);display:none;align-items:flex-end;justify-content:center;z-index:20;padding:14px}
   .mask.show{display:flex}
@@ -234,11 +240,12 @@
     <div class="list" id="list"><div class="empty">Đang tải…</div></div>
   </section>
 
-  <footer class="span2"><span id="ver"></span><button id="btnReload">🔄 Cập nhật code</button></footer>
+  <footer class="span2"><button id="btnReload" class="logoBtn" title="Cập nhật code">🎟</button><span id="ver"></span></footer>
 </main>
 
 <div class="mask" id="mask"><div class="dlg">
   <h3 id="askT"></h3><p id="askM"></p>
+  <input id="askIn" autocomplete="off" autocapitalize="characters" spellcheck="false" style="display:none;margin-top:10px;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px;text-transform:uppercase">
   <div class="btns"><button class="btn ghost" id="askNo">Thôi</button><button class="btn red" id="askYes">Đồng ý</button></div>
 </div></div>
 <div id="toast"></div>
@@ -260,12 +267,16 @@
   }
   let tt;
   function toast(m, ms){ const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), ms || 2600); }
-  function ask(title, msg, yes){
+  // Hộp hỏi trong trang. o.input = chữ gợi ý → có ô nhập, trả về nội dung ô (hoặc false khi bấm Thôi).
+  function ask(title, msg, yes, o){
+    o = o || {};
     return new Promise(res => {
       $('askT').textContent = title; $('askM').innerHTML = msg; $('askYes').textContent = yes || 'Đồng ý';
+      const inp = $('askIn'); inp.style.display = o.input ? '' : 'none'; inp.value = ''; inp.placeholder = o.input || '';
       $('mask').classList.add('show');
+      if (o.input) setTimeout(() => inp.focus(), 50);
       const done = v => { $('mask').classList.remove('show'); $('askYes').onclick = $('askNo').onclick = null; res(v); };
-      $('askYes').onclick = () => done(true); $('askNo').onclick = () => done(false);
+      $('askYes').onclick = () => done(o.input ? inp.value.trim() || false : true); $('askNo').onclick = () => done(false);
     });
   }
 
@@ -301,8 +312,10 @@
         <span>${esc(x.loai)}</span>${x.con ? `<i class="ck">${on ? '✓' : ''}</i>` : '<em>Hết</em>'}</button>`;
     }).join('')).join('');
     $('pickList').querySelectorAll('.opt:not(.het)').forEach(o => o.onclick = () => { S.sel = o.dataset.k; dongPick(); veLoai(); });
-    h.textContent = t ? (t.con ? 'Còn ' + t.con + ' phiếu (hôm nay ' + t.conHomNay + ')' : 'Loại này đã hết phiếu') : '';
-    h.className = 'hint' + (t && t.con ? ' ok' : '');
+    h.textContent = !t ? '' : !t.con ? 'Loại này đã hết phiếu'
+      : t.conHomNay ? 'Còn ' + t.conHomNay + ' phiếu hôm nay' + (t.con > t.conHomNay ? ' (+' + (t.con - t.conHomNay) + ' ngày khác)' : '')
+      : 'Hôm nay hết phiếu · còn ' + t.con + ' mã ngày khác';
+    h.className = 'hint' + (!t ? '' : t.conHomNay ? ' ok' : ' warn');
   }
   function moPick(){
     if (!S.tong.length) return;
@@ -352,16 +365,20 @@
     </div>`).join('') : '<div class="empty">Chưa có dữ liệu.</div>';
   }
   function veDS(){
-    $('list').innerHTML = S.daLay.length ? S.daLay.map((p, i) => `<div class="it">
-      <div class="g" data-i="${i}"><div class="c">${esc(p.ma)}</div><div class="s">${esc(p.loai)} · ${esc(p.tenNV || p.maNV)}${p.don ? ' · ' + esc(p.don) : ''} · ${esc(p.gio)}</div></div>
-      <button data-m="${esc(p.ma)}">↩ Hoàn</button></div>`).join('') : '<div class="empty">Chưa ai lấy mã.</div>';
-    $('list').querySelectorAll('.g').forEach(g => g.onclick = () => { hienMa(S.daLay[+g.dataset.i]); });
-    $('list').querySelectorAll('button[data-m]').forEach(b => b.onclick = () => hoan(b.dataset.m));
+    $('list').innerHTML = S.daLay.length ? S.daLay.map((p, i) => `<div class="it ${p.own ? '' : 'khac'}">
+      <div class="g" data-i="${i}"><div class="c">${esc(p.ma)}${p.own ? '<span class="own">Của bạn</span>' : ''}</div><div class="s">${esc(p.loai)} · ${esc(p.tenNV || p.maNV)}${p.don ? ' · ' + esc(p.don) : ''} · ${esc(p.gio)}</div></div>
+      <button data-i="${i}">↩ Hoàn</button></div>`).join('') : '<div class="empty">Chưa ai lấy mã.</div>';
+    $('list').querySelectorAll('.g').forEach(g => g.onclick = () => {
+      const p = S.daLay[+g.dataset.i];
+      p.own ? hienMa(p) : toast('Mã của ' + (p.tenNV || p.maNV) + ' — chỉ người lấy mới xem được', 3000);
+    });
+    $('list').querySelectorAll('button[data-i]').forEach(b => b.onclick = () => hoan(S.daLay[+b.dataset.i]));
   }
   function nhan(d){
     if (d.homNay) S.homNay = d.homNay;
     if (d.tong) S.tong = d.tong;
     if (d.daLay) S.daLay = d.daLay;
+    if (S.cur && !S.daLay.some(x => x.id === S.cur.id)) { $('kq').classList.remove('show'); S.cur = null; } // đã bị hoàn ở máy khác
     $('sub').textContent = '1896 EVENT · Hôm nay ' + dm(S.homNay);
     veLoai(); veTong(); veDS();
   }
@@ -410,22 +427,35 @@
     if (!ktDon()) { $('don').focus(); return toast('Mã đơn phải đủ 18 ký tự: 01896SO + 11 số'); }
     LS.set('pm_ma', ma); LS.set('pm_ten', ten);
     const b = $('btnLay'); b.disabled = true; b.innerHTML = '<span class="spin"></span> Đang lấy…';
-    try { const d = await call('appLay', ma, ten, t.loai, t.tab, donVal()); nhan(d); hienMa(d.phieu); $('don').value = ''; ktDon(); toast('✅ Đã lấy mã ' + d.phieu.ma); }
-    catch (e) { toast('❌ ' + e, 4000); tai(); }
+    const lay = khacNgay => call('appLay', ma, ten, t.loai, t.tab, donVal(), khacNgay);
+    try {
+      let d;
+      try { d = await lay(false); }
+      catch (e) {
+        if (!/^HET_HOM_NAY/.test(String(e))) throw e;
+        // máy chủ đã kiểm tra trùng đơn; chỉ còn chuyện hôm nay hết mã → hỏi có lấy mã ngày khác không
+        const ok = await ask('Hôm nay hết phiếu', esc(String(e).replace(/^HET_HOM_NAY:\s*/, '')) + '<br>Chỉ lấy nếu chắc phiếu ngày khác vẫn dùng được.', 'Lấy mã ngày khác');
+        if (!ok) { tai(); return; }
+        d = await lay(true);
+      }
+      nhan(d); hienMa(d.phieu); $('don').value = ''; ktDon(); toast('✅ Đã lấy mã ' + d.phieu.ma);
+    }
+    catch (e) { toast('❌ ' + e, 6000); tai(); }
     finally { b.disabled = false; b.innerHTML = '🎟 LẤY MÃ'; }
   };
-  async function hoan(ma){
-    const p = S.daLay.find(x => x.ma === ma) || S.cur || {};
-    const ok = await ask('Hoàn trả phiếu?', `Mã <b>${esc(ma)}</b> (${esc(p.loai || '')}) sẽ trả lại kho để người khác lấy. Chỉ hoàn khi nhập phiếu sai / chưa dùng.`, '↩ Hoàn trả');
-    if (!ok) return;
+  async function hoan(p){
+    if (!p) return;
+    const don = await ask('Hoàn trả phiếu?', `Phiếu <b>${esc(p.ma)}</b> (${esc(p.loai || '')}) của <b>${esc(p.tenNV || p.maNV || '')}</b> sẽ trả lại kho để người khác lấy.<br>
+      ⚠️ Chỉ hoàn khi phiếu <b>CHƯA dùng</b> ở POS. Nhập lại <b>mã đơn</b> đã dùng khi lấy phiếu để xác nhận:`, '↩ Hoàn trả', { input: '01896SO…' });
+    if (!don) return;
     const ai = [$('ma').value.trim(), $('ten').value.trim()].filter(Boolean).join(' - ');
     try {
-      const d = await call('appHoan', ma, ai); nhan(d);
-      if (S.cur && S.cur.ma === ma) { $('kq').classList.remove('show'); S.cur = null; }
-      toast('↩ Đã hoàn mã ' + ma);
-    } catch (e) { toast('❌ ' + e, 4000); tai(); }
+      const d = await call('appHoan', p.id, ai, don.toUpperCase().replace(/\s+/g, ''), $('ma').value.trim()); nhan(d);
+      if (S.cur && S.cur.id === p.id) { $('kq').classList.remove('show'); S.cur = null; }
+      toast('↩ Đã hoàn phiếu ' + p.ma);
+    } catch (e) { toast('❌ ' + e, 5000); tai(); }
   }
-  $('btnHoan').onclick = () => S.cur && hoan(S.cur.ma);
+  $('btnHoan').onclick = () => hoan(S.cur);
   $('btnCopy').onclick = () => {
     if (!S.cur) return;
     const t = S.cur.ma, ta = document.createElement('textarea');
@@ -437,25 +467,28 @@
     else if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => toast('📋 Đã copy ' + t), () => toast('Không copy được'));
   };
   $('btnReload').onclick = async () => {
+    if (!await ask('Cập nhật code mới?', 'Tải phiên bản mới nhất của trang (chỉ cần khi được báo có bản mới).', '🔄 Cập nhật')) return;
     try { const r = await call('appReload'); toast('Đã cập nhật v' + r.ver + ', tải lại trang…'); setTimeout(() => location.reload(), 900); }
     catch (e) { toast('❌ ' + e, 4000); }
   };
 
-  function tai(){ return call('appTongHop').then(nhan).catch(() => {}); }
+  const maHienTai = () => $('ma').value.trim();
+  function tai(){ return call('appTongHop', maHienTai()).then(nhan).catch(() => {}); }
+  let tMa; $('ma').addEventListener('input', () => { clearTimeout(tMa); tMa = setTimeout(tai, 800); });
   $('btnCapNhat').onclick = async () => {
     const b = $('btnCapNhat'), truoc = S.tong.reduce((a, t) => a + t.tong, 0);
     b.disabled = true; b.textContent = '⏳ Đang tải…';
     try {
-      const d = await call('appTongHop'); nhan(d);
+      const d = await call('appTongHop', maHienTai()); nhan(d);
       const sau = S.tong.reduce((a, t) => a + t.tong, 0);
       toast(sau > truoc ? '✅ Thêm ' + (sau - truoc) + ' mã mới' : '✅ Đã cập nhật, không có mã mới');
     } catch (e) { toast('❌ ' + e, 4000); }
     finally { b.disabled = false; b.textContent = '🔄 Cập nhật mã'; }
   };
-  call('appInit').then(d => {
+  call('appInit', maHienTai()).then(d => {
     S.nv = d.nv || [];
     $('dsnv').innerHTML = S.nv.map(n => `<option value="${esc(n.ma + ' — ' + n.ten)}"></option>`).join('');
-    $('ver').textContent = 'Phiên bản ' + d.ver;
+    $('ver').textContent = 'v' + d.ver;
     nhan(d); timNV();
   }).catch(e => { $('sub').textContent = 'Lỗi: ' + e; toast('❌ ' + e, 5000); });
   setInterval(() => { if (!document.hidden) tai(); }, 60000);
