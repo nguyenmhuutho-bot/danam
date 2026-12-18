@@ -503,10 +503,17 @@ $('pwSave').onclick = () => busy($('pwSave'), async () => {
 });
 
 /* ---------- khởi động ---------- */
+window.addEventListener('error', e => { if (!S.me) document.body.innerHTML = '<div class="empty">⚠️ Lỗi: ' + esc(e.message || '') + '<br><br><button class="btn sm" onclick="location.reload()">Thử lại</button></div>'; });
+window.addEventListener('unhandledrejection', e => { if (!S.me) toast('⚠️ ' + ((e.reason && e.reason.message) || e.reason)); });
 async function main() {
   if ('serviceWorker' in navigator) {
     const reg = await navigator.serviceWorker.register('/sw.js').catch(() => null);
-    if (reg) { reg.update().catch(() => {}); SUB = await (await navigator.serviceWorker.ready).pushManager.getSubscription().catch(() => null); }
+    if (reg) {
+      reg.update().catch(() => {});
+      // iPhone đôi khi không báo "ready" → chờ tối đa 3 giây để trang không bị trắng
+      const ready = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 3000))]);
+      if (ready && ready.pushManager) SUB = await ready.pushManager.getSubscription().catch(() => null);
+    }
     navigator.serviceWorker.addEventListener('message', e => {
       if (!S.me || !e.data) return;
       if (e.data.t === 'push') { loadFeed(true); api('/api/me').then(m => { S.me.unread = m.unread; setBadge(m.unread); }).catch(() => {}); }
