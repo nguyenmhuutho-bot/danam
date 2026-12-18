@@ -144,19 +144,26 @@
   --ux-ease:cubic-bezier(.2,.8,.2,1);--ux-spring:cubic-bezier(.34,1.45,.64,1);
   background:radial-gradient(120% 70% at 85% 0%,#2E8BFF 0%,rgba(46,139,255,0) 60%),radial-gradient(90% 60% at 0% 100%,#0A3F9C 0%,rgba(10,63,156,0) 65%),linear-gradient(160deg,#0B66D8,#0848A8 55%,#062F78)}
 .u062l::before,.u062l::after{content:"";position:fixed;border-radius:50%;pointer-events:none;filter:blur(2px)}
-.u062l::before{width:260px;height:260px;right:-80px;top:-70px;background:radial-gradient(circle at 35% 35%,#FFE45C,#FFD400 55%,#E8B800);opacity:.9}
-.u062l::after{width:220px;height:220px;left:-90px;bottom:-60px;background:rgba(255,255,255,.14)}
+.u062l::before{width:200px;height:200px;right:-70px;top:-60px;background:radial-gradient(circle,rgba(255,212,0,.55),rgba(255,212,0,0) 70%);filter:blur(10px)}
+.u062l::after{width:280px;height:280px;left:-110px;bottom:-90px;background:radial-gradient(circle,rgba(255,255,255,.16),rgba(255,255,255,0) 70%)}
+.u062-bg{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.u062-bg::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.13) 1px,transparent 1.3px);background-size:22px 22px;-webkit-mask-image:linear-gradient(180deg,#000,transparent 75%);mask-image:linear-gradient(180deg,#000,transparent 75%)}
+.u062-bg svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:170px}
+.u062-store{position:fixed;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));text-align:center;font-size:11.5px;font-weight:700;letter-spacing:.06em;color:#0A2E6E;opacity:.85;pointer-events:none}
 .u062l :is(button,input){font:inherit;color:inherit}
 .u062l button{cursor:pointer}
 .u062l :focus-visible{outline:2px solid var(--ux-accent);outline-offset:3px}
-.u062{position:relative;z-index:1;width:100%;max-width:360px;height:520px;border-radius:30px;background:var(--ux-glass);border:1px solid var(--ux-glass-line);
+.u062{position:relative;z-index:1;width:100%;max-width:360px;border-radius:30px;background:var(--ux-glass);border:1px solid var(--ux-glass-line);
   -webkit-backdrop-filter:blur(22px) saturate(140%);backdrop-filter:blur(22px) saturate(140%);box-shadow:0 30px 60px -30px rgba(0,20,70,.65);overflow:hidden}
 .u062.shake{animation:u062-no .5s cubic-bezier(.36,.07,.19,.97)}
 @keyframes u062-no{15%{transform:translateX(-9px) rotate(-.6deg)}30%{transform:translateX(8px) rotate(.5deg)}45%{transform:translateX(-6px)}60%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
-.u062-pane{position:absolute;inset:0;padding:30px 24px 24px;display:flex;flex-direction:column;transition:transform .6s var(--ux-ease),opacity .4s}
-.u062-logo{width:52px;height:52px;border-radius:16px;box-shadow:0 10px 20px -10px rgba(0,0,0,.5);background:#fff center/cover}
-.u062-pane h3{margin:16px 0 4px;font-size:25px;font-weight:800;letter-spacing:-.04em}
+.u062-pane{position:absolute;inset:0;padding:28px 24px 24px;display:flex;flex-direction:column;transition:transform .6s var(--ux-ease),opacity .4s}
+.u062-login{position:relative;inset:auto}
+.u062-logo{align-self:center;width:76px;height:76px;border-radius:22px;box-shadow:0 10px 20px -10px rgba(0,0,0,.5);background:#fff center/cover}
+.u062-login h3{text-align:center}
+.u062-pane h3{margin:14px 0 6px;font-size:25px;font-weight:800;letter-spacing:-.04em}
 .u062-pane>p{margin:0 0 20px;font-size:13.5px;color:var(--ux-ink-3)}
+.u062-login>p.u062-wish{margin:0 4px 20px;text-align:center;font-size:13.5px;line-height:1.5;font-weight:600;color:var(--ux-ink-2);font-style:italic}
 .u062-f{position:relative;margin-bottom:12px}
 .u062-f label{display:block;margin-bottom:6px;font-size:12.5px;font-weight:700;color:var(--ux-ink-2)}
 .u062-box{position:relative;display:flex;align-items:center;height:52px;border-radius:15px;background:var(--ux-field);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.28);transition:box-shadow .25s,background-color .25s}
@@ -179,9 +186,9 @@
 .u062-err>span{overflow:hidden;min-height:0;font-size:12.5px;font-weight:650;color:var(--ux-danger)}
 .u062-err>span::before{content:"";display:block;height:7px}
 .u062-f.bad .u062-err{grid-template-rows:1fr}
-.u062-row{margin:-2px 0 0;font-size:12px;line-height:1.5;color:var(--ux-ink-3)}
+.u062-row{margin:-2px 0 0;text-align:center;font-size:12px;line-height:1.5;color:var(--ux-ink-3)}
 .u062-row b{color:var(--ux-ink-2)}
-.u062-go{position:relative;align-self:center;width:100%;height:54px;margin-top:auto;border:0;border-radius:17px;background:var(--ux-btn);color:var(--ux-btn-ink);font-size:16px;font-weight:800;overflow:hidden;transition:width .45s var(--ux-spring),border-radius .45s var(--ux-spring),background-color .4s,transform .3s var(--ux-spring)}
+.u062-go{position:relative;align-self:center;width:100%;height:54px;margin-top:18px;border:0;border-radius:17px;background:var(--ux-btn);color:var(--ux-btn-ink);font-size:16px;font-weight:800;overflow:hidden;transition:width .45s var(--ux-spring),border-radius .45s var(--ux-spring),background-color .4s,transform .3s var(--ux-spring)}
 .u062-go:active{transform:scale(.97)}
 .u062-go:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .u062-go span{transition:opacity .2s}
@@ -194,7 +201,7 @@
 .u062-go.ok{background:var(--ux-mint);color:#fff}
 .u062-go.ok svg path{stroke-dashoffset:0}
 @keyframes u062-spin{to{transform:rotate(360deg)}}
-.u062l .u062-go{color:var(--ux-btn-ink)}.u062l .u062-go.ok{color:#fff}.u062l .u062-eye{color:var(--ux-ink-3)}.u062l .u062-eye:hover{color:var(--ux-ink)}
+.u062l .u062-go{color:var(--ux-btn-ink);font-weight:800;font-size:16.5px}.u062l .u062-go.ok{color:#fff}.u062l .u062-eye{color:var(--ux-ink-3)}.u062l .u062-eye:hover{color:var(--ux-ink)}
 .u062-hi{transform:translateX(100%);opacity:0;align-items:center;justify-content:center;text-align:center}
 .u062.is-in .u062-login{transform:translateX(-30%);opacity:0;pointer-events:none}
 .u062.is-in .u062-hi{transform:none;opacity:1}
@@ -204,14 +211,16 @@
   .u062l,.u062l *,.u062l *::before,.u062l *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
 }
 </style>
+<div class="u062-bg" aria-hidden="true"><svg viewBox="0 0 400 170" preserveAspectRatio="none"><path d="M0 70 C110 20 220 120 400 50 L400 170 L0 170Z" fill="rgba(255,255,255,.07)"/><path d="M0 115 C120 70 250 150 400 95 L400 170 L0 170Z" fill="#FFD400"/></svg></div>
+<div class="u062-store">ĐIỆN MÁY XANH · 07 LÊ VĂN HIẾN</div>
 <div class="u062">
   <form class="u062-pane u062-login" novalidate>
     <span class="u062-logo" aria-hidden="true" style="background-image:url(/icon-192.png)"></span>
     <h3>Xin chào 👋</h3>
-    <p>Đăng nhập 58250 - AI</p>
-    <div class="u062-f u062-nm"><label for="lgName">Tên nhân viên</label><div class="u062-box"><input id="lgName" type="text" placeholder="VD: Thọ, Huy (118)" autocomplete="username" autocapitalize="words" autocorrect="off" spellcheck="false" aria-describedby="lgNameE"></div><div class="u062-err"><span role="alert" id="lgNameE"></span></div></div>
+    <p class="u062-wish"></p>
+    <div class="u062-f u062-nm"><label for="lgName">Tên nhân viên</label><div class="u062-box"><input id="lgName" type="text" placeholder="VD: Thọ, Huy (118)" autocomplete="username" list="lgNames" autocapitalize="words" autocorrect="off" spellcheck="false" aria-describedby="lgNameE"></div><div class="u062-err"><span role="alert" id="lgNameE"></span></div></div>
     <div class="u062-f u062-pw"><label for="lgPw">Mật khẩu</label><span class="u062-caps" aria-live="polite">Đang bật Caps Lock</span><div class="u062-box"><input id="lgPw" type="password" placeholder="Nhập mật khẩu" autocomplete="current-password" aria-describedby="lgPwE"><button class="u062-eye" type="button" aria-pressed="false" aria-label="Hiện mật khẩu"><svg viewBox="0 0 24 24"><g class="u062-lid"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></g><path class="u062-slash" d="M4 4l16 16"/></svg></button></div><div class="u062-err"><span role="alert" id="lgPwE"></span></div></div>
-    <div class="u062-row">🔑 Lần đầu: <b>tên không dấu + 1896</b> (Thọ → <b>tho1896</b>). Quên mật khẩu: nhờ ADMIN đặt lại.</div>
+    <div class="u062-row">Quên mật khẩu: nhờ ADMIN đặt lại.</div>
     <button class="u062-go" type="submit" id="lgBtn"><span>Đăng nhập</span><i aria-hidden="true"></i><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M6 13.5l4.5 4.5L20 8.5"/></svg></button>
   </form>
   <div class="u062-pane u062-hi" aria-hidden="true">
@@ -226,6 +235,21 @@
     const pwF = w.querySelector('.u062-pw'), pw = w.querySelector('#lgPw'), err = w.querySelector('#lgPwE');
     const eye = w.querySelector('.u062-eye'), caps = w.querySelector('.u062-caps'), go = w.querySelector('.u062-go');
     nm.value = LS.get('lastName58') || '';
+    // Câu chúc mỗi ngày (đổi theo ngày, giờ VN)
+    const WISH = ['Chúc cả nhà một ngày đắt hàng, khách vào tấp nập!', 'Hôm nay chốt đơn liên tục, doanh số vượt chỉ tiêu nhé!', 'Nụ cười của mình là món quà đầu tiên cho khách.', 'Mỗi khách hàng hài lòng là một khách quay lại.', 'Chúc ca hôm nay thuận buồm xuôi gió, đơn nào cũng chốt!',
+      'Tư vấn tận tâm, đơn hàng tự đến.', 'Một ngày mới, thêm nhiều khách quen mới!', 'Chúc 1896 hôm nay bán đâu trúng đó!', 'Khách vui lòng đến, vừa lòng đi.', 'Cùng nhau cố gắng, cùng nhau nhận thưởng!',
+      'Chúc cả nhà đầu tuần đắt hàng, cuối tuần vượt số!', 'Hiểu nhu cầu khách là đã bán được nửa đơn hàng.', 'Chúc hôm nay trả góp duyệt nhanh, giao hàng đúng hẹn!', 'Chăm chút từng khách nhỏ, sẽ có đơn hàng lớn.', 'Chúc siêu thị mình hôm nay rộn ràng tiếng chốt đơn!',
+      'Làm việc vui vẻ, doanh số tự lên.', 'Mỗi cuộc gọi chăm sóc là một cơ hội bán hàng.', 'Chúc cả nhà bội thu đơn máy lạnh, tủ lạnh, tivi!', 'Bán bằng cái tâm, giữ khách bằng cái tình.', 'Chúc ca làm nhẹ nhàng mà doanh số nặng ký!',
+      'Tinh thần đồng đội: một người chốt, cả nhóm vui.', 'Chúc hôm nay khách đông, hàng đủ, giao nhanh!', 'Thêm một lời chào, thêm một cơ hội.', 'Chúc cả nhà cán đích chỉ tiêu tháng thật sớm!', 'Kiên nhẫn với khách khó tính, thành công sẽ đến.',
+      'Hôm nay cũng là một ngày tuyệt vời để bán hàng!', 'Chúc đơn online nổ liên tục, đơn tại siêu thị không ngớt!', 'Giới thiệu thêm một món phụ kiện, khách vui thêm một phần.', 'Chúc 07 Lê Văn Hiến luôn là điểm đến tin cậy của khách!', 'Cảm ơn cả nhà đã luôn nỗ lực, chúc một ngày thật suôn sẻ!', 'Chúc cả nhà sức khoẻ dồi dào, bán hàng thuận lợi!'];
+    const vn = new Date(Date.now() + 7 * 3600e3), day = Math.floor((vn - Date.UTC(vn.getUTCFullYear(), 0, 0)) / 864e5);
+    w.querySelector('.u062-wish').textContent = WISH[(day + vn.getUTCFullYear()) % WISH.length];
+    // Gợi ý tên NV khi gõ
+    fetch('/api/boot').then(r => r.json()).then(j => {
+      const dl = document.createElement('datalist'); dl.id = 'lgNames';
+      dl.innerHTML = ['Thọ'].concat(j.staff || []).map(n => '<option value="' + String(n).replace(/[&"<]/g, c => ({ '&': '&amp;', '"': '&quot;', '<': '&lt;' })[c]) + '">').join('');
+      w.appendChild(dl);
+    }).catch(() => {});
     let busy = false;
     eye.addEventListener('click', () => {
       const on = eye.getAttribute('aria-pressed') !== 'true';
