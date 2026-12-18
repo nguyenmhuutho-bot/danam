@@ -51,6 +51,8 @@
 
   /* ---------- đã đăng nhập: làm mới thông tin + nút chuông ---------- */
   window.__setBadge58 = n => badge(n);
+  // Cố định màn hình: không cho phóng to bằng 2 ngón (iPhone bỏ qua user-scalable=no)
+  ['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
   if (TOKEN) {
     fetch('/api/me', { headers: { Authorization: 'Bearer ' + TOKEN } }).then(r => {
       if (r.status === 401) return logout();
