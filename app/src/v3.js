@@ -316,6 +316,38 @@ export function v3Routes(H) {
     },
 
     /** Cron mỗi 5 phút: gửi tin hẹn giờ + nhắc lại tin khẩn mỗi 15 phút */
+    /* ----- Quên mật khẩu: NV gửi (không cần đăng nhập) → ADMIN duyệt → mật khẩu về mặc định ----- */
+    'POST /api/pwreq': async (env, req) => {
+      const b = await body(req), name = await H.resolveName(env, b.name);
+      if (name === H.ADMIN_NAME) fail(400, 'Tài khoản ADMIN không đặt lại qua đây.');
+      const old = await env.DB.prepare('SELECT * FROM pwreq WHERE name=?').bind(name).first();
+      if (old && old.st === 0 && now() - old.at < 10 * 60000) fail(429, 'Đã báo Quản lý rồi, chờ duyệt nhé.');
+      const tok = Math.random().toString(36).slice(2) + now().toString(36);
+      await env.DB.prepare('INSERT INTO pwreq(name,at,st,tok) VALUES(?,?,0,?) ON CONFLICT(name) DO UPDATE SET at=excluded.at, st=0, tok=excluded.tok, done_at=NULL').bind(name, now(), tok).run();
+      await pushTo(env, await devicesOf(env, [], true), { id: 0, kind: 'msg', title: '🔑 ' + name + ' xin đặt lại mật khẩu', body: 'Bấm để Duyệt hoặc Từ chối.', url: '/#pwreq' });
+      return { ok: true, name, tok };
+    },
+    /** Máy đã gửi xem kết quả: st 0 chờ · 1 duyệt · 2 từ chối */
+    'GET /api/pwreq': async (env, req, url) => {
+      const r = await env.DB.prepare('SELECT name,st FROM pwreq WHERE tok=?').bind(String(url.searchParams.get('tok') || '')).first();
+      return r ? { name: r.name, st: r.st } : { st: -1 };
+    },
+    'GET /api/pwreq/list': async (env, req) => {
+      await session(env, req, 2);
+      return { items: (await env.DB.prepare('SELECT name,at,st,done_at FROM pwreq WHERE st=0 OR done_at>? ORDER BY st, at DESC').bind(now() - 7 * 864e5).all()).results || [] };
+    },
+    'POST /api/pwreq/ok': async (env, req) => {
+      await session(env, req, 2);
+      const b = await body(req), name = String(b.name || ''), ok = !!b.ok;
+      const r = await env.DB.prepare('SELECT * FROM pwreq WHERE name=? AND st=0').bind(name).first();
+      if (!r) fail(404, 'Yêu cầu không còn chờ duyệt.');
+      await env.DB.prepare('UPDATE pwreq SET st=?, done_at=? WHERE name=?').bind(ok ? 1 : 2, now(), name).run();
+      if (ok) {
+        await env.DB.prepare('UPDATE acct SET pw=NULL WHERE name=?').bind(name).run();
+        await pushTo(env, await devicesOf(env, [name], false), { id: 0, kind: 'msg', title: '🔑 Mật khẩu đã được đặt lại', body: 'Đăng nhập bằng mật khẩu mặc định rồi đổi mật khẩu mới nhé.', url: '/' });
+      }
+      return { ok: true };
+    },
     _cron: async env => {
       const due = (await env.DB.prepare('SELECT * FROM sched WHERE at<=?').bind(now() + 30000).all()).results || [];
       for (const x of due) {
