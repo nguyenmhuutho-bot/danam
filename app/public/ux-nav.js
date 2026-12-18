@@ -52,7 +52,7 @@
     var foc = i < 0 ? 0 : i;
     tabs.forEach(function (t, k) { t.tabIndex = k === foc ? 0 : -1; });
     root.classList.toggle('is-none', i < 0);
-    if (i < 0) return;                               // tab Admin (nút trên đầu): không tab nào dưới được chọn
+    if (i < 0) { if (raf) { cancelAnimationFrame(raf); raf = 0; } v = 0; put('-200px'); return; }   // tab Admin (nút trên đầu): không chọn tab dưới → thanh phẳng, không lõm
     target = center(tabs[i]);
     if (rm || jump || root.classList.contains('was-none')) { root.classList.remove('was-none'); x = target; v = 0; put(x); return; }
     if (!raf) raf = requestAnimationFrame(step);
