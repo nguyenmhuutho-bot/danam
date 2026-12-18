@@ -5,7 +5,7 @@ import { Ctx, UserErr, defaultPw } from './gas/core.js';
 import * as google from './google.js';
 import { RPC } from './gas/rpc.js';
 
-const VERSION = '2.0.1';
+const VERSION = '2.0.2';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
