@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F5F6F8">
+<title>Xem thử trang chủ · 1896 Công việc</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Big+Shoulders:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* ===== Bảng màu A: Navy + vàng kim ===== */
+:root,[data-p=a]{
+  --bg:#F5F6F8;--sf:#FFFFFF;--sf2:#F0F2F6;--ink:#0B1B3F;--mut:#5B6478;--line:#E4E7EE;
+  --pri:#2563EB;--gold:#F5B800;--goldt:#9A7200;--ok:#16A34A;--bad:#DC2626;
+  --hero-bg:linear-gradient(140deg,#0B1B3F 0%,#142C63 100%);--hero-ink:#FFFFFF;--hero-mut:#B7C2DA;--ring:#F5B800;--ring-bg:rgba(255,255,255,.14);
+  --tab-on:#0B1B3F;--tab-on-ink:#FFFFFF;
+  --sh:0 1px 2px rgba(11,27,63,.06),0 6px 18px rgba(11,27,63,.06);
+}
+[data-p=a][data-t=dark]{
+  --bg:#000000;--sf:#15171C;--sf2:#1E2128;--ink:#F5F6FA;--mut:#9CA3AF;--line:#2A2E37;
+  --pri:#4C8DFF;--gold:#F5C330;--goldt:#F5C330;--ok:#22C55E;--bad:#F87171;
+  --hero-bg:linear-gradient(140deg,#15171C 0%,#1D2230 100%);--hero-mut:#9CA3AF;--ring-bg:rgba(255,255,255,.10);
+  --tab-on:#F5C330;--tab-on-ink:#111111;
+  --sh:0 0 0 1px #23262E;
+}
+/* ===== Bảng màu B: Xanh (ChatGPT) ===== */
+[data-p=b]{
+  --bg:#F5F6FA;--sf:#FFFFFF;--sf2:#EEF1F6;--ink:#111827;--mut:#64748B;--line:#E5E7EB;
+  --pri:#2878F0;--gold:#2878F0;--goldt:#2878F0;--ok:#16A34A;--bad:#DC2626;
+  --hero-bg:#FFFFFF;--hero-ink:#111827;--hero-mut:#64748B;--ring:#2878F0;--ring-bg:#E5E7EB;
+  --tab-on:#E8F0FE;--tab-on-ink:#2878F0;
+  --sh:0 1px 2px rgba(17,24,39,.05),0 4px 14px rgba(17,24,39,.06);
+}
+[data-p=b][data-t=dark]{
+  --bg:#090B10;--sf:#191C23;--sf2:#22262F;--ink:#F5F6FA;--mut:#9CA3AF;--line:#2A2E37;
+  --pri:#3985FF;--gold:#3985FF;--goldt:#3985FF;--ok:#22C55E;--bad:#F87171;
+  --hero-bg:#191C23;--hero-ink:#F5F6FA;--hero-mut:#9CA3AF;--ring:#3985FF;--ring-bg:#2A2E37;
+  --tab-on:rgba(57,133,255,.16);--tab-on-ink:#6AA4FF;
+  --sh:0 0 0 1px #23262E;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Be Vietnam Pro",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 104px);max-width:520px;margin:0 auto;transition:background .3s}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+svg{display:block}
+.num{font-family:"Big Shoulders","Be Vietnam Pro",sans-serif;font-weight:800;letter-spacing:.01em}
+
+/* Đầu trang */
+.hd{display:flex;align-items:center;gap:12px;padding:8px 0 16px}
+.av{width:44px;height:44px;border-radius:50%;flex:none;background:var(--sf) url(/icon-192.png) center/cover;box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--line)}
+.hd .t{flex:1;min-width:0}
+.hd h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+.hd .d{display:inline-flex;margin-top:3px;font-size:12.5px;font-weight:600;color:var(--mut)}
+.ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--sf);box-shadow:var(--sh);color:var(--ink)}
+.ib svg{width:20px;height:20px}
+
+/* Thẻ tiến độ */
+.hero{display:flex;align-items:center;gap:16px;width:100%;text-align:left;padding:18px;border-radius:24px;background:var(--hero-bg);color:var(--hero-ink);box-shadow:var(--sh);margin-bottom:22px}
+.ring{position:relative;width:78px;height:78px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:8;stroke-linecap:round}
+.ring .bg{stroke:var(--ring-bg)}.ring .fg{stroke:var(--ring);transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:26px}
+.hero .t{flex:1;min-width:0}
+.hero small{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--hero-mut)}
+.hero .big{font-size:17px;font-weight:800;margin:2px 0 8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:99px;font-size:12.5px;font-weight:700;background:rgba(255,255,255,.12)}
+[data-p=b] .chip{background:var(--sf2)}
+.chip.next{background:var(--gold);color:#111}
+[data-p=b] .chip.next{color:#fff}
+.chip svg{width:14px;height:14px}
+
+/* Nhóm */
+.gh{display:flex;align-items:baseline;justify-content:space-between;margin:0 4px 10px}
+.gh h2{margin:0;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.gh span{font-size:12.5px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:24px}
+.card{position:relative;display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:20px;background:var(--sf);box-shadow:var(--sh);text-align:left;min-height:118px;transition:transform .15s}
+.card:active,.row:active,.soon:active{transform:scale(.97)}
+.ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 13%,transparent);color:var(--c)}
+.ic svg{width:22px;height:22px}
+.card b{font-size:15px;font-weight:700;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.st{display:flex;align-items:center;gap:8px;margin-top:auto}
+.bar{flex:1;height:5px;border-radius:9px;background:var(--sf2);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px;background:var(--c)}
+.st em{font-style:normal;font-size:12.5px;font-weight:700;color:var(--mut)}
+.st em.ok{color:var(--ok)}
+.st .sub{font-size:12.5px;font-weight:600;color:var(--mut)}
+.bd{position:absolute;top:12px;right:12px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--bad);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
+.dot{position:absolute;top:14px;right:14px;width:9px;height:9px;border-radius:50%;background:var(--bad);box-shadow:0 0 0 3px color-mix(in srgb,var(--bad) 22%,transparent)}
+
+/* Danh sách quản lý kiểu Cài đặt iPhone */
+.list{background:var(--sf);border-radius:20px;box-shadow:var(--sh);overflow:hidden;margin-bottom:24px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 14px;text-align:left;transition:transform .15s}
+.row+.row{border-top:1px solid var(--line)}
+.row .ic{width:34px;height:34px;border-radius:10px}
+.row .ic svg{width:19px;height:19px}
+.row b{flex:1;font-size:15px;font-weight:600}
+.row small{font-size:12.5px;color:var(--mut);font-weight:600}
+.chev{width:18px;height:18px;color:var(--mut);opacity:.7}
+
+/* Sắp có */
+.soons{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 20px;padding:0 16px 4px;scrollbar-width:none}
+.soons::-webkit-scrollbar{display:none}
+.soon{flex:none;display:flex;align-items:center;gap:8px;padding:8px 14px 8px 8px;border-radius:16px;border:1.5px dashed var(--line);color:var(--mut);transition:transform .15s}
+.soon .ic{width:30px;height:30px;border-radius:9px;background:var(--sf2);color:var(--mut)}
+.soon .ic svg{width:17px;height:17px}
+.soon b{font-size:13.5px;font-weight:700;color:var(--ink);opacity:.75}
+.soon small{display:block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.ver{text-align:center;font-size:12px;color:var(--mut);opacity:.7}
+
+/* Thanh dưới */
+.tb{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 10px);max-width:496px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:6px;border-radius:26px;background:color-mix(in srgb,var(--sf) 82%,transparent);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 0 0 1px var(--line),0 10px 30px rgba(0,0,0,.12);z-index:20}
+.tab{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:54px;border-radius:20px;color:var(--mut);font-size:11.5px;font-weight:700;transition:background .2s,color .2s}
+.tab svg{width:23px;height:23px}
+.tab.on{background:var(--tab-on);color:var(--tab-on-ink)}
+.tab em{position:absolute;top:5px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font:800 11px/18px "Be Vietnam Pro";font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--sf)}
+
+/* Bảng trượt */
+.sh{position:fixed;inset:0;z-index:40;display:none}
+.sh.open{display:block}
+.sh .bk{position:absolute;inset:0;background:rgba(0,0,0,.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .25s}
+.sh.open.in .bk{opacity:1}
+.sh .p{position:absolute;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;max-height:88vh;overflow:auto;background:var(--bg);border-radius:26px 26px 0 0;padding:8px 16px calc(env(safe-area-inset-bottom) + 20px);transform:translateY(100%);transition:transform .35s cubic-bezier(.2,.9,.25,1)}
+.sh.open.in .p{transform:none}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.shh{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.shh h3{flex:1;margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em}
+.x{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--sf2);color:var(--mut)}
+.x svg{width:18px;height:18px}
+.me{display:flex;align-items:center;gap:14px;padding:16px;border-radius:20px;background:var(--sf);box-shadow:var(--sh);margin-bottom:18px}
+.me .av{width:58px;height:58px}
+.me b{display:block;font-size:18px;font-weight:800}
+.role{display:inline-block;margin-top:3px;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:800;letter-spacing:.04em;background:color-mix(in srgb,var(--goldt) 15%,transparent);color:var(--goldt)}
+.sw{width:51px;height:31px;border-radius:16px;background:var(--line);position:relative;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .25s cubic-bezier(.2,.9,.25,1)}
+.sw.on{background:#34C759}.sw.on::after{transform:translateX(20px)}
+.out{width:100%;min-height:52px;border-radius:16px;background:var(--sf);box-shadow:var(--sh);color:var(--bad);font-weight:700}
+
+/* Bảng tuỳ chọn xem thử */
+.pv{height:36px;padding:0 12px;border-radius:18px;background:#FF6B00;color:#fff;font-size:12.5px;font-weight:800;box-shadow:0 4px 14px rgba(255,107,0,.3);flex:none}
+.opt{margin-bottom:16px}
+.opt>b{display:block;font-size:13px;font-weight:800;color:var(--mut);margin:0 4px 6px;text-transform:uppercase;letter-spacing:.05em}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:14px;background:var(--sf2)}
+.seg button{min-height:40px;border-radius:11px;font-size:14px;font-weight:700;color:var(--mut)}
+.seg button.on{background:var(--sf);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.note{font-size:13px;color:var(--mut);margin:4px 4px 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:350px){body{padding-left:12px;padding-right:12px}.card{padding:12px}.hd h1{font-size:20px}}
+</style>
+</head>
+<body data-p="a" data-t="light">
+
+<header class="hd">
+  <button class="av" id="avBtn" aria-label="Tài khoản"></button>
+  <div class="t"><h1>Chào, <span id="nm">Thọ</span></h1><span class="d">Thứ Bảy, 19/12/2026</span></div>
+  <button class="pv" id="pvBtn">Tuỳ chọn</button>
+  <button class="ib" id="thBtn" aria-label="Đổi sáng/tối"></button>
+</header>
+
+<button class="hero" id="hero">
+  <div class="ring"><svg viewBox="0 0 80 80"><circle class="bg" cx="40" cy="40" r="34"/><circle class="fg" cx="40" cy="40" r="34" stroke-dasharray="213.6" stroke-dashoffset="213.6"/></svg><b class="num" id="rn">2/4</b></div>
+  <div class="t">
+    <small id="heroT">Hôm nay của bạn</small>
+    <div class="big" id="heroB">Xong 2 · Còn 2 · 50%</div>
+    <div class="chips"><span class="chip next" id="heroN"></span></div>
+  </div>
+</button>
+
+<div class="gh"><h2>Hằng ngày</h2><span id="dailyN">2 việc cần làm</span></div>
+<div class="grid" id="daily"></div>
+
+<div id="mgW">
+<div class="gh"><h2>Quản lý</h2></div>
+<div class="list" id="mg"></div>
+</div>
+
+<div class="gh"><h2>Sắp có</h2></div>
+<div class="soons" id="soon"></div>
+
+<p class="ver">1896 Công việc · bản xem thử</p>
+
+<nav class="tb" id="tb"></nav>
+
+<div class="sh" id="sh"><div class="bk"></div><div class="p"><div class="grab"></div><div class="shh"><h3 id="shT"></h3><button class="x" id="shX" aria-label="Đóng"></button></div><div id="shB"></div></div></div>
+
+<script>
+const I = {
+  tt:'<path d="M3 10v4a1 1 0 0 0 1 1h3l5 4V5L7 9H4a1 1 0 0 0-1 1z"/><path d="M16 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
+  rise:'<path d="M12 2v7M4.9 10.9l1.4 1.4M2 18h2M20 18h2M19.1 10.9l-1.4 1.4M22 22H2M8 6l4-4 4 4M16 18a4 4 0 0 0-8 0"/>',
+  set:'<path d="M12 9V2M4.9 10.9l1.4 1.4M2 18h2M20 18h2M19.1 10.9l-1.4 1.4M22 22H2M16 5l-4 4-4-4M16 18a4 4 0 0 0-8 0"/>',
+  vs:'<path d="M9.9 3.6 11 7l3.4 1.1L11 9.2 9.9 12.6 8.8 9.2 5.4 8.1 8.8 7z"/><path d="M17.5 12.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8zM6.5 15.5l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z"/>',
+  ca:'<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M7.5 14h3M13.5 14h3M7.5 17.5h3"/>',
+  th:'<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>',
+  star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+  bell:'<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  shield:'<path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/>',
+  doc:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  truck:'<path d="M3 6h11v10H3zM14 9h4l3 3.5V16h-7z"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+  pin:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  brief:'<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7M3 12.5h18"/>',
+  chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  msg:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A1.5 1.5 0 0 1 4 14.5z"/>',
+  chat:'<path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20.5l1.6-5.3A8.4 8.4 0 1 1 21 11.5z"/>',
+  chev:'<path d="m9 6 6 6-6 6"/>', x:'<path d="M6 6l12 12M18 6 6 18"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  img:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+  key:'<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3M14 9l2 2"/>',
+  vol:'<path d="M3 10v4a1 1 0 0 0 1 1h3l5 4V5L7 9H4a1 1 0 0 0-1 1z"/><path d="M16 9a4 4 0 0 1 0 6"/>',
+  hd:'<path d="M4 6h16v10H4zM8 20h8M12 16v4"/>'
+};
+const TIKTOK = '<svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12.53.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>';
+const ic = (k, w) => k === 'tiktok' ? TIKTOK : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 1.9) + '" stroke-linecap="round" stroke-linejoin="round">' + I[k] + '</svg>';
+const $ = id => document.getElementById(id);
+const st = { p: 'a', t: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light', tab4: 'gopy', db: 'Dashboard', role: 'admin' };
+
+const DAILY = [
+  { k: 'tt', t: 'Truyền thông', c: '#2563EB', d: 1, n: 3, folder: true },
+  { k: 'vs', t: 'Vệ sinh', c: '#0D9488', d: 1, n: 1 },
+  { k: 'ca', t: 'Ca làm việc', c: '#7C3AED', sub: 'Ca sáng · 08:00–15:00' },
+  { k: 'th', t: 'Tổng hợp', c: '#D97706', sub: '19 người làm hôm nay' }
+];
+const DAILY_AD = [
+  { k: 'tt', t: 'Truyền thông', c: '#2563EB', d: 12, n: 57, folder: true, late: true },
+  { k: 'vs', t: 'Vệ sinh', c: '#0D9488', d: 8, n: 19 },
+  { k: 'ca', t: 'Ca làm việc', c: '#7C3AED', sub: '12 sáng · 7 chiều' },
+  { k: 'th', t: 'Tổng hợp', c: '#D97706', sub: 'Xem ảnh từng người' }
+];
+const MG = [
+  { k: 'star', t: 'CV Leader', c: '#4F46E5', s: 'Nhắc · Giao việc' },
+  { k: 'bell', t: 'Tạo thông báo', c: '#DC2626', s: '' },
+  { k: 'shield', t: 'Quản trị', c: '#475569', s: '' }
+];
+const SOON = [{ k: 'doc', t: 'Tờ rơi' }, { k: 'truck', t: 'Roadshow' }, { k: 'pin', t: 'Khu vực phụ trách' }];
+const TT = [
+  { k: 'rise', t: 'Share sáng', c: '#F59E0B', s: 'Xong 08:42', ok: true },
+  { k: 'set', t: 'Share chiều', c: '#EA580C', s: 'Mở lúc 14:00' },
+  { k: 'tiktok', t: 'TikTok', c: 'var(--ink)', s: 'Hạn 21:00' }
+];
+
+function card(x) {
+  const pc = x.n ? Math.round(x.d / x.n * 100) : 0, done = x.n && x.d >= x.n;
+  const left = x.n ? x.n - x.d : 0;
+  return '<button class="card" style="--c:' + x.c + '"' + (x.folder ? ' data-folder' : '') + '>' +
+    (x.late ? '<span class="dot" aria-label="Trễ hạn"></span>' : (left && st.role !== 'admin' ? '<span class="bd">' + left + '</span>' : '')) +
+    '<span class="ic">' + ic(x.k) + '</span><b>' + x.t + '</b>' +
+    (x.n ? '<span class="st"><span class="bar"><i style="width:' + pc + '%"></i></span><em class="num' + (done ? ' ok' : '') + '" style="font-size:16px">' + x.d + '/' + x.n + '</em></span>'
+         : '<span class="st"><span class="sub">' + x.sub + '</span></span>') + '</button>';
+}
+function render() {
+  document.body.dataset.p = st.p; document.body.dataset.t = st.t;
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--bg').trim();
+  $('thBtn').innerHTML = ic(st.t === 'dark' ? 'sun' : 'moon');
+  const ad = st.role === 'admin';
+  $('nm').textContent = ad ? 'Thọ' : 'Nhung';
+  $('daily').innerHTML = (ad ? DAILY_AD : DAILY).map(card).join('');
+  $('dailyN').textContent = ad ? 'Cả nhóm: 20/76 lượt' : '2 việc cần làm';
+  $('mgW').style.display = ad ? '' : 'none';
+  $('mg').innerHTML = MG.map(x => '<button class="row" style="--c:' + x.c + '"><span class="ic">' + ic(x.k) + '</span><b>' + x.t + '</b>' + (x.s ? '<small>' + x.s + '</small>' : '') + '<span class="chev">' + ic('chev', 2.2) + '</span></button>').join('');
+  $('soon').innerHTML = SOON.map(x => '<button class="soon"><span class="ic">' + ic(x.k) + '</span><span><b>' + x.t + '</b><small>Sắp có</small></span></button>').join('');
+  const r = ad ? [20, 76] : [2, 4];
+  $('rn').textContent = r[0] + '/' + r[1];
+  $('heroT').textContent = ad ? 'Cả nhóm hôm nay' : 'Hôm nay của bạn';
+  $('heroB').textContent = 'Xong ' + r[0] + ' · Còn ' + (r[1] - r[0]) + ' · ' + Math.round(r[0] / r[1] * 100) + '%';
+  $('heroN').innerHTML = ic('clock', 2.2) + (ad ? '3 người chưa share sáng' : 'Tiếp theo: Share chiều 14:00');
+  requestAnimationFrame(() => { document.querySelector('.ring .fg').style.strokeDashoffset = 213.6 * (1 - r[0] / r[1]); });
+  const tabs = [['brief', 'Công việc', 1], ['bell', 'Thông báo', 0, 2], ['chart', st.db], st.tab4 === 'chat' ? ['chat', 'Chat', 0, 5] : ['msg', 'Góp ý']];
+  $('tb').innerHTML = tabs.map(t => '<button class="tab' + (t[2] ? ' on' : '') + '">' + ic(t[0], t[2] ? 2.2 : 1.9) + t[1] + (t[3] ? '<em>' + t[3] + '</em>' : '') + '</button>').join('');
+}
+
+/* Bảng trượt */
+function sheet(title, html) {
+  $('shT').textContent = title; $('shB').innerHTML = html;
+  const s = $('sh'); s.classList.add('open'); requestAnimationFrame(() => requestAnimationFrame(() => s.classList.add('in')));
+}
+function closeSheet() { const s = $('sh'); s.classList.remove('in'); setTimeout(() => s.classList.remove('open'), 300); }
+$('shX').innerHTML = ic('x', 2.2); $('shX').onclick = closeSheet; document.querySelector('.sh .bk').onclick = closeSheet;
+
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-folder]')) {
+    sheet('Truyền thông', '<div class="grid">' + TT.map(x => '<button class="card" style="--c:' + x.c + '"><span class="ic">' + ic(x.k) + '</span><b>' + x.t + '</b><span class="st"><span class="sub" style="' + (x.ok ? 'color:var(--ok)' : '') + '">' + x.s + '</span></span></button>').join('') + '</div><p class="note">Icon mới: mặt trời mọc (sáng), mặt trời lặn (chiều), logo TikTok.</p>');
+  }
+  const sw = e.target.closest('.sw'); if (sw) sw.classList.toggle('on');
+  const sg = e.target.closest('.seg button'); if (sg) { st[sg.parentNode.dataset.k] = sg.dataset.v; render(); openOpts(); }
+});
+$('thBtn').onclick = () => { st.t = st.t === 'dark' ? 'light' : 'dark'; render(); };
+$('avBtn').onclick = () => {
+  const r = (k, c, t, right) => '<div class="row" style="--c:' + c + '"><span class="ic">' + ic(k) + '</span><b>' + t + '</b>' + (right || '<span class="chev">' + ic('chev', 2.2) + '</span>') + '</div>';
+  sheet('Tài khoản',
+    '<div class="me"><span class="av"></span><div><b>' + (st.role === 'admin' ? 'Thọ' : 'Nhung') + '</b><span class="role">' + (st.role === 'admin' ? 'ADMIN' : 'NHÂN VIÊN') + '</span></div></div>' +
+    '<div class="gh"><h2>Cá nhân</h2></div><div class="list">' + r('img', '#2563EB', 'Đổi ảnh đại diện') + r('key', '#D97706', 'Đổi mật khẩu') + '</div>' +
+    '<div class="gh"><h2>Máy này</h2></div><div class="list">' + r('bell', '#DC2626', 'Thông báo đẩy', '<span class="sw"></span>') + r('vol', '#0D9488', 'Âm thanh', '<span class="sw on"></span>') + r('moon', '#4F46E5', 'Giao diện tối', '<span class="sw' + (st.t === 'dark' ? ' on' : '') + '"></span>') + '</div>' +
+    (st.role === 'admin' ? '<div class="gh"><h2>Quản trị</h2></div><div class="list">' + r('shield', '#475569', 'Quản trị') + '</div>' : '') +
+    '<button class="out">Đăng xuất</button><p class="ver" style="margin-top:14px">1896 Công việc · v3.0.3</p>');
+};
+function seg(k, label, opts) {
+  return '<div class="opt"><b>' + label + '</b><div class="seg" data-k="' + k + '">' + opts.map(o => '<button data-v="' + o[0] + '" class="' + (st[k] === o[0] ? 'on' : '') + '">' + o[1] + '</button>').join('') + '</div></div>';
+}
+function openOpts() {
+  sheet('Tuỳ chọn xem thử',
+    seg('p', '1. Bảng màu', [['a', 'Navy + vàng kim'], ['b', 'Xanh (ChatGPT)']]) +
+    seg('tab4', '2. Tab thứ 4', [['gopy', 'Góp ý'], ['chat', 'Chat']]) +
+    seg('db', '3. Tên tab', [['Dashboard', 'Dashboard'], ['Thống kê', 'Thống kê']]) +
+    seg('t', 'Giao diện', [['light', 'Sáng'], ['dark', 'Tối']]) +
+    seg('role', 'Xem theo vai trò', [['nv', 'Nhân viên'], ['admin', 'ADMIN']]) +
+    '<p class="note">Bấm ô Truyền thông để xem icon mới, bấm ảnh đại diện để xem menu tài khoản. Trang này chỉ để xem, không có dữ liệu thật.</p>');
+}
+$('pvBtn').onclick = openOpts;
+render();
+</script>
+</body>
+</html>
