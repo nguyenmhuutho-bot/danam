@@ -44,6 +44,8 @@
 .tb .sw:checked::after{left:20px}
 .tb .sw:disabled{opacity:.35}
 .tb .st{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.tb .st>div{min-width:0;white-space:normal}
+.tb .st .mu,.tb .st b{white-space:normal;overflow-wrap:anywhere}
 .tb .x{border:0;background:none;font-size:18px;color:var(--muted);padding:4px 6px;cursor:pointer}
 .tb .empty{text-align:center;color:var(--muted);padding:40px 10px}
 .tb .pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;background:var(--green-soft);color:var(--green)}
