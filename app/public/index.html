@@ -35,7 +35,7 @@ a{color:inherit}
 
 /* ---------- Header ---------- */
 .top{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,var(--navy),var(--navy2));color:#fff;box-shadow:0 4px 18px rgba(10,26,58,.25)}
-.top-in{max-width:680px;margin:0 auto;padding:14px 16px 0}
+.top-in{max-width:680px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 0}
 .top-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
 .brand-mark{width:34px;height:34px;border-radius:10px;background:#FACC15;color:var(--navy);display:grid;place-items:center;font-weight:800;font-size:16px;flex:none}
@@ -916,7 +916,7 @@ function renderPicker(st) {
   const order = a => a.filter(n => off.indexOf(n) < 0).concat(a.filter(n => off.indexOf(n) >= 0));   // người nghỉ xếp cuối
   const nv = order(st.staff.filter(n => !who[n] || who[n].g !== 'pg')), pg = order(st.staff.filter(n => who[n] && who[n].g === 'pg'));
   const grp = (lbl, arr, right) => arr.length ? '<div class="pk-grp"><span>' + lbl + ' · ' + arr.length + '</span><span>' + (right || '') + '</span></div><div class="pk-grid">' + arr.map(btn).join('') + '</div>' : '';
-  return '<div class="card picker"><div class="card-h"><span class="ttl">👋 Bạn là ai?</span><span class="meta">' + st.staff.length + ' người</span></div>' +
+  return '<div class="card picker"><div class="card-h"><span class="ttl">' + (window.ME && window.ME.role !== 'staff' ? '👀 ADMIN: chọn NV để xem / làm thay' : '👋 Bạn là ai?') + '</span><span class="meta">' + st.staff.length + ' người</span></div>' +
     '<div class="card-b">' + (pg.length ? grp('NHÂN VIÊN', nv, st.llv ? 'ca hôm nay' : '') + grp('PG | PB', pg) : '<div class="pk-grid">' + nv.map(btn).join('') + '</div>') + '</div></div>';
 }
 
@@ -1554,7 +1554,7 @@ document.addEventListener('click', async e => {
 
   if (act === 'reload') return loadState();
   if (act === 'pick') { S.me = el.dataset.name; store.set('dd_me', S.me); renderHeader(); renderHome(); window.scrollTo(0, 0); return; }
-  if (act === 'switch') { location.href = '/thongbao.html#set'; return;
+  if (act === 'switch') { if (!window.ME || window.ME.role === 'staff') { location.href = '/thongbao.html#set'; return; }
     if (S.tab !== 'home') setTab('home');
     ['sang', 'chieu', 'vesinh'].forEach(clearPending); S.ttDraft = '';
     S.me = null; store.del('dd_me'); renderHeader(); renderHome(); return;
