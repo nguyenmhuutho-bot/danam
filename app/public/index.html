@@ -14,7 +14,6 @@
 <script src="/ux-toast.js"></script>
 <script src="/ux-btn.js"></script>
 <script src="/ux-upload.js"></script>
-<script src="/ux-nav.js"></script>
 <script src="/tb.js"></script>
 <script src="/app3.js"></script>
 <base target="_top">
@@ -715,19 +714,12 @@ main{padding-bottom:calc(110px + max(8px,env(safe-area-inset-bottom)))}
   </div>
 </main>
 <!-- Lucian UX/UI Prompt #041 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#041 -->
-<nav class="ux u041" aria-label="Điều hướng">
-  <div class="u041-in">
-  <span class="u041-shadow" aria-hidden="true"></span>
-  <div class="u041-bar" aria-hidden="true"></div>
-  <span class="u041-bub" aria-hidden="true"></span>
-  <ul class="u041-tabs" role="tablist" aria-label="Điều hướng">
-    <li role="none"><button class="u041-tab" type="button" role="tab" data-tab="cv" aria-selected="true" aria-label="Công việc"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18M10.5 12.5v1.5h3v-1.5"/></svg></span><em class="u041-bd" id="cvN" hidden></em><span class="u041-lab">Công việc</span></button></li>
-    <li role="none"><button class="u041-tab" type="button" role="tab" data-tab="tb" aria-selected="false" aria-label="Thông báo"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5a2.2 2.2 0 0 0 4 0"/></svg></span><em class="u041-bd" id="bell58n" hidden></em><span class="u041-lab">Thông báo</span></button></li>
-    <li role="none"><button class="u041-tab" type="button" role="tab" data-tab="db" aria-selected="false" aria-label="Dashboard"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/></svg></span><span class="u041-lab">Dashboard</span></button></li>
-  </ul>
-  </div>
+<nav class="tb4" aria-label="Điều hướng">
+  <button type="button" data-tab="cv" class="on" aria-label="Công việc"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18"/></svg>Công việc<em id="cvN" hidden></em></button>
+  <button type="button" data-tab="tb" aria-label="Thông báo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5a2.2 2.2 0 0 0 4 0"/></svg>Thông báo<em id="bell58n" hidden></em></button>
+  <button type="button" data-tab="db" aria-label="Dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/></svg>Dashboard</button>
+  <button type="button" data-a3="gopy" aria-label="Góp ý"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A1.5 1.5 0 0 1 4 14.5z"/><path d="M8.5 8.5h7M8.5 11.5h4.5"/></svg>Góp ý<em id="gyN" hidden></em></button>
 </nav>
-<button type="button" class="gy-fab" data-a3="gopy" aria-label="Góp ý"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/><path d="M8.5 8.5h7M8.5 11.5h4.5"/></svg><em id="gyN" hidden></em></button>
 
 <div id="viewer" class="viewer" hidden role="dialog" aria-modal="true">
   <div class="viewer-h">
@@ -787,7 +779,7 @@ function ask(o) {
     const back = () => { if (!done) { done = true; document.removeEventListener('keydown', key, true); w.classList.remove('show'); setTimeout(() => w.remove(), 160); res(false); } };
     w.addEventListener('click', e => { e.stopPropagation(); if (e.target === w || e.target.classList.contains('ask-no')) end(false); else if (e.target.classList.contains('ask-ok')) end(true); });
     document.addEventListener('keydown', key, true);
-    try { history.pushState({ ask: 1 }, ''); addEventListener('popstate', back); } catch (e) {}
+    if (!window.IOS58) try { history.pushState({ ask: 1 }, ''); addEventListener('popstate', back); } catch (e) {}
     document.body.appendChild(w);
     requestAnimationFrame(() => { w.classList.add('show'); w.querySelector('.ask-ok').focus(); });
   });

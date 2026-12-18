@@ -236,7 +236,7 @@ html[data-theme=dark] .u062-bg::before{background-image:radial-gradient(rgba(255
 .u062l::before{width:380px;height:380px;right:-160px;top:-150px;background:radial-gradient(circle,rgba(245,195,48,.35),rgba(245,195,48,0) 68%);filter:blur(30px)}
 .u062l::after{width:380px;height:380px;left:-160px;bottom:-160px;background:radial-gradient(circle,rgba(76,141,255,.35),rgba(76,141,255,0) 68%);filter:blur(34px)}
 .u062-bg::before,html[data-theme=dark] .u062-bg::before{background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1.3px)}
-.u062,html[data-theme=dark] .u062{max-width:420px;margin:0 auto;min-height:100%;border:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;display:flex}
+.u062,html[data-theme=dark] .u062{width:100%;max-width:420px;margin:0 auto;min-height:100%;border:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;display:flex}
 .u062-pane{padding:calc(env(safe-area-inset-top) + 44px) 24px calc(env(safe-area-inset-bottom) + 64px)}
 .u062-login{flex:1;justify-content:flex-start}
 .u062-logo{width:132px;height:132px;margin-top:4vh;filter:drop-shadow(0 18px 30px rgba(245,184,0,.28))}
@@ -248,7 +248,8 @@ html[data-theme=dark] .u062-bg::before{background-image:radial-gradient(rgba(255
 .u062-go{height:56px;border-radius:16px;box-shadow:0 14px 28px -12px rgba(245,184,0,.65);font-size:17px}
 .u062-fg{align-self:center;margin:4px 0 0;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:rgba(255,255,255,.08);color:#F5C330;font-size:14px;font-weight:700}
 .u062-fg:active{transform:scale(.97)}
-.u062-msg{margin:0 0 10px;padding:11px 14px;border-radius:14px;background:rgba(245,195,48,.14);color:#FFE08A;font-size:13.5px;font-weight:600;line-height:1.45;text-align:center}
+.u062-login>*{flex-shrink:0}
+.u062-pane>p.u062-msg{margin:0 0 10px;padding:11px 14px;border-radius:14px;background:rgba(245,195,48,.14);color:#FFE08A;font-size:13.5px;font-weight:600;line-height:1.45;text-align:center}
 .u062-msg[hidden]{display:none}
 .u062-store,html[data-theme=dark] .u062-store{color:rgba(255,255,255,.45);letter-spacing:.12em}
 .u062-hi{justify-content:center}
