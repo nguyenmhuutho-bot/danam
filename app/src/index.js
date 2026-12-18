@@ -7,7 +7,7 @@ const CLEAN_CRON = '0 20 * * *';
 import * as google from './google.js';
 import { RPC } from './gas/rpc.js';
 
-const VERSION = '2.2.0';
+const VERSION = '2.3.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -415,7 +415,7 @@ const routes = {
 /** Google gọi về sau khi anh bấm Cho phép */
 async function googleCallback(env, url) {
   const st = await kvGet(env, 'gstate');
-  const back = msg => Response.redirect(url.origin + '/thongbao.html?google=' + encodeURIComponent(msg), 302);
+  const back = msg => Response.redirect(url.origin + '/?google=' + encodeURIComponent(msg), 302);
   if (!st || st.state !== url.searchParams.get('state') || now() - st.t > 15 * 60000) return back('Phiên kết nối hết hạn, bấm Kết nối lại.');
   if (url.searchParams.get('error')) return back('Đã huỷ: ' + url.searchParams.get('error'));
   try { await google.callback(env.DB, url.origin, url.searchParams.get('code')); } catch (e) { return back(e.message); }

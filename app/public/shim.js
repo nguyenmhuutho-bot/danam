@@ -50,6 +50,7 @@
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').then(r => r.update()).catch(() => {});
 
   /* ---------- đã đăng nhập: làm mới thông tin + nút chuông ---------- */
+  window.__setBadge58 = n => badge(n);
   if (TOKEN) {
     fetch('/api/me', { headers: { Authorization: 'Bearer ' + TOKEN } }).then(r => {
       if (r.status === 401) return logout();
@@ -103,14 +104,17 @@
         const a = $('pw58a').value, b = $('pw58b').value;
         if (a.length < 6) { $('pw58e').textContent = '⚠️ Mật khẩu ít nhất 6 ký tự.'; return; }
         if (a !== b) { $('pw58e').textContent = '⚠️ 2 lần nhập không giống nhau.'; return; }
-        $('pw58s').disabled = true; $('pw58s').textContent = 'Đang lưu…';
-        try {
+        $('pw58e').textContent = '';
+        const go = async () => {
           const r = await fetch('/api/password', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + TOKEN }, body: JSON.stringify({ pw: a }) });
           const j = await r.json();
           if (!r.ok) throw new Error(j.error || 'Lỗi ' + r.status);
+        };
+        try {
+          await (window.ux438 ? window.ux438($('pw58s'), go) : go());   // nút co → xoay → ✓ (ux-btn.js)
           me.defaultPw = false; LS.set('me58', JSON.stringify(me)); w.remove();
           if (window.toast) window.toast('✅ Đã đổi mật khẩu');
-        } catch (ex) { $('pw58e').textContent = '⚠️ ' + ex.message; $('pw58s').disabled = false; $('pw58s').textContent = 'Lưu'; }
+        } catch (ex) { $('pw58e').textContent = '⚠️ ' + ex.message; }
       };
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show); else show();
