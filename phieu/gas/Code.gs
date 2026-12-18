@@ -7,7 +7,7 @@
  *   H: Báo đã dùng (ai báo, lúc nào, ghi chú) — dòng bị báo tô đỏ, không phát lại
  * Hàm trang gọi phải tên appXxx.
  */
-const APP_VER = '1.1.1';
+const APP_VER = '1.1.2';
 const SHEET_NAME = '1896 EVENT';
 const LLV_NAME = '58250 - QL LLV';
 const TZ = 'Asia/Ho_Chi_Minh';
