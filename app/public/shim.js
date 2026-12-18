@@ -58,9 +58,9 @@
       if (r.status === 401) return logout();
       return r.json().then(m => {
         const old = me;
-        me = { role: m.role, name: m.name, show: m.show || m.name, avatar: m.avatar || '', level: m.level, defaultPw: m.defaultPw };
+        me = { role: m.role, name: m.name, show: m.show || m.name, avatar: m.avatar || '', level: m.level, media: !!m.media, defaultPw: m.defaultPw };
         LS.set('me58', JSON.stringify(me)); window.ME = me;
-        if (!old || old.name !== me.name || old.level !== me.level || old.role !== me.role) location.reload();
+        if (!old || old.name !== me.name || old.level !== me.level || old.role !== me.role || !!old.media !== me.media) location.reload();
         badge(m.unread);
         if (window.__meChanged) window.__meChanged(me);
         if (m.defaultPw && !sessionStorage.getItem('pwLater')) firstPw();
@@ -284,7 +284,7 @@
         }
         LS.set('tok', j.token); LS.set('lastName58', j.name);
         const m = await (await fetch('/api/me', { headers: { Authorization: 'Bearer ' + j.token } })).json();
-        LS.set('me58', JSON.stringify({ role: m.role, name: m.name, show: m.show || m.name, avatar: m.avatar || '', level: m.level, defaultPw: m.defaultPw }));
+        LS.set('me58', JSON.stringify({ role: m.role, name: m.name, show: m.show || m.name, avatar: m.avatar || '', level: m.level, media: !!m.media, defaultPw: m.defaultPw }));
         if (m.role === 'staff') LS.set('dd_me', m.name); else LS.del('dd_me');
         go.classList.remove('busy'); go.classList.add('ok'); go.setAttribute('aria-label', 'Đã đăng nhập');
         hi.querySelector('h3').textContent = 'Xin chào, ' + (m.show || m.name);
