@@ -1,7 +1,36 @@
-// Service worker: nhận thông báo đẩy, cập nhật số trên icon, mở app khi bấm.
-// Không lưu bộ nhớ đệm → app luôn là bản mới nhất.
+// Service worker: mở app tức thì (lưu khung app trên máy, tải bản mới ngầm), nhận thông báo đẩy, cập nhật số trên icon.
+// Khung app: dùng bản đã lưu ngay, đồng thời tải bản mới; có bản mới thì báo trang để lần mở sau dùng bản mới.
+// Dữ liệu (/api/*) luôn lấy từ máy chủ.
+const C = 'shell-v1';
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k !== C) await caches.delete(k);
+  await self.clients.claim();
+})()));
+self.addEventListener('fetch', e => {
+  const r = e.request, u = new URL(r.url);
+  if (r.method !== 'GET') return;
+  const font = /fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);
+  if (u.origin === location.origin) {
+    if (u.pathname.startsWith('/api/') || u.pathname === '/sw.js' || u.search.includes('google=')) return;
+  } else if (!font) return;
+  const key = u.origin === location.origin && (u.pathname === '/' || u.pathname === '/index.html') ? '/' : r;
+  e.respondWith((async () => {
+    const c = await caches.open(C), hit = await c.match(key);
+    const net = (font ? fetch(r) : fetch(r.url, { cache: 'no-cache' })).then(async res => {
+      if (res && (res.ok || res.type === 'opaque')) {
+        if (hit && key === '/') {
+          const [a, b] = await Promise.all([hit.clone().text(), res.clone().text()]);
+          if (a !== b) (await self.clients.matchAll({ type: 'window' })).forEach(cl => cl.postMessage({ t: 'upd' }));
+        }
+        await c.put(key, res.clone());
+      }
+      return res;
+    });
+    if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
+    return net;
+  })());
+});
 
 self.addEventListener('push', e => {
   let d = {};

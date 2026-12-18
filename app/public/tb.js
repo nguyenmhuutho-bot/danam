@@ -470,6 +470,11 @@
   function popOpen(kind, anchor) {
     if (P.kind === kind) return popClose();
     popClose();
+    if (kind === 'menu' && window.APP3) {   // bản 3.1: menu tài khoản là bảng trượt
+      P.kind = kind; P.hist = false; P.pw = false; P.bg = null;
+      const sh = APP3.sheet({ title: 'Tài khoản', full: false, html: '', onClose: () => { if (P.sh === sh) { P.sh = null; P.kind = ''; P.el = null; } } });
+      P.sh = sh; P.el = sh.body; return;
+    }
     if (!document.getElementById('tbpCss')) { const st = document.createElement('style'); st.id = 'tbpCss'; st.textContent = PCSS; document.head.appendChild(st); }
     P.kind = kind; P.hist = false; P.pw = false;
     P.bg = document.createElement('div'); P.bg.className = 'tbp-bg'; P.bg.onclick = popClose;
@@ -480,7 +485,8 @@
     if (anchor) anchor.setAttribute('aria-expanded', 'true');
   }
   function popClose() {
-    if (P.el) { P.el.remove(); P.bg.remove(); }
+    if (P.sh) { const sh = P.sh; P.sh = null; sh.close(); }
+    else if (P.el) { P.el.remove(); if (P.bg) P.bg.remove(); }
     document.querySelectorAll('[aria-expanded=true]').forEach(b => b.setAttribute('aria-expanded', 'false'));
     P.kind = ''; P.el = P.bg = null;
   }
@@ -546,19 +552,39 @@
     const M = window.ME || {}, st = pushState(), on = st === 'on';
     const lv = T.me.level >= 2 ? 'ADMIN' : T.me.level === 1 ? 'Leader' : 'Nhân viên';
     const can = st === 'on' || st === 'default';
-    P.el.innerHTML = `<div class="me"><img src="${esc(M.avatar || '/icon-192.png')}" alt=""><div><b>${esc(M.show || T.me.show || T.me.name)}</b><small>${lv}</small></div></div>
-      <button class="mi" data-m="av"><i>🖼</i><span>Đổi ảnh đại diện</span></button>
-      ${M.avatar ? '<button class="mi" data-m="avdel"><i>↺</i><span>Dùng logo 1896</span></button>' : ''}
-      <div class="sep"></div>
-      <button class="mi" data-m="push" ${can ? '' : 'disabled'}><i>🔔</i><span>Thông báo trên máy này</span><em class="${on ? 'on' : ''}">${on ? 'Đang bật' : { install: 'Cần thêm vào MH chính', denied: 'Bị chặn', unsupported: 'Không hỗ trợ', default: 'Đang tắt' }[st]}</em></button>
-      ${on ? '<button class="mi" data-m="test"><i>📨</i><span>Gửi thử thông báo</span></button>' : ''}
-      <button class="mi" data-m="snd"><i>🔊</i><span>Âm thanh</span><em class="${localStorage.getItem('snd58') === 'off' ? '' : 'on'}">${localStorage.getItem('snd58') === 'off' ? 'Đang tắt' : 'Đang bật'}</em></button>
-      <button class="mi" data-m="pw"><i>🔑</i><span>Đổi mật khẩu</span></button>
-      ${P.pw ? `<div class="pw"><input type="password" id="tbPwOld" placeholder="Mật khẩu cũ${T.me.defaultPw ? ' (bỏ trống nếu chưa đổi)' : ''}" autocomplete="current-password"><input type="password" id="tbPwNew" placeholder="Mật khẩu mới (ít nhất 6 ký tự)" autocomplete="new-password"><button class="b" id="tbPwSave">Lưu mật khẩu</button></div>` : ''}
-      ${T.me.level >= 1 ? '<button class="mi" data-m="qt"><i>🛡</i><span>Quản trị</span></button>' : ''}
-      <div class="sep"></div>
-      <button class="mi red" data-m="out"><i>⎋</i><span>Đăng xuất</span></button>
-      <div class="ver">1896 Công việc · v${esc(T.boot.version)}</div>`;
+    const I = {
+      img: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+      undo: '<path d="M4 9h11a5 5 0 0 1 0 10H8"/><path d="m8 5-4 4 4 4"/>',
+      key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3M14 9l2 2"/>',
+      bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5a2.2 2.2 0 0 0 4 0"/>',
+      send: '<path d="M21 3 10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>',
+      vol: '<path d="M3 10v4a1 1 0 0 0 1 1h3l5 4V5L7 9H4a1 1 0 0 0-1 1z"/><path d="M16 9a4 4 0 0 1 0 6"/>',
+      moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+      shield: '<path d="M12 3 5 6v5.5c0 4.4 3 8.3 7 9.5 4-1.2 7-5.1 7-9.5V6z"/><path d="m9 12 2 2 4-4"/>',
+      out: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/>',
+      chev: '<path d="m9 6 6 6-6 6"/>'
+    };
+    const ico = k => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + I[k] + '</svg>';
+    const row = (m, k, c, bg, t, right, dis) => `<button type="button" class="mr${m === 'out' ? ' red' : ''}" data-m="${m}" style="--tc:${c};--tc-bg:${bg}"${dis ? ' disabled' : ''}><span class="w">${ico(k)}</span><b>${t}</b>${right == null ? '<svg class="ic chev" viewBox="0 0 24 24">' + I.chev + '</svg>' : right}</button>`;
+    const sw = on => `<span class="sw${on ? ' on' : ''}" aria-hidden="true"></span>`;
+    const pushTxt = { install: 'Cần thêm vào MH chính', denied: 'Bị chặn', unsupported: 'Không hỗ trợ' }[st];
+    const dark = document.documentElement.dataset.theme === 'dark', sndOn = localStorage.getItem('snd58') !== 'off';
+    P.el.innerHTML = `<div class="acc-me"><img src="${esc(M.avatar || '/icon-192.png')}" alt=""><div><b>${esc(M.show || T.me.show || T.me.name)}</b><span class="acc-role">${lv.toUpperCase()}</span></div></div>
+      <div class="sx"><h2>Cá nhân</h2></div><div class="ml">
+      ${row('av', 'img', '#2563EB', '#E8EFFD', 'Đổi ảnh đại diện')}
+      ${M.avatar ? row('avdel', 'undo', '#475569', '#E8ECF1', 'Dùng logo 1896') : ''}
+      ${row('pw', 'key', '#D97706', '#FEF1D6', 'Đổi mật khẩu')}
+      ${P.pw ? `<div class="acc-pw"><input class="a3-in" type="password" id="tbPwOld" placeholder="Mật khẩu cũ${T.me.defaultPw ? ' (bỏ trống nếu chưa đổi)' : ''}" autocomplete="current-password"><input class="a3-in" type="password" id="tbPwNew" placeholder="Mật khẩu mới (ít nhất 6 ký tự)" autocomplete="new-password"><button class="a3-btn" id="tbPwSave">Lưu mật khẩu</button></div>` : ''}
+      </div>
+      <div class="sx"><h2>Máy này</h2></div><div class="ml">
+      ${row('push', 'bell', '#E11D48', '#FFE4E8', 'Thông báo đẩy', pushTxt ? '<small>' + pushTxt + '</small>' : sw(on), !can)}
+      ${on ? row('test', 'send', '#4F46E5', '#E5E7FD', 'Gửi thử thông báo') : ''}
+      ${row('snd', 'vol', '#0E9F8E', '#DDF7F2', 'Âm thanh', sw(sndOn))}
+      ${row('th', 'moon', '#4F46E5', '#E5E7FD', 'Giao diện tối', sw(dark))}
+      </div>
+      ${T.me.level >= 1 ? '<div class="sx"><h2>Quản trị</h2></div><div class="ml">' + row('qt', 'shield', '#475569', '#E8ECF1', 'Quản trị') + '</div>' : ''}
+      <div class="ml">${row('out', 'out', '#E11D48', '#FFE4E8', 'Đăng xuất', '')}</div>
+      <div class="acc-ver">1896 Công việc · v${esc(T.boot.version)}</div>`;
     P.el.onclick = menuClick;
     if (P.pw) $('tbPwOld').focus();
   }
@@ -572,8 +598,9 @@
     if (m === 'av') { popClose(); const f = document.getElementById('avPick'); if (f) f.click(); }
     else if (m === 'avdel') { try { await window.saveAvatar(''); toast('Đã dùng logo 1896'); drawMenu(); } catch (er) { toast(er.message, 'err'); } }
     else if (m === 'pw') { P.pw = !P.pw; drawMenu(); }
+    else if (m === 'th') { if (window.toggleTheme) toggleTheme(); drawMenu(); }
     else if (m === 'snd') { const off = localStorage.getItem('snd58') !== 'off'; localStorage.setItem('snd58', off ? 'off' : 'on'); drawMenu(); if (!off && window.APP3) APP3.ting(); }
-    else if (m === 'qt') { popClose(); if (window.setTab) setTab('admin'); }
+    else if (m === 'qt') { popClose(); if (window.setTab) setTimeout(() => setTab('admin'), 350); }
     else if (m === 'test') busy(b, async () => { const r = await api('/api/test', {}); if (!r.sent) throw new Error('Gửi không được, thử tắt rồi bật lại thông báo'); toast('Đã gửi, chờ vài giây'); });
     else if (m === 'push') {
       if (pushState() !== 'on') return enablePush(b);

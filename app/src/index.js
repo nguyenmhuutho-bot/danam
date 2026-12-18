@@ -8,7 +8,7 @@ import * as google from './google.js';
 import { RPC } from './gas/rpc.js';
 import { v3Routes } from './v3.js';
 
-const VERSION = '3.0.3';
+const VERSION = '3.1.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -214,7 +214,6 @@ const routes = {
   'GET /api/boot': async (env) => ({
     version: VERSION,
     hasAdmin: !!(await kvGet(env, 'admin_pw')),
-    staff: await staffNames(env),
     vapid: (await vapid(env)).pub
   }),
 
@@ -479,7 +478,7 @@ const routes = {
 };
 
 /** Google gọi về sau khi anh bấm Cho phép */
-const V3 = v3Routes({ session, body, kvGet, kvSet, notify, pushTo, staffNames, whoOf, visibleSql, fail, clip, unreadOf });
+const V3 = v3Routes({ session, body, kvGet, kvSet, notify, pushTo, staffNames, whoOf, visibleSql, fail, clip, unreadOf, resolveName, ADMIN_NAME });
 Object.keys(V3).forEach(k => { if (k[0] !== '_') routes[k] = V3[k]; });
 
 async function googleCallback(env, url) {

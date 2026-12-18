@@ -228,6 +228,40 @@
 html[data-theme=dark] .u062l{color:#F2F2F7;background:#000;--ux-glass:rgba(28,28,30,.78);--ux-glass-line:rgba(255,255,255,.1);--ux-field:#2C2C2E;--ux-field-on:#3A3A3C;--ux-ink:#F2F2F7;--ux-ink-2:#D1D1D6;--ux-ink-3:#AEAEB2;--ux-btn:#2F7BFF;--ux-accent:#4C8DFF;--ux-danger:#FF6B6B}
 html[data-theme=dark] .u062-store{color:#AEAEB2}
 html[data-theme=dark] .u062-bg::before{background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1.3px)}
+/* ---- Bản 3.1: toàn màn navy + vàng kim, không khung ---- */
+.u062l,html[data-theme=dark] .u062l{color:#fff;padding:0;align-items:stretch;overflow:auto;
+  background:radial-gradient(80% 50% at 100% 0%,rgba(245,184,0,.22),rgba(245,184,0,0) 70%),radial-gradient(90% 60% at 0% 100%,rgba(37,99,235,.35),rgba(37,99,235,0) 70%),linear-gradient(165deg,#0B1B3F 0%,#0E2452 55%,#081430 100%);
+  --ux-glass:transparent;--ux-glass-line:transparent;--ux-field:rgba(255,255,255,.08);--ux-field-on:rgba(255,255,255,.13);--ux-ink:#fff;--ux-ink-2:rgba(255,255,255,.8);--ux-ink-3:rgba(255,255,255,.58);
+  --ux-accent:#F5C330;--ux-accent-soft:rgba(245,195,48,.22);--ux-btn:#F5C330;--ux-btn-ink:#0B1B3F;--ux-danger:#FF9AA2;--ux-warn:#F5C330;--ux-mint:#22C55E}
+.u062l::before{width:380px;height:380px;right:-160px;top:-150px;background:radial-gradient(circle,rgba(245,195,48,.35),rgba(245,195,48,0) 68%);filter:blur(30px)}
+.u062l::after{width:380px;height:380px;left:-160px;bottom:-160px;background:radial-gradient(circle,rgba(76,141,255,.35),rgba(76,141,255,0) 68%);filter:blur(34px)}
+.u062-bg::before,html[data-theme=dark] .u062-bg::before{background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1.3px)}
+.u062,html[data-theme=dark] .u062{width:100%;max-width:420px;margin:0 auto;min-height:100%;border:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;display:flex}
+.u062-pane{padding:calc(env(safe-area-inset-top) + 44px) 24px calc(env(safe-area-inset-bottom) + 64px)}
+.u062-login{flex:1;justify-content:flex-start}
+.u062-logo{width:132px;height:132px;margin-top:4vh;filter:drop-shadow(0 18px 30px rgba(245,184,0,.28))}
+.u062-pane h3{font-size:40px;margin:18px 0 4px;color:#fff;letter-spacing:.01em!important}
+.u062-login>p.u062-wish{margin:0 8px auto;padding-bottom:28px;color:rgba(255,255,255,.72)}
+.u062-f label{color:rgba(255,255,255,.75)}
+.u062-box,html[data-theme=dark] .u062-box{height:56px;border-radius:16px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.u062-box input{font-size:17px}
+.u062-go{height:56px;border-radius:16px;box-shadow:0 14px 28px -12px rgba(245,184,0,.65);font-size:17px}
+.u062-fg{align-self:center;margin:4px 0 0;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:rgba(255,255,255,.08);color:#F5C330;font-size:14px;font-weight:700}
+.u062-fg:active{transform:scale(.97)}
+.u062-login>*{flex-shrink:0}
+.u062-pane>p.u062-msg{margin:0 0 10px;padding:11px 14px;border-radius:14px;background:rgba(245,195,48,.14);color:#FFE08A;font-size:13.5px;font-weight:600;line-height:1.45;text-align:center}
+.u062-msg[hidden]{display:none}
+.u062-store,html[data-theme=dark] .u062-store{color:rgba(255,255,255,.45);letter-spacing:.12em}
+.u062-hi{justify-content:center}
+.u062-av,html[data-theme=dark] .u062-av{position:relative;width:132px;height:132px;border-radius:50%;background-color:transparent!important;box-shadow:none;filter:drop-shadow(0 18px 30px rgba(245,184,0,.28));animation:u062-pop .55s var(--ux-spring)}
+.u062-av.has{box-shadow:0 0 0 4px rgba(255,255,255,.12)}
+.u062-ck{position:absolute;right:2px;bottom:6px;width:40px;height:40px;border-radius:50%;background:#22C55E;display:grid;place-items:center;box-shadow:0 0 0 4px #0E2452;transform:scale(0);animation:u062-pop .5s var(--ux-spring) .35s forwards}
+.u062-ck svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.u062-hi h3{margin-top:26px;font-size:38px}
+.u062-hi .u062-n{color:#F5C330;font-size:16px}
+.u062-hi .u062-wish2{color:rgba(255,255,255,.65)}
+@keyframes u062-pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+@media (max-height:640px){.u062-logo{width:96px;height:96px;margin-top:0}.u062-pane h3{font-size:32px}}
 @media (prefers-reduced-motion:reduce){
   .u062l,.u062l *,.u062l *::before,.u062l *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
 }
@@ -237,21 +271,25 @@ html[data-theme=dark] .u062-bg::before{background-image:radial-gradient(rgba(255
 <div class="u062">
   <form class="u062-pane u062-login" novalidate>
     <span class="u062-logo" aria-hidden="true" style="background-image:url(/logo-t.png)"></span>
-    <h3>Xin chào 👋</h3>
+    <h3>Xin chào</h3>
     <p class="u062-wish"></p>
-    <div class="u062-f u062-nm"><label for="lgName">Tên nhân viên</label><div class="u062-box"><input id="lgName" type="text" placeholder="VD: Thọ, Huy (118)" autocomplete="username" list="lgNames" autocapitalize="words" autocorrect="off" spellcheck="false" aria-describedby="lgNameE"></div><div class="u062-err"><span role="alert" id="lgNameE"></span></div></div>
-    <div class="u062-f u062-pw"><label for="lgPw">Mật khẩu</label><span class="u062-caps" aria-live="polite">Đang bật Caps Lock</span><div class="u062-box"><input id="lgPw" type="password" placeholder="Nhập mật khẩu" autocomplete="current-password" aria-describedby="lgPwE"><button class="u062-eye" type="button" aria-pressed="false" aria-label="Hiện mật khẩu"><svg viewBox="0 0 24 24"><g class="u062-lid"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></g><path class="u062-slash" d="M4 4l16 16"/></svg></button></div><div class="u062-err"><span role="alert" id="lgPwE"></span></div></div>
-    <div class="u062-row">Quên mật khẩu: nhờ ADMIN đặt lại.</div>
+    <div class="u062-f u062-nm"><label for="lgName">Tên nhân viên</label><div class="u062-box"><input id="lgName" type="text" autocomplete="username" autocapitalize="words" autocorrect="off" spellcheck="false" aria-describedby="lgNameE"></div><div class="u062-err"><span role="alert" id="lgNameE"></span></div></div>
+    <div class="u062-f u062-pw"><label for="lgPw">Mật khẩu</label><span class="u062-caps" aria-live="polite">Đang bật Caps Lock</span><div class="u062-box"><input id="lgPw" type="password" autocomplete="current-password" aria-describedby="lgPwE"><button class="u062-eye" type="button" aria-pressed="false" aria-label="Hiện mật khẩu"><svg viewBox="0 0 24 24"><g class="u062-lid"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></g><path class="u062-slash" d="M4 4l16 16"/></svg></button></div><div class="u062-err"><span role="alert" id="lgPwE"></span></div></div>
+    <p class="u062-msg" hidden></p>
     <button class="u062-go" type="submit" id="lgBtn"><span>Đăng nhập</span><i aria-hidden="true"></i><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M6 13.5l4.5 4.5L20 8.5"/></svg></button>
+    <button class="u062-fg" type="button">Quên mật khẩu? Báo Quản lý</button>
   </form>
   <div class="u062-pane u062-hi" aria-hidden="true">
-    <span class="u062-av" aria-hidden="true"></span>
+    <span class="u062-av" aria-hidden="true"><i class="u062-ck"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i></span>
     <h3></h3>
     <p class="u062-n"></p>
     <p class="u062-wish2"></p>
   </div>
 </div>`;
     document.body.appendChild(w);
+    // thanh giờ/pin cùng màu navy với màn đăng nhập
+    document.querySelectorAll('meta[name=theme-color]').forEach(m => m.setAttribute('content', '#0B1B3F'));
+    document.documentElement.style.background = '#0B1B3F';
     const root = w.querySelector('.u062'), form = w.querySelector('.u062-login'), hi = w.querySelector('.u062-hi');
     const nmF = w.querySelector('.u062-nm'), nm = w.querySelector('#lgName'), nmErr = w.querySelector('#lgNameE');
     const pwF = w.querySelector('.u062-pw'), pw = w.querySelector('#lgPw'), err = w.querySelector('#lgPwE');
@@ -266,12 +304,29 @@ html[data-theme=dark] .u062-bg::before{background-image:radial-gradient(rgba(255
       'Hôm nay cũng là một ngày tuyệt vời để bán hàng!', 'Chúc đơn online nổ liên tục, đơn tại siêu thị không ngớt!', 'Giới thiệu thêm một món phụ kiện, khách vui thêm một phần.', 'Chúc 07 Lê Văn Hiến luôn là điểm đến tin cậy của khách!', 'Cảm ơn cả nhà đã luôn nỗ lực, chúc một ngày thật suôn sẻ!', 'Chúc cả nhà sức khoẻ dồi dào, bán hàng thuận lợi!'];
     const vn = new Date(Date.now() + 7 * 3600e3), day = Math.floor((vn - Date.UTC(vn.getUTCFullYear(), 0, 0)) / 864e5);
     w.querySelector('.u062-wish').textContent = WISH[(day + vn.getUTCFullYear()) % WISH.length];
-    // Gợi ý tên NV khi gõ
-    fetch('/api/boot').then(r => r.json()).then(j => {
-      const dl = document.createElement('datalist'); dl.id = 'lgNames';
-      dl.innerHTML = ['Thọ'].concat(j.staff || []).map(n => '<option value="' + String(n).replace(/[&"<]/g, c => ({ '&': '&amp;', '"': '&quot;', '<': '&lt;' })[c]) + '">').join('');
-      w.appendChild(dl);
-    }).catch(() => {});
+    // Quên mật khẩu: báo Quản lý duyệt → mật khẩu về mặc định
+    const msg = w.querySelector('.u062-msg'), fg = w.querySelector('.u062-fg');
+    const say = t => { msg.textContent = t; msg.hidden = !t; };
+    const chkReq = () => { const t = LS.get('pwreq58'); if (!t) return;
+      fetch('/api/pwreq?tok=' + encodeURIComponent(t)).then(r => r.json()).then(j => {
+        if (j.st === 0) say('Đã báo Quản lý, đang chờ duyệt…');
+        else if (j.st === 1) { say('Quản lý đã duyệt. Nhập mật khẩu mặc định rồi đổi mật khẩu mới nhé.'); if (j.name) nm.value = j.name; }
+        else if (j.st === 2) { say('Quản lý đã từ chối yêu cầu. Liên hệ trực tiếp Quản lý nhé.'); LS.del('pwreq58'); }
+        else LS.del('pwreq58');
+      }).catch(() => {}); };
+    chkReq();
+    fg.addEventListener('click', async () => {
+      if (!nm.value.trim()) return bad(nmF, nm, nmErr, 'Nhập tên của bạn trước, rồi bấm lại');
+      fg.disabled = true;
+      try {
+        const r = await fetch('/api/pwreq', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nm.value }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) { if (r.status === 429) say(j.error); else bad(nmF, nm, nmErr, j.error || 'Lỗi ' + r.status); }
+        else { LS.set('pwreq58', j.tok); say('Đã báo Quản lý. Khi được duyệt, mở lại app sẽ thấy hướng dẫn.'); }
+      } catch (e2) { say('Không có mạng, thử lại sau.'); }
+      fg.disabled = false;
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) chkReq(); });
     let busy = false;
     eye.addEventListener('click', () => {
       const on = eye.getAttribute('aria-pressed') !== 'true';
@@ -304,7 +359,7 @@ html[data-theme=dark] .u062-bg::before{background-image:radial-gradient(rgba(255
           const msg = j.error || 'Lỗi ' + r.status;
           return r.status === 400 && !/mật khẩu/i.test(msg) ? bad(nmF, nm, nmErr, msg) : bad(pwF, pw, err, msg);
         }
-        LS.set('tok', j.token); LS.set('lastName58', j.name);
+        LS.set('tok', j.token); LS.set('lastName58', j.name); LS.del('pwreq58');
         const m = await (await fetch('/api/me', { headers: { Authorization: 'Bearer ' + j.token } })).json();
         LS.set('me58', JSON.stringify({ role: m.role, name: m.name, show: m.show || m.name, avatar: m.avatar || '', level: m.level, media: !!m.media, defaultPw: m.defaultPw }));
         if (m.role === 'staff') LS.set('dd_me', m.name); else LS.del('dd_me');
@@ -319,11 +374,12 @@ html[data-theme=dark] .u062-bg::before{background-image:radial-gradient(rgba(255
             hi.querySelector('.u062-n').textContent = rec.nghi ? 'Hôm nay bạn nghỉ' : left ? 'Hôm nay còn ' + left + ' việc' : 'Hôm nay đã xong hết việc 🎉';
           } catch (e2) {}
         } else hi.querySelector('.u062-n').textContent = 'Chúc anh một ngày tốt lành';
-        const av = hi.querySelector('.u062-av'); av.textContent = '';   // ảnh đại diện (mặc định logo)
-        av.style.cssText += ';background:center/cover no-repeat url("' + (m.avatar || '/logo-96.png') + '")';
+        const av = hi.querySelector('.u062-av');   // ảnh đại diện (mặc định logo)
+        if (m.avatar) av.classList.add('has');
+        av.style.cssText += ';background:center/' + (m.avatar ? 'cover' : 'contain') + ' no-repeat url("' + (m.avatar || '/logo-t.png') + '")';
         setTimeout(() => {
           root.classList.add('is-in'); form.inert = true; hi.setAttribute('aria-hidden', 'false');
-          setTimeout(() => location.replace('/'), 1500);
+          setTimeout(() => location.replace('/'), 1100);
         }, 650);
       } catch (ex) {
         await wait();
