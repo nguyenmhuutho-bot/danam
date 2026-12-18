@@ -62,15 +62,20 @@
 </section>
 <section id="tbSend">
   <div class="tb-c">
-    <h2>📣 Gửi thông báo</h2>
+    <div class="row" style="margin-bottom:4px"><h2 style="margin:0">📣 Gửi thông báo</h2><select id="tbTpl" style="max-width:48%"><option value="">Mẫu tin…</option></select></div>
     <label class="f" for="tbTitle">Tiêu đề</label>
     <input type="text" id="tbTitle" maxlength="200" placeholder="VD: Họp đầu ca 8:00">
     <label class="f" for="tbBody">Nội dung</label>
     <textarea id="tbBody" maxlength="3000" placeholder="Nội dung thông báo…"></textarea>
+    <div class="row" style="margin-top:8px"><button class="b sec" id="tbImg" type="button">🖼 Kèm ảnh</button><button class="b sec" id="tbTplSave" type="button">💾 Lưu làm mẫu</button></div>
+    <img id="tbImgPv" alt="" class="hide" style="width:100%;max-height:180px;object-fit:cover;border-radius:12px;margin-top:8px">
     <label class="f">Gửi tới</label>
-    <div class="chips" id="tbTo"><button class="chip on" data-to="all">Tất cả NV</button><button class="chip" data-to="pick">Chọn NV</button><button class="chip" data-to="admin">Chỉ ADMIN</button></div>
+    <div class="chips" id="tbTo" style="flex-wrap:wrap"><button class="chip on" data-to="all">Tất cả NV</button><button class="chip" data-to="sang">Ca sáng hôm nay</button><button class="chip" data-to="chieu">Ca chiều hôm nay</button><button class="chip" data-to="pick">Chọn NV</button></div>
     <div id="tbPick" class="hide grid" style="margin-bottom:10px"></div>
-    <button class="b" id="tbGo">Gửi</button>
+    <div class="st" style="border:0;margin-top:6px"><div style="flex:1"><b>🚨 Tin khẩn</b><div class="mu">Hiện khung đỏ giữa màn hình, nhắc lại mỗi 15 phút đến khi NV hoàn tất (gửi cả LINE/Telegram nếu bật)</div></div><input type="checkbox" class="sw" id="tbUrg"></div>
+    <div class="st" style="border:0"><div style="flex:1"><b>⏰ Hẹn giờ gửi</b><div class="mu">Bỏ trống = gửi ngay</div></div><input type="datetime-local" id="tbAt" style="max-width:56%;border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--card);color:var(--ink);font:inherit;font-size:16px"></div>
+    <button class="b" id="tbGo" style="margin-top:8px">Gửi</button>
+    <div id="tbSched" style="margin-top:8px"></div>
   </div>
 </section>
 <section id="tbSet" class="hide">
@@ -83,7 +88,7 @@
     </div>
     <div class="tb-c">
       <h2>👥 Tài khoản nhân viên</h2>
-      <p class="mu" style="margin:0 0 6px">Danh sách tên lấy từ ADMIN 2 › Nhân viên. Chọn quyền ADMIN 1 cho người được quản lý bài share. Mật khẩu mặc định = tên không dấu + 1896. Ô <b>TT</b> = được vào tab Truyền thông.</p>
+      <p class="mu" style="margin:0 0 6px">Danh sách tên lấy từ ADMIN 2 › Nhân viên. Chọn <b>Leader</b> cho người được giao việc, nhắc NV và quản lý bài share. Mật khẩu mặc định = tên không dấu + 1896.</p>
       <div class="st"><div style="flex:1"><b>🔓 Mật khẩu chung</b><div class="mu" id="tbMsState">Vào được MỌI tài khoản NV (kể cả đã đổi mật khẩu). Tắt khi test xong.</div></div></div>
       <div class="row" style="margin:6px 0 8px"><input type="password" id="tbMsPw" placeholder="Mật khẩu chung" autocomplete="off"><button class="b sec" id="tbMsSave" style="flex:0 0 auto;width:auto">Lưu</button><button class="b red hide" id="tbMsOff" style="flex:0 0 auto;width:auto">Tắt</button></div>
       <div id="tbAcc"></div>
@@ -300,8 +305,7 @@
     $('tbAcc').innerHTML = T.adm.accounts.map(a => `<div class="st" data-n="${esc(a.name)}"><div style="flex:1"><b>${esc(a.name)}</b>
       <div class="mu">${a.custom ? 'Đã tự đặt mật khẩu' : 'Mật khẩu mặc định: ' + esc(a.def)}</div></div>
       <select data-role aria-label="Quyền ${esc(a.name)}" style="width:auto;padding:6px;font-size:14px">
-        <option value="0"${a.role === 0 ? ' selected' : ''}>NV</option><option value="1"${a.role === 1 ? ' selected' : ''}>ADMIN 1</option><option value="2"${a.role === 2 ? ' selected' : ''}>ADMIN 2</option></select>
-      <label class="mu" style="display:flex;align-items:center;gap:3px;flex:none">TT <input type="checkbox" class="sw" data-media aria-label="${esc(a.name)} được vào Truyền thông" ${T.adm.media.includes(a.name) ? 'checked' : ''}></label>
+        <option value="0"${a.role === 0 ? ' selected' : ''}>NV</option><option value="1"${a.role === 1 ? ' selected' : ''}>Leader</option><option value="2"${a.role === 2 ? ' selected' : ''}>ADMIN</option></select>
       ${a.custom ? '<button class="x" data-reset title="Đặt lại mật khẩu" aria-label="Đặt lại mật khẩu">↺</button>' : ''}</div>`).join('') || '<p class="mu">Chưa có nhân viên.</p>';
   }
   async function loadAuto() {
@@ -348,16 +352,41 @@
       $('tbTo').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b));
       $('tbPick').classList.toggle('hide', SEND_TO !== 'pick'); renderPick();
     };
+    let TB_IMG = '', TPL = [];
+    const loadTpl = async () => { try { TPL = (await api('/api/tpl')).items; $('tbTpl').innerHTML = '<option value="">Mẫu tin…</option>' + TPL.map((t, i) => `<option value="${i}">${esc(t.title || t.body.slice(0, 30))}</option>`).join(''); } catch (e) {} };
+    const loadSched = async () => {
+      try {
+        const r = await api('/api/sched');
+        $('tbSched').innerHTML = r.items.length ? '<div class="mu" style="margin:6px 0 4px">⏰ Tin đã hẹn giờ</div>' + r.items.map(x => `<div class="st"><div style="flex:1"><b>${esc(x.title || 'Thông báo')}</b><div class="mu">${new Date(x.at).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}${x.urgent ? ' · 🚨 khẩn' : ''}</div></div><button class="x" data-sch="${x.id}" aria-label="Huỷ hẹn">✕</button></div>`).join('') : '';
+      } catch (e) {}
+    };
+    loadTpl(); loadSched();
+    $('tbTpl').onchange = e => { const t = TPL[+e.target.value]; if (!t) return; $('tbTitle').value = t.title; $('tbBody').value = t.body; e.target.value = ''; };
+    $('tbTplSave').onclick = () => save($('tbTplSave'), async () => {
+      const t = { title: $('tbTitle').value.trim(), body: $('tbBody').value.trim() };
+      if (!t.title && !t.body) throw new Error('Nhập tiêu đề hoặc nội dung trước.');
+      TPL = (await api('/api/tpl', { items: TPL.concat([t]) })).items; await loadTpl(); toast('Đã lưu mẫu tin');
+    });
+    $('tbImg').onclick = () => {
+      if (TB_IMG) { TB_IMG = ''; $('tbImgPv').classList.add('hide'); $('tbImg').textContent = '🖼 Kèm ảnh'; return; }
+      const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
+      i.onchange = async () => { if (!i.files[0]) return; TB_IMG = await window.compress(i.files[0], 1400, 0.8); $('tbImgPv').src = TB_IMG; $('tbImgPv').classList.remove('hide'); $('tbImg').textContent = '✕ Bỏ ảnh'; };
+      i.click();
+    };
+    $('tbSched').onclick = async e => { const id = e.target.dataset.sch; if (!id) return; try { await api('/api/sched/del', { id: +id }); loadSched(); } catch (er) { toast(er.message, 'err'); } };
+    $('tbUrg').onchange = e => { $('tbGo').style.background = e.target.checked ? 'var(--red)' : ''; $('tbGo').textContent = e.target.checked ? '🚨 Gửi tin khẩn' : 'Gửi'; };
     $('tbGo').onclick = async () => {
-      const title = $('tbTitle').value.trim(), body = $('tbBody').value.trim();
+      const title = $('tbTitle').value.trim(), body = $('tbBody').value.trim(), urgent = $('tbUrg').checked;
       let to = SEND_TO;
       if (to === 'pick') { to = [...$('tbPick').querySelectorAll('input:checked')].map(i => i.value); if (!to.length) return toast('Chọn ít nhất 1 nhân viên.', 'err'); }
-      const who = to === 'all' ? 'tất cả nhân viên' : to === 'admin' ? 'chỉ ADMIN' : to.length + ' nhân viên';
-      if (!(await confirmAsk('Gửi thông báo tới ' + who + '?'))) return;
+      const at = $('tbAt').value ? new Date($('tbAt').value).getTime() : 0;
+      const who = to === 'all' ? 'tất cả nhân viên' : to === 'sang' ? 'ca sáng hôm nay' : to === 'chieu' ? 'ca chiều hôm nay' : to.length + ' nhân viên';
+      if (!(await confirmAsk((urgent ? '🚨 Gửi TIN KHẨN' : 'Gửi thông báo') + ' tới ' + who + (at ? ' lúc ' + $('tbAt').value.replace('T', ' ') : '') + '?'))) return;
       save($('tbGo'), async () => {
-        const r = await api('/api/admin/send', { title, body, to });
-        $('tbTitle').value = $('tbBody').value = '';
-        toast('Đã gửi tới ' + r.sent + ' máy' + (r.failed ? ' · ' + r.failed + ' máy lỗi' : ''));
+        const r = await api('/api/nsend', { title, body, to, urgent, img: TB_IMG, at });
+        $('tbTitle').value = $('tbBody').value = ''; $('tbAt').value = ''; TB_IMG = ''; $('tbImgPv').classList.add('hide'); $('tbImg').textContent = '🖼 Kèm ảnh';
+        if ($('tbUrg').checked) { $('tbUrg').checked = false; $('tbUrg').onchange({ target: $('tbUrg') }); }
+        if (r.scheduled) { toast('Đã hẹn giờ gửi'); loadSched(); } else toast('Đã gửi tới ' + r.sent + ' máy' + (r.failed ? ' · ' + r.failed + ' máy lỗi' : ''));
       });
     };
     $('tbDevs').onclick = async e => {
@@ -515,7 +544,7 @@
   function drawMenu() {
     if (!P.el || P.kind !== 'menu') return;
     const M = window.ME || {}, st = pushState(), on = st === 'on';
-    const lv = T.me.level >= 2 ? 'ADMIN' : T.me.level === 1 ? 'ADMIN 1' : 'Nhân viên';
+    const lv = T.me.level >= 2 ? 'ADMIN' : T.me.level === 1 ? 'Leader' : 'Nhân viên';
     const can = st === 'on' || st === 'default';
     P.el.innerHTML = `<div class="me"><img src="${esc(M.avatar || '/icon-192.png')}" alt=""><div><b>${esc(M.show || T.me.show || T.me.name)}</b><small>${lv}</small></div></div>
       <button class="mi" data-m="av"><i>🖼</i><span>Đổi ảnh đại diện</span></button>
@@ -523,6 +552,7 @@
       <div class="sep"></div>
       <button class="mi" data-m="push" ${can ? '' : 'disabled'}><i>🔔</i><span>Thông báo trên máy này</span><em class="${on ? 'on' : ''}">${on ? 'Đang bật' : { install: 'Cần thêm vào MH chính', denied: 'Bị chặn', unsupported: 'Không hỗ trợ', default: 'Đang tắt' }[st]}</em></button>
       ${on ? '<button class="mi" data-m="test"><i>📨</i><span>Gửi thử thông báo</span></button>' : ''}
+      <button class="mi" data-m="snd"><i>🔊</i><span>Âm thanh</span><em class="${localStorage.getItem('snd58') === 'off' ? '' : 'on'}">${localStorage.getItem('snd58') === 'off' ? 'Đang tắt' : 'Đang bật'}</em></button>
       <button class="mi" data-m="pw"><i>🔑</i><span>Đổi mật khẩu</span></button>
       ${P.pw ? `<div class="pw"><input type="password" id="tbPwOld" placeholder="Mật khẩu cũ${T.me.defaultPw ? ' (bỏ trống nếu chưa đổi)' : ''}" autocomplete="current-password"><input type="password" id="tbPwNew" placeholder="Mật khẩu mới (ít nhất 6 ký tự)" autocomplete="new-password"><button class="b" id="tbPwSave">Lưu mật khẩu</button></div>` : ''}
       ${T.me.level >= 1 ? '<button class="mi" data-m="qt"><i>🛡</i><span>Quản trị</span></button>' : ''}
@@ -542,6 +572,7 @@
     if (m === 'av') { popClose(); const f = document.getElementById('avPick'); if (f) f.click(); }
     else if (m === 'avdel') { try { await window.saveAvatar(''); toast('Đã dùng logo 1896'); drawMenu(); } catch (er) { toast(er.message, 'err'); } }
     else if (m === 'pw') { P.pw = !P.pw; drawMenu(); }
+    else if (m === 'snd') { const off = localStorage.getItem('snd58') !== 'off'; localStorage.setItem('snd58', off ? 'off' : 'on'); drawMenu(); if (!off && window.APP3) APP3.ting(); }
     else if (m === 'qt') { popClose(); if (window.setTab) setTab('admin'); }
     else if (m === 'test') busy(b, async () => { const r = await api('/api/test', {}); if (!r.sent) throw new Error('Gửi không được, thử tắt rồi bật lại thông báo'); toast('Đã gửi, chờ vài giây'); });
     else if (m === 'push') {

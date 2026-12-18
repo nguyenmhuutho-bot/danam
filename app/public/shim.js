@@ -124,6 +124,7 @@
   }
   function badge(n) {
     window.__unread = n;
+    if (window.APP3) return window.__setBadge58 && window.__setBadge58();
     const el = document.getElementById('bell58n');
     if (el) { el.hidden = !n; el.textContent = n > 99 ? '99+' : n; }
     if ('setAppBadge' in navigator) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
@@ -207,6 +208,26 @@
 .u062.is-in .u062-hi{transform:none;opacity:1}
 .u062-av{width:88px;height:88px;border-radius:50%;display:grid;place-items:center;font-size:36px;font-weight:800;color:#0A2E6E;background:radial-gradient(circle at 38% 32%,#FFF3A6,#FFD400 55%,#E8B000);box-shadow:0 0 0 6px rgba(255,255,255,.18),0 0 0 8px var(--ux-mint)}
 .u062-hi h3{margin-top:22px}
+/* ---- Bản 3.0: nền trắng tối giản + 2 vệt sáng xanh/vàng trôi chậm ---- */
+.u062l{color:#0F172A;background:#F7F9FC;--ux-glass:rgba(255,255,255,.78);--ux-glass-line:rgba(15,23,42,.08);--ux-field:#F1F5F9;--ux-field-on:#fff;--ux-ink:#0F172A;--ux-ink-2:#334155;--ux-ink-3:#475569;--ux-accent:#1F6FEB;--ux-accent-soft:rgba(31,111,235,.18);--ux-btn:#1F6FEB;--ux-btn-ink:#fff;--ux-danger:#DC2626;--ux-warn:#B45309;--ux-mint:#16A34A}
+.u062l::before{width:340px;height:340px;right:-120px;top:-110px;background:radial-gradient(circle,rgba(31,111,235,.42),rgba(31,111,235,0) 68%);filter:blur(30px);animation:u062-drift 16s ease-in-out infinite alternate}
+.u062l::after{width:360px;height:360px;left:-140px;bottom:-130px;background:radial-gradient(circle,rgba(255,212,0,.5),rgba(255,212,0,0) 68%);filter:blur(34px);animation:u062-drift 19s ease-in-out infinite alternate-reverse}
+@keyframes u062-drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(-40px,50px) scale(1.12)}100%{transform:translate(30px,-30px) scale(.95)}}
+.u062-bg::before{background-image:radial-gradient(rgba(15,23,42,.07) 1px,transparent 1.3px)}
+.u062-bg svg{display:none}
+.u062-store{color:#475569}
+.u062{box-shadow:0 30px 60px -30px rgba(15,23,42,.28),0 2px 8px rgba(15,23,42,.05)}
+.u062-box{box-shadow:inset 0 0 0 1.5px rgba(15,23,42,.08)}
+.u062-logo{width:92px;height:92px;border-radius:0;box-shadow:none;background:center/contain no-repeat;filter:drop-shadow(0 10px 14px rgba(31,111,235,.25));animation:u062-float 4.5s ease-in-out infinite}
+@keyframes u062-float{50%{transform:translateY(-7px)}}
+.u062-go{box-shadow:0 10px 22px -10px rgba(31,111,235,.7)}
+.u062-av{box-shadow:0 0 0 6px rgba(31,111,235,.12),0 0 0 8px var(--ux-mint);animation:u062-pop .6s var(--ux-spring)}
+@keyframes u062-pop{0%{transform:scale(.3);opacity:0}100%{transform:none;opacity:1}}
+.u062-hi .u062-wish2{margin:6px 6px 0;font-size:13.5px;font-style:italic;color:var(--ux-ink-3)}
+.u062-hi .u062-n{margin:2px 0 0;font-size:15px;font-weight:700;color:var(--ux-accent)}
+html[data-theme=dark] .u062l{color:#F2F2F7;background:#000;--ux-glass:rgba(28,28,30,.78);--ux-glass-line:rgba(255,255,255,.1);--ux-field:#2C2C2E;--ux-field-on:#3A3A3C;--ux-ink:#F2F2F7;--ux-ink-2:#D1D1D6;--ux-ink-3:#AEAEB2;--ux-btn:#2F7BFF;--ux-accent:#4C8DFF;--ux-danger:#FF6B6B}
+html[data-theme=dark] .u062-store{color:#AEAEB2}
+html[data-theme=dark] .u062-bg::before{background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1.3px)}
 @media (prefers-reduced-motion:reduce){
   .u062l,.u062l *,.u062l *::before,.u062l *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
 }
@@ -215,7 +236,7 @@
 <div class="u062-store">ĐIỆN MÁY XANH · 07 LÊ VĂN HIẾN</div>
 <div class="u062">
   <form class="u062-pane u062-login" novalidate>
-    <span class="u062-logo" aria-hidden="true" style="background-image:url(/icon-192.png)"></span>
+    <span class="u062-logo" aria-hidden="true" style="background-image:url(/logo-t.png)"></span>
     <h3>Xin chào 👋</h3>
     <p class="u062-wish"></p>
     <div class="u062-f u062-nm"><label for="lgName">Tên nhân viên</label><div class="u062-box"><input id="lgName" type="text" placeholder="VD: Thọ, Huy (118)" autocomplete="username" list="lgNames" autocapitalize="words" autocorrect="off" spellcheck="false" aria-describedby="lgNameE"></div><div class="u062-err"><span role="alert" id="lgNameE"></span></div></div>
@@ -226,7 +247,8 @@
   <div class="u062-pane u062-hi" aria-hidden="true">
     <span class="u062-av" aria-hidden="true"></span>
     <h3></h3>
-    <p>Đang mở app…</p>
+    <p class="u062-n"></p>
+    <p class="u062-wish2"></p>
   </div>
 </div>`;
     document.body.appendChild(w);
@@ -288,11 +310,20 @@
         if (m.role === 'staff') LS.set('dd_me', m.name); else LS.del('dd_me');
         go.classList.remove('busy'); go.classList.add('ok'); go.setAttribute('aria-label', 'Đã đăng nhập');
         hi.querySelector('h3').textContent = 'Xin chào, ' + (m.show || m.name);
+        hi.querySelector('.u062-wish2').textContent = w.querySelector('.u062-wish').textContent;
+        if (m.role === 'staff') {   // "Hôm nay N việc"
+          try {
+            const st = (await (await fetch('/api/rpc', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + j.token }, body: JSON.stringify({ fn: 'getState', args: [] }) })).json()).r;
+            const rec = (st && st.records[m.name]) || {};
+            const left = rec.nghi ? 0 : ['sang', 'chieu', 'vesinh', 'tiktok'].filter(k => !rec[k]).length;
+            hi.querySelector('.u062-n').textContent = rec.nghi ? 'Hôm nay bạn nghỉ' : left ? 'Hôm nay còn ' + left + ' việc' : 'Hôm nay đã xong hết việc 🎉';
+          } catch (e2) {}
+        } else hi.querySelector('.u062-n').textContent = 'Chúc anh một ngày tốt lành';
         const av = hi.querySelector('.u062-av'); av.textContent = '';   // ảnh đại diện (mặc định logo)
         av.style.cssText += ';background:center/cover no-repeat url("' + (m.avatar || '/logo-96.png') + '")';
         setTimeout(() => {
           root.classList.add('is-in'); form.inert = true; hi.setAttribute('aria-hidden', 'false');
-          setTimeout(() => location.replace('/'), 1100);
+          setTimeout(() => location.replace('/'), 1500);
         }, 650);
       } catch (ex) {
         await wait();

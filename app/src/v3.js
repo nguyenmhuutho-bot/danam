@@ -1,0 +1,337 @@
+// Bản 3.0: Thông báo (Đã xem / Hoàn tất, khẩn, hẹn giờ, mẫu tin, gửi theo ca), Giao việc, Góp ý, Ca làm việc, chuỗi ngày.
+import { Ctx, nowInfo_, addDays_, noAccent, TASK_KEYS } from './gas/core.js';
+import { getConfig_ } from './gas/staff.js';
+import { tgSend_, lineSend_ } from './gas/auto.js';
+import * as google from './google.js';
+
+const DAY = 864e5;
+const CATS = { cv: 'Công việc', hh: 'Hàng hóa / trưng bày', kh: 'Khách hàng', app: 'App / khác' };
+const URGENT_EVERY = 15 * 60000;
+
+export function v3Routes(H) {
+  const { session, body, kvGet, kvSet, notify, pushTo, staffNames, whoOf, visibleSql, fail, clip } = H;
+  const now = () => Date.now();
+  const G0 = env => new Ctx(env);
+
+  /** Người nhận (tên NV) của 1 tin */
+  async function recipients(env, n) {
+    if (n.to_staff === '*') return staffNames(env);
+    return String(n.to_staff || '').split('|').filter(Boolean);
+  }
+  /** Ảnh data URL → Google Drive (công khai để xem) → id */
+  async function saveImg(env, data, prefix) {
+    const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(data || ''));
+    if (!m) return '';
+    const bin = atob(m[2]);
+    if (bin.length > 6 * 1024 * 1024) fail(400, 'Ảnh quá lớn.');
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const G = G0(env), d = nowInfo_();
+    return google.upload(G, await google.dayFolder(G, d.date), prefix + '_' + d.stamp + '.jpg', m[1], bytes, true);
+  }
+  async function devicesOf(env, names, admin) {
+    const conds = [], args = [];
+    if (admin) conds.push("s.role='admin'");
+    if (names && names.length) { conds.push("(s.role='staff' AND s.name IN (" + names.map(() => '?').join(',') + '))'); args.push(...names); }
+    if (!conds.length) return [];
+    return (await env.DB.prepare('SELECT d.*, s.role, s.name, s.read_id FROM devices d JOIN sessions s ON s.token=d.token WHERE ' + conds.join(' OR ')).bind(...args).all()).results || [];
+  }
+  async function stats(env, ids) {
+    if (!ids.length) return {};
+    const r = (await env.DB.prepare('SELECT nid, SUM(seen IS NOT NULL) AS s, SUM(done IS NOT NULL) AS d FROM nstat WHERE who<>\'@admin\' AND nid IN (SELECT value FROM json_each(?)) GROUP BY nid')
+      .bind(JSON.stringify(ids)).all()).results || [];
+    const o = {}; r.forEach(x => { o[x.nid] = { seen: x.s, done: x.d }; }); return o;
+  }
+  /** Gửi 1 tin theo yêu cầu soạn (dùng cả khi hẹn giờ tới) */
+  async function sendNow(env, p) {
+    let to = p.to;
+    if (to === 'sang' || to === 'chieu') {
+      const L = await llvData(env).catch(() => null);
+      to = L ? L.today[to] : [];
+      if (!to.length) to = true;
+    }
+    const staff = to === 'admin' ? false : to === 'all' || to === true ? true : Array.isArray(to) ? to : true;
+    const r = await notify(env, {
+      kind: p.kind || 'msg', title: p.title || (p.urgent ? 'Tin khẩn' : 'Thông báo'), body: p.body, staff, admin: true, force: true,
+      urgent: p.urgent ? 1 : 0, img: p.img || '', sender: p.sender || '@admin', due: p.due || '', need_img: p.need_img ? 1 : 0
+    });
+    if (p.urgent) {
+      const G = G0(env);
+      if ((await G.prop('APP_EXT')) === '1') {
+        const text = '🚨 KHẨN: ' + (p.title || '') + (p.body ? '\n' + p.body : '');
+        await tgSend_(G, text).catch(() => '');
+        await lineSend_(G, 'AB', text).catch(() => '');
+      }
+      await kvSet(env, 'urg:' + r.id, now());
+    }
+    return r;
+  }
+
+  /* ---------- Ca làm việc: đọc (chỉ đọc) "58250 - QL LLV" › Trang tính1 ---------- */
+  const fold = s => noAccent(String(s || '')).replace(/\s+/g, ' ').trim();
+  async function llvData(env, fresh) {
+    const c = await kvGet(env, 'llv_cache');
+    if (!fresh && c && c.at > now() - 10 * 60000) return c.v;
+    const G = G0(env);
+    let id = await kvGet(env, 'llv_id');
+    if (!id) {
+      const q = "name='58250 - QL LLV' and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false";
+      const r = await (await google.gfetch(G, 'https://www.googleapis.com/drive/v3/files?fields=files(id)&q=' + encodeURIComponent(q))).json();
+      id = r.files && r.files[0] && r.files[0].id;
+      if (!id) fail(404, 'Không tìm thấy file "58250 - QL LLV" trong Drive.');
+      await kvSet(env, 'llv_id', id);
+    }
+    const vals = await google.sheetValues(G, id, 'Trang tính1!A1:AT120');
+    const head = vals[0] || [];
+    const days = [];
+    for (let i = 0; i < 7; i++) days.push(String(head[4 + i * 6] || '').trim());
+    const staff = await staffNames(env);
+    const fs = staff.map(n => [n, fold(n)]);
+    const match = full => {
+      const f = fold(full), last = f.split(' ').pop();
+      const hit = fs.find(x => x[1] === f) || fs.find(x => x[1] === last) || fs.find(x => f.endsWith(' ' + x[1]));
+      return hit ? hit[0] : '';
+    };
+    const num = v => Number(String(v || '').replace(',', '.')) || 0;
+    const rows = [];
+    vals.slice(2).forEach(r => {
+      const full = String(r[2] || '').trim();
+      if (!full) return;
+      const d = [];
+      for (let i = 0; i < 7; i++) {
+        const cs = r.slice(4 + i * 6, 10 + i * 6).map(num);
+        const m = cs.slice(0, 3).some(x => x), a = cs.slice(3).some(x => x), h = cs.reduce((s, x) => s + x, 0);
+        d.push({ c: m && a ? (cs.every(x => x) ? 'DUP' : 'GAY') : m ? 'SANG' : a ? 'TOI' : 'OFF', h: Math.round(h * 10) / 10, ca: cs.map(x => x ? 1 : 0).join('') });
+      }
+      rows.push({ full, name: match(full), dept: String(r[0] || ''), total: String(r[3] || ''), d });
+    });
+    // hôm nay là cột nào: tiêu đề "T2 (14/12)"
+    const t = nowInfo_(), dm = t.date.slice(8, 10) + '/' + t.date.slice(5, 7);
+    const ti = days.findIndex(x => x.indexOf(dm) >= 0);
+    const today = { sang: [], chieu: [], off: [], idx: ti };
+    if (ti >= 0) rows.forEach(r => {
+      if (!r.name) return;
+      const x = r.d[ti];
+      if (x.c === 'OFF') today.off.push(r.name);
+      if (/SANG|DUP|GAY/.test(x.c)) today.sang.push(r.name);
+      if (/TOI|DUP|GAY/.test(x.c)) today.chieu.push(r.name);
+    });
+    const v = { days, rows, today, at: now() };
+    await kvSet(env, 'llv_cache', { at: now(), v });
+    return v;
+  }
+
+  /* ---------- Chuỗi ngày hoàn tất đủ việc (🔥) ---------- */
+  async function streaks(env) {
+    const c = await kvGet(env, 'streak_cache');
+    const t = nowInfo_();
+    if (c && c.date === t.date && c.at > now() - 30 * 60000) return c.v;
+    const G = G0(env), cfg = await getConfig_(G);
+    const from = addDays_(t.date, -40);
+    const rows = (await env.DB.prepare("SELECT d, c FROM rows WHERE sheet='Log' AND d>=? AND d<?").bind(from, t.date).all()).results || [];
+    const by = {};   // name → date → Set(task)
+    rows.forEach(x => {
+      let c; try { c = JSON.parse(x.c); } catch { return; }
+      const n = String(c[1] || ''), k = String(c[2] || '');
+      ((by[n] = by[n] || {})[x.d] = by[n][x.d] || new Set()).add(k);
+    });
+    const out = {};
+    cfg.staff.forEach(n => {
+      let s = 0;
+      for (let i = 1; i <= 40; i++) {
+        const d = addDays_(t.date, -i), set = (by[n] || {})[d];
+        if (set && set.has('nghi')) continue;           // ngày nghỉ: không tính, không đứt
+        if (!set) { if (i <= 1) continue; break; }       // hôm qua chưa có dữ liệu: bỏ qua 1 ngày
+        if (TASK_KEYS.every(k => set.has(k))) s++;
+        else break;
+      }
+      if (s) out[n] = s;
+    });
+    await kvSet(env, 'streak_cache', { date: t.date, at: now(), v: out });
+    return out;
+  }
+
+  return {
+    /** Hộp thư: tin 30 ngày + trạng thái của tôi; người gửi / ADMIN có số ✓ / 👁 */
+    'GET /api/inbox': async (env, req) => {
+      const s = await session(env, req), v = visibleSql(s), who = whoOf(s);
+      const items = (await env.DB.prepare('SELECT n.id,n.at,n.kind,n.title,n.body,n.url,n.urgent,n.img,n.sender,n.due,n.need_img,n.closed,n.to_staff, st.seen, st.done, st.files FROM notifs n ' +
+        'LEFT JOIN nstat st ON st.nid=n.id AND st.who=? WHERE n.at>? AND ' + v.where.replace(/to_/g, 'n.to_') + ' ORDER BY n.id DESC LIMIT 300')
+        .bind(who, now() - 30 * DAY, ...v.args).all()).results || [];
+      // tin do tôi gửi (Leader) cũng hiện dù không nằm trong danh sách nhận
+      if (s.role === 'staff' && s.level >= 1) {
+        const mine = (await env.DB.prepare('SELECT id,at,kind,title,body,url,urgent,img,sender,due,need_img,closed,to_staff FROM notifs WHERE sender=? AND at>? ORDER BY id DESC LIMIT 100').bind(s.name, now() - 30 * DAY).all()).results || [];
+        const have = new Set(items.map(x => x.id));
+        mine.forEach(x => { if (!have.has(x.id)) { x.seen = 1; x.mineOnly = 1; items.push(x); } });
+        items.sort((a, b) => b.id - a.id);
+      }
+      const canStat = x => s.role === 'admin' || x.sender === s.name;
+      const ids = items.filter(canStat).map(x => x.id);
+      const st = await stats(env, ids);
+      const total = (await staffNames(env)).length;
+      items.forEach(x => {
+        if (canStat(x)) {
+          const n = x.to_staff === '*' ? total : String(x.to_staff || '').split('|').filter(Boolean).length;
+          x.stat = Object.assign({ n, seen: 0, done: 0 }, st[x.id] || {});
+          x.mine = 1;
+        }
+        delete x.to_staff;
+        if (x.files) { try { x.files = JSON.parse(x.files); } catch { x.files = []; } }
+      });
+      return { items, who, level: s.level, readId: s.read_id };
+    },
+    /** {id, seen?:1, done?:1, undo?:1, img?:dataURL} */
+    'POST /api/nstat': async (env, req) => {
+      const s = await session(env, req), b = await body(req), who = whoOf(s), id = Number(b.id) || 0;
+      const n = await env.DB.prepare('SELECT id,need_img FROM notifs WHERE id=?').bind(id).first();
+      if (!n) fail(404, 'Tin đã bị xoá.');
+      let files = null;
+      if (b.done && b.img) files = JSON.stringify([await saveImg(env, b.img, 'viec_' + id + '_' + noAccent(who).replace(/\W+/g, ''))]);
+      if (b.done && n.need_img && !files && s.role !== 'admin') fail(400, 'Việc này cần kèm ảnh.');
+      const t = now();
+      await env.DB.prepare('INSERT INTO nstat(nid,who,seen,done,files) VALUES(?,?,?,?,?) ON CONFLICT(nid,who) DO UPDATE SET ' +
+        'seen=COALESCE(nstat.seen,excluded.seen), done=CASE WHEN ? THEN NULL WHEN excluded.done IS NOT NULL THEN excluded.done ELSE nstat.done END, files=COALESCE(excluded.files,nstat.files)')
+        .bind(id, who, t, b.done ? t : null, files, b.undo ? 1 : 0).run();
+      return { ok: true, unread: await H.unreadOf(env, s) };
+    },
+    /** Chi tiết ai đã xem / hoàn tất 1 tin (ADMIN hoặc người gửi) */
+    'GET /api/nstat': async (env, req, url) => {
+      const s = await session(env, req), id = Number(url.searchParams.get('id')) || 0;
+      const n = await env.DB.prepare('SELECT * FROM notifs WHERE id=?').bind(id).first();
+      if (!n) fail(404, 'Tin đã bị xoá.');
+      if (s.role !== 'admin' && n.sender !== s.name) fail(403, 'Chỉ người gửi xem được.');
+      const names = await recipients(env, n);
+      const st = {};
+      ((await env.DB.prepare('SELECT who,seen,done,files FROM nstat WHERE nid=?').bind(id).all()).results || []).forEach(x => { st[x.who] = x; });
+      return {
+        id, urgent: n.urgent, closed: n.closed,
+        list: names.map(nm => ({ name: nm, seen: (st[nm] || {}).seen || 0, done: (st[nm] || {}).done || 0, files: (() => { try { return JSON.parse((st[nm] || {}).files || '[]'); } catch { return []; } })(), av: '' }))
+      };
+    },
+    /** Nhắc lại người chưa hoàn tất */
+    'POST /api/nremind': async (env, req) => {
+      const s = await session(env, req), b = await body(req), id = Number(b.id) || 0;
+      const n = await env.DB.prepare('SELECT * FROM notifs WHERE id=?').bind(id).first();
+      if (!n) fail(404, 'Tin đã bị xoá.');
+      if (s.role !== 'admin' && n.sender !== s.name) fail(403, 'Chỉ người gửi được nhắc.');
+      const done = new Set(((await env.DB.prepare('SELECT who FROM nstat WHERE nid=? AND done IS NOT NULL').bind(id).all()).results || []).map(x => x.who));
+      let left = (await recipients(env, n)).filter(x => !done.has(x));
+      if (Array.isArray(b.names)) left = left.filter(x => b.names.includes(x));
+      const r = await pushTo(env, await devicesOf(env, left, false), { id, kind: n.kind, title: '🔁 Nhắc lại: ' + n.title, body: n.body || '', url: '/#tb', urgent: n.urgent });
+      return Object.assign({ people: left.length }, r);
+    },
+    /** Soạn tin: {title, body, to:'all'|'sang'|'chieu'|[tên], urgent, img(dataURL), at(ms hẹn giờ), due('HH:MM'), need_img} */
+    'POST /api/nsend': async (env, req) => {
+      const s = await session(env, req, 1), b = await body(req);
+      const p = {
+        title: clip(b.title, 200), body: clip(b.body, 3000), to: Array.isArray(b.to) ? b.to.map(String).slice(0, 200) : ['all', 'sang', 'chieu'].includes(b.to) ? b.to : 'all',
+        urgent: !!b.urgent && s.level >= 2, due: /^\d{1,2}:\d{2}$/.test(b.due || '') ? b.due : '', need_img: !!b.need_img,
+        kind: b.due ? 'tb' : 'msg', sender: s.role === 'admin' ? '@admin' : s.name
+      };
+      if (!p.title && !p.body) fail(400, 'Nhập tiêu đề hoặc nội dung.');
+      if (b.img) p.img = await saveImg(env, b.img, 'tin');
+      const at = Number(b.at) || 0;
+      if (at > now() + 60000) {
+        await env.DB.prepare('INSERT INTO sched(at,by,payload) VALUES(?,?,?)').bind(at, p.sender, JSON.stringify(p)).run();
+        return { scheduled: at };
+      }
+      return sendNow(env, p);
+    },
+    'GET /api/sched': async (env, req) => {
+      const s = await session(env, req, 1);
+      const r = (await env.DB.prepare('SELECT id,at,by,payload FROM sched' + (s.role === 'admin' ? '' : ' WHERE by=?') + ' ORDER BY at').bind(...(s.role === 'admin' ? [] : [s.name])).all()).results || [];
+      return { items: r.map(x => Object.assign({ id: x.id, at: x.at, by: x.by }, JSON.parse(x.payload))) };
+    },
+    'POST /api/sched/del': async (env, req) => {
+      const s = await session(env, req, 1), b = await body(req);
+      await env.DB.prepare('DELETE FROM sched WHERE id=?' + (s.role === 'admin' ? '' : ' AND by=?')).bind(Number(b.id) || 0, ...(s.role === 'admin' ? [] : [s.name])).run();
+      return { ok: true };
+    },
+    'POST /api/nclose': async (env, req) => {
+      await session(env, req, 2);
+      const b = await body(req);
+      await env.DB.prepare('UPDATE notifs SET closed=1 WHERE id=?').bind(Number(b.id) || 0).run();
+      return { ok: true };
+    },
+    /** Mẫu tin */
+    'GET /api/tpl': async (env, req) => { await session(env, req, 1); return { items: (await kvGet(env, 'ntpl')) || [] }; },
+    'POST /api/tpl': async (env, req) => {
+      await session(env, req, 2);
+      const b = await body(req);
+      const a = Array.isArray(b.items) ? b.items.slice(0, 30).map(x => ({ title: clip(x.title, 200), body: clip(x.body, 3000) })).filter(x => x.title || x.body) : [];
+      await kvSet(env, 'ntpl', a);
+      return { items: a };
+    },
+
+    /* ---------- Góp ý ---------- */
+    'POST /api/gopy': async (env, req) => {
+      const s = await session(env, req), b = await body(req);
+      const cat = CATS[b.cat] ? b.cat : 'app', text = clip(b.body, 3000);
+      if (!text) fail(400, 'Nhập nội dung góp ý.');
+      const img = b.img ? await saveImg(env, b.img, 'gopy') : '';
+      const r = await env.DB.prepare('INSERT INTO gopy(at,who,anon,tok,cat,body,img) VALUES(?,?,?,?,?,?,?)')
+        .bind(now(), s.role === 'admin' ? '@admin' : s.name, b.anon ? 1 : 0, s.token, cat, text, img).run();
+      await pushTo(env, await devicesOf(env, [], true), { id: 0, kind: 'msg', title: '💬 Góp ý mới · ' + CATS[cat], body: (b.anon ? 'Ẩn danh: ' : s.name + ': ') + text.slice(0, 200), url: '/#gopy' });
+      return { id: r.meta.last_row_id };
+    },
+    /** NV: góp ý của mình (ẩn danh chỉ máy gửi thấy) · ADMIN: tất cả (ẩn danh không lộ tên) */
+    'GET /api/gopy': async (env, req) => {
+      const s = await session(env, req);
+      let rows;
+      if (s.role === 'admin') rows = (await env.DB.prepare('SELECT * FROM gopy ORDER BY id DESC LIMIT 200').all()).results || [];
+      else rows = (await env.DB.prepare('SELECT * FROM gopy WHERE (anon=0 AND who=?) OR (anon=1 AND tok=?) ORDER BY id DESC LIMIT 100').bind(s.name, s.token).all()).results || [];
+      return {
+        cats: CATS, admin: s.role === 'admin',
+        items: rows.map(x => ({ id: x.id, at: x.at, who: x.anon && s.role === 'admin' ? '' : x.who, anon: x.anon, cat: x.cat, body: x.body, img: x.img, st: x.st, reply: x.reply, reply_at: x.reply_at })),
+        newCount: s.role === 'admin' ? rows.filter(x => !x.st).length : rows.filter(x => x.reply && x.reply_at > (Number(new URL(req.url).searchParams.get('since')) || 0)).length
+      };
+    },
+    'POST /api/gopy/reply': async (env, req) => {
+      await session(env, req, 2);
+      const b = await body(req), id = Number(b.id) || 0;
+      const g = await env.DB.prepare('SELECT * FROM gopy WHERE id=?').bind(id).first();
+      if (!g) fail(404, 'Không tìm thấy góp ý.');
+      const st = Math.max(0, Math.min(2, Number(b.st) || 0)), reply = b.reply === undefined ? g.reply : clip(b.reply, 2000);
+      await env.DB.prepare('UPDATE gopy SET st=?, reply=?, reply_at=? WHERE id=?').bind(st, reply || null, reply && reply !== g.reply ? now() : g.reply_at, id).run();
+      if (reply && reply !== g.reply) {
+        const devs = g.anon ? ((await env.DB.prepare('SELECT d.*, s.role, s.name, s.read_id FROM devices d JOIN sessions s ON s.token=d.token WHERE d.token=?').bind(g.tok).all()).results || [])
+          : await devicesOf(env, [g.who], false);
+        await pushTo(env, devs, { id: 0, kind: 'msg', title: '💬 Quản lý đã trả lời góp ý', body: reply.slice(0, 200), url: '/#gopy' });
+      }
+      return { ok: true };
+    },
+
+    /* ---------- Ca làm việc + chuỗi ngày ---------- */
+    'GET /api/llv': async (env, req, url) => {
+      const s = await session(env, req);
+      const v = await llvData(env, url.searchParams.get('fresh') === '1' && s.level >= 1);
+      return Object.assign({ me: s.role === 'admin' ? '' : s.name }, v);
+    },
+    'GET /api/streak': async (env, req) => { await session(env, req); return { s: await streaks(env) }; },
+    'GET /api/avatars': async (env, req) => {
+      await session(env, req);
+      const r = (await env.DB.prepare("SELECT k,v FROM kv WHERE k LIKE 'av:%'").all()).results || [];
+      const o = {}; r.forEach(x => { try { const v = JSON.parse(x.v); if (v) o[x.k.slice(3)] = v; } catch {} });
+      return { av: o };
+    },
+
+    /** Cron mỗi 5 phút: gửi tin hẹn giờ + nhắc lại tin khẩn mỗi 15 phút */
+    _cron: async env => {
+      const due = (await env.DB.prepare('SELECT * FROM sched WHERE at<=?').bind(now() + 30000).all()).results || [];
+      for (const x of due) {
+        await env.DB.prepare('DELETE FROM sched WHERE id=?').bind(x.id).run();
+        try { await sendNow(env, JSON.parse(x.payload)); } catch (e) { console.error('sched', e); }
+      }
+      const urg = (await env.DB.prepare('SELECT * FROM notifs WHERE urgent=1 AND closed=0 AND at>?').bind(now() - DAY).all()).results || [];
+      for (const n of urg) {
+        const last = (await kvGet(env, 'urg:' + n.id)) || n.at;
+        if (now() - last < URGENT_EVERY - 30000) continue;
+        const done = new Set(((await env.DB.prepare('SELECT who FROM nstat WHERE nid=? AND done IS NOT NULL').bind(n.id).all()).results || []).map(x => x.who));
+        const left = (await recipients(env, n)).filter(x => !done.has(x));
+        await kvSet(env, 'urg:' + n.id, now());
+        if (!left.length) { await env.DB.prepare('UPDATE notifs SET closed=1 WHERE id=?').bind(n.id).run(); continue; }
+        await pushTo(env, await devicesOf(env, left, false), { id: n.id, kind: n.kind, title: '🚨 Nhắc lại tin khẩn: ' + n.title, body: n.body || '', url: '/#tb', urgent: 1 });
+      }
+    }
+  };
+}

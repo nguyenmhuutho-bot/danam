@@ -110,7 +110,7 @@ function reminderVars_(cfg, recs, alerts, posts, now) {
 }
 
 /* ================== GỬI ================== */
-async function tgSend_(G, text) {
+export async function tgSend_(G, text) {
   const token = await G.prop('TG_TOKEN'), chat = await G.prop('TG_CHAT');
   if (!token || !chat) return 'Telegram: chưa nhập token / chat ID';
   const r = await fetch('https://api.telegram.org/bot' + token + '/sendMessage', {
@@ -120,7 +120,7 @@ async function tgSend_(G, text) {
   const j = await r.json().catch(() => ({}));
   return j.ok ? '' : 'Telegram báo lỗi: ' + (j.description || r.status);
 }
-async function lineSend_(G, room, text) {
+export async function lineSend_(G, room, text) {
   const token = await G.prop('LINE_TOKEN');
   const a = (await G.prop('LINE_TO_A')) || (await G.prop('LINE_TO')) || '', b = (await G.prop('LINE_TO_B')) || '';
   if (!token || !(a || b)) return 'LINE: chưa nhập token / chưa chọn room';
