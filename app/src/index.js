@@ -7,10 +7,11 @@ const CLEAN_CRON = '0 20 * * *';
 import * as google from './google.js';
 import { RPC } from './gas/rpc.js';
 
-const VERSION = '2.4.1';
+const VERSION = '2.5.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
+const ADMIN_SHOW = 'Thọ';   // tài khoản ADMIN gắn với tên anh Thọ (đăng nhập gõ "Thọ" hoặc "admin")
 let ORIGIN_SAVED = false;
 
 /* ================== tiện ích ================== */
@@ -104,6 +105,7 @@ async function resolveName(env, typed) {
   const key = x => noAccent(x).replace(/[^a-z0-9]/g, '');
   const loose = names.filter(n => key(n) === key(t));
   if (loose.length === 1) return loose[0];
+  if (key(t) === key(ADMIN_SHOW)) return ADMIN_NAME;
   if (loose.length > 1) fail(400, 'Có ' + loose.length + ' người tên giống nhau (' + loose.join(', ') + '). Gõ đúng có dấu nhé.');
   fail(400, 'Không tìm thấy nhân viên "' + t + '".');
 }
@@ -228,7 +230,7 @@ const routes = {
     else ok = await staffPwOk(await acct(env, name), b.pw);
     const left = await guard(env, ip, ok);
     if (!ok) fail(401, left ? 'Sai mật khẩu · còn ' + left + ' lần thử' : 'Sai quá nhiều lần, thử lại sau 15 phút.');
-    return { token: await newSession(env, role, name, ua), name };
+    return { token: await newSession(env, role, name, ua), name: role === 'admin' ? ADMIN_SHOW : name };
   },
 
   /* ----- đã đăng nhập ----- */
@@ -237,9 +239,20 @@ const routes = {
     const devs = (await env.DB.prepare('SELECT endpoint FROM devices WHERE token=?').bind(s.token).all()).results || [];
     const a = s.role === 'staff' ? await acct(env, s.name) : null;
     return {
-      role: s.role, name: s.name, level: s.level, defaultPw: !!(a && !a.pw),
+      role: s.role, name: s.name, show: s.role === 'admin' ? ADMIN_SHOW : s.name, level: s.level, defaultPw: !!(a && !a.pw),
+      avatar: (await kvGet(env, 'av:' + s.name)) || '',
       unread: await unreadOf(env, s), endpoints: devs.map(d => d.endpoint), kinds: KINDS
     };
+  },
+
+  /** Ảnh đại diện tự đặt (ảnh nhỏ dạng data:image/jpeg;base64, đã thu nhỏ ở máy). Gửi '' để về logo mặc định. */
+  'POST /api/avatar': async (env, req) => {
+    const s = await session(env, req), b = await body(req);
+    const img = String(b.img || '');
+    if (img && (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img) || img.length > 60000)) fail(400, 'Ảnh không hợp lệ hoặc quá lớn.');
+    if (img) await kvSet(env, 'av:' + s.name, img);
+    else await env.DB.prepare('DELETE FROM kv WHERE k=?').bind('av:' + s.name).run();
+    return { avatar: img };
   },
 
   'POST /api/password': async (env, req) => {

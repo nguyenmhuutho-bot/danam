@@ -58,10 +58,11 @@
       if (r.status === 401) return logout();
       return r.json().then(m => {
         const old = me;
-        me = { role: m.role, name: m.name, level: m.level, defaultPw: m.defaultPw };
+        me = { role: m.role, name: m.name, show: m.show || m.name, avatar: m.avatar || '', level: m.level, defaultPw: m.defaultPw };
         LS.set('me58', JSON.stringify(me)); window.ME = me;
         if (!old || old.name !== me.name || old.level !== me.level || old.role !== me.role) location.reload();
         badge(m.unread);
+        if (window.__meChanged) window.__meChanged(me);
         if (m.defaultPw && !sessionStorage.getItem('pwLater')) firstPw();
       });
     }).catch(() => {});
@@ -259,11 +260,12 @@
         }
         LS.set('tok', j.token); LS.set('lastName58', j.name);
         const m = await (await fetch('/api/me', { headers: { Authorization: 'Bearer ' + j.token } })).json();
-        LS.set('me58', JSON.stringify({ role: m.role, name: m.name, level: m.level, defaultPw: m.defaultPw }));
+        LS.set('me58', JSON.stringify({ role: m.role, name: m.name, show: m.show || m.name, avatar: m.avatar || '', level: m.level, defaultPw: m.defaultPw }));
         if (m.role === 'staff') LS.set('dd_me', m.name); else LS.del('dd_me');
         go.classList.remove('busy'); go.classList.add('ok'); go.setAttribute('aria-label', 'Đã đăng nhập');
-        hi.querySelector('h3').textContent = 'Xin chào, ' + (m.role === 'admin' ? 'ADMIN' : m.name);
-        hi.querySelector('.u062-av').textContent = (m.role === 'admin' ? 'A' : m.name).trim().charAt(0).toUpperCase();
+        hi.querySelector('h3').textContent = 'Xin chào, ' + (m.show || m.name);
+        const av = hi.querySelector('.u062-av'); av.textContent = '';   // ảnh đại diện (mặc định logo)
+        av.style.cssText += ';background:center/cover no-repeat url("' + (m.avatar || '/logo-96.png') + '")';
         setTimeout(() => {
           root.classList.add('is-in'); form.inert = true; hi.setAttribute('aria-hidden', 'false');
           setTimeout(() => location.replace('/'), 1100);

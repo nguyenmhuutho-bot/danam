@@ -659,7 +659,7 @@ function renderAdminBody() {
   const el = $('tab-admin');
   const A = S.admin;
   let h = '<div class="role-bar"><b>' + SHIELD_SVG.replace(/34/g, '20') + ' ADMIN ' + A.role + ' · ' +
-    (A.role === 1 ? 'Bài cần share' : 'Hệ thống') + ' <small class="ver">bản ' + (window.APP_VER || APP_VER) + '</small></b><button class="btn ghost-w" data-act="logout">Đăng xuất</button></div>';
+    (A.role === 1 ? 'Bài cần share' : 'Hệ thống') + '</b></div>';   // Đăng xuất: ở 🔔 › Cài đặt
   h += A.role === 1 ? renderAdmin1(A.data) : renderAdmin2(A.data);   // GĐ2: 6 tab
   el.innerHTML = h;
   if (A.role === 2) el.querySelectorAll('.a3-c').forEach(foldCards);
