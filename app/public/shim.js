@@ -233,7 +233,7 @@ html[data-theme=dark] .u062-bg::before{background-image:radial-gradient(rgba(255
 }
 </style>
 <div class="u062-bg" aria-hidden="true"><svg viewBox="0 0 400 170" preserveAspectRatio="none"><path d="M0 70 C110 20 220 120 400 50 L400 170 L0 170Z" fill="rgba(255,255,255,.07)"/><path d="M0 115 C120 70 250 150 400 95 L400 170 L0 170Z" fill="#FFD400"/></svg></div>
-<div class="u062-store">ĐIỆN MÁY XANH · 07 LÊ VĂN HIẾN</div>
+<div class="u062-store">58250 - AI</div>
 <div class="u062">
   <form class="u062-pane u062-login" novalidate>
     <span class="u062-logo" aria-hidden="true" style="background-image:url(/logo-t.png)"></span>
