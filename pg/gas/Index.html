@@ -341,6 +341,16 @@
   .tsp .v{text-align:right;font-size:13px;font-weight:800;color:var(--brand);white-space:nowrap}
   .tsp .v small{display:block;font-weight:500;color:var(--muted);font-size:11px}
   .tsp .prog{height:5px;margin-top:5px}
+  .cam{border:0;background:var(--brand-soft);width:34px;height:34px;border-radius:10px;font-size:16px;flex:none;display:grid;place-items:center}
+  .cam:active{transform:scale(.92)}
+  .sec-r{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+  .btn-sum{background:var(--card);color:var(--brand);box-shadow:var(--shadow);margin-bottom:14px;font-size:15px;padding:13px}
+  .alarm .al-copy{margin-top:10px;border:0;background:rgba(255,255,255,.22);color:#fff;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700}
+  .imgbox{position:fixed;inset:0;z-index:80;background:rgba(15,23,42,.92);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:16px 12px calc(16px + var(--safe-b));overflow:auto}
+  .imgbox p{color:#fff;font-size:13.5px;margin:0 0 10px;text-align:center;line-height:1.5}
+  .imgbox img{max-width:100%;border-radius:12px;background:#fff;-webkit-touch-callout:default;user-select:auto}
+  .imgbox .row{display:flex;gap:8px;margin-top:12px;width:100%;max-width:420px}
+  .imgbox .row button{flex:1;border:0;border-radius:12px;padding:12px;font-size:15px;font-weight:700}
   .hint{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.45}
   @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
   @keyframes pop{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
@@ -410,6 +420,8 @@
       </div>
     </div>
 
+    <button class="btn-full btn-sum" id="btnTongKet" onclick="anhTongKet()">📷 Ảnh tổng kết gửi Line</button>
+
     <div id="baoDong" class="alarm hidden"></div>
 
     <div class="kpis">
@@ -420,12 +432,13 @@
     <div class="ss-note" id="ssNote"></div>
 
     <div class="card">
-      <div class="sec-title"><h2>🏆 Xếp hạng PG</h2><span>Chạm để xem chi tiết</span></div>
+      <div class="sec-title"><h2>🏆 Xếp hạng PG</h2><button class="cam" onclick="anhXepHang()" aria-label="Copy ảnh">📷</button></div>
+      <div class="hint" style="margin:-8px 0 4px">Chạm vào PG để xem chi tiết đơn</div>
       <div id="bangTK"></div>
     </div>
 
     <div class="card">
-      <div class="sec-title"><h2>🗓️ Lịch theo dõi cập nhật</h2><span id="lichNote"></span></div>
+      <div class="sec-title"><h2>🗓️ Lịch theo dõi cập nhật</h2><span class="sec-r"><span id="lichNote"></span><button class="cam" onclick="anhLich()" aria-label="Copy ảnh">📷</button></span></div>
       <div id="lichTK"></div>
       <div class="lg">
         <span><i class="c-co"></i>Có đơn (số đơn)</span><span><i class="c-thieu"></i>Có ca, chưa cập nhật</span>
@@ -435,7 +448,7 @@
 
     <div class="card">
       <div class="sec-title"><h2>🔥 Top sản phẩm bán chạy</h2>
-        <div class="seg-sm mini" id="topSeg"><button data-s="sl" class="on">Số lượng</button><button data-s="dt">Doanh thu</button></div></div>
+        <span class="sec-r"><span class="seg-sm mini" id="topSeg"><button data-s="sl" class="on">Số lượng</button><button data-s="dt">Doanh thu</button></span><button class="cam" onclick="anhTop()" aria-label="Copy ảnh">📷</button></span></div>
       <div id="topTK"></div>
     </div>
 
@@ -593,6 +606,8 @@
   <h3>Đã lưu báo cáo!</h3>
   <p id="doneSub"></p>
 </div></div>
+
+<div class="imgbox hidden" id="imgBox"></div>
 
 <div class="toast" id="toast"></div>
 
@@ -899,6 +914,7 @@
     const caKy = !(tk.soNgay === 1 && tk.den === tk.homNay) ? tk.chuaCo.filter(p => !tk.baoDong.some(x => x.pg === p)) : [];
     if (caKy.length) h += `<div class="al-h" style="${h ? 'margin-top:10px' : ''}"><span class="ic">🚨</span>CẢ KỲ CHƯA CÓ ĐƠN (${caKy.length})</div>
       <div>${caKy.map(p => tag(p)).join('')}</div>`;
+    if (h) h += `<button class="al-copy" onclick="copyBaoDong()">📝 Copy chữ gửi Line</button>`;
     if (h && tk.nghiHomNay.length) h += `<div class="nghi">Hôm nay không có ca: ${tk.nghiHomNay.map(x => esc(x.pg) + ' (' + esc(x.ca) + ')').join(', ')}</div>`;
     $('baoDong').innerHTML = h;
     $('baoDong').classList.toggle('hidden', !h);
@@ -978,6 +994,229 @@
     </div>`).join('') : '<div class="muted">Chưa có sản phẩm</div>';
     requestAnimationFrame(() => setTimeout(() =>
       $('topTK').querySelectorAll('[data-w]').forEach(el => el.style.width = el.dataset.w), 30));
+  }
+
+  // ===== ẢNH / CHỮ GỬI LINE =====
+  const CH = { ten: 'ĐMX 07 Lê Văn Hiến', font: '"Be Vietnam Pro",-apple-system,system-ui,sans-serif',
+    brand: '#00843d', brand2: '#00a651', soft: '#e6f4ec', text: '#0f172a', muted: '#64748b', line: '#e8ecf0', bg: '#f3f5f7',
+    red: '#e11d48', redSoft: '#fff1f3', yel: '#a16207', yelSoft: '#fff6d6', yelLine: '#f59e0b' };
+  const khoangNgay = tk => dm(tk.tu) + (tk.tu !== tk.den ? ' – ' + dm(tk.den) : '') + '/' + tk.den.slice(0, 4);
+  // Tạo canvas nét (x2); ve(ctx) vẽ theo đơn vị CSS px
+  function taoCanvas(w, h, ve){
+    const c = document.createElement('canvas'), k = 2;
+    c.width = w * k; c.height = h * k;
+    const x = c.getContext('2d'); x.scale(k, k);
+    x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.textBaseline = 'middle';
+    ve(x); return c;
+  }
+  const F = (x, size, w, color) => { x.font = `${w || 500} ${size}px ${CH.font}`; x.fillStyle = color || CH.text; };
+  function cat(x, t, maxW){ t = String(t); if (x.measureText(t).width <= maxW) return t; while (t.length > 1 && x.measureText(t + '…').width > maxW) t = t.slice(0, -1); return t + '…'; }
+  function oTron(x, X, Y, w, h, r, fill, stroke){
+    x.beginPath(); x.roundRect ? x.roundRect(X, Y, w, h, r) : x.rect(X, Y, w, h);
+    if (fill) { x.fillStyle = fill; x.fill(); }
+    if (stroke) { x.strokeStyle = stroke; x.lineWidth = 1.5; x.stroke(); }
+  }
+  // Đầu ảnh: dải xanh + tiêu đề + khoảng ngày; trả về chiều cao đã dùng
+  function dauAnh(x, w, tieuDe, tk, phu){
+    if (phu) { F(x, 16, 800); x.fillText(tieuDe, 16, 22); return 38; }
+    const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, CH.brand); g.addColorStop(1, CH.brand2);
+    x.fillStyle = g; x.fillRect(0, 0, w, 62);
+    F(x, 19, 800, '#fff'); x.fillText(tieuDe, 18, 24);
+    F(x, 12.5, 500, 'rgba(255,255,255,.88)'); x.fillText(CH.ten + ' · ' + khoangNgay(tk), 18, 46);
+    return 62;
+  }
+  function chanAnh(x, w, h){
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    F(x, 10.5, 500, CH.muted); x.textAlign = 'right';
+    x.fillText(`Xuất lúc ${p(d.getHours())}:${p(d.getMinutes())} ${p(d.getDate())}/${p(d.getMonth() + 1)}`, w - 16, h - 14);
+    x.textAlign = 'left';
+  }
+
+  const caoDau = phu => phu ? 38 : 62, caoChan = phu => phu ? 14 : 40;
+  function canvasLich(tk, W, phu){
+    const L = tk.lich, nW = 92, cW = 32, cH = 28, gap = 3, sumW = 52;
+    const w = Math.max(W || 420, 16 + nW + L.ngay.length * (cW + gap) + sumW + 12);
+    const h = caoDau(phu) + 16 + 34 + L.pg.length * (cH + gap) + 16 + caoChan(phu) + 24;
+    return taoCanvas(w, h, x => {
+      let y = dauAnh(x, w, '🗓️ Lịch theo dõi cập nhật', tk, phu) + 16;
+      x.textAlign = 'center';
+      L.ngay.forEach((d, i) => {
+        const t = new Date(d + 'T00:00:00').getDay(), cx = 16 + nW + i * (cW + gap) + cW / 2;
+        F(x, 10, 600, d === tk.homNay ? CH.brand : t === 0 ? CH.red : CH.muted); x.fillText(THU[t], cx, y + 8);
+        F(x, 11, 700, d === tk.homNay ? CH.brand : t === 0 ? CH.red : CH.text); x.fillText(d.slice(8), cx, y + 22);
+      });
+      F(x, 10.5, 600, CH.muted); x.fillText('Thiếu', 16 + nW + L.ngay.length * (cW + gap) + sumW / 2, y + 15);
+      y += 34;
+      const mau = { co: [CH.brand, null, '#fff'], thieu: [CH.redSoft, CH.red, CH.red], nay: [CH.yelSoft, CH.yelLine, CH.yel], off: [CH.bg, null, CH.muted], sau: [null, null, CH.muted] };
+      const kh = { co: o => o.d, thieu: () => '✕', nay: () => '!', off: () => '–', sau: () => '' };
+      L.pg.forEach(r => {
+        x.textAlign = 'left'; F(x, 13, 700); x.fillText(cat(x, r.pg, nW - 8), 16, y + cH / 2);
+        x.textAlign = 'center';
+        r.o.forEach((o, i) => {
+          const X = 16 + nW + i * (cW + gap), m = mau[o.tt];
+          if (m[0] || m[1]) oTron(x, X + .75, y + .75, cW - 1.5, cH - 1.5, 7, m[0], m[1]);
+          F(x, 12, 700, m[2]); x.fillText(kh[o.tt](o), X + cW / 2, y + cH / 2 + 1);
+        });
+        const th = r.o.filter(o => o.tt === 'thieu').length;
+        F(x, 12, 800, th ? CH.red : CH.brand); x.fillText(th ? th + '✕' : '✓', 16 + nW + L.ngay.length * (cW + gap) + sumW / 2, y + cH / 2);
+        y += cH + gap;
+      });
+      y += 16; x.textAlign = 'left';
+      let lx = 16;
+      [['Có đơn (số đơn)', CH.brand, null], ['Có ca, chưa cập nhật', CH.redSoft, CH.red], ['Hôm nay chưa có', CH.yelSoft, CH.yelLine], ['OFF / ST khác', CH.bg, null]].forEach(([t, f, st]) => {
+        F(x, 11, 500, CH.muted); const tw = x.measureText(t).width;
+        if (lx + 16 + tw > w - 10) { lx = 16; y += 20; }
+        oTron(x, lx, y - 6, 12, 12, 3, f, st); F(x, 11, 500, CH.muted); x.fillText(t, lx + 17, y); lx += 17 + tw + 14;
+      });
+      if (!phu) chanAnh(x, w, h);
+    });
+  }
+
+  function canvasXepHang(tk, W, phu){
+    const w = W || 560, rH = 58, B = tk.bang;
+    const h = caoDau(phu) + 14 + Math.max(1, B.length) * rH + caoChan(phu);
+    return taoCanvas(w, h, x => {
+      let y = dauAnh(x, w, '🏆 Xếp hạng PG', tk, phu) + 14;
+      if (!B.length) { F(x, 13, 500, CH.muted); x.fillText('Chưa có đơn trong kỳ này', 18, y + 20); }
+      const medal = ['🥇', '🥈', '🥉'];
+      B.forEach((r, i) => {
+        if (i) { x.fillStyle = CH.line; x.fillRect(16, y - 1, w - 32, 1); }
+        x.textAlign = 'center'; F(x, medal[i] ? 20 : 14, 800, CH.muted); x.fillText(medal[i] || i + 1, 34, y + rH / 2);
+        x.textAlign = 'left';
+        F(x, 14.5, 700); x.fillText(cat(x, r.pg, 220), 60, y + 16);
+        F(x, 11.5, 500, CH.muted);
+        x.fillText(`${r.soDon} đơn · ${r.slThem} SP kèm · Chính ${tien(r.chinh)} · Kèm ${tien(r.them)}`, 60, y + 34);
+        F(x, 11, 500, CH.muted); x.fillText(cat(x, 'NV: ' + r.nvBan.map(n => n.ten + ' ' + n.sl).join(', '), 330), 60, y + 49);
+        x.textAlign = 'right'; F(x, 15, 800, CH.brand); x.fillText(tien(r.tong), w - 18, y + 16);
+        if (r.phanTram !== null) {
+          const p = r.phanTram, c = p >= 100 ? [CH.soft, CH.brand] : p >= 50 ? [CH.yelSoft, CH.yel] : [CH.redSoft, CH.red];
+          F(x, 11, 700); const t = p + '% CT', tw = x.measureText(t).width + 14;
+          oTron(x, w - 18 - tw, y + 27, tw, 18, 9, c[0]); F(x, 11, 700, c[1]); x.fillText(t, w - 25, y + 36.5);
+        }
+        x.textAlign = 'left'; y += rH;
+      });
+      if (!phu) chanAnh(x, w, h);
+    });
+  }
+
+  function canvasTop(tk){
+    const w = 560, rH = 44, ds = tk.topSP.slice().sort((a, b) => S.topSort === 'dt' ? b.dt - a.dt : (b.sl - a.sl || b.dt - a.dt)).slice(0, 10);
+    const h = 62 + 14 + Math.max(1, ds.length) * rH + 40;
+    return taoCanvas(w, h, x => {
+      let y = dauAnh(x, w, '🔥 Top sản phẩm bán chạy' + (S.topSort === 'dt' ? ' (doanh thu)' : ''), tk) + 14;
+      if (!ds.length) { F(x, 13, 500, CH.muted); x.fillText('Chưa có sản phẩm', 18, y + 20); }
+      ds.forEach((r, i) => {
+        if (i) { x.fillStyle = CH.line; x.fillRect(16, y - 1, w - 32, 1); }
+        x.textAlign = 'center'; F(x, 13, 800, CH.muted); x.fillText(i + 1, 30, y + rH / 2);
+        x.textAlign = 'left'; F(x, 13.5, 700); x.fillText(cat(x, r.ten, 340), 52, y + 15);
+        F(x, 11, 500, CH.muted); x.fillText(`${r.nhom || 'Khác'} · ${r.chinh} chính · ${r.sl - r.chinh} kèm`, 52, y + 31);
+        x.textAlign = 'right'; F(x, 13.5, 800, CH.brand); x.fillText(S.topSort === 'dt' ? tien(r.dt) : r.sl + ' SP', w - 18, y + 15);
+        F(x, 11, 500, CH.muted); x.fillText(S.topSort === 'dt' ? r.sl + ' SP' : tien(r.dt), w - 18, y + 31);
+        x.textAlign = 'left'; y += rH;
+      });
+      chanAnh(x, w, h);
+    });
+  }
+
+  // Khối tóm tắt đầu ảnh tổng kết: doanh thu, so sánh, chưa có đơn
+  function canvasTomTat(tk, w){
+    const pc = (a, b) => !b ? 'Kỳ trước: 0' : ((a - b) / b * 100 >= 0 ? '▲ ' : '▼ ') + Math.abs(Math.round((a - b) / b * 100)) + '% so kỳ trước';
+    const chua = tk.baoDong.map(b => b.pg + (b.ca ? ' (' + b.ca + ')' : ''));
+    const caKy = !(tk.soNgay === 1 && tk.den === tk.homNay) ? tk.chuaCo.filter(p => !tk.baoDong.some(b => b.pg === p)) : [];
+    const h = 62 + 16 + 96 + (tk.tongCT ? 22 : 0) + (chua.length ? 52 : 0) + (caKy.length ? 52 : 0) + 8;
+    return taoCanvas(w, h, x => {
+      let y = dauAnh(x, w, '📊 Tổng kết bán hàng PG', tk) + 16;
+      const ow = (w - 32 - 16) / 3, kt = tk.kyTruoc;
+      [['Doanh thu', tien(tk.tongAll), pc(tk.tongAll, kt.tong)], ['Số đơn', tk.soDon, pc(tk.soDon, kt.soDon)], ['SP bán kèm', tk.slThem, pc(tk.slThem, kt.slThem)]].forEach(([t, v, ss], i) => {
+        const X = 16 + i * (ow + 8);
+        oTron(x, X, y, ow, 84, 12, i ? CH.bg : CH.soft);
+        F(x, 11.5, 600, CH.muted); x.fillText(t, X + 12, y + 16);
+        F(x, i ? 22 : 18, 800, i ? CH.text : CH.brand); x.fillText(cat(x, v, ow - 20), X + 12, y + 42);
+        F(x, 11, 700, /▼/.test(ss) ? CH.red : CH.brand); x.fillText(ss, X + 12, y + 66);
+      });
+      y += 96;
+      if (tk.tongCT) { F(x, 12, 600, CH.muted); x.fillText(`🎯 Chỉ tiêu ${tien(tk.tongCT)} · đạt ${Math.round(tk.tongAll / tk.tongCT * 100)}%`, 16, y + 4); y += 22; }
+      const khoi = (tieuDe, ds) => {
+        oTron(x, 16, y, w - 32, 44, 10, CH.redSoft, CH.red);
+        F(x, 12, 800, CH.red); x.fillText(tieuDe, 28, y + 14);
+        F(x, 12, 600, CH.red); x.fillText(cat(x, ds.join(', '), w - 60), 28, y + 31);
+        y += 52;
+      };
+      if (chua.length) khoi(`🚨 HÔM NAY CHƯA CÓ ĐƠN (${chua.length})`, chua);
+      if (caKy.length) khoi(`🚨 CẢ KỲ CHƯA CÓ ĐƠN (${caKy.length})`, caKy);
+    });
+  }
+
+  // Ghép nhiều canvas thành 1 ảnh dọc, có chân ảnh ở cuối
+  function ghepAnh(ds){
+    const k = 2, w = Math.max(...ds.map(c => c.width)), gap = 12 * k, chan = 34 * k;
+    const h = ds.reduce((s, c) => s + c.height, 0) + (ds.length - 1) * gap + chan;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
+    let y = 0;
+    ds.forEach((d, i) => {
+      if (i) { x.fillStyle = CH.bg; x.fillRect(0, y, w, gap); y += gap; }
+      x.drawImage(d, 0, y); y += d.height;
+    });
+    x.save(); x.scale(k, k); x.textBaseline = 'middle'; chanAnh(x, w / k, h / k); x.restore();
+    return c;
+  }
+
+  async function xuatAnh(taoFn, tenFile){
+    if (!S.tk) return toast('⚠️ Chờ tải xong thống kê');
+    try { await document.fonts.load(`700 14px "Be Vietnam Pro"`); } catch (e) {}
+    const c = taoFn(S.tk), url = c.toDataURL('image/png');
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    let ok = false;
+    try {
+      if (navigator.clipboard && window.ClipboardItem) { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); ok = true; }
+    } catch (e) { ok = false; }
+    moAnh(url, blob, tenFile, ok);
+  }
+  function moAnh(url, blob, tenFile, daCopy){
+    const box = $('imgBox');
+    box.innerHTML = `<p>${daCopy ? '✅ <b>Đã copy ảnh</b>, mở Line và dán.<br>' : ''}Hoặc <b>nhấn giữ ảnh › Sao chép / Lưu vào Ảnh</b>.</p>
+      <img src="${url}" alt="${esc(tenFile)}">
+      <div class="row"><button id="imgShare" style="background:var(--accent);color:#1a1a1a">📤 Chia sẻ</button><button onclick="dongAnh()" style="background:#fff;color:#0f172a">Đóng</button></div>`;
+    box.classList.remove('hidden');
+    const sh = $('imgShare'), file = new File([blob], tenFile + '.png', { type: 'image/png' });
+    if (!(navigator.canShare && navigator.canShare({ files: [file] }))) sh.style.display = 'none';
+    sh.onclick = () => navigator.share({ files: [file] }).catch(() => {});
+  }
+  function dongAnh(){ $('imgBox').classList.add('hidden'); $('imgBox').innerHTML = ''; }
+  $('imgBox').addEventListener('click', e => { if (e.target.id === 'imgBox') dongAnh(); });
+  const tenAnh = t => t + '-' + (S.tk ? S.tk.tu + (S.tk.tu !== S.tk.den ? '_' + S.tk.den : '') : '');
+  function anhLich(){ xuatAnh(tk => canvasLich(tk), tenAnh('lich-theo-doi')); }
+  function anhXepHang(){ xuatAnh(tk => canvasXepHang(tk), tenAnh('xep-hang-pg')); }
+  function anhTop(){ xuatAnh(canvasTop, tenAnh('top-san-pham')); }
+  function anhTongKet(){
+    xuatAnh(tk => {
+      const L = canvasLich(tk, 0, true), w = Math.max(560, L.width / 2);
+      return ghepAnh([canvasTomTat(tk, w), canvasXepHang(tk, w, true), canvasLich(tk, w, true)]);
+    }, tenAnh('tong-ket-pg'));
+  }
+
+  // Copy chữ báo động để dán Line
+  function copyChu(t){
+    const ok = () => toast('✅ Đã copy, mở Line và dán');
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, () => copyCu(t) ? ok() : toast('❌ Không copy được'));
+    else copyCu(t) ? ok() : toast('❌ Không copy được');
+  }
+  function copyCu(t){
+    const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;top:0;opacity:0';
+    document.body.appendChild(a); a.select(); a.setSelectionRange(0, t.length);
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    a.remove(); return ok;
+  }
+  function copyBaoDong(){
+    const tk = S.tk; if (!tk) return;
+    const d = new Date(), gio = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    let t = `🚨 ${CH.ten} – ${gio} ${khoangNgay(tk)}\n`;
+    if (tk.baoDong.length) t += `Hôm nay CHƯA CÓ ĐƠN (${tk.baoDong.length}):\n` + tk.baoDong.map(b => `• ${b.pg}${b.ca ? ' (ca ' + b.ca + ')' : ''}`).join('\n') + '\n';
+    const caKy = !(tk.soNgay === 1 && tk.den === tk.homNay) ? tk.chuaCo.filter(p => !tk.baoDong.some(b => b.pg === p)) : [];
+    if (caKy.length) t += `Cả kỳ chưa có đơn (${caKy.length}): ${caKy.join(', ')}\n`;
+    t += 'Các bạn nhớ nhập đơn vào báo cáo nhé! 💪';
+    copyChu(t);
   }
 
   // ===== ĐƠN CỦA TÔI =====

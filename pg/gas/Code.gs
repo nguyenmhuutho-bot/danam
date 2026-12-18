@@ -4,7 +4,7 @@
  * Cấu hình bí mật (ID Sheet, topic NTFY, mật khẩu Admin) nằm trong Script Properties,
  * KHÔNG ghi trong file này (repo công khai).
  ************************************************************/
-const APP_VER = '4.1.0';
+const APP_VER = '4.2.0';
 
 const CONFIG = {
   SHEET_NAME: 'Báo cáo bán hàng PG - ĐMX',  // tìm Sheet theo tên nếu chưa lưu ID
