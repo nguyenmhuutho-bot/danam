@@ -32,7 +32,7 @@ Công việc (icon cặp) · Thông báo (chuông, số tin) · Dashboard (biể
 - Bấm ô → kiểu THƯ MỤC iPhone (khung nổi giữa màn, nền mờ) chứa ô con. Bấm ô con → BẢNG TRƯỢT từ dưới lên (thanh nắm, 2 nấc nửa/full, kéo xuống đóng, nền sau mờ + thu nhỏ). Màn lớn (Tổng hợp, Tạo thông báo, Quản trị, Sơ đồ VS) = bảng trượt gần full.
 - Truyền thông: Share sáng · Share chiều · TikTok. Hoàn tất → pháo giấy → tự đóng → ô ✓ xanh.
 - Vệ sinh: Báo cáo vệ sinh · Sơ đồ vệ sinh (phóng to 2 ngón, khu của mình sáng lên).
-- Ca làm việc: đăng ký ca + xem ca (anh bổ sung sau). Khu vực phụ trách = khu dân cư phát tờ rơi (sắp có). Tờ rơi, Roadshow: sắp có.
+- Ca làm việc: trước mắt XEM ca tuần của mình + cả nhóm, đọc (chỉ đọc) file Drive "58250 - QL LLV"; cũng dùng cho Chat (NV trực ca) và gửi tin theo ca. Đăng ký ca: anh bổ sung sau. Khu vực phụ trách = khu dân cư phát tờ rơi (sắp có). Tờ rơi, Roadshow: sắp có.
 - Tổng hợp (mọi NV xem): mỗi NV 1 hàng to (ảnh, tên, 🔥, 4 chấm trạng thái); bấm hàng → bảng chi tiết + ảnh. ADMIN + Leader có nút "Nhắc".
 - ADMIN: ô Truyền thông/Vệ sinh = xem tiến độ cả nhóm + ảnh + Nhắc.
 - Leader (= quyền "ADMIN 1" cũ đổi tên, bỏ công tắc TT riêng): vẫn làm việc như NV + ô CV Leader gồm Đăng bài Fanpage (sắp có) · Nhắc NV chưa làm · Giao việc nhanh (hạn chót giờ; công tắc "Cần ảnh" từng việc, ảnh lưu Google Drive).
