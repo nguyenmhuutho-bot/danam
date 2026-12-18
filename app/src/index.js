@@ -6,8 +6,9 @@ import { runAuto, autoInfo, autoSave } from './gas/auto.js';
 const CLEAN_CRON = '0 20 * * *';
 import * as google from './google.js';
 import { RPC } from './gas/rpc.js';
+import { v3Routes } from './v3.js';
 
-const VERSION = '2.6.2';
+const VERSION = '3.0.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -144,8 +145,8 @@ const whoOf = s => s.role === 'admin' ? '@admin' : s.name;
 async function seenOf(env, s) { return (await kvGet(env, 'seen:' + whoOf(s))) || []; }
 async function unreadOf(env, s) {
   const v = visibleSql(s);
-  const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM notifs WHERE id>? AND ' + v.where + ' AND id NOT IN (SELECT value FROM json_each(?))')
-    .bind(s.read_id, ...v.args, JSON.stringify(await seenOf(env, s))).first();
+  const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM notifs WHERE id>? AND at>? AND ' + v.where + ' AND id NOT IN (SELECT nid FROM nstat WHERE who=? AND seen IS NOT NULL)')
+    .bind(s.read_id, now() - 30 * DAY, ...v.args, whoOf(s)).first();
   return r ? r.n : 0;
 }
 
@@ -163,8 +164,8 @@ export async function notify(env, o) {
     else if (o.staff === true || (o.staff === undefined && cfg.staff[kind])) toStaff = '*';
   }
   const title = clip(o.title, 200) || 'Thông báo', body = clip(o.body, 3000), url = clip(o.url, 500);
-  const r = await env.DB.prepare('INSERT INTO notifs(at,kind,title,body,url,to_admin,to_staff) VALUES(?,?,?,?,?,?,?)')
-    .bind(now(), kind, title, body, url, toAdmin, toStaff).run();
+  const r = await env.DB.prepare('INSERT INTO notifs(at,kind,title,body,url,to_admin,to_staff,urgent,img,sender,due,need_img) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
+    .bind(now(), kind, title, body, url, toAdmin, toStaff, o.urgent ? 1 : 0, clip(o.img, 200) || null, o.sender || null, o.due || null, o.need_img ? 1 : 0).run();
   const id = r.meta.last_row_id;
   const conds = [], args = [];
   if (toAdmin) conds.push("s.role='admin'");
@@ -174,7 +175,7 @@ export async function notify(env, o) {
   const devs = (await env.DB.prepare(
     'SELECT d.*, s.role, s.name, s.read_id FROM devices d JOIN sessions s ON s.token=d.token WHERE ' + conds.join(' OR ')
   ).bind(...args).all()).results || [];
-  return Object.assign({ id }, await pushTo(env, devs, { id, kind, title, body, url }));
+  return Object.assign({ id }, await pushTo(env, devs, { id, kind, title, body, url, urgent: o.urgent ? 1 : 0 }));
 }
 
 async function pushTo(env, devs, n) {
@@ -187,8 +188,8 @@ async function pushTo(env, devs, n) {
       if (!(d.token in badges)) badges[d.token] = await unreadOf(env, { role: d.role, name: d.name, read_id: d.read_id });
       const icon = (KINDS[n.kind] || {}).icon || '🔔';
       const status = await sendPush(v, contact, d, {
-        id: n.id, title: icon + ' ' + n.title, body: n.body || '', url: n.url || '', badge: badges[d.token]
-      }, { urgency: n.kind === 'test' || n.kind === 'err' ? 'high' : 'normal' });
+        id: n.id, title: (n.urgent ? '🚨 ' : icon + ' ') + n.title, body: n.body || '', url: n.url || '', badge: badges[d.token], urgent: n.urgent ? 1 : 0
+      }, { urgency: n.urgent || n.kind === 'test' || n.kind === 'err' ? 'high' : 'normal' });
       if (status >= 200 && status < 300) {
         sent++;
         await env.DB.prepare('UPDATE devices SET last_ok=?, fails=0 WHERE id=?').bind(now(), d.id).run();
@@ -308,7 +309,7 @@ const routes = {
   'GET /api/unread': async (env, req) => {
     const s = await session(env, req), v = visibleSql(s);
     const rows = (await env.DB.prepare('SELECT id,at,kind,title,body,url FROM notifs WHERE id>? AND ' + v.where +
-      ' AND id NOT IN (SELECT value FROM json_each(?)) ORDER BY id DESC LIMIT 50').bind(s.read_id, ...v.args, JSON.stringify(await seenOf(env, s))).all()).results || [];
+      ' AND at>? AND id NOT IN (SELECT nid FROM nstat WHERE who=? AND seen IS NOT NULL) ORDER BY id DESC LIMIT 50').bind(s.read_id, ...v.args, now() - 30 * DAY, whoOf(s)).all()).results || [];
     return { items: rows };
   },
   /** Bấm 1 tin → tin đó mất khỏi chuông. {all:true} = xem hết */
@@ -323,9 +324,7 @@ const routes = {
       return { unread: 0 };
     }
     const id = Number(b.id) || 0;
-    const list = (await seenOf(env, s)).filter(x => x > s.read_id);
-    if (id && !list.includes(id)) list.push(id);
-    await kvSet(env, 'seen:' + whoOf(s), list.slice(-300));
+    if (id) await env.DB.prepare('INSERT INTO nstat(nid,who,seen) VALUES(?,?,?) ON CONFLICT(nid,who) DO UPDATE SET seen=COALESCE(nstat.seen,excluded.seen)').bind(id, whoOf(s), now()).run();
     return { unread: await unreadOf(env, s) };
   },
 
@@ -480,6 +479,9 @@ const routes = {
 };
 
 /** Google gọi về sau khi anh bấm Cho phép */
+const V3 = v3Routes({ session, body, kvGet, kvSet, notify, pushTo, staffNames, whoOf, visibleSql, fail, clip, unreadOf });
+Object.keys(V3).forEach(k => { if (k[0] !== '_') routes[k] = V3[k]; });
+
 async function googleCallback(env, url) {
   const st = await kvGet(env, 'gstate');
   const back = msg => Response.redirect(url.origin + '/?google=' + encodeURIComponent(msg), 302);
@@ -514,6 +516,7 @@ export default {
   async scheduled(ev, env, ctx) {
     if (ev.cron !== CLEAN_CRON) {   // mỗi 5 phút: nhắc việc / báo trễ / tổng kết
       try { await runAuto(new Ctx(env), notify); } catch (e) { console.error('auto', e); }
+      try { await V3._cron(env); } catch (e) { console.error('v3cron', e); }
       return;
     }
     await env.DB.batch([

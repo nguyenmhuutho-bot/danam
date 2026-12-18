@@ -3,11 +3,11 @@
 <head>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="1896 Công việc">
 <title>1896 Công việc</title>
-<meta name="theme-color" content="#0A1A3A">
-<style>html{background:#0A1A3A}body{min-height:100vh}html,body{overscroll-behavior-y:none}</style>
+<meta name="theme-color" content="#FFFFFF">
+<style>html{background:#F2F4F8}body{min-height:100vh}html,body{overscroll-behavior-y:none}@media (prefers-color-scheme:dark){html{background:#000}}</style>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <script src="/shim.js"></script>
@@ -17,6 +17,7 @@
 <script src="/ux-theme.js"></script>
 <script src="/ux-nav.js"></script>
 <script src="/tb.js"></script>
+<script src="/app3.js"></script>
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -613,7 +614,7 @@ main{padding-bottom:calc(110px + max(8px,env(safe-area-inset-bottom)))}
 (function () {
   const KEY = 'theme58', ORIG = new WeakMap();
   let dark = false;
-  try { dark = localStorage.getItem(KEY) === 'dark'; } catch (e) {}
+  try { const v = localStorage.getItem(KEY); dark = v ? v === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) {}
   const clamp = v => Math.max(0, Math.min(1, v));
   function hsl(r, g, b) {
     r /= 255; g /= 255; b /= 255;
@@ -674,7 +675,7 @@ main{padding-bottom:calc(110px + max(8px,env(safe-area-inset-bottom)))}
     for (const s of document.styleSheets) doSheet(s);
     if (document.body) doNode(document.body);
     const b = document.getElementById('thBtn'); if (b) { b.textContent = dark ? '☀️' : '🌙'; b.title = dark ? 'Chế độ sáng' : 'Chế độ tối'; }
-    const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = '#0A1A3A';   // khung trên cùng màu đầu trang (đầu trang không đổi theo sáng/tối)
+    const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dark ? '#000000' : '#FFFFFF';   // khung trên cùng màu đầu trang (đầu trang không đổi theo sáng/tối)
   }
   // Header vốn tối: bỏ qua. Phần tử có data-keep (vòng màu tên) giữ nguyên màu.
   new MutationObserver(ms => { if (!dark) return; ms.forEach(m => m.addedNodes.forEach(doNode)); })
@@ -694,19 +695,24 @@ main{padding-bottom:calc(110px + max(8px,env(safe-area-inset-bottom)))}
         <button type="button" id="meChip" class="brand-av" data-act="menu" aria-haspopup="dialog" aria-expanded="false" aria-label="Tài khoản"><img class="brand-logo" id="brandImg" alt="" src="/icon-192.png"></button>
         <div><h1 id="appTitle">1896 Công việc</h1><small id="todayLbl">&nbsp;</small></div>
       </div>
-      <div class="top-r"><input type="file" id="avPick" accept="image/*" hidden><button type="button" class="hd-bell" data-act="bell" aria-haspopup="dialog" aria-expanded="false" aria-label="Thông báo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 16V11a5.5 5.5 0 0 1 11 0v5l1.5 1.5h-14z"/><path d="M10.2 20a2 2 0 0 0 3.6 0"/></svg><em id="bell58n" hidden></em></button><span class="ux u447"><button type="button" class="u447-b" role="switch" aria-checked="false" aria-label="Chế độ tối"></button></span></div>
+      <div class="top-r"><input type="file" id="avPick" accept="image/*" hidden><span class="ux u447"><button type="button" class="u447-b" role="switch" aria-checked="false" aria-label="Chế độ tối"></button></span></div>
     </div>
   </div>
 </header>
 
 <main>
+  <section id="tab-cv"></section>
+  <section id="tab-tb" hidden></section>
+  <section id="tab-db" hidden></section>
+  <div id="scrHold" hidden>
   <section id="tab-home"><div class="skeleton"></div><div class="skeleton"></div></section>
   <section id="tab-summary" hidden></section>
   <section id="tab-llv" hidden></section>
   <section id="tab-vs" hidden></section>
   <section id="tab-admin" hidden></section>
   <section id="tab-bell" hidden></section>
-  <section id="tab-tt" hidden><div class="card"><div class="empty">📢 <b>Truyền thông</b><br>Duyệt &amp; đăng bài Fanpage sẽ chuyển về đây.<br><small>Đang làm, sắp có.</small></div></div></section>
+  <section id="tab-x" hidden></section>
+  </div>
 </main>
 <!-- Lucian UX/UI Prompt #041 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#041 -->
 <nav class="ux u041" aria-label="Điều hướng">
@@ -715,15 +721,13 @@ main{padding-bottom:calc(110px + max(8px,env(safe-area-inset-bottom)))}
   <div class="u041-bar" aria-hidden="true"></div>
   <span class="u041-bub" aria-hidden="true"></span>
   <ul class="u041-tabs" role="tablist" aria-label="Điều hướng">
-    <li role="none"><button class="u041-tab" type="button" role="tab" data-tab="home" aria-selected="true" aria-label="Báo cáo"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg></span><span class="u041-lab">Báo cáo</span></button></li>
-    <li role="none" class="adm2" hidden><button class="u041-tab" type="button" role="tab" data-tab="bell" aria-selected="false" aria-label="Tạo thông báo"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5a2.2 2.2 0 0 0 4 0"/></svg></span><span class="u041-lab">Tạo thông báo</span></button></li>
-    <li role="none"><button class="u041-tab" type="button" role="tab" data-tab="summary" aria-selected="false" aria-label="Tổng hợp"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/></svg></span><span class="u041-lab">Tổng hợp</span></button></li>
-    <li role="none"><button class="u041-tab" type="button" role="tab" data-tab="llv" aria-selected="false" aria-label="Lịch làm việc"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><em class="u041-bd u041-new" id="lvNew" hidden>MỚI</em><span class="u041-lab">Lịch làm việc</span></button></li>
-    <li role="none"><button class="u041-tab" type="button" role="tab" data-tab="vs" aria-selected="false" aria-label="Sơ đồ vệ sinh"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span><span class="u041-lab">Sơ đồ vệ sinh</span></button></li>
-    <li role="none" class="tt-li" hidden><button class="u041-tab" type="button" role="tab" data-tab="tt" aria-selected="false" aria-label="Truyền thông"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10v4a1 1 0 0 0 1 1h3l5 4V5L7 9H4a1 1 0 0 0-1 1z"/><path d="M16 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></span><span class="u041-lab">Truyền thông</span></button></li>
+    <li role="none"><button class="u041-tab" type="button" role="tab" data-tab="cv" aria-selected="true" aria-label="Công việc"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18M10.5 12.5v1.5h3v-1.5"/></svg></span><em class="u041-bd" id="cvN" hidden></em><span class="u041-lab">Công việc</span></button></li>
+    <li role="none"><button class="u041-tab" type="button" role="tab" data-tab="tb" aria-selected="false" aria-label="Thông báo"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5a2.2 2.2 0 0 0 4 0"/></svg></span><em class="u041-bd" id="bell58n" hidden></em><span class="u041-lab">Thông báo</span></button></li>
+    <li role="none"><button class="u041-tab" type="button" role="tab" data-tab="db" aria-selected="false" aria-label="Dashboard"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/></svg></span><span class="u041-lab">Dashboard</span></button></li>
   </ul>
   </div>
 </nav>
+<button type="button" class="gy-fab" data-a3="gopy" aria-label="Góp ý"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/><path d="M8.5 8.5h7M8.5 11.5h4.5"/></svg><em id="gyN" hidden></em></button>
 
 <div id="viewer" class="viewer" hidden role="dialog" aria-modal="true">
   <div class="viewer-h">
@@ -857,6 +861,7 @@ async function loadState(silent) {
     llvBadge();
     vsLoad();
     if (S.tab === 'home') renderHome();
+    if (window.APP3) APP3.state();
   } catch (e) {
     if (!silent) $('tab-home').innerHTML = '<div class="card"><div class="empty">⚠️ Không tải được dữ liệu: ' + esc(e.message) + '<br><br><button class="btn primary" data-act="reload">Thử lại</button></div></div>';
   }
@@ -887,20 +892,26 @@ function renderHeader() {   // góc trái: ảnh đại diện (mặc định lo
   $('appTitle').textContent = nm ? 'Chào, ' + nm : '1896 Công việc';
   $('brandImg').src = (window.ME && ME.avatar) || '/icon-192.png';
 }
+const MAIN_TABS = ['cv', 'tb', 'db'];
+/** 3 tab chính ở thanh dưới; các màn khác (home=việc, summary, llv, vs, admin, bell) mở trong bảng trượt (app3.js) */
 function setTab(tab) {
-  if (tab === 'home' && window.ME && ME.role === 'admin') tab = 'summary';   // ADMIN không điểm danh / không làm thay NV
-  S.tab = tab;
-  document.querySelectorAll('button[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-  ['home', 'summary', 'llv', 'vs', 'admin', 'bell', 'tt'].forEach(t => $('tab-' + t).hidden = t !== tab);
+  if (MAIN_TABS.indexOf(tab) < 0) { if (window.APP3) APP3.screen(tab); return; }
+  S.main = tab; S.tab = tab;
+  MAIN_TABS.forEach(t => $('tab-' + t).hidden = t !== tab);
   if (window.ux041) ux041(tab);
-  if (tab === 'bell' && window.TB) TB.open(S.tbSub || 'send'); S.tbSub = '';
+  if (window.APP3) APP3.main(tab);
+  window.scrollTo(0, 0);
+}
+/** Vẽ 1 màn cũ (đã được app3.js chuyển vào bảng trượt) */
+function showScreen(tab) {
+  S.tab = tab;
+  $('tab-' + tab).hidden = false;
+  if (tab === 'bell' && window.TB) { TB.open(S.tbSub || 'send'); S.tbSub = ''; }
   if (tab === 'llv') openLlv();
   if (tab === 'vs') { renderVsTab(); vsLoad(true); }
   if (tab === 'home') { S.state ? renderHome() : null; loadState(true); }
   if (tab === 'summary') { if (!S.sum.date) S.sum.date = S.state ? S.state.date : new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }); renderSummary(); loadSummary(); }
   if (tab === 'admin') renderAdmin();
-  document.body.classList.toggle('wide', tab === 'admin' && !!(S.admin && S.admin.role === 2));
-  window.scrollTo(0, 0);
 }
 
 /* =========================================================
@@ -910,7 +921,7 @@ let LLV_LOADING = null;
 function llvBadge() {
   const nx = S.state && S.state.llv && S.state.llv.next;
   if (nx && S.tab === 'llv') store.set('llv_seen', nx);
-  $('lvNew').hidden = !nx || store.get('llv_seen') === nx;
+  const lv = $('lvNew'); if (lv) lv.hidden = !nx || store.get('llv_seen') === nx;
 }
 function openLlv() {
   llvBadge();
@@ -1147,7 +1158,8 @@ function renderHome() {
   if (!S.me) { $('tab-home').innerHTML = renderPicker(st) + '<p class="foot center ver">1896 Công việc · v' + (window.APPV || '') + '</p>'; return; }
   const myRec = st.records[S.me] || {};
   S.openDone = S.openDone || {};
-  const L = TASKS.map(k => ({ k: k, t: st.tasks[k], s: myState(k, st, myRec) }))
+  if (S.focus) S.openDone[S.focus] = true;
+  const L = TASKS.filter(k => !S.focus || k === S.focus).map(k => ({ k: k, t: st.tasks[k], s: myState(k, st, myRec) }))
     .sort((a, b) => vsLast(a, b) || ST_ORDER[a.s.cls] - ST_ORDER[b.s.cls] || toMin(a.t.deadline) - toMin(b.t.deadline) || toMin(a.t.open) - toMin(b.t.open));
   let cards = '';
   if (myRec.nghi) cards = '<div class="card off-note">😴 Hôm nay bạn nghỉ theo lịch làm việc (OFF) nên không cần nộp việc nào.</div>';
@@ -1160,6 +1172,7 @@ function renderHome() {
     cards += h;
   });
   const off = myRec.nghi ? renderOff(myRec) : (myRec.unset ? '<div class="card off-note">📅 Hôm nay bạn <b>chưa được xếp ca</b>. Vẫn tính là đi làm.</div>' : '');
+  if (S.focus) { $('tab-home').innerHTML = (cards || '<div class="card"><div class="empty">Không có việc này hôm nay.</div></div>'); return; }
   $('tab-home').innerHTML = '<div class="hg"><aside class="hg-side">' + renderToday(st, myRec) + off + '</aside><div class="hg-main">' + cards + '</div></div>' +
     '<p class="foot center ver">1896 Công việc · v' + (window.APPV || '') + '</p>';
 }
@@ -1396,6 +1409,7 @@ async function doSubmit(task, btn) {
     }, { busy: 'Đang tải ảnh', ok: 'Đã hoàn tất' });
     S.up[task] = false; S.busy = false;
     clearPending(task); renderHome(); toast('Đã hoàn tất ' + label);
+    if (window.APP3) APP3.done(task);
   } catch (e) {
     S.up[task] = 'fail'; S.busy = false;
     renderHome();
@@ -1409,7 +1423,7 @@ async function retryOne(task, i) {
   S.busy = true;
   const okUp = await upOne(task, f, i);
   if (okUp && p.every(x => x.st === 'done')) {
-    try { const label = await finishSubmit(task); S.up[task] = false; S.busy = false; clearPending(task); renderHome(); toast('Đã hoàn tất ' + label); return; }
+    try { const label = await finishSubmit(task); S.up[task] = false; S.busy = false; clearPending(task); renderHome(); toast('Đã hoàn tất ' + label); if (window.APP3) APP3.done(task); return; }
     catch (e) { toast(e.message, 'err'); }
   } else if (!okUp) toast(f.err, 'err');
   S.busy = false;
@@ -1637,7 +1651,6 @@ document.addEventListener('click', async e => {
   if (act === 'reload') return loadState();
   if (act === 'pick') { S.me = el.dataset.name; store.set('dd_me', S.me); renderHeader(); renderHome(); window.scrollTo(0, 0); return; }
   if (act === 'menu') { if (window.TB) TB.menu(el); return; }
-  if (act === 'bell') { if (window.TB) TB.bell(el); return; }
   if (act === 'off') {
     if (!(await ask({ icon: '😴', t: 'Xác nhận NGHỈ hôm nay?', d: S.me + ' sẽ không bị tính trễ việc nào.', ok: 'Xác nhận nghỉ' }))) return;
     busy(true, 'Đang lưu…');
@@ -1740,7 +1753,7 @@ document.addEventListener('submit', async e => {
     if (!url && !/^[\w.-]+\.[a-z]{2,}\//i.test(v)) { toast('Link chưa đúng — hãy dán link video bắt đầu bằng https://', 'err'); return; }
     if (!/tiktok\.com/i.test(url || v) && !(await ask({ icon: '🔗', t: 'Link này không phải TikTok?', d: (url || v).slice(0, 120), ok: 'Vẫn gửi' }))) return;
     busy(true, 'Đang lưu link…');
-    try { S.state = await api('submitLink', S.me, v); S.ttDraft = ''; renderHome(); toast('✓ Đã hoàn tất Báo cáo TikTok'); }
+    try { S.state = await api('submitLink', S.me, v); S.ttDraft = ''; renderHome(); toast('✓ Đã hoàn tất Báo cáo TikTok'); if (window.APP3) APP3.done('tiktok'); }
     catch (err) { toast(err.message, 'err'); }
     busy(false); return;
   }
@@ -1776,14 +1789,10 @@ S.me = store.get('dd_me');
     $('todayLbl').textContent = st.dateLabel;
     renderHeader(); llvBadge();
     if (S.tab === 'home') renderHome();
+    if (window.APP3) APP3.state();
   } catch (e) {}
 })();
-if (window.ME) {   // thanh dưới theo quyền: Báo cáo (NV) · Tạo thông báo (ADMIN) · Truyền thông (được phân quyền)
-  const li = t => document.querySelector('.u041-tab[data-tab=' + t + ']').parentNode;
-  li('bell').hidden = !(ME.level >= 2);
-  li('tt').hidden = !(ME.role === 'admin' || ME.media);
-  if (ME.role === 'admin') { li('home').hidden = true; setTab('summary'); }
-}
+setTab('cv');
 fetch('/api/boot').then(r => r.json()).then(j => { window.APPV = j.version; document.querySelectorAll('.ver').forEach(e => { if (/^1896/.test(e.textContent)) e.textContent = '1896 Công việc · v' + j.version; }); }).catch(() => {});
 vsLoad();   // sơ đồ vệ sinh: hiện bản đã lưu trên máy, tải mới song song
 loadState();
@@ -1791,17 +1800,19 @@ loadState();
 try {
   google.script.url.getLocation(loc => {
     const q = (loc && loc.parameter) || {};
-    if (q.google || /^#?tb/.test(location.hash)) { if (q.google || location.hash === '#tbset') { S.tbSub = 'set'; setTab('bell'); } else setTimeout(() => window.TB && TB.bell(document.querySelector('.hd-bell')), 300);
-      if (q.google) { history.replaceState(null, '', '/'); toast(q.google === 'ok' ? 'Đã kết nối Google' : q.google, q.google === 'ok' ? '' : 'err'); } }
+    if (q.google || location.hash === '#tbset') { S.tbSub = 'set'; setTab('bell'); }
+    else if (location.hash === '#tb') setTab('tb');
+    else if (location.hash === '#gopy') setTimeout(() => window.APP3 && APP3.gopy(), 300);
+    if (q.google) { history.replaceState(null, '', '/'); toast(q.google === 'ok' ? 'Đã kết nối Google' : q.google, q.google === 'ok' ? '' : 'err'); }
     if (q.p === 'llv') { S.llvWeek = /^\d{4}-\d{2}-\d{2}$/.test(q.w || '') ? q.w : ''; setTab('llv'); }
   });
 } catch (e) {}
 setInterval(() => {
   if (S.busy || !$('viewer').hidden || document.visibilityState !== 'visible') return;
   const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return; // đang gõ thì không làm mới
-  if (S.tab === 'home') loadState(true);
+  if (S.tab === 'home' || S.tab === 'cv') loadState(true);
 }, 60000);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.tab === 'home' && !S.busy) loadState(true); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (S.tab === 'home' || S.tab === 'cv') && !S.busy) loadState(true); });
 </script>
 </body>
 </html>
