@@ -31,9 +31,13 @@
 const B58 = /[?&]b=58250\b/.test(location.search); // copy.html?b=58250 → 2 file gắn vào GAS "58250 - AI"
 const TOROI = /[?&]b=toroi\b/.test(location.search); // copy.html?b=toroi → GAS "Tuyến tờ rơi"
 const PG = /[?&]b=pg\b/.test(location.search);
+const PHIEU = /[?&]b=phieu\b/.test(location.search); // copy.html?b=phieu → GAS "Phiếu mua hàng" (sheet 1896 EVENT)
 const XUAT = /[?&]b=xuat\b/.test(location.search); // copy.html?b=xuat → xuất cấu hình 58250 sang app mới (1 lần) // copy.html?b=pg → GAS "DATA PG" (báo cáo bán hàng PG)
 const FILES = XUAT ? [
   { path: '../../app/tools/XuatCauHinh.gs', label: 'XuatCauHinh.gs', hint: 'GAS 58250 - AI › ＋ Tập lệnh › đặt tên "XuatCauHinh" › dán › chọn hàm xuatCauHinh › ▶ Chạy' }
+] : PHIEU ? [
+  { path: '../../phieu/gas/Loader.gs', label: 'Loader.gs', hint: 'dán đè TOÀN BỘ file Code.gs trong GAS (mở từ sheet 1896 EVENT › Tiện ích mở rộng › Apps Script)' },
+  { path: '../../phieu/gas/appsscript.json', label: 'appsscript.json', hint: 'dán đè file appsscript.json (bật hiện file này trong ⚙️ Cài đặt dự án)' }
 ] : PG ? [
   { path: '../../pg/gas/Loader.gs', label: 'Loader.gs', hint: 'dán đè TOÀN BỘ file Code.gs trong GAS "DATA PG" (chỉ làm 1 lần)' },
   { path: '../../pg/gas/appsscript.json', label: 'appsscript.json', hint: 'dán đè file appsscript.json (bật hiện file này trong ⚙️ Cài đặt dự án)' }
@@ -56,6 +60,11 @@ if (PG) {
   document.title = 'Copy code – Báo cáo bán hàng PG';
   document.querySelector('h1').textContent = '📋 Chuyển GAS "DATA PG" sang tự lấy code từ GitHub';
   document.querySelector('main p').innerHTML = 'Làm <b>1 lần</b>: dán 2 file dưới đây, bấm <b>Lưu</b>, chạy hàm <b>caiDat</b> để cấp quyền, rồi <b>Triển khai › Quản lý bản triển khai › ✏️ › Phiên bản mới › Triển khai</b>. Sau đó code tự cập nhật từ GitHub.';
+}
+if (PHIEU) {
+  document.title = 'Copy code – Phiếu mua hàng';
+  document.querySelector('h1').textContent = '🎟 Cài trang Phiếu mua hàng vào Google Apps Script';
+  document.querySelector('main p').innerHTML = 'Làm <b>1 lần</b>: mở sheet <b>1896 EVENT</b> › <b>Tiện ích mở rộng › Apps Script</b>. Dán 2 file dưới đây, bấm <b>Lưu</b>, chọn hàm <b>caiDat</b> › <b>▶ Chạy</b> để cấp quyền. Rồi <b>Triển khai › Tùy chọn triển khai mới › Ứng dụng web</b> (Thực thi: Tôi, Ai có quyền: Bất kỳ ai) › <b>Triển khai</b> và gửi link cho nhân viên.';
 }
 if (TOROI) {
   document.title = 'Copy code – Tuyến tờ rơi';
