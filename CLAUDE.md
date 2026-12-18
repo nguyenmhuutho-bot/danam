@@ -44,5 +44,5 @@ Luồng: rss.app (trang nguồn) → GAS lấy bài mỗi 30 phút → Gemini vi
 - Nền tảng: Cloudflare (miễn phí): Worker `app/src/index.js` (API `/api/*`) + trang app `app/public/` (PWA, cài lên MH chính iPhone) + D1 `dmx58250` (bảng ở `app/migrations/`, thêm file mới khi đổi cấu trúc, không sửa file cũ).
 - Thông báo đẩy: Web Push chuẩn tự làm (`app/src/push.js`, VAPID tự tạo lưu trong D1), không Firebase. Loại tin ở `app/src/kinds.js`; ADMIN chọn loại nào NV nhận.
 - 2 vai trò: ADMIN (mật khẩu đặt lần đầu, băm trong D1) nhận mọi tin + Cài đặt; Nhân viên chọn tên, chỉ nhận tin được cho phép.
-- Đồng bộ: push `main` → `.github/workflows/app-deploy.yml` tự triển khai (cần secrets CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID). Tăng `VERSION` trong `index.js` mỗi lần sửa.
+- Đồng bộ: push `main` → `.github/workflows/app-deploy.yml` tự triển khai (cần secrets CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID). Tăng `VERSION` trong `index.js` mỗi lần sửa. Nếu GitHub Actions lỗi mã Cloudflare: Claude triển khai thẳng bằng `app/scripts/deploy_tructiep.sh <D1_ID>` (gói public/ vào Worker, dùng mã Cloudflare đã lưu trong môi trường cloud).
 - Giai đoạn: 1 nền + app + đẩy + đăng nhập (xong 18/12) · 2 bot LINE · 3 điểm danh/share/vệ sinh/lịch tự động · 4 LLV, CVQL, đổ số, duyệt bài, sao lưu. Code GAS gốc đọc từ Drive (file script "58250 - AI"), KHÔNG commit code gốc.
