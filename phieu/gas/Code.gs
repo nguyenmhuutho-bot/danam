@@ -1,12 +1,12 @@
 /**
  * 🎟 PHIẾU MUA HÀNG — máy chủ (GAS tự tải file này từ GitHub qua Loader.gs)
- * Sheet "1896 EVENT", tab đầu tiên:
+ * Sheet "1896 EVENT", MỌI tab có dòng mã (mỗi tab = 1 nhóm trong hộp chọn):
  *   A: "Ngày 18/12/2026 : Mã Phiếu mua hàng 1 - dùng cho Bộ 3 hộp nhựa: GUTQ9KMIHC"  (anh dán)
  *   B: Trạng thái ("Đã lấy" hoặc trống)   C: Mã NV   D: Tên NV   E: Giờ lấy
  *   F: Lịch sử hoàn trả (tự ghi thêm mỗi lần hoàn)
  * Hàm trang gọi phải tên appXxx.
  */
-const APP_VER = '1.0.1';
+const APP_VER = '1.0.2';
 const SHEET_NAME = '1896 EVENT';
 const LLV_NAME = '58250 - QL LLV';
 const TZ = 'Asia/Ho_Chi_Minh';
@@ -23,16 +23,16 @@ function doGet() {
 
 /** Chạy 1 lần trong trình soạn thảo để cấp quyền + kiểm tra. */
 function caiDat() {
-  const sh = sheet_();
-  const list = doc_(sh).rows;
-  Logger.log('Sheet: ' + sh.getParent().getName() + ' — ' + list.length + ' mã, còn ' + list.filter(r => !r.lay).length);
+  const ss = ss_();
+  const list = doc_(ss).rows;
+  Logger.log('Sheet: ' + ss.getName() + ' — ' + list.length + ' mã, còn ' + list.filter(r => !r.lay).length);
   Logger.log('Nhân viên đọc được từ "' + LLV_NAME + '": ' + nv_(true).length);
 }
 
 /* ================= Dữ liệu ================= */
 function props_() { return PropertiesService.getScriptProperties(); }
 
-function sheet_() {
+function ss_() {
   let ss = null;
   try { ss = SpreadsheetApp.getActiveSpreadsheet(); } catch (e) { ss = null; }
   if (!ss) {
@@ -47,7 +47,7 @@ function sheet_() {
     }
   }
   if (!ss) throw new Error('Không tìm thấy Google Sheet "' + SHEET_NAME + '"');
-  return ss.getSheets()[0];
+  return ss;
 }
 
 /** Tách 1 dòng cột A → {ngay:'2026-12-18', stt, loai, ma}. */
@@ -69,22 +69,25 @@ function parse_(s) {
 function fmt_(d) { return d instanceof Date ? Utilities.formatDate(d, TZ, 'dd/MM/yyyy HH:mm:ss') : String(d || ''); }
 function today_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); }
 
-function doc_(sh) {
-  const n = sh.getLastRow();
+/** Đọc mọi tab: dòng nào cột A đúng mẫu thì là 1 mã. */
+function doc_(ss) {
   const rows = [];
-  if (n < 1) return { rows: rows };
-  const v = sh.getRange(1, 1, n, 6).getValues();
-  v.forEach(function (r, i) {
-    const p = parse_(r[0]);
-    if (!p) return;
-    p.row = i + 1;
-    p.lay = String(r[1] || '').trim() === DA_LAY;
-    p.maNV = String(r[2] || '');
-    p.tenNV = String(r[3] || '');
-    p.gio = fmt_(r[4]);
-    p.gioMs = r[4] instanceof Date ? r[4].getTime() : 0;
-    p.hoan = String(r[5] || '');
-    rows.push(p);
+  ss.getSheets().forEach(function (sh) {
+    const n = sh.getLastRow();
+    if (n < 1) return;
+    const tab = sh.getName();
+    sh.getRange(1, 1, n, 6).getValues().forEach(function (r, i) {
+      const p = parse_(r[0]);
+      if (!p) return;
+      p.sh = sh; p.tab = tab; p.row = i + 1;
+      p.lay = String(r[1] || '').trim() === DA_LAY;
+      p.maNV = String(r[2] || '');
+      p.tenNV = String(r[3] || '');
+      p.gio = fmt_(r[4]);
+      p.gioMs = r[4] instanceof Date ? r[4].getTime() : 0;
+      p.hoan = String(r[5] || '');
+      rows.push(p);
+    });
   });
   return { rows: rows };
 }
@@ -93,8 +96,8 @@ function doc_(sh) {
 function tongHop_(rows) {
   const t = today_(), m = {};
   rows.forEach(function (r) {
-    const k = r.loai;
-    if (!m[k]) m[k] = { loai: k, tong: 0, con: 0, conHomNay: 0, ngay: {} };
+    const k = r.tab + '\u0001' + r.loai;
+    if (!m[k]) m[k] = { tab: r.tab, loai: r.loai, tong: 0, con: 0, conHomNay: 0, ngay: {} };
     const o = m[k];
     o.tong++;
     if (!o.ngay[r.ngay]) o.ngay[r.ngay] = { ngay: r.ngay, tong: 0, con: 0 };
@@ -112,7 +115,7 @@ function danhSachLay_(rows) {
   return rows.filter(function (r) { return r.lay; })
     .sort(function (a, b) { return b.gioMs - a.gioMs; })
     .slice(0, 50)
-    .map(function (r) { return { ma: r.ma, loai: r.loai, ngay: r.ngay, stt: r.stt, maNV: r.maNV, tenNV: r.tenNV, gio: r.gio }; });
+    .map(function (r) { return { ma: r.ma, tab: r.tab, loai: r.loai, ngay: r.ngay, stt: r.stt, maNV: r.maNV, tenNV: r.tenNV, gio: r.gio }; });
 }
 
 /* ================= Nhân viên (đọc "58250 - QL LLV", chỉ đọc) ================= */
@@ -154,17 +157,17 @@ function nv_(force) {
 
 /* ================= Trang gọi ================= */
 function appInit() {
-  const rows = doc_(sheet_()).rows;
+  const rows = doc_(ss_()).rows;
   return { ver: APP_VER, homNay: today_(), nv: nv_(), tong: tongHop_(rows), daLay: danhSachLay_(rows) };
 }
 
 function appTongHop() {
-  const rows = doc_(sheet_()).rows;
+  const rows = doc_(ss_()).rows;
   return { homNay: today_(), tong: tongHop_(rows), daLay: danhSachLay_(rows) };
 }
 
 /** Lấy 1 mã: ưu tiên mã hôm nay, rồi các ngày tới, cuối cùng các ngày trước. */
-function appLay(maNV, tenNV, loai) {
+function appLay(maNV, tenNV, loai, tab) {
   maNV = String(maNV || '').trim(); tenNV = String(tenNV || '').trim(); loai = String(loai || '').trim();
   if (!maNV) throw new Error('Nhập mã số nhân viên');
   if (!tenNV) throw new Error('Nhập tên nhân viên');
@@ -172,10 +175,10 @@ function appLay(maNV, tenNV, loai) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    const sh = sheet_();
-    const rows = doc_(sh).rows;
+    const rows = doc_(ss_()).rows;
     const t = today_();
-    const con = rows.filter(function (r) { return !r.lay && r.loai === loai; });
+    tab = String(tab || '');
+    const con = rows.filter(function (r) { return !r.lay && r.loai === loai && (!tab || r.tab === tab); });
     if (!con.length) throw new Error('Hết phiếu "' + loai + '"');
     const nhom = function (r) { return r.ngay === t ? 0 : (r.ngay > t ? 1 : 2); };
     con.sort(function (a, b) {
@@ -184,12 +187,12 @@ function appLay(maNV, tenNV, loai) {
       return a.stt - b.stt || a.row - b.row;
     });
     const p = con[0], now = new Date();
-    sh.getRange(p.row, 2, 1, 4).setValues([[DA_LAY, maNV, tenNV, now]]);
-    sh.getRange(p.row, 5).setNumberFormat('dd/MM/yyyy HH:mm:ss');
+    p.sh.getRange(p.row, 2, 1, 4).setValues([[DA_LAY, maNV, tenNV, now]]);
+    p.sh.getRange(p.row, 5).setNumberFormat('dd/MM/yyyy HH:mm:ss');
     SpreadsheetApp.flush();
     p.lay = true; p.maNV = maNV; p.tenNV = tenNV; p.gio = fmt_(now); p.gioMs = now.getTime();
     return {
-      phieu: { ma: p.ma, loai: p.loai, ngay: p.ngay, stt: p.stt, maNV: maNV, tenNV: tenNV, gio: p.gio },
+      phieu: { ma: p.ma, tab: p.tab, loai: p.loai, ngay: p.ngay, stt: p.stt, maNV: maNV, tenNV: tenNV, gio: p.gio },
       homNay: t, tong: tongHop_(rows), daLay: danhSachLay_(rows)
     };
   } finally { lock.releaseLock(); }
@@ -202,14 +205,13 @@ function appHoan(ma, nguoi) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    const sh = sheet_();
-    const rows = doc_(sh).rows;
+    const rows = doc_(ss_()).rows;
     const p = rows.filter(function (r) { return r.ma.toUpperCase() === ma; })[0];
     if (!p) throw new Error('Không có mã ' + ma);
     if (!p.lay) throw new Error('Mã ' + ma + ' chưa ai lấy (đã ở trong kho)');
     const ghi = '↩ ' + fmt_(new Date()) + ' hoàn' + (nguoi ? ' bởi ' + nguoi : '') +
       ' (đã lấy: ' + [p.maNV, p.tenNV].filter(String).join(' - ') + ' lúc ' + p.gio + ')';
-    sh.getRange(p.row, 2, 1, 5).setValues([['', '', '', '', p.hoan ? p.hoan + '\n' + ghi : ghi]]);
+    p.sh.getRange(p.row, 2, 1, 5).setValues([['', '', '', '', p.hoan ? p.hoan + '\n' + ghi : ghi]]);
     SpreadsheetApp.flush();
     p.lay = false; p.maNV = ''; p.tenNV = ''; p.gio = ''; p.gioMs = 0;
     return { ok: true, ma: p.ma, homNay: today_(), tong: tongHop_(rows), daLay: danhSachLay_(rows) };

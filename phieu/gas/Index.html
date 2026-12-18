@@ -43,7 +43,17 @@
   .selWrap:after{content:'▾';position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:20px;color:var(--pri);pointer-events:none}
   select{width:100%;font:inherit;font-size:18px;font-weight:700;padding:13px 44px 13px 14px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);outline:none;-webkit-appearance:none;appearance:none}
   select:focus{border-color:var(--pri);box-shadow:0 0 0 4px rgba(11,58,143,.15)}
-  .types{display:grid;gap:8px}
+  .fold{padding:0}
+  .fold summary{list-style:none;display:flex;align-items:center;gap:10px;padding:18px;cursor:pointer;font-size:17px;font-weight:800;user-select:none}
+  .fold summary::-webkit-details-marker{display:none}
+  .fold summary span:first-child{flex:1}
+  .fold .pill{font-size:14px;font-weight:700;padding:4px 12px;border-radius:99px;background:var(--okbg);color:var(--ok)}
+  .fold .chev{font-size:20px;color:var(--pri);transition:transform .2s}
+  .fold[open] .chev{transform:rotate(180deg)}
+  .fold .foldBody{padding:0 18px 18px}
+  .sumTab{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.5px}
+  select.empty{color:var(--mute);font-weight:600}
+  select option{color:var(--ink);font-weight:600}
   .type{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;font:inherit;font-weight:700;font-size:16px;padding:14px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
   .type .n{font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--okbg);color:var(--ok);white-space:nowrap}
   .type.het{opacity:.55}
@@ -71,7 +81,7 @@
   .sumItem{border:2px solid var(--line);border-radius:14px;padding:14px}
   .sumTop{display:flex;align-items:center;justify-content:space-between;gap:10px}
   .sumTop .t{font-weight:800}
-  .big{font-size:30px;font-weight:800;line-height:1}
+  .big{font-size:30px;font-weight:800;line-height:1;white-space:nowrap}
   .big small{font-size:15px;color:var(--mute);font-weight:600}
   .bar{height:10px;background:#e6ebf3;border-radius:99px;overflow:hidden;margin:10px 0}
   .bar i{display:block;height:100%;background:var(--ok);border-radius:99px}
@@ -152,11 +162,13 @@
     </div>
   </section>
 
-  <section class="card" id="sumCard">
-    <h2>📦 Số phiếu còn lại</h2>
-    <div class="tot" id="tot"></div>
-    <div class="sum" id="sum"><div class="empty">Đang tải…</div></div>
-  </section>
+  <details class="card fold" id="sumCard">
+    <summary><span>📦 Số phiếu còn lại</span><span class="pill" id="sumPill">…</span><span class="chev">▾</span></summary>
+    <div class="foldBody">
+      <div class="tot" id="tot"></div>
+      <div class="sum" id="sum"><div class="empty">Đang tải…</div></div>
+    </div>
+  </details>
 
   <section class="card">
     <h2>🕘 Đã lấy gần đây</h2>
@@ -178,7 +190,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const dm = d => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + '/' + m[2] : (d || '?'); };
   const LS = { get(k){ try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set(k, v){ try { localStorage.setItem(k, v); } catch (e) {} } };
-  const S = { nv: [], tong: [], daLay: [], homNay: '', loai: LS.get('pm_loai'), cur: null };
+  const S = { nv: [], tong: [], daLay: [], homNay: '', sel: '', cur: null };
 
   // Gọi máy chủ: qua Loader thì đi api(), dán thẳng thì gọi trực tiếp. Trả Promise.
   function call(fn, ...a){
@@ -214,20 +226,28 @@
   $('ma').addEventListener('change', timNV);
 
   /* ---------- Vẽ ---------- */
+  const keyOf = t => t.tab + '\u0001' + t.loai;
+  const chon = () => S.tong.find(t => keyOf(t) === S.sel);
   function veLoai(){
     const sel = $('loai'), h = $('loaiHint');
     if (!S.tong.length) { sel.innerHTML = '<option value="">Sheet chưa có mã nào</option>'; h.textContent = ''; return; }
-    if (!S.tong.some(t => t.loai === S.loai)) S.loai = (S.tong.find(t => t.con) || S.tong[0]).loai;
-    sel.innerHTML = S.tong.map(t => `<option value="${esc(t.loai)}" ${t.loai === S.loai ? 'selected' : ''}>${esc(t.loai)} — ${t.con ? 'còn ' + t.con : 'HẾT'}</option>`).join('');
-    const t = S.tong.find(x => x.loai === S.loai);
+    if (S.sel && !chon()) S.sel = '';
+    const tabs = [...new Set(S.tong.map(t => t.tab))];
+    sel.innerHTML = `<option value="" ${S.sel ? '' : 'selected'}>— Chọn loại phiếu —</option>` + tabs.map(tab =>
+      `<optgroup label="📂 ${esc(tab)}">` + S.tong.filter(t => t.tab === tab).map(t =>
+        `<option value="${esc(keyOf(t))}" ${keyOf(t) === S.sel ? 'selected' : ''}>${esc(t.loai)}${t.con ? '' : ' (hết)'}</option>`).join('') + '</optgroup>').join('');
+    sel.classList.toggle('empty', !S.sel);
+    const t = chon();
     h.textContent = t ? (t.con ? 'Còn ' + t.con + ' phiếu (hôm nay ' + t.conHomNay + ')' : 'Loại này đã hết phiếu') : '';
     h.className = 'hint' + (t && t.con ? ' ok' : '');
   }
-  $('loai').addEventListener('change', e => { S.loai = e.target.value; LS.set('pm_loai', S.loai); veLoai(); });
+  $('loai').addEventListener('change', e => { S.sel = e.target.value; veLoai(); });
   function veTong(){
     const all = S.tong.reduce((a, t) => (a.tong += t.tong, a.con += t.con, a.hn += t.conHomNay, a), { tong: 0, con: 0, hn: 0 });
     $('tot').innerHTML = `<div><b>${all.con}</b><span>Còn lại</span></div><div><b>${all.hn}</b><span>Còn hôm nay</span></div><div><b>${all.tong - all.con}</b><span>Đã lấy</span></div>`;
+    $('sumPill').textContent = 'Còn ' + all.con;
     $('sum').innerHTML = S.tong.length ? S.tong.map(t => `<div class="sumItem">
+      <div class="sumTab">📂 ${esc(t.tab)}</div>
       <div class="sumTop"><span class="t">${esc(t.loai)}</span><span class="big">${t.con}<small> / ${t.tong}</small></span></div>
       <div class="bar"><i style="width:${t.tong ? Math.round(t.con / t.tong * 100) : 0}%"></i></div>
       <div class="days">${t.ngay.map(d => `<span class="day ${d.ngay === S.homNay ? 'today' : ''} ${!d.con ? 'het' : ''} ${d.ngay < S.homNay ? 'cu' : ''}">${d.ngay === S.homNay ? 'Hôm nay' : dm(d.ngay)}: ${d.con}/${d.tong}</span>`).join('')}</div>
@@ -266,12 +286,12 @@
     const ma = $('ma').value.trim(), ten = $('ten').value.trim();
     if (!ma) { $('ma').focus(); return toast('Nhập mã số nhân viên'); }
     if (!ten) { $('ten').focus(); return toast('Nhập tên nhân viên'); }
-    const t = S.tong.find(x => x.loai === S.loai);
-    if (!t) return toast('Chọn loại phiếu');
+    const t = chon();
+    if (!t) { $('loai').focus(); return toast('Chọn loại phiếu'); }
     if (!t.con) return toast('❌ Loại này đã hết phiếu');
     LS.set('pm_ma', ma); LS.set('pm_ten', ten);
     const b = $('btnLay'); b.disabled = true; b.innerHTML = '<span class="spin"></span> Đang lấy…';
-    try { const d = await call('appLay', ma, ten, S.loai); nhan(d); hienMa(d.phieu); toast('✅ Đã lấy mã ' + d.phieu.ma); }
+    try { const d = await call('appLay', ma, ten, t.loai, t.tab); nhan(d); hienMa(d.phieu); toast('✅ Đã lấy mã ' + d.phieu.ma); }
     catch (e) { toast('❌ ' + e, 4000); tai(); }
     finally { b.disabled = false; b.innerHTML = '🎟 LẤY MÃ'; }
   };
