@@ -1,14 +1,17 @@
 // App 58250 — máy chủ (Cloudflare Worker). Trang app nằm trong public/, API ở /api/*.
 import { KINDS } from './kinds.js';
 import { newVapid, sendPush, b64u } from './push.js';
-import { Ctx, UserErr, defaultPw } from './gas/core.js';
+import { Ctx, UserErr, defaultPw, noAccent } from './gas/core.js';
+import { runAuto, autoInfo, autoSave } from './gas/auto.js';
+const CLEAN_CRON = '0 20 * * *';
 import * as google from './google.js';
 import { RPC } from './gas/rpc.js';
 
-const VERSION = '2.0.1';
+const VERSION = '2.5.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
+const ADMIN_SHOW = 'Thọ';   // tài khoản ADMIN gắn với tên anh Thọ (đăng nhập gõ "Thọ" hoặc "admin")
 let ORIGIN_SAVED = false;
 
 /* ================== tiện ích ================== */
@@ -86,7 +89,25 @@ async function guard(env, ip, ok) {
     return;
   }
   if (ok) { if (f.n) await env.DB.prepare('DELETE FROM kv WHERE k=?').bind(k).run(); return; }
-  await kvSet(env, k, { n: now() - f.t < 15 * 60000 ? f.n + 1 : 1, t: now() });
+  const n = now() - f.t < 15 * 60000 ? f.n + 1 : 1;
+  await kvSet(env, k, { n, t: now() });
+  return Math.max(0, 8 - n);   // số lần thử còn lại
+}
+
+/** Tên NV tự gõ → tên chuẩn. Đúng y (không phân biệt hoa thường) trước; không thì bỏ dấu/khoảng trắng nếu chỉ khớp 1 người. */
+async function resolveName(env, typed) {
+  const t = String(typed || '').normalize('NFC').trim().replace(/\s+/g, ' ');
+  if (!t) fail(400, 'Vui lòng nhập tên.');
+  if (t.toLowerCase() === ADMIN_NAME.toLowerCase()) return ADMIN_NAME;
+  const names = await staffNames(env);
+  const exact = names.filter(n => n.normalize('NFC').toLowerCase() === t.toLowerCase());
+  if (exact.length) return exact[0];
+  const key = x => noAccent(x).replace(/[^a-z0-9]/g, '');
+  const loose = names.filter(n => key(n) === key(t));
+  if (loose.length === 1) return loose[0];
+  if (key(t) === key(ADMIN_SHOW)) return ADMIN_NAME;
+  if (loose.length > 1) fail(400, 'Có ' + loose.length + ' người tên giống nhau (' + loose.join(', ') + '). Gõ đúng có dấu nhé.');
+  fail(400, 'Không tìm thấy nhân viên "' + t + '".');
 }
 
 /* ================== phiên ================== */
@@ -132,7 +153,7 @@ export async function notify(env, o) {
   const toAdmin = o.admin === false ? 0 : (cfg.admin[kind] || o.admin === true ? 1 : 0);
   let toStaff = '', names = null;
   if (!KINDS[kind].admin) {
-    if (Array.isArray(o.staff)) { names = o.staff.map(String).filter(Boolean); toStaff = names.length ? '|' + names.join('|') + '|' : ''; }
+    if (Array.isArray(o.staff)) { names = (o.force || cfg.staff[kind]) ? o.staff.map(String).filter(Boolean) : []; toStaff = names.length ? '|' + names.join('|') + '|' : ''; }
     else if (o.staff === true || (o.staff === undefined && cfg.staff[kind])) toStaff = '*';
   }
   const title = clip(o.title, 200) || 'Thông báo', body = clip(o.body, 3000), url = clip(o.url, 500);
@@ -202,17 +223,14 @@ const routes = {
   'POST /api/login': async (env, req) => {
     const b = await body(req), ua = req.headers.get('User-Agent');
     const ip = req.headers.get('CF-Connecting-IP') || '?';
-    const name = String(b.name || '').trim();
     await guard(env, ip);
+    const name = await resolveName(env, b.name);
     let ok = false, role = 'staff';
     if (name === ADMIN_NAME) { ok = await hashOk(await kvGet(env, 'admin_pw'), b.pw); role = 'admin'; }
-    else {
-      if ((await staffNames(env)).indexOf(name) < 0) fail(400, 'Không tìm thấy nhân viên.');
-      ok = await staffPwOk(await acct(env, name), b.pw);
-    }
-    await guard(env, ip, ok);
-    if (!ok) fail(401, 'Sai mật khẩu.');
-    return { token: await newSession(env, role, name, ua) };
+    else ok = await staffPwOk(await acct(env, name), b.pw);
+    const left = await guard(env, ip, ok);
+    if (!ok) fail(401, left ? 'Sai mật khẩu · còn ' + left + ' lần thử' : 'Sai quá nhiều lần, thử lại sau 15 phút.');
+    return { token: await newSession(env, role, name, ua), name: role === 'admin' ? ADMIN_SHOW : name };
   },
 
   /* ----- đã đăng nhập ----- */
@@ -221,9 +239,20 @@ const routes = {
     const devs = (await env.DB.prepare('SELECT endpoint FROM devices WHERE token=?').bind(s.token).all()).results || [];
     const a = s.role === 'staff' ? await acct(env, s.name) : null;
     return {
-      role: s.role, name: s.name, level: s.level, defaultPw: !!(a && !a.pw),
+      role: s.role, name: s.name, show: s.role === 'admin' ? ADMIN_SHOW : s.name, level: s.level, defaultPw: !!(a && !a.pw),
+      avatar: (await kvGet(env, 'av:' + s.name)) || '',
       unread: await unreadOf(env, s), endpoints: devs.map(d => d.endpoint), kinds: KINDS
     };
+  },
+
+  /** Ảnh đại diện tự đặt (ảnh nhỏ dạng data:image/jpeg;base64, đã thu nhỏ ở máy). Gửi '' để về logo mặc định. */
+  'POST /api/avatar': async (env, req) => {
+    const s = await session(env, req), b = await body(req);
+    const img = String(b.img || '');
+    if (img && (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img) || img.length > 60000)) fail(400, 'Ảnh không hợp lệ hoặc quá lớn.');
+    if (img) await kvSet(env, 'av:' + s.name, img);
+    else await env.DB.prepare('DELETE FROM kv WHERE k=?').bind('av:' + s.name).run();
+    return { avatar: img };
   },
 
   'POST /api/password': async (env, req) => {
@@ -234,7 +263,9 @@ const routes = {
       await kvSet(env, 'admin_pw', await pwHash(pw));
       await env.DB.prepare("DELETE FROM sessions WHERE role='admin' AND token<>?").bind(s.token).run();
     } else {
-      if (!(await staffPwOk(await acct(env, s.name), b.old))) fail(400, 'Mật khẩu cũ không đúng.');
+      const a0 = await acct(env, s.name);
+      // Lần đầu (đang dùng mật khẩu mặc định): đã đăng nhập rồi nên không cần nhập lại mật khẩu cũ
+      if (a0 && a0.pw && !(await staffPwOk(a0, b.old))) fail(400, 'Mật khẩu cũ không đúng.');
       await env.DB.prepare('INSERT INTO acct(name,pw,role) VALUES(?,?,0) ON CONFLICT(name) DO UPDATE SET pw=excluded.pw')
         .bind(s.name, JSON.stringify(await pwHash(pw))).run();
       await env.DB.prepare("DELETE FROM sessions WHERE role='staff' AND name=? AND token<>?").bind(s.name, s.token).run();
@@ -352,7 +383,7 @@ const routes = {
     const b = await body(req);
     if (!clip(b.title, 200) && !clip(b.body, 3000)) fail(400, 'Nhập tiêu đề hoặc nội dung.');
     const to = b.to === 'admin' ? false : b.to === 'all' ? true : Array.isArray(b.to) ? b.to : true;
-    return notify(env, { kind: 'msg', title: b.title || 'Thông báo', body: b.body, staff: to, admin: true });
+    return notify(env, { kind: 'msg', title: b.title || 'Thông báo', body: b.body, staff: to, admin: true, force: true });
   },
 
   'POST /api/admin/device/del': async (env, req) => {
@@ -367,6 +398,19 @@ const routes = {
     return { ok: true };
   },
 
+  'GET /api/admin/auto': async (env, req) => {
+    await session(env, req, 2);
+    return { auto: await autoInfo(new Ctx(env)) };
+  },
+  'POST /api/admin/auto': async (env, req) => {
+    await session(env, req, 2);
+    try { return { auto: await autoSave(new Ctx(env), await body(req)) }; } catch (e) { fail(400, e.message); }
+  },
+  'POST /api/admin/auto/test': async (env, req) => {
+    await session(env, req, 2);
+    const out = await runAuto(new Ctx(env), notify, { test: true });
+    return { sent: out.length, items: out };
+  },
   'POST /api/admin/google': async (env, req) => {
     await session(env, req, 2);
     const b = await body(req);
@@ -384,7 +428,7 @@ const routes = {
 /** Google gọi về sau khi anh bấm Cho phép */
 async function googleCallback(env, url) {
   const st = await kvGet(env, 'gstate');
-  const back = msg => Response.redirect(url.origin + '/thongbao.html?google=' + encodeURIComponent(msg), 302);
+  const back = msg => Response.redirect(url.origin + '/?google=' + encodeURIComponent(msg), 302);
   if (!st || st.state !== url.searchParams.get('state') || now() - st.t > 15 * 60000) return back('Phiên kết nối hết hạn, bấm Kết nối lại.');
   if (url.searchParams.get('error')) return back('Đã huỷ: ' + url.searchParams.get('error'));
   try { await google.callback(env.DB, url.origin, url.searchParams.get('code')); } catch (e) { return back(e.message); }
@@ -413,7 +457,11 @@ export default {
     }
   },
 
-  async scheduled(ev, env) {
+  async scheduled(ev, env, ctx) {
+    if (ev.cron !== CLEAN_CRON) {   // mỗi 5 phút: nhắc việc / báo trễ / tổng kết
+      try { await runAuto(new Ctx(env), notify); } catch (e) { console.error('auto', e); }
+      return;
+    }
     await env.DB.batch([
       env.DB.prepare('DELETE FROM notifs WHERE at<?').bind(now() - KEEP_NOTIF_DAYS * DAY),
       env.DB.prepare('DELETE FROM devices WHERE fails>=20'),

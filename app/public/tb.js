@@ -1,0 +1,451 @@
+/* Tab 🔔 Thông báo nằm ngay trong trang chính (thay trang thongbao.html riêng).
+   window.TB.open(sub) — sub: 'feed' | 'send' | 'set'. Dùng ux435 (toast), ux438 (nút Lưu/Gửi), ask() của trang chính. */
+(function () {
+  'use strict';
+  const CSS = `
+.tb{max-width:640px;margin:0 auto}
+.tb-seg{display:flex;gap:4px;padding:2px 0 8px;position:sticky;top:0;z-index:3}
+.tb-seg button{flex:1;border:0;border-radius:12px;padding:6px 4px;background:var(--card);color:var(--muted);font:inherit;font-size:12px;font-weight:700;box-shadow:var(--shadow)}
+.tb-seg button.on{background:var(--blue);color:#fff}
+.tb .tb-c{background:var(--card);border-radius:16px;padding:9.5px 10.5px;margin-bottom:6.5px;box-shadow:var(--shadow);color:var(--ink)}
+.tb h2{font-size:14.5px;margin:0 0 5.5px}
+.tb .mu{color:var(--muted);font-size:11.5px}
+.tb .hide{display:none!important}
+.tb .n{position:relative}
+.tb .n.new{box-shadow:inset 4px 0 0 var(--blue),var(--shadow)}
+.tb .n h3{margin:0 0 2.5px;font-size:14px;font-weight:700}
+.tb .n p{margin:0;color:var(--ink2);white-space:pre-wrap;word-break:break-word;font-size:12.5px}
+.tb .n p.cut{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tb .n .t{margin-top:4px;font-size:11px;color:var(--muted);display:flex;gap:5.5px;align-items:center}
+.tb .n .t a{color:var(--blue);font-weight:600;text-decoration:none}
+.tb .chips{display:flex;flex-wrap:nowrap;gap:4px;overflow-x:auto;padding:2px 0 6.5px;scrollbar-width:none}
+.tb .chips::-webkit-scrollbar{display:none}
+.tb .chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:4px 8px;font:inherit;font-size:11.5px}
+.tb .chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.tb .b{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:12px;padding:7.5px 10.5px;background:var(--blue);color:#fff;font:inherit;font-weight:700;width:100%;cursor:pointer}
+.tb .b.sec{background:var(--blue-soft);color:var(--blue)}
+.tb .b.red{background:var(--red-soft);color:var(--red)}
+.tb .b:disabled{opacity:.45}
+.tb .row{display:flex;gap:5.5px;align-items:center}
+.tb .row>*{flex:1}
+.tb label.f{display:block;font-size:11.5px;color:var(--muted);margin:6.5px 0 2.5px}
+.tb input[type=text],.tb input[type=password],.tb textarea,.tb select{width:100%;border:1px solid var(--line);border-radius:12px;padding:7.5px 8px;background:var(--card);color:var(--ink);font:inherit;font-size:14.5px}
+.tb textarea{min-height:110px;resize:vertical}
+.tb .banner{background:var(--amber-soft);border:1px solid #f3dc8a}
+.tb .banner ol{margin:4px 0 0;padding-left:13.5px}
+.tb .grid{display:grid;grid-template-columns:1fr 1fr;gap:5.5px}
+.tb .tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tb .tbl td,.tb .tbl th{padding:5.5px 2.5px;border-bottom:1px solid var(--line);text-align:left}
+.tb .tbl th{font-size:11px;color:var(--muted);font-weight:600}
+.tb .tbl td.c,.tb .tbl th.c{text-align:center;width:52px}
+.tb .sw{appearance:none;-webkit-appearance:none;width:42px;height:25px;border-radius:13px;background:#cbd5e1;position:relative;transition:.2s;vertical-align:middle;margin:0;flex:none}
+.tb .sw:checked{background:var(--blue)}
+.tb .sw::after{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:.2s}
+.tb .sw:checked::after{left:20px}
+.tb .sw:disabled{opacity:.35}
+.tb .st{display:flex;gap:5.5px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
+.tb .st>div{min-width:0;white-space:normal}
+.tb .st .mu,.tb .st b{white-space:normal;overflow-wrap:anywhere}
+.tb .x{border:0;background:none;font-size:16px;color:var(--muted);padding:2.5px 4px;cursor:pointer}
+.tb .empty{text-align:center;color:var(--muted);padding:27px 6.5px}
+.tb .pill{display:inline-block;padding:2px 5.5px;border-radius:10px;font-size:11px;background:var(--green-soft);color:var(--green)}
+.tb .pill.off{background:var(--line);color:var(--muted)}
+.tb .center{text-align:center}
+@media (prefers-reduced-motion:reduce){.tb .sw,.tb .sw::after{transition:none}}`;
+
+  const HTML = `
+<div class="tb-seg" id="tbSeg"><button data-s="feed" class="on">🔔 Thông báo</button><button data-s="send" class="adm hide">📣 Gửi tin</button><button data-s="set">⚙️ Cài đặt</button></div>
+<section id="tbFeed">
+  <div id="tbPush"></div>
+  <div class="chips" id="tbChips"></div>
+  <div id="tbList"></div>
+  <button class="b sec hide" id="tbMore">Xem thêm</button>
+</section>
+<section id="tbSend" class="hide">
+  <div class="tb-c">
+    <h2>📣 Gửi thông báo</h2>
+    <label class="f" for="tbTitle">Tiêu đề</label>
+    <input type="text" id="tbTitle" maxlength="200" placeholder="VD: Họp đầu ca 8:00">
+    <label class="f" for="tbBody">Nội dung</label>
+    <textarea id="tbBody" maxlength="3000" placeholder="Nội dung thông báo…"></textarea>
+    <label class="f">Gửi tới</label>
+    <div class="chips" id="tbTo"><button class="chip on" data-to="all">Tất cả NV</button><button class="chip" data-to="pick">Chọn NV</button><button class="chip" data-to="admin">Chỉ ADMIN</button></div>
+    <div id="tbPick" class="hide grid" style="margin-bottom:10px"></div>
+    <button class="b" id="tbGo">Gửi</button>
+  </div>
+</section>
+<section id="tbSet" class="hide">
+  <div class="tb-c">
+    <h2>📱 Máy này</h2>
+    <p style="margin:0 0 8px">Đăng nhập: <b id="tbMe"></b></p>
+    <p style="margin:0 0 10px">Thông báo: <span id="tbNoti" class="pill off">Chưa bật</span></p>
+    <div class="row"><button class="b sec" id="tbTest">🔔 Gửi thử</button><button class="b sec" id="tbNotiBtn">Bật thông báo</button></div>
+    <button class="b red" id="tbOut" style="margin-top:8px">Đăng xuất</button>
+  </div>
+  <div class="tb-c">
+    <h2>🔑 Đổi mật khẩu</h2>
+    <input type="password" id="tbPwOld" placeholder="Mật khẩu cũ" autocomplete="current-password">
+    <input type="password" id="tbPwNew" placeholder="Mật khẩu mới (ít nhất 6 ký tự)" style="margin-top:8px" autocomplete="new-password">
+    <button class="b sec" id="tbPwSave" style="margin-top:10px">Đổi mật khẩu</button>
+  </div>
+  <div id="tbAdm" class="hide">
+    <div class="tb-c">
+      <h2>🔀 Loại tin ai được nhận</h2>
+      <p class="mu" style="margin:0 0 6px">NV = mọi nhân viên · ADMIN = máy của anh. Tin có 🔒 chỉ ADMIN nhận.</p>
+      <table class="tbl"><thead><tr><th>Loại tin</th><th class="c">NV</th><th class="c">ADMIN</th></tr></thead><tbody id="tbKinds"></tbody></table>
+      <button class="b" id="tbKindSave" style="margin-top:10px">Lưu</button>
+    </div>
+    <div class="tb-c">
+      <h2>👥 Tài khoản nhân viên</h2>
+      <p class="mu" style="margin:0 0 6px">Danh sách tên lấy từ ADMIN 2 › Nhân viên. Chọn quyền ADMIN 1 cho người được quản lý bài share. Mật khẩu mặc định = tên không dấu + 1896.</p>
+      <div id="tbAcc"></div>
+    </div>
+    <div class="tb-c">
+      <h2>⏰ Nhắc việc tự động</h2>
+      <p class="mu" id="tbAuState" style="margin:0 0 8px"></p>
+      <div class="st"><div style="flex:1"><b>Tự động gửi</b><div class="mu">Báo trễ share, tổng kết, lời nhắc → thông báo đẩy (ADMIN + đích danh người bị nhắc)</div></div><input type="checkbox" class="sw" id="tbAuOn" aria-label="Tự động gửi"></div>
+      <div class="st"><div style="flex:1"><b>Gửi cả LINE / Telegram</b><div class="mu">Để TẮT tới ngày tắt GAS cũ (tránh nhóm nhận 2 lần)</div></div><input type="checkbox" class="sw" id="tbAuExt" aria-label="Gửi cả LINE / Telegram"></div>
+      <div id="tbAuList" class="mu" style="margin:8px 0;font-size:13.5px;line-height:1.55"></div>
+      <button class="b sec" id="tbAuTest">🧪 Gửi thử về máy ADMIN (dữ liệu hôm nay)</button>
+      <details style="margin-top:10px"><summary class="mu" style="cursor:pointer">🔑 Token LINE / Telegram</summary>
+        <p class="mu" id="tbAuTok" style="margin:8px 0"></p>
+        <label class="f" for="tbAuLine">LINE Channel access token</label>
+        <input type="password" id="tbAuLine" placeholder="Để trống = giữ nguyên · gõ - để xoá" autocomplete="off">
+        <label class="f" for="tbAuTg">Telegram Bot token</label>
+        <input type="password" id="tbAuTg" placeholder="Để trống = giữ nguyên · gõ - để xoá" autocomplete="off">
+        <label class="f" for="tbAuChat">Telegram Chat ID</label>
+        <input type="text" id="tbAuChat" autocomplete="off">
+        <button class="b sec" id="tbAuSaveTok" style="margin-top:10px">Lưu token</button>
+      </details>
+    </div>
+    <div class="tb-c">
+      <h2>🔗 Kết nối Google (ảnh Drive, đọc Sheet)</h2>
+      <p class="mu" id="tbGState" style="margin:0 0 8px"></p>
+      <label class="f" for="tbGId">Client ID</label>
+      <input type="text" id="tbGId" placeholder="…apps.googleusercontent.com" autocomplete="off">
+      <label class="f" for="tbGSecret">Client secret</label>
+      <input type="password" id="tbGSecret" placeholder="GOCSPX-…" autocomplete="off">
+      <div class="row" style="margin-top:10px"><button class="b sec" id="tbGSave">Lưu mã</button><button class="b" id="tbGGo">Kết nối Google</button></div>
+    </div>
+    <div class="tb-c"><h2>📲 Máy đã bật thông báo</h2><div id="tbDevs"></div></div>
+  </div>
+  <p class="center mu" id="tbVer"></p>
+</section>`;
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const T = { token: '', boot: null, me: null, kind: '', items: [], readId: 0, adm: null, sub: 'feed', ready: null };
+  const toast = (m, t) => window.ux435 ? window.ux435(m, t) : alert(m);
+  const confirmAsk = t => typeof window.ask === 'function' ? window.ask(t) : Promise.resolve(window.confirm(t));
+  try { T.token = localStorage.getItem('tok') || ''; } catch (e) {}
+
+  async function api(path, data) {
+    const opt = { method: data === undefined ? 'GET' : 'POST', headers: {} };
+    if (T.token) opt.headers.Authorization = 'Bearer ' + T.token;
+    if (data !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(data); }
+    let r;
+    try { r = await fetch(path, opt); } catch (e) { throw new Error('Không có mạng, thử lại sau.'); }
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401 && T.token) { logoutLocal(); throw new Error(j.error || 'Hết phiên'); }
+    if (!r.ok) throw new Error(j.error || ('Lỗi ' + r.status));
+    return j;
+  }
+  /** Nút thường: khoá trong lúc chạy. */
+  async function busy(btn, fn) {
+    if (btn.disabled) return; btn.disabled = true;
+    try { await fn(); } catch (e) { toast(e.message, 'err'); } finally { btn.disabled = false; }
+  }
+  /** Nút Lưu/Gửi: hiệu ứng co → xoay → ✓. */
+  async function save(btn, fn) {
+    try { await (window.ux438 ? window.ux438(btn, fn) : fn()); } catch (e) { toast(e.message, 'err'); }
+  }
+  function ago(ms) {
+    const d = new Date(ms), n = new Date(), s = (n - d) / 1000;
+    const hm = d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
+    if (s < 60) return 'vừa xong';
+    if (s < 3600) return Math.floor(s / 60) + ' phút trước';
+    const dd = d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
+    const td = n.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
+    return dd === td ? hm : hm + ' · ' + dd;
+  }
+  function logoutLocal() { T.token = ''; ['tok', 'me58', 'dd_me'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); location.replace('/'); }
+
+  /* ---------- dựng tab ---------- */
+  function mount() {
+    const host = $('tab-bell');
+    if (!host || host.dataset.ok) return !!host;
+    host.dataset.ok = '1';
+    const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+    host.className = 'tb'; host.innerHTML = HTML;
+    bind();
+    return true;
+  }
+  async function start() {
+    if (T.ready) return T.ready;
+    T.ready = (async () => {
+      if (!T.boot) T.boot = await api('/api/boot');
+      T.me = await api('/api/me');
+      const adm = T.me.level >= 2;
+      document.querySelectorAll('#tab-bell .adm').forEach(el => el.classList.toggle('hide', !adm));
+      $('tbAdm').classList.toggle('hide', !adm);
+      $('tbMe').textContent = T.me.name + (T.me.level >= 2 ? ' · ADMIN 2' : T.me.level === 1 ? ' · ADMIN 1' : '');
+      $('tbVer').textContent = '58250 · v' + T.boot.version;
+      renderChips();
+      await initPush();
+    })();
+    try { await T.ready; } catch (e) { T.ready = null; throw e; }
+  }
+  async function open(sub) {
+    if (!mount()) return;
+    try { await start(); } catch (e) { toast(e.message, 'err'); return; }
+    show(sub || T.sub || 'feed');
+  }
+  function show(id) {
+    if (id === 'send' && !(T.me && T.me.level >= 2)) id = 'feed';
+    T.sub = id;
+    ['feed', 'send', 'set'].forEach(k => $('tb' + k[0].toUpperCase() + k.slice(1)).classList.toggle('hide', k !== id));
+    $('tbSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.s === id));
+    if (id === 'set') { renderPush(); if (T.me.level >= 2) loadAdmin(); }
+    if (id === 'send') renderPick();
+    if (id === 'feed') { renderPush(); loadFeed(true); }
+  }
+
+  /* ---------- danh sách ---------- */
+  function renderChips() {
+    const K = T.me.kinds, keys = ['', ...Object.keys(K).filter(k => k !== 'test')];
+    $('tbChips').innerHTML = keys.map(k => `<button class="chip${k === T.kind ? ' on' : ''}" data-k="${k}">${k ? K[k].icon + ' ' + esc(K[k].name) : 'Tất cả'}</button>`).join('');
+  }
+  async function loadFeed(reset) {
+    const before = reset ? '' : (T.items.length ? T.items[T.items.length - 1].id : '');
+    let r;
+    try { r = await api('/api/notifs?before=' + before + (T.kind ? '&kind=' + T.kind : '')); } catch (e) { toast(e.message, 'err'); return; }
+    T.items = reset ? r.items : T.items.concat(r.items);
+    if (reset) T.readId = r.readId;
+    renderFeed();
+    $('tbMore').classList.toggle('hide', r.items.length < 30);
+    if (reset && T.items.length && T.items[0].id > T.readId && !document.hidden) markRead(T.items[0].id);
+  }
+  function renderFeed() {
+    const K = T.me.kinds;
+    $('tbList').innerHTML = T.items.length ? T.items.map(n => {
+      const long = (n.body || '').length > 160 || (n.body || '').split('\n').length > 3;
+      return `<div class="tb-c n${n.id > T.readId ? ' new' : ''}" data-id="${n.id}">
+        <h3>${(K[n.kind] || {}).icon || '🔔'} ${esc(n.title)}</h3>
+        ${n.body ? `<p class="${long ? 'cut' : ''}">${esc(n.body)}</p>` : ''}
+        <div class="t"><span>${ago(n.at)}</span>${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">Mở ›</a>` : ''}
+        ${T.me.level >= 2 ? '<button class="x" data-del="1" style="margin-left:auto;font-size:14px" aria-label="Xoá">🗑</button>' : ''}</div></div>`;
+    }).join('') : '<div class="empty">Chưa có thông báo nào.</div>';
+  }
+  async function markRead(id) {
+    try {
+      const r = await api('/api/read', { id });
+      if (window.__setBadge58) window.__setBadge58(r.unread);
+      setTimeout(() => { T.readId = Math.max(T.readId, id); renderFeed(); }, 4000);
+    } catch (e) {}
+  }
+
+  /* ---------- thông báo đẩy ---------- */
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  let SUB = null;
+  async function initPush() {
+    if (!('serviceWorker' in navigator)) return;
+    const ready = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 3000))]);
+    if (ready && ready.pushManager) SUB = await ready.pushManager.getSubscription().catch(() => null);
+  }
+  function pushState() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return isIOS && !standalone ? 'install' : 'unsupported';
+    if (Notification.permission === 'denied') return 'denied';
+    if (SUB && T.me && T.me.endpoints.includes(SUB.endpoint)) return 'on';
+    return 'default';
+  }
+  function renderPush() {
+    const st = pushState();
+    $('tbPush').innerHTML = {
+      install: `<div class="tb-c banner"><b>📲 Để nhận thông báo trên iPhone</b><ol>
+        <li>Mở trang này bằng <b>Safari</b></li><li>Bấm nút <b>Chia sẻ</b> ⬆️ ở dưới</li>
+        <li>Chọn <b>Thêm vào MH chính</b> → Thêm</li><li>Mở app <b>58250</b> từ màn hình chính, bấm <b>Bật thông báo</b></li></ol></div>`,
+      unsupported: `<div class="tb-c banner">Máy/trình duyệt này không hỗ trợ thông báo đẩy. iPhone cần iOS 16.4 trở lên.</div>`,
+      denied: `<div class="tb-c banner">🔕 Thông báo đang bị chặn. Vào <b>Cài đặt › Thông báo › 58250</b> bật <b>Cho phép</b>, rồi mở lại app.</div>`,
+      default: `<div class="tb-c banner"><b>🔔 Chưa bật thông báo trên máy này</b><p class="mu" style="margin:4px 0 10px">Bật để nhận tin ngay cả khi đã tắt app.</p><button class="b" id="tbPushGo">Bật thông báo</button></div>`,
+      on: ''
+    }[st];
+    const on = st === 'on';
+    $('tbNoti').textContent = on ? 'Đang bật' : { install: 'Cần thêm vào MH chính', denied: 'Bị chặn', unsupported: 'Không hỗ trợ', default: 'Chưa bật' }[st];
+    $('tbNoti').className = 'pill' + (on ? '' : ' off');
+    $('tbNotiBtn').textContent = on ? 'Tắt thông báo' : 'Bật thông báo';
+    $('tbNotiBtn').disabled = st === 'install' || st === 'unsupported' || st === 'denied';
+    $('tbTest').disabled = !on;
+  }
+  function u8(b64) { const s = b64.replace(/-/g, '+').replace(/_/g, '/'); const bin = atob(s + '==='.slice((s.length + 3) % 4)); return Uint8Array.from(bin, c => c.charCodeAt(0)); }
+  async function enablePush(btn) {
+    await busy(btn, async () => {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') { renderPush(); throw new Error('Chưa cho phép thông báo.'); }
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (sub) {
+        const k = sub.options && sub.options.applicationServerKey;
+        const same = k && btoa(String.fromCharCode(...new Uint8Array(k))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') === T.boot.vapid;
+        if (!same) { await sub.unsubscribe(); sub = null; }
+      }
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(T.boot.vapid) });
+      await api('/api/subscribe', sub.toJSON());
+      SUB = sub; T.me.endpoints.push(sub.endpoint);
+      renderPush(); toast('Đã bật thông báo');
+    });
+  }
+
+  /* ---------- ADMIN ---------- */
+  let SEND_TO = 'all';
+  async function renderPick() {
+    if (SEND_TO !== 'pick') return;
+    if (!T.adm) await loadAdmin(true);
+    if (!T.adm) return;
+    $('tbPick').innerHTML = T.adm.accounts.map(s => `<label class="tb-c" style="margin:0;padding:10px;display:flex;gap:8px;align-items:center"><input type="checkbox" value="${esc(s.name)}"> ${esc(s.name)}</label>`).join('');
+  }
+  async function loadAdmin(quiet) {
+    try { T.adm = await api('/api/admin'); } catch (e) { if (!quiet) toast(e.message, 'err'); return; }
+    const { kinds: K, cfg } = T.adm;
+    $('tbKinds').innerHTML = Object.keys(K).filter(k => k !== 'test').map(k => `<tr><td>${K[k].icon} ${esc(K[k].name)}${K[k].admin ? ' 🔒' : ''}</td>
+      <td class="c"><input type="checkbox" class="sw" data-r="staff" data-k="${k}" aria-label="NV nhận ${esc(K[k].name)}" ${cfg.staff[k] ? 'checked' : ''} ${K[k].admin ? 'disabled' : ''}></td>
+      <td class="c"><input type="checkbox" class="sw" data-r="admin" data-k="${k}" aria-label="ADMIN nhận ${esc(K[k].name)}" ${cfg.admin[k] ? 'checked' : ''}></td></tr>`).join('');
+    renderAcc(); renderGoogle(); loadAuto();
+    const devs = T.adm.devices;
+    $('tbDevs').innerHTML = devs.length ? devs.map(d => `<div class="st"><div style="flex:1"><b>${d.role === 'admin' ? '🔐 ADMIN' : esc(d.name || '?')}</b>
+      <div class="mu">${esc(devName(d.ua))} · bật ${ago(d.created)}${d.last_ok ? ' · nhận gần nhất ' + ago(d.last_ok) : ''}${d.fails ? ' · ⚠️ lỗi ' + d.fails : ''}</div></div>
+      <button class="x" data-dev="${d.id}" aria-label="Gỡ máy">✕</button></div>`).join('') : '<p class="mu">Chưa có máy nào.</p>';
+  }
+  function devName(ua) { ua = ua || ''; return /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'Máy khác'; }
+  function renderAcc() {
+    $('tbAcc').innerHTML = T.adm.accounts.map(a => `<div class="st" data-n="${esc(a.name)}"><div style="flex:1"><b>${esc(a.name)}</b>
+      <div class="mu">${a.custom ? 'Đã tự đặt mật khẩu' : 'Mật khẩu mặc định: ' + esc(a.def)}</div></div>
+      <select data-role aria-label="Quyền ${esc(a.name)}" style="width:auto;padding:6px;font-size:14px">
+        <option value="0"${a.role === 0 ? ' selected' : ''}>NV</option><option value="1"${a.role === 1 ? ' selected' : ''}>ADMIN 1</option><option value="2"${a.role === 2 ? ' selected' : ''}>ADMIN 2</option></select>
+      ${a.custom ? '<button class="x" data-reset title="Đặt lại mật khẩu" aria-label="Đặt lại mật khẩu">↺</button>' : ''}</div>`).join('') || '<p class="mu">Chưa có nhân viên.</p>';
+  }
+  async function loadAuto() {
+    try { renderAuto((await api('/api/admin/auto')).auto); } catch (e) { $('tbAuState').textContent = '⚠️ ' + e.message; }
+  }
+  function renderAuto(a) {
+    const DAYS = ['', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+    $('tbAuOn').checked = a.on; $('tbAuExt').checked = a.ext;
+    $('tbAuState').innerHTML = (a.lastRun ? 'Kiểm tra gần nhất: ' + esc(a.lastRun) : 'Chưa chạy lần nào') +
+      (a.sentToday.length ? ' · Hôm nay đã gửi: ' + a.sentToday.length + ' tin' : '') +
+      (a.extErr ? '<br>⚠️ ' + esc(a.extErr) : a.extOk ? '<br>✅ LINE/Telegram gần nhất: ' + esc(a.extOk) : '');
+    $('tbAuList').innerHTML = '<b>Hạn chót:</b> ' + a.times.map(t => esc(t.label) + ' ' + esc(t.deadline)).join(' · ') +
+      '<br><b>Lời nhắc (' + a.reminders.length + '):</b>' + (a.reminders.length ? a.reminders.map(r => '<br>' + (r.on ? '🟢' : '⚪') + ' ' + esc(r.time) + ' ' +
+        r.days.map(d => DAYS[d]).join(',') + ' — ' + esc(r.text)).join('') : ' chưa có') +
+      '<br><span style="font-size:12.5px">Mẫu tin, giờ hạn, lời nhắc lấy từ cài đặt GAS cũ (sửa ở ADMIN 2 khi chuyển xong).</span>';
+    $('tbAuTok').innerHTML = 'LINE: ' + (a.line.hasToken ? '✅ ' + esc(a.line.hint) : '⚠️ chưa có token') + (a.line.toA || a.line.toB ? ' · đã chọn room' : ' · chưa chọn room') +
+      '<br>Telegram: ' + (a.tg.hasToken ? '✅ ' + esc(a.tg.hint) : '⚠️ chưa có token') + (a.tg.chat ? ' · chat ' + esc(a.tg.chat) : '');
+    $('tbAuChat').value = a.tg.chat || '';
+  }
+  function renderGoogle() {
+    const g = T.adm.google;
+    $('tbGState').innerHTML = g.connected ? '✅ Đã kết nối' + (g.email ? ' (' + esc(g.email) + ')' : '') : g.hasClient ? '⚠️ Đã lưu mã (' + esc(g.clientHint) + '), chưa kết nối.' : '⚠️ Chưa nhập mã Google.';
+    $('tbGGo').textContent = g.connected ? 'Kết nối lại' : 'Kết nối Google';
+  }
+
+  /* ---------- sự kiện ---------- */
+  function bind() {
+    $('tbSeg').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.s); };
+    $('tbChips').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; T.kind = b.dataset.k; renderChips(); loadFeed(true); };
+    $('tbList').onclick = async e => {
+      const c = e.target.closest('.n'); if (!c) return;
+      if (e.target.dataset.del) {
+        if (!(await confirmAsk('Xoá thông báo này khỏi lịch sử của mọi người?'))) return;
+        try { await api('/api/admin/notif/del', { id: +c.dataset.id }); T.items = T.items.filter(n => n.id !== +c.dataset.id); renderFeed(); } catch (er) { toast(er.message, 'err'); }
+        return;
+      }
+      const p = c.querySelector('p'); if (p) p.classList.toggle('cut');
+    };
+    $('tbMore').onclick = () => busy($('tbMore'), () => loadFeed(false));
+    $('tbPush').onclick = e => { if (e.target.id === 'tbPushGo') enablePush(e.target); };
+    $('tbNotiBtn').onclick = async () => {
+      if (pushState() !== 'on') return enablePush($('tbNotiBtn'));
+      if (!(await confirmAsk('Tắt thông báo trên máy này?'))) return;
+      await busy($('tbNotiBtn'), async () => {
+        await api('/api/unsubscribe', { endpoint: SUB.endpoint });
+        T.me.endpoints = T.me.endpoints.filter(x => x !== SUB.endpoint);
+        await SUB.unsubscribe().catch(() => {}); SUB = null; renderPush();
+      });
+    };
+    $('tbTest').onclick = () => save($('tbTest'), async () => { const r = await api('/api/test', {}); if (!r.sent) throw new Error('Gửi không được, thử tắt rồi bật lại thông báo'); toast('Đã gửi, chờ vài giây'); });
+    $('tbOut').onclick = async () => {
+      if (!(await confirmAsk('Đăng xuất khỏi máy này? Máy sẽ không nhận thông báo nữa.'))) return;
+      try { await api('/api/logout', {}); } catch (e) {}
+      if (SUB) await SUB.unsubscribe().catch(() => {});
+      logoutLocal();
+    };
+    $('tbPwSave').onclick = () => save($('tbPwSave'), async () => {
+      await api('/api/password', { old: $('tbPwOld').value, pw: $('tbPwNew').value });
+      $('tbPwOld').value = $('tbPwNew').value = ''; toast('Đã đổi mật khẩu');
+    });
+    $('tbTo').onclick = e => {
+      const b = e.target.closest('.chip'); if (!b) return; SEND_TO = b.dataset.to;
+      $('tbTo').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b));
+      $('tbPick').classList.toggle('hide', SEND_TO !== 'pick'); renderPick();
+    };
+    $('tbGo').onclick = async () => {
+      const title = $('tbTitle').value.trim(), body = $('tbBody').value.trim();
+      let to = SEND_TO;
+      if (to === 'pick') { to = [...$('tbPick').querySelectorAll('input:checked')].map(i => i.value); if (!to.length) return toast('Chọn ít nhất 1 nhân viên.', 'err'); }
+      const who = to === 'all' ? 'tất cả nhân viên' : to === 'admin' ? 'chỉ ADMIN' : to.length + ' nhân viên';
+      if (!(await confirmAsk('Gửi thông báo tới ' + who + '?'))) return;
+      save($('tbGo'), async () => {
+        const r = await api('/api/admin/send', { title, body, to });
+        $('tbTitle').value = $('tbBody').value = '';
+        toast('Đã gửi tới ' + r.sent + ' máy' + (r.failed ? ' · ' + r.failed + ' máy lỗi' : ''));
+      });
+    };
+    $('tbDevs').onclick = async e => {
+      const id = e.target.dataset.dev; if (!id) return;
+      if (!(await confirmAsk('Gỡ máy này? Máy sẽ không nhận thông báo nữa.'))) return;
+      try { await api('/api/admin/device/del', { id: +id }); loadAdmin(); } catch (er) { toast(er.message, 'err'); }
+    };
+    $('tbKindSave').onclick = () => save($('tbKindSave'), async () => {
+      const o = { staff: {}, admin: {} };
+      $('tbKinds').querySelectorAll('input').forEach(i => { o[i.dataset.r][i.dataset.k] = i.checked; });
+      await api('/api/admin/kinds', o); toast('Đã lưu');
+    });
+    $('tbAcc').onchange = async e => {
+      const r = e.target.closest('.st'); if (!r || !e.target.hasAttribute('data-role')) return;
+      try { await api('/api/admin/acct', { name: r.dataset.n, role: +e.target.value }); toast('Đã đổi quyền ' + r.dataset.n); } catch (er) { toast(er.message, 'err'); loadAdmin(); }
+    };
+    $('tbAcc').onclick = async e => {
+      const r = e.target.closest('.st'); if (!r || !e.target.hasAttribute('data-reset')) return;
+      if (!(await confirmAsk('Đặt lại mật khẩu của ' + r.dataset.n + ' về mặc định? Máy của người này sẽ bị đăng xuất.'))) return;
+      try { await api('/api/admin/acct', { name: r.dataset.n, resetPw: true }); toast('Đã đặt lại'); loadAdmin(); } catch (er) { toast(er.message, 'err'); }
+    };
+    $('tbAuOn').onchange = async () => { try { renderAuto((await api('/api/admin/auto', { on: $('tbAuOn').checked })).auto); toast('Đã lưu'); } catch (e) { toast(e.message, 'err'); loadAuto(); } };
+    $('tbAuExt').onchange = async () => {
+      if ($('tbAuExt').checked && !(await confirmAsk('Bật gửi LINE / Telegram?\nChỉ bật khi đã tắt GAS 58250 cũ, nếu không nhóm sẽ nhận 2 lần.'))) { $('tbAuExt').checked = false; return; }
+      try { renderAuto((await api('/api/admin/auto', { ext: $('tbAuExt').checked })).auto); toast('Đã lưu'); } catch (e) { toast(e.message, 'err'); loadAuto(); }
+    };
+    $('tbAuSaveTok').onclick = () => save($('tbAuSaveTok'), async () => {
+      const r = await api('/api/admin/auto', { lineToken: $('tbAuLine').value, tgToken: $('tbAuTg').value, tgChat: $('tbAuChat').value });
+      $('tbAuLine').value = $('tbAuTg').value = ''; renderAuto(r.auto); toast('Đã lưu token');
+    });
+    $('tbAuTest').onclick = () => save($('tbAuTest'), async () => {
+      const r = await api('/api/admin/auto/test', {});
+      toast(r.sent ? 'Đã gửi thử ' + r.sent + ' tin về máy ADMIN' : 'Hôm nay chưa tới mốc nào (hạn chót / lời nhắc) để gửi');
+      loadFeed(true);
+    });
+    $('tbGSave').onclick = () => save($('tbGSave'), async () => {
+      const r = await api('/api/admin/google', { clientId: $('tbGId').value, clientSecret: $('tbGSecret').value });
+      $('tbGId').value = $('tbGSecret').value = ''; T.adm.google = r.google; renderGoogle(); toast('Đã lưu, bấm Kết nối Google');
+    });
+    $('tbGGo').onclick = () => busy($('tbGGo'), async () => { const r = await api('/api/admin/google/start', {}); location.href = r.url; });
+  }
+
+  /* tin mới đến khi đang mở tab */
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => {
+    if (e.data && e.data.t === 'push' && T.me && T.sub === 'feed' && isOpen()) loadFeed(true);
+  });
+  const isOpen = () => { const h = $('tab-bell'); return h && !h.hidden; };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && T.me && T.sub === 'feed' && isOpen()) loadFeed(true); });
+  setInterval(() => { if (!document.hidden && T.me && T.sub === 'feed' && isOpen()) loadFeed(true); }, 30000);
+
+  window.TB = { open };
+})();

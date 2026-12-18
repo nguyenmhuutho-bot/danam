@@ -19,5 +19,5 @@ database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
 
 [triggers]
-# 20:00 UTC = 03:00 giờ VN: dọn thông báo cũ, thiết bị hỏng
-crons = ["0 20 * * *"]
+# 20:00 UTC = 03:00 giờ VN: dọn thông báo cũ, thiết bị hỏng · */5: nhắc việc / báo trễ / tổng kết (src/gas/auto.js)
+crons = ["0 20 * * *", "*/5 * * * *"]
