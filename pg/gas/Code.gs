@@ -4,7 +4,7 @@
  * Cấu hình bí mật (ID Sheet, topic NTFY, mật khẩu Admin) nằm trong Script Properties,
  * KHÔNG ghi trong file này (repo công khai).
  ************************************************************/
-const APP_VER = '4.0.0';
+const APP_VER = '4.1.0';
 
 const CONFIG = {
   SHEET_NAME: 'Báo cáo bán hàng PG - ĐMX',  // tìm Sheet theo tên nếu chưa lưu ID
@@ -15,6 +15,7 @@ const CONFIG = {
   GIO_NHAC: [15, 19],                      // giờ nhắc PG chưa có đơn
   PHUT_DUOC_XOA: 10,                       // PG được tự xóa đơn trong X phút
   LICH_MAX_NGAY: 62,                       // bảng lịch theo dõi hiện tối đa bao nhiêu ngày
+  LICH_MIN_NGAY: 14,                       // luôn hiện ít nhất bấy nhiêu ngày (kể cả quá khứ trước khoảng đang xem)
   TZ: 'Asia/Ho_Chi_Minh'
 };
 
@@ -412,14 +413,17 @@ function appLayThongKe(tuNgay, denNgay, ky) {
   const pgDangLam = dsNV.filter(n => n.vaiTro === 'PG' && !n.nghi);
   const tongCT = pgDangLam.reduce((s, n) => s + ctOf(n.ten), 0);
 
-  // Lịch theo dõi: mỗi PG × mỗi ngày (tối đa LICH_MAX_NGAY ngày cuối của khoảng)
+  // Lịch theo dõi: mỗi PG × mỗi ngày, kết thúc ở "đến ngày"; ít nhất LICH_MIN_NGAY ngày (lùi về quá khứ), tối đa LICH_MAX_NGAY
   const lich = lichPG_();
-  const lichTu = soNgay > CONFIG.LICH_MAX_NGAY ? congNgay_(den, -(CONFIG.LICH_MAX_NGAY - 1)) : tu;
+  const soNgayLich = Math.min(CONFIG.LICH_MAX_NGAY, Math.max(CONFIG.LICH_MIN_NGAY, soNgay));
+  const lichTu = congNgay_(den, -(soNgayLich - 1));
   const ngayDs = [];
   for (let d = lichTu; d <= den; d = congNgay_(d, 1)) ngayDs.push(d);
   const demNgay = {};
-  rows.forEach(r => {
-    const k = r[3] + '|' + ymd_(r[0]);
+  all.forEach(r => {
+    const d = ymd_(r[0]);
+    if (d < lichTu || d > den) return;
+    const k = r[3] + '|' + d;
     (demNgay[k] = demNgay[k] || {})[r[2]] = 1;
   });
   const bangLich = pgDangLam.map(n => ({
@@ -432,12 +436,12 @@ function appLayThongKe(tuNgay, denNgay, ky) {
       else if (d > hn) tt = 'sau';
       else if (ca.tt === 'off') tt = 'off';
       else tt = d === hn ? 'nay' : 'thieu';
-      return { d: soDon, tt, ca: ca.ca };
+      return { d: soDon, tt, ca: ca.ca, ngoai: d < tu };
     })
   }));
 
   // Cả kỳ chưa có đơn: bỏ qua PG cả kỳ đều nghỉ / làm siêu thị khác theo lịch
-  const chuaCo = bangLich.filter(r => !map[r.pg] && r.o.some(o => o.tt === 'thieu' || o.tt === 'nay')).map(r => r.pg);
+  const chuaCo = bangLich.filter(r => !map[r.pg] && r.o.some(o => !o.ngoai && (o.tt === 'thieu' || o.tt === 'nay'))).map(r => r.pg);
 
   // Báo động hôm nay: PG có ca làm hôm nay (theo lịch) mà chưa có đơn nào
   let baoDong = [], nghiHomNay = [];
@@ -458,7 +462,7 @@ function appLayThongKe(tuNgay, denNgay, ky) {
     tu, den, soNgay, bang, tongAll, nhomTong, chuaCo, tongCT, topSP,
     soDon: Object.keys(donAll).length, slThem: slThemAll,
     kyTruoc: { tu: truocTu, den: truocDen, tong: truoc.tong, soDon: Object.keys(truoc.don).length, slThem: truoc.them },
-    lich: { ngay: ngayDs, pg: bangLich, coLich: Object.keys(lich).length > 0, catBot: lichTu !== tu },
+    lich: { ngay: ngayDs, pg: bangLich, coLich: Object.keys(lich).length > 0, catBot: lichTu > tu, them: lichTu < tu },
     baoDong, nghiHomNay, homNay: hn
   };
 }

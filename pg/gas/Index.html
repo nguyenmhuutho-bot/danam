@@ -326,6 +326,7 @@
   .lt .n{position:sticky;left:0;background:var(--card);z-index:1;text-align:left;font-size:12.5px;font-weight:700;color:var(--text);padding-right:6px;white-space:nowrap;max-width:90px;overflow:hidden;text-overflow:ellipsis}
   .lt td.o{width:30px;min-width:30px;height:30px;border-radius:8px;text-align:center;font-size:11.5px;font-weight:700;cursor:pointer}
   .lt td.sum{font-size:11.5px;font-weight:800;color:var(--danger);text-align:center;padding:0 4px;white-space:nowrap}
+  .lt td.sum.du{color:var(--brand)}
   .c-co{background:var(--brand);color:#fff}.c-thieu{background:var(--danger-soft);color:var(--danger);box-shadow:inset 0 0 0 1.5px var(--danger)}
   .c-nay{background:#fff6d6;color:#a16207;box-shadow:inset 0 0 0 1.5px #f59e0b}.c-off{background:var(--bg);color:var(--muted)}.c-sau{background:transparent}
   .lg{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:11.5px;color:var(--muted)}
@@ -941,7 +942,7 @@
     const L = tk.lich;
     const note = [];
     if (!L.coLich) note.push('chưa đọc được lịch PG');
-    if (L.catBot) note.push(L.ngay.length + ' ngày cuối');
+    if (L.catBot || L.them) note.push(L.ngay.length + ' ngày gần nhất');
     $('lichNote').textContent = note.join(' · ');
     if (!L.pg.length) { $('lichTK').innerHTML = '<div class="muted">Chưa có PG đang làm</div>'; return; }
     const head = L.ngay.map(d => {
@@ -950,10 +951,10 @@
     }).join('');
     const kyHieu = { co: o => o.d, thieu: () => '✕', nay: () => '!', off: () => '–', sau: () => '' };
     const body = L.pg.map((r, pi) => {
-      const thieu = r.o.filter(o => o.tt === 'thieu').length;
+      const thieu = r.o.filter(o => o.tt === 'thieu').length; // đếm cả những ngày quá khứ đang hiện
       return `<tr><td class="n">${esc(r.pg)}</td>${r.o.map((o, di) =>
-        `<td class="o c-${o.tt}" data-p="${pi}" data-d="${di}">${kyHieu[o.tt](o)}</td>`).join('')}
-        <td class="sum">${thieu ? thieu + '✕' : '✓'}</td></tr>`;
+        `<td class="o c-${o.tt}${o.ngoai ? ' ngoai' : ''}" data-p="${pi}" data-d="${di}">${kyHieu[o.tt](o)}</td>`).join('')}
+        <td class="sum ${thieu ? '' : 'du'}">${thieu ? thieu + '✕' : '✓'}</td></tr>`;
     }).join('');
     $('lichTK').innerHTML = `<div class="lich" id="lichScroll"><table class="lt"><thead><tr><th></th>${head}<th>Thiếu</th></tr></thead><tbody>${body}</tbody></table></div>`;
     const sc = $('lichScroll'); sc.scrollLeft = sc.scrollWidth;
