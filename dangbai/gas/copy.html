@@ -30,8 +30,11 @@
 <script>
 const B58 = /[?&]b=58250\b/.test(location.search); // copy.html?b=58250 → 2 file gắn vào GAS "58250 - AI"
 const TOROI = /[?&]b=toroi\b/.test(location.search); // copy.html?b=toroi → GAS "Tuyến tờ rơi"
-const PG = /[?&]b=pg\b/.test(location.search); // copy.html?b=pg → GAS "DATA PG" (báo cáo bán hàng PG)
-const FILES = PG ? [
+const PG = /[?&]b=pg\b/.test(location.search);
+const XUAT = /[?&]b=xuat\b/.test(location.search); // copy.html?b=xuat → xuất cấu hình 58250 sang app mới (1 lần) // copy.html?b=pg → GAS "DATA PG" (báo cáo bán hàng PG)
+const FILES = XUAT ? [
+  { path: '../../app/tools/XuatCauHinh.gs', label: 'XuatCauHinh.gs', hint: 'GAS 58250 - AI › ＋ Tập lệnh › đặt tên "XuatCauHinh" › dán › chọn hàm xuatCauHinh › ▶ Chạy' }
+] : PG ? [
   { path: '../../pg/gas/Loader.gs', label: 'Loader.gs', hint: 'dán đè TOÀN BỘ file Code.gs trong GAS "DATA PG" (chỉ làm 1 lần)' },
   { path: '../../pg/gas/appsscript.json', label: 'appsscript.json', hint: 'dán đè file appsscript.json (bật hiện file này trong ⚙️ Cài đặt dự án)' }
 ] : TOROI ? [
@@ -44,6 +47,11 @@ const FILES = PG ? [
   { path: 'Loader.gs', label: 'Loader.gs', hint: 'dán đè TOÀN BỘ file Code.gs trong GAS (chỉ làm 1 lần, sau đó code tự lấy từ GitHub)' },
   { path: 'appsscript.json', label: 'appsscript.json', hint: 'dán vào file appsscript.json (bật hiện file này trong ⚙️ Cài đặt dự án)' }
 ];
+if (XUAT) {
+  document.title = 'Xuất cấu hình 58250';
+  document.querySelector('h1').textContent = '📤 Xuất cấu hình 58250 sang app mới (1 lần)';
+  document.querySelector('main p').innerHTML = 'Mở GAS <b>58250 - AI</b> › ＋ › <b>Tập lệnh</b> › đặt tên <b>XuatCauHinh</b> › dán › <b>Lưu</b> › chọn hàm <b>xuatCauHinh</b> › <b>▶ Chạy</b>. Không cần triển khai lại. Mật khẩu và token KHÔNG bị xuất.';
+}
 if (PG) {
   document.title = 'Copy code – Báo cáo bán hàng PG';
   document.querySelector('h1').textContent = '📋 Chuyển GAS "DATA PG" sang tự lấy code từ GitHub';
