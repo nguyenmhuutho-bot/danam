@@ -343,6 +343,34 @@ header.top.mini h1{font-size:21px}
 .u062-pane h3{font-size:33px;letter-spacing:.01em!important}
 @media (max-width:360px){.cv-g,.fd-g{gap:9px}.cv-t{font-size:12.5px}}
 @media (prefers-reduced-motion:reduce){.cv-t,.pr,.nt{animation:none!important;opacity:1!important;transform:none!important}.cv-t.shake .w,.urg-ic,.sk::after{animation:none!important}.sh-p.anim,.fd-p{transition-duration:.01ms!important}}
+/* bảng trượt vừa nội dung (không bị cắt đáy) */
+.sh-p.fit{height:auto;max-height:calc(100% - 44px - env(safe-area-inset-top))}
+.sh-p.fit .sh-b{flex:0 1 auto;min-height:0}
+html[data-theme=dark] .mr .w,html[data-theme=dark] .dc .w{background:color-mix(in srgb,var(--tc) 20%,#15171C)!important}
+/* kéo xuống làm mới: nhẹ nhàng, chỉ xoay khi đang tải */
+.ptr{transition:none}
+.ptr.spin img{animation:a3-spin 1.1s cubic-bezier(.5,.1,.5,.9) infinite}
+/* ===== Màn bên trong (cũ) đặt trong bảng trượt: đồng bộ giao diện mới ===== */
+.sh-b{font-size:14px;color:var(--a-ink)}
+.sh-b .card{background:var(--a-card)!important;border:0!important;border-radius:20px!important;box-shadow:var(--a-sh),var(--a-hl)!important;margin-bottom:14px}
+.sh-b .card-h{background:transparent!important;color:var(--a-ink)!important;padding:14px 14px 11px!important;font-size:16px!important;font-weight:800;border-bottom:1px solid var(--a-line)}
+.sh-b .card-h .ttl,.sh-b .card-h .geo{color:var(--a-ink)!important}
+.sh-b .card-h .meta>*{background:var(--a-bg)!important;color:var(--a-ink2)!important;border:1px solid var(--a-line)!important;box-shadow:none!important}
+.sh-b .card-b{padding:12px 14px!important}
+.sh-b .btn{min-height:40px;border-radius:12px;font-size:13.5px}
+.sh-b .btn.sm{min-height:34px;font-size:12.5px}
+.sh-b .btn.block{min-height:50px;border-radius:14px;font-size:15px}
+.sh-b .btn.primary,.sh-b .btn.dark{background:var(--a-navy)!important;color:#fff!important}
+html[data-theme=dark] .sh-b .btn.primary,html[data-theme=dark] .sh-b .btn.dark{color:#111!important}
+.sh-b .btn.teal{background:#0E9F8E!important;color:#fff!important}
+.sh-b .btn.ghost,.sh-b .icon-btn{background:var(--a-card)!important;border:1px solid var(--a-line)!important;color:var(--a-ink)!important}
+.sh-b .btn:disabled{background:var(--a-line)!important;color:var(--a-mut)!important}
+.sh-b .field span{font-size:12.5px;color:var(--a-mut)!important}
+.sh-b .field input,.sh-b .field select,.sh-b textarea,.sh-b input[type=text],.sh-b input[type=url],.sh-b input[type=number]{min-height:46px;border-radius:12px!important;border:1px solid var(--a-line)!important;background:var(--a-card)!important;color:var(--a-ink)!important;font-size:16px!important}
+.sh-b .lock,.sh-b .td-i,.sh-b .td-c{background:var(--a-bg)!important;color:var(--a-mut)}
+.sh-b .adm-list li,.sh-b .al-row,.sh-b tr,.sh-b td,.sh-b th{border-color:var(--a-line)!important}
+.sh-b .adm-list .t a,.sh-b a.link{color:var(--a-blue)!important}
+.sh-b .hint,.sh-b .meta,.sh-b .foot{color:var(--a-mut)}
 /* ================= Bản 3.1: navy + vàng kim, tối giản, tương phản cao ================= */
 :root:root:root{--a-bg:#F5F6F8;--a-card:#FFFFFF;--a-ink:#0B1B3F;--a-ink2:#26324D;--a-mut:#4E586E;--a-line:#E3E6EC;--a-blue:#2563EB;--a-blue2:#1D4FD8;--a-bsoft:#E8EFFD;--a-navy:#0B1B3F;--a-gold:#F5B800;--a-goldt:#7A5A00;
   --a-glass:rgba(255,255,255,.84);--a-sh:0 1px 2px rgba(11,27,63,.06),0 10px 24px -12px rgba(11,27,63,.18);--a-hl:inset 0 1px 0 rgba(255,255,255,.9);--bg:#F5F6F8}
@@ -495,8 +523,9 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     w.querySelector('h2').textContent = o.title || '';
     if (o.node) b.appendChild(o.node); else b.innerHTML = o.html || '';
     document.body.appendChild(w);
+    if (o.full === false) p.classList.add('fit');   // vừa nội dung, cuộn được tới đáy
     const H = () => p.offsetHeight;
-    const half = () => Math.max(0, H() - Math.round(innerHeight * 0.58));
+    const half = () => o.full === false ? 0 : Math.max(0, H() - Math.round(innerHeight * 0.58));
     let pos = o.full === false ? half() : 0, closed = false;
     const set = (y, anim) => { p.classList.toggle('anim', !!anim); p.style.transform = 'translateY(' + y + 'px)'; };
     const S = { el: w, body: b, title: t => { w.querySelector('h2').textContent = t; }, close, o };
@@ -1179,22 +1208,29 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
   /* ---------------- Kéo xuống làm mới · mất mạng · thu đầu trang ---------------- */
   function ptr() {
     const d = document.createElement('div'); d.className = 'ptr'; d.innerHTML = '<img src="/logo-t.png" alt="">'; document.body.appendChild(d);
-    let y0 = null, dy = 0, busy = false;
-    addEventListener('touchstart', e => { if (SHEETS.length || busy || scrollY > 0 || document.querySelector('.fd,.pv,.urg')) { y0 = null; return; } y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+    let y0 = null, dy = 0, busy = false, on = false;
+    const hide = () => { on = false; d.style.transition = 'opacity .25s,transform .25s'; d.style.opacity = 0; d.style.transform = ''; d.firstChild.style.transform = ''; setTimeout(() => { d.style.transition = ''; }, 260); };
+    addEventListener('touchstart', e => { if (SHEETS.length || busy || scrollY > 0 || document.querySelector('.fd,.pv,.urg,.co')) { y0 = null; return; } y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
     addEventListener('touchmove', e => {
-      if (y0 == null) return; dy = e.touches[0].clientY - y0; if (dy <= 0) { d.style.opacity = 0; return; }
-      const p = Math.min(1, dy / 90);
-      d.style.opacity = p; d.style.transform = 'translateY(' + (Math.min(dy, 110) * .6 - 30) + 'px) scale(' + (.6 + p * .4) + ')'; d.firstChild.style.transform = 'rotate(' + dy * 3 + 'deg)';
+      if (y0 == null) return;
+      if (scrollY > 0) { y0 = null; if (on) hide(); return; }
+      dy = e.touches[0].clientY - y0;
+      if (dy < 24) { if (on) hide(); return; }
+      on = true; const p = Math.min(1, (dy - 24) / 100);
+      d.style.opacity = p; d.style.transform = 'translateY(' + (p * 46 - 30) + 'px) scale(' + (.7 + p * .3) + ')'; d.firstChild.style.transform = 'rotate(' + Math.round(p * 270) + 'deg)';
     }, { passive: true });
-    addEventListener('touchend', async () => {
-      if (y0 == null) return; y0 = null;
-      if (dy < 90) { d.style.transition = 'all .3s'; d.style.opacity = 0; d.style.transform = ''; setTimeout(() => d.style.transition = '', 300); return; }
-      busy = true; d.classList.add('spin'); d.firstChild.style.transform = '';
+    const end = async () => {
+      if (y0 == null) { if (on && !busy) hide(); return; } y0 = null;
+      if (dy < 124) { hide(); return; }
+      busy = true; d.firstChild.style.transform = ''; d.classList.add('spin');
       buzz(15);
       try { await Promise.all([window.loadState ? window.loadState(true) : 0, loadInbox(), gyBadge()]); STK = null; AV = null; } catch (e) {}
-      setTimeout(() => { d.classList.remove('spin'); d.style.transition = 'all .3s'; d.style.opacity = 0; d.style.transform = ''; setTimeout(() => { d.style.transition = ''; busy = false; }, 300); }, 400);
-    });
+      setTimeout(() => { d.classList.remove('spin'); hide(); busy = false; }, 350);
+    };
+    addEventListener('touchend', end);
+    addEventListener('touchcancel', () => { y0 = null; if (!busy) hide(); });
   }
+
   function offline() {
     const b = document.createElement('div'); b.className = 'off-b'; b.textContent = 'Đang mất mạng — ảnh sẽ tự gửi khi có mạng'; document.body.appendChild(b);
     const set = () => b.classList.toggle('on', !navigator.onLine);
