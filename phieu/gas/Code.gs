@@ -7,12 +7,13 @@
  *   H: Báo đã dùng (ai báo, lúc nào, ghi chú) — dòng bị báo tô đỏ, không phát lại
  * Hàm trang gọi phải tên appXxx.
  */
-const APP_VER = '1.1.0';
+const APP_VER = '1.1.1';
 const SHEET_NAME = '1896 EVENT';
 const LLV_NAME = '58250 - QL LLV';
 const TZ = 'Asia/Ho_Chi_Minh';
 const DA_LAY = 'Đã lấy';
 const DA_DUNG = 'Đã dùng (báo)';
+const ADMIN_NV = '58250';   // nhập mã NV này = toàn quyền xem mã của mọi người
 const DON_RE = /^01896SO\d{11}$/; // mã đơn hàng hợp lệ: 18 ký tự, VD 01896SO26120688765
 
 function doGet() {
@@ -127,14 +128,14 @@ function id_(ma) {
 function che_(s, dau, cuoi) { s = String(s || ''); return s.length <= dau + cuoi ? s : s.slice(0, dau) + '••••' + s.slice(-cuoi); }
 const laCuaToi_ = function (r, maNV) { return !!maNV && String(r.maNV).trim().toLowerCase() === String(maNV).trim().toLowerCase(); };
 
-/** Danh sách đã lấy: mã của chính NV đang nhập thì hiện đủ, của người khác thì che bớt. */
+/** Danh sách đã lấy: mã của chính NV đang nhập thì hiện đủ, của người khác thì che bớt (NV 58250 xem đủ tất cả). */
 function danhSachLay_(rows, maNV) {
   return rows.filter(function (r) { return r.lay; })
     .sort(function (a, b) { return b.gioMs - a.gioMs; })
     .slice(0, 50)
     .map(function (r) {
-      const own = laCuaToi_(r, maNV);
-      return { id: id_(r.ma), own: own, ma: own ? r.ma : che_(r.ma, 4, 2), don: own ? r.don : che_(r.don, 7, 4),
+      const own = laCuaToi_(r, maNV), xem = own || String(maNV || '').trim() === ADMIN_NV;
+      return { id: id_(r.ma), own: own, xem: xem, ma: xem ? r.ma : che_(r.ma, 4, 2), don: xem ? r.don : che_(r.don, 7, 4),
         tab: r.tab, loai: r.loai, ngay: r.ngay, stt: r.stt, maNV: r.maNV, tenNV: r.tenNV, gio: r.gio };
     });
 }

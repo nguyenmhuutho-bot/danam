@@ -326,6 +326,7 @@
     const h = $('nvHint');
     if (f) { $('ten').value = f.ten; h.textContent = '✓ ' + f.ten; h.className = 'hint ok'; }
     else { h.textContent = v && S.nv.length ? 'Không thấy mã này trong lịch làm việc — tự nhập tên.' : ''; h.className = 'hint'; }
+    if (v === '58250') { h.textContent = (f ? '✓ ' + f.ten + ' · ' : '') + '🔓 Toàn quyền xem mã của mọi người'; h.className = 'hint ok'; }
   }
   $('ma').addEventListener('input', timNV);
   $('ma').addEventListener('change', timNV);
@@ -401,12 +402,12 @@
     </div>`).join('') : '<div class="empty">Chưa có dữ liệu.</div>';
   }
   function veDS(){
-    $('list').innerHTML = S.daLay.length ? S.daLay.map((p, i) => `<div class="it ${p.own ? '' : 'khac'}">
+    $('list').innerHTML = S.daLay.length ? S.daLay.map((p, i) => `<div class="it ${p.xem ? '' : 'khac'}">
       <div class="g" data-i="${i}"><div class="c">${esc(p.ma)}${p.own ? '<span class="own">Của bạn</span>' : ''}</div><div class="s">${esc(p.loai)} · ${esc(p.tenNV || p.maNV)}${p.don ? ' · ' + esc(p.don) : ''} · ${esc(p.gio)}</div></div>
       <button data-i="${i}">↩ Hoàn</button></div>`).join('') : '<div class="empty">Chưa ai lấy mã.</div>';
     $('list').querySelectorAll('.g').forEach(g => g.onclick = () => {
       const p = S.daLay[+g.dataset.i];
-      p.own ? hienMa(p) : toast('Mã của ' + (p.tenNV || p.maNV) + ' — chỉ người lấy mới xem được', 3000);
+      p.xem ? hienMa(p) : toast('Mã của ' + (p.tenNV || p.maNV) + ' — chỉ người lấy mới xem được', 3000);
     });
     $('list').querySelectorAll('button[data-i]').forEach(b => b.onclick = () => hoan(S.daLay[+b.dataset.i]));
   }
