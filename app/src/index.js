@@ -2,7 +2,7 @@
 import { KINDS } from './kinds.js';
 import { newVapid, sendPush, b64u } from './push.js';
 
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 let ORIGIN_SAVED = false;
