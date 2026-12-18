@@ -3,7 +3,7 @@
    Màu nằm trong công tắc, không phụ thuộc giao diện sáng/tối của trang. */
 (function () {
   var CSS = '' +
-'.u447{--ux-accent:#7DB4FF;--ux-spring:cubic-bezier(.34,1.45,.64,1);--ux-ease:cubic-bezier(.2,.8,.2,1);flex:none;display:grid;place-items:center;zoom:.4;-webkit-tap-highlight-color:transparent}' +
+'.u447{--ux-accent:#7DB4FF;--ux-spring:cubic-bezier(.34,1.45,.64,1);--ux-ease:cubic-bezier(.2,.8,.2,1);flex:none;display:grid;place-items:center;zoom:.3;-webkit-tap-highlight-color:transparent}' +
 '.u447,.u447 *,.u447 *::before,.u447 *::after{box-sizing:border-box}' +
 '.u447-b{position:relative;width:176px;height:74px;padding:0;border:0;border-radius:37px;overflow:hidden;isolation:isolate;background:#4FA8F7;cursor:pointer;box-shadow:inset 0 3px 7px rgba(0,0,0,.28),inset 0 -1px 2px rgba(255,255,255,.25),0 0 0 1px rgba(0,0,0,.06),0 10px 24px -14px rgba(20,40,90,.55);transition:transform .45s var(--ux-spring)}' +
 '.u447-b:active{transform:scale(.97)}' +
