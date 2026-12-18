@@ -33,6 +33,10 @@
   .two{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
   .hint{font-size:13px;color:var(--mute);margin-top:5px;min-height:18px}
   .hint.ok{color:var(--ok);font-weight:600}
+  .lblRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+  .lblRow label{margin:0}
+  .mini{font:inherit;font-size:14px;font-weight:700;color:var(--pri);background:#eaf0fb;border:2px solid #c9d7f2;border-radius:10px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+  .mini[disabled]{opacity:.6;pointer-events:none}
   .hint.bad{color:var(--bad);font-weight:600}
   input.bad{border-color:var(--bad)}
   input.good{border-color:var(--ok)}
@@ -155,12 +159,12 @@
       </div>
     </div>
     <div class="hint" id="nvHint"></div>
-    <label for="loai">Loại phiếu mua hàng</label>
+    <div class="lblRow"><label for="loai">Loại phiếu mua hàng</label><button type="button" class="mini" id="btnCapNhat">🔄 Cập nhật mã</button></div>
     <div class="selWrap"><select id="loai"><option>Đang tải…</option></select></div>
     <div class="hint" id="loaiHint"></div>
     <div class="fld" style="margin-top:12px">
       <label for="don">Mã đơn hàng</label>
-      <input id="don" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="01896SO26120688765" maxlength="24">
+      <input id="don" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="01896SO…" maxlength="24">
       <div class="hint" id="donHint">01896SO + 11 số (18 ký tự)</div>
     </div>
     <button class="btn main" id="btnLay">🎟 LẤY MÃ</button>
@@ -360,6 +364,16 @@
   };
 
   function tai(){ return call('appTongHop').then(nhan).catch(() => {}); }
+  $('btnCapNhat').onclick = async () => {
+    const b = $('btnCapNhat'), truoc = S.tong.reduce((a, t) => a + t.tong, 0);
+    b.disabled = true; b.textContent = '⏳ Đang tải…';
+    try {
+      const d = await call('appTongHop'); nhan(d);
+      const sau = S.tong.reduce((a, t) => a + t.tong, 0);
+      toast(sau > truoc ? '✅ Thêm ' + (sau - truoc) + ' mã mới' : '✅ Đã cập nhật, không có mã mới');
+    } catch (e) { toast('❌ ' + e, 4000); }
+    finally { b.disabled = false; b.textContent = '🔄 Cập nhật mã'; }
+  };
   call('appInit').then(d => {
     S.nv = d.nv || [];
     $('dsnv').innerHTML = S.nv.map(n => `<option value="${esc(n.ma + ' — ' + n.ten)}"></option>`).join('');
