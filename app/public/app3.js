@@ -322,6 +322,18 @@ html[data-theme=dark] .sk::after{background:linear-gradient(90deg,transparent,rg
 .pv-s img{max-width:100%;max-height:calc(100vh - 140px);object-fit:contain;border-radius:6px;transition:transform .2s}
 .pv-n{text-align:center;padding:8px 0 calc(14px + env(safe-area-inset-bottom));font-size:13px;opacity:.8;flex:none}
 .cf{position:fixed;inset:0;z-index:100;pointer-events:none}
+/* Font tiêu đề + số: Big Shoulders */
+header.top h1,.sh-hr h2,.fd-p h3,.cv-ring b,.cv-pc .t b,.urg-b h3,.db-soon b,.u062-pane h3,.a3-big{font-family:"Big Shoulders","Be Vietnam Pro",sans-serif;letter-spacing:.01em;font-weight:800}
+header.top h1{font-size:25px}
+header.top.mini h1{font-size:21px}
+.sh-hr h2{font-size:25px}
+.fd-p h3{font-size:27px}
+.cv-ring b{font-size:21px}
+.kp .cv-ring b{font-size:15px;letter-spacing:0}
+.cv-pc .t b{font-size:21px}
+.urg-b h3{font-size:27px}
+.db-soon b{font-size:29px}
+.u062-pane h3{font-size:33px;letter-spacing:.01em!important}
 @media (max-width:360px){.cv-g,.fd-g{gap:9px}.cv-t{font-size:12.5px}}
 @media (prefers-reduced-motion:reduce){.cv-t,.pr,.nt{animation:none!important;opacity:1!important;transform:none!important}.cv-t.shake .w,.urg-ic,.sk::after{animation:none!important}.sh-p.anim,.fd-p{transition-duration:.01ms!important}}
 `;
@@ -637,7 +649,7 @@ html[data-theme=dark] .sk::after{background:linear-gradient(90deg,transparent,rg
   function teamSheet(k) {
     const draw = () => {
       const X = teamTask(k), left = X.list.filter(x => x.s.cls === 'late' || x.s.cls === 'open').map(x => x.n);
-      return '<div class="a3c a3-row"><div class="f1"><b style="font-size:17px">' + X.done + '/' + X.need + ' người đã xong</b><div class="a3-mu">Hạn ' + esc(S.state.tasks[k].deadline) + ' · bấm tên để xem ảnh</div></div>' +
+      return '<div class="a3c a3-row"><div class="f1"><b class="a3-big" style="font-size:22px">' + X.done + '/' + X.need + ' người đã xong</b><div class="a3-mu">Hạn ' + esc(S.state.tasks[k].deadline) + ' · bấm tên để xem ảnh</div></div>' +
         (lvl() >= 1 && left.length ? '<button class="a3-btn sm" data-a3="nhac" data-k="' + k + '">' + ic('bellR') + 'Nhắc ' + left.length + '</button>' : '') + '</div>' +
         '<div class="pl">' + X.list.sort((a, b) => ({ late: 0, open: 1, wait: 2, done: 3, off: 4 }[a.s.cls] - { late: 0, open: 1, wait: 2, done: 3, off: 4 }[b.s.cls])).map((x, i) => {
           const L = stLabel(x);
