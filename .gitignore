@@ -2,3 +2,4 @@ dangbai/.model/
 app/node_modules/
 app/.wrangler/
 app/deploy.log
+__pycache__/
