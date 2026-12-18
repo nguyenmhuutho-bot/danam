@@ -6,7 +6,7 @@
  *   F: Lịch sử hoàn trả (tự ghi thêm mỗi lần hoàn)   G: Mã đơn hàng (01896SO + 11 số, VD 01896SO26120688765)
  * Hàm trang gọi phải tên appXxx.
  */
-const APP_VER = '1.0.5';
+const APP_VER = '1.0.6';
 const SHEET_NAME = '1896 EVENT';
 const LLV_NAME = '58250 - QL LLV';
 const TZ = 'Asia/Ho_Chi_Minh';

@@ -41,21 +41,52 @@
   input.bad{border-color:var(--bad)}
   input.good{border-color:var(--ok)}
   #don{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;letter-spacing:1px;text-transform:uppercase}
-  .guide{display:flex;gap:12px;align-items:flex-start;background:#fff8d6;border:2px solid #f5c400;border-radius:var(--r);padding:14px 16px;color:#3d2e00}
-  .guide .gIc{font-size:24px;line-height:1}
-  .guide b{font-size:16px;font-weight:800;color:#1f1700}
-  .guide>div:last-child{flex:1;min-width:0}
-  .guide .step{display:flex;gap:10px;align-items:flex-start;margin-top:10px}
-  .guide .step>i{flex:none;width:26px;height:26px;border-radius:50%;background:#1f1700;color:var(--acc);font-style:normal;font-weight:800;font-size:14px;display:grid;place-items:center;margin-top:2px}
-  .guide .path{font-size:15px;line-height:1.7;flex:1;min-width:0}
-  .guide .path b{font-size:15px}
-  .guide .sdtBig{display:block;margin:6px 0 2px;background:#1f1700;color:var(--acc);border-radius:12px;padding:8px 12px;text-align:center;font:800 clamp(28px,8vw,36px)/1.1 ui-monospace,'SF Mono',Menlo,Consolas,monospace;letter-spacing:3px;user-select:all}
-  .guide .path span{background:#fff;border:1px solid #e8c200;border-radius:8px;padding:2px 8px;font-weight:700;color:#1f1700;white-space:normal;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-  .guide .path .sdt{background:#1f1700;color:var(--acc);border-color:#1f1700;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px;white-space:nowrap}
+  /* Hộp hướng dẫn: gọn, căn giữa, viền nhấp nháy */
+  .guide{background:#fff8d6;border:2px solid #f5c400;border-radius:var(--r);padding:12px 14px;color:#3d2e00;animation:nhay 1.6s ease-in-out infinite}
+  @keyframes nhay{0%,100%{box-shadow:0 0 0 0 rgba(245,196,0,.0);border-color:#f5c400}50%{box-shadow:0 0 0 6px rgba(245,196,0,.35);border-color:#e0a800}}
+  .guide .gTit{text-align:center;font-size:15px;font-weight:800;color:#1f1700;margin-bottom:8px}
+  .guide .steps{display:grid;gap:8px}
+  @media(min-width:900px){ .guide .steps{grid-template-columns:1fr 1fr;gap:12px} }
+  .guide .step{display:flex;gap:9px;align-items:flex-start;background:rgba(255,255,255,.6);border-radius:12px;padding:8px 10px}
+  .guide .step>i{flex:none;width:22px;height:22px;border-radius:50%;background:#1f1700;color:var(--acc);font-style:normal;font-weight:800;font-size:12px;display:grid;place-items:center;margin-top:1px}
+  .guide .path{font-size:14px;line-height:1.55;flex:1;min-width:0}
+  .guide .path b{font-weight:800;color:#1f1700}
+  .guide .sdtBig{display:block;margin:6px auto 0;width:fit-content;max-width:100%;background:#1f1700;color:var(--acc);border-radius:10px;padding:5px 14px;font:800 22px/1.2 ui-monospace,'SF Mono',Menlo,Consolas,monospace;letter-spacing:2px;user-select:all;animation:nhaySo 1.1s steps(1) infinite}
+  @keyframes nhaySo{0%,100%{background:#1f1700;color:var(--acc)}50%{background:#d92d20;color:#fff}}
+  @media(prefers-reduced-motion:reduce){ .guide,.guide .sdtBig{animation:none} }
+  /* Hộp chọn loại phiếu tự làm */
+  .pickBtn{position:relative;display:block;width:100%;text-align:left;font:inherit;font-size:18px;font-weight:700;line-height:1.3;padding:13px 44px 13px 14px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);cursor:pointer;min-height:56px}
+  .pickBtn:after{content:'▾';position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:20px;color:var(--pri)}
+  .pickBtn.empty{color:var(--mute);font-weight:600}
+  .pickBtn .pTab{display:block;font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.4px}
+  .pickBtn:focus-visible,.pickBtn.open{border-color:var(--pri);box-shadow:0 0 0 4px rgba(11,58,143,.15);outline:none}
   .selWrap{position:relative}
-  .selWrap:after{content:'▾';position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:20px;color:var(--pri);pointer-events:none}
-  select{width:100%;font:inherit;font-size:18px;font-weight:700;padding:13px 44px 13px 14px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);outline:none;-webkit-appearance:none;appearance:none}
-  select:focus{border-color:var(--pri);box-shadow:0 0 0 4px rgba(11,58,143,.15)}
+  #pickBg{position:fixed;inset:0;background:rgba(11,18,32,.5);z-index:25;display:none}
+  #pickBg.show{display:block}
+  #pick{position:fixed;left:0;right:0;bottom:0;z-index:26;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.25);max-height:75vh;display:flex;flex-direction:column;transform:translateY(105%);transition:transform .25s ease;padding-bottom:env(safe-area-inset-bottom)}
+  #pick.show{transform:none}
+  #pick .grab{width:44px;height:5px;border-radius:9px;background:#c5cddb;margin:10px auto 2px}
+  #pick .pHead{display:flex;align-items:center;justify-content:space-between;padding:6px 18px 10px;font-weight:800;font-size:17px;border-bottom:1px solid var(--line)}
+  #pick .pHead button{font:inherit;font-size:22px;line-height:1;border:0;background:#f1f4f9;border-radius:50%;width:36px;height:36px;cursor:pointer;color:var(--ink)}
+  #pick .pList{overflow:auto;-webkit-overflow-scrolling:touch;padding:4px 0 10px}
+  #pick .grp{position:sticky;top:0;z-index:1;background:var(--pri);color:#fff;font-size:13px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;padding:8px 18px}
+  #pick .opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;font-size:17px;font-weight:700;color:var(--ink);background:#fff;border:0;border-bottom:1px solid #eef1f6;padding:15px 18px;cursor:pointer}
+  #pick .opt:active,#pick .opt:hover{background:#f3f6fc}
+  #pick .opt span{flex:1;min-width:0}
+  #pick .opt .ck{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:14px;color:#fff}
+  #pick .opt.on{background:#eaf0fb;color:var(--pri)}
+  #pick .opt.on .ck{background:var(--pri);border-color:var(--pri)}
+  #pick .opt.het{color:#98a2b3;cursor:not-allowed;background:#fafbfc}
+  #pick .opt.het em{font-style:normal;font-size:12px;font-weight:800;color:var(--bad);background:var(--badbg);border-radius:99px;padding:3px 9px}
+  @media(min-width:700px){
+    #pickBg{background:transparent}
+    #pick{position:absolute;left:0;right:0;bottom:auto;top:calc(100% + 6px);border-radius:14px;border:2px solid var(--pri);max-height:360px;transform:none;display:none;box-shadow:0 12px 30px rgba(16,24,40,.18);padding-bottom:0}
+    #pick.show{display:flex}
+    #pick .grab,#pick .pHead{display:none}
+    #pick .pList{padding:0}
+    #pick .grp{padding:7px 14px}
+    #pick .opt{padding:12px 14px;font-size:16px}
+  }
   .fold{padding:0}
   .fold summary{list-style:none;display:flex;align-items:center;gap:10px;padding:18px;cursor:pointer;font-size:17px;font-weight:800;user-select:none}
   .fold summary::-webkit-details-marker{display:none}
@@ -65,8 +96,6 @@
   .fold[open] .chev{transform:rotate(180deg)}
   .fold .foldBody{padding:0 18px 18px}
   .sumTab{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.5px}
-  select.empty{color:var(--mute);font-weight:600}
-  select option{color:var(--ink);font-weight:600}
   .type{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;font:inherit;font-weight:700;font-size:16px;padding:14px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
   .type .n{font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--okbg);color:var(--ok);white-space:nowrap}
   .type.het{opacity:.55}
@@ -138,11 +167,11 @@
 
 <main>
   <section class="guide span2">
-    <div class="gIc">💡</div>
-    <div><b>Hướng dẫn tạo phiếu</b>
-      <div class="step"><i>1</i><div class="path">Tạo bằng <span>ERP</span> › <span>535 - Yêu cầu xuất bán hàng event tại siêu thị</span> › Nhập đúng số
-        <div class="sdtBig">0584923319</div></div></div>
-      <div class="step"><i>2</i><div class="path">Vào <span>POS</span> › <span>Quản lý yêu cầu xuất hàng</span> › Dán <b>MĐH</b> bên dưới để lấy mã › Nhập vào <span>Phiếu mua hàng MWG</span></div></div>
+    <div class="gTit">💡 Hướng dẫn tạo phiếu</div>
+    <div class="steps">
+      <div class="step"><i>1</i><div class="path">Tạo bằng <b>ERP</b> › <b>535 - Yêu cầu xuất bán hàng event tại siêu thị</b> › Nhập đúng số
+        <span class="sdtBig">0584923319</span></div></div>
+      <div class="step"><i>2</i><div class="path">Vào <b>POS</b> › <b>Quản lý yêu cầu xuất hàng</b> › Dán <b>MĐH</b> bên dưới để lấy mã › Nhập vào <b>Phiếu mua hàng MWG</b></div></div>
     </div>
   </section>
   <section class="card" id="form">
@@ -160,7 +189,15 @@
     </div>
     <div class="hint" id="nvHint"></div>
     <div class="lblRow"><label for="loai">Loại phiếu mua hàng</label><button type="button" class="mini" id="btnCapNhat">🔄 Cập nhật mã</button></div>
-    <div class="selWrap"><select id="loai"><option>Đang tải…</option></select></div>
+    <div class="selWrap">
+      <button type="button" class="pickBtn empty" id="loai">Đang tải…</button>
+      <div id="pickBg"></div>
+      <div id="pick" role="listbox">
+        <div class="grab"></div>
+        <div class="pHead"><span>Chọn loại phiếu</span><button type="button" id="pickX" aria-label="Đóng">×</button></div>
+        <div class="pList" id="pickList"></div>
+      </div>
+    </div>
     <div class="hint" id="loaiHint"></div>
     <div class="fld" style="margin-top:12px">
       <label for="don">Mã đơn hàng</label>
@@ -249,19 +286,39 @@
   const keyOf = t => t.tab + '\u0001' + t.loai;
   const chon = () => S.tong.find(t => keyOf(t) === S.sel);
   function veLoai(){
-    const sel = $('loai'), h = $('loaiHint');
-    if (!S.tong.length) { sel.innerHTML = '<option value="">Sheet chưa có mã nào</option>'; h.textContent = ''; return; }
+    const btn = $('loai'), h = $('loaiHint');
+    if (!S.tong.length) { btn.textContent = 'Sheet chưa có mã nào'; btn.classList.add('empty'); h.textContent = ''; return; }
     if (S.sel && !chon()) S.sel = '';
-    const tabs = [...new Set(S.tong.map(t => t.tab))];
-    sel.innerHTML = `<option value="" ${S.sel ? '' : 'selected'}>— Chọn loại phiếu —</option>` + tabs.map(tab =>
-      `<optgroup label="📂 ${esc(tab)}">` + S.tong.filter(t => t.tab === tab).map(t =>
-        `<option value="${esc(keyOf(t))}" ${keyOf(t) === S.sel ? 'selected' : ''}>${esc(t.loai)}${t.con ? '' : ' (hết)'}</option>`).join('') + '</optgroup>').join('');
-    sel.classList.toggle('empty', !S.sel);
     const t = chon();
+    btn.innerHTML = t ? `<span class="pTab">📂 ${esc(t.tab)}</span>${esc(t.loai)}` : '— Chọn loại phiếu —';
+    btn.classList.toggle('empty', !t);
+    const tabs = [...new Set(S.tong.map(x => x.tab))];
+    $('pickList').innerHTML = tabs.map(tab => `<div class="grp">📂 ${esc(tab)}</div>` + S.tong.filter(x => x.tab === tab).map(x => {
+      const k = keyOf(x), on = k === S.sel;
+      return `<button type="button" class="opt ${on ? 'on' : ''} ${x.con ? '' : 'het'}" data-k="${esc(k)}" ${x.con ? '' : 'disabled'}>
+        <span>${esc(x.loai)}</span>${x.con ? `<i class="ck">${on ? '✓' : ''}</i>` : '<em>Hết</em>'}</button>`;
+    }).join('')).join('');
+    $('pickList').querySelectorAll('.opt:not(.het)').forEach(o => o.onclick = () => { S.sel = o.dataset.k; dongPick(); veLoai(); });
     h.textContent = t ? (t.con ? 'Còn ' + t.con + ' phiếu (hôm nay ' + t.conHomNay + ')' : 'Loại này đã hết phiếu') : '';
     h.className = 'hint' + (t && t.con ? ' ok' : '');
   }
-  $('loai').addEventListener('change', e => { S.sel = e.target.value; veLoai(); });
+  function moPick(){
+    if (!S.tong.length) return;
+    $('pickBg').classList.add('show'); $('pick').classList.add('show'); $('loai').classList.add('open');
+    const on = $('pickList').querySelector('.opt.on'); if (on) on.scrollIntoView({ block: 'center' });
+  }
+  function dongPick(){ $('pickBg').classList.remove('show'); $('pick').classList.remove('show'); $('loai').classList.remove('open'); $('pick').style.transform = ''; }
+  $('loai').onclick = () => $('pick').classList.contains('show') ? dongPick() : moPick();
+  $('pickBg').onclick = dongPick; $('pickX').onclick = dongPick;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') dongPick(); });
+  // kéo bảng xuống để đóng (điện thoại)
+  (() => {
+    let y0 = null, dy = 0; const pk = $('pick');
+    const start = e => { if (innerWidth >= 700) return; y0 = e.touches[0].clientY; dy = 0; pk.style.transition = 'none'; };
+    const move = e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); pk.style.transform = 'translateY(' + dy + 'px)'; };
+    const end = () => { if (y0 == null) return; y0 = null; pk.style.transition = ''; if (dy > 80) dongPick(); else pk.style.transform = ''; };
+    [pk.querySelector('.grab'), pk.querySelector('.pHead')].forEach(el => { el.addEventListener('touchstart', start, { passive: true }); el.addEventListener('touchmove', move, { passive: true }); el.addEventListener('touchend', end); });
+  })();
   function veTong(){
     const all = S.tong.reduce((a, t) => (a.tong += t.tong, a.con += t.con, a.hn += t.conHomNay, a), { tong: 0, con: 0, hn: 0 });
     $('tot').innerHTML = `<div><b>${all.con}</b><span>Còn lại</span></div><div><b>${all.hn}</b><span>Còn hôm nay</span></div><div><b>${all.tong - all.con}</b><span>Đã lấy</span></div>`;
@@ -327,7 +384,7 @@
     if (!ma) { $('ma').focus(); return toast('Nhập mã số nhân viên'); }
     if (!ten) { $('ten').focus(); return toast('Nhập tên nhân viên'); }
     const t = chon();
-    if (!t) { $('loai').focus(); return toast('Chọn loại phiếu'); }
+    if (!t) { moPick(); return; }
     if (!t.con) return toast('❌ Loại này đã hết phiếu');
     if (!ktDon()) { $('don').focus(); return toast('Mã đơn phải đủ 18 ký tự: 01896SO + 11 số'); }
     LS.set('pm_ma', ma); LS.set('pm_ten', ten);
