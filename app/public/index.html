@@ -502,6 +502,7 @@ details.alert:not([open]) .alert-h{border-radius:0}
 .vs-info li{margin:3px 0}
 
 /* ---------- Logo + menu gọn (bấm tab nào tô màu tab đó) ---------- */
+.brand-av{flex:none;border:0;padding:0;background:none;border-radius:11px;cursor:pointer;display:block}
 .brand-logo{width:36px;height:36px;border-radius:11px;flex:none;display:block;object-fit:cover;box-shadow:0 0 0 1px rgba(255,255,255,.14)}
 .tabs{gap:3.5px;margin-top:6.5px;padding-bottom:6.5px}
 .tabs button,.tabs .admin-tab{position:relative;flex:1 1 0;min-width:0;flex-direction:column;gap:3px;min-height:54px;padding:4.5px 2px 4px;border-bottom:0;border-radius:13px;font-size:11px;font-weight:700;letter-spacing:-.01em;color:rgba(255,255,255,.62);transition:background .15s,color .15s}
@@ -687,10 +688,10 @@ main{padding-bottom:calc(110px + max(8px,env(safe-area-inset-bottom)))}
   <div class="top-in">
     <div class="top-row">
       <div class="brand">
-        <img class="brand-logo" alt="1896 Công việc" src="/icon-192.png">
+        <button type="button" id="meChip" class="brand-av" data-act="avatar" aria-label="Đổi ảnh đại diện"><img class="brand-logo" id="brandImg" alt="" src="/icon-192.png"></button>
         <div><h1 id="appTitle">1896 Công việc</h1><small id="todayLbl">&nbsp;</small></div>
       </div>
-      <div class="top-r"><button id="meChip" class="me-chip" data-act="avatar" hidden aria-label="Đổi ảnh đại diện"></button><input type="file" id="avPick" accept="image/*" hidden><button type="button" id="admBtn" class="th-btn adm-btn" data-tab="admin" aria-label="Admin" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3Zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.9-4.9 1.4 1.4-6.3 6.3Z"/></svg></button><span class="ux u447"><button type="button" class="u447-b" role="switch" aria-checked="false" aria-label="Chế độ tối"></button></span></div>
+      <div class="top-r"><input type="file" id="avPick" accept="image/*" hidden><span class="ux u447"><button type="button" class="u447-b" role="switch" aria-checked="false" aria-label="Chế độ tối"></button></span></div>
     </div>
   </div>
 </header>
@@ -860,7 +861,6 @@ async function loadState(silent) {
    HEADER & TABS
    ========================================================= */
 /** Ảnh đại diện: ảnh NV tự đặt, mặc định logo 1896 */
-function avHtml() { const a = (window.ME && ME.avatar) || '/logo-96.png'; return '<span class="av" style="background-image:url(' + JSON.stringify(a).replace(/"/g, '&quot;') + ')"></span>'; }
 async function setAvatar(file) {
   const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('Không đọc được ảnh')); i.src = URL.createObjectURL(file); });
   const c = document.createElement('canvas'); c.width = c.height = 160;
@@ -877,17 +877,10 @@ async function saveAvatar(data) {
   renderHeader();
 }
 window.__meChanged = () => renderHeader();
-function renderHeader() {
-  const chip = $('meChip');
-  if (S.me) {
-    chip.hidden = false;
-    chip.innerHTML = avHtml() + '<span class="nm">' + esc(S.me) + '</span>';
-    chip.title = 'Đổi ảnh đại diện';
-  } else if (window.ME && ME.role === 'admin') {   // ADMIN = anh Thọ
-    chip.hidden = false;
-    chip.innerHTML = avHtml() + '<span class="nm">' + esc(ME.show || 'Thọ') + '</span>';
-    chip.title = 'Đổi ảnh đại diện';
-  } else chip.hidden = true;
+function renderHeader() {   // góc trái: ảnh đại diện (mặc định logo 1896, bấm để đổi) + "Chào, tên"
+  const nm = (window.ME && ME.role === 'admin') ? (ME.show || 'Thọ') : (S.me || (window.ME && ME.name) || '');
+  $('appTitle').textContent = nm ? 'Chào, ' + nm : '1896 Công việc';
+  $('brandImg').src = (window.ME && ME.avatar) || '/icon-192.png';
 }
 function setTab(tab) {
   if (tab === 'home' && window.ME && ME.role === 'admin') tab = 'summary';   // ADMIN không điểm danh / không làm thay NV
@@ -1760,7 +1753,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('viewer
 
 /* ---------- Khởi động ---------- */
 S.me = store.get('dd_me');
-if (window.ME && window.ME.level >= 1) $('admBtn').hidden = false;
+
 /* ⚡ Hiện ngay dữ liệu lần trước (cùng ngày) trong lúc chờ máy chủ */
 (function showCached() {
   try {
