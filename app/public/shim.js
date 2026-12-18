@@ -59,10 +59,7 @@
         LS.set('me58', JSON.stringify(me)); window.ME = me;
         if (!old || old.name !== me.name || old.level !== me.level || old.role !== me.role) location.reload();
         badge(m.unread);
-        if (m.defaultPw && !sessionStorage.getItem('pwHint')) {
-          sessionStorage.setItem('pwHint', '1');
-          setTimeout(() => { if (window.toast) window.toast('🔑 Bạn đang dùng mật khẩu mặc định. Vào 🔔 › Cài đặt để đổi.'); }, 1500);
-        }
+        if (m.defaultPw && !sessionStorage.getItem('pwLater')) firstPw();
       });
     }).catch(() => {});
     document.addEventListener('DOMContentLoaded', () => {
@@ -81,6 +78,42 @@
       if (e.data && e.data.t === 'push') fetch('/api/me', { headers: { Authorization: 'Bearer ' + TOKEN } }).then(r => r.json()).then(m => badge(m.unread)).catch(() => {});
     });
     return;
+  }
+  /* ---------- lần đầu đăng nhập (mật khẩu mặc định): mời đặt mật khẩu mới ---------- */
+  function firstPw() {
+    const show = () => {
+      if (document.getElementById('pw58')) return;
+      const w = document.createElement('div');
+      w.id = 'pw58';
+      w.innerHTML = `<style>
+#pw58{position:fixed;inset:0;z-index:9998;background:rgba(10,26,58,.6);display:flex;align-items:center;justify-content:center;padding:20px;font-family:"Be Vietnam Pro",system-ui,sans-serif}
+#pw58 .bx{width:100%;max-width:360px;background:#fff;border-radius:20px;padding:22px 18px;color:#0f172a;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+#pw58 h3{margin:0 0 4px;font-size:19px}#pw58 p{margin:0 0 12px;color:#64748b;font-size:14px;line-height:1.45}
+#pw58 input{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:12px;padding:12px;font:inherit;font-size:16px;margin-top:8px}
+#pw58 .row{display:flex;gap:8px;margin-top:14px}#pw58 button{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-size:15px;font-weight:700}
+#pw58 .ok{background:#0A1A3A;color:#fff}#pw58 .later{background:#eef2f7;color:#334155}#pw58 .err{color:#dc2626;font-size:13.5px;margin-top:8px;min-height:1em}
+</style><div class="bx"><h3>🔑 Đặt mật khẩu mới</h3><p>Bạn đang dùng mật khẩu mặc định. Đặt mật khẩu riêng để người khác không vào được tài khoản của bạn.</p>
+<input type="password" id="pw58a" placeholder="Mật khẩu mới (ít nhất 6 ký tự)" autocomplete="new-password">
+<input type="password" id="pw58b" placeholder="Nhập lại mật khẩu mới" autocomplete="new-password">
+<div class="err" id="pw58e"></div><div class="row"><button class="later" id="pw58l">Để sau</button><button class="ok" id="pw58s">Lưu</button></div></div>`;
+      document.body.appendChild(w);
+      const $ = id => w.querySelector('#' + id);
+      $('pw58l').onclick = () => { sessionStorage.setItem('pwLater', '1'); w.remove(); };
+      $('pw58s').onclick = async () => {
+        const a = $('pw58a').value, b = $('pw58b').value;
+        if (a.length < 6) { $('pw58e').textContent = '⚠️ Mật khẩu ít nhất 6 ký tự.'; return; }
+        if (a !== b) { $('pw58e').textContent = '⚠️ 2 lần nhập không giống nhau.'; return; }
+        $('pw58s').disabled = true; $('pw58s').textContent = 'Đang lưu…';
+        try {
+          const r = await fetch('/api/password', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + TOKEN }, body: JSON.stringify({ pw: a }) });
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.error || 'Lỗi ' + r.status);
+          me.defaultPw = false; LS.set('me58', JSON.stringify(me)); w.remove();
+          if (window.toast) window.toast('✅ Đã đổi mật khẩu');
+        } catch (ex) { $('pw58e').textContent = '⚠️ ' + ex.message; $('pw58s').disabled = false; $('pw58s').textContent = 'Lưu'; }
+      };
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show); else show();
   }
   function badge(n) {
     window.__unread = n;

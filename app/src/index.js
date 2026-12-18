@@ -2,10 +2,12 @@
 import { KINDS } from './kinds.js';
 import { newVapid, sendPush, b64u } from './push.js';
 import { Ctx, UserErr, defaultPw } from './gas/core.js';
+import { runAuto, autoInfo, autoSave } from './gas/auto.js';
+const CLEAN_CRON = '0 20 * * *';
 import * as google from './google.js';
 import { RPC } from './gas/rpc.js';
 
-const VERSION = '2.0.5';
+const VERSION = '2.1.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -132,7 +134,7 @@ export async function notify(env, o) {
   const toAdmin = o.admin === false ? 0 : (cfg.admin[kind] || o.admin === true ? 1 : 0);
   let toStaff = '', names = null;
   if (!KINDS[kind].admin) {
-    if (Array.isArray(o.staff)) { names = o.staff.map(String).filter(Boolean); toStaff = names.length ? '|' + names.join('|') + '|' : ''; }
+    if (Array.isArray(o.staff)) { names = (o.force || cfg.staff[kind]) ? o.staff.map(String).filter(Boolean) : []; toStaff = names.length ? '|' + names.join('|') + '|' : ''; }
     else if (o.staff === true || (o.staff === undefined && cfg.staff[kind])) toStaff = '*';
   }
   const title = clip(o.title, 200) || 'Thông báo', body = clip(o.body, 3000), url = clip(o.url, 500);
@@ -234,7 +236,9 @@ const routes = {
       await kvSet(env, 'admin_pw', await pwHash(pw));
       await env.DB.prepare("DELETE FROM sessions WHERE role='admin' AND token<>?").bind(s.token).run();
     } else {
-      if (!(await staffPwOk(await acct(env, s.name), b.old))) fail(400, 'Mật khẩu cũ không đúng.');
+      const a0 = await acct(env, s.name);
+      // Lần đầu (đang dùng mật khẩu mặc định): đã đăng nhập rồi nên không cần nhập lại mật khẩu cũ
+      if (a0 && a0.pw && !(await staffPwOk(a0, b.old))) fail(400, 'Mật khẩu cũ không đúng.');
       await env.DB.prepare('INSERT INTO acct(name,pw,role) VALUES(?,?,0) ON CONFLICT(name) DO UPDATE SET pw=excluded.pw')
         .bind(s.name, JSON.stringify(await pwHash(pw))).run();
       await env.DB.prepare("DELETE FROM sessions WHERE role='staff' AND name=? AND token<>?").bind(s.name, s.token).run();
@@ -352,7 +356,7 @@ const routes = {
     const b = await body(req);
     if (!clip(b.title, 200) && !clip(b.body, 3000)) fail(400, 'Nhập tiêu đề hoặc nội dung.');
     const to = b.to === 'admin' ? false : b.to === 'all' ? true : Array.isArray(b.to) ? b.to : true;
-    return notify(env, { kind: 'msg', title: b.title || 'Thông báo', body: b.body, staff: to, admin: true });
+    return notify(env, { kind: 'msg', title: b.title || 'Thông báo', body: b.body, staff: to, admin: true, force: true });
   },
 
   'POST /api/admin/device/del': async (env, req) => {
@@ -367,6 +371,19 @@ const routes = {
     return { ok: true };
   },
 
+  'GET /api/admin/auto': async (env, req) => {
+    await session(env, req, 2);
+    return { auto: await autoInfo(new Ctx(env)) };
+  },
+  'POST /api/admin/auto': async (env, req) => {
+    await session(env, req, 2);
+    try { return { auto: await autoSave(new Ctx(env), await body(req)) }; } catch (e) { fail(400, e.message); }
+  },
+  'POST /api/admin/auto/test': async (env, req) => {
+    await session(env, req, 2);
+    const out = await runAuto(new Ctx(env), notify, { test: true });
+    return { sent: out.length, items: out };
+  },
   'POST /api/admin/google': async (env, req) => {
     await session(env, req, 2);
     const b = await body(req);
@@ -413,7 +430,11 @@ export default {
     }
   },
 
-  async scheduled(ev, env) {
+  async scheduled(ev, env, ctx) {
+    if (ev.cron !== CLEAN_CRON) {   // mỗi 5 phút: nhắc việc / báo trễ / tổng kết
+      try { await runAuto(new Ctx(env), notify); } catch (e) { console.error('auto', e); }
+      return;
+    }
     await env.DB.batch([
       env.DB.prepare('DELETE FROM notifs WHERE at<?').bind(now() - KEEP_NOTIF_DAYS * DAY),
       env.DB.prepare('DELETE FROM devices WHERE fails>=20'),

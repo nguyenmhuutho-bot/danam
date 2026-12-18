@@ -175,6 +175,25 @@ h2{font-size:16px;margin:0 0 8px}
         </div>
 
         <div class="card">
+          <h2>⏰ Nhắc việc tự động</h2>
+          <p class="mu" id="auState" style="margin:0 0 8px"></p>
+          <div class="st"><div style="flex:1"><b>Tự động gửi</b><div class="mu">Báo trễ share, tổng kết, lời nhắc → thông báo đẩy (ADMIN + đích danh người bị nhắc)</div></div><input type="checkbox" class="sw" id="auOn"></div>
+          <div class="st"><div style="flex:1"><b>Gửi cả LINE / Telegram</b><div class="mu">Để TẮT tới ngày tắt GAS cũ (tránh nhóm nhận 2 lần)</div></div><input type="checkbox" class="sw" id="auExt"></div>
+          <div id="auList" class="mu" style="margin:8px 0;font-size:13.5px;line-height:1.55"></div>
+          <button class="btn sec" id="auTest">🧪 Gửi thử về máy ADMIN (dữ liệu hôm nay)</button>
+          <details style="margin-top:10px"><summary class="mu" style="cursor:pointer">🔑 Token LINE / Telegram</summary>
+            <p class="mu" id="auTok" style="margin:8px 0"></p>
+            <label class="f">LINE Channel access token</label>
+            <input type="password" id="auLine" placeholder="Để trống = giữ nguyên · gõ - để xoá" autocomplete="off">
+            <label class="f">Telegram Bot token</label>
+            <input type="password" id="auTg" placeholder="Để trống = giữ nguyên · gõ - để xoá" autocomplete="off">
+            <label class="f">Telegram Chat ID</label>
+            <input type="text" id="auChat" autocomplete="off">
+            <button class="btn sec" id="auSaveTok" style="margin-top:10px">Lưu token</button>
+          </details>
+        </div>
+
+        <div class="card">
           <h2>🔗 Kết nối Google (ảnh Drive, đọc Sheet)</h2>
           <p class="mu" id="gState" style="margin:0 0 8px"></p>
           <label class="f">Client ID</label>
@@ -454,7 +473,7 @@ async function loadAdmin(quiet) {
   $('kindRows').innerHTML = Object.keys(K).filter(k => k !== 'test').map(k => `<tr><td>${K[k].icon} ${esc(K[k].name)}${K[k].admin ? ' 🔒' : ''}</td>
     <td class="c"><input type="checkbox" class="sw" data-r="staff" data-k="${k}" ${cfg.staff[k] ? 'checked' : ''} ${K[k].admin ? 'disabled' : ''}></td>
     <td class="c"><input type="checkbox" class="sw" data-r="admin" data-k="${k}" ${cfg.admin[k] ? 'checked' : ''}></td></tr>`).join('');
-  renderAcc(); renderGoogle();
+  renderAcc(); renderGoogle(); loadAuto();
   const devs = S.adm.devices;
   $('devList').innerHTML = devs.length ? devs.map(d => `<div class="st"><div style="flex:1"><b>${d.role === 'admin' ? '🔐 ADMIN' : esc(d.name || '?')}</b>
     <div class="mu">${esc(devName(d.ua))} · bật ${ago(d.created)}${d.last_ok ? ' · nhận gần nhất ' + ago(d.last_ok) : ''}${d.fails ? ' · ⚠️ lỗi ' + d.fails : ''}</div></div>
@@ -487,6 +506,37 @@ $('accList').onclick = async e => {
   if (!(await ask('Đặt lại mật khẩu của ' + r.dataset.n + ' về mặc định? Máy của người này sẽ bị đăng xuất.'))) return;
   try { await api('/api/admin/acct', { name: r.dataset.n, resetPw: true }); toast('✅ Đã đặt lại'); loadAdmin(); } catch (er) { toast('⚠️ ' + er.message); }
 };
+async function loadAuto() {
+  try { renderAuto((await api('/api/admin/auto')).auto); } catch (e) { $('auState').textContent = '⚠️ ' + e.message; }
+}
+function renderAuto(a) {
+  const DAYS = ['', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+  $('auOn').checked = a.on; $('auExt').checked = a.ext;
+  $('auState').innerHTML = (a.lastRun ? 'Kiểm tra gần nhất: ' + esc(a.lastRun) : 'Chưa chạy lần nào') +
+    (a.sentToday.length ? ' · Hôm nay đã gửi: ' + a.sentToday.length + ' tin' : '') +
+    (a.extErr ? '<br>⚠️ ' + esc(a.extErr) : a.extOk ? '<br>✅ LINE/Telegram gần nhất: ' + esc(a.extOk) : '');
+  $('auList').innerHTML = '<b>Hạn chót:</b> ' + a.times.map(t => esc(t.label) + ' ' + esc(t.deadline)).join(' · ') +
+    '<br><b>Lời nhắc (' + a.reminders.length + '):</b>' + (a.reminders.length ? a.reminders.map(r => '<br>' + (r.on ? '🟢' : '⚪') + ' ' + esc(r.time) + ' ' +
+      r.days.map(d => DAYS[d]).join(',') + ' — ' + esc(r.text)).join('') : ' chưa có') +
+    '<br><span style="font-size:12.5px">Mẫu tin, giờ hạn, lời nhắc lấy từ cài đặt GAS cũ (sửa ở ADMIN 2 khi chuyển xong).</span>';
+  $('auTok').innerHTML = 'LINE: ' + (a.line.hasToken ? '✅ ' + esc(a.line.hint) : '⚠️ chưa có token') + (a.line.toA || a.line.toB ? ' · đã chọn room' : ' · chưa chọn room') +
+    '<br>Telegram: ' + (a.tg.hasToken ? '✅ ' + esc(a.tg.hint) : '⚠️ chưa có token') + (a.tg.chat ? ' · chat ' + esc(a.tg.chat) : '');
+  $('auChat').value = a.tg.chat || '';
+}
+$('auOn').onchange = async () => { try { renderAuto((await api('/api/admin/auto', { on: $('auOn').checked })).auto); toast('✅ Đã lưu'); } catch (e) { toast('⚠️ ' + e.message); loadAuto(); } };
+$('auExt').onchange = async () => {
+  if ($('auExt').checked && !(await ask('Bật gửi LINE / Telegram?\nChỉ bật khi đã tắt GAS 58250 cũ, nếu không nhóm sẽ nhận 2 lần.'))) { $('auExt').checked = false; return; }
+  try { renderAuto((await api('/api/admin/auto', { ext: $('auExt').checked })).auto); toast('✅ Đã lưu'); } catch (e) { toast('⚠️ ' + e.message); loadAuto(); }
+};
+$('auSaveTok').onclick = () => busy($('auSaveTok'), async () => {
+  const r = await api('/api/admin/auto', { lineToken: $('auLine').value, tgToken: $('auTg').value, tgChat: $('auChat').value });
+  $('auLine').value = $('auTg').value = ''; renderAuto(r.auto); toast('✅ Đã lưu token');
+});
+$('auTest').onclick = () => busy($('auTest'), async () => {
+  const r = await api('/api/admin/auto/test', {});
+  toast(r.sent ? '✅ Đã gửi thử ' + r.sent + ' tin về máy ADMIN' : 'ℹ️ Hôm nay chưa tới mốc nào (hạn chót / lời nhắc) để gửi');
+  loadFeed(true);
+});
 function renderGoogle() {
   const g = S.adm.google;
   $('gState').innerHTML = g.connected ? '✅ Đã kết nối' + (g.email ? ' (' + esc(g.email) + ')' : '') : g.hasClient ? '⚠️ Đã lưu mã (' + esc(g.clientHint) + '), chưa kết nối.' : '⚠️ Chưa nhập mã Google.';
