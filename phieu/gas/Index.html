@@ -68,8 +68,8 @@
   .selWrap{position:relative}
   #pickBg{position:fixed;inset:0;background:rgba(11,18,32,.5);z-index:25;display:none}
   #pickBg.show{display:block}
-  #pick{position:fixed;left:0;right:0;bottom:0;z-index:26;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.25);max-height:75vh;display:flex;flex-direction:column;transform:translateY(105%);transition:transform .25s ease;padding-bottom:env(safe-area-inset-bottom)}
-  #pick.show{transform:none}
+  #pick{position:fixed;left:0;right:0;bottom:0;z-index:26;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.25);max-height:75vh;display:flex;flex-direction:column;transform:translateY(105%);visibility:hidden;transition:transform .25s ease,visibility 0s linear .25s;padding-bottom:env(safe-area-inset-bottom)}
+  #pick.show{transform:none;visibility:visible;transition:transform .25s ease}
   #pick .grab{width:44px;height:5px;border-radius:9px;background:#c5cddb;margin:10px auto 2px}
   #pick .pHead{display:flex;align-items:center;justify-content:space-between;padding:6px 18px 10px;font-weight:800;font-size:17px;border-bottom:1px solid var(--line)}
   #pick .pHead button{font:inherit;font-size:22px;line-height:1;border:0;background:#f1f4f9;border-radius:50%;width:36px;height:36px;cursor:pointer;color:var(--ink)}
@@ -158,6 +158,18 @@
   footer #ver{font-size:11px;opacity:.7}
   .it.khac .c{color:var(--mute)}
   .it .own{font-size:11px;font-weight:800;color:var(--ok);background:var(--okbg);border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:middle;letter-spacing:0;font-family:'Be Vietnam Pro',sans-serif}
+  .linkBao{display:block;margin:12px auto 0;font:inherit;font-size:14px;font-weight:700;color:var(--bad);background:none;border:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+  .baoCard{border:2px solid #fecdca;background:#fffafa}
+  .baoCard h2{color:var(--bad)}
+  .baoMo{margin:-4px 0 14px;font-size:14px;color:var(--mute)}
+  .baoGrid{display:grid;gap:0 12px}
+  @media(min-width:700px){ .baoGrid{grid-template-columns:1fr 1fr} }
+  .mono{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;letter-spacing:1px;text-transform:uppercase}
+  .tuy{font-weight:500;color:var(--mute)}
+  .baoBtn{background:var(--bad);color:#fff;box-shadow:0 4px 0 #8a1a12}
+  .baoBtn:active{transform:translateY(2px);box-shadow:0 2px 0 #8a1a12}
+  .baoBtn[disabled]{opacity:.5;pointer-events:none}
+  .dung{font-size:12px;font-weight:700;color:var(--bad);background:var(--badbg);border-radius:99px;padding:3px 9px;display:inline-block;margin-top:8px}
   .hint.warn{color:var(--warn);font-weight:600}
   /* Hộp hỏi + thông báo */
   .mask{position:fixed;inset:0;background:rgba(11,18,32,.55);display:none;align-items:flex-end;justify-content:center;z-index:20;padding:14px}
@@ -233,6 +245,7 @@
       <button class="btn ghost" id="btnCopy">📋 Copy mã</button>
       <button class="btn red" id="btnHoan">↩ Hoàn trả</button>
     </div>
+    <button type="button" class="linkBao" id="btnBaoCur">⚠️ POS báo phiếu này đã dùng?</button>
   </section>
 
   <details class="card fold" id="sumCard">
@@ -246,6 +259,20 @@
   <section class="card">
     <h2>🕘 Đã lấy gần đây</h2>
     <div class="list" id="list"><div class="empty">Đang tải…</div></div>
+  </section>
+
+  <section class="card span2 baoCard" id="baoCard">
+    <h2>⚠️ Báo phiếu mua hàng đã sử dụng</h2>
+    <p class="baoMo">POS báo phiếu đã dùng? Báo tại đây: mã đó bị khoá (không phát cho ai nữa) và trang cấp ngay <b>1 mã mới cùng loại</b> cho đúng đơn hàng.</p>
+    <div class="baoGrid">
+      <div class="fld"><label for="baoMa">Mã phiếu bị báo đã dùng</label>
+        <input id="baoMa" class="mono" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="VD: GUTQ9KMIHC"></div>
+      <div class="fld"><label for="baoDon">Mã đơn hàng đã dùng khi lấy</label>
+        <input id="baoDon" class="mono" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="01896SO…" maxlength="60"></div>
+    </div>
+    <div class="fld"><label for="baoGhi">Ghi chú <span class="tuy">(không bắt buộc)</span></label>
+      <input id="baoGhi" autocomplete="off" placeholder="VD: POS báo mã đã sử dụng lúc 10h"></div>
+    <button class="btn baoBtn" id="btnBao">⚠️ Báo đã dùng & lấy mã mới</button>
   </section>
 
   <footer class="span2"><button id="btnReload" class="logoBtn" title="Cập nhật code">🎟</button><span id="ver"></span></footer>
@@ -369,6 +396,7 @@
       <div class="sumTab">📂 ${esc(t.tab)}</div>
       <div class="sumTop"><span class="t">${esc(t.loai)}</span><span class="big">${t.con}<small> / ${t.tong}</small></span></div>
       <div class="bar"><i style="width:${t.tong ? Math.round(t.con / t.tong * 100) : 0}%"></i></div>
+      ${t.dung ? `<span class="dung">⚠ ${t.dung} mã bị báo đã dùng</span>` : ''}
       <div class="days">${t.ngay.map(d => `<span class="day ${d.ngay === S.homNay ? 'today' : ''} ${!d.con ? 'het' : ''} ${d.ngay < S.homNay ? 'cu' : ''}">${d.ngay === S.homNay ? 'Hôm nay' : dm(d.ngay)}: ${d.con}/${d.tong}</span>`).join('')}</div>
     </div>`).join('') : '<div class="empty">Chưa có dữ liệu.</div>';
   }
@@ -483,6 +511,44 @@
     } catch (e) { toast('❌ ' + e, 5000); tai(); }
   }
   $('btnHoan').onclick = () => hoan(S.cur);
+
+  /* ---------- Báo phiếu đã dùng ---------- */
+  $('btnBaoCur').onclick = () => {
+    if (!S.cur) return;
+    $('baoMa').value = S.cur.ma; $('baoDon').value = S.cur.don || '';
+    $('baoCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setTimeout(() => $('baoGhi').focus({ preventScroll: true }), 500);
+  };
+  $('baoDon').addEventListener('paste', e => {
+    const t = e.clipboardData && e.clipboardData.getData('text'); if (!t) return;
+    e.preventDefault(); $('baoDon').value = locDon(t);
+  });
+  $('btnBao').onclick = async () => {
+    const maNV = $('ma').value.trim(), ten = $('ten').value.trim();
+    const ma = $('baoMa').value.toUpperCase().replace(/\s+/g, ''), don = locDon($('baoDon').value), ghi = $('baoGhi').value.trim();
+    if (!maNV || !ten) { $('form').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => $(maNV ? 'ten' : 'ma').focus(), 400); return toast('Nhập mã số và tên NV ở phần Lấy phiếu'); }
+    if (!ma) { $('baoMa').focus(); return toast('Nhập mã phiếu bị báo đã dùng'); }
+    if (!DON_RE.test(don)) { $('baoDon').focus(); return toast('Mã đơn phải đủ 18 ký tự: 01896SO + 11 số'); }
+    if (!await ask('Báo phiếu đã dùng?', `Mã <b>${esc(ma)}</b> sẽ bị <b>khoá vĩnh viễn</b> (không phát cho ai nữa) và trang cấp 1 mã mới cùng loại cho đơn <b>${esc(don)}</b>.<br>Chỉ báo khi POS báo phiếu đã sử dụng.`, '⚠️ Báo & lấy mã mới')) return;
+    const b = $('btnBao'); b.disabled = true; b.innerHTML = '<span class="spin"></span> Đang báo…';
+    const bao = khacNgay => call('appBaoDung', ma, don, ghi, maNV, ten, khacNgay);
+    try {
+      let d;
+      try { d = await bao(false); }
+      catch (e) {
+        if (!/^HET_HOM_NAY/.test(String(e))) throw e;
+        const ok = await ask('Hôm nay hết phiếu thay thế', esc(String(e).replace(/^HET_HOM_NAY:\s*/, '')) + '<br>Lấy mã ngày khác để thay? (Bấm Thôi thì chưa báo gì cả.)', 'Lấy mã ngày khác');
+        if (!ok) { tai(); return; }
+        d = await bao(true);
+      }
+      LS.set('pm_ma', maNV); LS.set('pm_ten', ten);
+      nhan(d);
+      $('baoMa').value = ''; $('baoDon').value = ''; $('baoGhi').value = '';
+      if (d.phieu) { hienMa(d.phieu); toast('⚠️ Đã khoá ' + d.baoMa + ' · ✅ Mã mới ' + d.phieu.ma, 5000); }
+      else { if (S.cur && S.cur.ma === d.baoMa) { $('kq').classList.remove('show'); S.cur = null; } toast('⚠️ Đã khoá ' + d.baoMa + ', nhưng đã HẾT mã thay thế', 6000); }
+    } catch (e) { toast('❌ ' + e, 6000); tai(); }
+    finally { b.disabled = false; b.innerHTML = '⚠️ Báo đã dùng & lấy mã mới'; }
+  };
   $('btnCopy').onclick = () => {
     if (!S.cur) return;
     const t = S.cur.ma, ta = document.createElement('textarea');
