@@ -49,6 +49,6 @@ Luồng: rss.app (trang nguồn) → GAS lấy bài mỗi 30 phút → Gemini vi
 
 ## Dự án: Phiếu mua hàng (thư mục `phieu/`), làm 18/12
 - GAS gắn vào sheet "1896 EVENT" (tìm theo tên nếu không gắn), cùng mô hình Loader: anh dán `phieu/gas/Loader.gs` + `appsscript.json` 1 lần (copy qua `copy.html?b=phieu`). Tăng `APP_VER` mỗi lần sửa; nút "🔄 Cập nhật code" ở cuối trang.
-- MỌI tab (Trang tính1, DGD, …): cột A anh dán "Ngày dd/MM/yyyy : Mã Phiếu mua hàng N - dùng cho <Loại>: <MÃ>" (loại = sau "dùng cho", mã = sau dấu ":" cuối). GAS ghi B Trạng thái "Đã lấy" | C Mã NV | D Tên NV | E Giờ lấy | F lịch sử hoàn.
+- MỌI tab (Trang tính1, DGD, …): cột A anh dán "Ngày dd/MM/yyyy : Mã Phiếu mua hàng N - dùng cho <Loại>: <MÃ>" (loại = sau "dùng cho", mã = sau dấu ":" cuối). GAS ghi B Trạng thái "Đã lấy" | C Mã NV | D Tên NV | E Giờ lấy | F lịch sử hoàn | G Mã đơn hàng (bắt buộc, phải bắt đầu 01896SO, kiểm cả ở trang lẫn máy chủ).
 - NV nhập mã số → tên tự hiện từ "58250 - QL LLV" (Trang tính1, cột user/họ tên, chỉ đọc); không có thì tự gõ tên.
 - Lấy mã: mọi ngày còn mã, ưu tiên hôm nay → ngày tới → ngày trước. Hoàn trả: ai cũng hoàn được, mã quay lại kho. Loại phiếu chọn bằng hộp thả xuống (mặc định trống, chia nhóm theo tên tab, không ghi số lượng trong tên); đầu trang có ô hướng dẫn tạo phiếu (ERP › 535 › số 0584923319). QR vẽ ở trình duyệt (qrcode-generator qua jsDelivr). Hộp "Số phiếu còn lại" đóng/mở được, theo tab + loại + ngày.

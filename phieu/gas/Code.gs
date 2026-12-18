@@ -3,14 +3,15 @@
  * Sheet "1896 EVENT", MỌI tab có dòng mã (mỗi tab = 1 nhóm trong hộp chọn):
  *   A: "Ngày 18/12/2026 : Mã Phiếu mua hàng 1 - dùng cho Bộ 3 hộp nhựa: GUTQ9KMIHC"  (anh dán)
  *   B: Trạng thái ("Đã lấy" hoặc trống)   C: Mã NV   D: Tên NV   E: Giờ lấy
- *   F: Lịch sử hoàn trả (tự ghi thêm mỗi lần hoàn)
+ *   F: Lịch sử hoàn trả (tự ghi thêm mỗi lần hoàn)   G: Mã đơn hàng (01896SO…)
  * Hàm trang gọi phải tên appXxx.
  */
-const APP_VER = '1.0.2';
+const APP_VER = '1.0.3';
 const SHEET_NAME = '1896 EVENT';
 const LLV_NAME = '58250 - QL LLV';
 const TZ = 'Asia/Ho_Chi_Minh';
 const DA_LAY = 'Đã lấy';
+const DON_RE = /^01896SO[0-9A-Z]+$/; // mã đơn hàng hợp lệ
 
 function doGet() {
   const out = (typeof LOADER !== 'undefined' && LOADER && LOADER.html)
@@ -76,7 +77,7 @@ function doc_(ss) {
     const n = sh.getLastRow();
     if (n < 1) return;
     const tab = sh.getName();
-    sh.getRange(1, 1, n, 6).getValues().forEach(function (r, i) {
+    sh.getRange(1, 1, n, 7).getValues().forEach(function (r, i) {
       const p = parse_(r[0]);
       if (!p) return;
       p.sh = sh; p.tab = tab; p.row = i + 1;
@@ -86,6 +87,7 @@ function doc_(ss) {
       p.gio = fmt_(r[4]);
       p.gioMs = r[4] instanceof Date ? r[4].getTime() : 0;
       p.hoan = String(r[5] || '');
+      p.don = String(r[6] || '');
       rows.push(p);
     });
   });
@@ -115,7 +117,7 @@ function danhSachLay_(rows) {
   return rows.filter(function (r) { return r.lay; })
     .sort(function (a, b) { return b.gioMs - a.gioMs; })
     .slice(0, 50)
-    .map(function (r) { return { ma: r.ma, tab: r.tab, loai: r.loai, ngay: r.ngay, stt: r.stt, maNV: r.maNV, tenNV: r.tenNV, gio: r.gio }; });
+    .map(function (r) { return { ma: r.ma, don: r.don, tab: r.tab, loai: r.loai, ngay: r.ngay, stt: r.stt, maNV: r.maNV, tenNV: r.tenNV, gio: r.gio }; });
 }
 
 /* ================= Nhân viên (đọc "58250 - QL LLV", chỉ đọc) ================= */
@@ -167,11 +169,13 @@ function appTongHop() {
 }
 
 /** Lấy 1 mã: ưu tiên mã hôm nay, rồi các ngày tới, cuối cùng các ngày trước. */
-function appLay(maNV, tenNV, loai, tab) {
+function appLay(maNV, tenNV, loai, tab, don) {
   maNV = String(maNV || '').trim(); tenNV = String(tenNV || '').trim(); loai = String(loai || '').trim();
   if (!maNV) throw new Error('Nhập mã số nhân viên');
   if (!tenNV) throw new Error('Nhập tên nhân viên');
   if (!loai) throw new Error('Chọn loại phiếu');
+  don = String(don || '').toUpperCase().replace(/\s+/g, '');
+  if (!DON_RE.test(don)) throw new Error('Mã đơn hàng phải bắt đầu bằng 01896SO');
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -189,10 +193,11 @@ function appLay(maNV, tenNV, loai, tab) {
     const p = con[0], now = new Date();
     p.sh.getRange(p.row, 2, 1, 4).setValues([[DA_LAY, maNV, tenNV, now]]);
     p.sh.getRange(p.row, 5).setNumberFormat('dd/MM/yyyy HH:mm:ss');
+    p.sh.getRange(p.row, 7).setNumberFormat('@').setValue(don);
     SpreadsheetApp.flush();
-    p.lay = true; p.maNV = maNV; p.tenNV = tenNV; p.gio = fmt_(now); p.gioMs = now.getTime();
+    p.lay = true; p.maNV = maNV; p.tenNV = tenNV; p.gio = fmt_(now); p.gioMs = now.getTime(); p.don = don;
     return {
-      phieu: { ma: p.ma, tab: p.tab, loai: p.loai, ngay: p.ngay, stt: p.stt, maNV: maNV, tenNV: tenNV, gio: p.gio },
+      phieu: { ma: p.ma, don: don, tab: p.tab, loai: p.loai, ngay: p.ngay, stt: p.stt, maNV: maNV, tenNV: tenNV, gio: p.gio },
       homNay: t, tong: tongHop_(rows), daLay: danhSachLay_(rows)
     };
   } finally { lock.releaseLock(); }
@@ -210,8 +215,8 @@ function appHoan(ma, nguoi) {
     if (!p) throw new Error('Không có mã ' + ma);
     if (!p.lay) throw new Error('Mã ' + ma + ' chưa ai lấy (đã ở trong kho)');
     const ghi = '↩ ' + fmt_(new Date()) + ' hoàn' + (nguoi ? ' bởi ' + nguoi : '') +
-      ' (đã lấy: ' + [p.maNV, p.tenNV].filter(String).join(' - ') + ' lúc ' + p.gio + ')';
-    p.sh.getRange(p.row, 2, 1, 5).setValues([['', '', '', '', p.hoan ? p.hoan + '\n' + ghi : ghi]]);
+      ' (đã lấy: ' + [p.maNV, p.tenNV].filter(String).join(' - ') + ' lúc ' + p.gio + (p.don ? ', đơn ' + p.don : '') + ')';
+    p.sh.getRange(p.row, 2, 1, 6).setValues([['', '', '', '', p.hoan ? p.hoan + '\n' + ghi : ghi, '']]);
     SpreadsheetApp.flush();
     p.lay = false; p.maNV = ''; p.tenNV = ''; p.gio = ''; p.gioMs = 0;
     return { ok: true, ma: p.ma, homNay: today_(), tong: tongHop_(rows), daLay: danhSachLay_(rows) };

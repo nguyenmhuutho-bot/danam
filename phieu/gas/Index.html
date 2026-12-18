@@ -33,6 +33,10 @@
   .two{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
   .hint{font-size:13px;color:var(--mute);margin-top:5px;min-height:18px}
   .hint.ok{color:var(--ok);font-weight:600}
+  .hint.bad{color:var(--bad);font-weight:600}
+  input.bad{border-color:var(--bad)}
+  input.good{border-color:var(--ok)}
+  #don{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;letter-spacing:1px;text-transform:uppercase}
   .guide{display:flex;gap:12px;align-items:flex-start;background:#fff8d6;border:2px solid #f5c400;border-radius:var(--r);padding:14px 16px;color:#3d2e00}
   .guide .gIc{font-size:24px;line-height:1}
   .guide b{font-size:16px;font-weight:800;color:#1f1700}
@@ -147,6 +151,11 @@
     <label for="loai">Loại phiếu mua hàng</label>
     <div class="selWrap"><select id="loai"><option>Đang tải…</option></select></div>
     <div class="hint" id="loaiHint"></div>
+    <div class="fld" style="margin-top:12px">
+      <label for="don">Mã đơn hàng</label>
+      <input id="don" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="01896SO…">
+      <div class="hint" id="donHint">Bắt đầu bằng 01896SO</div>
+    </div>
     <button class="btn main" id="btnLay">🎟 LẤY MÃ</button>
   </section>
 
@@ -255,7 +264,7 @@
   }
   function veDS(){
     $('list').innerHTML = S.daLay.length ? S.daLay.map((p, i) => `<div class="it">
-      <div class="g" data-i="${i}"><div class="c">${esc(p.ma)}</div><div class="s">${esc(p.loai)} · ${esc(p.tenNV || p.maNV)} · ${esc(p.gio)}</div></div>
+      <div class="g" data-i="${i}"><div class="c">${esc(p.ma)}</div><div class="s">${esc(p.loai)} · ${esc(p.tenNV || p.maNV)}${p.don ? ' · ' + esc(p.don) : ''} · ${esc(p.gio)}</div></div>
       <button data-m="${esc(p.ma)}">↩ Hoàn</button></div>`).join('') : '<div class="empty">Chưa ai lấy mã.</div>';
     $('list').querySelectorAll('.g').forEach(g => g.onclick = () => { hienMa(S.daLay[+g.dataset.i]); });
     $('list').querySelectorAll('button[data-m]').forEach(b => b.onclick = () => hoan(b.dataset.m));
@@ -276,10 +285,23 @@
     catch (e) { svg = '<div class="empty">Không tạo được QR (mất mạng?)</div>'; }
     $('kqQr').innerHTML = svg;
     $('kqMeta').innerHTML = `<b>Nhân viên</b><span>${esc([p.maNV, p.tenNV].filter(Boolean).join(' - '))}</span>
-      <b>Giờ lấy</b><span>${esc(p.gio)}</span><b>Phiếu</b><span>Ngày ${esc(dm(p.ngay))} · số ${esc(p.stt)}</span>`;
+      <b>Mã đơn</b><span>${esc(p.don || '—')}</span><b>Giờ lấy</b><span>${esc(p.gio)}</span><b>Phiếu</b><span>Ngày ${esc(dm(p.ngay))} · số ${esc(p.stt)}</span>`;
     const k = $('kq'); k.classList.remove('show'); void k.offsetWidth; k.classList.add('show');
     k.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+
+  /* ---------- Mã đơn hàng ---------- */
+  const DON_RE = /^01896SO[0-9A-Z]+$/;
+  const donVal = () => $('don').value.toUpperCase().replace(/\s+/g, '');
+  function ktDon(){
+    const v = donVal(), h = $('donHint'), i = $('don');
+    const ok = DON_RE.test(v), dangGo = !v || '01896SO'.startsWith(v);
+    i.classList.toggle('good', ok); i.classList.toggle('bad', !ok && !dangGo);
+    h.textContent = ok ? '✓ Mã đơn hợp lệ' : (dangGo ? 'Bắt đầu bằng 01896SO' : '✗ Mã đơn phải bắt đầu bằng 01896SO');
+    h.className = 'hint' + (ok ? ' ok' : dangGo ? '' : ' bad');
+    return ok;
+  }
+  $('don').addEventListener('input', ktDon);
 
   /* ---------- Hành động ---------- */
   $('btnLay').onclick = async () => {
@@ -289,9 +311,10 @@
     const t = chon();
     if (!t) { $('loai').focus(); return toast('Chọn loại phiếu'); }
     if (!t.con) return toast('❌ Loại này đã hết phiếu');
+    if (!ktDon()) { $('don').focus(); return toast('Nhập đúng mã đơn hàng (01896SO…)'); }
     LS.set('pm_ma', ma); LS.set('pm_ten', ten);
     const b = $('btnLay'); b.disabled = true; b.innerHTML = '<span class="spin"></span> Đang lấy…';
-    try { const d = await call('appLay', ma, ten, t.loai, t.tab); nhan(d); hienMa(d.phieu); toast('✅ Đã lấy mã ' + d.phieu.ma); }
+    try { const d = await call('appLay', ma, ten, t.loai, t.tab, donVal()); nhan(d); hienMa(d.phieu); $('don').value = ''; ktDon(); toast('✅ Đã lấy mã ' + d.phieu.ma); }
     catch (e) { toast('❌ ' + e, 4000); tai(); }
     finally { b.disabled = false; b.innerHTML = '🎟 LẤY MÃ'; }
   };
