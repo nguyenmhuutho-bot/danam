@@ -80,6 +80,7 @@
     <p style="margin:0 0 8px">Đăng nhập: <b id="tbMe"></b></p>
     <p style="margin:0 0 10px">Thông báo: <span id="tbNoti" class="pill off">Chưa bật</span></p>
     <div class="row"><button class="b sec" id="tbTest">🔔 Gửi thử</button><button class="b sec" id="tbNotiBtn">Bật thông báo</button></div>
+    <button class="b sec" id="tbQt" style="margin-top:8px;display:none">🛡 Quản trị</button>
     <button class="b red" id="tbOut" style="margin-top:8px">Đăng xuất</button>
   </div>
   <div class="tb-c">
@@ -189,7 +190,7 @@
       document.querySelectorAll('#tab-bell .adm').forEach(el => el.classList.toggle('hide', !adm));
       $('tbAdm').classList.toggle('hide', !adm);
       $('tbMe').textContent = T.me.name + (T.me.level >= 2 ? ' · ADMIN 2' : T.me.level === 1 ? ' · ADMIN 1' : '');
-      $('tbVer').textContent = '58250 · v' + T.boot.version;
+      $('tbVer').textContent = '1896 Công việc · v' + T.boot.version;
       renderChips();
       await initPush();
     })();
@@ -372,6 +373,7 @@
       });
     };
     $('tbTest').onclick = () => save($('tbTest'), async () => { const r = await api('/api/test', {}); if (!r.sent) throw new Error('Gửi không được, thử tắt rồi bật lại thông báo'); toast('Đã gửi, chờ vài giây'); });
+    if (window.ME && ME.level >= 1) { $('tbQt').style.display = ''; $('tbQt').onclick = () => window.setTab && setTab('admin'); }
     $('tbOut').onclick = async () => {
       if (!(await confirmAsk('Đăng xuất khỏi máy này? Máy sẽ không nhận thông báo nữa.'))) return;
       try { await api('/api/logout', {}); } catch (e) {}
