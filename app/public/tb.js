@@ -54,14 +54,13 @@
 @media (prefers-reduced-motion:reduce){.tb .sw,.tb .sw::after{transition:none}}`;
 
   const HTML = `
-<div class="tb-seg" id="tbSeg"><button data-s="feed" class="on">🔔 Thông báo</button><button data-s="send" class="adm hide">📣 Gửi tin</button><button data-s="set">⚙️ Cài đặt</button></div>
-<section id="tbFeed">
-  <div id="tbPush"></div>
+<div class="tb-seg" id="tbSeg"><button data-s="send" class="on">📣 Gửi tin</button><button data-s="set">⚙️ Cài đặt</button><button data-s="feed">📜 Lịch sử</button></div>
+<section id="tbFeed" class="hide">
   <div class="chips" id="tbChips"></div>
   <div id="tbList"></div>
   <button class="b sec hide" id="tbMore">Xem thêm</button>
 </section>
-<section id="tbSend" class="hide">
+<section id="tbSend">
   <div class="tb-c">
     <h2>📣 Gửi thông báo</h2>
     <label class="f" for="tbTitle">Tiêu đề</label>
@@ -75,20 +74,6 @@
   </div>
 </section>
 <section id="tbSet" class="hide">
-  <div class="tb-c">
-    <h2>📱 Máy này</h2>
-    <p style="margin:0 0 8px">Đăng nhập: <b id="tbMe"></b></p>
-    <p style="margin:0 0 10px">Thông báo: <span id="tbNoti" class="pill off">Chưa bật</span></p>
-    <div class="row"><button class="b sec" id="tbTest">🔔 Gửi thử</button><button class="b sec" id="tbNotiBtn">Bật thông báo</button></div>
-    <button class="b sec" id="tbQt" style="margin-top:8px;display:none">🛡 Quản trị</button>
-    <button class="b red" id="tbOut" style="margin-top:8px">Đăng xuất</button>
-  </div>
-  <div class="tb-c">
-    <h2>🔑 Đổi mật khẩu</h2>
-    <input type="password" id="tbPwOld" placeholder="Mật khẩu cũ" autocomplete="current-password">
-    <input type="password" id="tbPwNew" placeholder="Mật khẩu mới (ít nhất 6 ký tự)" style="margin-top:8px" autocomplete="new-password">
-    <button class="b sec" id="tbPwSave" style="margin-top:10px">Đổi mật khẩu</button>
-  </div>
   <div id="tbAdm" class="hide">
     <div class="tb-c">
       <h2>🔀 Loại tin ai được nhận</h2>
@@ -98,7 +83,9 @@
     </div>
     <div class="tb-c">
       <h2>👥 Tài khoản nhân viên</h2>
-      <p class="mu" style="margin:0 0 6px">Danh sách tên lấy từ ADMIN 2 › Nhân viên. Chọn quyền ADMIN 1 cho người được quản lý bài share. Mật khẩu mặc định = tên không dấu + 1896.</p>
+      <p class="mu" style="margin:0 0 6px">Danh sách tên lấy từ ADMIN 2 › Nhân viên. Chọn quyền ADMIN 1 cho người được quản lý bài share. Mật khẩu mặc định = tên không dấu + 1896. Ô <b>TT</b> = được vào tab Truyền thông.</p>
+      <div class="st"><div style="flex:1"><b>🔓 Mật khẩu chung</b><div class="mu" id="tbMsState">Vào được MỌI tài khoản NV (kể cả đã đổi mật khẩu). Tắt khi test xong.</div></div></div>
+      <div class="row" style="margin:6px 0 8px"><input type="password" id="tbMsPw" placeholder="Mật khẩu chung" autocomplete="off"><button class="b sec" id="tbMsSave" style="flex:0 0 auto;width:auto">Lưu</button><button class="b red hide" id="tbMsOff" style="flex:0 0 auto;width:auto">Tắt</button></div>
       <div id="tbAcc"></div>
     </div>
     <div class="tb-c">
@@ -181,34 +168,35 @@
     bind();
     return true;
   }
-  async function start() {
+  async function ensureMe() {
     if (T.ready) return T.ready;
     T.ready = (async () => {
       if (!T.boot) T.boot = await api('/api/boot');
       T.me = await api('/api/me');
-      const adm = T.me.level >= 2;
-      document.querySelectorAll('#tab-bell .adm').forEach(el => el.classList.toggle('hide', !adm));
-      $('tbAdm').classList.toggle('hide', !adm);
-      $('tbMe').textContent = T.me.name + (T.me.level >= 2 ? ' · ADMIN 2' : T.me.level === 1 ? ' · ADMIN 1' : '');
-      $('tbVer').textContent = '1896 Công việc · v' + T.boot.version;
-      renderChips();
       await initPush();
     })();
     try { await T.ready; } catch (e) { T.ready = null; throw e; }
   }
+  async function start() {
+    await ensureMe();
+    const adm = T.me.level >= 2;
+    $('tbAdm').classList.toggle('hide', !adm);
+    $('tbVer').textContent = '1896 Công việc · v' + T.boot.version;
+    renderChips();
+  }
   async function open(sub) {
     if (!mount()) return;
     try { await start(); } catch (e) { toast(e.message, 'err'); return; }
-    show(sub || T.sub || 'feed');
+    show(sub || T.sub || 'send');
   }
   function show(id) {
-    if (id === 'send' && !(T.me && T.me.level >= 2)) id = 'feed';
+    if (!['feed', 'send', 'set'].includes(id)) id = 'send';
     T.sub = id;
     ['feed', 'send', 'set'].forEach(k => $('tb' + k[0].toUpperCase() + k.slice(1)).classList.toggle('hide', k !== id));
     $('tbSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.s === id));
-    if (id === 'set') { renderPush(); if (T.me.level >= 2) loadAdmin(); }
+    if (id === 'set' && T.me.level >= 2) loadAdmin();
     if (id === 'send') renderPick();
-    if (id === 'feed') { renderPush(); loadFeed(true); }
+    if (id === 'feed') loadFeed(true);
   }
 
   /* ---------- danh sách ---------- */
@@ -222,9 +210,9 @@
     try { r = await api('/api/notifs?before=' + before + (T.kind ? '&kind=' + T.kind : '')); } catch (e) { toast(e.message, 'err'); return; }
     T.items = reset ? r.items : T.items.concat(r.items);
     if (reset) T.readId = r.readId;
+    if (!$('tbList')) return;   // đang xem từ chuông đầu trang (tab chưa dựng)
     renderFeed();
     $('tbMore').classList.toggle('hide', r.items.length < 30);
-    if (reset && T.items.length && T.items[0].id > T.readId && !document.hidden) markRead(T.items[0].id);
   }
   function renderFeed() {
     const K = T.me.kinds;
@@ -236,13 +224,6 @@
         <div class="t"><span>${ago(n.at)}</span>${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">Mở ›</a>` : ''}
         ${T.me.level >= 2 ? '<button class="x" data-del="1" style="margin-left:auto;font-size:14px" aria-label="Xoá">🗑</button>' : ''}</div></div>`;
     }).join('') : '<div class="empty">Chưa có thông báo nào.</div>';
-  }
-  async function markRead(id) {
-    try {
-      const r = await api('/api/read', { id });
-      if (window.__setBadge58) window.__setBadge58(r.unread);
-      setTimeout(() => { T.readId = Math.max(T.readId, id); renderFeed(); }, 4000);
-    } catch (e) {}
   }
 
   /* ---------- thông báo đẩy ---------- */
@@ -260,24 +241,19 @@
     if (SUB && T.me && T.me.endpoints.includes(SUB.endpoint)) return 'on';
     return 'default';
   }
-  function renderPush() {
+  function pushBanner() {
     const st = pushState();
-    $('tbPush').innerHTML = {
+    return {
       install: `<div class="tb-c banner"><b>📲 Để nhận thông báo trên iPhone</b><ol>
         <li>Mở trang này bằng <b>Safari</b></li><li>Bấm nút <b>Chia sẻ</b> ⬆️ ở dưới</li>
-        <li>Chọn <b>Thêm vào MH chính</b> → Thêm</li><li>Mở app <b>58250</b> từ màn hình chính, bấm <b>Bật thông báo</b></li></ol></div>`,
+        <li>Chọn <b>Thêm vào MH chính</b> → Thêm</li><li>Mở app <b>1896 Công việc</b> từ màn hình chính, bấm <b>Bật thông báo</b></li></ol></div>`,
       unsupported: `<div class="tb-c banner">Máy/trình duyệt này không hỗ trợ thông báo đẩy. iPhone cần iOS 16.4 trở lên.</div>`,
-      denied: `<div class="tb-c banner">🔕 Thông báo đang bị chặn. Vào <b>Cài đặt › Thông báo › 58250</b> bật <b>Cho phép</b>, rồi mở lại app.</div>`,
+      denied: `<div class="tb-c banner">🔕 Thông báo đang bị chặn. Vào <b>Cài đặt › Thông báo › 1896 Công việc</b> bật <b>Cho phép</b>, rồi mở lại app.</div>`,
       default: `<div class="tb-c banner"><b>🔔 Chưa bật thông báo trên máy này</b><p class="mu" style="margin:4px 0 10px">Bật để nhận tin ngay cả khi đã tắt app.</p><button class="b" id="tbPushGo">Bật thông báo</button></div>`,
       on: ''
     }[st];
-    const on = st === 'on';
-    $('tbNoti').textContent = on ? 'Đang bật' : { install: 'Cần thêm vào MH chính', denied: 'Bị chặn', unsupported: 'Không hỗ trợ', default: 'Chưa bật' }[st];
-    $('tbNoti').className = 'pill' + (on ? '' : ' off');
-    $('tbNotiBtn').textContent = on ? 'Tắt thông báo' : 'Bật thông báo';
-    $('tbNotiBtn').disabled = st === 'install' || st === 'unsupported' || st === 'denied';
-    $('tbTest').disabled = !on;
   }
+  function renderPush() { if (P.kind === 'menu') drawMenu(); else if (P.kind === 'bell') drawBell(); }
   function u8(b64) { const s = b64.replace(/-/g, '+').replace(/_/g, '/'); const bin = atob(s + '==='.slice((s.length + 3) % 4)); return Uint8Array.from(bin, c => c.charCodeAt(0)); }
   async function enablePush(btn) {
     await busy(btn, async () => {
@@ -312,6 +288,8 @@
       <td class="c"><input type="checkbox" class="sw" data-r="staff" data-k="${k}" aria-label="NV nhận ${esc(K[k].name)}" ${cfg.staff[k] ? 'checked' : ''} ${K[k].admin ? 'disabled' : ''}></td>
       <td class="c"><input type="checkbox" class="sw" data-r="admin" data-k="${k}" aria-label="ADMIN nhận ${esc(K[k].name)}" ${cfg.admin[k] ? 'checked' : ''}></td></tr>`).join('');
     renderAcc(); renderGoogle(); loadAuto();
+    $('tbMsOff').classList.toggle('hide', !T.adm.master);
+    $('tbMsState').innerHTML = T.adm.master ? '🟢 <b>Đang bật</b> · vào được mọi tài khoản NV. Tắt khi test xong.' : 'Đang tắt. Nhập để bật: vào được MỌI tài khoản NV (kể cả đã đổi mật khẩu).';
     const devs = T.adm.devices;
     $('tbDevs').innerHTML = devs.length ? devs.map(d => `<div class="st"><div style="flex:1"><b>${d.role === 'admin' ? '🔐 ADMIN' : esc(d.name || '?')}</b>
       <div class="mu">${esc(devName(d.ua))} · bật ${ago(d.created)}${d.last_ok ? ' · nhận gần nhất ' + ago(d.last_ok) : ''}${d.fails ? ' · ⚠️ lỗi ' + d.fails : ''}</div></div>
@@ -323,6 +301,7 @@
       <div class="mu">${a.custom ? 'Đã tự đặt mật khẩu' : 'Mật khẩu mặc định: ' + esc(a.def)}</div></div>
       <select data-role aria-label="Quyền ${esc(a.name)}" style="width:auto;padding:6px;font-size:14px">
         <option value="0"${a.role === 0 ? ' selected' : ''}>NV</option><option value="1"${a.role === 1 ? ' selected' : ''}>ADMIN 1</option><option value="2"${a.role === 2 ? ' selected' : ''}>ADMIN 2</option></select>
+      <label class="mu" style="display:flex;align-items:center;gap:3px;flex:none">TT <input type="checkbox" class="sw" data-media aria-label="${esc(a.name)} được vào Truyền thông" ${T.adm.media.includes(a.name) ? 'checked' : ''}></label>
       ${a.custom ? '<button class="x" data-reset title="Đặt lại mật khẩu" aria-label="Đặt lại mật khẩu">↺</button>' : ''}</div>`).join('') || '<p class="mu">Chưa có nhân viên.</p>';
   }
   async function loadAuto() {
@@ -362,28 +341,8 @@
       const p = c.querySelector('p'); if (p) p.classList.toggle('cut');
     };
     $('tbMore').onclick = () => busy($('tbMore'), () => loadFeed(false));
-    $('tbPush').onclick = e => { if (e.target.id === 'tbPushGo') enablePush(e.target); };
-    $('tbNotiBtn').onclick = async () => {
-      if (pushState() !== 'on') return enablePush($('tbNotiBtn'));
-      if (!(await confirmAsk('Tắt thông báo trên máy này?'))) return;
-      await busy($('tbNotiBtn'), async () => {
-        await api('/api/unsubscribe', { endpoint: SUB.endpoint });
-        T.me.endpoints = T.me.endpoints.filter(x => x !== SUB.endpoint);
-        await SUB.unsubscribe().catch(() => {}); SUB = null; renderPush();
-      });
-    };
-    $('tbTest').onclick = () => save($('tbTest'), async () => { const r = await api('/api/test', {}); if (!r.sent) throw new Error('Gửi không được, thử tắt rồi bật lại thông báo'); toast('Đã gửi, chờ vài giây'); });
-    if (window.ME && ME.level >= 1) { $('tbQt').style.display = ''; $('tbQt').onclick = () => window.setTab && setTab('admin'); }
-    $('tbOut').onclick = async () => {
-      if (!(await confirmAsk('Đăng xuất khỏi máy này? Máy sẽ không nhận thông báo nữa.'))) return;
-      try { await api('/api/logout', {}); } catch (e) {}
-      if (SUB) await SUB.unsubscribe().catch(() => {});
-      logoutLocal();
-    };
-    $('tbPwSave').onclick = () => save($('tbPwSave'), async () => {
-      await api('/api/password', { old: $('tbPwOld').value, pw: $('tbPwNew').value });
-      $('tbPwOld').value = $('tbPwNew').value = ''; toast('Đã đổi mật khẩu');
-    });
+    $('tbMsSave').onclick = () => save($('tbMsSave'), async () => { await api('/api/admin/master', { pw: $('tbMsPw').value }); $('tbMsPw').value = ''; toast('Đã bật mật khẩu chung'); loadAdmin(true); });
+    $('tbMsOff').onclick = async () => { if (!(await confirmAsk('Tắt mật khẩu chung?'))) return; try { await api('/api/admin/master', { off: true }); toast('Đã tắt mật khẩu chung'); loadAdmin(true); } catch (e) { toast(e.message, 'err'); } };
     $('tbTo').onclick = e => {
       const b = e.target.closest('.chip'); if (!b) return; SEND_TO = b.dataset.to;
       $('tbTo').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b));
@@ -412,7 +371,9 @@
       await api('/api/admin/kinds', o); toast('Đã lưu');
     });
     $('tbAcc').onchange = async e => {
-      const r = e.target.closest('.st'); if (!r || !e.target.hasAttribute('data-role')) return;
+      const r = e.target.closest('.st'); if (!r) return;
+      if (e.target.hasAttribute('data-media')) { try { await api('/api/admin/acct', { name: r.dataset.n, media: e.target.checked }); toast((e.target.checked ? 'Đã cho ' : 'Đã bỏ quyền ') + r.dataset.n + ' vào Truyền thông'); } catch (er) { toast(er.message, 'err'); loadAdmin(); } return; }
+      if (!e.target.hasAttribute('data-role')) return;
       try { await api('/api/admin/acct', { name: r.dataset.n, role: +e.target.value }); toast('Đã đổi quyền ' + r.dataset.n); } catch (er) { toast(er.message, 'err'); loadAdmin(); }
     };
     $('tbAcc').onclick = async e => {
@@ -441,13 +402,170 @@
     $('tbGGo').onclick = () => busy($('tbGGo'), async () => { const r = await api('/api/admin/google/start', {}); location.href = r.url; });
   }
 
-  /* tin mới đến khi đang mở tab */
-  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => {
-    if (e.data && e.data.t === 'push' && T.me && T.sub === 'feed' && isOpen()) loadFeed(true);
-  });
-  const isOpen = () => { const h = $('tab-bell'); return h && !h.hidden; };
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && T.me && T.sub === 'feed' && isOpen()) loadFeed(true); });
-  setInterval(() => { if (!document.hidden && T.me && T.sub === 'feed' && isOpen()) loadFeed(true); }, 30000);
+  /* ================= chuông + menu tài khoản trên đầu trang ================= */
+  const PCSS = `
+.tbp-bg{position:fixed;inset:0;z-index:60;background:rgba(10,20,40,.18)}
+.tbp{position:fixed;z-index:61;left:8px;right:8px;max-width:380px;max-height:72vh;overflow:auto;background:var(--card);color:var(--ink);border-radius:18px;
+  box-shadow:0 18px 44px -12px rgba(0,0,0,.45),0 0 0 1px var(--line);padding:6px;font-size:13px;transform-origin:top;animation:tbpIn .22s cubic-bezier(.2,.8,.2,1)}
+.tbp.r{left:auto;transform-origin:top right}.tbp.l{right:auto;transform-origin:top left}
+@keyframes tbpIn{from{opacity:0;transform:translateY(-6px) scale(.97)}}
+.tbp .hd{display:flex;align-items:center;gap:8px;padding:6px 8px 8px}
+.tbp .hd b{flex:1;font-size:14.5px}
+.tbp .lk{border:0;background:none;color:var(--blue);font:inherit;font-weight:700;font-size:12px;cursor:pointer;padding:4px}
+.tbp .bi{display:block;width:100%;text-align:left;border:0;background:var(--bg,rgba(0,0,0,.03));color:inherit;font:inherit;border-radius:12px;padding:8px 10px;margin:0 0 4px;cursor:pointer;transition:opacity .25s,transform .25s}
+.tbp .bi.go{opacity:0;transform:translateX(30px)}
+.tbp .bi h4{margin:0 0 2px;font-size:13.5px}
+.tbp .bi p{margin:0;color:var(--ink2);font-size:12.5px;white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.tbp .bi small{display:flex;gap:8px;margin-top:3px;color:var(--muted);font-size:11px}
+.tbp .bi small a{color:var(--blue);font-weight:700;text-decoration:none}
+.tbp .bi.old{cursor:default;opacity:.75}
+.tbp .em{text-align:center;color:var(--muted);padding:20px 8px}
+.tbp .ban{background:var(--amber-soft);border-radius:12px;padding:8px 10px;margin:0 0 6px}
+.tbp .ban ol{margin:4px 0 0;padding-left:16px}.tbp .ban .b{margin-top:6px}
+.tbp .b{display:flex;align-items:center;justify-content:center;width:100%;border:0;border-radius:12px;padding:8px;background:var(--blue);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.tbp .mi{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-align:left;padding:10px;border-radius:12px;cursor:pointer}
+.tbp .mi:active,.tbp .mi:hover{background:rgba(127,127,127,.1)}
+.tbp .mi i{font-style:normal;width:22px;text-align:center}
+.tbp .mi span{flex:1}
+.tbp .mi em{font-style:normal;font-size:11px;font-weight:700;padding:2px 7px;border-radius:10px;background:var(--line);color:var(--muted)}
+.tbp .mi em.on{background:var(--green-soft);color:var(--green)}
+.tbp .mi.red{color:var(--red)}
+.tbp .sep{height:1px;background:var(--line);margin:4px 6px}
+.tbp .me{display:flex;align-items:center;gap:10px;padding:8px 10px 10px}
+.tbp .me img{width:44px;height:44px;border-radius:12px;object-fit:cover}
+.tbp .me b{display:block;font-size:15px}.tbp .me small{color:var(--muted)}
+.tbp .pw{padding:2px 10px 8px}
+.tbp .pw input{width:100%;border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--card);color:var(--ink);font:inherit;font-size:15px;margin-bottom:6px}
+.tbp .ver{text-align:center;color:var(--muted);font-size:11px;padding:4px 0 2px}`;
+  const P = { kind: '', el: null, bg: null, items: [], hist: false, pw: false };
+  function popOpen(kind, anchor) {
+    if (P.kind === kind) return popClose();
+    popClose();
+    if (!document.getElementById('tbpCss')) { const st = document.createElement('style'); st.id = 'tbpCss'; st.textContent = PCSS; document.head.appendChild(st); }
+    P.kind = kind; P.hist = false; P.pw = false;
+    P.bg = document.createElement('div'); P.bg.className = 'tbp-bg'; P.bg.onclick = popClose;
+    P.el = document.createElement('div'); P.el.className = 'tbp ' + (kind === 'bell' ? 'r' : 'l'); P.el.setAttribute('role', 'dialog');
+    const hd = document.querySelector('header.top'), y = hd ? hd.getBoundingClientRect().bottom : 60;
+    P.el.style.top = (y + 6) + 'px';
+    document.body.append(P.bg, P.el);
+    if (anchor) anchor.setAttribute('aria-expanded', 'true');
+  }
+  function popClose() {
+    if (P.el) { P.el.remove(); P.bg.remove(); }
+    document.querySelectorAll('[aria-expanded=true]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+    P.kind = ''; P.el = P.bg = null;
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && P.kind) popClose(); });
 
-  window.TB = { open };
+  /* ----- chuông: tin chưa xem, bấm vào tin → tin mất ----- */
+  async function bell(btn) {
+    popOpen('bell', btn); if (!P.el) return;
+    P.el.innerHTML = '<div class="em">Đang tải…</div>';
+    try { await ensureMe(); P.items = (await api('/api/unread')).items; } catch (e) { P.el.innerHTML = '<div class="em">⚠️ ' + esc(e.message) + '</div>'; return; }
+    drawBell();
+  }
+  function itemHtml(n, old) {
+    const K = T.me.kinds;
+    return `<div class="bi${old ? ' old' : ''}" data-id="${n.id}" ${old ? '' : 'role="button" tabindex="0"'}><h4>${(K[n.kind] || {}).icon || '🔔'} ${esc(n.title)}</h4>
+      ${n.body ? `<p>${esc(n.body)}</p>` : ''}<small><span>${ago(n.at)}</span>${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">Mở ›</a>` : ''}</small></div>`;
+  }
+  function drawBell() {
+    if (!P.el || P.kind !== 'bell') return;
+    if (P.hist) {
+      P.el.innerHTML = `<div class="hd"><b>📜 Thông báo gần đây</b><button class="lk" data-b="back">‹ Chưa xem</button></div>` +
+        (T.items.length ? T.items.map(n => itemHtml(n, true)).join('') : '<div class="em">Chưa có thông báo nào.</div>');
+      return;
+    }
+    P.el.innerHTML = pushBanner().replace(/tb-c banner/, 'ban').replace(/class="b" id="tbPushGo"/, 'class="b" data-b="push"') +
+      `<div class="hd"><b>Thông báo${P.items.length ? ' (' + P.items.length + ')' : ''}</b>${P.items.length ? '<button class="lk" data-b="all">Đã xem hết</button>' : ''}</div>` +
+      (P.items.length ? P.items.map(n => itemHtml(n)).join('') : '<div class="em">Không có thông báo mới 🎉</div>') +
+      '<button class="lk" data-b="hist" style="display:block;margin:4px auto">Xem thông báo cũ</button>';
+    P.el.onclick = bellClick;
+  }
+  async function bellClick(e) {
+    const b = e.target.closest('[data-b]');
+    if (b) {
+      if (b.dataset.b === 'push') return enablePush(b);
+      if (b.dataset.b === 'back') { P.hist = false; return drawBell(); }
+      if (b.dataset.b === 'hist') { P.hist = true; T.kind = ''; P.el.innerHTML = '<div class="em">Đang tải…</div>'; await loadFeed(true).catch(() => {}); return drawBell(); }
+      if (b.dataset.b === 'all') { try { const r = await api('/api/seen', { all: true }); badgeSet(r.unread); P.items = []; drawBell(); } catch (er) { toast(er.message, 'err'); } }
+      return;
+    }
+    if (e.target.closest('a')) return;
+    const it = e.target.closest('.bi:not(.old)'); if (!it) return;
+    const id = +it.dataset.id;
+    it.classList.add('go');
+    P.items = P.items.filter(n => n.id !== id);
+    setTimeout(() => { if (P.kind === 'bell' && !P.hist) drawBell(); }, 260);
+    try { badgeSet((await api('/api/seen', { id })).unread); } catch (er) { toast(er.message, 'err'); }
+  }
+  const badgeSet = n => { if (window.__setBadge58) window.__setBadge58(n); };
+  async function refreshBadge() {
+    if (!T.token) return;
+    try { const r = await api('/api/unread'); badgeSet(r.items.length); if (P.kind === 'bell' && !P.hist) { P.items = r.items; drawBell(); } } catch (e) {}
+  }
+
+  /* ----- menu tài khoản (bấm logo/ảnh đại diện) ----- */
+  async function menu(btn) {
+    popOpen('menu', btn); if (!P.el) return;
+    P.el.innerHTML = '<div class="em">Đang tải…</div>';
+    try { await ensureMe(); } catch (e) { P.el.innerHTML = '<div class="em">⚠️ ' + esc(e.message) + '</div>'; return; }
+    drawMenu();
+  }
+  function drawMenu() {
+    if (!P.el || P.kind !== 'menu') return;
+    const M = window.ME || {}, st = pushState(), on = st === 'on';
+    const lv = T.me.level >= 2 ? 'ADMIN' : T.me.level === 1 ? 'ADMIN 1' : 'Nhân viên';
+    const can = st === 'on' || st === 'default';
+    P.el.innerHTML = `<div class="me"><img src="${esc(M.avatar || '/icon-192.png')}" alt=""><div><b>${esc(M.show || T.me.show || T.me.name)}</b><small>${lv}</small></div></div>
+      <button class="mi" data-m="av"><i>🖼</i><span>Đổi ảnh đại diện</span></button>
+      ${M.avatar ? '<button class="mi" data-m="avdel"><i>↺</i><span>Dùng logo 1896</span></button>' : ''}
+      <div class="sep"></div>
+      <button class="mi" data-m="push" ${can ? '' : 'disabled'}><i>🔔</i><span>Thông báo trên máy này</span><em class="${on ? 'on' : ''}">${on ? 'Đang bật' : { install: 'Cần thêm vào MH chính', denied: 'Bị chặn', unsupported: 'Không hỗ trợ', default: 'Đang tắt' }[st]}</em></button>
+      ${on ? '<button class="mi" data-m="test"><i>📨</i><span>Gửi thử thông báo</span></button>' : ''}
+      <button class="mi" data-m="pw"><i>🔑</i><span>Đổi mật khẩu</span></button>
+      ${P.pw ? `<div class="pw"><input type="password" id="tbPwOld" placeholder="Mật khẩu cũ${T.me.defaultPw ? ' (bỏ trống nếu chưa đổi)' : ''}" autocomplete="current-password"><input type="password" id="tbPwNew" placeholder="Mật khẩu mới (ít nhất 6 ký tự)" autocomplete="new-password"><button class="b" id="tbPwSave">Lưu mật khẩu</button></div>` : ''}
+      ${T.me.level >= 1 ? '<button class="mi" data-m="qt"><i>🛡</i><span>Quản trị</span></button>' : ''}
+      <div class="sep"></div>
+      <button class="mi red" data-m="out"><i>⎋</i><span>Đăng xuất</span></button>
+      <div class="ver">1896 Công việc · v${esc(T.boot.version)}</div>`;
+    P.el.onclick = menuClick;
+    if (P.pw) $('tbPwOld').focus();
+  }
+  async function menuClick(e) {
+    if (e.target.id === 'tbPwSave') return save(e.target, async () => {
+      await api('/api/password', { old: $('tbPwOld').value, pw: $('tbPwNew').value });
+      T.me.defaultPw = false; toast('Đã đổi mật khẩu'); setTimeout(() => { P.pw = false; drawMenu(); }, 900);
+    });
+    const b = e.target.closest('[data-m]'); if (!b) return;
+    const m = b.dataset.m;
+    if (m === 'av') { popClose(); const f = document.getElementById('avPick'); if (f) f.click(); }
+    else if (m === 'avdel') { try { await window.saveAvatar(''); toast('Đã dùng logo 1896'); drawMenu(); } catch (er) { toast(er.message, 'err'); } }
+    else if (m === 'pw') { P.pw = !P.pw; drawMenu(); }
+    else if (m === 'qt') { popClose(); if (window.setTab) setTab('admin'); }
+    else if (m === 'test') busy(b, async () => { const r = await api('/api/test', {}); if (!r.sent) throw new Error('Gửi không được, thử tắt rồi bật lại thông báo'); toast('Đã gửi, chờ vài giây'); });
+    else if (m === 'push') {
+      if (pushState() !== 'on') return enablePush(b);
+      if (!(await confirmAsk('Tắt thông báo trên máy này?'))) return;
+      await busy(b, async () => {
+        await api('/api/unsubscribe', { endpoint: SUB.endpoint });
+        T.me.endpoints = T.me.endpoints.filter(x => x !== SUB.endpoint);
+        await SUB.unsubscribe().catch(() => {}); SUB = null; drawMenu();
+      });
+    } else if (m === 'out') {
+      if (!(await confirmAsk('Đăng xuất khỏi máy này? Máy sẽ không nhận thông báo nữa.'))) return;
+      try { await api('/api/logout', {}); } catch (er) {}
+      if (SUB) await SUB.unsubscribe().catch(() => {});
+      logoutLocal();
+    }
+  }
+
+  /* tin mới đến → cập nhật số trên chuông, lịch sử nếu đang mở */
+  const isOpen = () => { const h = $('tab-bell'); return h && !h.hidden; };
+  function onNew() { refreshBadge(); if (T.me && T.sub === 'feed' && isOpen()) loadFeed(true); }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.t === 'push') onNew(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) onNew(); });
+  setInterval(() => { if (!document.hidden) onNew(); }, 60000);
+
+  window.TB = { open, bell, menu, close: popClose };
 })();

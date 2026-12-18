@@ -7,7 +7,7 @@ const CLEAN_CRON = '0 20 * * *';
 import * as google from './google.js';
 import { RPC } from './gas/rpc.js';
 
-const VERSION = '2.5.2';
+const VERSION = '2.6.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -113,8 +113,10 @@ async function resolveName(env, typed) {
 /* ================== phiên ================== */
 async function newSession(env, role, name, ua) {
   const token = rnd();
-  await env.DB.prepare('INSERT INTO sessions(token,role,name,created,last,read_id,ua) VALUES(?,?,?,?,?,(SELECT IFNULL(MAX(id),0) FROM notifs),?)')
-    .bind(token, role, name, now(), now(), clip(ua, 200)).run();
+  // Máy mới: tiếp mốc "đã xem" của người này ở máy khác; chưa có thì hiện tin 3 ngày gần nhất
+  await env.DB.prepare('INSERT INTO sessions(token,role,name,created,last,read_id,ua) VALUES(?,?,?,?,?,' +
+    'COALESCE((SELECT MAX(read_id) FROM sessions WHERE role=? AND name IS ?),(SELECT IFNULL(MAX(id),0) FROM notifs WHERE at<?)),?)')
+    .bind(token, role, name, now(), now(), role, name, now() - 3 * 864e5, clip(ua, 200)).run();
   return token;
 }
 /** Phiên hiện tại: { token, role:'admin'|'staff', name, level: 0|1|2, read_id } */
@@ -137,9 +139,13 @@ function visibleSql(s) {
   if (s.role === 'admin') return { where: 'to_admin=1', args: [] };
   return { where: "(to_staff='*' OR to_staff LIKE ?)", args: ['%|' + s.name + '|%'] };
 }
+/** Tin đã bấm xem (theo người, không theo máy): kv 'seen:<tên>' = [id,...] */
+const whoOf = s => s.role === 'admin' ? '@admin' : s.name;
+async function seenOf(env, s) { return (await kvGet(env, 'seen:' + whoOf(s))) || []; }
 async function unreadOf(env, s) {
   const v = visibleSql(s);
-  const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM notifs WHERE id>? AND ' + v.where).bind(s.read_id, ...v.args).first();
+  const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM notifs WHERE id>? AND ' + v.where + ' AND id NOT IN (SELECT value FROM json_each(?))')
+    .bind(s.read_id, ...v.args, JSON.stringify(await seenOf(env, s))).first();
   return r ? r.n : 0;
 }
 
@@ -227,7 +233,10 @@ const routes = {
     const name = await resolveName(env, b.name);
     let ok = false, role = 'staff';
     if (name === ADMIN_NAME) { ok = await hashOk(await kvGet(env, 'admin_pw'), b.pw); role = 'admin'; }
-    else ok = await staffPwOk(await acct(env, name), b.pw);
+    else {
+      ok = await staffPwOk(await acct(env, name), b.pw);
+      if (!ok) ok = await hashOk(await kvGet(env, 'master_pw'), b.pw);   // mật khẩu chung (ADMIN bật để test)
+    }
     const left = await guard(env, ip, ok);
     if (!ok) fail(401, left ? 'Sai mật khẩu · còn ' + left + ' lần thử' : 'Sai quá nhiều lần, thử lại sau 15 phút.');
     return { token: await newSession(env, role, name, ua), name: role === 'admin' ? ADMIN_SHOW : name };
@@ -241,6 +250,7 @@ const routes = {
     return {
       role: s.role, name: s.name, show: s.role === 'admin' ? ADMIN_SHOW : s.name, level: s.level, defaultPw: !!(a && !a.pw),
       avatar: (await kvGet(env, 'av:' + s.name)) || '',
+      media: s.role === 'admin' || ((await kvGet(env, 'media')) || []).includes(s.name),
       unread: await unreadOf(env, s), endpoints: devs.map(d => d.endpoint), kinds: KINDS
     };
   },
@@ -292,6 +302,31 @@ const routes = {
     if (kind && KINDS[kind]) { sql += ' AND kind=?'; args.push(kind); }
     const rows = (await env.DB.prepare(sql + ' ORDER BY id DESC LIMIT 30').bind(...args).all()).results || [];
     return { items: rows, readId: s.read_id };
+  },
+
+  /** Tin chưa xem (chuông đầu trang) */
+  'GET /api/unread': async (env, req) => {
+    const s = await session(env, req), v = visibleSql(s);
+    const rows = (await env.DB.prepare('SELECT id,at,kind,title,body,url FROM notifs WHERE id>? AND ' + v.where +
+      ' AND id NOT IN (SELECT value FROM json_each(?)) ORDER BY id DESC LIMIT 50').bind(s.read_id, ...v.args, JSON.stringify(await seenOf(env, s))).all()).results || [];
+    return { items: rows };
+  },
+  /** Bấm 1 tin → tin đó mất khỏi chuông. {all:true} = xem hết */
+  'POST /api/seen': async (env, req) => {
+    const s = await session(env, req), b = await body(req);
+    if (b.all) {
+      const v = visibleSql(s);
+      const m = await env.DB.prepare('SELECT MAX(id) AS m FROM notifs WHERE ' + v.where).bind(...v.args).first();
+      const id = Math.max(s.read_id, (m && m.m) || 0);
+      await env.DB.prepare("UPDATE sessions SET read_id=? WHERE role=? AND (role='admin' OR name=?)").bind(id, s.role, s.name || '').run();
+      await kvSet(env, 'seen:' + whoOf(s), []);
+      return { unread: 0 };
+    }
+    const id = Number(b.id) || 0;
+    const list = (await seenOf(env, s)).filter(x => x > s.read_id);
+    if (id && !list.includes(id)) list.push(id);
+    await kvSet(env, 'seen:' + whoOf(s), list.slice(-300));
+    return { unread: await unreadOf(env, s) };
   },
 
   'POST /api/read': async (env, req) => {
@@ -347,7 +382,8 @@ const routes = {
     ((await env.DB.prepare('SELECT name,pw,role FROM acct').all()).results || []).forEach(a => { accs[a.name] = a; });
     return {
       accounts: names.map(n => ({ name: n, role: (accs[n] || {}).role || 0, custom: !!(accs[n] && accs[n].pw), def: defaultPw(n) })),
-      devices: devs, kinds: KINDS, cfg: await kindCfg(env), version: VERSION, google: await google.googleInfo(env.DB)
+      devices: devs, kinds: KINDS, cfg: await kindCfg(env), version: VERSION, google: await google.googleInfo(env.DB),
+      master: !!(await kvGet(env, 'master_pw')), media: (await kvGet(env, 'media')) || []
     };
   },
 
@@ -359,12 +395,30 @@ const routes = {
       const role = Math.max(0, Math.min(2, Number(b.role) || 0));
       await env.DB.prepare('INSERT INTO acct(name,role) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET role=excluded.role').bind(name, role).run();
     }
+    if (b.media !== undefined) {   // quyền tab Truyền thông
+      const m = ((await kvGet(env, 'media')) || []).filter(x => x !== name);
+      if (b.media) m.push(name);
+      await kvSet(env, 'media', m);
+    }
     if (b.resetPw) {
       await env.DB.prepare('UPDATE acct SET pw=NULL WHERE name=?').bind(name).run();
       await env.DB.prepare("DELETE FROM devices WHERE token IN (SELECT token FROM sessions WHERE role='staff' AND name=?)").bind(name).run();
       await env.DB.prepare("DELETE FROM sessions WHERE role='staff' AND name=?").bind(name).run();
     }
     return { ok: true };
+  },
+
+  /** Mật khẩu chung cho mọi NV (để ADMIN test). {pw} bật/đổi · {off:true} tắt */
+  'POST /api/admin/master': async (env, req) => {
+    await session(env, req, 2);
+    const b = await body(req);
+    if (b.off) await env.DB.prepare("DELETE FROM kv WHERE k='master_pw'").run();
+    else {
+      const pw = String(b.pw || '').trim();
+      if (pw.length < 4) fail(400, 'Mật khẩu chung cần ít nhất 4 ký tự.');
+      await kvSet(env, 'master_pw', await pwHash(pw));
+    }
+    return { master: !b.off };
   },
 
   'POST /api/admin/kinds': async (env, req) => {
