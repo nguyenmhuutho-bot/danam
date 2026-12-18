@@ -64,7 +64,7 @@
     }).catch(() => {});
     document.addEventListener('DOMContentLoaded', () => {
       const bar = document.querySelector('.top-r');
-      if (!bar) return;
+      if (!bar || document.getElementById('bell58n')) { badge(window.__unread || 0); return; }   // trang chính: chuông nằm ở thanh dưới
       const b = document.createElement('a');
       b.href = '/thongbao.html'; b.className = 'th-btn bell58'; b.setAttribute('aria-label', 'Thông báo');
       b.innerHTML = '🔔<b id="bell58n" hidden></b>';
@@ -122,49 +122,152 @@
     if ('setAppBadge' in navigator) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
   }
 
-  /* ---------- chưa đăng nhập: màn hình đăng nhập ---------- */
-  document.addEventListener('DOMContentLoaded', async () => {
+  /* ---------- chưa đăng nhập: màn hình đăng nhập (hộp kính mờ, nền xanh Điện Máy Xanh) ----------
+     Lucian UX/UI Prompt #062 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#062 */
+  document.addEventListener('DOMContentLoaded', () => {
     const w = document.createElement('div');
-    w.id = 'login58';
+    w.className = 'u062l';
     w.innerHTML = `<style>
-#login58{position:fixed;inset:0;z-index:9999;background:linear-gradient(160deg,#0A1A3A,#13306b);display:flex;align-items:center;justify-content:center;padding:20px;font-family:"Be Vietnam Pro",system-ui,sans-serif;overflow:auto}
-#login58 .bx{width:100%;max-width:380px;background:#fff;border-radius:20px;padding:24px 20px;box-shadow:0 20px 50px rgba(0,0,0,.35);color:#0f172a}
-#login58 h2{margin:0 0 2px;font-size:22px;text-align:center}
-#login58 .sub{margin:0 0 18px;text-align:center;color:#64748b;font-size:14px}
-#login58 label{display:block;font-size:13px;color:#475569;margin:12px 0 5px;font-weight:600}
-#login58 select,#login58 input{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:12px;padding:12px;font:inherit;font-size:16px;background:#fff;color:inherit}
-#login58 button{margin-top:18px;width:100%;border:0;border-radius:12px;padding:13px;background:#0A1A3A;color:#fff;font:inherit;font-size:16px;font-weight:700}
-#login58 .hint{font-size:12.5px;color:#64748b;margin-top:12px;line-height:1.5}
-#login58 .err{color:#dc2626;font-size:14px;margin-top:10px;min-height:1em}
-#login58 img{display:block;width:68px;height:68px;border-radius:18px;margin:0 auto 10px}
-</style><div class="bx"><img src="/icon-192.png" alt=""><h2>58250 - AI</h2><p class="sub">Đăng nhập để tiếp tục</p>
-<form id="lg58"><label>Tên nhân viên</label><select id="lgName" required><option value="">⏳ Đang tải…</option></select>
-<label>Mật khẩu</label><input type="password" id="lgPw" autocomplete="current-password" required>
-<button type="submit" id="lgBtn">Đăng nhập</button><div class="err" id="lgErr"></div>
-<div class="hint">🔑 Mật khẩu ban đầu: <b>tên không dấu + 1896</b>, viết liền, chữ thường.<br>VD: Thọ → <b>tho1896</b> · Huy (118) → <b>huy1181896</b>.<br>Quên mật khẩu: nhờ ADMIN đặt lại.</div></form></div>`;
+.u062l,.u062l *,.u062l *::before,.u062l *::after{box-sizing:border-box}
+.u062l{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px 18px;overflow:auto;
+  font-family:"Be Vietnam Pro",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#fff;-webkit-font-smoothing:antialiased;letter-spacing:-.01em;-webkit-tap-highlight-color:transparent;
+  --ux-glass:rgba(255,255,255,.14);--ux-glass-line:rgba(255,255,255,.38);--ux-field:rgba(255,255,255,.14);--ux-field-on:rgba(255,255,255,.22);
+  --ux-ink:#fff;--ux-ink-2:rgba(255,255,255,.82);--ux-ink-3:rgba(255,255,255,.6);--ux-accent:#FFD400;--ux-accent-soft:rgba(255,212,0,.25);
+  --ux-mint:#2FD27F;--ux-warn:#FFD400;--ux-danger:#FF8A93;--ux-btn:#FFD400;--ux-btn-ink:#0A2E6E;
+  --ux-ease:cubic-bezier(.2,.8,.2,1);--ux-spring:cubic-bezier(.34,1.45,.64,1);
+  background:radial-gradient(120% 70% at 85% 0%,#2E8BFF 0%,rgba(46,139,255,0) 60%),radial-gradient(90% 60% at 0% 100%,#0A3F9C 0%,rgba(10,63,156,0) 65%),linear-gradient(160deg,#0B66D8,#0848A8 55%,#062F78)}
+.u062l::before,.u062l::after{content:"";position:fixed;border-radius:50%;pointer-events:none;filter:blur(2px)}
+.u062l::before{width:260px;height:260px;right:-80px;top:-70px;background:radial-gradient(circle at 35% 35%,#FFE45C,#FFD400 55%,#E8B800);opacity:.9}
+.u062l::after{width:220px;height:220px;left:-90px;bottom:-60px;background:rgba(255,255,255,.14)}
+.u062l :is(button,input){font:inherit;color:inherit}
+.u062l button{cursor:pointer}
+.u062l :focus-visible{outline:2px solid var(--ux-accent);outline-offset:3px}
+.u062{position:relative;z-index:1;width:100%;max-width:360px;height:520px;border-radius:30px;background:var(--ux-glass);border:1px solid var(--ux-glass-line);
+  -webkit-backdrop-filter:blur(22px) saturate(140%);backdrop-filter:blur(22px) saturate(140%);box-shadow:0 30px 60px -30px rgba(0,20,70,.65);overflow:hidden}
+.u062.shake{animation:u062-no .5s cubic-bezier(.36,.07,.19,.97)}
+@keyframes u062-no{15%{transform:translateX(-9px) rotate(-.6deg)}30%{transform:translateX(8px) rotate(.5deg)}45%{transform:translateX(-6px)}60%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+.u062-pane{position:absolute;inset:0;padding:30px 24px 24px;display:flex;flex-direction:column;transition:transform .6s var(--ux-ease),opacity .4s}
+.u062-logo{width:52px;height:52px;border-radius:16px;box-shadow:0 10px 20px -10px rgba(0,0,0,.5);background:#fff center/cover}
+.u062-pane h3{margin:16px 0 4px;font-size:25px;font-weight:800;letter-spacing:-.04em}
+.u062-pane>p{margin:0 0 20px;font-size:13.5px;color:var(--ux-ink-3)}
+.u062-f{position:relative;margin-bottom:12px}
+.u062-f label{display:block;margin-bottom:6px;font-size:12.5px;font-weight:700;color:var(--ux-ink-2)}
+.u062-box{position:relative;display:flex;align-items:center;height:52px;border-radius:15px;background:var(--ux-field);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.28);transition:box-shadow .25s,background-color .25s}
+.u062-box:focus-within{background:var(--ux-field-on);box-shadow:inset 0 0 0 1.5px var(--ux-accent),0 0 0 4px var(--ux-accent-soft)}
+.u062-f.bad .u062-box{box-shadow:inset 0 0 0 1.5px var(--ux-danger);background:rgba(255,138,147,.14)}
+.u062-box input{flex:1;min-width:0;height:100%;border:0;padding:0 16px;background:none;font-size:16px;font-weight:600;color:var(--ux-ink);outline:none}
+.u062-box input:focus-visible{outline:none}
+.u062-box input::placeholder{color:var(--ux-ink-3);font-weight:500}
+.u062-eye{width:44px;height:44px;margin-right:4px;border:0;padding:0;border-radius:12px;display:grid;place-items:center;background:none;color:var(--ux-ink-3);transition:color .2s}
+.u062-eye:hover{color:var(--ux-ink)}
+.u062-eye:focus-visible{outline:2px solid var(--ux-accent);outline-offset:-4px}
+.u062-eye svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.u062-lid{transform-origin:12px 12px;transition:transform .35s var(--ux-spring)}
+.u062-eye[aria-pressed="false"] .u062-lid{transform:scaleY(.5)}
+.u062-slash{stroke-dasharray:24;stroke-dashoffset:0;transition:stroke-dashoffset .35s var(--ux-ease)}
+.u062-eye[aria-pressed="true"] .u062-slash{stroke-dashoffset:24}
+.u062-caps{position:absolute;right:0;top:0;font-size:11.5px;font-weight:800;color:var(--ux-warn);opacity:0;transition:opacity .2s}
+.u062-caps.on{opacity:1}
+.u062-err{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s var(--ux-ease)}
+.u062-err>span{overflow:hidden;min-height:0;font-size:12.5px;font-weight:650;color:var(--ux-danger)}
+.u062-err>span::before{content:"";display:block;height:7px}
+.u062-f.bad .u062-err{grid-template-rows:1fr}
+.u062-row{margin:-2px 0 0;font-size:12px;line-height:1.5;color:var(--ux-ink-3)}
+.u062-row b{color:var(--ux-ink-2)}
+.u062-go{position:relative;align-self:center;width:100%;height:54px;margin-top:auto;border:0;border-radius:17px;background:var(--ux-btn);color:var(--ux-btn-ink);font-size:16px;font-weight:800;overflow:hidden;transition:width .45s var(--ux-spring),border-radius .45s var(--ux-spring),background-color .4s,transform .3s var(--ux-spring)}
+.u062-go:active{transform:scale(.97)}
+.u062-go:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.u062-go span{transition:opacity .2s}
+.u062-go i{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;opacity:0;animation:u062-spin .7s linear infinite}
+.u062-go svg{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.u062-go svg path{stroke-dasharray:26;stroke-dashoffset:26;transition:stroke-dashoffset .4s var(--ux-ease) .1s}
+.u062-go.busy,.u062-go.ok{width:54px;border-radius:27px}
+.u062-go.busy span,.u062-go.ok span{opacity:0}
+.u062-go.busy i{opacity:1}
+.u062-go.ok{background:var(--ux-mint);color:#fff}
+.u062-go.ok svg path{stroke-dashoffset:0}
+@keyframes u062-spin{to{transform:rotate(360deg)}}
+.u062l .u062-go{color:var(--ux-btn-ink)}.u062l .u062-go.ok{color:#fff}.u062l .u062-eye{color:var(--ux-ink-3)}.u062l .u062-eye:hover{color:var(--ux-ink)}
+.u062-hi{transform:translateX(100%);opacity:0;align-items:center;justify-content:center;text-align:center}
+.u062.is-in .u062-login{transform:translateX(-30%);opacity:0;pointer-events:none}
+.u062.is-in .u062-hi{transform:none;opacity:1}
+.u062-av{width:88px;height:88px;border-radius:50%;display:grid;place-items:center;font-size:36px;font-weight:800;color:#0A2E6E;background:radial-gradient(circle at 38% 32%,#FFF3A6,#FFD400 55%,#E8B000);box-shadow:0 0 0 6px rgba(255,255,255,.18),0 0 0 8px var(--ux-mint)}
+.u062-hi h3{margin-top:22px}
+@media (prefers-reduced-motion:reduce){
+  .u062l,.u062l *,.u062l *::before,.u062l *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+</style>
+<div class="u062">
+  <form class="u062-pane u062-login" novalidate>
+    <span class="u062-logo" aria-hidden="true" style="background-image:url(/icon-192.png)"></span>
+    <h3>Xin chào 👋</h3>
+    <p>Đăng nhập 58250 - AI</p>
+    <div class="u062-f u062-nm"><label for="lgName">Tên nhân viên</label><div class="u062-box"><input id="lgName" type="text" placeholder="VD: Thọ, Huy (118)" autocomplete="username" autocapitalize="words" autocorrect="off" spellcheck="false" aria-describedby="lgNameE"></div><div class="u062-err"><span role="alert" id="lgNameE"></span></div></div>
+    <div class="u062-f u062-pw"><label for="lgPw">Mật khẩu</label><span class="u062-caps" aria-live="polite">Đang bật Caps Lock</span><div class="u062-box"><input id="lgPw" type="password" placeholder="Nhập mật khẩu" autocomplete="current-password" aria-describedby="lgPwE"><button class="u062-eye" type="button" aria-pressed="false" aria-label="Hiện mật khẩu"><svg viewBox="0 0 24 24"><g class="u062-lid"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></g><path class="u062-slash" d="M4 4l16 16"/></svg></button></div><div class="u062-err"><span role="alert" id="lgPwE"></span></div></div>
+    <div class="u062-row">🔑 Lần đầu: <b>tên không dấu + 1896</b> (Thọ → <b>tho1896</b>). Quên mật khẩu: nhờ ADMIN đặt lại.</div>
+    <button class="u062-go" type="submit" id="lgBtn"><span>Đăng nhập</span><i aria-hidden="true"></i><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M6 13.5l4.5 4.5L20 8.5"/></svg></button>
+  </form>
+  <div class="u062-pane u062-hi" aria-hidden="true">
+    <span class="u062-av" aria-hidden="true"></span>
+    <h3></h3>
+    <p>Đang mở app…</p>
+  </div>
+</div>`;
     document.body.appendChild(w);
-    const sel = w.querySelector('#lgName');
-    try {
-      const b = await (await fetch('/api/boot')).json();
-      const last = LS.get('lastName58') || '';
-      sel.innerHTML = '<option value="">— Chọn tên —</option>' + b.staff.map(n => '<option' + (n === last ? ' selected' : '') + '>' + n.replace(/[<&]/g, '') + '</option>').join('') +
-        '<option value="ADMIN"' + (last === 'ADMIN' ? ' selected' : '') + '>🔐 ADMIN</option>';
-    } catch (e) { sel.innerHTML = '<option value="">⚠️ Không tải được, mở lại app</option>'; }
-    w.querySelector('#lg58').onsubmit = async e => {
+    const root = w.querySelector('.u062'), form = w.querySelector('.u062-login'), hi = w.querySelector('.u062-hi');
+    const nmF = w.querySelector('.u062-nm'), nm = w.querySelector('#lgName'), nmErr = w.querySelector('#lgNameE');
+    const pwF = w.querySelector('.u062-pw'), pw = w.querySelector('#lgPw'), err = w.querySelector('#lgPwE');
+    const eye = w.querySelector('.u062-eye'), caps = w.querySelector('.u062-caps'), go = w.querySelector('.u062-go');
+    nm.value = LS.get('lastName58') || '';
+    let busy = false;
+    eye.addEventListener('click', () => {
+      const on = eye.getAttribute('aria-pressed') !== 'true';
+      eye.setAttribute('aria-pressed', String(on));
+      eye.setAttribute('aria-label', on ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+      pw.type = on ? 'text' : 'password';
+    });
+    pw.addEventListener('keyup', e => { if (e.getModifierState) caps.classList.toggle('on', e.getModifierState('CapsLock')); });
+    [[nm, nmF], [pw, pwF]].forEach(([i, f]) => i.addEventListener('input', () => { f.classList.remove('bad'); i.removeAttribute('aria-invalid'); }));
+    const bad = (f, i, el, msg) => {
+      el.textContent = msg; f.classList.add('bad'); i.setAttribute('aria-invalid', 'true');
+      root.classList.remove('shake'); void root.offsetWidth; root.classList.add('shake');
+      i.focus({ preventScroll: true }); if (i.select) i.select();
+    };
+    root.addEventListener('animationend', e => { if (e.target === root) root.classList.remove('shake'); });
+    form.addEventListener('submit', async e => {
       e.preventDefault();
-      const btn = w.querySelector('#lgBtn'), err = w.querySelector('#lgErr');
-      err.textContent = ''; btn.disabled = true; btn.textContent = 'Đang kiểm tra…';
+      if (busy) return;
+      if (!nm.value.trim()) return bad(nmF, nm, nmErr, 'Nhập tên của bạn');
+      if (!pw.value) return bad(pwF, pw, err, 'Nhập mật khẩu');
+      busy = true;
+      go.classList.add('busy'); go.setAttribute('aria-label', 'Đang kiểm tra');
+      const t0 = Date.now(), wait = () => new Promise(r => setTimeout(r, Math.max(0, 700 - (Date.now() - t0))));
       try {
-        const name = sel.value, pw = w.querySelector('#lgPw').value;
-        const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, pw }) });
-        const j = await r.json();
-        if (!r.ok) throw new Error(j.error || 'Lỗi ' + r.status);
-        LS.set('tok', j.token); LS.set('lastName58', name);
+        const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nm.value, pw: pw.value }) });
+        const j = await r.json().catch(() => ({}));
+        await wait();
+        if (!r.ok) {
+          busy = false; go.classList.remove('busy'); go.removeAttribute('aria-label');
+          const msg = j.error || 'Lỗi ' + r.status;
+          return r.status === 400 && !/mật khẩu/i.test(msg) ? bad(nmF, nm, nmErr, msg) : bad(pwF, pw, err, msg);
+        }
+        LS.set('tok', j.token); LS.set('lastName58', j.name);
         const m = await (await fetch('/api/me', { headers: { Authorization: 'Bearer ' + j.token } })).json();
         LS.set('me58', JSON.stringify({ role: m.role, name: m.name, level: m.level, defaultPw: m.defaultPw }));
         if (m.role === 'staff') LS.set('dd_me', m.name); else LS.del('dd_me');
-        location.replace('/');
-      } catch (ex) { err.textContent = '⚠️ ' + ex.message; btn.disabled = false; btn.textContent = 'Đăng nhập'; }
-    };
+        go.classList.remove('busy'); go.classList.add('ok'); go.setAttribute('aria-label', 'Đã đăng nhập');
+        hi.querySelector('h3').textContent = 'Xin chào, ' + (m.role === 'admin' ? 'ADMIN' : m.name);
+        hi.querySelector('.u062-av').textContent = (m.role === 'admin' ? 'A' : m.name).trim().charAt(0).toUpperCase();
+        setTimeout(() => {
+          root.classList.add('is-in'); form.inert = true; hi.setAttribute('aria-hidden', 'false');
+          setTimeout(() => location.replace('/'), 1100);
+        }, 650);
+      } catch (ex) {
+        await wait();
+        busy = false; go.classList.remove('busy'); go.removeAttribute('aria-label');
+        bad(pwF, pw, err, '⚠️ Không kết nối được, thử lại');
+      }
+    });
+    if (!nm.value) nm.focus({ preventScroll: true });
   });
 })();

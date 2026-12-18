@@ -1,13 +1,13 @@
 // App 58250 — máy chủ (Cloudflare Worker). Trang app nằm trong public/, API ở /api/*.
 import { KINDS } from './kinds.js';
 import { newVapid, sendPush, b64u } from './push.js';
-import { Ctx, UserErr, defaultPw } from './gas/core.js';
+import { Ctx, UserErr, defaultPw, noAccent } from './gas/core.js';
 import { runAuto, autoInfo, autoSave } from './gas/auto.js';
 const CLEAN_CRON = '0 20 * * *';
 import * as google from './google.js';
 import { RPC } from './gas/rpc.js';
 
-const VERSION = '2.1.0';
+const VERSION = '2.2.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -88,7 +88,24 @@ async function guard(env, ip, ok) {
     return;
   }
   if (ok) { if (f.n) await env.DB.prepare('DELETE FROM kv WHERE k=?').bind(k).run(); return; }
-  await kvSet(env, k, { n: now() - f.t < 15 * 60000 ? f.n + 1 : 1, t: now() });
+  const n = now() - f.t < 15 * 60000 ? f.n + 1 : 1;
+  await kvSet(env, k, { n, t: now() });
+  return Math.max(0, 8 - n);   // số lần thử còn lại
+}
+
+/** Tên NV tự gõ → tên chuẩn. Đúng y (không phân biệt hoa thường) trước; không thì bỏ dấu/khoảng trắng nếu chỉ khớp 1 người. */
+async function resolveName(env, typed) {
+  const t = String(typed || '').normalize('NFC').trim().replace(/\s+/g, ' ');
+  if (!t) fail(400, 'Vui lòng nhập tên.');
+  if (t.toLowerCase() === ADMIN_NAME.toLowerCase()) return ADMIN_NAME;
+  const names = await staffNames(env);
+  const exact = names.filter(n => n.normalize('NFC').toLowerCase() === t.toLowerCase());
+  if (exact.length) return exact[0];
+  const key = x => noAccent(x).replace(/[^a-z0-9]/g, '');
+  const loose = names.filter(n => key(n) === key(t));
+  if (loose.length === 1) return loose[0];
+  if (loose.length > 1) fail(400, 'Có ' + loose.length + ' người tên giống nhau (' + loose.join(', ') + '). Gõ đúng có dấu nhé.');
+  fail(400, 'Không tìm thấy nhân viên "' + t + '".');
 }
 
 /* ================== phiên ================== */
@@ -204,17 +221,14 @@ const routes = {
   'POST /api/login': async (env, req) => {
     const b = await body(req), ua = req.headers.get('User-Agent');
     const ip = req.headers.get('CF-Connecting-IP') || '?';
-    const name = String(b.name || '').trim();
     await guard(env, ip);
+    const name = await resolveName(env, b.name);
     let ok = false, role = 'staff';
     if (name === ADMIN_NAME) { ok = await hashOk(await kvGet(env, 'admin_pw'), b.pw); role = 'admin'; }
-    else {
-      if ((await staffNames(env)).indexOf(name) < 0) fail(400, 'Không tìm thấy nhân viên.');
-      ok = await staffPwOk(await acct(env, name), b.pw);
-    }
-    await guard(env, ip, ok);
-    if (!ok) fail(401, 'Sai mật khẩu.');
-    return { token: await newSession(env, role, name, ua) };
+    else ok = await staffPwOk(await acct(env, name), b.pw);
+    const left = await guard(env, ip, ok);
+    if (!ok) fail(401, left ? 'Sai mật khẩu · còn ' + left + ' lần thử' : 'Sai quá nhiều lần, thử lại sau 15 phút.');
+    return { token: await newSession(env, role, name, ua), name };
   },
 
   /* ----- đã đăng nhập ----- */
