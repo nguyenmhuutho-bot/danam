@@ -6,7 +6,7 @@
  *   F: Lịch sử hoàn trả (tự ghi thêm mỗi lần hoàn)
  * Hàm trang gọi phải tên appXxx.
  */
-const APP_VER = '1.0.0';
+const APP_VER = '1.0.1';
 const SHEET_NAME = '1896 EVENT';
 const LLV_NAME = '58250 - QL LLV';
 const TZ = 'Asia/Ho_Chi_Minh';

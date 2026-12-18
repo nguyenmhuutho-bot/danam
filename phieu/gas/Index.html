@@ -33,6 +33,16 @@
   .two{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
   .hint{font-size:13px;color:var(--mute);margin-top:5px;min-height:18px}
   .hint.ok{color:var(--ok);font-weight:600}
+  .guide{display:flex;gap:12px;align-items:flex-start;background:#fff8d6;border:2px solid #f5c400;border-radius:var(--r);padding:14px 16px;color:#3d2e00}
+  .guide .gIc{font-size:24px;line-height:1}
+  .guide b{font-size:16px;font-weight:800;color:#1f1700}
+  .guide .path{margin-top:4px;font-size:15px;line-height:1.7}
+  .guide .path span{background:#fff;border:1px solid #e8c200;border-radius:8px;padding:2px 8px;font-weight:700;color:#1f1700;white-space:normal}
+  .guide .path .sdt{background:#1f1700;color:var(--acc);border-color:#1f1700;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px;white-space:nowrap}
+  .selWrap{position:relative}
+  .selWrap:after{content:'▾';position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:20px;color:var(--pri);pointer-events:none}
+  select{width:100%;font:inherit;font-size:18px;font-weight:700;padding:13px 44px 13px 14px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);outline:none;-webkit-appearance:none;appearance:none}
+  select:focus{border-color:var(--pri);box-shadow:0 0 0 4px rgba(11,58,143,.15)}
   .types{display:grid;gap:8px}
   .type{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;font:inherit;font-weight:700;font-size:16px;padding:14px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
   .type .n{font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--okbg);color:var(--ok);white-space:nowrap}
@@ -104,6 +114,12 @@
 </div></header>
 
 <main>
+  <section class="guide span2">
+    <div class="gIc">💡</div>
+    <div><b>Hướng dẫn tạo phiếu</b>
+      <div class="path">Tạo bằng <span>ERP</span> › <span>535 - Yêu cầu xuất bán hàng event tại siêu thị</span> › Nhập đúng số <span class="sdt">0584923319</span></div>
+    </div>
+  </section>
   <section class="card" id="form">
     <h2>👤 Lấy phiếu</h2>
     <div class="two">
@@ -118,8 +134,9 @@
       </div>
     </div>
     <div class="hint" id="nvHint"></div>
-    <label>Loại phiếu mua hàng</label>
-    <div class="types" id="types"><div class="empty">Đang tải…</div></div>
+    <label for="loai">Loại phiếu mua hàng</label>
+    <div class="selWrap"><select id="loai"><option>Đang tải…</option></select></div>
+    <div class="hint" id="loaiHint"></div>
     <button class="btn main" id="btnLay">🎟 LẤY MÃ</button>
   </section>
 
@@ -198,13 +215,15 @@
 
   /* ---------- Vẽ ---------- */
   function veLoai(){
-    const box = $('types');
-    if (!S.tong.length) { box.innerHTML = '<div class="empty">Sheet chưa có mã nào.</div>'; return; }
+    const sel = $('loai'), h = $('loaiHint');
+    if (!S.tong.length) { sel.innerHTML = '<option value="">Sheet chưa có mã nào</option>'; h.textContent = ''; return; }
     if (!S.tong.some(t => t.loai === S.loai)) S.loai = (S.tong.find(t => t.con) || S.tong[0]).loai;
-    box.innerHTML = S.tong.map(t => `<button class="type ${t.loai === S.loai ? 'on' : ''} ${t.con ? '' : 'het'}" data-l="${esc(t.loai)}">
-      <span>${esc(t.loai)}</span><span class="n">${t.con ? 'Còn ' + t.con : 'Hết'}</span></button>`).join('');
-    box.querySelectorAll('.type').forEach(b => b.onclick = () => { S.loai = b.dataset.l; LS.set('pm_loai', S.loai); veLoai(); });
+    sel.innerHTML = S.tong.map(t => `<option value="${esc(t.loai)}" ${t.loai === S.loai ? 'selected' : ''}>${esc(t.loai)} — ${t.con ? 'còn ' + t.con : 'HẾT'}</option>`).join('');
+    const t = S.tong.find(x => x.loai === S.loai);
+    h.textContent = t ? (t.con ? 'Còn ' + t.con + ' phiếu (hôm nay ' + t.conHomNay + ')' : 'Loại này đã hết phiếu') : '';
+    h.className = 'hint' + (t && t.con ? ' ok' : '');
   }
+  $('loai').addEventListener('change', e => { S.loai = e.target.value; LS.set('pm_loai', S.loai); veLoai(); });
   function veTong(){
     const all = S.tong.reduce((a, t) => (a.tong += t.tong, a.con += t.con, a.hn += t.conHomNay, a), { tong: 0, con: 0, hn: 0 });
     $('tot').innerHTML = `<div><b>${all.con}</b><span>Còn lại</span></div><div><b>${all.hn}</b><span>Còn hôm nay</span></div><div><b>${all.tong - all.con}</b><span>Đã lấy</span></div>`;
