@@ -10,6 +10,12 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <script src="/shim.js"></script>
+<script src="/ux-toast.js"></script>
+<script src="/ux-btn.js"></script>
+<script src="/ux-upload.js"></script>
+<script src="/ux-theme.js"></script>
+<script src="/ux-nav.js"></script>
+<script src="/tb.js"></script>
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -586,28 +592,12 @@ details.alert:not([open]) .alert-h{border-radius:0}
 html[data-theme=dark]{color-scheme:dark;--bg:#0B1120;--card:#161E2E;--ink:#E5EAF2;--ink2:#C3CCDA;--muted:#8D99AE;--line:#263248;--shadow:0 1px 2px rgba(0,0,0,.4);--blue-soft:#1E2A42;--teal-soft:#183331;--red-soft:#3A2226;--red-ink:#FCA5A5;--amber-soft:#2E2A22;--amber-ink:#FCD34D;--green-soft:#1C2E24;--violet-soft:#2A2640;--blue:#3B82F6;--teal:#14A394;--violet:#8B5CF6;--red:#F87171;--green:#4ADE80;--amber:#FBBF24}
 html[data-theme=dark] img:not(.brand-logo){filter:brightness(.92)}
 
-/* ===== Thanh điều hướng dưới (nút tròn Thông báo ở giữa) ===== */
-.bnav{position:fixed;left:0;right:0;bottom:0;z-index:30;pointer-events:none}
-.bnav-in{pointer-events:auto;position:relative;max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;
-  background:var(--card);border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(10,26,58,.10);padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
-.bnav button[data-tab],.bnav-fab{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:52px;padding:6px 2px 2px;border:0;background:none;
-  color:var(--muted);font:inherit;font-size:11.5px;font-weight:600;text-decoration:none;-webkit-tap-highlight-color:transparent}
-.bnav button[data-tab] .ti{width:24px;height:24px;flex:none;transition:transform .25s cubic-bezier(.34,1.45,.64,1)}
-.bnav button[data-tab].active{color:#1F6FD1;font-weight:800}
-.bnav button[data-tab].active .ti{transform:translateY(-1px) scale(1.08);fill:rgba(31,111,209,.16)}
-.bnav button[data-tab] span,.bnav-l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.bnav-fab{justify-content:flex-end}
-.bnav-fab-c{position:absolute;left:50%;top:-30px;width:60px;height:60px;margin-left:-30px;border-radius:50%;display:grid;place-items:center;
-  background:#1F6FD1;color:#fff;border:6px solid var(--bg);box-shadow:0 8px 18px -6px rgba(31,111,209,.65);transition:transform .2s}
-.bnav-fab:active .bnav-fab-c{transform:scale(.94)}
-.bnav-fab-c svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.bnav-fab-c b{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#FACC15;color:#3a2c00;font:800 10.5px/19px system-ui;text-align:center}
-.bnav .lv-new{position:absolute;top:0;right:10%;font-style:normal;background:#FACC15;color:var(--navy);font-size:8.5px;font-weight:800;padding:0 4px;border-radius:6px;line-height:14px}
-main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+/* Thanh điều hướng dưới: ux-nav.js (.u041) */
+html{--u435-b:150px}
+main{padding-bottom:calc(150px + max(10px,env(safe-area-inset-bottom)))}
 .top-in{padding-bottom:12px}
 .adm-btn svg{width:18px;height:18px}
 .adm-btn.active{background:#FACC15;color:var(--navy)}
-@media (prefers-reduced-motion:reduce){.bnav *{transition:none!important}}
 </style>
 <script>
 /* 🌙 Chế độ tối: đổi màu tự động mọi khung (kể cả Lịch LV, ADMIN nạp sau) — không phải sửa từng chỗ */
@@ -662,7 +652,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
     Object.keys(o).forEach(n => { const v = dark ? conv(o[n][0], kindOf(n)) : o[n][0]; if (st.getPropertyValue(n) !== v) st.setProperty(n, v, o[n][1]); });
   }
   function doRules(rules) { for (const r of rules) { if (r.style) doStyle(r.style); if (r.cssRules) doRules(r.cssRules); } }
-  function doSheet(s) { try { doRules(s.cssRules); } catch (e) {} }
+  function doSheet(s) { if (s.ownerNode && s.ownerNode.hasAttribute && s.ownerNode.hasAttribute('data-keep')) return; try { doRules(s.cssRules); } catch (e) {} }  // data-keep: thành phần tự có màu sáng/tối
   function doNode(el) {
     if (el.nodeType !== 1) return;
     if (el.tagName === 'STYLE') return doSheet(el.sheet);
@@ -695,7 +685,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
         <img class="brand-logo" alt="58250 - AI" src="data:image/jpeg;base64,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">
         <div><h1 id="appTitle">58250 - AI</h1><small id="todayLbl">&nbsp;</small></div>
       </div>
-      <div class="top-r"><button id="meChip" class="me-chip" data-act="switch" hidden></button><button type="button" id="admBtn" class="th-btn adm-btn" data-tab="admin" aria-label="Admin" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3Zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.9-4.9 1.4 1.4-6.3 6.3Z"/></svg></button><button type="button" id="thBtn" class="th-btn" onclick="toggleTheme()" aria-label="Đổi sáng / tối">🌙</button></div>
+      <div class="top-r"><button id="meChip" class="me-chip" data-act="switch" hidden></button><button type="button" id="admBtn" class="th-btn adm-btn" data-tab="admin" aria-label="Admin" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3Zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.9-4.9 1.4 1.4-6.3 6.3Z"/></svg></button><span class="ux u447"><button type="button" class="u447-b" role="switch" aria-checked="false" aria-label="Chế độ tối"></button></span></div>
     </div>
   </div>
 </header>
@@ -706,14 +696,21 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
   <section id="tab-llv" hidden></section>
   <section id="tab-vs" hidden></section>
   <section id="tab-admin" hidden></section>
+  <section id="tab-bell" hidden></section>
 </main>
-<nav class="bnav" aria-label="Điều hướng">
-  <div class="bnav-in">
-    <button data-tab="home" class="active"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg><span>Điểm danh</span></button>
-    <button data-tab="summary"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/></svg><span>Tổng hợp</span></button>
-    <a class="bnav-fab" href="/thongbao.html" aria-label="Thông báo"><span class="bnav-fab-c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.6 2H4.4L6 16Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><b id="bell58n" hidden></b></span><span class="bnav-l">Thông báo</span></a>
-    <button data-tab="llv"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Lịch LV</span><em class="lv-new" id="lvNew" hidden>MỚI</em></button>
-    <button data-tab="vs"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span>Sơ đồ VS</span></button>
+<!-- Lucian UX/UI Prompt #041 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#041 -->
+<nav class="ux u041" aria-label="Điều hướng">
+  <div class="u041-in">
+  <span class="u041-shadow" aria-hidden="true"></span>
+  <div class="u041-bar" aria-hidden="true"></div>
+  <span class="u041-bub" aria-hidden="true"></span>
+  <ul class="u041-tabs" role="tablist" aria-label="Điều hướng">
+    <li role="none"><button class="u041-tab" type="button" role="tab" data-tab="home" aria-selected="true" aria-label="Điểm danh"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg></span><span class="u041-lab">Điểm danh</span></button></li>
+    <li role="none"><button class="u041-tab" type="button" role="tab" data-tab="summary" aria-selected="false" aria-label="Tổng hợp"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/></svg></span><span class="u041-lab">Tổng hợp</span></button></li>
+    <li role="none"><button class="u041-tab" type="button" role="tab" data-tab="bell" aria-selected="false" aria-label="Thông báo"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5a2.2 2.2 0 0 0 4 0"/></svg></span><em class="u041-bd" id="bell58n" hidden></em><span class="u041-lab">Thông báo</span></button></li>
+    <li role="none"><button class="u041-tab" type="button" role="tab" data-tab="llv" aria-selected="false" aria-label="Lịch LV"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><em class="u041-bd u041-new" id="lvNew" hidden>MỚI</em><span class="u041-lab">Lịch LV</span></button></li>
+    <li role="none"><button class="u041-tab" type="button" role="tab" data-tab="vs" aria-selected="false" aria-label="Sơ đồ VS"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span><span class="u041-lab">Sơ đồ VS</span></button></li>
+  </ul>
   </div>
 </nav>
 
@@ -736,6 +733,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 const S = {
   state: null, me: null, tab: 'home', busy: false,
   pending: { sang: [], chieu: [], vesinh: [] },
+  up: {},
   admin: { pw: '', role: 0, data: null, chats: null, tplDraft: null, remDraft: {}, open: {} },
   sum: { date: '', task: 'sang', data: null, loading: false }
 };
@@ -797,6 +795,7 @@ function api(fn, ...args) {
 }
 let toastT;
 function toast(msg, type) {
+  if (window.ux435) return ux435(msg, type);   // thông báo nhỏ xếp chồng (ux-toast.js)
   const t = $('toast'); t.textContent = msg; t.className = 'show' + (type === 'err' ? ' err' : '');
   clearTimeout(toastT); toastT = setTimeout(() => t.className = '', type === 'err' ? 4500 : 2600);
 }
@@ -867,7 +866,9 @@ function renderHeader() {
 function setTab(tab) {
   S.tab = tab;
   document.querySelectorAll('button[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-  ['home', 'summary', 'llv', 'vs', 'admin'].forEach(t => $('tab-' + t).hidden = t !== tab);
+  ['home', 'summary', 'llv', 'vs', 'admin', 'bell'].forEach(t => $('tab-' + t).hidden = t !== tab);
+  if (window.ux041) ux041(tab);
+  if (tab === 'bell' && window.TB) TB.open(S.tbSub || 'feed'); S.tbSub = '';
   if (tab === 'llv') openLlv();
   if (tab === 'vs') { renderVsTab(); vsLoad(true); }
   if (tab === 'home') { S.state ? renderHome() : null; loadState(true); }
@@ -1033,27 +1034,21 @@ function uploadUI(k, st, nd, mx, isSupp) {
       ? 'Up ảnh vệ sinh (tối đa <b>' + mx + '</b> ảnh)'
       : isSupp ? 'Cần thêm ít nhất <b>' + nd + '</b> ảnh <small>(= số bài mới)</small>'
       : 'Cần ít nhất <b>' + nd + '</b> ảnh <small>(= số bài cần share)</small>';
-    if (!p.length) { // GĐ1: chưa chọn ảnh → 1 nút lớn duy nhất
-      return body + (k === 'vesinh' ? '<div class="hint">📍 Chụp bằng APP định vị (có giờ & vị trí) · tối đa ' + mx + ' ảnh</div>' : '') +
-        (isSupp ? '<div class="hint">Cần thêm ít nhất <b>' + nd + '</b> ảnh (= số bài mới)</div>' : '') +
-        '<label class="btn block ' + (k === 'vesinh' ? 'teal' : 'primary') + ' upbtn">📷 Chọn ảnh minh chứng <span class="cnt">0/' + (k === 'vesinh' ? mx : nd) + '</span>' +
-        '<input type="file" accept="image/*" multiple hidden data-task="' + k + '"></label>';
-    }
-    body += '<div class="req"><span>' + reqTxt + '</span><b>' + p.length + '/' + (k === 'vesinh' ? mx : nd) + '</b></div>';
-    const pct = Math.min(100, Math.round(p.length / (k === 'vesinh' ? 1 : nd) * 100));
-    body += '<div class="bar' + (ok ? ' okb' : '') + '"><i style="width:' + (k === 'vesinh' ? (p.length ? 100 : 0) : pct) + '%"></i></div>';
-    const input = '<input type="file" accept="image/*" multiple hidden data-task="' + k + '">';
-    if (!p.length) {
-      body += '<label class="upzone"><span class="big">📷</span>' + (k === 'vesinh' ? 'Chọn ảnh vệ sinh' : 'Chọn ảnh share') +
-        '<small>' + (k === 'vesinh' ? '📍 Chụp bằng APP định vị (có giờ & vị trí) · tối đa ' + mx + ' ảnh' : 'Có thể chọn nhiều ảnh cùng lúc') + '</small>' + input + '</label>';
-    } else {
-      body += '<div class="thumbs">' + p.map((f, i) =>
-        '<div class="th"><img src="' + f.url + '" alt=""><span class="n">' + (i + 1) + '</span>' +
-        '<button class="x" data-act="rmp" data-task="' + k + '" data-i="' + i + '" aria-label="Bỏ ảnh">✕</button></div>').join('') +
-        (p.length < mx ? '<label class="add-tile"><div><span>＋</span>Thêm</div>' + input + '</label>' : '') + '</div>';
-      if (p.length > mx) body += '<div class="warn">Tối đa ' + mx + ' ảnh — bỏ bớt ' + (p.length - mx) + ' ảnh.</div>';
-    }
-    body += '<button class="btn block ' + (k === 'vesinh' ? 'teal' : 'primary') + '" data-act="submit" data-task="' + k + '"' + (ok ? '' : ' disabled') + '>' +
+    const up = S.up[k] === true;  // đang tải lên: khoá bỏ ảnh / thêm ảnh
+    if (p.length) {
+      body += '<div class="req"><span>' + reqTxt + '</span><b>' + p.length + '/' + (k === 'vesinh' ? mx : nd) + '</b></div>';
+      const pct = Math.min(100, Math.round(p.length / (k === 'vesinh' ? 1 : nd) * 100));
+      body += '<div class="bar' + (ok ? ' okb' : '') + '"><i style="width:' + (k === 'vesinh' ? (p.length ? 100 : 0) : pct) + '%"></i></div>';
+    } else if (isSupp) body += '<div class="hint">Cần thêm ít nhất <b>' + nd + '</b> ảnh (= số bài mới)</div>';
+    // Ô chọn / kéo thả ảnh + danh sách từng ảnh (ux-upload.js)
+    body += '<div class="ux u032' + (k === 'vesinh' ? ' teal' : '') + '">' +
+      (!up && p.length < mx ? ux032.zone({ task: k,
+        title: p.length ? 'Thêm ảnh hoặc <em>chọn</em>' : (k === 'vesinh' ? 'Chọn ảnh <em>vệ sinh</em>' : 'Chọn ảnh <em>minh chứng</em>'),
+        sub: k === 'vesinh' ? '📍 Chụp bằng APP định vị (có giờ & vị trí) · tối đa ' + mx + ' ảnh' : 'Chọn nhiều ảnh cùng lúc · cần ' + nd + ' ảnh' }) : '') +
+      (p.length ? ux032.rows(k, p, up) : '') + '</div>';
+    if (!p.length) return body;
+    if (p.length > mx) body += '<div class="warn">Tối đa ' + mx + ' ảnh — bỏ bớt ' + (p.length - mx) + ' ảnh.</div>';
+    body += '<button class="btn block ' + (k === 'vesinh' ? 'teal' : 'primary') + '" data-act="submit" data-task="' + k + '"' + (ok && !up ? '' : ' disabled') + '>' +
       (isSupp ? 'Gửi bổ sung' : 'Hoàn tất') +
       (ok ? '' : (p.length < nd ? ' · còn thiếu ' + (nd - p.length) + ' ảnh' : '')) + '</button>';
   }
@@ -1312,6 +1307,7 @@ function addFiles(task, files) {
   renderHome();
 }
 function clearPending(task) {
+  S.up[task] = false;
   S.pending[task].forEach(p => URL.revokeObjectURL(p.url));
   S.pending[task] = [];
 }
@@ -1335,30 +1331,63 @@ function compress(file, maxSide, q) {
     img.src = url;
   });
 }
-async function doSubmit(task) {
-  const p = S.pending[task].slice();
-  const label = S.state.tasks[task].label;
-  const ids = new Array(p.length);
-  let done = 0, next = 0;
-  busy(true, 'Đang tải ảnh 0/' + p.length + '…');
+/** Nộp ảnh: mỗi ảnh tải riêng (3 ảnh song song), có thanh tiến độ. Ảnh lỗi bấm "Thử lại" chỉ tải lại ảnh đó;
+    tải đủ thì tự lưu báo cáo. Nút Hoàn tất co thành vòng xoay → ✓ (ux-btn.js). */
+async function upOne(task, f, i) {
+  ux032.start(task, i, f);
   try {
-    const worker = async () => {
-      while (next < p.length) {
-        const i = next++;
-        const data = await compress(p[i].file);
-        ids[i] = await api('uploadImage', S.me, task, data);
-        done++; $('busyTxt').textContent = 'Đang tải ảnh ' + done + '/' + p.length + '…';
-      }
-    };
-    await Promise.all([worker(), worker(), worker()]);
-    $('busyTxt').textContent = 'Đang lưu báo cáo…';
-    S.state = task === 'vesinh' && S.vs ? await api('vsSubmit', S.me, ids, vsChecked()) : await api('submitTask', S.me, task, ids);
-    clearPending(task);
-    renderHome();
-    toast('✓ Đã hoàn tất ' + label);
+    const data = await compress(f.file);
+    f.id = await api('uploadImage', S.me, task, data);
+    ux032.ok(task, i, f);
+    return true;
+  } catch (e) { ux032.fail(task, i, f, e.message); return false; }
+}
+async function upAll(task, list) {
+  let next = 0, bad = 0;
+  const worker = async () => { while (next < list.length) { const i = next++; if (!(await upOne(task, list[i][0], list[i][1]))) bad++; } };
+  await Promise.all([worker(), worker(), worker()]);
+  return bad;
+}
+async function finishSubmit(task) {
+  const p = S.pending[task], label = S.state.tasks[task].label;
+  const ids = p.map(f => f.id);
+  S.state = task === 'vesinh' && S.vs ? await api('vsSubmit', S.me, ids, vsChecked()) : await api('submitTask', S.me, task, ids);
+  return label;
+}
+async function doSubmit(task, btn) {
+  if (S.up[task]) return;
+  S.up[task] = true; S.busy = true;   // S.busy: không tự làm mới trang khi đang tải
+  const p = S.pending[task];
+  p.forEach(f => { if (f.st !== 'done') { f.st = ''; f.pr = 0; } });
+  renderHome();
+  btn = document.querySelector('button[data-act="submit"][data-task="' + task + '"]') || btn;
+  if (btn) btn.disabled = false;
+  let label = '';
+  try {
+    await ux438(btn, async () => {
+      const bad = await upAll(task, p.map((f, i) => [f, i]).filter(x => x[0].st !== 'done'));
+      if (bad) throw new Error(bad + ' ảnh tải lỗi — bấm "Thử lại" ở ảnh đó');
+      label = await finishSubmit(task);
+    }, { busy: 'Đang tải ảnh', ok: 'Đã hoàn tất' });
+    S.up[task] = false; S.busy = false;
+    clearPending(task); renderHome(); toast('Đã hoàn tất ' + label);
   } catch (e) {
+    S.up[task] = 'fail'; S.busy = false;
+    renderHome();
     toast(e.message, 'err');
-  } finally { busy(false); }
+  }
+}
+/** Thử lại 1 ảnh lỗi; đủ ảnh thì tự lưu báo cáo. */
+async function retryOne(task, i) {
+  const p = S.pending[task], f = p[i];
+  if (!f || f.st !== 'fail') return;
+  S.busy = true;
+  const okUp = await upOne(task, f, i);
+  if (okUp && p.every(x => x.st === 'done')) {
+    try { const label = await finishSubmit(task); S.up[task] = false; S.busy = false; clearPending(task); renderHome(); toast('Đã hoàn tất ' + label); return; }
+    catch (e) { toast(e.message, 'err'); }
+  } else if (!okUp) toast(f.err, 'err');
+  S.busy = false;
 }
 
 /* =========================================================
@@ -1581,7 +1610,7 @@ document.addEventListener('click', async e => {
 
   if (act === 'reload') return loadState();
   if (act === 'pick') { S.me = el.dataset.name; store.set('dd_me', S.me); renderHeader(); renderHome(); window.scrollTo(0, 0); return; }
-  if (act === 'switch') { if (!window.ME || window.ME.role === 'staff') { location.href = '/thongbao.html#set'; return; }
+  if (act === 'switch') { if (!window.ME || window.ME.role === 'staff') { S.tbSub = 'set'; setTab('bell'); return; }
     if (S.tab !== 'home') setTab('home');
     ['sang', 'chieu', 'vesinh'].forEach(clearPending); S.ttDraft = '';
     S.me = null; store.del('dd_me'); renderHeader(); renderHome(); return;
@@ -1597,8 +1626,9 @@ document.addEventListener('click', async e => {
     try { S.state = await api('setOff', S.me, false); renderHome(); toast('Đã huỷ nghỉ'); } catch (err) { toast(err.message, 'err'); }
     busy(false); return;
   }
-  if (act === 'rmp') { const p = S.pending[task].splice(+el.dataset.i, 1)[0]; if (p) URL.revokeObjectURL(p.url); renderHome(); return; }
-  if (act === 'submit') return doSubmit(task);
+  if (act === 'rmp') { if (S.up[task] === true) return; const p = S.pending[task].splice(+el.dataset.i, 1)[0]; if (p) URL.revokeObjectURL(p.url); renderHome(); return; }
+  if (act === 'submit') return doSubmit(task, el);
+  if (act === 'upRetry') return retryOne(task, +el.dataset.i);
   if (act === 'goTask') {
     S.openDone = S.openDone || {};
     if (!$('card-' + task) || $('card-' + task).classList.contains('doneline')) { S.openDone[task] = true; renderHome(); }
@@ -1731,6 +1761,8 @@ loadState();
 try {
   google.script.url.getLocation(loc => {
     const q = (loc && loc.parameter) || {};
+    if (q.google || /^#?tb/.test(location.hash)) { S.tbSub = q.google || location.hash === '#tbset' ? 'set' : 'feed'; setTab('bell');
+      if (q.google) { history.replaceState(null, '', '/'); toast(q.google === 'ok' ? 'Đã kết nối Google' : q.google, q.google === 'ok' ? '' : 'err'); } }
     if (q.p === 'llv') { S.llvWeek = /^\d{4}-\d{2}-\d{2}$/.test(q.w || '') ? q.w : ''; setTab('llv'); }
   });
 } catch (e) {}
