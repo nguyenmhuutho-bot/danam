@@ -46,3 +46,9 @@ Luồng: rss.app (trang nguồn) → GAS lấy bài mỗi 30 phút → Gemini vi
 - 2 vai trò: ADMIN (mật khẩu đặt lần đầu, băm trong D1) nhận mọi tin + Cài đặt; Nhân viên chọn tên, chỉ nhận tin được cho phép.
 - Đồng bộ: push `main` → `.github/workflows/app-deploy.yml` tự triển khai (cần secrets CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID). Tăng `VERSION` trong `index.js` mỗi lần sửa.
 - Giai đoạn: 1 nền + app + đẩy + đăng nhập (xong 18/12) · 2 bot LINE · 3 điểm danh/share/vệ sinh/lịch tự động · 4 LLV, CVQL, đổ số, duyệt bài, sao lưu. Code GAS gốc đọc từ Drive (file script "58250 - AI"), KHÔNG commit code gốc.
+
+## Dự án: Phiếu mua hàng (thư mục `phieu/`), làm 18/12
+- GAS gắn vào sheet "1896 EVENT" (tìm theo tên nếu không gắn), cùng mô hình Loader: anh dán `phieu/gas/Loader.gs` + `appsscript.json` 1 lần (copy qua `copy.html?b=phieu`). Tăng `APP_VER` mỗi lần sửa; nút "🔄 Cập nhật code" ở cuối trang.
+- Tab đầu: cột A anh dán "Ngày dd/MM/yyyy : Mã Phiếu mua hàng N - dùng cho <Loại>: <MÃ>" (loại = sau "dùng cho", mã = sau dấu ":" cuối). GAS ghi B Trạng thái "Đã lấy" | C Mã NV | D Tên NV | E Giờ lấy | F lịch sử hoàn.
+- NV nhập mã số → tên tự hiện từ "58250 - QL LLV" (Trang tính1, cột user/họ tên, chỉ đọc); không có thì tự gõ tên.
+- Lấy mã: mọi ngày còn mã, ưu tiên hôm nay → ngày tới → ngày trước. Hoàn trả: ai cũng hoàn được, mã quay lại kho. QR vẽ ở trình duyệt (qrcode-generator qua jsDelivr). Hộp "Số phiếu còn lại" theo loại + theo ngày.
