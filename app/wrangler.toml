@@ -1,0 +1,23 @@
+# App 58250 — máy chủ Cloudflare Worker + trang app (thư mục public/)
+# Tự triển khai bằng GitHub Actions (.github/workflows/app-deploy.yml) mỗi khi main thay đổi.
+# database_id được điền tự động lúc triển khai (scripts/d1id.sh), không cần sửa tay.
+name = "dmx58250"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+not_found_handling = "single-page-application"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dmx58250"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[triggers]
+# 20:00 UTC = 03:00 giờ VN: dọn thông báo cũ, thiết bị hỏng
+crons = ["0 20 * * *"]

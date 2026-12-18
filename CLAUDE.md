@@ -38,3 +38,11 @@ Luồng: rss.app (trang nguồn) → GAS lấy bài mỗi 30 phút → Gemini vi
 - Bí mật KHÔNG trong code: `SHEET_ID` (tự tìm Sheet "Báo cáo bán hàng PG - ĐMX"), `NTFY_TOPIC` (nhập ở Admin › Hệ thống), `ADMIN_PIN` (quên: chạy `datLaiMatKhau`, xem Nhật ký) đều nằm trong Script Properties.
 - Trang gọi máy chủ qua `RUN().withSuccessHandler(..).appXxx(...)` (tự đi `api()` khi chạy qua Loader).
 - Thống kê đọc lịch PG (chỉ đọc) tab `Luu_Tru_PG` của "58250 - QL LLV" để biết ngày làm / OFF / ST khác: báo động nhấp nháy chỉ cho PG có ca hôm nay mà chưa có đơn; bảng lịch theo dõi PG × ngày.
+
+## Dự án: App 58250 độc lập (thư mục `app/`), bắt đầu 18/12 — thay dần GAS "58250 - AI"
+- Anh muốn bỏ hẳn GAS 58250, chuyển mọi chức năng sang app riêng. Không liên kết GAS nào. Bỏ NTFY, chỉ giữ Telegram + LINE (+ thông báo đẩy của app).
+- Nền tảng: Cloudflare (miễn phí): Worker `app/src/index.js` (API `/api/*`) + trang app `app/public/` (PWA, cài lên MH chính iPhone) + D1 `dmx58250` (bảng ở `app/migrations/`, thêm file mới khi đổi cấu trúc, không sửa file cũ).
+- Thông báo đẩy: Web Push chuẩn tự làm (`app/src/push.js`, VAPID tự tạo lưu trong D1), không Firebase. Loại tin ở `app/src/kinds.js`; ADMIN chọn loại nào NV nhận.
+- 2 vai trò: ADMIN (mật khẩu đặt lần đầu, băm trong D1) nhận mọi tin + Cài đặt; Nhân viên chọn tên, chỉ nhận tin được cho phép.
+- Đồng bộ: push `main` → `.github/workflows/app-deploy.yml` tự triển khai (cần secrets CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID). Tăng `VERSION` trong `index.js` mỗi lần sửa.
+- Giai đoạn: 1 nền + app + đẩy + đăng nhập (xong 18/12) · 2 bot LINE · 3 điểm danh/share/vệ sinh/lịch tự động · 4 LLV, CVQL, đổ số, duyệt bài, sao lưu. Code GAS gốc đọc từ Drive (file script "58250 - AI"), KHÔNG commit code gốc.
