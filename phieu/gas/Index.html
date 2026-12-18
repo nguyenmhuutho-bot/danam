@@ -40,8 +40,13 @@
   .guide{display:flex;gap:12px;align-items:flex-start;background:#fff8d6;border:2px solid #f5c400;border-radius:var(--r);padding:14px 16px;color:#3d2e00}
   .guide .gIc{font-size:24px;line-height:1}
   .guide b{font-size:16px;font-weight:800;color:#1f1700}
-  .guide .path{margin-top:4px;font-size:15px;line-height:1.7}
-  .guide .path span{background:#fff;border:1px solid #e8c200;border-radius:8px;padding:2px 8px;font-weight:700;color:#1f1700;white-space:normal}
+  .guide>div:last-child{flex:1;min-width:0}
+  .guide .step{display:flex;gap:10px;align-items:flex-start;margin-top:10px}
+  .guide .step>i{flex:none;width:26px;height:26px;border-radius:50%;background:#1f1700;color:var(--acc);font-style:normal;font-weight:800;font-size:14px;display:grid;place-items:center;margin-top:2px}
+  .guide .path{font-size:15px;line-height:1.7;flex:1;min-width:0}
+  .guide .path b{font-size:15px}
+  .guide .sdtBig{display:block;margin:6px 0 2px;background:#1f1700;color:var(--acc);border-radius:12px;padding:8px 12px;text-align:center;font:800 clamp(28px,8vw,36px)/1.1 ui-monospace,'SF Mono',Menlo,Consolas,monospace;letter-spacing:3px;user-select:all}
+  .guide .path span{background:#fff;border:1px solid #e8c200;border-radius:8px;padding:2px 8px;font-weight:700;color:#1f1700;white-space:normal;-webkit-box-decoration-break:clone;box-decoration-break:clone}
   .guide .path .sdt{background:#1f1700;color:var(--acc);border-color:#1f1700;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px;white-space:nowrap}
   .selWrap{position:relative}
   .selWrap:after{content:'▾';position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:20px;color:var(--pri);pointer-events:none}
@@ -131,7 +136,9 @@
   <section class="guide span2">
     <div class="gIc">💡</div>
     <div><b>Hướng dẫn tạo phiếu</b>
-      <div class="path">Tạo bằng <span>ERP</span> › <span>535 - Yêu cầu xuất bán hàng event tại siêu thị</span> › Nhập đúng số <span class="sdt">0584923319</span></div>
+      <div class="step"><i>1</i><div class="path">Tạo bằng <span>ERP</span> › <span>535 - Yêu cầu xuất bán hàng event tại siêu thị</span> › Nhập đúng số
+        <div class="sdtBig">0584923319</div></div></div>
+      <div class="step"><i>2</i><div class="path">Vào <span>POS</span> › <span>Quản lý yêu cầu xuất hàng</span> › Dán <b>MĐH</b> bên dưới để lấy mã › Nhập vào <span>Phiếu mua hàng MWG</span></div></div>
     </div>
   </section>
   <section class="card" id="form">
@@ -153,8 +160,8 @@
     <div class="hint" id="loaiHint"></div>
     <div class="fld" style="margin-top:12px">
       <label for="don">Mã đơn hàng</label>
-      <input id="don" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="01896SO…">
-      <div class="hint" id="donHint">Bắt đầu bằng 01896SO</div>
+      <input id="don" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="01896SO26120688765" maxlength="24">
+      <div class="hint" id="donHint">01896SO + 11 số (18 ký tự)</div>
     </div>
     <button class="btn main" id="btnLay">🎟 LẤY MÃ</button>
   </section>
@@ -291,13 +298,20 @@
   }
 
   /* ---------- Mã đơn hàng ---------- */
-  const DON_RE = /^01896SO[0-9A-Z]+$/;
+  const DON_RE = /^01896SO\d{11}$/, DON_LEN = 18;
   const donVal = () => $('don').value.toUpperCase().replace(/\s+/g, '');
   function ktDon(){
     const v = donVal(), h = $('donHint'), i = $('don');
-    const ok = DON_RE.test(v), dangGo = !v || '01896SO'.startsWith(v);
+    const ok = DON_RE.test(v);
+    // còn đang gõ đúng hướng: đúng phần đầu 01896SO, sau đó toàn số, chưa quá 18 ký tự
+    const dangGo = !v || (v.length < DON_LEN && (v.length <= 7 ? '01896SO'.startsWith(v) : /^01896SO\d*$/.test(v)));
     i.classList.toggle('good', ok); i.classList.toggle('bad', !ok && !dangGo);
-    h.textContent = ok ? '✓ Mã đơn hợp lệ' : (dangGo ? 'Bắt đầu bằng 01896SO' : '✗ Mã đơn phải bắt đầu bằng 01896SO');
+    h.textContent = ok ? '✓ Mã đơn hợp lệ'
+      : !v ? '01896SO + 11 số (18 ký tự)'
+      : dangGo ? 'Đã nhập ' + v.length + '/' + DON_LEN + ' ký tự'
+      : !/^01896SO/.test(v) ? '✗ Phải bắt đầu bằng 01896SO'
+      : v.length > DON_LEN ? '✗ Dài quá: ' + v.length + '/' + DON_LEN + ' ký tự'
+      : '✗ Sau 01896SO chỉ được là số';
     h.className = 'hint' + (ok ? ' ok' : dangGo ? '' : ' bad');
     return ok;
   }
@@ -311,7 +325,7 @@
     const t = chon();
     if (!t) { $('loai').focus(); return toast('Chọn loại phiếu'); }
     if (!t.con) return toast('❌ Loại này đã hết phiếu');
-    if (!ktDon()) { $('don').focus(); return toast('Nhập đúng mã đơn hàng (01896SO…)'); }
+    if (!ktDon()) { $('don').focus(); return toast('Mã đơn phải đủ 18 ký tự: 01896SO + 11 số'); }
     LS.set('pm_ma', ma); LS.set('pm_ten', ten);
     const b = $('btnLay'); b.disabled = true; b.innerHTML = '<span class="spin"></span> Đang lấy…';
     try { const d = await call('appLay', ma, ten, t.loai, t.tab, donVal()); nhan(d); hienMa(d.phieu); $('don').value = ''; ktDon(); toast('✅ Đã lấy mã ' + d.phieu.ma); }

@@ -3,15 +3,15 @@
  * Sheet "1896 EVENT", MỌI tab có dòng mã (mỗi tab = 1 nhóm trong hộp chọn):
  *   A: "Ngày 18/12/2026 : Mã Phiếu mua hàng 1 - dùng cho Bộ 3 hộp nhựa: GUTQ9KMIHC"  (anh dán)
  *   B: Trạng thái ("Đã lấy" hoặc trống)   C: Mã NV   D: Tên NV   E: Giờ lấy
- *   F: Lịch sử hoàn trả (tự ghi thêm mỗi lần hoàn)   G: Mã đơn hàng (01896SO…)
+ *   F: Lịch sử hoàn trả (tự ghi thêm mỗi lần hoàn)   G: Mã đơn hàng (01896SO + 11 số, VD 01896SO26120688765)
  * Hàm trang gọi phải tên appXxx.
  */
-const APP_VER = '1.0.3';
+const APP_VER = '1.0.4';
 const SHEET_NAME = '1896 EVENT';
 const LLV_NAME = '58250 - QL LLV';
 const TZ = 'Asia/Ho_Chi_Minh';
 const DA_LAY = 'Đã lấy';
-const DON_RE = /^01896SO[0-9A-Z]+$/; // mã đơn hàng hợp lệ
+const DON_RE = /^01896SO\d{11}$/; // mã đơn hàng hợp lệ: 18 ký tự, VD 01896SO26120688765
 
 function doGet() {
   const out = (typeof LOADER !== 'undefined' && LOADER && LOADER.html)
@@ -175,7 +175,7 @@ function appLay(maNV, tenNV, loai, tab, don) {
   if (!tenNV) throw new Error('Nhập tên nhân viên');
   if (!loai) throw new Error('Chọn loại phiếu');
   don = String(don || '').toUpperCase().replace(/\s+/g, '');
-  if (!DON_RE.test(don)) throw new Error('Mã đơn hàng phải bắt đầu bằng 01896SO');
+  if (!DON_RE.test(don)) throw new Error('Mã đơn hàng phải là 01896SO + 11 số (VD 01896SO26120688765)');
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
