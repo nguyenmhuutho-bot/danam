@@ -1,10 +1,14 @@
 // App 58250 — máy chủ (Cloudflare Worker). Trang app nằm trong public/, API ở /api/*.
 import { KINDS } from './kinds.js';
 import { newVapid, sendPush, b64u } from './push.js';
+import { Ctx, UserErr, defaultPw } from './gas/core.js';
+import * as google from './google.js';
+import { RPC } from './gas/rpc.js';
 
-const VERSION = '1.0.1';
+const VERSION = '2.0.1';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
+const ADMIN_NAME = 'ADMIN';
 let ORIGIN_SAVED = false;
 
 /* ================== tiện ích ================== */
@@ -25,13 +29,17 @@ async function kvGet(env, k, def = null) {
 async function kvSet(env, k, v) {
   await env.DB.prepare('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind(k, JSON.stringify(v)).run();
 }
+async function staffNames(env) {
+  const r = await env.DB.prepare("SELECT v FROM props WHERE k='STAFF'").first();
+  try { const a = JSON.parse(r ? r.v : '[]'); return Array.isArray(a) ? a.map(String) : []; } catch { return []; }
+}
 
 async function vapid(env) {
   let v = await kvGet(env, 'vapid');
   if (!v) {
     v = await newVapid();
     await env.DB.prepare('INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)').bind('vapid', JSON.stringify(v)).run();
-    v = await kvGet(env, 'vapid'); // nếu 2 yêu cầu cùng tạo, lấy bản đã lưu
+    v = await kvGet(env, 'vapid');
   }
   return v;
 }
@@ -55,23 +63,26 @@ async function pwHash(pw, saltB64) {
   const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' }, key, 256);
   return { salt: b64u.enc(salt), hash: b64u.enc(bits) };
 }
-async function pwCheck(env, pw) {
-  const a = await kvGet(env, 'admin_pw');
-  if (!a) return false;
-  const h = await pwHash(String(pw || ''), a.salt);
-  return h.hash === a.hash;
-}
+async function hashOk(h, pw) { return !!h && (await pwHash(String(pw || ''), h.salt)).hash === h.hash; }
 function pwValid(pw) {
   pw = String(pw || '');
   if (pw.length < 6) fail(400, 'Mật khẩu cần ít nhất 6 ký tự.');
   return pw;
 }
+async function acct(env, name) {
+  return (await env.DB.prepare('SELECT name,pw,role FROM acct WHERE name=?').bind(name).first()) || { name, pw: null, role: 0 };
+}
+/** Kiểm tra mật khẩu nhân viên: chưa đổi thì so với mật khẩu mặc định (tên không dấu + 1896). */
+async function staffPwOk(a, pw) {
+  if (!a.pw) return String(pw || '').trim().toLowerCase() === defaultPw(a.name);
+  try { return await hashOk(JSON.parse(a.pw), pw); } catch { return false; }
+}
 
-/** Chặn đoán mật khẩu: sai 6 lần trong 15 phút → khoá 15 phút theo IP. */
+/** Chặn đoán mật khẩu: sai 8 lần trong 15 phút → khoá 15 phút theo IP. */
 async function guard(env, ip, ok) {
   const k = 'fail:' + ip, f = await kvGet(env, k, { n: 0, t: 0 });
   if (ok === undefined) {
-    if (f.n >= 6 && now() - f.t < 15 * 60000) fail(429, 'Sai quá nhiều lần, thử lại sau 15 phút.');
+    if (f.n >= 8 && now() - f.t < 15 * 60000) fail(429, 'Sai quá nhiều lần, thử lại sau 15 phút.');
     return;
   }
   if (ok) { if (f.n) await env.DB.prepare('DELETE FROM kv WHERE k=?').bind(k).run(); return; }
@@ -79,28 +90,31 @@ async function guard(env, ip, ok) {
 }
 
 /* ================== phiên ================== */
-async function newSession(env, role, staffId, ua) {
+async function newSession(env, role, name, ua) {
   const token = rnd();
-  await env.DB.prepare('INSERT INTO sessions(token,role,staff_id,created,last,read_id,ua) VALUES(?,?,?,?,?,(SELECT IFNULL(MAX(id),0) FROM notifs),?)')
-    .bind(token, role, staffId || null, now(), now(), clip(ua, 200)).run();
+  await env.DB.prepare('INSERT INTO sessions(token,role,name,created,last,read_id,ua) VALUES(?,?,?,?,?,(SELECT IFNULL(MAX(id),0) FROM notifs),?)')
+    .bind(token, role, name, now(), now(), clip(ua, 200)).run();
   return token;
 }
-async function session(env, req, need) {
+/** Phiên hiện tại: { token, role:'admin'|'staff', name, level: 0|1|2, read_id } */
+async function session(env, req, needLevel) {
   const m = /^Bearer\s+(\S+)$/.exec(req.headers.get('Authorization') || '');
-  const s = m ? await env.DB.prepare(
-    'SELECT s.*, st.name AS staff_name, st.active AS staff_active FROM sessions s LEFT JOIN staff st ON st.id=s.staff_id WHERE s.token=?'
-  ).bind(m[1]).first() : null;
-  if (!s || (s.role === 'staff' && !s.staff_active)) fail(401, 'Phiên đăng nhập đã hết, vui lòng vào lại.');
-  if (need === 'admin' && s.role !== 'admin') fail(403, 'Chỉ ADMIN được dùng chức năng này.');
+  const s = m ? await env.DB.prepare('SELECT * FROM sessions WHERE token=?').bind(m[1]).first() : null;
+  if (!s) fail(401, 'Phiên đăng nhập đã hết, vui lòng đăng nhập lại.');
+  if (s.role === 'admin') s.level = 2;
+  else {
+    if ((await staffNames(env)).indexOf(s.name) < 0) fail(401, 'Tài khoản không còn trong danh sách nhân viên.');
+    s.level = (await acct(env, s.name)).role || 0;
+  }
+  if (needLevel && s.level < needLevel) fail(403, needLevel >= 2 ? 'Chỉ ADMIN 2 được dùng chức năng này.' : 'Bạn chưa được cấp quyền ADMIN.');
   if (now() - s.last > 3600000) await env.DB.prepare('UPDATE sessions SET last=? WHERE token=?').bind(now(), s.token).run();
   return s;
 }
 
 /* ================== thông báo ================== */
-/** Điều kiện SQL: thông báo phiên này được xem */
 function visibleSql(s) {
   if (s.role === 'admin') return { where: 'to_admin=1', args: [] };
-  return { where: "(to_staff='*' OR to_staff LIKE ?)", args: ['%,' + s.staff_id + ',%'] };
+  return { where: "(to_staff='*' OR to_staff LIKE ?)", args: ['%|' + s.name + '|%'] };
 }
 async function unreadOf(env, s) {
   const v = visibleSql(s);
@@ -110,31 +124,29 @@ async function unreadOf(env, s) {
 
 /**
  * Gửi thông báo: lưu lịch sử + đẩy tới các máy được nhận.
- * o: { kind, title, body, url, staff: true|false|[id,...] (mặc định theo cài đặt loại tin), admin: true|false }
+ * o: { kind, title, body, url, staff: true|false|[tên NV,...] (mặc định theo cài đặt loại tin), admin: true|false }
  */
 export async function notify(env, o) {
   const kind = KINDS[o.kind] ? o.kind : 'msg';
   const cfg = await kindCfg(env);
   const toAdmin = o.admin === false ? 0 : (cfg.admin[kind] || o.admin === true ? 1 : 0);
-  let toStaff = '';
+  let toStaff = '', names = null;
   if (!KINDS[kind].admin) {
-    if (Array.isArray(o.staff)) toStaff = o.staff.filter(n => Number(n) > 0).length ? ',' + o.staff.map(Number).filter(n => n > 0).join(',') + ',' : '';
+    if (Array.isArray(o.staff)) { names = o.staff.map(String).filter(Boolean); toStaff = names.length ? '|' + names.join('|') + '|' : ''; }
     else if (o.staff === true || (o.staff === undefined && cfg.staff[kind])) toStaff = '*';
   }
   const title = clip(o.title, 200) || 'Thông báo', body = clip(o.body, 3000), url = clip(o.url, 500);
   const r = await env.DB.prepare('INSERT INTO notifs(at,kind,title,body,url,to_admin,to_staff) VALUES(?,?,?,?,?,?,?)')
     .bind(now(), kind, title, body, url, toAdmin, toStaff).run();
   const id = r.meta.last_row_id;
-
-  // Máy nhận
-  const conds = [];
+  const conds = [], args = [];
   if (toAdmin) conds.push("s.role='admin'");
   if (toStaff === '*') conds.push("s.role='staff'");
-  else if (toStaff) conds.push("(s.role='staff' AND s.staff_id IN (" + toStaff.slice(1, -1) + '))');
+  else if (names && names.length) { conds.push("(s.role='staff' AND s.name IN (" + names.map(() => '?').join(',') + '))'); args.push(...names); }
   if (!conds.length) return { id, sent: 0, failed: 0 };
   const devs = (await env.DB.prepare(
-    'SELECT d.*, s.role, s.staff_id, s.read_id FROM devices d JOIN sessions s ON s.token=d.token WHERE ' + conds.join(' OR ')
-  ).all()).results || [];
+    'SELECT d.*, s.role, s.name, s.read_id FROM devices d JOIN sessions s ON s.token=d.token WHERE ' + conds.join(' OR ')
+  ).bind(...args).all()).results || [];
   return Object.assign({ id }, await pushTo(env, devs, { id, kind, title, body, url }));
 }
 
@@ -145,7 +157,7 @@ async function pushTo(env, devs, n) {
   let sent = 0, failed = 0;
   await Promise.all(devs.map(async d => {
     try {
-      if (!(d.token in badges)) badges[d.token] = await unreadOf(env, { role: d.role, staff_id: d.staff_id, read_id: d.read_id });
+      if (!(d.token in badges)) badges[d.token] = await unreadOf(env, { role: d.role, name: d.name, read_id: d.read_id });
       const icon = (KINDS[n.kind] || {}).icon || '🔔';
       const status = await sendPush(v, contact, d, {
         id: n.id, title: icon + ' ' + n.title, body: n.body || '', url: n.url || '', badge: badges[d.token]
@@ -169,16 +181,12 @@ async function pushTo(env, devs, n) {
 /* ================== API ================== */
 async function body(req) { try { return await req.json(); } catch { return {}; } }
 
-async function staffList(env, all) {
-  return ((await env.DB.prepare('SELECT id,name,active FROM staff' + (all ? '' : ' WHERE active=1') + ' ORDER BY sort,name').all()).results) || [];
-}
-
 const routes = {
   /* ----- công khai ----- */
   'GET /api/boot': async (env) => ({
     version: VERSION,
     hasAdmin: !!(await kvGet(env, 'admin_pw')),
-    staff: await staffList(env),
+    staff: await staffNames(env),
     vapid: (await vapid(env)).pub
   }),
 
@@ -188,29 +196,51 @@ const routes = {
     const pw = pwValid(b.pw);
     const ins = await env.DB.prepare('INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)').bind('admin_pw', JSON.stringify(await pwHash(pw))).run();
     if (!ins.meta.changes) fail(409, 'ADMIN đã được thiết lập.');
-    return { token: await newSession(env, 'admin', null, req.headers.get('User-Agent')) };
+    return { token: await newSession(env, 'admin', ADMIN_NAME, req.headers.get('User-Agent')) };
   },
 
   'POST /api/login': async (env, req) => {
     const b = await body(req), ua = req.headers.get('User-Agent');
-    if (b.role === 'admin') {
-      const ip = req.headers.get('CF-Connecting-IP') || '?';
-      await guard(env, ip);
-      const ok = await pwCheck(env, b.pw);
-      await guard(env, ip, ok);
-      if (!ok) fail(401, 'Sai mật khẩu.');
-      return { token: await newSession(env, 'admin', null, ua) };
+    const ip = req.headers.get('CF-Connecting-IP') || '?';
+    const name = String(b.name || '').trim();
+    await guard(env, ip);
+    let ok = false, role = 'staff';
+    if (name === ADMIN_NAME) { ok = await hashOk(await kvGet(env, 'admin_pw'), b.pw); role = 'admin'; }
+    else {
+      if ((await staffNames(env)).indexOf(name) < 0) fail(400, 'Không tìm thấy nhân viên.');
+      ok = await staffPwOk(await acct(env, name), b.pw);
     }
-    const st = await env.DB.prepare('SELECT id FROM staff WHERE id=? AND active=1').bind(Number(b.staffId) || 0).first();
-    if (!st) fail(400, 'Không tìm thấy nhân viên.');
-    return { token: await newSession(env, 'staff', st.id, ua) };
+    await guard(env, ip, ok);
+    if (!ok) fail(401, 'Sai mật khẩu.');
+    return { token: await newSession(env, role, name, ua) };
   },
 
   /* ----- đã đăng nhập ----- */
   'GET /api/me': async (env, req) => {
     const s = await session(env, req);
     const devs = (await env.DB.prepare('SELECT endpoint FROM devices WHERE token=?').bind(s.token).all()).results || [];
-    return { role: s.role, name: s.role === 'admin' ? 'ADMIN' : s.staff_name, unread: await unreadOf(env, s), endpoints: devs.map(d => d.endpoint), kinds: KINDS };
+    const a = s.role === 'staff' ? await acct(env, s.name) : null;
+    return {
+      role: s.role, name: s.name, level: s.level, defaultPw: !!(a && !a.pw),
+      unread: await unreadOf(env, s), endpoints: devs.map(d => d.endpoint), kinds: KINDS
+    };
+  },
+
+  'POST /api/password': async (env, req) => {
+    const s = await session(env, req), b = await body(req);
+    const pw = pwValid(b.pw);
+    if (s.role === 'admin') {
+      if (!(await hashOk(await kvGet(env, 'admin_pw'), b.old))) fail(400, 'Mật khẩu cũ không đúng.');
+      await kvSet(env, 'admin_pw', await pwHash(pw));
+      await env.DB.prepare("DELETE FROM sessions WHERE role='admin' AND token<>?").bind(s.token).run();
+    } else {
+      if (!(await staffPwOk(await acct(env, s.name), b.old))) fail(400, 'Mật khẩu cũ không đúng.');
+      await env.DB.prepare('INSERT INTO acct(name,pw,role) VALUES(?,?,0) ON CONFLICT(name) DO UPDATE SET pw=excluded.pw')
+        .bind(s.name, JSON.stringify(await pwHash(pw))).run();
+      await env.DB.prepare("DELETE FROM sessions WHERE role='staff' AND name=? AND token<>?").bind(s.name, s.token).run();
+    }
+    await env.DB.prepare('DELETE FROM devices WHERE token NOT IN (SELECT token FROM sessions)').run();
+    return { ok: true };
   },
 
   'POST /api/logout': async (env, req) => {
@@ -259,40 +289,55 @@ const routes = {
 
   'POST /api/test': async (env, req) => {
     const s = await session(env, req);
-    const devs = (await env.DB.prepare('SELECT d.*, s.role, s.staff_id, s.read_id FROM devices d JOIN sessions s ON s.token=d.token WHERE d.token=?').bind(s.token).all()).results || [];
+    const devs = (await env.DB.prepare('SELECT d.*, s.role, s.name, s.read_id FROM devices d JOIN sessions s ON s.token=d.token WHERE d.token=?').bind(s.token).all()).results || [];
     if (!devs.length) fail(400, 'Máy này chưa bật thông báo.');
     return pushTo(env, devs, { id: 0, kind: 'test', title: 'Tin thử', body: 'Thông báo đã hoạt động trên máy này ✅', url: '' });
   },
 
-  /* ----- ADMIN ----- */
-  'GET /api/admin': async (env, req) => {
-    await session(env, req, 'admin');
-    const devs = (await env.DB.prepare(
-      'SELECT d.id,d.created,d.last_ok,d.fails,d.ua,s.role,st.name FROM devices d JOIN sessions s ON s.token=d.token LEFT JOIN staff st ON st.id=s.staff_id ORDER BY s.role,st.name'
-    ).all()).results || [];
-    return { staff: await staffList(env, true), devices: devs, kinds: KINDS, cfg: await kindCfg(env), version: VERSION };
+  /** Cổng cho giao diện cũ của GAS: google.script.run.fn(...args) → { r } */
+  'POST /api/rpc': async (env, req) => {
+    const s = await session(env, req), b = await body(req);
+    const def = RPC[String(b.fn || '')];
+    if (!def) fail(400, 'Chức năng "' + b.fn + '" đang được chuyển sang app mới, anh/chị dùng tạm GAS cũ.');
+    if (def.level && s.level < def.level) fail(403, def.level >= 2 ? 'Chỉ ADMIN 2 được dùng chức năng này.' : 'Bạn chưa được cấp quyền ADMIN.');
+    const G = new Ctx(env, s);
+    const args = Array.isArray(b.args) ? b.args : [];
+    return { r: await def.fn(G, ...args.slice(def.pw ? 1 : 0)) };
   },
 
-  'POST /api/admin/staff': async (env, req) => {
-    await session(env, req, 'admin');
-    const list = (await body(req)).list;
-    if (!Array.isArray(list)) fail(400, 'Danh sách không hợp lệ.');
-    const seen = new Set(), stmts = [];
-    list.forEach((x, i) => {
-      const name = clip(x.name, 60);
-      if (!name || seen.has(name.toLowerCase())) return;
-      seen.add(name.toLowerCase());
-      if (x.id) stmts.push(env.DB.prepare('UPDATE staff SET name=?,active=?,sort=? WHERE id=?').bind(name, x.active === false ? 0 : 1, i, Number(x.id)));
-      else stmts.push(env.DB.prepare('INSERT INTO staff(name,active,sort) VALUES(?,?,?) ON CONFLICT(name) DO UPDATE SET active=excluded.active,sort=excluded.sort').bind(name, x.active === false ? 0 : 1, i));
-    });
-    if (stmts.length) await env.DB.batch(stmts);
-    // NV bị ẩn: gỡ máy để không nhận tin nữa
-    await env.DB.prepare('DELETE FROM devices WHERE token IN (SELECT s.token FROM sessions s JOIN staff st ON st.id=s.staff_id WHERE st.active=0)').run();
-    return { staff: await staffList(env, true) };
+  /* ----- ADMIN 2 ----- */
+  'GET /api/admin': async (env, req) => {
+    await session(env, req, 2);
+    const devs = (await env.DB.prepare(
+      'SELECT d.id,d.created,d.last_ok,d.fails,d.ua,s.role,s.name FROM devices d JOIN sessions s ON s.token=d.token ORDER BY s.role,s.name'
+    ).all()).results || [];
+    const names = await staffNames(env);
+    const accs = {};
+    ((await env.DB.prepare('SELECT name,pw,role FROM acct').all()).results || []).forEach(a => { accs[a.name] = a; });
+    return {
+      accounts: names.map(n => ({ name: n, role: (accs[n] || {}).role || 0, custom: !!(accs[n] && accs[n].pw), def: defaultPw(n) })),
+      devices: devs, kinds: KINDS, cfg: await kindCfg(env), version: VERSION, google: await google.googleInfo(env.DB)
+    };
+  },
+
+  'POST /api/admin/acct': async (env, req) => {
+    await session(env, req, 2);
+    const b = await body(req), name = String(b.name || '');
+    if ((await staffNames(env)).indexOf(name) < 0) fail(400, 'Không tìm thấy nhân viên.');
+    if (b.role !== undefined) {
+      const role = Math.max(0, Math.min(2, Number(b.role) || 0));
+      await env.DB.prepare('INSERT INTO acct(name,role) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET role=excluded.role').bind(name, role).run();
+    }
+    if (b.resetPw) {
+      await env.DB.prepare('UPDATE acct SET pw=NULL WHERE name=?').bind(name).run();
+      await env.DB.prepare("DELETE FROM devices WHERE token IN (SELECT token FROM sessions WHERE role='staff' AND name=?)").bind(name).run();
+      await env.DB.prepare("DELETE FROM sessions WHERE role='staff' AND name=?").bind(name).run();
+    }
+    return { ok: true };
   },
 
   'POST /api/admin/kinds': async (env, req) => {
-    await session(env, req, 'admin');
+    await session(env, req, 2);
     const b = await body(req), out = { staff: {}, admin: {} };
     for (const k of Object.keys(KINDS)) {
       out.staff[k] = !KINDS[k].admin && !!(b.staff || {})[k];
@@ -303,7 +348,7 @@ const routes = {
   },
 
   'POST /api/admin/send': async (env, req) => {
-    await session(env, req, 'admin');
+    await session(env, req, 2);
     const b = await body(req);
     if (!clip(b.title, 200) && !clip(b.body, 3000)) fail(400, 'Nhập tiêu đề hoặc nội dung.');
     const to = b.to === 'admin' ? false : b.to === 'all' ? true : Array.isArray(b.to) ? b.to : true;
@@ -311,27 +356,41 @@ const routes = {
   },
 
   'POST /api/admin/device/del': async (env, req) => {
-    await session(env, req, 'admin');
+    await session(env, req, 2);
     await env.DB.prepare('DELETE FROM devices WHERE id=?').bind(Number((await body(req)).id) || 0).run();
     return { ok: true };
   },
 
   'POST /api/admin/notif/del': async (env, req) => {
-    await session(env, req, 'admin');
+    await session(env, req, 2);
     await env.DB.prepare('DELETE FROM notifs WHERE id=?').bind(Number((await body(req)).id) || 0).run();
     return { ok: true };
   },
 
-  'POST /api/admin/password': async (env, req) => {
-    const s = await session(env, req, 'admin'), b = await body(req);
-    if (!(await pwCheck(env, b.old))) fail(400, 'Mật khẩu cũ không đúng.');
-    await kvSet(env, 'admin_pw', await pwHash(pwValid(b.pw)));
-    // đăng xuất mọi máy ADMIN khác
-    await env.DB.prepare("DELETE FROM sessions WHERE role='admin' AND token<>?").bind(s.token).run();
-    await env.DB.prepare("DELETE FROM devices WHERE token NOT IN (SELECT token FROM sessions)").run();
-    return { ok: true };
+  'POST /api/admin/google': async (env, req) => {
+    await session(env, req, 2);
+    const b = await body(req);
+    await google.saveClient(env.DB, b.clientId, b.clientSecret);
+    return { google: await google.googleInfo(env.DB) };
+  },
+  'POST /api/admin/google/start': async (env, req, url) => {
+    await session(env, req, 2);
+    const state = rnd(16);
+    await kvSet(env, 'gstate', { state, t: now() });
+    return { url: await google.authUrl(env.DB, url.origin, state) };
   }
 };
+
+/** Google gọi về sau khi anh bấm Cho phép */
+async function googleCallback(env, url) {
+  const st = await kvGet(env, 'gstate');
+  const back = msg => Response.redirect(url.origin + '/thongbao.html?google=' + encodeURIComponent(msg), 302);
+  if (!st || st.state !== url.searchParams.get('state') || now() - st.t > 15 * 60000) return back('Phiên kết nối hết hạn, bấm Kết nối lại.');
+  if (url.searchParams.get('error')) return back('Đã huỷ: ' + url.searchParams.get('error'));
+  try { await google.callback(env.DB, url.origin, url.searchParams.get('code')); } catch (e) { return back(e.message); }
+  await env.DB.prepare("DELETE FROM kv WHERE k='gstate'").run();
+  return back('ok');
+}
 
 export default {
   async fetch(req, env) {
@@ -341,12 +400,14 @@ export default {
       ORIGIN_SAVED = true;
       if ((await kvGet(env, 'origin')) !== url.origin) await kvSet(env, 'origin', url.origin);
     }
+    if (url.pathname === '/api/google/callback') return googleCallback(env, url);
     const h = routes[req.method + ' ' + url.pathname];
     if (!h) return json({ error: 'Không có API này.' }, 404);
     try {
       return json(await h(env, req, url));
     } catch (e) {
       if (e instanceof HttpErr) return json({ error: e.message }, e.status);
+      if (e instanceof UserErr) return json({ error: e.message }, 400);
       console.error(e);
       return json({ error: 'Lỗi máy chủ: ' + (e && e.message) }, 500);
     }
