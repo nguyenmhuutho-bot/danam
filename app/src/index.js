@@ -17,7 +17,7 @@ import { cvqlRoutes } from './cvql.js';
 
 import { dashRoutes, maMap } from './dash.js';
 
-const VERSION = '3.11.1';
+const VERSION = '3.12.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -176,6 +176,13 @@ async function unreadOf(env, s) {
  * Gửi thông báo: lưu lịch sử + đẩy tới các máy được nhận.
  * o: { kind, title, body, url, staff: true|false|[tên NV,...] (mặc định theo cài đặt loại tin), admin: true|false }
  */
+/** Bỏ icon/emoji trong tin (3.12): tin gọn, đọc thẳng nội dung */
+export function plain(t) {
+  return String(t == null ? '' : t)
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{2190}-\u{21FF}\u{2300}-\u{23FF}\u{FE0F}\u{200D}\u{20E3}]/gu, '')
+    .replace(/[ \t]{2,}/g, ' ').replace(/^[ \t]+/gm, '').trim();
+}
+
 export async function notify(env, o) {
   const kind = KINDS[o.kind] ? o.kind : 'msg';
   const cfg = await kindCfg(env);
@@ -185,7 +192,7 @@ export async function notify(env, o) {
     if (Array.isArray(o.staff)) { names = (o.force || cfg.staff[kind]) ? o.staff.map(String).filter(Boolean) : []; toStaff = names.length ? '|' + names.join('|') + '|' : ''; }
     else if (o.staff === true || (o.staff === undefined && cfg.staff[kind])) toStaff = '*';
   }
-  const title = clip(o.title, 200) || 'Thông báo', body = clip(o.body, 3000), url = clip(o.url, 500);
+  const title = clip(plain(o.title), 200) || 'Thông báo', body = clip(plain(o.body), 3000), url = clip(o.url, 500);
   const r = await env.DB.prepare('INSERT INTO notifs(at,kind,title,body,url,to_admin,to_staff,urgent,img,sender,due,need_img) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
     .bind(now(), kind, title, body, url, toAdmin, toStaff, o.urgent ? 1 : 0, clip(o.img, 200) || null, o.sender || null, o.due || null, o.need_img ? 1 : 0).run();
   const id = r.meta.last_row_id;

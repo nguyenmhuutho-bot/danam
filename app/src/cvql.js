@@ -8,6 +8,16 @@ const now = () => Date.now();
 const clip = (s, n) => String(s == null ? '' : s).slice(0, n);
 const CMD_MAX = 30 * 60000;          // lệnh quá 30 phút chưa chạy thì bỏ
 
+/** 13119000 → "13,1 tr"; 865000 → "865k" */
+const tien = v => { v = Math.round(+v || 0); return v >= 1e6 ? (v / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + ' tr' : v >= 1e3 ? Math.round(v / 1e3) + 'k' : v + 'đ'; };
+/** "Nguyễn Thị Bích Nhung" → "Nhung" */
+const ten = n => String(n || '').trim().split(/\s+/).pop() || '?';
+/** "Phường Hoà Hải, Ngũ Hành Sơn" → "Hoà Hải" */
+const phuong = a => String(a || '').split(',').pop().replace(/^\s*(Phường|Xã|P\.)\s*/i, '').trim();
+/** Bỏ thẻ "[1896]", dòng giờ "🕘 …", gạch đầu dòng thừa */
+const gon = t => String(t || '').replace(/\[\s*\d{3,6}\s*\]\s*/g, '').split('\n')
+  .filter(l => !/^\s*\S*\s*\d{1,2}:\d{2}(:\d{2})?\s+\d{1,2}\/\d{1,2}(\/\d{2,4})?\s*$/.test(l) && !/Bấm để gán đơn trong app/i.test(l)).join('\n');
+
 export function cvqlRoutes(H) {
   const { session, body, kvGet, kvSet, notify, staffNames, fail } = H;
 
@@ -34,9 +44,32 @@ export function cvqlRoutes(H) {
     /** Tin báo của script (xác nhận công, kết quả CVQL, đơn chưa gán, lỗi…) → chỉ ADMIN */
     'POST /api/cvql/msg': async (env, req) => {
       const b = await script(env, req);
-      const t = String(b.text || '').trim(); if (!t) fail(400, 'Tin trống.');
-      const lines = t.split('\n'), title = lines.shift();
-      await toAdmin(env, title, lines.join('\n').trim(), b.type === 'unassigned' ? '/#cvql' : '/#tb');
+      const t = gon(String(b.text || '').trim()); if (!t) fail(400, 'Tin trống.');
+      const lines = t.split('\n'), head = lines.shift();
+      // Kết quả CVQL: chỉ giữ dòng ✔/✖ của từng việc; Quỹ đã có tin riêng (/tien) nên bỏ khi thành công
+      if (/Kết quả CVQL/i.test(head)) {
+        const st = lines.filter(l => /^\s*[✔✖]/.test(l)).map(l => ({ ok: /^\s*✔/.test(l), t: l.replace(/^\s*[✔✖]\s*/, '').trim() }));
+        const rest = st.filter(x => !(x.ok && /^Quỹ:/.test(x.t)));
+        if (st.length && !rest.length) return { ok: true, skip: 1 };
+        if (rest.length) {
+          const bad = rest.filter(x => !x.ok);
+          const title = bad.length ? 'CVQL lỗi: ' + bad.map(x => x.t).join(' · ') : 'CVQL xong: ' + rest.map(x => x.t).join(' · ');
+          await toAdmin(env, title, bad.length ? rest.filter(x => x.ok).map(x => x.t).join('\n') : '', '/#tb');
+          return { ok: true };
+        }
+      }
+      // Đơn chưa gán: lấy danh sách script vừa gửi (/don) để tóm tắt
+      if (b.type === 'unassigned') {
+        const D = await kvGet(env, 'cvql_don'), L = D && now() - D.at < 5 * 60000 ? D.list : null;
+        if (L && L.length) {
+          const g = L.slice().sort((a, c) => (a.gio || '99').localeCompare(c.gio || '99'));
+          const ds = g.slice(0, 4).map(o => (o.gio || '--:--') + ' ' + (phuong(o.addr) || o.code)).join('\n') + (g.length > 4 ? '\n+' + (g.length - 4) + ' đơn' : '');
+          await toAdmin(env, (/NHẮC/i.test(head) ? 'Nhắc chốt: ' : '') + L.length + ' đơn chưa gán', ds, '/#cvql');
+          return { ok: true };
+        }
+      }
+      const title = head, body = lines.join('\n').trim();
+      await toAdmin(env, title, body, b.type === 'unassigned' ? '/#cvql' : '/#tb');
       return { ok: true };
     },
     /** Danh sách đơn chưa gán (đánh số) + NV đang ca của lần quét gần nhất */
@@ -75,13 +108,14 @@ export function cvqlRoutes(H) {
       ok.forEach(x => { (per[x.staff] = per[x.staff] || []).push(x); });
       for (const code of Object.keys(per)) {
         const n = nm(code); if (!n) continue;
-        const ds = per[code].map(x => { const o = info[x.code] || {}; return (o.gio ? o.gio + ' · ' : '') + x.code + (o.addr ? '\n   ' + o.addr : ''); });
-        await toStaff(env, [n], 'Bạn được gán ' + ds.length + ' đơn giao hàng', ds.join('\n'));
+        const ds = per[code].map(x => { const o = info[x.code] || {}; return (o.gio || '--:--') + ' ' + (phuong(o.addr) || x.code); });
+        await toStaff(env, [n], 'Bạn có ' + ds.length + ' đơn giao', ds.sort().join('\n'));
       }
-      const who = x => x.staff + (x.name ? ' - ' + x.name : '') + (nm(x.staff) ? '' : '');
-      await toAdmin(env, 'Gán đơn: ' + ok.length + ' xong' + (bad.length ? ' · ' + bad.length + ' lỗi' : ''),
-        ok.map(x => '✓ ' + x.code + ' → ' + who(x)).concat(bad.map(x => '✗ ' + x.code + ': ' + x.err)).join('\n') +
-        (ok.some(x => !nm(x.staff)) ? '\n(Mã NV chưa ghép tài khoản app thì không nhận được tin riêng)' : ''));
+      const tn = c => nm(c) || ten((ok.find(x => x.staff === c) || {}).name) || c, ks = Object.keys(per);
+      if (ok.length) await toAdmin(env, 'Đã gán ' + ok.length + ' đơn' + (ks.length === 1 ? ' cho ' + tn(ks[0]) : ''),
+        (ks.length > 1 ? ks.map(c => tn(c) + ' ' + per[c].length).join(' · ') : '') +
+        (ks.some(c => !nm(c)) ? (ks.length > 1 ? '\n' : '') + 'Chưa có tài khoản app: ' + ks.filter(c => !nm(c)).map(tn).join(', ') : ''));
+      if (bad.length) await toAdmin(env, 'Gán lỗi ' + bad.length + ' đơn', bad.map(x => x.code + ': ' + x.err).join('\n'));
       return { ok: true };
     },
     /** Kiểm quỹ: báo riêng từng NV đang giữ tiền (ADMIN đã có bảng tổng hợp trong tin kết quả CVQL) */
@@ -93,12 +127,17 @@ export function cvqlRoutes(H) {
         // Bảng kiểm quỹ không có cột mã riêng: mã nằm đầu tên "11248 - Nguyễn Thị Bích Nhung"
         const m = /^\s*(\d{3,10})\s*[-–:]\s*(.*)$/.exec(String(h.name || ''));
         if (!String(h.code || '').trim() && m) { h.code = m[1]; h.name = m[2]; }
-        const n = nm(h.code); const amt = Math.round(+h.amt || 0).toLocaleString('vi-VN') + 'đ';
-        if (!n) { miss.push((h.code ? h.code + ' - ' : '') + (h.name || '?')); continue; }
-        await toStaff(env, [n], 'Bạn đang giữ ' + amt + ' tiền mặt', 'Kiểm quỹ lúc ' + clip(b.time, 30) + ': bạn đang giữ ' + amt + '. Nhớ nộp tiền về siêu thị trước khi về nhé.');
+        h.app = nm(h.code);
+        if (!h.app) { miss.push(ten(h.name)); continue; }
+        await toStaff(env, [h.app], 'Bạn đang giữ ' + tien(h.amt), 'Nộp về siêu thị trước khi về');
       }
       await kvSet(env, 'cvql_tien', { at: now(), holders: hs, total: +b.total || 0 });
-      if (miss.length) await toAdmin(env, 'Kiểm quỹ: ' + miss.length + ' người chưa ghép tài khoản app', 'Không gửi được tin riêng cho: ' + miss.join(', ') + '\nGhép mã NV ở Dashboard › Target NV.', '/#tb');
+      if (hs.length) {
+        const g = hs.slice().sort((a, c) => (+c.amt || 0) - (+a.amt || 0)), tot = +b.total || hs.reduce((a, h) => a + (+h.amt || 0), 0);
+        await toAdmin(env, hs.length + ' NV giữ ' + tien(tot),
+          g.slice(0, 3).map(h => (h.app || ten(h.name)) + ' ' + tien(h.amt).replace(' tr', '')).join(' · ') + (g.length > 3 ? ' · +' + (g.length - 3) + ' người' : '') +
+          (miss.length ? '\nChưa có tài khoản app: ' + miss.join(', ') : ''), '/#tb');
+      }
       return { ok: true, miss };
     },
 
