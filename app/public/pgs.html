@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bán hàng</title>
+<style id="shellCss">
+  html,body{margin:0;min-height:100%;background:#F5F6F8;color:#0B1B3F;font:15px/1.5 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+  #splash[hidden]{display:none}#splash{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#4E586E;font-size:14px}
+  .imp{max-width:460px;margin:30px auto;padding:20px;background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .imp h2{margin:0 0 6px;font-size:18px}.imp p{color:#4E586E;font-size:14px;margin:6px 0}
+  .imp button{width:100%;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:700;background:#0B1B3F;color:#fff;margin-top:10px}
+  .imp button.s{background:#E6E9F0;color:#0B1B3F}.imp button:disabled{opacity:.6}
+  .imp pre{white-space:pre-wrap;font-size:12px;background:#F5F6F8;border-radius:10px;padding:10px}
+</style>
+</head>
+<body>
+<div id="splash">Đang mở Bán hàng…</div>
+<script>
+/* Bán hàng PG trong app 58250: giao diện = pg/gas/Index.html (chép thành /pgs-page lúc triển khai), máy chủ = /api/pgs (D1).
+   PG = tài khoản app được đánh dấu PG (tự nhận tên, chỉ xem của mình). ADMIN = xem hết + quản lý (không còn PIN). */
+(function () {
+  function LSg(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  var splash = document.getElementById('splash');
+  function say(t) { splash.hidden = false; splash.textContent = t; }
+  function rpc(fn, args) {
+    return fetch('/api/pgs', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (LSg('tok') || '') }, body: JSON.stringify({ fn: fn, args: args || [] }) })
+      .then(function (r) { return r.json().catch(function () { throw new Error('Lỗi mạng (HTTP ' + r.status + ')'); }); })
+      .then(function (j) { if (!j.ok) throw new Error(j.error || 'Lỗi máy chủ'); return j.r; });
+  }
+  function mkRun(ok, no) {
+    return new Proxy({}, { get: function (t, k) {
+      if (k === 'withSuccessHandler') return function (f) { return mkRun(f, no); };
+      if (k === 'withFailureHandler') return function (f) { return mkRun(ok, f); };
+      return function () { var a = [].slice.call(arguments); rpc(k, a).then(function (r) { ok && ok(r); }, function (e) { no && no(e); }); };
+    } });
+  }
+  window.VIA_LOADER = 0;
+  window.google = { script: { run: mkRun(null, null) } };
+  function mount(html, info) {
+    var doc = new DOMParser().parseFromString(html, 'text/html'), list = [];
+    doc.querySelectorAll('script').forEach(function (s) { list.push(s.src ? { src: s.getAttribute('src') } : { code: s.textContent }); s.remove(); });
+    document.getElementById('shellCss').remove();
+    [].slice.call(doc.head.children).forEach(function (n) { if (n.tagName === 'META' || n.tagName === 'TITLE' || n.tagName === 'BASE') return; document.head.appendChild(document.importNode(n, true)); });
+    document.body.innerHTML = doc.body.innerHTML;
+    var st = document.createElement('style');
+    st.textContent =
+      ':root{--brand:#0B1B3F;--brand-2:#1E3A78;--accent:#F5B800;--brand-soft:#E6E9F0}' +
+      '@media (prefers-color-scheme:dark){:root{--brand:#15171C;--brand-2:#262A33;--accent:#F5C330;--brand-soft:#262A33;--bg:#000;--card:#15171C}}' +
+      // không còn PIN / NTFY / cập nhật code / Sheet; nhân viên lấy theo danh sách của app
+      '#adLock,.admin-h,#adTabs [data-t=pin],#adPin,.card:has(#htNtfy),.card:has(#btnCapNhat),.card:has(#htSheet),#adNV>.btn-full{display:none!important}' +
+      (info.admin ? '' : '#gear{display:none!important}.pg-card{pointer-events:none}.pg-card .chev{display:none}');
+    document.head.appendChild(st);
+    (function run(i) {
+      if (i >= list.length) { after(info); return; }
+      var s = list[i], e = document.createElement('script');
+      if (s.src) { e.src = s.src; e.onload = e.onerror = function () { run(i + 1); }; document.body.appendChild(e); }
+      else { e.text = patch(s.code, info); document.body.appendChild(e); run(i + 1); }
+    })(0);
+  }
+  /* sửa nhỏ mã trang cũ: tên "Huy (497)" → chữ cái + lời chào theo tên; ADMIN không bị bật bảng chọn PG, mở thẳng Thống kê */
+  function patch(code, info) {
+    code = code.split("String(t).replace(/^(PG|NV)\\s+/i, '')").join("String(t).replace(/\\s*\\([^)]*\\)\\s*$/, '').replace(/^(PG|NV)\\s+/i, '')");
+    if (info.admin) code = code.replace("if (!S.pg) setTimeout(() => moSheet('sheetPG'), 300);", "setTimeout(() => chuyenTab('tk'), 50);");
+    return code;
+  }
+  function after(info) {
+    try {
+      if (info.admin) {
+        var m = document.getElementById('adMain'); if (m) m.classList.remove('hidden');
+        var hint = document.createElement('div'); hint.className = 'hint';
+        hint.textContent = 'PG và NV bán hàng lấy theo danh sách tài khoản của app (đánh dấu PG ở Quản trị › Lịch làm việc · Cài đặt). Ở đây chỉ sửa chỉ tiêu.';
+        var nv = document.getElementById('adNV'); if (nv) nv.insertBefore(hint, nv.firstChild);
+      }
+    } catch (e) {}
+  }
+  function importUi(info) {
+    splash.hidden = true;
+    var d = document.createElement('div'); d.className = 'imp';
+    d.innerHTML = '<h2>📦 Chuyển dữ liệu Bán hàng</h2><p>App chưa có đơn nào. Bấm để chép toàn bộ đơn, chỉ tiêu PG và nhóm hàng từ Sheet <b>"Báo cáo bán hàng PG - ĐMX"</b> (GAS cũ). Sheet giữ nguyên.</p><button id="go">Bắt đầu chuyển</button><button id="skip" class="s">Bỏ qua</button><pre id="lg" hidden></pre>';
+    document.body.appendChild(d);
+    d.querySelector('#skip').onclick = function () { d.remove(); start(info); };
+    d.querySelector('#go').onclick = function () {
+      var b = this, lg = d.querySelector('#lg'); b.disabled = true; lg.hidden = false; lg.textContent = 'Đang chép…';
+      rpc('appImport', []).then(function (r) {
+        lg.textContent = '✓ ' + r.don + ' đơn (' + r.dong + ' dòng) · chỉ tiêu ' + r.ct + ' PG · ' + r.nhom + ' nhóm hàng' + (r.la.length ? '\nKhông ghép được PG: ' + r.la.join(', ') : '') + '\nĐang mở…';
+        setTimeout(function () { location.reload(); }, 1500);
+      }, function (e) { lg.textContent = '⚠️ ' + e.message; b.disabled = false; });
+    };
+  }
+  function start(info) {
+    say('Đang mở Bán hàng…');
+    try { if (info.me) localStorage.setItem('pgDMX', info.me); if (info.admin) sessionStorage.setItem('pinDMX', 'app'); } catch (e) {}
+    fetch('/pgs-page', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(function (h) { mount(h, info); }, function (e) { say('Không tải được trang (' + e.message + '). Kiểm tra mạng rồi mở lại.'); });
+  }
+  if (!LSg('tok')) { say('Mở Bán hàng từ trong app 1896 Công việc (cần đăng nhập).'); return; }
+  rpc('appLayDanhSach', []).then(function (d) {
+    var info = { admin: d.admin, me: d.me };
+    if (!d.admin && !d.pg.length) { say('Tài khoản này chưa được đánh dấu là PG. Nhờ quản lý bật ở Quản trị › Lịch làm việc · Cài đặt.'); return; }
+    if (d.admin) return rpc('appAdminHeThong', []).then(function (h) { if (!h.n) importUi(info); else start(info); }, function () { start(info); });
+    start(info);
+  }, function (e) { say('⚠️ ' + e.message); });
+})();
+</script>
+</body>
+</html>

@@ -65,19 +65,6 @@ export function vpRoutes(H) {
       await env.DB.prepare('UPDATE vp_kn SET st=?, reply=?, reply_at=? WHERE id=?').bind(ok ? 'ok' : 'no', reply || null, now(), k.id).run();
       await notify(env, { kind: 'vp', title: ok ? '✅ Khiếu nại được chấp nhận' : '❌ Khiếu nại chưa được chấp nhận', body: 'Vi phạm #' + k.vid + (ok ? ' đã được huỷ.' : '.') + (reply ? '\nQuản lý: ' + reply : ''), staff: [k.name], admin: false, force: true, url: '/#vp' });
       return { ok: true };
-    },
-    /** Link trang Báo cáo bán hàng PG (ADMIN đặt; chỉ PG + ADMIN đọc) */
-    'GET /api/pgsales': async (env, req) => {
-      const s = await session(env, req), cfg = (await kvGet(env, 'pg_cfg')) || {};
-      if (s.level < 2 && !cfg[s.name]) fail(403, 'Chỉ PG dùng mục này.');
-      return { url: (await kvGet(env, 'pg_sales_url')) || '' };
-    },
-    'POST /api/pgsales': async (env, req) => {
-      await session(env, req, 2);
-      const b = await body(req), u = clip(b.url, 400);
-      if (u && !/^https:\/\/script\.google\.com\//.test(u)) fail(400, 'Link phải là https://script.google.com/…');
-      await H.kvSet(env, 'pg_sales_url', u);
-      return { ok: true };
     }
   };
 }

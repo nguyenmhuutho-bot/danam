@@ -1272,18 +1272,8 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     });
     load();
   }
-  /** Bán hàng (PG): mở trang Báo cáo bán hàng PG; ADMIN đặt link */
-  async function pgSales() {
-    try {
-      const r = await J('/api/pgsales');
-      if (r.url && lvl() < 2) return sheet({ title: 'Bán hàng', frame: r.url });
-      if (lvl() < 2) return toast('Quản lý chưa cài trang bán hàng', 'err');
-      const s = sheet({ title: 'Bán hàng', full: false, html: (r.url ? '<button class="a3-btn" id="bhGo">' + ic('th') + 'Mở Báo cáo bán hàng PG</button>' : '') +
-        '<div class="a3c" style="margin-top:12px"><label class="a3-lb" for="bhU">Link trang Báo cáo bán hàng PG (GAS /exec)</label><input class="a3-in" id="bhU" value="' + esc(r.url) + '" placeholder="https://script.google.com/macros/s/…/exec"><button class="a3-btn sm" id="bhS" style="margin-top:8px">Lưu link</button><p class="a3-mu" style="margin:8px 0 0">Link chỉ lưu trong app, PG bấm ô Bán hàng là mở.</p></div>' });
-      const go = s.body.querySelector('#bhGo'); if (go) go.onclick = () => sheet({ title: 'Bán hàng', frame: r.url });
-      s.body.querySelector('#bhS').onclick = async () => { try { await J('/api/pgsales', { url: s.body.querySelector('#bhU').value.trim() }); toast('Đã lưu link'); s.close(); } catch (e) { toast(e.message, 'err'); } };
-    } catch (e) { toast(e.message, 'err'); }
-  }
+  /** Bán hàng (PG nhập đơn · ADMIN thống kê + cài đặt): trang pgs.html trong khung */
+  function pgSales() { return sheet({ title: 'Bán hàng', frame: '/pgs' }); }
   /* ---------------- CV Leader ---------------- */
   function nhacSheet() {
     if (!S.state) return;
@@ -1674,7 +1664,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     const d = e.data || {};
     if (d.t === 'push') loadInbox();
     if (d.t === 'upd') window.__upd58 = 1;   // có bản mới: mở lại app (quay lại từ nền) sẽ tự tải bản mới
-    if (d.t === 'open') { if (/#gopy/.test(d.url)) gopy(); else if (/#pwreq/.test(d.url)) pwqSheet(); else if (/#vp/.test(d.url)) vpSheet(); else if (/#lichcf/.test(d.url)) lichCfgSheet(); else if (/#lich/.test(d.url)) lichSheet(); else setTab('tb'); }
+    if (d.t === 'open') { if (/#gopy/.test(d.url)) gopy(); else if (/#pwreq/.test(d.url)) pwqSheet(); else if (/#vp/.test(d.url)) vpSheet(); else if (/#bh/.test(d.url)) pgSales(); else if (/#lichcf/.test(d.url)) lichCfgSheet(); else if (/#lich/.test(d.url)) lichSheet(); else setTab('tb'); }
     if (d.t === 'push') pwqLoad();
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (window.__upd58 && !SHEETS.length) return location.reload(); loadInbox(); gyBadge(); });
@@ -1704,6 +1694,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     headerShrink(); ptr(); offline();
     renderCv(); loadInbox(); gyBadge(); pwqLoad(); vpCount();
     if (/#pwreq/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pwqSheet, 400); }
+    if (/#bh/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pgSales, 400); }
     if (/#vp/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(vpSheet, 400); }
     if (/#lich/.test(location.hash)) { const cf = /#lichcf/.test(location.hash); history.replaceState(null, '', '/'); setTimeout(cf ? lichCfgSheet : lichSheet, 400); }
     setTimeout(coach, 1200);
