@@ -1,0 +1,36 @@
+# Kế hoạch app 58250 bản 4 (anh chốt 19/12)
+
+Mục tiêu: quản lý không phải đi hỏi — mỗi việc có người làm, có hạn, có bằng chứng; app tự nhắc, tự ghi lỗi, tự báo cáo.
+
+## Quản lý (ADMIN)
+- Trang chính, từ trên xuống: **Việc sai** (mỗi dòng 1 nút xử lý: Nhắc / Gán / Duyệt; không có gì thì 1 dòng "Mọi việc đúng hạn") → **4 số kinh doanh** (doanh số ngày / target, luỹ kế tháng / target, PG hôm nay, top 3 / bét 3 NV) → công cụ điều hành.
+- Mỗi thông tin chỉ xuất hiện 1 lần. Icon 1 màu navy; đỏ chỉ dùng cho việc sai.
+- Báo cáo tự động: 07:30 đầu ngày · 22:00 cuối ngày · tối CN tổng kết tuần · ngày cuối tháng tổng kết tháng.
+
+## Nhắc việc + vi phạm + chuyên cần
+- Nhắc 3 bậc: trước hạn 30' nhắc NV → trễ báo Leader trong ngày → trễ quá 1 giờ báo Quản lý.
+- Tự ghi vi phạm luôn: nộp quá hạn hoặc không nộp = 1 lỗi (OFF / đã báo nghỉ không tính). NV muốn huỷ thì khiếu nại.
+- Điểm chuyên cần = % việc đúng hạn; bảng xếp hạng CÔNG KHAI theo tuần + tháng; tối CN báo top 3 tuần.
+
+## Nhân viên + PG (chung giao diện)
+- Đầu trang: ca hôm nay + việc tiếp theo + nút làm ngay; 1 dòng nhỏ: doanh số tháng / target · hạng doanh số · hạng chuyên cần.
+- Bên dưới: việc trong ngày xếp theo giờ hạn, xong thì gạch.
+- Việc mới: nộp tiền cuối ca = theo kiểm quỹ tự động (script kiểm sau giờ kết ca từng NV; còn giữ → nhắc; 30' sau còn giữ → ghi lỗi + báo QL). NV không phải bấm.
+- Leader trong ngày (trực MXH + 8NTTT): nhận báo trễ bậc 2, xem việc cả nhóm, nhắc + giao việc.
+
+## Thanh dưới
+Hôm nay · Thông báo · Số liệu (Dashboard + xếp hạng chuyên cần) · Tôi (lịch, vi phạm, góp ý, tài khoản; QL có thêm Quản lý).
+
+## Việc định kỳ
+- Mẫu chung, Quản lý + Trưởng ca tạo/sửa trong app: chu kỳ (tuần / tháng / ngày chọn), ai làm, chia phần, bằng chứng (ảnh trước/sau, checklist, nhập số), hạn, báo trước tối hôm trước. Cùng luật nhắc 3 bậc / lỗi / chuyên cần.
+- Ai làm: chọn từng việc — tự xoay vòng, hoặc toàn bộ. "Toàn bộ" chọn khi tạo: chỉ ai có ca ngày đó, hoặc tất cả kể cả OFF.
+- Toàn bộ cùng làm: anh đặt danh sách khu (VS kính) / ngành hàng (kiểm kê), app chia đều, mỗi người nộp phần mình. Kiểm kê có chênh lệch → báo QL ngay.
+- Tờ rơi + Roadshow: GIỮ trang hiện có (tuyến, bản đồ); mỗi đợt phát / buổi roadshow tự thành việc trong danh sách hôm nay của NV (hạn, nhắc, lỗi, chuyên cần). Khách tiếp cận theo dõi đến đơn: NV nhập khách (tên, SĐT, khu) → khách mua thì bấm Đã mua + mã đơn → báo cáo khu / buổi nào ra đơn.
+
+## Script CVQL
+- Máy tính mở trang Điều phối suốt giờ làm. Không lưu mật khẩu công ty lên máy chủ. Script im quá 15 phút → app báo Quản lý.
+
+## Thứ tự làm (mỗi đợt anh duyệt ảnh mẫu trước)
+1. Giao diện mới: Quản lý, NV/PG, thanh dưới.
+2. Nhắc 3 bậc + tự ghi vi phạm + chuyên cần + việc định kỳ.
+3. Kiểm quỹ theo ca + cảnh báo script im lặng + 4 báo cáo + theo dõi khách đến đơn.

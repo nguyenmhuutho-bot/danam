@@ -65,6 +65,7 @@ Luồng: rss.app (trang nguồn) → GAS lấy bài mỗi 30 phút → Gemini vi
 - Migration mới KHÔNG tự chạy: sau khi triển khai phải chạy `wrangler d1 execute dmx58250 --remote --file migrations/000X_….sql`.
 - 2 vai trò: ADMIN (mật khẩu đặt lần đầu, băm trong D1) nhận mọi tin + Cài đặt; Nhân viên chọn tên, chỉ nhận tin được cho phép.
 - Đồng bộ: push `main` → `.github/workflows/app-deploy.yml` tự triển khai (cần secrets CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID). Tăng `VERSION` trong `index.js` mỗi lần sửa. Nếu GitHub Actions lỗi mã Cloudflare: Claude triển khai thẳng bằng `app/scripts/deploy_tructiep.sh <D1_ID>` (gói public/ vào Worker, dùng mã Cloudflare đã lưu trong môi trường cloud).
+- Kế hoạch bản 4 (anh chốt 19/12): `app/KE_HOACH_4.md` — đọc trước khi sửa giao diện, nhắc việc, vi phạm, việc định kỳ, báo cáo.
 - Giai đoạn: 1 nền + app + đẩy + đăng nhập (xong 18/12) · 2 bot LINE · 3 điểm danh/share/vệ sinh/lịch tự động · 4 LLV, CVQL, đổ số, duyệt bài, sao lưu. Code GAS gốc đọc từ Drive (file script "58250 - AI"), KHÔNG commit code gốc.
 
 ## Dự án: Script CVQL Tampermonkey, báo về app 58250 từ 19/12
