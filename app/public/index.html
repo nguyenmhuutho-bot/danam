@@ -903,7 +903,7 @@ function showScreen(tab) {
   if (tab === 'vs') { renderVsTab(); vsLoad(true); }
   if (tab === 'home') { S.state ? renderHome() : null; loadState(true); }
   if (tab === 'summary') { if (!S.sum.date) S.sum.date = S.state ? S.state.date : new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }); renderSummary(); loadSummary(); }
-  if (tab === 'admin') renderAdmin();
+  if (tab === 'admin') { if (window.APP3 && APP3.share) { APP3.share(); return; } renderAdmin(); }
 }
 
 /* =========================================================

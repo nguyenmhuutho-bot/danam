@@ -747,27 +747,45 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     };
   }
   function tiles() {
-    const A = isAdmin(), L = lvl(), PG = !!ME().pg;
-    const daily = [
-      T('tt', 'Truyền thông Online', 'tt', 'blue', groupInfo(['sang', 'chieu', 'tiktok'])),
-      T('vs', 'Vệ sinh', 'vs', 'teal', groupInfo(['vesinh'])),
-      T('vp', L >= 2 ? 'Vi phạm' : 'Vi phạm của tôi', 'alert', 'red', { badge: VPN.n || '' })
+    const L = lvl();
+    if (L >= 2) {   // ADMIN: Theo dõi · Giao việc · Quản trị
+      const dot = PWQ.n || '';
+      return {
+        sec: [
+          ['Theo dõi', 'dg', [
+            T('hn', 'Hôm nay', 'check', 'blue', groupInfo(['sang', 'chieu', 'tiktok', 'vesinh'])),
+            T('vp', 'Vi phạm', 'alert', 'red', { badge: VPN.n || '' }),
+            T('bh', 'Bán hàng PG', 'th', 'orange'),
+            T('tr', 'Tờ rơi', 'map', 'green'),
+            T('ca', 'Lịch làm việc', 'ca', 'violet')]],
+          ['Giao việc', 'ml', [
+            T('gtb', 'Gửi thông báo · Giao việc', 'send', 'indigo'),
+            T('nh', 'Nhắc người chưa làm', 'bellR', 'red')]],
+          ['Quản trị', 'ml', [
+            T('qnv', 'Nhân viên & mật khẩu', 'users', 'sky', { badge: dot }),
+            T('qtb', 'Thông báo tự động', 'tb', 'amber'),
+            T('qkn', 'Kết nối (Google, LINE, Telegram)', 'gear', 'slate'),
+            T('lichcf', 'Cài đặt Lịch làm việc', 'ca', 'violet'),
+            T('qtr', 'Cài đặt Tờ rơi', 'map', 'green'),
+            T('bshare', 'Bài share Fanpage', 'fb', 'blue')]]
+        ]
+      };
+    }
+    const sec = [
+      ['Công việc hằng ngày', 'dg', [
+        T('tt', 'Truyền thông Online', 'tt', 'blue', groupInfo(['sang', 'chieu', 'tiktok'])),
+        T('vs', 'Vệ sinh', 'vs', 'teal', groupInfo(['vesinh'])),
+        T('vp', 'Vi phạm của tôi', 'alert', 'red', { badge: VPN.n || '' })]],
+      ['Công việc định kỳ', 'dg', [
+        T('tr', 'Tờ rơi', 'map', 'green'),
+        T('ca', 'Lịch làm việc', 'ca', 'violet')]]
     ];
-    if (L >= 1) daily.push(T('ld', 'Công việc Leader', 'ld', 'indigo'));
-    if (L >= 2) daily.push(T('bh', 'Bán hàng', 'th', 'orange'));   // PG mở Bán hàng ở thanh dưới
-    const per = [
-      T('tr', 'Tờ rơi', 'map', 'green'),
-      T('rs', 'Roadshow', 'send', 'pink'),
-      T('ks', 'Khảo sát', 'clip', 'amber'),
-      T('ca', 'Lịch làm việc', 'ca', 'violet'),
-      T('kh', L >= 2 ? 'Khách hàng' : 'Khách của tôi', 'users', 'sky')
-    ];
-    const mg = [];
-    if (L >= 1) mg.push(T('th', 'Tổng hợp', 'th', 'amber'));
-    if (L >= 2) mg.push(T('tbx', 'Tạo thông báo', 'tb', 'red'));
-    if (L >= 2) mg.push(T('pwq', 'Yêu cầu mật khẩu', 'key', 'amber', { badge: PWQ.n || '' }));
-    if (L >= 1) mg.push(T('qt', 'Quản trị', 'qt', 'slate'));
-    return { daily, per, mg };
+    if (L >= 1) sec.push(['Leader', 'ml', [
+      T('th', 'Hôm nay · cả nhóm', 'th', 'amber'),
+      T('nh', 'Nhắc NV chưa làm', 'bellR', 'red'),
+      T('gv', 'Giao việc', 'send', 'indigo'),
+      T('bshare', 'Bài share Fanpage', 'fb', 'blue')]]);
+    return { sec };
   }
   let lastDone = null;
   function renderCv() {
@@ -800,12 +818,11 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
       lastDone = d;
     }
     navPg();
-    const TS = tiles(), daily = TS.daily, mg = TS.mg;
-    const left = isAdmin() || !S.me ? '' : daily.reduce((n2, t) => n2 + (t.n ? t.n - t.d : 0), 0);
-    el.innerHTML = pc +
-      '<div class="sx"><h2>Công việc hằng ngày</h2><span>' + (left ? left + ' việc cần làm' : '') + '</span></div><div class="dg dg3">' + daily.map((t, i) => cardHtml(t, i)).join('') + '</div>' +
-      '<div class="sx"><h2>Công việc định kỳ</h2></div><div class="dg dg3">' + TS.per.map((t, i) => cardHtml(t, i + daily.length)).join('') + '</div>' +
-      (mg.length ? '<div class="sx"><h2>Quản lý</h2></div><div class="ml">' + mg.map(rowHtml).join('') + '</div>' : '');
+    const TS = tiles(), first = TS.sec[0][2];
+    const left = isAdmin() || !S.me ? '' : first.reduce((n2, t) => n2 + (t.n ? t.n - t.d : 0), 0);
+    let ix = 0;
+    el.innerHTML = pc + TS.sec.map((g, gi) => '<div class="sx"><h2>' + g[0] + '</h2>' + (gi === 0 && left ? '<span>' + left + ' việc cần làm</span>' : '') + '</div>' +
+      (g[1] === 'dg' ? '<div class="dg dg3">' + g[2].map(t => cardHtml(t, ix++)).join('') + '</div>' : '<div class="ml">' + g[2].map(rowHtml).join('') + '</div>')).join('');
     animIn(el);
     const n = isAdmin() ? 0 : TK.map(myTask).filter(x => x && x.cls === 'late').length;
     const b = $('cvN'); if (b) { b.hidden = !n; b.textContent = n; }
@@ -864,33 +881,48 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
       return T(x, TNAME[x], TICON[x], x === 'tiktok' ? 'ink' : x === 'vesinh' ? 'teal' : x === 'sang' ? 'amber' : 'orange', Object.assign(info, { go: () => openTask(x) }));
     });
     if (k === 'tt') return groupSheet('Truyền thông', sub(['sang', 'chieu', 'tiktok']));
+    if (k === 'hn') return groupSheet('Hôm nay', [T('th', 'Tổng hợp', 'th', 'amber', { go: sumSheet })].concat(sub(['sang', 'chieu', 'tiktok', 'vesinh']), [T('vsmap', 'Sơ đồ vệ sinh', 'map', 'green', { go: () => screen('vs') })]));
+    if (k === 'gtb') return groupSheet('Gửi thông báo · Giao việc', [
+      T('tbx', 'Gửi thông báo', 'tb', 'red', { sub: 'Khẩn, hẹn giờ, theo ca', go: () => screen('bell', 'Gửi thông báo') }),
+      T('gv', 'Giao việc', 'send', 'indigo', { sub: 'Có hạn chót, cần ảnh', go: () => giaoSheet() })]);
+    if (k === 'nh') return nhacSheet();
+    if (k === 'gv') return giaoSheet();
+    if (k === 'qnv') return groupSheet('Nhân viên & mật khẩu', [
+      T('acc', 'Tài khoản nhân viên', 'users', 'sky', { go: () => sysSet('Tài khoản nhân viên') }),
+      T('pwq', 'Yêu cầu mật khẩu', 'key', 'amber', { badge: PWQ.n || '', go: pwqSheet })]);
+    if (k === 'qtb') return sysSet('Loại tin ai được nhận');
+    if (k === 'qkn') return sysSet('Kết nối Google', true);
+    if (k === 'lichcf') return lichCfgSheet();
+    if (k === 'qtr') return groupSheet('Cài đặt Tờ rơi', [
+      T('trdot', 'Đợt phát', 'tt', 'green', { go: () => trOpen('dot', 'adm', 'Đợt phát tờ rơi') }),
+      T('trnv', 'Nhân viên', 'users', 'indigo', { go: () => trOpen('nv', 'adm', 'Nhân viên tờ rơi') }),
+      T('trkhu', 'Bản đồ khu', 'map', 'teal', { go: () => trOpen('khu', 'adm', 'Bản đồ khu') }),
+      T('trbs', 'Cài đặt', 'gear', 'slate', { go: () => trOpen('bs', 'adm', 'Cài đặt Tờ rơi') })]);
     if (k === 'vs') return groupSheet('Vệ sinh', sub(['vesinh']).concat([T('vsmap', 'Sơ đồ vệ sinh', 'map', 'green', { go: () => screen('vs') })]));
     if (k === 'vp') return vpSheet();
     if (k === 'bh') return pgSales();
     if (k === 'rs') return trOpen('rs', A ? 'adm' : 'nv', 'Roadshow');
     if (k === 'ks') return A ? trOpen('pt', 'adm', 'Khảo sát') : trOpen('me', 'nv', 'Khảo sát');
     if (k === 'kh') return A ? trOpen('kh', 'adm', 'Khách hàng') : trOpen('mk', 'nv', 'Khách của tôi');
-    if (k === 'ca') return groupSheet('Lịch làm việc', [
-      T('me', 'Ca của tôi', 'user', 'violet', A ? { soon: 1 } : { go: () => caSheet(false) }),
+    if (k === 'ca') return groupSheet('Lịch làm việc', (A ? [] : [T('me', 'Ca của tôi', 'user', 'violet', { go: () => caSheet(false) })]).concat([
       T('team', 'Cả ST', 'users', 'indigo', { go: () => caSheet(true) }),
-      T('dk', 'Đăng ký lịch', 'plus', 'slate', { go: lichSheet })
-    ]);
+      T('dk', A ? 'Xếp / đăng ký lịch' : 'Đăng ký lịch', 'plus', 'slate', { go: lichSheet })
+    ]));
     if (k === 'th') return sumSheet();
     if (k === 'tr') return trSheet();
     if (k === 'ld') return groupSheet('Công việc Leader', [
-      T('fb', 'Đăng bài Fanpage', 'fb', 'blue', { soon: 1 }),
       T('nh', 'Nhắc NV chưa làm', 'bellR', 'red', { go: nhacSheet }),
       T('gv', 'Giao việc nhanh', 'send', 'indigo', { go: () => giaoSheet() })
     ]);
     if (k === 'tbx') return screen('bell', 'Tạo thông báo');
     if (k === 'qt') return qtSheet();
-    if (k === 'bshare') return screen('admin', 'Bài cần share');
+    if (k === 'bshare') return shareSheet();
     if (k === 'set') return sysSet();
     if (k === 'pwq') return pwqSheet();
   }
   /** Menu Quản trị: Bài cần share (ADMIN 1+) · Cài đặt hệ thống (chỉ ADMIN 2) */
   function qtSheet() {
-    const L = lvl(), it = [T('bshare', 'Bài cần share', 'fb', 'blue', { go: () => tileGo('bshare') })];
+    const L = lvl(), it = [T('bshare', 'Bài share Fanpage', 'fb', 'blue', { go: () => tileGo('bshare') })];
     if (L >= 2) it.push(
       T('set', 'Cài đặt hệ thống', 'gear', 'slate', { go: sysSet }),
       T('lichcf', 'Lịch làm việc · Cài đặt', 'ca', 'violet', { go: lichCfgSheet }),
@@ -903,15 +935,60 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
   /** Tờ rơi (toroi.html trong khung): NV thấy việc của mình, ADMIN thấy phần quản lý */
   function trOpen(t, m, title) { return sheet({ title: title || 'Tờ rơi', frame: '/toroi?t=' + t + '&m=' + m }); }
   function trSheet() {
-    if (lvl() < 2) return trOpen('td', 'nv', 'Tuyến tờ rơi');
+    if (lvl() < 2) return groupSheet('Tờ rơi', [
+      T('td', 'Tuyến tờ rơi', 'map', 'green', { go: () => trOpen('td', 'nv', 'Tuyến tờ rơi') }),
+      T('rs', 'Roadshow', 'send', 'pink', { go: () => trOpen('rs', 'nv', 'Roadshow') }),
+      T('ks', 'Khảo sát', 'clip', 'amber', { go: () => trOpen('me', 'nv', 'Khảo sát') }),
+      T('kh', 'Khách của tôi', 'users', 'sky', { go: () => trOpen('mk', 'nv', 'Khách của tôi') })]);
     return groupSheet('Tờ rơi', [
       T('hn', 'Hôm nay', 'check', 'blue', { go: () => trOpen('hn', 'adm', 'Tờ rơi · Hôm nay') }),
       T('td', 'Theo dõi phát', 'map', 'green', { go: () => trOpen('td', 'adm', 'Theo dõi phát') }),
       T('tdo', 'Lịch & tiến độ', 'clock', 'violet', { go: () => trOpen('tdo', 'adm', 'Lịch & tiến độ') }),
-      T('bc', 'Báo cáo tuần', 'th', 'slate', { go: () => trOpen('bc', 'adm', 'Báo cáo tuần') })
-    ]);
+      T('bc', 'Báo cáo tuần', 'th', 'slate', { go: () => trOpen('bc', 'adm', 'Báo cáo tuần') }),
+      T('rs', 'Roadshow', 'send', 'pink', { go: () => trOpen('rs', 'adm', 'Roadshow') }),
+      T('ks', 'Khảo sát', 'clip', 'amber', { go: () => trOpen('pt', 'adm', 'Khảo sát') }),
+      T('kh', 'Khách hàng', 'users', 'sky', { go: () => trOpen('kh', 'adm', 'Khách hàng') })]);
   }
-  function sysSet() { if (lvl() < 2) return toast('Chỉ ADMIN được vào Cài đặt hệ thống'); if (hasS()) S.tbSub = 'set'; screen('bell', 'Cài đặt hệ thống'); }
+  /** Bài share Fanpage (ca sáng/chiều): xem, thêm, xoá — thay khu ADMIN cũ */
+  function shareSheet() {
+    const s2 = sheet({ title: 'Bài share Fanpage', html: '<div class="sk" style="height:120px"></div>' });
+    const draw = d => {
+      s2.body.innerHTML = '<p class="a3-mu" style="margin:0 4px 10px">Cập nhật: <b>' + esc(d.updated || '—') + '</b></p>' + ['sang', 'chieu'].map(sh => {
+        const list = (d.posts && d.posts[sh]) || [], nm = sh === 'sang' ? 'sáng' : 'chiều';
+        return '<div class="sx"><h2>Ca ' + nm + '</h2><span>' + list.length + ' bài</span></div><div class="a3c">' +
+          (list.length ? list.map((p, i) => '<div class="a3-row" style="padding:6px 0;border-bottom:1px solid var(--a-line)"><div class="f1"><b>' + (i + 1) + '. ' + esc(p.title) + '</b><div class="a3-mu" style="word-break:break-all"><a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.url) + '</a></div></div>' +
+            '<button class="a3-btn sec sm" data-sd="' + esc(p.id) + '" data-t="' + esc(p.title) + '">Xoá</button></div>').join('') : '<p class="a3-mu" style="margin:0 0 6px">Chưa có bài nào.</p>') +
+          '<label class="a3-lb">Tiêu đề bài</label><input class="a3-in" data-st="' + sh + '" maxlength="200" placeholder="VD: BLACK FRIDAY – GIẢM ĐẾN 50%">' +
+          '<label class="a3-lb">Link bài</label><input class="a3-in" data-su="' + sh + '" type="url" placeholder="https://facebook.com/...">' +
+          '<button class="a3-btn" data-sa="' + sh + '" style="margin-top:10px">' + ic('plus') + 'Thêm bài ca ' + nm + '</button></div>';
+      }).join('');
+    };
+    const run = (fn, ...a) => window.api(fn, '', ...a).then(r => draw(r && r.posts ? r : r.data)).catch(e => toast(e.message, 'err'));
+    s2.body.addEventListener('click', async e => {
+      const d = e.target.closest('[data-sd]'), a = e.target.closest('[data-sa]');
+      if (d) { if (await window.ask({ icon: '🗑', t: 'Xoá bài "' + d.dataset.t + '"?', ok: 'Xoá' })) run('admin1DeletePost', d.dataset.sd).then(() => toast('Đã xoá bài')); }
+      if (a) {
+        const sh = a.dataset.sa, t = s2.body.querySelector('[data-st="' + sh + '"]').value.trim(), u = s2.body.querySelector('[data-su="' + sh + '"]').value.trim();
+        if (!t || !u) return toast('Nhập tiêu đề và link bài', 'err');
+        run('admin1AddPost', sh, t, u).then(() => toast('Đã thêm bài'));
+      }
+    });
+    run('adminLogin');
+  }
+  function sysSet(sec, tok) {
+    if (lvl() < 2) return toast('Chỉ ADMIN được vào Cài đặt hệ thống');
+    if (hasS()) S.tbSub = 'set';
+    screen('bell', typeof sec === 'string' ? (sec === 'Tài khoản nhân viên' ? 'Nhân viên' : sec === 'Kết nối Google' ? 'Kết nối' : 'Thông báo tự động') : 'Cài đặt hệ thống');
+    if (typeof sec !== 'string') return;
+    let n = 0;
+    const go = () => {
+      const h = [].filter.call(document.querySelectorAll('#tbAdm h2'), x => x.textContent.indexOf(sec) >= 0)[0];
+      if (!h || !h.offsetParent) { if (++n < 40) setTimeout(go, 100); return; }
+      const d = tok && document.querySelector('#tbAdm details'); if (d) d.open = true;
+      (d || h.closest('.tb-c')).scrollIntoView({ block: 'start', behavior: 'smooth' });
+    };
+    setTimeout(go, 250);
+  }
   function openTask(k) {
     if (!hasS() || !S.state) return toast('Đang tải dữ liệu, thử lại sau giây lát');
     if (isAdmin() || !S.me) return teamSheet(k);
@@ -1517,7 +1594,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     // Dashboard 1896 (/dash = dash.html trong khung, tự cuộn bên trong): ADMIN thấy hết, NV thấy tổng siêu thị + số của mình
     const t = $('tab-db');
     if (!t.querySelector('#dbFr')) {
-      t.innerHTML = '<iframe id="dbFr" src="/dash?v=3.6.4" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
+      t.innerHTML = '<iframe id="dbFr" src="/dash?v=3.7.0" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
       addEventListener('resize', sizeDb);
     }
     requestAnimationFrame(sizeDb);
@@ -1626,7 +1703,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
   /* ---------------- Sự kiện ---------------- */
   document.addEventListener('click', async e => {
     const t = e.target.closest('[data-a3t]');
-    if (t && !t.closest('.fd')) { const TS = tiles(), it = TS.daily.concat(TS.per, TS.mg).filter(x => x.k === t.dataset.a3t)[0]; if (it && it.soon) return toast('Chức năng này sắp có'); return tileGo(t.dataset.a3t, t); }
+    if (t && !t.closest('.fd')) { const it = [].concat.apply([], tiles().sec.map(g => g[2])).filter(x => x.k === t.dataset.a3t)[0]; if (it && it.soon) return toast('Chức năng này sắp có'); return tileGo(t.dataset.a3t, t); }
     const a = e.target.closest('[data-a3]'); if (!a) return;
     const A = a.dataset.a3;
     if (A === 'gopy') return gopy();
@@ -1689,7 +1766,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
 
   /* ---------------- API cho index.html ---------------- */
   window.APP3 = {
-    screen, sheet, gopy, ting, qtSheet, sysSet,
+    screen, sheet, gopy, ting, qtSheet, sysSet, share: () => shareSheet(),
     main(tab) {
       if (tab === 'cv') renderCv();
       if (tab === 'tb') { drawInbox(); loadInbox(); }

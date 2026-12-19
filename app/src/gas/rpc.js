@@ -2,13 +2,8 @@
 import * as S from './staff.js';
 import { fail } from './core.js';
 
-async function adminUi(G) {
-  const r = await G.env.ASSETS.fetch(new Request('https://app/admin-ui.html'));
-  if (!r.ok) fail('Thiếu giao diện ADMIN.');
-  return r.text();
-}
 async function adminLogin(G) {
-  // Bước 2: ADMIN 2 tạm dùng giao diện ADMIN 1 (bài cần share); khu ADMIN 2 chuyển ở bước 3.
+  // Dữ liệu Bài share Fanpage (trang shareSheet trong app3.js). Khu ADMIN 2 cũ của GAS đã bỏ.
   return { role: 1, data: await S.admin1Data_(G) };
 }
 
@@ -21,7 +16,6 @@ export const RPC = {
   setOff: { fn: S.setOff },
   getSummary: { fn: S.getSummary },
   adminLogin: { fn: adminLogin, level: 1, pw: true },
-  adminUi: { fn: adminUi, level: 1, pw: true },
   admin1AddPost: { fn: S.admin1AddPost, level: 1, pw: true },
   admin1DeletePost: { fn: S.admin1DeletePost, level: 1, pw: true }
 };

@@ -580,9 +580,7 @@
       ${row('push', 'bell', '#E11D48', '#FFE4E8', 'Thông báo đẩy', pushTxt ? '<small>' + pushTxt + '</small>' : sw(on), !can)}
       ${on ? row('test', 'send', '#4F46E5', '#E5E7FD', 'Gửi thử thông báo') : ''}
       ${row('snd', 'vol', '#0E9F8E', '#DDF7F2', 'Âm thanh', sw(sndOn))}
-      ${row('th', 'moon', '#4F46E5', '#E5E7FD', 'Giao diện tối', sw(dark))}
       </div>
-      ${T.me.level >= 1 ? '<div class="sx"><h2>Quản trị</h2></div><div class="ml">' + row('qt', 'shield', '#475569', '#E8ECF1', 'Bài cần share') + (T.me.level >= 2 ? row('set', 'shield', '#475569', '#E8ECF1', 'Cài đặt hệ thống') : '') + '</div>' : ''}
       <div class="ml">${row('out', 'out', '#E11D48', '#FFE4E8', 'Đăng xuất', '')}</div>
       <div class="acc-ver">1896 Công việc · v${esc(T.boot.version)}</div>`;
     P.el.onclick = menuClick;
