@@ -250,7 +250,7 @@ html[data-theme=dark] .ca-c.SANG{background:#3A2E0A;color:#FCD34D}html[data-them
 .ch-t{text-align:center;font-size:12px;font-weight:800;padding:6px 0;border-radius:0 0 10px 10px}
 .ch-h.today,.ch-c.today,.ch-t.today{background-color:var(--a-bsoft)}.ch-h.today b,.ch-h.today{color:var(--a-blue)}.ch-c.today:not(.on){opacity:1}
 .ch-c.on.today{box-shadow:0 0 0 2px var(--a-blue)}
-.ca-t th.today{color:var(--a-blue)}
+.ca-t th.today{color:var(--a-blue);background:var(--a-bsoft);border-radius:10px 10px 0 0}.ca-t td.today{background:var(--a-bsoft)}.ca-t td.today .ca-c{box-shadow:0 0 0 2px var(--a-blue)}
 /* đăng ký lịch */
 .li-wk{display:flex;align-items:center;gap:8px;margin-bottom:10px}.li-wk b{flex:1;text-align:center;font-size:15px}
 .li-tabs{margin-bottom:10px}
@@ -840,7 +840,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     if (k === 'vs') return groupSheet('Vệ sinh', sub(['vesinh']).concat([T('vsmap', 'Sơ đồ vệ sinh', 'map', 'green', { go: () => screen('vs') })]));
     if (k === 'ca') return groupSheet('Ca làm việc', [
       T('me', 'Ca của tôi', 'user', 'violet', A ? { soon: 1 } : { go: () => caSheet(false) }),
-      T('team', 'Cả nhóm', 'users', 'indigo', { go: () => caSheet(true) }),
+      T('team', 'Cả ST', 'users', 'indigo', { go: () => caSheet(true) }),
       T('dk', 'Đăng ký lịch', 'plus', 'slate', { go: lichSheet })
     ]);
     if (k === 'th') return sumSheet();
@@ -990,7 +990,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
   const CAB = { SANG: 'S', TOI: 'T', DUP: 'Đ', GAY: 'G', OFF: '–', ST: 'ST', '': '?' };
   const LLV = {};
   async function caSheet(team) {
-    const s = sheet({ title: team ? 'Ca cả nhóm' : 'Ca của tôi', html: '<div class="sk" style="height:60px"></div><div class="sk" style="height:60px"></div><div class="sk" style="height:60px"></div>', full: team });
+    const s = sheet({ title: team ? 'Ca cả ST' : 'Ca của tôi', html: '<div class="sk" style="height:60px"></div><div class="sk" style="height:60px"></div><div class="sk" style="height:60px"></div>', full: team });
     let week = '';
     const draw = async () => {
       try {
@@ -1014,7 +1014,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
         } else {
           const sh = d => String(d || '').replace(/\s*\(.*$/, '');
           h += '<div class="a3c" style="padding:10px 8px;overflow-x:auto"><table class="ca-t"><thead><tr><th></th>' + L.days.map((d, i) => '<th class="' + (i === ti ? 'today' : '') + '">' + esc(sh(d)) + '<br>' + f(L.dates[i]) + '</th>').join('') + '</tr></thead><tbody>' +
-            L.rows.map(r => '<tr class="' + (r.name && r.name === me ? 'me' : '') + '"><td title="' + esc(r.full) + '">' + esc(r.name || r.full.split(' ').pop()) + (r.pg ? ' <small class="a3-mu">PG</small>' : '') + '</td>' + r.d.map(x => '<td><span class="ca-c ' + (x.c || 'li-e') + '">' + CAB[x.c] + '</span></td>').join('') + '</tr>').join('') +
+            L.rows.map(r => '<tr class="' + (r.name && r.name === me ? 'me' : '') + '"><td title="' + esc(r.full) + '">' + esc(r.name || r.full.split(' ').pop()) + (r.pg ? ' <small class="a3-mu">PG</small>' : '') + '</td>' + r.d.map((x, i) => '<td' + (i === ti ? ' class="today"' : '') + '><span class="ca-c ' + (x.c || 'li-e') + '">' + CAB[x.c] + '</span></td>').join('') + '</tr>').join('') +
             '</tbody></table></div><p class="a3-mu" style="margin:4px">S sáng · T tối · Đ đúp · G gãy · – nghỉ · ST siêu thị khác · ? chưa có lịch</p>' +
             (ti >= 0 ? '<p class="a3-mu" style="margin:4px">Hôm nay ca sáng ' + L.today.sang.length + ' · ca chiều ' + L.today.chieu.length + ' · nghỉ ' + L.today.off.length + '</p>' : '') +
             (L.snapAt ? '<p class="a3-mu" style="margin:4px">🔒 Đã chốt lịch PG lúc ' + esc(when(L.snapAt)) + '</p>' : '');

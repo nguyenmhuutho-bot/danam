@@ -310,7 +310,10 @@ export function v3Routes(H) {
     'GET /api/llv': async (env, req, url) => {
       const s = await session(env, req);
       const v = await llvData(env, url.searchParams.get('fresh') === '1' && s.level >= 1, url.searchParams.get('week') || '');
-      return Object.assign({ me: s.role === 'admin' ? '' : s.name }, v);
+      const me = s.role === 'admin' ? '' : s.name;
+      // NV chỉ xem BP All In One + PG (và chính mình); ADMIN xem tất cả
+      const rows = s.level >= 2 ? v.rows : v.rows.filter(r => r.pg || /all\s*in\s*one/i.test(r.dept || '') || (me && r.name === me));
+      return Object.assign({ me }, v, { rows });
     },
     'GET /api/streak': async (env, req) => { await session(env, req); return { s: await streaks(env) }; },
     'GET /api/avatars': async (env, req) => {
