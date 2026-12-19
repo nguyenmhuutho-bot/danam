@@ -14,7 +14,7 @@ import { pgsRoute } from './pgsales.js';
 
 import { dashRoutes, maMap } from './dash.js';
 
-const VERSION = '3.6.1';
+const VERSION = '3.6.2';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
