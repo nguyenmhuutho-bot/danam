@@ -54,6 +54,7 @@ Hôm nay · Thông báo · Số liệu (Dashboard + xếp hạng chuyên cần) 
 - Mẫu chung, Quản lý + Trưởng ca tạo/sửa trong app: chu kỳ (tuần / tháng / ngày chọn), ai làm, chia phần, bằng chứng (ảnh trước/sau, checklist, nhập số), hạn, báo trước tối hôm trước. Cùng luật nhắc 3 bậc / lỗi / chuyên cần.
 - Ai làm: chọn từng việc — tự xoay vòng, hoặc toàn bộ. "Toàn bộ" chọn khi tạo: chỉ ai có ca ngày đó, hoặc tất cả kể cả OFF.
 - Toàn bộ cùng làm: anh đặt danh sách khu (VS kính) / ngành hàng (kiểm kê), app chia đều, mỗi người nộp phần mình. Kiểm kê có chênh lệch → báo QL ngay.
+- Mẫu tạo sẵn: Tổng VS kính (tuần), Kiểm kê (tháng), Đợt tờ rơi + Roadshow.
 - Tờ rơi + Roadshow: GIỮ trang hiện có (tuyến, bản đồ); mỗi đợt phát / buổi roadshow tự thành việc trong danh sách hôm nay của NV (hạn, nhắc, lỗi, chuyên cần). Khách tiếp cận theo dõi đến đơn: NV nhập khách (tên, SĐT, khu) → khách mua thì bấm Đã mua + mã đơn → báo cáo khu / buổi nào ra đơn.
 
 ## Dự báo cuối tháng
