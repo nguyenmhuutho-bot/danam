@@ -150,6 +150,13 @@ export function b4Routes(H) {
     for (const s of SEED) await env.DB.prepare('INSERT INTO dk(d,on_,at) VALUES(?,0,?)').bind(JSON.stringify(s), now()).run();
   }
 
+  /* ---------- roadshow (Tờ rơi) thành việc trong danh sách hôm nay ---------- */
+  async function rsDocs(env) {
+    const st = {}; (await all(env, "SELECT id,d FROM tr_doc WHERE col='staff'").catch(() => [])).forEach(r => { try { st[r.id] = JSON.parse(r.d).name || ''; } catch (e) {} });
+    return (await all(env, "SELECT id,d FROM tr_doc WHERE col='roadshow'").catch(() => [])).map(r => { try { const x = JSON.parse(r.d); return { id: r.id, date: x.date || '', time: x.time || '', done: x.status === 'xong', names: (x.staffIds || []).map(i => st[i]).filter(Boolean) }; } catch (e) { return null; } }).filter(x => x && x.date);
+  }
+  const sameName = (app, tr) => app === tr || short(app) === tr || short(app).toLowerCase() === String(tr).toLowerCase();
+
   /* ---------- trang chủ ---------- */
   async function kpi(env) {
     const r = await env.DB.prepare("SELECT d FROM dash_doc WHERE path='meta/luyKeST' AND del=0").first().catch(() => null);
@@ -188,6 +195,8 @@ export function b4Routes(H) {
     try { const pg = await PGS.overview(env); if (t.min >= 15 * 60 && pg.chua.length) out.push({ k: 'pg', t: 'PG chưa có đơn', v: pg.chua.length, sub: pg.chua.map(short).join(', '), go: 'bh' }); } catch (e) {}
     const seen = await kvGet(env, 'cvql_seen');
     if (seen && t.min > 8 * 60 && t.min < 21 * 60 + 45 && now() - seen > 15 * 60000 && now() - seen < 14 * 36e5) out.push({ k: 'sil', t: 'Script CVQL không chạy', v: Math.round((now() - seen) / 60000) + "'", sub: 'Kiểm tra máy tính ở quầy', go: 'cvqlcf' });
+    const rs = (await rsDocs(env)).filter(x => !x.done && x.date < t.date && x.date >= addDays_(t.date, -7));
+    if (rs.length) out.push({ k: 'rs', t: 'Roadshow chưa hoàn tất', v: rs.length, sub: rs.map(x => x.date.slice(8) + '/' + x.date.slice(5, 7)).join(', '), go: 'rs' });
     const gq = await all(env, "SELECT name,loi FROM gn WHERE st='' AND due!='' AND due<?", t.date + ' ' + t.hm);
     if (gq.length) out.push({ k: 'gn', t: 'Chưa khắc phục lỗi', v: gq.length, sub: gq.map(x => short(x.name)).join(', '), go: 'gn' });
     return out;
@@ -222,6 +231,13 @@ export function b4Routes(H) {
       if (t.min >= 7 * 60 + 30) await once('dk0:' + x.tid, async () => { const ns = x.people.map(p => p.n); if (ns.length) await notify(env, { kind: 'dk', title: 'Hôm nay: ' + x.name, body: 'Hạn ' + x.dl + '. Mở app xem phần của bạn.', url: '/#dk', admin: false, staff: ns, force: true }); });
       if (c.nhac && t.min >= dl - 30 && t.min < dl) await once('dk1:' + x.tid, async () => { if (left.length) await notify(env, { kind: 'nhac', title: 'Còn ' + (dl - t.min) + ' phút: ' + x.name, body: 'Hạn ' + x.dl + '.', url: '/#dk', admin: false, staff: left.map(p => p.n), force: true }); });
       if (c.nhac && t.min >= dl + 60) await once('dk3:' + x.tid, async () => { if (left.length) await toQL(env, { title: x.name + ': ' + left.length + ' NV chưa xong', body: left.map(p => short(p.n)).join(', '), url: '/#dk' }); });
+    }
+    for (const x of (await rsDocs(env)).filter(y => y.date === t.date && !y.done && y.time)) {
+      const m = toMin_(x.time);
+      if (t.min >= m - 60 && t.min < m) await once('rs1:' + x.id, async () => {
+        const ns = cfg.staff.filter(n => x.names.some(m2 => sameName(n, m2)));
+        if (ns.length) await notify(env, { kind: 'nhac', title: 'Roadshow lúc ' + x.time, body: 'Chuẩn bị đồ và có mặt đúng giờ.', url: '/', admin: false, staff: ns, force: true });
+      });
     }
     if (t.min >= 20 * 60) await once('dkmai', async () => {
       for (const x of await dkDay(env, addDays_(t.date, 1), cfg.staff)) { const ns = x.people.filter(p => !p.off).map(p => p.n); if (ns.length) await notify(env, { kind: 'dk', title: 'Ngày mai: ' + x.name, body: 'Hạn ' + x.dl + (x.note ? '. ' + x.note : ''), url: '/#dk', admin: false, staff: ns, force: true }); }
@@ -359,6 +375,7 @@ export function b4Routes(H) {
         const w = await cc(env, 'm', 0).catch(() => null), x = w && w.list.find(y => y.n === n);
         out.myCc = x ? { score: x.score, rank: x.rank, n: w.list.length, pct: x.pct, vp: x.vp } : null;
         out.dk = (await dkDay(env, t.date)).filter(x => x.people.some(p => p.n === n)).map(x => Object.assign({}, x, { me: x.people.find(p => p.n === n) }));
+        out.rs = (await rsDocs(env)).filter(x => (x.date === t.date || x.date === addDays_(t.date, 1)) && x.names.some(m => sameName(n, m))).map(x => ({ date: x.date, time: x.time, done: x.done, today: x.date === t.date }));
         out.gn = (await all(env, "SELECT * FROM gn WHERE name=? AND (st='' OR st='qua') AND due!='' ORDER BY id DESC LIMIT 10", n));
       }
       return out;

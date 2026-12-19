@@ -101,6 +101,7 @@
         h += monHtml(d);
         if (ME().pg) h += '<button type="button" class="a3-btn" data-b4="bh" style="margin:-6px 0 18px">' + ic('plus') + 'Nhập đơn bán hàng</button>';
         if (d.gn && d.gn.length) h += '<div class="b4h"><h2>Cần khắc phục</h2></div><div class="b4c">' + gnRows(d.gn) + '</div>';
+        if (d.rs && d.rs.length) h += '<div class="b4h"><h2>Roadshow</h2></div><div class="b4c">' + d.rs.map(x => '<button type="button" class="b4r" data-b4="rs"><span class="tm">' + esc(x.time || '--:--') + '</span><span class="tx"><b>Roadshow ' + (x.today ? 'hôm nay' : 'ngày mai') + '</b><small>Mở để xem tuyến và báo hoàn tất</small></span><span class="st ' + (x.done ? 'ok' : '') + '">' + (x.done ? 'Xong' : x.today ? 'Hôm nay' : 'Mai') + '</span></button>').join('') + '</div>';
         if (d.dk && d.dk.length) h += '<div class="b4h"><h2>Việc định kỳ hôm nay</h2></div><div class="b4c">' + dkRows(d.dk, true) + '</div>';
       }
       return h;
@@ -345,6 +346,7 @@
     if (k === 'db') return A().setMain('db');
     if (k === 'cc') return ccSheet();
     if (k === 'bh') return A().tileGo('bh');
+    if (k === 'rs') return A().tileGo('rs');
     if (k === 'gn') return gnSheet();
     if (k === 'dk1') return dkSheet(+b.dataset.tid);
     if (k === 'go') {
