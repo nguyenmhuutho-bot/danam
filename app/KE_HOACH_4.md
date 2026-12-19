@@ -29,8 +29,11 @@ Mục tiêu: quản lý không phải đi hỏi — mỗi việc có người l�
 - Tổng kết tuần (tối CN) + tháng: bảng chuyên cần + vi phạm, doanh số so target, NV cần nhắc nhở, hiệu quả tờ rơi / roadshow.
 - GỬI THEO CA: báo cáo + tin cho QL / Trưởng ca chỉ gửi khi người đó đang trong ca (đọc lịch); ngoài ca thì giữ lại, gửi đầu ca kế tiếp. Báo cáo cuối ngày gửi người trong ca lúc đóng ca, không cố định 22:00.
 
-- Tin gửi ngay kể cả ngoài ca (Khẩn): NV báo nghỉ đột xuất, tiền giữ quá lớn sau giờ đóng ca (mức anh đặt, VD 50tr), script CVQL ngừng trong giờ làm.
+- Tin gửi ngay kể cả ngoài ca (Khẩn): NV báo nghỉ đột xuất, tiền giữ quá lớn sau giờ đóng ca (trên 20 triệu), script CVQL ngừng trong giờ làm.
 - Tab Thông báo chia nhóm (có số chưa đọc). QL: Khẩn · Cần xử lý (trễ, khiếu nại, đổi giờ ca, đơn chưa gán) · Báo cáo · Tiền & đơn (kiểm quỹ, gán đơn, CVQL) · Tin chung (thông báo, lịch, phân công). NV: Việc của tôi · Tin chung.
+
+- PG: thẻ việc có thêm nút "Nhập đơn" + số đơn hôm nay; có ca mà 15:00 chưa có đơn = việc trễ.
+- Tab Số liệu của NV: số của mình + bảng xếp hạng (chuyên cần, % target) CÓ hiện số của người khác để thi đua.
 
 ## Ghi nhận NV (tác phong, đồng phục, điện thoại, thái độ KH…)
 - Chỉ QL + Trưởng ca ghi. Nút "Ghi nhận" (trang Hôm nay / hồ sơ NV): chọn NV → lỗi có sẵn (anh sửa danh sách) → ảnh tuỳ chọn → mức Nhắc nhở (lưu, chưa tính lỗi) hoặc Vi phạm (ghi lỗi, trừ chuyên cần).
