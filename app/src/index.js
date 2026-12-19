@@ -9,7 +9,7 @@ import { RPC } from './gas/rpc.js';
 import { v3Routes } from './v3.js';
 import { toroiRoute, toroiCron } from './toroi.js';
 
-const VERSION = '3.2.0';
+const VERSION = '3.2.1';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
