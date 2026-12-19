@@ -12,7 +12,7 @@ export function overviewRoutes(H) {
     'GET /api/overview': async (env, req) => {
       await session(env, req, 2);
       const t = nowInfo_(), m = t.date.slice(0, 7);
-      const [pw, kn, gy, hreq, pc, pg, tr, vp] = await Promise.all([
+      const [pw, kn, gy, hreq, pc, pg, tr, vp, don] = await Promise.all([
         cnt(env, 'SELECT COUNT(*) n FROM pwreq WHERE st=0'),
         cnt(env, "SELECT COUNT(*) n FROM vp_kn WHERE st='cho'"),
         cnt(env, 'SELECT COUNT(*) n FROM gopy WHERE st=0'),
@@ -20,9 +20,10 @@ export function overviewRoutes(H) {
         safe(async () => (await PC._today(env, t.date)).items.map(x => ({ k: x.k, label: x.label, n: x.n, dl: x.dl, done: !!x.done, late: !x.done && x.late }))),
         safe(() => PGS.overview(env)),
         safe(() => toroiToday(env)),
-        safe(async () => (await vpRows_(new Ctx(env))).filter(v => v.date.slice(0, 7) === m && !v.deleted).length)
+        safe(async () => (await vpRows_(new Ctx(env))).filter(v => v.date.slice(0, 7) === m && !v.deleted).length),
+        safe(async () => { const d = await kvGet(env, 'cvql_don'); return d && t.date === new Date(d.at + 7 * 36e5).toISOString().slice(0, 10) ? d.list.length : 0; })
       ]);
-      return { date: t.date, pw, kn, gy, hreq, pc, pg, tr, vp };
+      return { date: t.date, pw, kn, gy, hreq, pc, pg, tr, vp, don };
     }
   };
 }

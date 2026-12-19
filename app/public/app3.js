@@ -483,10 +483,14 @@ html[data-theme=dark] .hx{background:linear-gradient(140deg,#121722,#1B2233);box
 .ov-v.ok{background:#DCFCE7;color:#15803D}.ov-v.bad{background:#FFE4E8;color:#BE123C}
 html[data-theme=dark] .ov-v.ok{background:rgba(34,197,94,.18);color:#4ADE80}html[data-theme=dark] .ov-v.bad{background:rgba(244,63,94,.18);color:#FB7185}
 .mr.calm{cursor:default}.mr.calm b{color:var(--a-mut)}
+.cq-o .cq-ck{width:26px;height:26px;border-radius:8px;flex:none;display:grid;place-items:center;box-shadow:inset 0 0 0 2px var(--a-line);color:transparent}
+.cq-o .cq-ck .ic{width:16px;height:16px;stroke-width:3}
+.cq-o.on .cq-ck{background:var(--a-blue);box-shadow:none;color:#fff}html[data-theme=dark] .cq-o.on .cq-ck{color:#111}
+.a3-lk{font-size:13px;font-weight:800;color:var(--a-ink);text-decoration:underline}
 /* 3.10: một tông cho mọi màn — nút chính navy (tối: vàng kim chữ đậm), nút phụ trung tính, bỏ xanh dương sáng */
 :root:root:root{--a-blue:#0B1B3F;--a-blue2:#16295A;--a-bsoft:#EEF0F5;--blue:#0B1B3F;--blue-soft:#EEF0F5}
 html[data-theme=dark]:root:root:root{--a-blue:#F5C330;--a-blue2:#E0AE14;--a-bsoft:#262A33;--blue:#F5C330;--blue-soft:#262A33}
-html[data-theme=dark] :is(.a3-btn:not(.sec):not(.red),.btn.primary,.tb-seg button.on,.tb .chip.on,.tb .b:not(.sec):not(.red),.tbp .b,.posts .open,.pin-i .go,.h-blue){color:#111!important}
+html[data-theme=dark] :is(.a3-chip.on,.a3-btn:not(.sec):not(.red),.btn.primary,.tb-seg button.on,.tb .chip.on,.tb .b:not(.sec):not(.red),.tbp .b,.posts .open,.pin-i .go,.h-blue){color:#111!important}
 .a3-btn.sec,.tb .b.sec{background:var(--a-bsoft);color:var(--a-ink)}
 .sm-k{--kc:var(--a-ink)!important;background:var(--a-card)!important;box-shadow:inset 0 0 0 1px var(--a-line)}
 .sm-k small{color:var(--a-mut)}.sm-k i{background:var(--a-line)!important}.sm-k i::after{background:#F5B800!important}
@@ -798,6 +802,76 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
       subCls: d === xs.length ? 'ok' : hot ? 'hot' : late ? 'bad' : ''
     };
   }
+  /* ---------- CVQL (3.11): đơn chưa gán · gán NV · lệnh cho script Tampermonkey ---------- */
+  const CVQ_ST = { cho: ['Chờ script nhận', ''], dang: ['Đang chạy', 'hot'], xong: ['Xong', 'ok'], loi: ['Lỗi', 'bad'] };
+  const cvqAgo = t => { if (!t) return 'chưa kết nối'; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'vừa xong' : m < 60 ? m + ' phút trước' : when(t); };
+  function cvqQueueHtml(q) {
+    if (!q || !q.length) return '';
+    return '<div class="sx"><h2>Lệnh gần đây</h2></div><div class="ml">' + q.slice(0, 8).map(c => {
+      const st = CVQ_ST[c.st] || ['', ''];
+      const what = c.t === 'gan' ? 'Gán ' + c.codes.length + ' đơn → ' + c.staff + (c.sname ? ' - ' + c.sname : '') : c.t === 'ds' ? 'Quét lại đơn chưa gán' : 'Chạy ' + c.keys.map(k => ({ cong: 'Xác nhận công', tien: 'Kiểm quỹ', maycu: 'Máy cũ' })[k]).join(', ');
+      const det = (c.fail || []).map(x => x.code + ': ' + x.err).concat(c.note ? [c.note] : []).join(' · ');
+      return '<div class="mr ov calm" style="--tc:#475569;--tc-bg:#E8ECF1"><span class="w">' + ic(c.t === 'gan' ? 'send' : 'clip') + '</span><span class="ov-t"><b style="color:var(--a-ink)">' + esc(what) + '</b><small>' + esc(when(c.at) + (det ? ' · ' + det : '')) + '</small></span><span class="ov-v ' + st[1] + '" style="font:700 12px/1.3 \'Be Vietnam Pro\',sans-serif">' + esc(st[0]) + '</span></div>';
+    }).join('') + '</div>';
+  }
+  function cvqlSheet() {
+    const s2 = sheet({ title: 'Đơn giao chưa gán', html: '<div class="sk" style="height:160px"></div>' });
+    const st = { d: null, sel: new Set(), nv: '' };
+    const draw = () => {
+      const d = st.d, D = d.don, list = D ? D.list : [];
+      const old = D && Date.now() - D.at > 3 * 3600e3;
+      let h = '<p class="a3-mu" style="margin:0 4px 12px">Script: <b>' + esc(cvqAgo(d.seen)) + '</b>' + (D ? ' · danh sách lúc ' + esc(when(D.at)) : '') + (old ? ' (đã cũ, bấm Quét lại)' : '') + '</p>';
+      if (!list.length) h += '<div class="a3-empty">' + ic('check') + (D ? 'Không có đơn nào chưa gán.' : 'Chưa nhận danh sách từ script. Mở trang Điều phối trên máy tính có cài script.') + '</div>';
+      else {
+        h += '<div class="sx"><h2>' + list.length + ' đơn</h2><button type="button" class="a3-lk" data-cq="all">' + (st.sel.size === list.length ? 'Bỏ chọn' : 'Chọn hết') + '</button></div><div class="ml">' +
+          list.map(o => '<button type="button" class="mr ov cq-o' + (st.sel.has(o.code) ? ' on' : '') + '" data-cq="o" data-c="' + esc(o.code) + '"><span class="cq-ck">' + ic('check') + '</span><span class="ov-t"><b>' + esc((o.gio || '--:--') + ' · ' + o.code) + '</b><small>' + esc((o.kx ? 'Kho ' + o.kx + ' · ' : '') + (o.addr || '')) + '</small></span></button>').join('') + '</div>';
+        h += '<div class="sx"><h2>Giao cho</h2><span>NV đang ca</span></div><div class="a3-chips" style="margin:0 2px 10px">' +
+          (D.staff || []).map(x => '<button type="button" class="a3-chip' + (st.nv === x.code ? ' on' : '') + '" data-cq="nv" data-c="' + esc(x.code) + '">' + esc(x.name || x.code) + '<small style="font-weight:600;opacity:.7;margin-left:6px">' + esc(x.code) + '</small></button>').join('') + '</div>' +
+          '<input class="a3-in" id="cqNv" inputmode="numeric" placeholder="Hoặc nhập mã NV khác" value="' + esc((D.staff || []).some(x => x.code === st.nv) ? '' : st.nv) + '">' +
+          '<button class="a3-btn" data-cq="gan" style="margin-top:12px"' + (st.sel.size ? '' : ' disabled') + '>' + ic('send') + 'Gán ' + (st.sel.size || '') + ' đơn</button>';
+      }
+      h += '<button class="a3-btn sec" data-cq="ds" style="margin-top:10px">' + ic('rise') + 'Quét lại đơn chưa gán</button>' + cvqQueueHtml(d.q);
+      s2.body.innerHTML = h;
+    };
+    const load = () => J('/api/cvql').then(d => { st.d = d; const have = new Set((d.don ? d.don.list : []).map(o => o.code)); [...st.sel].forEach(c => { if (!have.has(c)) st.sel.delete(c); }); draw(); }).catch(e => { s2.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; });
+    s2.body.addEventListener('input', e => { if (e.target.id === 'cqNv') { st.nv = e.target.value.replace(/\D/g, ''); s2.body.querySelectorAll('[data-cq=nv]').forEach(b => b.classList.remove('on')); } });
+    s2.body.addEventListener('click', async e => {
+      const b = e.target.closest('[data-cq]'); if (!b) return;
+      const a = b.dataset.cq;
+      if (a === 'o') { st.sel.has(b.dataset.c) ? st.sel.delete(b.dataset.c) : st.sel.add(b.dataset.c); return draw(); }
+      if (a === 'all') { const l = st.d.don.list; if (st.sel.size === l.length) st.sel.clear(); else l.forEach(o => st.sel.add(o.code)); return draw(); }
+      if (a === 'nv') { st.nv = b.dataset.c; return draw(); }
+      if (a === 'gan') {
+        if (!st.nv) return toast('Chọn NV giao hoặc nhập mã NV', 'err');
+        try { const r = await J('/api/cvql/gan', { codes: [...st.sel], staff: st.nv }); st.d.q = r.q; st.sel.clear(); toast('Đã gửi lệnh gán, script sẽ gán trong khoảng 30 giây'); draw(); } catch (er) { toast(er.message, 'err'); }
+        return;
+      }
+      if (a === 'ds') { try { const r = await J('/api/cvql/run', { ds: 1 }); st.d.q = r.q; toast('Đã gửi lệnh quét lại'); draw(); } catch (er) { toast(er.message, 'err'); } }
+    });
+    load();
+    const tm = setInterval(() => { if (!document.body.contains(s2.body)) return clearInterval(tm); if (!document.hidden) load(); }, 15000);
+  }
+  function cvqlCfgSheet() {
+    const s2 = sheet({ title: 'CVQL · Tampermonkey', html: '<div class="sk" style="height:160px"></div>' });
+    let d = null;
+    const draw = () => {
+      s2.body.innerHTML = '<div class="a3c"><b>Kết nối script</b><p class="a3-mu" style="margin:4px 0 10px">Script lần cuối báo về: <b>' + esc(cvqAgo(d.seen)) + '</b></p>' +
+        '<ol class="li-ol"><li>Trên máy tính, mở Tampermonkey › script <b>CVQL - 1896</b> bản 4.9.0 trở lên.</li><li>Mở bảng script (trang Điều phối) › <b>Cài đặt</b> › <b>Thông báo</b>, dán link bên dưới vào ô <b>Link app 58250</b> rồi bấm <b>Lưu</b>.</li></ol>' +
+        '<input class="a3-in" readonly value="' + esc(d.link) + '" id="cqLink">' +
+        '<div class="a3-row" style="gap:8px;margin-top:10px"><button class="a3-btn sm" data-cc="copy" style="flex:1">' + ic('clip') + 'Chép link</button><button class="a3-btn sec sm" data-cc="renew" style="flex:1">' + ic('key') + 'Đổi mã mới</button></div>' +
+        '<p class="a3-mu" style="margin:10px 0 0;font-size:13px">Đổi mã mới thì link cũ hết dùng được, phải dán lại link mới vào script.</p></div>' +
+        '<div class="a3c" style="margin-top:12px"><b>Chạy từ xa</b><p class="a3-mu" style="margin:4px 0 10px">Script chạy ngay trên máy tính (cần mở trang Điều phối), xong báo kết quả về đây.</p>' +
+        '<div class="a3-chips"><button class="a3-chip" data-cc="run" data-k="cong">Xác nhận công</button><button class="a3-chip" data-cc="run" data-k="tien">Kiểm quỹ</button><button class="a3-chip" data-cc="run" data-k="maycu">Máy cũ</button><button class="a3-chip" data-cc="run" data-k="all">Cả 3 việc</button></div></div>' +
+        cvqQueueHtml(d.q);
+    };
+    s2.body.addEventListener('click', async e => {
+      const b = e.target.closest('[data-cc]'); if (!b) return;
+      if (b.dataset.cc === 'copy') { try { await navigator.clipboard.writeText(d.link); toast('Đã chép link'); } catch (er) { const i = s2.body.querySelector('#cqLink'); i.select(); toast('Chạm giữ ô link để chép'); } return; }
+      if (b.dataset.cc === 'renew') { if (!(await window.ask({ icon: '🔑', t: 'Đổi mã CVQL?', d: 'Link cũ hết dùng được. Anh phải dán link mới vào script trên máy tính.', ok: 'Đổi mã' }))) return; try { d.link = (await J('/api/cvql/key', {})).link; draw(); toast('Đã đổi mã'); } catch (er) { toast(er.message, 'err'); } return; }
+      if (b.dataset.cc === 'run') { const k = b.dataset.k; try { d.q = (await J('/api/cvql/run', { keys: k === 'all' ? ['cong', 'tien', 'maycu'] : [k] })).q; toast('Đã gửi lệnh, script chạy trong khoảng 30 giây'); draw(); } catch (er) { toast(er.message, 'err'); } }
+    });
+    J('/api/cvql').then(r => { d = r; draw(); }).catch(e => { s2.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; });
+  }
   /* ---------- Tổng quan ADMIN (3.10) ---------- */
   const OV = { d: null };
   async function ovLoad() {
@@ -810,6 +884,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     const d = OV.d || {}, st = S.state, out = [];
     const nghi = st ? st.staff.filter(n => (st.records[n] || {}).nghi && !(st.records[n].nghi || {}).lich) : [];
     const pcLate = (d.pc || []).filter(x => x.late);
+    if (d.don) out.push(T('cvql', 'Đơn giao chưa gán NV', 'send', 'orange', { v: d.don }));
     if (d.pw) out.push(T('ov_pw', 'Yêu cầu đặt lại mật khẩu', 'key', 'amber', { v: d.pw }));
     if (d.kn) out.push(T('vp', 'Khiếu nại vi phạm chờ duyệt', 'alert', 'red', { v: d.kn }));
     if (d.hreq) out.push(T('lichcf', 'PG xin đổi giờ ca', 'clock', 'violet', { v: d.hreq }));
@@ -976,6 +1051,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     });
     if (k === 'tt') return groupSheet('Truyền thông', sub(['sang', 'chieu', 'tiktok']));
     if (k === 'ov_ok') return;
+    if (k === 'cvql') return cvqlSheet();
     if (k === 'ov_pw') return pwqSheet();
     if (k === 'ov_nghi') return sumSheet();
     if (k === 'ov_gy') return gopy();
@@ -985,7 +1061,8 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
       T('qkn', 'Kết nối Google · LINE · Telegram', 'gear', 'slate', { go: () => tileGo('qkn') }),
       T('lichcf', 'Cài đặt Lịch làm việc', 'ca', 'violet', { go: lichCfgSheet }),
       T('qtr', 'Cài đặt Tờ rơi', 'map', 'green', { go: () => tileGo('qtr') }),
-      T('bshare', 'Bài share Fanpage', 'fb', 'blue', { go: shareSheet })]);
+      T('bshare', 'Bài share Fanpage', 'fb', 'blue', { go: shareSheet }),
+      T('cvqlcf', 'CVQL · Tampermonkey', 'clip', 'ink', { go: cvqlCfgSheet })]);
     if (k === 'hn') return groupSheet('Hôm nay', [T('th', 'Tổng hợp', 'th', 'amber', { go: sumSheet }), T('pct', 'Nhiệm vụ phân công', 'users', 'amber', { go: pcTeamSheet })].concat(sub(['sang', 'chieu', 'tiktok', 'vesinh']), [T('vsmap', 'Sơ đồ vệ sinh', 'map', 'green', { go: () => screen('vs') })]));
     if (k === 'gtb') return groupSheet('Gửi thông báo · Giao việc', [
       T('tbx', 'Gửi thông báo', 'tb', 'red', { sub: 'Khẩn, hẹn giờ, theo ca', go: () => screen('bell', 'Gửi thông báo') }),
@@ -2086,6 +2163,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     renderCv(); loadInbox(); gyBadge(); pwqLoad(); vpCount(); pcmLoad(); ovLoad();
     if (/#pwreq/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pwqSheet, 400); }
     if (/#bh/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pgSales, 400); }
+    if (/#cvql/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(cvqlSheet, 400); }
     if (/#vp/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(vpSheet, 400); }
     if (/#pcm/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(() => { if (isAdmin() || lvl() >= 1 && !pcmTasks().length) return pcTeamSheet(); pcmLoad().then(() => { const x = pcmTasks().filter(t => !t.done)[0] || pcmTasks()[0]; x ? pcmDo(x.k) : pcSheet(); }); }, 400); }
     else if (/#pc/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pcSheet, 400); }
