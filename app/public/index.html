@@ -17,6 +17,7 @@
 <script src="/ux-upload.js"></script>
 <script src="/tb.js"></script>
 <script src="/app3.js"></script>
+<script src="/vs-edit.js"></script>
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -1270,7 +1271,7 @@ function vsZonesBlock() {
   return '<div class="vs-zone"><div class="vs-zh"><b>📍 Khu vực của bạn' + (mine.length ? ' · ' + mine.length : '') + '</b>' +
     '<button type="button" class="btn sm teal" data-act="vsMap">🗺 Xem sơ đồ</button></div>' +
     (mine.length ? '<div class="vs-chips">' + mine.map(z => '<button type="button" class="vs-chip" data-act="vsMap" data-z="' + esc(z.id) + '">' + esc(z.name) + '</button>').join('') + '</div>'
-      : '<div class="hint">Bạn chưa được phân công khu nào (ADMIN 2 › 🧹 Khu vực vệ sinh).</div>') +
+      : '<div class="hint">Bạn chưa được phân công khu nào (Quản lý › Sơ đồ vệ sinh).</div>') +
     '<button type="button" class="vs-mini" data-act="vsMap">' + (mine.length ? vsCropHtml(mine) : vsGridHtml({ mini: true })) + '<span class="vs-mini-cap">Chạm để xem toàn bộ siêu thị</span></button></div>';
 }
 
@@ -1303,7 +1304,8 @@ function renderVsTab() {
   const el = $('tab-vs'), d = S.vs;
   if (!d) { el.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div>'; return; }
   const z = d.zones.filter(x => x.id === S.vsSel)[0];
-  let h = '<div class="card"><div class="card-h h-teal"><span class="ttl">🗺 Sơ đồ vệ sinh</span><span class="meta">cập nhật ' + esc(d.at || '') + '</span></div><div class="card-b">' +
+  if (d.empty && !d.zones.length) { el.innerHTML = '<div class="card"><div class="card-b"><div class="hint">Chưa có sơ đồ vệ sinh trong app.' + (window.vsEdit && (window.ME && ME.level >= 2) ? '' : ' Quản lý sẽ cập nhật sớm.') + '</div>' + (window.vsEdit && (window.ME && ME.level >= 2) ? '<button type="button" class="btn block teal" onclick="vsEdit()">Tạo / chép sơ đồ</button>' : '') + '</div></div>'; return; }
+  let h = '<div class="card"><div class="card-h h-teal"><span class="ttl">🗺 Sơ đồ vệ sinh</span><span class="meta">cập nhật ' + esc(d.at || '') + ((window.ME && ME.level >= 2) ? ' · <a href="javascript:vsEdit()" style="color:inherit;text-decoration:underline">Sửa</a>' : '') + '</span></div><div class="card-b">' +
     '<div class="vs-lg">' + (S.me ? '<span><i style="background:var(--teal)"></i>Khu của bạn</span>' : '') + '<span><i style="background:var(--green-soft)"></i>Đã vệ sinh</span>' +
     '<span><i style="background:#fff"></i>Chưa vệ sinh</span><span><i style="background:var(--amber-soft)"></i>Người phụ trách nghỉ</span><span><i style="background:#F1F5F9"></i>Khu chung</span></div>' +
     '<div class="vs-wrap">' + vsGridHtml({ sel: S.vsSel }) + '</div>';

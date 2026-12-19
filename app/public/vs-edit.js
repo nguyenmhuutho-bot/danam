@@ -1,0 +1,144 @@
+/* Sửa sơ đồ vệ sinh trong app (3.14.0). ADMIN: khoanh khu trên lưới (chạm ô đầu + ô cuối), đặt tên, chọn người,
+   chọn nhóm tiêu chí, sửa tiêu chí. Lưu cả sơ đồ qua api('vsAdmSave'). Chép 1 lần từ Sheet: api('vsAdmImport', legacy). */
+(function () {
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const CSS = '<style data-keep>' +
+    '.ve-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.ve-bar .a3-btn{width:auto;flex:1;white-space:nowrap;min-height:42px;font-size:14px;padding:0 12px}' +
+    '.ve-wrap{overflow:auto;border:1px solid var(--a-line);border-radius:14px;padding:6px;background:var(--a-card);touch-action:pan-x pan-y}' +
+    '.ve-g{display:grid;grid-template-columns:repeat(var(--vc),26px);grid-auto-rows:26px;gap:2px;position:relative}' +
+    '.ve-c{border-radius:3px;background:rgba(127,140,160,.10)}.ve-c.a{background:#F5C330}' +
+    '.ve-z{border-radius:4px;background:#E8ECF4;color:#0B1B3F;font:700 9px/1.1 "Be Vietnam Pro",sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;padding:1px;border:1px solid #C9D2E3;z-index:1}' +
+    '.ve-z.fx{background:#F1F3F7;color:#6B7280;border-style:dashed}.ve-z.on{background:#0B1B3F;color:#fff;border-color:#0B1B3F}' +
+    '.ve-g.draw .ve-z{pointer-events:none;opacity:.55}' +
+    'html[data-theme=dark] .ve-z{background:#1E2A44;color:#E5E9F2;border-color:#33405C}html[data-theme=dark] .ve-z.on{background:#F5C330;color:#111}' +
+    '.ve-p{margin-top:12px}.ve-p h3{margin:0 0 8px;font-size:15px}.ve-lb{font-weight:800;font-size:13px;margin:12px 0 6px;color:var(--a-ink)}' +
+    '.ve-hint{font-size:13px;color:var(--a-mu,#5B6478);margin:6px 0}' +
+    '.ve-gi{border:1px solid var(--a-line);border-radius:14px;padding:10px;margin-bottom:8px}.ve-gi .a3-in{margin-bottom:6px}' +
+    '</style>';
+
+  let D = null, sel = null, draw = null, dirty = false, sh = null;
+  const staff = () => ((typeof S !== 'undefined' && S.state && S.state.staff) || []).slice();
+  const zone = () => D.zones.find(z => z.id === sel);
+  const short = n => n.length <= 6 ? n : n.split(/\s+/).map(w => /^\d+$/.test(w) ? w : w.charAt(0).toUpperCase()).join('');
+
+  function legacy() {
+    const out = {};
+    try { const c = JSON.parse(localStorage.getItem('vs58') || 'null'); (c && c.zones || []).forEach(z => { if ((z.persons || []).length) out[z.id] = z.persons; }); } catch (e) {}
+    return out;
+  }
+  function grid() {
+    let h = '<div class="ve-g' + (draw ? ' draw' : '') + '" style="--vc:' + D.cols + '">';
+    for (let r = 1; r <= D.rows; r++) for (let c = 1; c <= D.cols; c++)
+      h += '<div class="ve-c' + (draw && draw.a && draw.a[0] === r && draw.a[1] === c ? ' a' : '') + '" data-r="' + r + '" data-c="' + c + '" style="grid-row:' + r + ';grid-column:' + c + '"></div>';
+    D.zones.forEach(z => z.cells.forEach(c => {
+      h += '<div class="ve-z' + (z.persons.length ? '' : ' fx') + (z.id === sel ? ' on' : '') + '" data-z="' + esc(z.id) + '" style="grid-row:' + c[0] + ' / span ' + c[2] + ';grid-column:' + c[1] + ' / span ' + c[3] + '">' + esc(c[3] === 1 && c[2] <= 2 ? short(z.name) : z.name) + '</div>';
+    }));
+    return h + '</div>';
+  }
+  function panel() {
+    if (draw) return '<div class="a3c ve-p"><b>Khoanh vùng</b><div class="ve-hint">' + (draw.a ? 'Chạm ô cuối (góc đối diện).' : 'Chạm ô đầu của vùng.') + '</div><button class="a3-btn sec" data-a="nodraw">Huỷ khoanh</button></div>';
+    const z = zone();
+    if (!z) return '<div class="ve-hint">Chạm 1 khu để sửa. Bấm "Thêm khu" rồi chạm ô đầu + ô cuối để khoanh khu mới.</div>';
+    const ps = staff().concat(z.persons.filter(n => staff().indexOf(n) < 0));
+    return '<div class="a3c ve-p"><div class="ve-lb">Tên khu</div><input class="a3-in" id="veName" value="' + esc(z.name) + '">' +
+      '<div class="ve-lb">Người phụ trách <small style="font-weight:600">(không chọn = khu chung)</small></div><div class="a3-chips">' +
+      ps.map(n => '<button class="a3-chip' + (z.persons.indexOf(n) >= 0 ? ' on' : '') + '" data-p="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div>' +
+      '<div class="ve-lb">Nhóm tiêu chí</div><div class="a3-chips">' +
+      (D.groups.length ? D.groups.map((g, i) => '<button class="a3-chip' + (z.groups.indexOf(i) >= 0 ? ' on' : '') + '" data-g="' + i + '">' + esc(g.t) + '</button>').join('') : '<span class="ve-hint">Chưa có nhóm. Bấm "Tiêu chí" để thêm.</span>') + '</div>' +
+      '<div class="ve-lb">Vùng (' + z.cells.length + ')</div><div class="ve-bar">' +
+      '<button class="a3-btn sec" data-a="addcell">Thêm vùng</button><button class="a3-btn sec" data-a="redraw">Vẽ lại</button><button class="a3-btn red" data-a="del">Xoá khu</button></div></div>';
+  }
+  function render() {
+    if (!sh) return;
+    if (!D) { sh.body.innerHTML = CSS + '<div class="sk" style="height:200px"></div>'; return; }
+    const top = D.empty && !D.zones.length
+      ? '<div class="a3c"><b>Chưa có sơ đồ trong app.</b><div class="ve-hint">Chép 1 lần từ Sheet "1896 - LAYOUT" (bố cục + tiêu chí; người phụ trách lấy từ bản lưu trên máy này). Sau đó sửa hoàn toàn trong app.</div><button class="a3-btn" data-a="imp">Chép từ Sheet LAYOUT</button></div>'
+      : '';
+    sh.body.innerHTML = CSS + top + '<div class="ve-bar"><button class="a3-btn sec" data-a="new">Thêm khu</button><button class="a3-btn sec" data-a="crit">Tiêu chí</button><button class="a3-btn sec" data-a="size">Cỡ lưới</button>' +
+      '<button class="a3-btn" data-a="save"' + (dirty ? '' : ' disabled') + '>Lưu</button></div>' +
+      '<div class="ve-wrap">' + grid() + '</div>' + panel() +
+      (D.zones.length ? '<div class="ve-hint" style="margin-top:12px">' + D.zones.length + ' khu · ' + D.zones.filter(z => !z.persons.length).length + ' khu chung' + (D.at ? ' · lưu ' + esc(D.at) : '') + '</div>' +
+        '<button class="a3-btn sec" data-a="imp" style="margin-top:6px">Chép lại từ Sheet (ghi đè)</button>' : '');
+  }
+  const touch = () => { dirty = true; };
+  async function onClick(e) {
+    const t = e.target;
+    const cell = t.closest('.ve-c'), zEl = t.closest('.ve-z'), a = t.closest('[data-a]'), p = t.closest('[data-p]'), g = t.closest('[data-g]');
+    if (draw && cell) {
+      const r = +cell.dataset.r, c = +cell.dataset.c;
+      if (!draw.a) { draw.a = [r, c]; return render(); }
+      const r0 = Math.min(r, draw.a[0]), r1 = Math.max(r, draw.a[0]), c0 = Math.min(c, draw.a[1]), c1 = Math.max(c, draw.a[1]);
+      const rect = [r0, c0, r1 - r0 + 1, c1 - c0 + 1];
+      let z = zone();
+      if (draw.mode === 'new' || !z) {
+        z = { id: 'k' + Date.now().toString(36), name: 'Khu mới ' + (D.zones.length + 1), persons: [], groups: [], cells: [] };
+        D.zones.push(z); sel = z.id;
+      }
+      if (draw.mode === 'redraw') z.cells = [];
+      z.cells.push(rect); draw = null; touch(); return render();
+    }
+    if (zEl && !draw) { sel = zEl.dataset.z === sel ? null : zEl.dataset.z; return render(); }
+    if (p) { const z = zone(), n = p.dataset.p, i = z.persons.indexOf(n); i >= 0 ? z.persons.splice(i, 1) : z.persons.push(n); touch(); return render(); }
+    if (g) { const z = zone(), n = +g.dataset.g, i = z.groups.indexOf(n); i >= 0 ? z.groups.splice(i, 1) : z.groups.push(n); touch(); return render(); }
+    if (!a) return;
+    const k = a.dataset.a;
+    if (k === 'new') { draw = { mode: 'new' }; sel = null; return render(); }
+    if (k === 'addcell') { draw = { mode: 'add' }; return render(); }
+    if (k === 'redraw') { draw = { mode: 'redraw' }; return render(); }
+    if (k === 'nodraw') { draw = null; return render(); }
+    if (k === 'del') {
+      if (!(await ask({ t: 'Xoá khu "' + zone().name + '"?', ok: 'Xoá', danger: true }))) return;
+      D.zones = D.zones.filter(z => z.id !== sel); sel = null; touch(); return render();
+    }
+    if (k === 'crit') return critSheet();
+    if (k === 'size') {
+      const v = prompt('Cỡ lưới: số dòng x số cột (VD 28x18)', D.rows + 'x' + D.cols);
+      const m = /(\d+)\s*[x×*]\s*(\d+)/.exec(v || '');
+      if (m) { D.rows = Math.max(4, Math.min(60, +m[1])); D.cols = Math.max(4, Math.min(40, +m[2])); touch(); render(); }
+      return;
+    }
+    if (k === 'imp') {
+      if (D.zones.length && !(await ask({ t: 'Chép lại từ Sheet?', d: 'Sơ đồ + tiêu chí trong app sẽ bị ghi đè (người phụ trách giữ theo tên khu).', ok: 'Chép', danger: true }))) return;
+      a.disabled = true;
+      try { D = await api('vsAdmImport', legacy()); dirty = false; sel = null; toast('Đã chép ' + D.zones.length + ' khu'); refreshMain(); } catch (er) { toast(er.message, 'err'); }
+      return render();
+    }
+    if (k === 'save') {
+      const z = zone(), nm = sh.body.querySelector('#veName');
+      if (z && nm) z.name = nm.value.trim() || z.name;
+      a.disabled = true;
+      try { D = await api('vsAdmSave', D); dirty = false; toast('Đã lưu sơ đồ'); refreshMain(); } catch (er) { toast(er.message, 'err'); a.disabled = false; }
+      return render();
+    }
+  }
+  function refreshMain() { try { S.vs = D; localStorage.setItem('vs58', JSON.stringify(D)); if (typeof renderVsTab === 'function' && S.tab === 'vs') renderVsTab(); } catch (e) {} }
+  function critSheet() {
+    const s2 = APP3.sheet({ title: 'Tiêu chí vệ sinh' });
+    const draw2 = () => {
+      s2.body.innerHTML = CSS + '<div class="ve-lb">Áp dụng mọi khu (mỗi dòng 1 tiêu chí)</div><textarea class="a3-ta" id="veBase" rows="3">' + esc(D.base.join('\n')) + '</textarea>' +
+        '<div class="ve-lb">Nhóm theo loại khu</div>' + D.groups.map((g, i) => '<div class="ve-gi"><input class="a3-in" data-gt="' + i + '" value="' + esc(g.t) + '"><textarea class="a3-ta" data-gb="' + i + '" rows="4">' + esc(g.items.join('\n')) + '</textarea>' +
+          '<button class="a3-btn red" data-gd="' + i + '" style="min-height:38px;font-size:13px">Xoá nhóm</button></div>').join('') +
+        '<div class="ve-bar"><button class="a3-btn sec" data-ga="add">Thêm nhóm</button><button class="a3-btn" data-ga="ok">Xong</button></div><div class="ve-hint">Bấm Xong rồi bấm Lưu ở màn sơ đồ.</div>';
+    };
+    const read = () => {
+      D.base = s2.body.querySelector('#veBase').value.split('\n').map(x => x.trim()).filter(Boolean);
+      D.groups.forEach((g, i) => { g.t = s2.body.querySelector('[data-gt="' + i + '"]').value.trim(); g.items = s2.body.querySelector('[data-gb="' + i + '"]').value.split('\n').map(x => x.trim()).filter(Boolean); });
+    };
+    s2.body.addEventListener('click', e => {
+      const d = e.target.closest('[data-gd]'), a = e.target.closest('[data-ga]');
+      if (d) { read(); const i = +d.dataset.gd; D.groups.splice(i, 1); D.zones.forEach(z => { z.groups = z.groups.filter(x => x !== i).map(x => x > i ? x - 1 : x); }); touch(); draw2(); }
+      if (a && a.dataset.ga === 'add') { read(); D.groups.push({ t: 'Nhóm mới', items: ['Tiêu chí 1'] }); touch(); draw2(); }
+      if (a && a.dataset.ga === 'ok') { read(); touch(); s2.close(); render(); }
+    });
+    draw2();
+  }
+  window.vsEdit = function () {
+    D = null; sel = null; draw = null; dirty = false;
+    sh = APP3.sheet({ title: 'Sửa sơ đồ vệ sinh', onClose: () => { sh = null; } });
+    sh.body.addEventListener('click', onClick);
+    sh.body.addEventListener('input', e => { if (e.target.id === 'veName') { const z = zone(); if (z) { z.name = e.target.value; if (!dirty) { dirty = true; const b = sh.body.querySelector('[data-a=save]'); if (b) b.disabled = false; } } } });
+    render();
+    const go = () => api('vsGetData').then(d => { D = d; render(); }).catch(e => { sh && (sh.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'); });
+    if (typeof S !== 'undefined' && S.state) go(); else api('getState').then(st => { S.state = st; go(); }, go);
+  };
+})();

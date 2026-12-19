@@ -1114,6 +1114,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
       T('qkn', 'Kết nối Google · LINE · Telegram', 'gear', 'slate', { go: () => tileGo('qkn') }),
       T('lichcf', 'Cài đặt Lịch làm việc', 'ca', 'violet', { go: lichCfgSheet }),
       T('qtr', 'Cài đặt Tờ rơi', 'map', 'green', { go: () => tileGo('qtr') }),
+      T('vsed', 'Sơ đồ vệ sinh', 'map', 'teal', { sub: 'Khu, người phụ trách, tiêu chí', go: () => window.vsEdit && vsEdit() }),
       T('bshare', 'Bài share Fanpage', 'fb', 'blue', { go: shareSheet }),
       T('cvqlcf', 'CVQL · Tampermonkey', 'clip', 'ink', { go: cvqlCfgSheet })]);
     if (k === 'hn') return groupSheet('Hôm nay', [T('th', 'Tổng hợp', 'th', 'amber', { go: sumSheet }), T('pct', 'Nhiệm vụ phân công', 'users', 'amber', { go: pcTeamSheet })].concat(sub(['sang', 'chieu', 'tiktok', 'vesinh']), [T('vsmap', 'Sơ đồ vệ sinh', 'map', 'green', { go: () => screen('vs') })]));
@@ -1133,7 +1134,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
       T('trnv', 'Nhân viên', 'users', 'indigo', { go: () => trOpen('nv', 'adm', 'Nhân viên tờ rơi') }),
       T('trkhu', 'Bản đồ khu', 'map', 'teal', { go: () => trOpen('khu', 'adm', 'Bản đồ khu') }),
       T('trbs', 'Cài đặt', 'gear', 'slate', { go: () => trOpen('bs', 'adm', 'Cài đặt Tờ rơi') })]);
-    if (k === 'vs') return groupSheet('Vệ sinh', sub(['vesinh']).concat([T('vsmap', 'Sơ đồ vệ sinh', 'map', 'green', { go: () => screen('vs') })]));
+    if (k === 'vs') return groupSheet('Vệ sinh', sub(['vesinh']).concat([T('vsmap', 'Sơ đồ vệ sinh', 'map', 'green', { go: () => screen('vs') })], lvl() >= 2 ? [T('vsed', 'Sửa sơ đồ', 'gear', 'teal', { go: () => window.vsEdit && vsEdit() })] : []));
     if (k === 'vp') return vpSheet();
     if (k === 'bh') return pgSales();
     if (k === 'rs') return trOpen('rs', A ? 'adm' : 'nv', 'Roadshow');
