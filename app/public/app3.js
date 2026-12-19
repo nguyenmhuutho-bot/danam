@@ -463,6 +463,26 @@ html[data-theme=dark] .hx{background:linear-gradient(140deg,#121722,#1B2233);box
 .hx .sub.bad{color:#FFA3AB}.hx .sub.ok{color:#86EFAC}.hx .sub.hot{color:#FFD166}
 .hx-cta{display:flex;width:100%;align-items:center;gap:10px;margin-top:16px;padding:0 16px;min-height:52px;border-radius:16px;background:#F5C330;color:#0B1B3F;font-weight:800;font-size:15.5px;box-shadow:0 10px 22px -12px rgba(245,184,0,.8);transition:transform .2s var(--a-spring)}
 .hx-cta:active{transform:scale(.97)}
+.hx-st{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:16px}
+.hx-s{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 2px 8px;border-radius:14px;background:rgba(255,255,255,.08);color:#fff;transition:transform .2s var(--a-spring)}
+.hx-s:active{transform:scale(.95)}
+.hx-s b{font:800 22px/1 "Big Shoulders","Be Vietnam Pro",sans-serif}
+.hx-s span{font-size:11px;font-weight:700;color:rgba(255,255,255,.66);white-space:nowrap}
+.hx-s.bad b{color:#FF9AA5}
+.hx-ac{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.hx-b{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:0 8px;border-radius:14px;background:rgba(255,255,255,.12);color:#fff;font-weight:700;font-size:13.5px;transition:transform .2s var(--a-spring)}
+.hx-b:active{transform:scale(.96)}
+.hx-b .ic{width:18px;height:18px;stroke-width:2.2;flex:none}
+.hx-b.gold{background:#F5C330;color:#0B1B3F}
+.mr.ov{min-height:62px;padding:10px 14px}
+.mr.ov .ov-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mr.ov .ov-t b{flex:none;font-size:15px;font-weight:700}
+.mr.ov .ov-t small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov-v{display:inline-flex;align-items:center;gap:3px;flex:none;padding:3px 10px;border-radius:999px;background:var(--a-line);color:var(--a-ink);font:800 15px/1.2 "Big Shoulders","Be Vietnam Pro",sans-serif;letter-spacing:.02em}
+.ov-v .ic{width:14px;height:14px;stroke-width:3}
+.ov-v.ok{background:#DCFCE7;color:#15803D}.ov-v.bad{background:#FFE4E8;color:#BE123C}
+html[data-theme=dark] .ov-v.ok{background:rgba(34,197,94,.18);color:#4ADE80}html[data-theme=dark] .ov-v.bad{background:rgba(244,63,94,.18);color:#FB7185}
+.mr.calm{cursor:default}.mr.calm b{color:var(--a-mut)}
 .hx-cta .ic{width:22px;height:22px;stroke-width:2.2}
 .hx-cta span{flex:1}
 .hx-cta.ghost{background:rgba(255,255,255,.1);color:#fff;box-shadow:none}
@@ -771,33 +791,62 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
       subCls: d === xs.length ? 'ok' : hot ? 'hot' : late ? 'bad' : ''
     };
   }
+  /* ---------- Tổng quan ADMIN (3.10) ---------- */
+  const OV = { d: null };
+  async function ovLoad() {
+    if (lvl() < 2) return;
+    try { const d = await J('/api/overview'); const ch = JSON.stringify(d) !== JSON.stringify(OV.d); OV.d = d; PWQ.n = d.pw || 0; VPN.n = d.kn || 0; if (ch) renderCv(); } catch (e) {}
+  }
+  const ovN = (a, b) => a + '/' + b;
+  /** Việc đang chờ ADMIN: chỉ hiện mục có số; hết thì 1 dòng "đã xử lý hết" */
+  function ovTodo() {
+    const d = OV.d || {}, st = S.state, out = [];
+    const nghi = st ? st.staff.filter(n => (st.records[n] || {}).nghi && !(st.records[n].nghi || {}).lich) : [];
+    const pcLate = (d.pc || []).filter(x => x.late);
+    if (d.pw) out.push(T('ov_pw', 'Yêu cầu đặt lại mật khẩu', 'key', 'amber', { v: d.pw }));
+    if (d.kn) out.push(T('vp', 'Khiếu nại vi phạm chờ duyệt', 'alert', 'red', { v: d.kn }));
+    if (d.hreq) out.push(T('lichcf', 'PG xin đổi giờ ca', 'clock', 'violet', { v: d.hreq }));
+    if (pcLate.length) out.push(T('pct', 'Nhiệm vụ phân công quá hạn', 'users', 'red', { v: pcLate.length, sub: pcLate.map(x => x.n).join(', ') }));
+    if (nghi.length) out.push(T('ov_nghi', 'Báo nghỉ đột xuất hôm nay', 'user', 'orange', { v: nghi.length, sub: nghi.join(', ') }));
+    if (d.gy) out.push(T('ov_gy', 'Góp ý mới', 'msg', 'indigo', { v: d.gy }));
+    if (!out.length) out.push(T('ov_ok', OV.d ? 'Không có việc nào cần xử lý' : 'Đang tải…', 'check', 'green', { calm: 1 }));
+    return out;
+  }
+  function ovWatch() {
+    const d = OV.d || {}, out = [];
+    const ts = ['sang', 'chieu', 'tiktok'].map(k => teamTask(k));
+    const tt = ts.reduce((a, x) => [a[0] + x.done, a[1] + x.need], [0, 0]);
+    out.push(T('tt', 'Truyền thông Online', 'tt', 'blue', { sub: ['Sáng', 'Chiều', 'TT'].map((n, i) => n + ' ' + ovN(ts[i].done, ts[i].need)).join(' · '), v: ovN(tt[0], tt[1]), ok: tt[1] && tt[0] === tt[1] }));
+    const vs = teamTask('vesinh');
+    out.push(T('vs', 'Vệ sinh', 'vs', 'teal', { v: ovN(vs.done, vs.need), ok: vs.need && vs.done === vs.need }));
+    if (d.pc && d.pc.length) {
+      const dn = d.pc.filter(x => x.done).length;
+      out.push(T('pct', 'Nhiệm vụ phân công', 'users', 'amber', { sub: d.pc.map(x => (x.k === 'img' ? '8NTTT ' : 'MXH ') + x.n).join(' · '), v: ovN(dn, d.pc.length), ok: dn === d.pc.length, bad: d.pc.some(x => x.late) }));
+    }
+    const pg = d.pg;
+    out.push(T('bh', 'Bán hàng PG', 'th', 'orange', pg ? { sub: pg.chua.length ? 'Chưa có đơn: ' + pg.chua.join(', ') : pg.ca ? 'PG nào cũng đã có đơn' : 'Hôm nay chưa có PG trong ca', v: pg.don + ' đơn', bad: !!pg.chua.length } : {}));
+    const tr = d.tr;
+    out.push(T('tr', 'Tờ rơi', 'map', 'green', tr ? { sub: [tr.route + ' tuyến xong', tr.rs ? tr.rs + ' roadshow' : '', tr.photo + ' ảnh', tr.dup ? tr.dup + ' ảnh trùng' : ''].filter(Boolean).join(' · '), v: tr.ppl + ' người', bad: !!tr.dup } : { sub: 'Chưa có dữ liệu' }));
+    out.push(T('vp', 'Vi phạm', 'alert', 'red', { sub: 'Trong tháng này', v: d.vp != null ? String(d.vp) : '' }));
+    const st = S.state;
+    if (st) { const off = st.staff.filter(n => (st.records[n] || {}).nghi).length; out.push(T('ca', 'Lịch làm việc', 'ca', 'violet', { sub: 'Hôm nay ' + (st.staff.length - off) + ' đi làm · ' + off + ' nghỉ', v: '' })); }
+    else out.push(T('ca', 'Lịch làm việc', 'ca', 'violet'));
+    return out;
+  }
+  /** Dòng tổng quan: icon · tên + dòng phụ · số bên phải */
+  function ovRow(t) {
+    return '<button type="button" class="mr ov' + (t.calm ? ' calm' : '') + '" data-a3t="' + t.k + '" style="--tc:' + t.c + ';--tc-bg:' + t.bg + '"><span class="w">' + ic(t.i) + '</span>' +
+      '<span class="ov-t"><b>' + esc(t.t) + '</b>' + (t.sub ? '<small>' + esc(t.sub) + '</small>' : '') + '</span>' +
+      (t.v !== undefined && t.v !== '' ? '<span class="ov-v' + (t.ok ? ' ok' : t.bad ? ' bad' : '') + '">' + (t.ok ? ic('check') : '') + esc(String(t.v)) + '</span>' : '') +
+      (t.calm ? '' : ic('chev', 'ic chev')) + '</button>';
+  }
   function tiles() {
     const L = lvl();
-    if (L >= 2) {   // ADMIN: Theo dõi · Giao việc · Quản trị
-      const dot = PWQ.n || '';
+    if (L >= 2) {   // ADMIN (3.10): Cần xử lý · Theo dõi · Cài đặt — tổng quan 1 trang
       const mine = isAdmin() ? [] : [['Công việc hằng ngày', 'dg', [   // Trưởng ca: vẫn làm việc của mình
         T('tt', 'Truyền thông Online', 'tt', 'blue', groupInfo(['sang', 'chieu', 'tiktok'])),
         T('vs', 'Vệ sinh', 'vs', 'teal', groupInfo(['vesinh']))]]];
-      return {
-        sec: mine.concat([
-          ['Theo dõi', 'dg', [
-            T('hn', 'Hôm nay', 'check', 'blue', groupInfo(['sang', 'chieu', 'tiktok', 'vesinh'])),
-            T('vp', 'Vi phạm', 'alert', 'red', { badge: VPN.n || '' }),
-            T('bh', 'Bán hàng PG', 'th', 'orange'),
-            T('tr', 'Tờ rơi', 'map', 'green'),
-            T('ca', 'Lịch làm việc', 'ca', 'violet')]],
-          ['Giao việc', 'ml', [
-            T('gtb', 'Gửi thông báo · Giao việc', 'send', 'indigo'),
-            T('nh', 'Nhắc người chưa làm', 'bellR', 'red')]],
-          ['Quản trị', 'ml', [
-            T('qnv', 'Nhân viên & mật khẩu', 'users', 'sky', { badge: dot }),
-            T('qtb', 'Thông báo tự động', 'tb', 'amber'),
-            T('qkn', 'Kết nối (Google, LINE, Telegram)', 'gear', 'slate'),
-            T('lichcf', 'Cài đặt Lịch làm việc', 'ca', 'violet'),
-            T('qtr', 'Cài đặt Tờ rơi', 'map', 'green'),
-            T('bshare', 'Bài share Fanpage', 'fb', 'blue')]]
-        ])
-      };
+      return { sec: mine.concat([['Cần xử lý', 'ov', ovTodo()], ['Theo dõi hôm nay', 'ov', ovWatch()], ['', 'ml', [T('cfg', 'Cài đặt & quản trị', 'gear', 'slate', { badge: PWQ.n || '' })]]]) };
     }
     const sec = [
       ['Công việc hằng ngày', 'dg', [
@@ -825,8 +874,14 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     else if (isAdmin() || !S.me) {
       let d = 0, n = 0; TK.forEach(k => { const x = teamTask(k); d += x.done; n += x.need; });
       const late = (st.alerts.late || []).reduce((s2, l) => s2 + l.names.length, 0);
-      pc = heroHtml(d, n, 'Cả nhóm hôm nay', 'Xong ' + d + ' · Còn ' + (n - d) + ' lượt',
-        late ? late + ' lượt quá hạn' : n && d === n ? 'Cả nhóm đã xong hết' : (n ? Math.round(d / n * 100) : 0) + '% hoàn thành', late ? 'bad' : n && d === n ? 'ok' : '',
+      const sub = late ? late + ' lượt quá hạn' : n && d === n ? 'Cả nhóm đã xong hết' : (n ? Math.round(d / n * 100) : 0) + '% hoàn thành', cls = late ? 'bad' : n && d === n ? 'ok' : '';
+      if (lvl() >= 2) {
+        const off = st.staff.filter(x => (st.records[x] || {}).nghi).length, pg = OV.d && OV.d.pg;
+        const stat = (k, v, lb, c) => '<button type="button" class="hx-s' + (c ? ' ' + c : '') + '" data-a3t="' + k + '"><b>' + v + '</b><span>' + lb + '</span></button>';
+        const ex = '<div class="hx-st">' + stat('ov_nghi', st.staff.length - off, 'Đi làm') + stat('ov_nghi', off, 'Nghỉ') + stat('nh', late, 'Quá hạn', late ? 'bad' : '') + stat('bh', pg ? pg.chua.length : '–', 'PG chưa đơn', pg && pg.chua.length ? 'bad' : '') + '</div>' +
+          '<div class="hx-ac"><button type="button" class="hx-b" data-a3t="gtb">' + ic('send') + 'Gửi thông báo</button><button type="button" class="hx-b' + (late ? ' gold' : '') + '" data-a3t="nh">' + ic('bellR') + 'Nhắc chưa làm</button></div>';
+        pc = heroHtml(d, n, 'Cả nhóm hôm nay', 'Xong ' + d + ' · Còn ' + (n - d) + ' lượt', sub, cls, null, ex);
+      } else pc = heroHtml(d, n, 'Cả nhóm hôm nay', 'Xong ' + d + ' · Còn ' + (n - d) + ' lượt', sub, cls,
         late && lvl() >= 1 ? ['nhac', 'bellR', 'Nhắc người chưa làm', ''] : ['th', 'th', 'Xem tổng hợp', 'ghost']);
     } else {
       const xs = TK.map(k => Object.assign({ k }, myTask(k))).filter(x => x.cls !== 'off');
@@ -853,20 +908,20 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     const TS = tiles(), first = TS.sec[0][2];
     const left = isAdmin() || !S.me ? '' : first.reduce((n2, t) => n2 + (t.n ? t.n - t.d : 0), 0);
     let ix = 0;
-    el.innerHTML = pc + TS.sec.map((g, gi) => '<div class="sx"><h2>' + g[0] + '</h2>' + (gi === 0 && left ? '<span>' + left + ' việc cần làm</span>' : '') + '</div>' + (gi === 0 ? pcmBanner() : '') +
-      (g[1] === 'dg' ? '<div class="dg dg3">' + g[2].map(t => cardHtml(t, ix++)).join('') + '</div>' : '<div class="ml">' + g[2].map(rowHtml).join('') + '</div>')).join('');
+    el.innerHTML = pc + TS.sec.map((g, gi) => (g[0] ? '<div class="sx"><h2>' + g[0] + '</h2>' : '<div>') + (gi === 0 && left ? '<span>' + left + ' việc cần làm</span>' : '') + '</div>' + (gi === 0 ? pcmBanner() : '') +
+      (g[1] === 'dg' ? '<div class="dg dg3">' + g[2].map(t => cardHtml(t, ix++)).join('') + '</div>' : '<div class="ml">' + g[2].map(g[1] === 'ov' ? ovRow : rowHtml).join('') + '</div>')).join('');
     animIn(el);
     const n = isAdmin() ? 0 : TK.map(myTask).filter(x => x && x.cls === 'late').length;
     const b = $('cvN'); if (b) { b.hidden = !n; b.textContent = n; }
   }
   /** Thẻ tiến độ navy: cta = [hành động, icon, chữ, 'ghost'?] */
-  function heroHtml(d, n, title, big, sub, cls, cta) {
+  function heroHtml(d, n, title, big, sub, cls, cta, ex) {
     const r = 36, c = 2 * Math.PI * r, p = n ? d / n : 0, full = n && d === n;
     const off = (c * (1 - p)).toFixed(1);
     return '<div class="hx" data-a3="pc" data-go="' + (cta ? esc(cta[0]) : '') + '"><div class="hx-top"><div class="rg2"><svg viewBox="0 0 84 84"><defs><linearGradient id="hxg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset=".55" stop-color="#F5C330"/><stop offset="1" stop-color="#E09F00"/></linearGradient></defs>' +
       '<circle class="bg" cx="42" cy="42" r="' + r + '"/><circle class="fg" cx="42" cy="42" r="' + r + '" stroke="' + (full ? '#22C55E' : 'url(#hxg)') + '" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + (ANIM ? c.toFixed(1) : off) + '" data-off="' + off + '"/></svg>' +
       '<b><span data-cu="' + d + '">' + (ANIM ? 0 : d) + '</span>/' + n + '</b></div>' +
-      '<div class="t"><small>' + esc(title) + '</small><div class="big">' + esc(big) + '</div>' + (sub ? '<div class="sub ' + cls + '">' + esc(sub) + '</div>' : '') + '</div></div>' +
+      '<div class="t"><small>' + esc(title) + '</small><div class="big">' + esc(big) + '</div>' + (sub ? '<div class="sub ' + cls + '">' + esc(sub) + '</div>' : '') + '</div></div>' + (ex || '') +
       (cta ? '<button type="button" class="hx-cta ' + (cta[3] || '') + '" data-a3="cta" data-go="' + esc(cta[0]) + '">' + ic(cta[1]) + '<span>' + esc(cta[2]) + '</span>' + ic('chev', 'ic chev') + '</button>' : '') + '</div>';
   }
   const PWQ = { n: 0, items: [] };
@@ -913,6 +968,17 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
       return T(x, TNAME[x], TICON[x], x === 'tiktok' ? 'ink' : x === 'vesinh' ? 'teal' : x === 'sang' ? 'amber' : 'orange', Object.assign(info, { go: () => openTask(x) }));
     });
     if (k === 'tt') return groupSheet('Truyền thông', sub(['sang', 'chieu', 'tiktok']));
+    if (k === 'ov_ok') return;
+    if (k === 'ov_pw') return pwqSheet();
+    if (k === 'ov_nghi') return sumSheet();
+    if (k === 'ov_gy') return gopy();
+    if (k === 'cfg') return groupSheet('Cài đặt & quản trị', [
+      T('qnv', 'Nhân viên & mật khẩu', 'users', 'sky', { badge: PWQ.n || '', go: () => tileGo('qnv') }),
+      T('qtb', 'Thông báo tự động', 'tb', 'amber', { go: () => tileGo('qtb') }),
+      T('qkn', 'Kết nối Google · LINE · Telegram', 'gear', 'slate', { go: () => tileGo('qkn') }),
+      T('lichcf', 'Cài đặt Lịch làm việc', 'ca', 'violet', { go: lichCfgSheet }),
+      T('qtr', 'Cài đặt Tờ rơi', 'map', 'green', { go: () => tileGo('qtr') }),
+      T('bshare', 'Bài share Fanpage', 'fb', 'blue', { go: shareSheet })]);
     if (k === 'hn') return groupSheet('Hôm nay', [T('th', 'Tổng hợp', 'th', 'amber', { go: sumSheet }), T('pct', 'Nhiệm vụ phân công', 'users', 'amber', { go: pcTeamSheet })].concat(sub(['sang', 'chieu', 'tiktok', 'vesinh']), [T('vsmap', 'Sơ đồ vệ sinh', 'map', 'green', { go: () => screen('vs') })]));
     if (k === 'gtb') return groupSheet('Gửi thông báo · Giao việc', [
       T('tbx', 'Gửi thông báo', 'tb', 'red', { sub: 'Khẩn, hẹn giờ, theo ca', go: () => screen('bell', 'Gửi thông báo') }),
@@ -1986,7 +2052,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     if (d.t === 'push') pwqLoad();
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (window.__upd58 && !SHEETS.length) return location.reload(); loadInbox(); gyBadge(); });
-  setInterval(() => { if (!document.hidden) { loadInbox(); renderCv(); pwqLoad(); pcmLoad(); } }, 60000);
+  setInterval(() => { if (!document.hidden) { loadInbox(); renderCv(); pwqLoad(); pcmLoad(); ovLoad(); } }, 60000);
 
   /* ---------------- API cho index.html ---------------- */
   window.APP3 = {
@@ -2010,7 +2076,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     window.closeViewer = function () { const p = document.querySelector('.pv'); if (p) p.remove(); };
     if (!LS.get('tok')) return;
     headerShrink(); ptr(); offline();
-    renderCv(); loadInbox(); gyBadge(); pwqLoad(); vpCount(); pcmLoad();
+    renderCv(); loadInbox(); gyBadge(); pwqLoad(); vpCount(); pcmLoad(); ovLoad();
     if (/#pwreq/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pwqSheet, 400); }
     if (/#bh/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pgSales, 400); }
     if (/#vp/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(vpSheet, 400); }

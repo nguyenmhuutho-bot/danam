@@ -12,10 +12,11 @@ import { lichRoutes } from './lich.js';
 import { pcRoutes } from './phancong.js';
 import { vpRoutes } from './vipham.js';
 import { pgsRoute } from './pgsales.js';
+import { overviewRoutes } from './overview.js';
 
 import { dashRoutes, maMap } from './dash.js';
 
-const VERSION = '3.9.3';
+const VERSION = '3.10.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -505,6 +506,7 @@ Object.assign(routes, vpRoutes({ session, body, notify, fail, kvGet, kvSet }));
 const PC = pcRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail });
 Object.keys(PC).forEach(k => { if (k[0] !== '_') routes[k] = PC[k]; });
 const PGS = pgsRoute({ session, kvGet, kvSet, staffNames, notify });
+Object.assign(routes, overviewRoutes({ session, kvGet, PC, PGS }));
 const V3 = v3Routes({ weekView: LICH._weekView, session, body, kvGet, kvSet, notify, pushTo, staffNames, whoOf, visibleSql, fail, clip, unreadOf, resolveName, ADMIN_NAME });
 Object.keys(V3).forEach(k => { if (k[0] !== '_') routes[k] = V3[k]; });
 const TR = toroiRoute({ session });

@@ -312,6 +312,7 @@ export function pcRoutes(H) {
     },
     'POST /api/pc/import': async (env, req) => { await session(env, req, 2); return importSheet(env); },
     _cron: cron,
-    _leads: dutyLeads
+    _leads: dutyLeads,
+    _today: teamToday
   };
 }

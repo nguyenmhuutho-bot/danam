@@ -861,6 +861,19 @@ export function toroiRoute(H) {
 }
 
 /** Hẹn giờ (gọi từ cron 5 phút): báo sáng / nhắc chiều / tổng kết ngày + tuần / dọn ảnh cũ — mỗi việc 1 lần/ngày đúng giờ đã chọn. */
+/** Tổng quan ADMIN: số việc tờ rơi hôm nay */
+export async function toroiToday(env) {
+  const T = new Tr(env, { level: 2, role: 'admin' });
+  if (!(await env.DB.prepare('SELECT 1 FROM tr_doc LIMIT 1').first().catch(() => null))) return null;
+  const from = dayStart(today());
+  const logs = (await T.readCol('log')).filter(l => Number(l.at) >= from);
+  const photos = (await T.readCol('photos')).filter(p => Number(p.at) >= from && !p.gone);
+  const who = new Set(logs.map(l => l.staffId).concat(photos.map(p => p.staffId)).filter(Boolean));
+  return {
+    route: logs.filter(l => l.kind === 'route-done').length, rs: logs.filter(l => l.kind === 'roadshow-done').length,
+    photo: photos.length, dup: photos.filter(p => p.dup && p.dup.length && !p.okDup).length, ppl: who.size
+  };
+}
 export async function toroiCron(env) {
   const T = new Tr(env, { level: 2, role: 'admin' });
   if (!(await env.DB.prepare('SELECT 1 FROM tr_doc LIMIT 1').first().catch(() => null))) return;
