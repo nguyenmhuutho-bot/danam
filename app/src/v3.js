@@ -69,8 +69,12 @@ export function v3Routes(H) {
 
   /* ---------- Ca làm việc: đọc (chỉ đọc) "58250 - QL LLV" › Trang tính1 ---------- */
   const fold = s => noAccent(String(s || '')).replace(/\s+/g, ' ').trim();
-  async function llvData(env, fresh) {
-    if (H.weekView) { const w = await H.weekView(env).catch(e => { console.error('weekView', e); return null; }); if (w) return w; }   // lịch MWG gửi lên app (nút Tampermonkey)
+  /** Lịch tuần T2→CN: NV từ lịch MWG (nút Tampermonkey; chưa có thì Sheet LLV) + PG từ app */
+  async function llvData(env, fresh, week) {
+    if (H.weekView) return H.weekView(env, week, () => llvSheet(env, fresh));
+    return llvSheet(env, fresh);
+  }
+  async function llvSheet(env, fresh) {
     const c = await kvGet(env, 'llv_cache');
     if (!fresh && c && c.at > now() - 10 * 60000) return c.v;
     const G = G0(env);
@@ -305,7 +309,7 @@ export function v3Routes(H) {
     /* ---------- Ca làm việc + chuỗi ngày ---------- */
     'GET /api/llv': async (env, req, url) => {
       const s = await session(env, req);
-      const v = await llvData(env, url.searchParams.get('fresh') === '1' && s.level >= 1);
+      const v = await llvData(env, url.searchParams.get('fresh') === '1' && s.level >= 1, url.searchParams.get('week') || '');
       return Object.assign({ me: s.role === 'admin' ? '' : s.name }, v);
     },
     'GET /api/streak': async (env, req) => { await session(env, req); return { s: await streaks(env) }; },

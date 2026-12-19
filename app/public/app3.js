@@ -232,7 +232,7 @@ html[data-theme=dark] .a3-empty .ic{color:#48484A}
 .ca-d.today{box-shadow:0 0 0 2px var(--a-blue),var(--a-sh)}
 .ca-d b{flex:1;font-size:15px}
 .ca-c{font-size:13px;font-weight:800;padding:6px 12px;border-radius:12px}
-.ca-c.SANG{background:#FEF3C7;color:#92400E}.ca-c.TOI{background:#E0E7FF;color:#3730A3}.ca-c.DUP{background:#DCFCE7;color:#166534}.ca-c.GAY{background:#FCE7F3;color:#9D174D}.ca-c.OFF{background:var(--a-line);color:var(--a-ink2)}
+.ca-c.ST{background:#F1F5F9;color:#475569}.ca-c.SANG{background:#FEF3C7;color:#92400E}.ca-c.TOI{background:#E0E7FF;color:#3730A3}.ca-c.DUP{background:#DCFCE7;color:#166534}.ca-c.GAY{background:#FCE7F3;color:#9D174D}.ca-c.OFF{background:var(--a-line);color:var(--a-ink2)}
 html[data-theme=dark] .ca-c.SANG{background:#3A2E0A;color:#FCD34D}html[data-theme=dark] .ca-c.TOI{background:#1E1B4B;color:#A5B4FC}html[data-theme=dark] .ca-c.DUP{background:#14301F;color:#6EE7B7}html[data-theme=dark] .ca-c.GAY{background:#3B1029;color:#F9A8D4}
 .ca-t{width:100%;border-collapse:separate;border-spacing:0 4px;font-size:13px}
 .ca-t th{font-size:12px;color:var(--a-mut);font-weight:700;padding:2px}
@@ -976,26 +976,38 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
   }
 
   /* ---------------- Ca làm việc ---------------- */
-  const CAL = { SANG: 'Sáng', TOI: 'Tối', DUP: 'Đúp', GAY: 'Gãy', OFF: 'OFF' };
-  let LLV = null;
+  const CAL = { SANG: 'Sáng', TOI: 'Tối', DUP: 'Đúp', GAY: 'Gãy', OFF: 'OFF', ST: 'ST khác', '': 'Chưa có' };
+  const CAB = { SANG: 'S', TOI: 'T', DUP: 'Đ', GAY: 'G', OFF: '–', ST: 'ST', '': '?' };
+  const LLV = {};
   async function caSheet(team) {
-    const s = sheet({ title: team ? 'Ca cả nhóm tuần này' : 'Ca của tôi', html: '<div class="sk" style="height:60px"></div><div class="sk" style="height:60px"></div><div class="sk" style="height:60px"></div>', full: team });
-    try {
-      LLV = LLV && LLV.at > Date.now() - 300000 ? LLV : await J('/api/llv');
-      const L = LLV, ti = L.today.idx, me = S.me;
-      if (!team) {
-        const r = L.rows.filter(x => x.name === me)[0];
-        if (!r) { s.body.innerHTML = '<div class="a3-empty">' + ic('ca') + 'Không thấy tên bạn trong lịch tuần này.</div>'; return; }
-        s.body.innerHTML = r.d.map((x, i) => '<div class="ca-d' + (i === ti ? ' today' : '') + '"><b>' + esc(L.days[i] || '') + (i === ti ? ' · hôm nay' : '') + '</b>' + (x.h ? '<span class="a3-mu">' + String(x.h).replace('.', ',') + 'h</span>' : '') + '<span class="ca-c ' + x.c + '">' + CAL[x.c] + '</span></div>').join('') +
-          '<p class="a3-mu" style="margin:10px 4px">Tổng tuần: ' + esc(r.total) + ' giờ · đọc từ file Lịch làm việc.</p>';
-      } else {
-        const sh = d => String(d || '').replace(/\s*\(.*$/, '');
-        s.body.innerHTML = '<div class="a3c" style="padding:10px 8px;overflow-x:auto"><table class="ca-t"><thead><tr><th></th>' + L.days.map((d, i) => '<th class="' + (i === ti ? 'today' : '') + '">' + esc(sh(d)) + '</th>').join('') + '</tr></thead><tbody>' +
-          L.rows.map(r => '<tr class="' + (r.name && r.name === me ? 'me' : '') + '"><td title="' + esc(r.full) + '">' + esc(r.name || r.full.split(' ').pop()) + '</td>' + r.d.map(x => '<td><span class="ca-c ' + x.c + '">' + { SANG: 'S', TOI: 'T', DUP: 'Đ', GAY: 'G', OFF: '–' }[x.c] + '</span></td>').join('') + '</tr>').join('') +
-          '</tbody></table></div><p class="a3-mu" style="margin:4px">S sáng · T tối · Đ đúp · G gãy · – nghỉ</p>' +
-          '<p class="a3-mu" style="margin:4px">Hôm nay ca sáng ' + L.today.sang.length + ' · ca chiều ' + L.today.chieu.length + ' · nghỉ ' + L.today.off.length + '</p>';
-      }
-    } catch (e) { s.body.innerHTML = '<div class="a3-empty">' + ic('ca') + esc(e.message) + '</div>'; }
+    const s = sheet({ title: team ? 'Ca cả nhóm' : 'Ca của tôi', html: '<div class="sk" style="height:60px"></div><div class="sk" style="height:60px"></div><div class="sk" style="height:60px"></div>', full: team });
+    let week = '';
+    const draw = async () => {
+      try {
+        const k = week || 'cur';
+        if (!LLV[k] || LLV[k].at < Date.now() - 120000) { LLV[k] = await J('/api/llv' + (week ? '?week=' + week : '')); LLV[k].at = Date.now(); }
+        const L = LLV[k], ti = L.today.idx, me = S.me; week = L.week;
+        const d0 = L.dates[0], d6 = L.dates[6], f = d => d.slice(8, 10) + '/' + d.slice(5, 7);
+        let h = '<div class="li-wk"><button class="a3-btn sec sm" data-ca="-7"' + (L.week <= L.first ? ' disabled' : '') + ' aria-label="Tuần trước">‹</button><b>T2 ' + f(d0) + ' → CN ' + f(d6) + (L.week === L.cur ? '<small class="a3-mu" style="display:block;font-size:12px">Tuần này</small>' : '') + '</b><button class="a3-btn sec sm" data-ca="7"' + (L.week >= L.last ? ' disabled' : '') + ' aria-label="Tuần sau">›</button></div>';
+        if (!team) {
+          const r = L.rows.filter(x => x.name === me)[0];
+          if (!r) h += '<div class="a3-empty">' + ic('ca') + 'Chưa có lịch của bạn tuần này.</div>';
+          else h += r.d.map((x, i) => '<div class="ca-d' + (i === ti ? ' today' : '') + '"><b>' + esc(L.days[i] || '') + (i === ti ? ' · hôm nay' : '') + '</b>' + (x.h ? '<span class="a3-mu">' + String(x.h).replace('.', ',') + 'h</span>' : x.t ? '<span class="a3-mu">' + esc(x.t) + '</span>' : '') + '<span class="ca-c ' + (x.c || 'li-e') + '">' + CAL[x.c] + '</span></div>').join('') +
+            (r.total ? '<p class="a3-mu" style="margin:10px 4px">Tổng tuần: ' + esc(r.total) + ' giờ</p>' : '');
+        } else {
+          const sh = d => String(d || '').replace(/\s*\(.*$/, '');
+          h += '<div class="a3c" style="padding:10px 8px;overflow-x:auto"><table class="ca-t"><thead><tr><th></th>' + L.days.map((d, i) => '<th class="' + (i === ti ? 'today' : '') + '">' + esc(sh(d)) + '<br>' + f(L.dates[i]) + '</th>').join('') + '</tr></thead><tbody>' +
+            L.rows.map(r => '<tr class="' + (r.name && r.name === me ? 'me' : '') + '"><td title="' + esc(r.full) + '">' + esc(r.name || r.full.split(' ').pop()) + (r.pg ? ' <small class="a3-mu">PG</small>' : '') + '</td>' + r.d.map(x => '<td><span class="ca-c ' + (x.c || 'li-e') + '">' + CAB[x.c] + '</span></td>').join('') + '</tr>').join('') +
+            '</tbody></table></div><p class="a3-mu" style="margin:4px">S sáng · T tối · Đ đúp · G gãy · – nghỉ · ST siêu thị khác · ? chưa có lịch</p>' +
+            (ti >= 0 ? '<p class="a3-mu" style="margin:4px">Hôm nay ca sáng ' + L.today.sang.length + ' · ca chiều ' + L.today.chieu.length + ' · nghỉ ' + L.today.off.length + '</p>' : '') +
+            (L.snapAt ? '<p class="a3-mu" style="margin:4px">🔒 Đã chốt lịch PG lúc ' + esc(when(L.snapAt)) + '</p>' : '');
+        }
+        if (!L.rows.length) h += '<div class="a3-empty">Tuần này chưa có lịch.</div>';
+        s.body.innerHTML = h;
+      } catch (e) { s.body.innerHTML = '<div class="a3-empty">' + ic('ca') + esc(e.message) + '</div>'; }
+    };
+    s.body.addEventListener('click', e => { const a = e.target.closest('[data-ca]'); if (!a || a.disabled) return; week = addDaysC(week, +a.dataset.ca); draw(); });
+    draw();
   }
 
   /* ---------------- Đăng ký lịch (NV bận · PG chọn ca), cập nhật gần như tức thì ---------------- */
@@ -1160,6 +1172,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
         '<p class="a3-mu" style="margin:8px 0 0">Link có mã riêng, đừng gửi ra ngoài. "Đổi link" = link cũ hết dùng, phải cài lại.</p></div>' +
         (Object.keys(C.hreq || {}).length ? '<div class="a3c"><b>🕘 PG xin đổi giờ ca</b>' + Object.keys(C.hreq).map(n => { const r = C.hreq[n]; return '<div class="li-cf" data-n="' + esc(n) + '"><b>' + esc(n) + '</b><div class="a3-mu">' + esc([r.hS && 'Sáng ' + r.hS, r.hC && 'Chiều ' + r.hC, r.hG && 'Gãy ' + r.hG].filter(Boolean).join(' · ')) + '</div><div class="a3-row" style="gap:8px;margin-top:6px"><button class="a3-btn sm f1" data-lc="hok">Duyệt</button><button class="a3-btn sec sm" data-lc="hno">Từ chối</button></div></div>'; }).join('') + '</div>' : '') +
         '<div class="a3c"><b>Giờ ca chung của PG</b><p class="a3-mu" style="margin:2px 0 8px">Dùng cho PG chưa có giờ riêng.</p><div class="li-cfi" id="lcDef"><input class="a3-in" data-f="hS" placeholder="Sáng" value="' + esc(C.hDef.hS) + '"><input class="a3-in" data-f="hC" placeholder="Chiều" value="' + esc(C.hDef.hC) + '"><input class="a3-in" data-f="hG" placeholder="Gãy" value="' + esc(C.hDef.hG) + '"><button class="a3-btn sm" data-lc="def">Lưu</button></div></div>' +
+        '<div class="a3c"><b>📄 Lấy lịch PG từ Sheet</b><p class="a3-mu" style="margin:2px 0 8px">Đọc tab PG của "1896 - LAYOUT" (tuần đang xếp + giờ ca từng PG) và Luu_Tru_PG của "58250 - QL LLV" (các tuần cũ). Ô đã chọn trên Sheet sẽ ghi đè vào app.</p><button class="a3-btn sm" data-lc="sheet">Lấy từ Sheet</button></div>' +
         '<div class="a3c"><b>PG</b><p class="a3-mu" style="margin:2px 0 8px">Bật cho tài khoản là PG, ghi hãng. Giờ riêng để trống = dùng giờ chung.</p>' +
         C.names.map(n => {
           const p = pg[n];
@@ -1176,6 +1189,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
         if (a.dataset.lc === 'renew') { if (await window.ask({ icon: '🔗', t: 'Đổi link cài nút?', d: 'Nút đã cài trên máy tính sẽ không gửi được nữa, phải cài lại bằng link mới.', ok: 'Đổi link' })) { await load(true); toast('Đã đổi link'); } }
         if (a.dataset.lc === 'pg') { const r = await J('/api/lich/pgcfg', a.checked ? { name: n } : { name: n, pg: false }); C.cfg = r.cfg; draw(); toast(a.checked ? n + ' là PG' : 'Đã bỏ PG ' + n); }
         if (a.dataset.lc === 'hok' || a.dataset.lc === 'hno') { const r = await J('/api/lich/hok', { name: n, ok: a.dataset.lc === 'hok' }); C.cfg = r.cfg; C.hreq = r.hreq; draw(); toast(a.dataset.lc === 'hok' ? 'Đã duyệt giờ mới cho ' + n : 'Đã từ chối'); }
+        if (a.dataset.lc === 'sheet') { a.disabled = true; const r = await J('/api/lich/sheet', {}); a.disabled = false; await load(false); toast('Đã lấy ' + Object.keys(r.weeks).length + ' tuần · giờ ca ' + r.hours + ' PG' + (r.skip.length ? ' · bỏ qua: ' + r.skip.join(', ') : '')); }
         if (a.dataset.lc === 'def') { const v = {}; s.body.querySelectorAll('#lcDef [data-f]').forEach(i => { v[i.dataset.f] = i.value.trim(); }); const r = await J('/api/lich/hdef', v); C.hDef = r.hDef; toast('Đã lưu giờ chung'); }
         if (a.dataset.lc === 'save') {
           const v = {}; row.querySelectorAll('[data-f]').forEach(i => { v[i.dataset.f] = i.value.trim(); });

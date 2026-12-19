@@ -1,6 +1,7 @@
 // 📅 LỊCH LÀM VIỆC (19/12): NV siêu thị đăng ký bận · PG chọn ca (rule sáng/tối phải có người) · lịch chính thức từ MWG (Tampermonkey).
 // Tuần = T2 → CN (week = ngày thứ 2). NV khoá 08:00 thứ 6 tuần trước · PG khoá 08:00 Chủ nhật tuần trước.
-import { nowInfo_, addDays_ } from './gas/core.js';
+import { nowInfo_, addDays_, Ctx } from './gas/core.js';
+import * as google from './google.js';
 
 const DAY = 864e5;
 export const CA = [
@@ -83,39 +84,113 @@ export function lichRoutes(H) {
     };
   }
 
-  /* ---------- lịch tuần cho màn "Ca của tôi / Cả nhóm" + gửi tin theo ca (cùng dạng llvData cũ) ---------- */
-  async function weekView(env) {
-    // dùng đúng đợt gửi có hôm nay (MWG tính tuần T7→T6, nên lấy theo đợt gửi chứ không theo T2)
-    const t = nowInfo_().date;
-    const r0 = await env.DB.prepare('SELECT at FROM llv_mwg WHERE day=? LIMIT 1').bind(t).first();
-    if (!r0) return null;
-    let ds = ((await env.DB.prepare('SELECT DISTINCT day FROM llv_mwg WHERE at=? ORDER BY day').bind(r0.at).all()).results || []).map(x => x.day);
-    const ix = ds.indexOf(t); if (ds.length > 7) ds = ds.slice(Math.max(0, Math.min(ix - 3, ds.length - 7)), Math.max(0, Math.min(ix - 3, ds.length - 7)) + 7);
-    const mw = (await env.DB.prepare('SELECT * FROM llv_mwg WHERE day IN (SELECT value FROM json_each(?)) ORDER BY dept, user').bind(JSON.stringify(ds)).all()).results || [];
-    const names = await staffNames(env);
-    const ppl = {};
-    mw.forEach(x => { const p = ppl[x.user] = ppl[x.user] || { full: x.full || x.name, name: appNameOf(names, x.user, x.name), dept: x.dept || '', d: {} }; p.d[x.day] = x.cas ? x.cas.split(',').map(Number) : []; });
-    const rows = Object.values(ppl).map(p => {
-      let tot = 0;
-      const d = ds.map(day => {
-        const cs = p.d[day] || [], m = cs.some(c => c <= 3), a = cs.some(c => c >= 4);
-        const h = cs.reduce((s2, c) => s2 + CA[c - 1].h, 0); tot += h;
-        return { c: m && a ? (cs.length === 6 ? 'DUP' : 'GAY') : m ? 'SANG' : a ? 'TOI' : 'OFF', h, ca: [1, 2, 3, 4, 5, 6].map(c => cs.indexOf(c) >= 0 ? 1 : 0).join('') };
+  /* ---------- Ca làm việc theo tuần T2→CN (NV từ lịch MWG, PG từ app) ---------- */
+  async function weekView(env, week, sheetFn) {
+    const t = nowInfo_().date, cur = mondayOf(t);
+    if (!validWeek(week)) week = cur;
+    const ds = days7(week), names = await staffNames(env), cfg = await pgCfg(env), hd = Object.assign({}, H_DEF, (await kvGet(env, 'pg_hdef')) || {});
+    const mw = (await env.DB.prepare('SELECT * FROM llv_mwg WHERE day>=? AND day<=? ORDER BY dept, user').bind(ds[0], ds[6]).all()).results || [];
+    let rows = [], src = 'app';
+    if (mw.length) {
+      const ppl = {};
+      mw.forEach(x => { const p = ppl[x.user] = ppl[x.user] || { full: x.full || x.name, name: appNameOf(names, x.user, x.name), dept: x.dept || '', d: {} }; p.d[x.day] = x.cas ? x.cas.split(',').map(Number) : []; });
+      rows = Object.values(ppl).map(p => {
+        let tot = 0;
+        const d = ds.map(day => {
+          if (!p.d[day]) return { c: '', h: 0, ca: '' };   // chưa có lịch ngày này
+          const cs = p.d[day], m = cs.some(c => c <= 3), a = cs.some(c => c >= 4);
+          const h = cs.reduce((s2, c) => s2 + CA[c - 1].h, 0); tot += h;
+          return { c: m && a ? (cs.length === 6 ? 'DUP' : 'GAY') : m ? 'SANG' : a ? 'TOI' : 'OFF', h, ca: [1, 2, 3, 4, 5, 6].map(c => cs.indexOf(c) >= 0 ? 1 : 0).join('') };
+        });
+        return { full: p.full, name: p.name, dept: p.dept, total: String(tot).replace('.', ','), d };
       });
-      return { full: p.full, name: p.name, dept: p.dept, total: String(tot).replace('.', ','), d };
-    });
-    // PG theo ca đã chọn
-    const cfg = await kvGet(env, 'pg_cfg') || {};
-    const pgr = (await env.DB.prepare('SELECT name,day,kind FROM llv_pg WHERE day IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ds)).all()).results || [];
-    Object.keys(cfg).filter(n => names.indexOf(n) >= 0).forEach(n => {
-      const my = {}; pgr.filter(x => x.name === n).forEach(x => { my[x.day] = x.kind; });
-      if (rows.some(r => r.name === n)) return;   // đã có trong lịch MWG
-      rows.push({ full: n, name: n, dept: 'PG ' + (cfg[n].brand || ''), total: '', pg: true, d: ds.map(day => { const k = my[day]; return { c: k === 'S' ? 'SANG' : k === 'C' ? 'TOI' : k === 'G' ? 'GAY' : 'OFF', h: 0, ca: '', nk: k ? 0 : 1 }; }) });
+    } else if (week === cur && sheetFn) {   // chưa gửi lịch MWG: đọc Sheet LLV cũ (chỉ tuần này)
+      const L = await sheetFn().catch(() => null);
+      if (L && L.rows) {
+        const idx = ds.map(day => L.days.findIndex(x => x.indexOf(dm(day)) >= 0));
+        rows = L.rows.map(r => Object.assign({}, r, { d: idx.map(i => i >= 0 ? r.d[i] : { c: '', h: 0, ca: '' }) }));
+        src = 'sheet';
+      }
+    }
+    // PG
+    const pgr = (await env.DB.prepare('SELECT name,day,kind FROM llv_pg WHERE week=?').bind(week).all()).results || [];
+    const pgm = {}; pgr.forEach(x => { (pgm[x.name] = pgm[x.name] || {})[x.day] = x.kind; });
+    const pgNames = Object.keys(cfg).filter(n => names.indexOf(n) >= 0);
+    Object.keys(pgm).forEach(n => { if (pgNames.indexOf(n) < 0 && names.indexOf(n) >= 0) pgNames.push(n); });
+    pgNames.forEach(n => {
+      if (rows.some(r => r.name === n)) return;
+      const c = cfg[n] || {}, my = pgm[n] || {};
+      const hr = { S: c.hS || hd.hS, C: c.hC || hd.hC, G: c.hG || hd.hG };
+      rows.push({ full: n, name: n, dept: 'PG ' + (c.brand || ''), total: '', pg: true, d: ds.map(day => { const k = my[day]; return { c: !k ? '' : k === 'S' ? 'SANG' : k === 'C' ? 'TOI' : k === 'G' ? 'GAY' : k === 'ST' ? 'ST' : 'OFF', h: 0, ca: '', t: hr[k] || '' }; }) });
     });
     const ti = ds.indexOf(t);
     const today = { sang: [], chieu: [], off: [], idx: ti };
-    rows.forEach(r => { if (!r.name || ti < 0) return; const x = r.d[ti]; if (x.nk) return; if (x.c === 'OFF') today.off.push(r.name); if (/SANG|DUP|GAY/.test(x.c)) today.sang.push(r.name); if (/TOI|DUP|GAY/.test(x.c)) today.chieu.push(r.name); });
-    return { days: ds.map(d => DOW[(days7(mondayOf(d)).indexOf(d))] + ' (' + dm(d) + ')'), rows, today, at: now(), src: 'app' };
+    rows.forEach(r => { if (!r.name || ti < 0) return; const x = r.d[ti]; if (!x.c) return; if (x.c === 'OFF' || x.c === 'ST') today.off.push(r.name); if (/SANG|DUP|GAY/.test(x.c)) today.sang.push(r.name); if (/TOI|DUP|GAY/.test(x.c)) today.chieu.push(r.name); });
+    const snap = await env.DB.prepare('SELECT at FROM llv_snap WHERE week=?').bind(week).first();
+    const first = await env.DB.prepare('SELECT MIN(w) w FROM (SELECT MIN(week) w FROM llv_pg UNION SELECT MIN(day) w FROM llv_mwg UNION SELECT MIN(week) w FROM llv_snap)').first();
+    return { week, dates: ds, days: ds.map((d, i) => DOW[i] + ' (' + dm(d) + ')'), rows, today, at: now(), src, snapAt: snap ? snap.at : 0, cur, first: first && first.w ? mondayOf(first.w) : cur, last: addDays_(cur, 7) };
+  }
+
+  /* ---------- Chép lịch PG từ Sheet: "1896 - LAYOUT" › PG (tuần đang xếp + giờ ca riêng) và "58250 - QL LLV" › Luu_Tru_PG (các tuần cũ) ---------- */
+  const KMAP = s => { const x = key(s); return !x ? '' : /^s[aá]ng/.test(x) ? 'S' : /^chi[eề]u|^t[oố]i/.test(x) ? 'C' : /^g[aã]y/.test(x) ? 'G' : /^off|^nghỉ/.test(x) ? 'OFF' : /^st/.test(x) ? 'ST' : ''; };
+  const hh = v => { const m = /(\d{1,2})\s*[hH:]\s*(\d{0,2})/.exec(String(v || '')); return m ? m[1].padStart(2, '0') + ':' + (m[2] || '00').padStart(2, '0') : ''; };
+  const rng = (a, b) => hh(a) && hh(b) ? hh(a) + '–' + hh(b) : '';
+  function pgName(names, n) {
+    const k = key(n); if (!k) return '';
+    return names.find(x => key(x) === k) || names.find(x => key(x).startsWith(k + ' (')) || '';
+  }
+  function ymd(dd, mm, base) {   // năm gần với hôm nay nhất
+    const y0 = +base.slice(0, 4);
+    return [y0 - 1, y0, y0 + 1].map(y => y + '-' + String(mm).padStart(2, '0') + '-' + String(dd).padStart(2, '0'))
+      .sort((a, b) => Math.abs(Date.parse(a) - Date.parse(base)) - Math.abs(Date.parse(b) - Date.parse(base)))[0];
+  }
+  async function fileId(G, name) {
+    const q = "name='" + name + "' and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false";
+    const r = await (await google.gfetch(G, 'https://www.googleapis.com/drive/v3/files?fields=files(id)&q=' + encodeURIComponent(q))).json();
+    const id = r.files && r.files[0] && r.files[0].id; if (!id) fail(404, 'Không thấy file "' + name + '" trong Drive.');
+    return id;
+  }
+  async function fromSheet(env, hours) {
+    const G = new Ctx(env), names = await staffNames(env), t = nowInfo_().date, rows = [], out = { weeks: {}, hours: 0, skip: [] };
+    const add = (week, n, day, k) => { const a = pgName(names, n); if (!a) { if (out.skip.indexOf(n) < 0) out.skip.push(n); return; } if (!k) return; rows.push([week, a, day, k]); out.weeks[week] = (out.weeks[week] || 0) + 1; };
+    // 1) Luu_Tru_PG: Mã tuần | "14/12 - 20/12/2026" | … | Hãng | Tên | SĐT | T2..CN
+    const v1 = await google.sheetValues(G, await fileId(G, '58250 - QL LLV'), "'Luu_Tru_PG'");
+    v1.slice(1).forEach(r => {
+      const m = /(\d{1,2})\/(\d{1,2})/.exec(r[1] || ''); if (!m || !r[5]) return;
+      const w = mondayOf(ymd(+m[1], +m[2], t));
+      for (let i = 0; i < 7; i++) add(w, r[5], addDays_(w, i), KMAP(r[7 + i]));
+    });
+    // 2) 1896 - LAYOUT › PG: dòng 3 = ngày (21/12…), từ dòng 4: STT | Hãng | Tên | SĐT | T2..CN | | Sáng vào/ra | Chiều vào/ra | Gãy vào1/ra1/vào2/ra2
+    const v2 = await google.sheetValues(G, await fileId(G, '1896 - LAYOUT'), "'PG'!A1:T40");
+    const dr = (v2[2] || []).slice(4, 11).map(x => { const m = /(\d{1,2})\/(\d{1,2})/.exec(x || ''); return m ? ymd(+m[1], +m[2], t) : ''; });
+    const cfg = await pgCfg(env);
+    if (dr[0]) {
+      const w = mondayOf(dr[0]);
+      v2.slice(3).forEach(r => {
+        if (!r[2] || !/^\d+$/.test(String(r[0] || '').trim())) return;
+        for (let i = 0; i < 7; i++) if (dr[i]) add(w, r[2], dr[i], KMAP(r[4 + i]));
+        const a = pgName(names, r[2]);
+        if (hours && a) {
+          const h = { brand: (cfg[a] && cfg[a].brand) || String(r[1] || '').trim(), hS: rng(r[12], r[13]), hC: rng(r[14], r[15]), hG: [rng(r[16], r[17]), rng(r[18], r[19])].filter(Boolean).join(' + ') };
+          cfg[a] = h; out.hours++;
+        }
+      });
+    }
+    if (hours && out.hours) await kvSet(env, 'pg_cfg', cfg);
+    // ghi: bản trên Sheet thắng (chỉ ô có chọn); không xoá ô đã chọn trong app
+    for (let i = 0; i < rows.length; i += 400) {
+      await env.DB.prepare("INSERT INTO llv_pg(week,name,day,kind,at,by) SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]'),json_extract(value,'$[2]'),json_extract(value,'$[3]'),?,'Sheet' FROM json_each(?) WHERE 1 ON CONFLICT(week,name,day) DO UPDATE SET kind=excluded.kind, at=excluded.at, by=excluded.by")
+        .bind(now(), JSON.stringify(rows.slice(i, i + 400))).run();
+    }
+    await bump(env);
+    return out;
+  }
+
+  /** Chốt lịch tuần (08:01 CN): lưu 1 bản PG + cấu hình */
+  async function snapWeek(env, week) {
+    const pgr = (await env.DB.prepare('SELECT name,day,kind FROM llv_pg WHERE week=?').bind(week).all()).results || [];
+    const m = {}; pgr.forEach(x => { (m[x.name] = m[x.name] || {})[x.day] = x.kind; });
+    await env.DB.prepare('INSERT INTO llv_snap(week,at,pg,cfg) VALUES(?,?,?,?) ON CONFLICT(week) DO UPDATE SET at=excluded.at, pg=excluded.pg, cfg=excluded.cfg').bind(week, now(), JSON.stringify(m), JSON.stringify(await pgCfg(env))).run();
   }
 
   /* ---------- nút Tampermonkey trên trang Quản lý phân ca MWG ---------- */
@@ -213,6 +288,7 @@ export function lichRoutes(H) {
           if (ms.length) await notify(env, { kind: 'lich', title: '📅 Nhắc ' + what, body: 'Bạn chưa ' + what + ' ' + lab + '. Hạn chót ' + hh + '. Vào Công việc › Ca làm việc › Đăng ký lịch.', staff: ms, admin: false, force: true, url: '/#lich' });
         });
       }
+      if (kind === 'pg') await once('lichsnap:' + prev, lockFn(prev) + 60e3, () => snapWeek(env, prev));
       // vừa khoá tuần trước đó (prev = tuần mới bị khoá) → báo ADMIN tóm tắt
       await once('lichlock:' + kind + ':' + prev, lockFn(prev), async () => {
         const plab = 'tuần ' + dm(prev) + '–' + dm(addDays_(prev, 6));
@@ -317,6 +393,7 @@ export function lichRoutes(H) {
       await kvSet(env, 'pg_hdef', v); await bump(env);
       return { hDef: v };
     },
+    'POST /api/lich/sheet': async (env, req) => { await session(env, req, 2); const b = await body(req); return fromSheet(env, b.hours !== false); },
     'GET /api/lich/cfg': async (env, req, url) => {
       await session(env, req, 2);
       const k = await lichKey(env, url.searchParams.get('renew') === '1');
