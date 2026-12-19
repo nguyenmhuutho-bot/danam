@@ -31,6 +31,14 @@ Hôm nay · Thông báo · Số liệu (Dashboard + xếp hạng chuyên cần) 
 - Từ doanh số luỹ kế: "cần bán thêm X / ngày" cho siêu thị, từng ngành hàng, từng NV; hiện ở trang QL (ô số kinh doanh) và dòng số của NV.
 - Số ngành hàng lấy từ ẢNH báo cáo (anh up như Dashboard, Gemini đọc). Chưa làm: chấm giờ vào ca, đơn giao trễ, khiếu nại khách, CTKM, kèm NV mới.
 
+## LINE (app chính của anh)
+- Đã có nhóm siêu thị + bot (đang chạy trên GAS cũ: đăng nhắc + tổng kết vào nhóm, trả lời lệnh).
+- Dựng sẵn bot trên app (webhook Cloudflare, mã kênh nhập ở Cài đặt app, không qua chat); app ổn định mới chuyển webhook từ GAS sang.
+- NV nộp việc qua LINE hoặc app: gửi ảnh cho bot → bot hỏi việc gì → bấm chọn → app ghi nhận (trả lời = không tốn hạn mức tin).
+- Bot trả lời lệnh như bot cũ (đọc danh sách lệnh từ code GAS trên Drive, không commit).
+- KHÔNG đăng báo cáo 07:30 / 22:00 vào nhóm LINE. Báo cáo + tên người trễ chỉ gửi Quản lý (thông báo app). Không checklist mở/đóng ca.
+- Nhắc từng NV qua thông báo app (không giới hạn); LINE gói miễn phí giới hạn tin chủ động.
+
 ## Script CVQL
 - Máy tính mở trang Điều phối suốt giờ làm. Không lưu mật khẩu công ty lên máy chủ. Script im quá 15 phút → app báo Quản lý.
 
