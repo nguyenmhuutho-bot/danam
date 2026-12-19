@@ -83,27 +83,32 @@
   };
 
   /* ---------- đọc ảnh bằng Gemini ---------- */
+  // Ảnh gửi Gemini: luôn đổi sang JPEG, rộng tối đa 1400px, ≤ 6 triệu điểm ảnh (chữ vẫn rõ, nhẹ hơn PNG nhiều lần).
+  // Mỗi ảnh chỉ đổi 1 lần (các lần đọc sau dùng lại).
+  var B64 = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
   function fileB64(file) {
-    return new Promise(function (ok, no) {
-      var big = file.size > 4.5e6;
+    if (B64 && B64.has(file)) return B64.get(file);
+    var pr = new Promise(function (ok, no) {
       var rd = function (blob, mime) { var fr = new FileReader(); fr.onload = function () { ok({ data: String(fr.result).split(',')[1], mime: mime }); }; fr.onerror = no; fr.readAsDataURL(blob); };
-      if (!big) return rd(file, file.type || 'image/png');
-      var img = new Image(), u = URL.createObjectURL(file);   // ảnh rất lớn: đổi sang JPEG chất lượng cao cho nhẹ
+      var img = new Image(), u = URL.createObjectURL(file);
       img.onload = function () {
-        var k = Math.min(1, 2600 / Math.max(img.naturalWidth, 1), 9e6 / (img.naturalWidth * img.naturalHeight)), cv = document.createElement('canvas');
-        cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
-        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u);
-        cv.toBlob(function (b) { rd(b, 'image/jpeg'); }, 'image/jpeg', 0.92);
+        var w = img.naturalWidth, h = img.naturalHeight;
+        var k = Math.min(1, 1400 / Math.max(w, 1), Math.sqrt(6e6 / Math.max(1, w * h))), cv = document.createElement('canvas');
+        cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+        var g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u);
+        cv.toBlob(function (b) { if (b && b.size < file.size) rd(b, 'image/jpeg'); else rd(file, file.type || 'image/png'); }, 'image/jpeg', 0.9);
       };
-      img.onerror = function () { rd(file, file.type || 'image/png'); };
+      img.onerror = function () { URL.revokeObjectURL(u); rd(file, file.type || 'image/png'); };
       img.src = u;
     });
+    if (B64) B64.set(file, pr);
+    return pr;
   }
   var sample = {
     json: function (prompt, o) {
       var f = o && o.images && o.images[0];
       return (f ? fileB64(f) : Promise.resolve(null)).then(function (b) {
-        return api('/api/dash/ai', { prompt: prompt, img: b && b.data, mime: b && b.mime });
+        return api('/api/dash/ai', { prompt: prompt, img: b && b.data, mime: b && b.mime, lite: !!(o && o.lite) });
       }).then(function (j) { return j.r; });
     }
   };

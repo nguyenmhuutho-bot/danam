@@ -9,7 +9,8 @@ import * as google from './google.js';
 const now = () => Date.now();
 const PATH_OK = /^(meta|nhanVien|thiDuaNV|phien)\/[\w.-]{1,80}$/;
 const NV_META = ['meta/info', 'meta/luyKeST', 'meta/thiDuaLuyKe'];   // NV được xem (số chung của siêu thị)
-const MODELS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest'];
+const MODELS = ['gemini-flash-latest', 'gemini-2.5-flash'];
+const LITE = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /** Mã NV MWG → tên tài khoản app (NV siêu thị, không gồm PG). Tự ghép theo lịch MWG, ADMIN sửa tay được (kv ma_nv). */
@@ -53,35 +54,44 @@ export function dashRoutes(H) {
     return Object.keys(m).find(k => m[k] === s.name) || '';
   }
 
-  /** Gọi Gemini: ảnh + câu lệnh → JSON. Hết lượt (429) thì chờ rồi thử lại, sau đó đổi model. */
-  async function gemini(env, prompt, img, mime) {
+  /** Gọi Gemini: ảnh + câu lệnh → JSON. Tắt "suy nghĩ" cho nhanh. Hết lượt (429) → đổi ngay sang model khác
+   *  (mỗi model có hạn mức riêng); hết cả lượt mới chờ. lite = việc nhẹ (nhận loại ảnh) dùng model nhẹ trước. */
+  async function gemini(env, prompt, img, mime, lite) {
     const key = await kvGet(env, 'gemini_key');
     if (!key) fail(400, 'Chưa có Gemini API key. ADMIN nhập ở Dashboard › Target NV › Cài đặt đọc ảnh.');
     const pick = await kvGet(env, 'gemini_model');
-    const models = [pick].concat(MODELS).filter((m, i, a) => m && a.indexOf(m) === i);
+    const list = lite ? LITE.concat([pick], MODELS) : [pick].concat(MODELS, LITE);
+    const models = list.filter((m, i, a) => m && a.indexOf(m) === i);
     const parts = []; if (img) parts.push({ inline_data: { mime_type: mime || 'image/png', data: img } }); parts.push({ text: prompt });
-    let last = '';
-    for (const model of models) {
-      for (let lan = 0; lan < 3; lan++) {
+    const think = m => /2\.5/.test(m) ? (/lite/.test(m) ? null : { thinkingBudget: 0 }) : { thinkingLevel: 'minimal' };
+    const bad = {}, noThink = {};
+    let last = '', delay = 0;
+    for (let vong = 0; vong < 3; vong++) {
+      if (vong) await sleep(Math.min(20, delay || 5) * 1000);
+      delay = 0;
+      for (const model of models) {
+        if (bad[model]) continue;
+        const gc = { temperature: 0, responseMimeType: 'application/json' };
+        const th = noThink[model] ? null : think(model); if (th) gc.thinkingConfig = th;
         const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
           method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-          body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } })
+          body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: gc })
         });
         const t = await r.text();
         if (r.ok) {
-          let j; try { j = JSON.parse(t); } catch { last = 'Gemini trả về lỗi định dạng'; break; }
-          const txt = (((j.candidates || [])[0] || {}).content || {}).parts ? j.candidates[0].content.parts.filter(p => p.text && !p.thought).map(p => p.text).join('') : '';
-          const s = txt.replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '').trim();
-          try { return { r: JSON.parse(s), model }; } catch { last = 'Gemini không trả về JSON hợp lệ'; break; }
+          let j; try { j = JSON.parse(t); } catch { last = 'Gemini trả về lỗi định dạng'; continue; }
+          const ps = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+          const s = ps.filter(p => p.text && !p.thought).map(p => p.text).join('').replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '').trim();
+          try { return { r: JSON.parse(s), model }; } catch { last = 'Gemini không trả về JSON hợp lệ'; continue; }
         }
+        if (r.status === 400 && th && /thinking/i.test(t)) { noThink[model] = 1; vong--; delay = 0.01; break; }   // model không nhận cài đặt "suy nghĩ" → gọi lại không kèm
         if (r.status === 400 || r.status === 403) {
           if (/API key|API_KEY|permission/i.test(t)) fail(400, 'Gemini API key không đúng hoặc chưa bật. Kiểm tra lại ở Cài đặt đọc ảnh.');
-          last = 'Gemini ' + r.status + ': ' + t.slice(0, 160); break;   // model không dùng được → model kế
+          last = 'Gemini ' + r.status + ': ' + t.slice(0, 160); bad[model] = 1; continue;
         }
-        if (r.status === 404) { last = 'Không có model ' + model; break; }
-        last = 'Gemini ' + r.status + (r.status === 429 ? ' (hết lượt miễn phí trong phút, đang thử lại)' : '');
-        const m = /"retryDelay":\s*"(\d+)/.exec(t);
-        await sleep(Math.min(20, m ? +m[1] + 1 : 4 * (lan + 1)) * 1000);
+        if (r.status === 404) { last = 'Không có model ' + model; bad[model] = 1; continue; }
+        last = 'Gemini ' + r.status + (r.status === 429 ? ' (hết lượt miễn phí trong phút)' : '');
+        const m = /"retryDelay":\s*"(\d+)/.exec(t); if (m) delay = Math.max(delay, +m[1] + 1);
       }
     }
     fail(502, last || 'Không gọi được Gemini');
@@ -136,7 +146,7 @@ export function dashRoutes(H) {
       const prompt = String(b.prompt || '');
       if (!prompt) fail(400, 'Thiếu câu lệnh.');
       if (b.img && String(b.img).length > 14e6) fail(400, 'Ảnh quá lớn.');
-      return gemini(env, prompt, b.img ? String(b.img) : '', String(b.mime || 'image/png'));
+      return gemini(env, prompt, b.img ? String(b.img) : '', String(b.mime || 'image/png'), !!b.lite);
     },
 
     /** Cài đặt đọc ảnh + ghép tài khoản (chỉ ADMIN) */

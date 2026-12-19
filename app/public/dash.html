@@ -2506,13 +2506,15 @@ const promptTrichXuat = loai => `Bạn xem ảnh chụp màn hình app ĐMXwork,
 }`;
 
 /* ---------- Gọi AI: có hết giờ + thử lại 1 lần ---------- */
-async function goiAI(prompt, file){
+async function goiAI(prompt, file, lite){
   let lastErr;
-  for(let lan=1; lan<=2; lan++){
+  for(let lan=1; lan<=3; lan++){
+    if(lan===3 && !(lastErr && /load failed|failed to fetch|network|mạng/i.test(lastErr.message||''))) break;   // lần 3 chỉ khi rớt mạng
+    if(lan>1) await new Promise(r=>setTimeout(r,1500));
     try{
       const ac = (typeof AbortController!=='undefined') ? new AbortController() : null;
-      const hetGio = new Promise((_,rej)=>setTimeout(()=>{ try{ac&&ac.abort()}catch(e){} rej(new Error('Quá thời gian đọc ảnh')); }, 170000));
-      const r = await Promise.race([ sample.json(prompt, ac?{images:[file], signal:ac.signal}:{images:[file]}), hetGio ]);
+      const hetGio = new Promise((_,rej)=>setTimeout(()=>{ try{ac&&ac.abort()}catch(e){} rej(new Error('Quá thời gian đọc ảnh')); }, 120000));
+      const r = await Promise.race([ sample.json(prompt, ac?{images:[file], signal:ac.signal, lite:!!lite}:{images:[file], lite:!!lite}), hetGio ]);
       if(r && typeof r==='object') return r;
       lastErr = new Error('AI không trả về JSON hợp lệ');
     }catch(e){ lastErr = e; }
@@ -2730,7 +2732,7 @@ async function chayPhien(S, files){
   await chayDong(dsOk, 2, async it=>{
     const a = S.anh.find(x=>x.id===it.id); a.tt = 'dang'; vePhien();
     try{
-      const r = await goiAI(CLASSIFY_PROMPT, it.file);
+      const r = await goiAI(CLASSIFY_PROMPT, it.file, true);
       a.loai = r.loai_anh; a.tenBang = r.ten_bang || LOAI_TEN[r.loai_anh]; it.meta = r;
       if(!LOAI_TEN[r.loai_anh]){ a.tt='loi'; a.loi='Không nhận diện được bảng'; addLoi(S,a.ten,'—',a.loi); it.ok = false; }
       else if(!OK_KIND[S.kind].includes(r.loai_anh)){ a.tt='loi'; a.loi=(r.loai_anh==='nhan_vien' ? `Ảnh cá nhân nhân viên — hãy tải ở tab Chi tiết NV` : `Bảng "${LOAI_TEN[r.loai_anh]}" không dùng cho ${KIND_TEN[S.kind]}`); addLoi(S,a.ten,a.tenBang,a.loi); it.ok = false; }
