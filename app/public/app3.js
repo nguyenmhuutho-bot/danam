@@ -856,6 +856,35 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     load();
     const tm = setInterval(() => { if (!document.body.contains(s2.body)) return clearInterval(tm); if (!document.hidden) load(); }, 15000);
   }
+  /** Kiểm quỹ (3.13.1): bấm tin "11 NV giữ … tr" → bảng chi tiết, ai đã xem tin */
+  function quySheet() {
+    const s2 = sheet({ title: 'Kiểm quỹ', html: '<div class="sk" style="height:160px"></div>' });
+    const vnd = v => Math.round(+v || 0).toLocaleString('vi-VN') + 'đ';
+    const draw = t => {
+      if (!t || !t.holders.length) { s2.body.innerHTML = '<div class="a3-empty">' + ic('check') + 'Chưa có kết quả kiểm quỹ.</div>'; return; }
+      const hs = t.holders.slice().sort((a, b) => (+b.amt || 0) - (+a.amt || 0)), tot = +t.total || hs.reduce((a, h) => a + (+h.amt || 0), 0);
+      const sn = hs.filter(h => h.seen).length, nk = hs.filter(h => !h.app).length;
+      s2.body.innerHTML = '<div class="a3c" style="text-align:center"><div class="a3-mu" style="font-size:13px">Lúc ' + esc(when(t.at)) + ' · ' + hs.length + ' NV đang giữ</div>' +
+        '<div style="font:800 34px/1.15 \'Big Shoulders\',\'Be Vietnam Pro\',sans-serif;margin:4px 0">' + vnd(tot) + '</div>' +
+        '<div class="a3-mu" style="font-size:13px">Đã xem tin: <b>' + sn + '/' + (hs.length - nk) + '</b>' + (nk ? ' · ' + nk + ' chưa có tài khoản app' : '') + '</div></div>' +
+        '<div class="ml" style="margin-top:12px">' + hs.map(h => '<div class="mr ov calm" style="--tc:#475569;--tc-bg:#E8ECF1"><span class="ov-t"><b style="color:var(--a-ink)">' + esc(h.name || h.app || h.code) + '</b><small>' + esc((h.code || '') + (h.app ? '' : ' · chưa có tài khoản app')) + '</small></span>' +
+          '<span style="display:flex;flex-direction:column;align-items:flex-end;gap:3px"><b style="font:800 16px/1.1 \'Big Shoulders\',\'Be Vietnam Pro\',sans-serif">' + vnd(h.amt) + '</b>' +
+          (h.app ? '<small class="ov-v ' + (h.seen ? 'ok' : '') + '" style="font:700 11px/1.3 \'Be Vietnam Pro\',sans-serif;padding:2px 8px">' + (h.seen ? 'Đã xem ' + esc(when(h.seen)) : 'Chưa xem') + '</small>' : '') + '</span></div>').join('') + '</div>' +
+        '<button class="a3-btn sec" data-q="run" style="margin-top:12px">' + ic('rise') + 'Kiểm quỹ lại</button>';
+    };
+    s2.body.addEventListener('click', async e => {
+      if (!e.target.closest('[data-q=run]')) return;
+      try { await J('/api/cvql/run', { keys: ['tien'] }); toast('Đã gửi lệnh, script chạy trong khoảng 30 giây'); } catch (er) { toast(er.message, 'err'); }
+    });
+    J('/api/cvql/quy').then(r => draw(r.tien)).catch(e => { s2.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; });
+  }
+  /** Mở màn theo link của thông báo (/#quy, /#cvql…); trả true nếu mở được */
+  function openHash(u) {
+    u = String(u || '');
+    const M = [[/#quy/, quySheet], [/#cvql/, cvqlSheet], [/#gopy/, gopy], [/#pwreq/, pwqSheet], [/#vp/, vpSheet], [/#bh/, pgSales], [/#lichcf/, lichCfgSheet], [/#lich/, lichSheet]];
+    for (const [re, f] of M) if (re.test(u)) { if (re.source === '#quy' || re.source === '#cvql' || re.source === '#lichcf') { if (lvl() < 2) return false; } f(); return true; }
+    return false;
+  }
   function cvqlCfgSheet() {
     const s2 = sheet({ title: 'CVQL · Tampermonkey', html: '<div class="sk" style="height:160px"></div>' });
     let d = null;
@@ -2131,6 +2160,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     if (A === 'nt') {
       const x = IN.items.filter(y => y.id === +a.dataset.id)[0]; if (!x) return;
       if (e.target.closest('a,button,img')) return;
+      if (/#(quy|cvql)\b/.test(x.url || '') && openHash(x.url)) { markSeen(x); return; }
       IN.open = IN.open === x.id ? null : x.id; markSeen(x); drawInbox(); return;
     }
     if (A === 'gyseg') { GY.seg = +a.dataset.s; return gyDraw(); }
@@ -2156,7 +2186,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     const d = e.data || {};
     if (d.t === 'push') loadInbox();
     if (d.t === 'upd') window.__upd58 = 1;   // có bản mới: mở lại app (quay lại từ nền) sẽ tự tải bản mới
-    if (d.t === 'open') { if (/#gopy/.test(d.url)) gopy(); else if (/#pwreq/.test(d.url)) pwqSheet(); else if (/#vp/.test(d.url)) vpSheet(); else if (/#bh/.test(d.url)) pgSales(); else if (/#pc/.test(d.url)) pcSheet(); else if (/#lichcf/.test(d.url)) lichCfgSheet(); else if (/#lich/.test(d.url)) lichSheet(); else setTab('tb'); }
+    if (d.t === 'open') { if (/#quy/.test(d.url)) quySheet(); else if (/#cvql/.test(d.url)) cvqlSheet(); else if (/#gopy/.test(d.url)) gopy(); else if (/#pwreq/.test(d.url)) pwqSheet(); else if (/#vp/.test(d.url)) vpSheet(); else if (/#bh/.test(d.url)) pgSales(); else if (/#pc/.test(d.url)) pcSheet(); else if (/#lichcf/.test(d.url)) lichCfgSheet(); else if (/#lich/.test(d.url)) lichSheet(); else setTab('tb'); }
     if (d.t === 'push') pwqLoad();
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (window.__upd58 && !SHEETS.length) return location.reload(); loadInbox(); gyBadge(); });
@@ -2188,6 +2218,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     if (/#pwreq/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pwqSheet, 400); }
     if (/#bh/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pgSales, 400); }
     if (/#cvql/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(cvqlSheet, 400); }
+    if (/#quy/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(quySheet, 400); }
     if (/#vp/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(vpSheet, 400); }
     if (/#pcm/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(() => { if (isAdmin() || lvl() >= 1 && !pcmTasks().length) return pcTeamSheet(); pcmLoad().then(() => { const x = pcmTasks().filter(t => !t.done)[0] || pcmTasks()[0]; x ? pcmDo(x.k) : pcSheet(); }); }, 400); }
     else if (/#pc/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pcSheet, 400); }

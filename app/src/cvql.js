@@ -129,14 +129,15 @@ export function cvqlRoutes(H) {
         if (!String(h.code || '').trim() && m) { h.code = m[1]; h.name = m[2]; }
         h.app = nm(h.code);
         if (!h.app) { miss.push(ten(h.name)); continue; }
-        await toStaff(env, [h.app], 'Bạn đang giữ ' + tien(h.amt), 'Nộp về siêu thị trước khi về');
+        const r = await toStaff(env, [h.app], 'Bạn đang giữ ' + tien(h.amt), 'Nộp về siêu thị trước khi về');
+        if (r && r.id) h.nid = r.id;
       }
       await kvSet(env, 'cvql_tien', { at: now(), holders: hs, total: +b.total || 0 });
       if (hs.length) {
         const g = hs.slice().sort((a, c) => (+c.amt || 0) - (+a.amt || 0)), tot = +b.total || hs.reduce((a, h) => a + (+h.amt || 0), 0);
         await toAdmin(env, hs.length + ' NV giữ ' + tien(tot),
           g.slice(0, 3).map(h => (h.app || ten(h.name)) + ' ' + tien(h.amt).replace(' tr', '')).join(' · ') + (g.length > 3 ? ' · +' + (g.length - 3) + ' người' : '') +
-          (miss.length ? '\nChưa có tài khoản app: ' + miss.join(', ') : ''), '/#tb');
+          (miss.length ? '\nChưa có tài khoản app: ' + miss.join(', ') : ''), '/#quy');
       }
       return { ok: true, miss };
     },
@@ -149,6 +150,18 @@ export function cvqlRoutes(H) {
         don: (await kvGet(env, 'cvql_don')) || null, q: (await queue(env)).slice(-15).reverse(), seen: (await kvGet(env, 'cvql_seen')) || 0,
         tien: (await kvGet(env, 'cvql_tien')) || null, link: url.origin + '/?cvql=' + k
       };
+    },
+    /** Chi tiết kiểm quỹ gần nhất + NV đã xem tin chưa */
+    'GET /api/cvql/quy': async (env, req) => {
+      await session(env, req, 2);
+      const t = (await kvGet(env, 'cvql_tien')) || null;
+      if (t) {
+        const ids = t.holders.map(h => h.nid).filter(Boolean);
+        const seen = {};
+        if (ids.length) ((await env.DB.prepare('SELECT nid, seen FROM nstat WHERE seen IS NOT NULL AND nid IN (' + ids.map(() => '?').join(',') + ')').bind(...ids).all()).results || []).forEach(r => { seen[r.nid] = r.seen; });
+        t.holders.forEach(h => { if (h.nid) h.seen = seen[h.nid] || 0; });
+      }
+      return { tien: t };
     },
     'POST /api/cvql/key': async (env, req, url) => { await session(env, req, 2); return { link: url.origin + '/?cvql=' + (await key(env, true)) }; },
     /** Gán đơn: codes = mã đơn, staff = mã NV */

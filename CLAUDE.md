@@ -72,6 +72,7 @@ Luồng: rss.app (trang nguồn) → GAS lấy bài mỗi 30 phút → Gemini vi
 - 4.9.0 bỏ hẳn Telegram: tin báo đi qua app (`notifyVia` = app | ntfy | both). Script dán "Link app 58250" dạng `https://<app>/?cvql=<mã>` (kv `cvql_key`, header `X-Cvql-Key`; lấy ở app › Cài đặt & quản trị › CVQL · Tampermonkey).
 - Máy chủ `app/src/cvql.js` (3.11.0): script gọi `/api/cvql/msg` (tin → ADMIN, loại `cvql`), `/don` (đơn chưa gán + NV đang ca, kv `cvql_don`), `/poll` (lấy lệnh, kv `cvql_q`), `/res` (kết quả: báo NV được gán + ADMIN), `/tien` (báo riêng NV giữ tiền), `/ping`. Ghép mã NV ↔ tài khoản app bằng `maMap` (dash.js). ADMIN: `GET /api/cvql`, `/gan` {codes, staff}, `/run` {keys | ds}, `/key`. App: Cần xử lý › "Đơn giao chưa gán" (`cvqlSheet`, `/#cvql`), cài đặt `cvqlCfgSheet`.
 - Thông báo gọn (3.12.0): `notify()` tự bỏ emoji (`plain`). Tin CVQL viết lại ở máy chủ: tiêu đề = vấn đề + con số ("11 NV giữ 284,6 tr", "5 đơn chưa gán", "CVQL lỗi: …"), nội dung 1–2 dòng, tên ngắn, không trùng tin (Quỹ thành công chỉ gửi qua `/tien`).
+- Kiểm quỹ chi tiết (3.13.1): tin ADMIN mở `/#quy` → `quySheet` (GET `/api/cvql/quy`: từng NV, số tiền, đã xem tin riêng chưa qua `nstat`, nút Kiểm quỹ lại). Bấm tin trong tab Thông báo có link `#quy`/`#cvql` thì mở thẳng màn đó (`openHash`).
 
 ## Dự án: Phiếu mua hàng (thư mục `phieu/`), làm 18/12
 - GAS gắn vào sheet "1896 EVENT" (tìm theo tên nếu không gắn), cùng mô hình Loader: anh dán `phieu/gas/Loader.gs` + `appsscript.json` 1 lần (copy qua `copy.html?b=phieu`). Tăng `APP_VER` mỗi lần sửa; nút "🔄 Cập nhật code" ở cuối trang.
