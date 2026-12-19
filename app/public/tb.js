@@ -582,7 +582,7 @@
       ${row('snd', 'vol', '#0E9F8E', '#DDF7F2', 'Âm thanh', sw(sndOn))}
       ${row('th', 'moon', '#4F46E5', '#E5E7FD', 'Giao diện tối', sw(dark))}
       </div>
-      ${T.me.level >= 1 ? '<div class="sx"><h2>Quản trị</h2></div><div class="ml">' + row('qt', 'shield', '#475569', '#E8ECF1', 'Quản trị') + '</div>' : ''}
+      ${T.me.level >= 1 ? '<div class="sx"><h2>Quản trị</h2></div><div class="ml">' + row('qt', 'shield', '#475569', '#E8ECF1', 'Bài cần share') + (T.me.level >= 2 ? row('set', 'shield', '#475569', '#E8ECF1', 'Cài đặt hệ thống') : '') + '</div>' : ''}
       <div class="ml">${row('out', 'out', '#E11D48', '#FFE4E8', 'Đăng xuất', '')}</div>
       <div class="acc-ver">1896 Công việc · v${esc(T.boot.version)}</div>`;
     P.el.onclick = menuClick;
@@ -601,6 +601,7 @@
     else if (m === 'th') { if (window.toggleTheme) toggleTheme(); drawMenu(); }
     else if (m === 'snd') { const off = localStorage.getItem('snd58') !== 'off'; localStorage.setItem('snd58', off ? 'off' : 'on'); drawMenu(); if (!off && window.APP3) APP3.ting(); }
     else if (m === 'qt') { popClose(); if (window.setTab) setTimeout(() => setTab('admin'), 350); }
+    else if (m === 'set') { popClose(); if (window.APP3) setTimeout(() => APP3.sysSet(), 350); }
     else if (m === 'test') busy(b, async () => { const r = await api('/api/test', {}); if (!r.sent) throw new Error('Gửi không được, thử tắt rồi bật lại thông báo'); toast('Đã gửi, chờ vài giây'); });
     else if (m === 'push') {
       if (pushState() !== 'on') return enablePush(b);
