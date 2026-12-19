@@ -25,6 +25,10 @@ Mục tiêu: quản lý không phải đi hỏi — mỗi việc có người l�
 - Báo cáo 07:30 (gửi QL): doanh số hôm qua + cần bán/ngày, việc định kỳ hôm nay.
 - Top / bét NV: theo % đạt target doanh số riêng từng NV.
 
+- Báo cáo cuối ngày: việc đúng hạn / trễ + tên, doanh số ngày (+PG), tiền + đơn còn tồn, việc ngày mai.
+- Tổng kết tuần (tối CN) + tháng: bảng chuyên cần + vi phạm, doanh số so target, NV cần nhắc nhở, hiệu quả tờ rơi / roadshow.
+- GỬI THEO CA: báo cáo + tin cho QL / Trưởng ca chỉ gửi khi người đó đang trong ca (đọc lịch); ngoài ca thì giữ lại, gửi đầu ca kế tiếp. Báo cáo cuối ngày gửi người trong ca lúc đóng ca, không cố định 22:00.
+
 ## Ghi nhận NV (tác phong, đồng phục, điện thoại, thái độ KH…)
 - Chỉ QL + Trưởng ca ghi. Nút "Ghi nhận" (trang Hôm nay / hồ sơ NV): chọn NV → lỗi có sẵn (anh sửa danh sách) → ảnh tuỳ chọn → mức Nhắc nhở (lưu, chưa tính lỗi) hoặc Vi phạm (ghi lỗi, trừ chuyên cần).
 - Yêu cầu khắc phục tuỳ chọn (VD 15 phút, cần ảnh): NV bấm Đã khắc phục + ảnh → QL duyệt; quá hạn → tự thành vi phạm.
