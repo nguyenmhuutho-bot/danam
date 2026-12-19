@@ -123,7 +123,8 @@ export function pgsRoute(H) {
       const me = s.level >= 2 ? '' : s.name, ct = {};
       const pgs = me ? (P.pgs.indexOf(me) >= 0 ? [me] : []) : P.pgs;
       pgs.forEach(n => { ct[n] = so((P.ct[n] || {}).ngay); });
-      return { tatCa: P.names, ct, pg: pgs, nv: P.nvs, nhom: await nhom(env), homNay: nowInfo_().date, phutXoa: PHUT_XOA, ver: VER, me, admin: s.level >= 2 };
+      return { tatCa: P.names, ct, pg: pgs, nv: P.nvs, nhom: await nhom(env), homNay: nowInfo_().date, phutXoa: PHUT_XOA, ver: VER, me, admin: s.level >= 2,
+        coDon: s.level >= 2 ? !!(await env.DB.prepare('SELECT 1 FROM pg_don LIMIT 1').first()) : true };
     },
     async appLuuBaoCao(env, s, P, d) {
       d = d || {};

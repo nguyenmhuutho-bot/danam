@@ -15,7 +15,7 @@
 </style>
 </head>
 <body>
-<div id="splash">Đang mở Bán hàng…</div>
+<div id="splash" hidden></div>
 <script>
 /* Bán hàng PG trong app 58250: giao diện = pg/gas/Index.html (chép thành /pgs-page lúc triển khai), máy chủ = /api/pgs (D1).
    PG = tài khoản app được đánh dấu PG (tự nhận tên, chỉ xem của mình). ADMIN = xem hết + quản lý (không còn PIN). */
@@ -32,24 +32,33 @@
     return new Proxy({}, { get: function (t, k) {
       if (k === 'withSuccessHandler') return function (f) { return mkRun(f, no); };
       if (k === 'withFailureHandler') return function (f) { return mkRun(ok, f); };
-      return function () { var a = [].slice.call(arguments); rpc(k, a).then(function (r) { ok && ok(r); }, function (e) { no && no(e); }); };
+      return function () {
+        var a = [].slice.call(arguments);
+        if (k === 'appLayDanhSach' && DS) { var d0 = DS; DS = null; setTimeout(function () { ok && ok(d0); }, 0); return; }   // dùng lại kết quả vừa hỏi
+        rpc(k, a).then(function (r) { ok && ok(r); }, function (e) { no && no(e); }); };
     } });
   }
+  var DS = null;
   window.VIA_LOADER = 0;
   window.google = { script: { run: mkRun(null, null) } };
+  /* sáng/tối theo app (khung cha), không theo máy */
+  function isDark() { try { return (window.parent.document.documentElement.dataset.theme || '') === 'dark'; } catch (e) { return matchMedia('(prefers-color-scheme:dark)').matches; } }
+  function fixDark(css) { return css.split('(prefers-color-scheme:dark)').join(isDark() ? 'all' : 'not all'); }
+  if (isDark()) document.getElementById('shellCss').textContent += 'html,body{background:#0b1110}';
   function mount(html, info) {
+    html = fixDark(html);
     var doc = new DOMParser().parseFromString(html, 'text/html'), list = [];
     doc.querySelectorAll('script').forEach(function (s) { list.push(s.src ? { src: s.getAttribute('src') } : { code: s.textContent }); s.remove(); });
     document.getElementById('shellCss').remove();
     [].slice.call(doc.head.children).forEach(function (n) { if (n.tagName === 'META' || n.tagName === 'TITLE' || n.tagName === 'BASE') return; document.head.appendChild(document.importNode(n, true)); });
     document.body.innerHTML = doc.body.innerHTML;
     var st = document.createElement('style');
-    st.textContent =
+    st.textContent = fixDark(
       ':root{--brand:#0B1B3F;--brand-2:#1E3A78;--accent:#F5B800;--brand-soft:#E6E9F0}' +
       '@media (prefers-color-scheme:dark){:root{--brand:#15171C;--brand-2:#262A33;--accent:#F5C330;--brand-soft:#262A33;--bg:#000;--card:#15171C}}' +
       // không còn PIN / NTFY / cập nhật code / Sheet; nhân viên lấy theo danh sách của app
       '#adLock,.admin-h,#adTabs [data-t=pin],#adPin,.card:has(#htNtfy),.card:has(#btnCapNhat),.card:has(#htSheet),#adNV>.btn-full{display:none!important}' +
-      (info.admin ? '' : '#gear{display:none!important}.pg-card{pointer-events:none}.pg-card .chev{display:none}');
+      (info.admin ? 'body:has(#tabTK:not(.hidden)) .pg-card{display:none}body:has(#tabTK:not(.hidden)) .hero{padding-bottom:22px;margin-bottom:14px}' : '#gear{display:none!important}.pg-card{pointer-events:none}.pg-card .chev{display:none}'));
     document.head.appendChild(st);
     (function run(i) {
       if (i >= list.length) { after(info); return; }
@@ -90,17 +99,18 @@
       }, function (e) { lg.textContent = '⚠️ ' + e.message; b.disabled = false; });
     };
   }
+  var pageP = null;
+  function getPage() { return pageP || (pageP = fetch('/pgs-page', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })); }
   function start(info) {
-    say('Đang mở Bán hàng…');
     try { if (info.me) localStorage.setItem('pgDMX', info.me); if (info.admin) sessionStorage.setItem('pinDMX', 'app'); } catch (e) {}
-    fetch('/pgs-page', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
-      .then(function (h) { mount(h, info); }, function (e) { say('Không tải được trang (' + e.message + '). Kiểm tra mạng rồi mở lại.'); });
+    getPage().then(function (h) { mount(h, info); }, function (e) { say('Không tải được trang (' + e.message + '). Kiểm tra mạng rồi mở lại.'); });
   }
   if (!LSg('tok')) { say('Mở Bán hàng từ trong app 1896 Công việc (cần đăng nhập).'); return; }
+  getPage().catch(function () {});   // tải giao diện song song với hỏi máy chủ
   rpc('appLayDanhSach', []).then(function (d) {
-    var info = { admin: d.admin, me: d.me };
+    var info = { admin: d.admin, me: d.me }; DS = d;
     if (!d.admin && !d.pg.length) { say('Tài khoản này chưa được đánh dấu là PG. Nhờ quản lý bật ở Quản trị › Lịch làm việc · Cài đặt.'); return; }
-    if (d.admin) return rpc('appAdminHeThong', []).then(function (h) { if (!h.n) importUi(info); else start(info); }, function () { start(info); });
+    if (d.admin && !d.coDon) return rpc('appAdminHeThong', []).then(function (h) { if (!h.n) importUi(info); else start(info); }, function () { start(info); });
     start(info);
   }, function (e) { say('⚠️ ' + e.message); });
 })();
