@@ -1505,10 +1505,17 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
 
   /* ---------------- Dashboard ---------------- */
   function drawDb() {
-    $('tab-db').innerHTML = '<div class="db-soon"><b>Dashboard</b>Số liệu cá nhân sẽ có ở đây — sắp ra mắt.</div>' +
-      '<div class="sk"><i style="width:40%;height:14px"></i><i style="width:70%;height:30px;margin-top:10px"></i></div>' +
-      '<div class="sk"><i style="width:50%;height:14px"></i><div class="bars"><i style="height:40%"></i><i style="height:70%"></i><i style="height:55%"></i><i style="height:90%"></i><i style="height:65%"></i><i style="height:80%"></i><i style="height:45%"></i></div></div>' +
-      '<div class="kp"><div class="sk" style="height:84px;margin:0"></div><div class="sk" style="height:84px;margin:0"></div><div class="sk" style="height:84px;margin:0"></div><div class="sk" style="height:84px;margin:0"></div></div>';
+    // Dashboard 1896 (/dash = dash.html trong khung, tự cuộn bên trong): ADMIN thấy hết, NV thấy tổng siêu thị + số của mình
+    const t = $('tab-db');
+    if (!t.querySelector('#dbFr')) {
+      t.innerHTML = '<iframe id="dbFr" src="/dash?v=3.6.0" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
+      addEventListener('resize', sizeDb);
+    }
+    requestAnimationFrame(sizeDb);
+  }
+  function sizeDb() {
+    const f = $('dbFr'); if (!f || f.offsetParent === null) return;
+    f.style.height = Math.max(320, innerHeight - Math.max(0, f.getBoundingClientRect().top)) + 'px';
   }
 
   /* ---------------- Xem ảnh kiểu Photos ---------------- */

@@ -12,7 +12,9 @@ import { lichRoutes } from './lich.js';
 import { vpRoutes } from './vipham.js';
 import { pgsRoute } from './pgsales.js';
 
-const VERSION = '3.5.2';
+import { dashRoutes, maMap } from './dash.js';
+
+const VERSION = '3.6.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -100,10 +102,21 @@ async function guard(env, ip, ok) {
 }
 
 /** Tên NV tự gõ → tên chuẩn. Đúng y (không phân biệt hoa thường) trước; không thì bỏ dấu/khoảng trắng nếu chỉ khớp 1 người. */
-async function resolveName(env, typed) {
+/** login = true: NV siêu thị (có mã NV trong lịch MWG) chỉ đăng nhập bằng mã NV; PG đăng nhập bằng tên. */
+async function resolveName(env, typed, login) {
   const t = String(typed || '').normalize('NFC').trim().replace(/\s+/g, ' ');
-  if (!t) fail(400, 'Vui lòng nhập tên.');
+  if (!t) fail(400, 'Vui lòng nhập mã NV (PG nhập tên).');
   if (t.toLowerCase() === ADMIN_NAME.toLowerCase()) return ADMIN_NAME;
+  const mm = await maMap(env, staffNames, kvGet);
+  if (/^\d{3,10}$/.test(t)) {
+    if (mm[t]) return mm[t];
+    fail(400, 'Không tìm thấy mã NV ' + t + '. Nhờ ADMIN kiểm tra ở Dashboard › Target NV.');
+  }
+  const n = await resolveName0(env, t);
+  if (login && n !== ADMIN_NAME && Object.keys(mm).some(k => mm[k] === n)) fail(400, 'Nhân viên siêu thị đăng nhập bằng mã NV (ví dụ 113118), không dùng tên.');
+  return n;
+}
+async function resolveName0(env, t) {
   const names = await staffNames(env);
   const exact = names.filter(n => n.normalize('NFC').toLowerCase() === t.toLowerCase());
   if (exact.length) return exact[0];
@@ -234,7 +247,7 @@ const routes = {
     const b = await body(req), ua = req.headers.get('User-Agent');
     const ip = req.headers.get('CF-Connecting-IP') || '?';
     await guard(env, ip);
-    const name = await resolveName(env, b.name);
+    const name = await resolveName(env, b.name, true);
     let ok = false, role = 'staff';
     if (name === ADMIN_NAME) { ok = await hashOk(await kvGet(env, 'admin_pw'), b.pw); role = 'admin'; }
     else {
@@ -490,6 +503,8 @@ const PGS = pgsRoute({ session, kvGet, kvSet, staffNames, notify });
 const V3 = v3Routes({ weekView: LICH._weekView, session, body, kvGet, kvSet, notify, pushTo, staffNames, whoOf, visibleSql, fail, clip, unreadOf, resolveName, ADMIN_NAME });
 Object.keys(V3).forEach(k => { if (k[0] !== '_') routes[k] = V3[k]; });
 const TR = toroiRoute({ session });
+const DASH = dashRoutes({ session, body, kvGet, kvSet, staffNames, fail });
+Object.keys(DASH).forEach(k => { routes[k] = DASH[k]; });
 
 async function googleCallback(env, url) {
   const st = await kvGet(env, 'gstate');

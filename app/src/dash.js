@@ -1,0 +1,192 @@
+// 📊 DASHBOARD 1896 (20/12): chuyển trang "Dashboard 1896" (trang Claude) vào app.
+// Dữ liệu = bảng D1 dash_doc (mỗi tài liệu cũ meta/…, nhanVien/<mã>, thiDuaNV/<mã>, phien/<id> là 1 dòng).
+// Đọc ảnh ĐMXwork bằng Gemini (key chỉ nằm trong D1, nhập ở Dashboard › Target NV › Cài đặt đọc ảnh).
+// Quyền: ADMIN (cấp 2) thấy + sửa hết. NV / Leader chỉ nhận số tổng siêu thị + số của chính mình + hạng của mình.
+import { appNameOf } from './lich.js';
+import { Ctx } from './gas/core.js';
+import * as google from './google.js';
+
+const now = () => Date.now();
+const PATH_OK = /^(meta|nhanVien|thiDuaNV|phien)\/[\w.-]{1,80}$/;
+const NV_META = ['meta/info', 'meta/luyKeST', 'meta/thiDuaLuyKe'];   // NV được xem (số chung của siêu thị)
+const MODELS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest'];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/** Mã NV MWG → tên tài khoản app (NV siêu thị, không gồm PG). Tự ghép theo lịch MWG, ADMIN sửa tay được (kv ma_nv). */
+export async function maMap(env, staffNames, kvGet) {
+  const names = await staffNames(env), pg = (await kvGet(env, 'pg_cfg')) || {};
+  const rows = (await env.DB.prepare('SELECT user, MAX(name) AS name FROM llv_mwg GROUP BY user').all()).results || [];
+  const m = {};
+  rows.forEach(r => { const n = appNameOf(names, r.user, r.name); if (n && !pg[n]) m[String(r.user)] = n; });
+  const ov = (await kvGet(env, 'ma_nv')) || {};
+  Object.keys(ov).forEach(ma => { if (ov[ma] && names.indexOf(ov[ma]) >= 0) { Object.keys(m).forEach(k => { if (m[k] === ov[ma]) delete m[k]; }); m[ma] = ov[ma]; } else delete m[ma]; });
+  return m;
+}
+
+/* ---------- xếp hạng (giống trang: hạng % dự kiến, hạng DT, hạng thi đua, hạng MLN) ---------- */
+function hangCua(docs, ma) {
+  const L = docs['meta/luyKeST'] || {};
+  const nv = Object.keys(docs).filter(p => p.startsWith('nhanVien/')).map(p => Object.assign({ ma: p.slice(9) }, docs[p])).filter(v => v && v.hien !== false);
+  const tgOf = v => v.targetDT != null ? v.targetDT : (L.targetMoiNV != null ? L.targetMoiNV : null);
+  const pDK = v => { const t = tgOf(v); if (t && v.dtDuKien != null) return Math.round(v.dtDuKien / t * 100); return v.target != null ? v.target : null; };
+  const ls = nv.map(v => ({ v, p: pDK(v) })).sort((a, b) => ((b.p == null ? -1e9 : b.p) - (a.p == null ? -1e9 : a.p)) || ((b.v.dt || 0) - (a.v.dt || 0)));
+  let hDK = null; ls.forEach((o, i) => { o.h = (i > 0 && o.p === ls[i - 1].p) ? ls[i - 1].h : i + 1; if (o.v.ma === ma) hDK = o.h; });
+  const co = nv.filter(v => v.dt != null);
+  const rk = key => { const a = co.slice().sort((x, y) => { const p = key(x), q = key(y); if (p == null && q == null) return 0; if (p == null) return 1; if (q == null) return -1; return q - p; });
+    const i = a.findIndex(v => v.ma === ma); return i < 0 || key(a[i]) == null ? null : i + 1; };
+  return {
+    ma, n: co.length, nHien: ls.length, hangDK: hDK,
+    hangDT: rk(v => v.dt), hangTD: rk(v => v.monDat == null ? null : v.monDat * 1e6 + (v.dt || 0)), hangML: rk(v => v.pctMLN)
+  };
+}
+
+export function dashRoutes(H) {
+  const { session, body, kvGet, kvSet, staffNames, fail } = H;
+
+  async function allDocs(env, since) {
+    const r = (await env.DB.prepare('SELECT path,d,at,del FROM dash_doc WHERE at>?').bind(since || 0).all()).results || [];
+    return r;
+  }
+  async function meMa(env, s) {
+    if (s.level >= 2) return '';
+    const m = await maMap(env, staffNames, kvGet);
+    return Object.keys(m).find(k => m[k] === s.name) || '';
+  }
+
+  /** Gọi Gemini: ảnh + câu lệnh → JSON. Hết lượt (429) thì chờ rồi thử lại, sau đó đổi model. */
+  async function gemini(env, prompt, img, mime) {
+    const key = await kvGet(env, 'gemini_key');
+    if (!key) fail(400, 'Chưa có Gemini API key. ADMIN nhập ở Dashboard › Target NV › Cài đặt đọc ảnh.');
+    const pick = await kvGet(env, 'gemini_model');
+    const models = [pick].concat(MODELS).filter((m, i, a) => m && a.indexOf(m) === i);
+    const parts = []; if (img) parts.push({ inline_data: { mime_type: mime || 'image/png', data: img } }); parts.push({ text: prompt });
+    let last = '';
+    for (const model of models) {
+      for (let lan = 0; lan < 3; lan++) {
+        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } })
+        });
+        const t = await r.text();
+        if (r.ok) {
+          let j; try { j = JSON.parse(t); } catch { last = 'Gemini trả về lỗi định dạng'; break; }
+          const txt = (((j.candidates || [])[0] || {}).content || {}).parts ? j.candidates[0].content.parts.filter(p => p.text && !p.thought).map(p => p.text).join('') : '';
+          const s = txt.replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '').trim();
+          try { return { r: JSON.parse(s), model }; } catch { last = 'Gemini không trả về JSON hợp lệ'; break; }
+        }
+        if (r.status === 400 || r.status === 403) {
+          if (/API key|API_KEY|permission/i.test(t)) fail(400, 'Gemini API key không đúng hoặc chưa bật. Kiểm tra lại ở Cài đặt đọc ảnh.');
+          last = 'Gemini ' + r.status + ': ' + t.slice(0, 160); break;   // model không dùng được → model kế
+        }
+        if (r.status === 404) { last = 'Không có model ' + model; break; }
+        last = 'Gemini ' + r.status + (r.status === 429 ? ' (hết lượt miễn phí trong phút, đang thử lại)' : '');
+        const m = /"retryDelay":\s*"(\d+)/.exec(t);
+        await sleep(Math.min(20, m ? +m[1] + 1 : 4 * (lan + 1)) * 1000);
+      }
+    }
+    fail(502, last || 'Không gọi được Gemini');
+  }
+
+  return {
+    /** Đồng bộ: ADMIN nhận mọi thay đổi sau mốc since; NV nhận trọn phần được xem (đã lọc + hạng của mình). */
+    'GET /api/dash/sync': async (env, req, url) => {
+      const s = await session(env, req);
+      if (s.level >= 2) {
+        const since = Number(url.searchParams.get('since')) || 0;
+        const r = await allDocs(env, since);
+        return { admin: true, now: now(), full: !since, docs: r.map(x => ({ p: x.path, d: x.del ? null : JSON.parse(x.d) })), me: '' };
+      }
+      const ma = await meMa(env, s);
+      const r = (await allDocs(env, 0)).filter(x => !x.del);
+      const docs = {}; r.forEach(x => { docs[x.path] = JSON.parse(x.d); });
+      const out = [];
+      NV_META.forEach(p => { if (docs[p]) out.push({ p, d: p === 'meta/info' ? { tenSieuThi: docs[p].tenSieuThi, maUser: docs[p].maUser, capNhatLuc: docs[p].capNhatLuc } : docs[p] }); });
+      if (ma) {
+        if (docs['nhanVien/' + ma]) out.push({ p: 'nhanVien/' + ma, d: docs['nhanVien/' + ma] });
+        if (docs['thiDuaNV/' + ma]) out.push({ p: 'thiDuaNV/' + ma, d: docs['thiDuaNV/' + ma] });
+        out.push({ p: 'meta/hangToi', d: hangCua(docs, ma) });
+      }
+      return { admin: false, now: now(), full: true, docs: out, me: ma, name: s.name };
+    },
+
+    /** Ghi / xoá tài liệu (chỉ ADMIN). ops: [{p, d}] — d = null là xoá */
+    'POST /api/dash/write': async (env, req) => {
+      await session(env, req, 2);
+      const b = await body(req), ops = Array.isArray(b.ops) ? b.ops : [];
+      if (!ops.length || ops.length > 200) fail(400, 'Không có gì để ghi.');
+      const t = now(), st = [];
+      for (const o of ops) {
+        const p = String(o.p || '');
+        if (!PATH_OK.test(p)) fail(400, 'Đường dẫn không hợp lệ: ' + p);
+        const d = o.d == null ? null : JSON.stringify(o.d);
+        if (d && d.length > 900000) fail(400, 'Dữ liệu quá lớn: ' + p);
+        st.push(env.DB.prepare('INSERT INTO dash_doc(path,d,at,del) VALUES(?,?,?,?) ON CONFLICT(path) DO UPDATE SET d=excluded.d, at=excluded.at, del=excluded.del')
+          .bind(p, d || '{}', t, d ? 0 : 1));
+      }
+      // phiên đọc ảnh cũ hơn 20 ngày: xoá hẳn cho nhẹ
+      st.push(env.DB.prepare("DELETE FROM dash_doc WHERE path LIKE 'phien/%' AND at<?").bind(t - 20 * 864e5));
+      await env.DB.batch(st);
+      return { at: t };
+    },
+
+    /** Đọc ảnh: {prompt, img: base64, mime} → {r: JSON} (chỉ ADMIN) */
+    'POST /api/dash/ai': async (env, req) => {
+      await session(env, req, 2);
+      const b = await body(req);
+      const prompt = String(b.prompt || '');
+      if (!prompt) fail(400, 'Thiếu câu lệnh.');
+      if (b.img && String(b.img).length > 14e6) fail(400, 'Ảnh quá lớn.');
+      return gemini(env, prompt, b.img ? String(b.img) : '', String(b.mime || 'image/png'));
+    },
+
+    /** Cài đặt đọc ảnh + ghép tài khoản (chỉ ADMIN) */
+    'GET /api/dash/cfg': async (env, req) => {
+      await session(env, req, 2);
+      const names = await staffNames(env), pg = (await kvGet(env, 'pg_cfg')) || {};
+      return {
+        hasKey: !!(await kvGet(env, 'gemini_key')), model: (await kvGet(env, 'gemini_model')) || '', models: MODELS,
+        map: await maMap(env, staffNames, kvGet), names: names.filter(n => !pg[n]),
+        google: !!(await google.googleInfo(env.DB)).connected
+      };
+    },
+    'POST /api/dash/cfg': async (env, req) => {
+      await session(env, req, 2);
+      const b = await body(req);
+      if (b.key !== undefined) {
+        const k = String(b.key || '').trim();
+        if (!k) await env.DB.prepare("DELETE FROM kv WHERE k='gemini_key'").run();
+        else { if (!/^[\w.-]{30,}$/.test(k)) fail(400, 'Gemini API key không đúng dạng (chuỗi dài bắt đầu bằng AIza…).'); await kvSet(env, 'gemini_key', k); }
+      }
+      if (b.model !== undefined) {
+        const m = String(b.model || '').trim();
+        if (m && !/^[\w.-]{3,60}$/.test(m)) fail(400, 'Tên model không hợp lệ.');
+        if (m) await kvSet(env, 'gemini_model', m); else await env.DB.prepare("DELETE FROM kv WHERE k='gemini_model'").run();
+      }
+      if (b.link) {   // {ma, name}: ghép mã NV ↔ tài khoản app ('' = bỏ ghép tay, về tự ghép)
+        const ma = String(b.link.ma || '').trim(), name = String(b.link.name || '');
+        if (!/^\d{3,10}$/.test(ma)) fail(400, 'Mã NV không hợp lệ.');
+        if (name && (await staffNames(env)).indexOf(name) < 0) fail(400, 'Không có tài khoản ' + name);
+        const ov = (await kvGet(env, 'ma_nv')) || {};
+        if (name) { Object.keys(ov).forEach(k => { if (ov[k] === name) delete ov[k]; }); ov[ma] = name; } else delete ov[ma];
+        await kvSet(env, 'ma_nv', ov);
+      }
+      if (b.test) { const x = await gemini(env, 'Trả lời đúng JSON {"ok":true}', '', ''); return { ok: true, model: x.model }; }
+      return { ok: true, map: await maMap(env, staffNames, kvGet) };
+    },
+
+    /** Gửi bot LINE: tạo file trong thư mục Drive nhận số (bot #doso của GAS 58250 đọc). {folder, name, mime, b64 | text} */
+    'POST /api/dash/drive': async (env, req) => {
+      await session(env, req, 2);
+      const b = await body(req);
+      const folder = String(b.folder || ''), name = String(b.name || '');
+      if (!/^[\w-]{10,}$/.test(folder)) fail(400, 'ID thư mục không đúng.');
+      if (!/^doso__[\w.-]{3,120}$/.test(name)) fail(400, 'Tên file không hợp lệ.');
+      let bytes;
+      if (b.b64) { const bin = atob(String(b.b64)); bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); }
+      else bytes = new TextEncoder().encode(String(b.text || ''));
+      if (bytes.length > 8e6) fail(400, 'File quá lớn.');
+      try { return { id: await google.upload(new Ctx(env), folder, name, String(b.mime || 'application/octet-stream'), bytes) }; }
+      catch (e) { const m = String(e.message || e); fail(/404|not ?found|parent/i.test(m) ? 404 : 502, /404|not ?found/i.test(m) ? 'not found: không thấy thư mục nhận số' : m); }
+    }
+  };
+}

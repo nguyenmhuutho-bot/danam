@@ -273,7 +273,7 @@ html[data-theme=dark] .u062-bg::before{background-image:radial-gradient(rgba(255
     <span class="u062-logo" aria-hidden="true" style="background-image:url(/logo-t.png)"></span>
     <h3>Xin chào</h3>
     <p class="u062-wish"></p>
-    <div class="u062-f u062-nm"><label for="lgName">Tên nhân viên</label><div class="u062-box"><input id="lgName" type="text" autocomplete="username" autocapitalize="words" autocorrect="off" spellcheck="false" aria-describedby="lgNameE"></div><div class="u062-err"><span role="alert" id="lgNameE"></span></div></div>
+    <div class="u062-f u062-nm"><label for="lgName">Mã NV <small style="font-weight:600;opacity:.75">(PG nhập tên)</small></label><div class="u062-box"><input id="lgName" type="text" autocomplete="username" autocapitalize="words" autocorrect="off" placeholder="VD: 113118" spellcheck="false" aria-describedby="lgNameE"></div><div class="u062-err"><span role="alert" id="lgNameE"></span></div></div>
     <div class="u062-f u062-pw"><label for="lgPw">Mật khẩu</label><span class="u062-caps" aria-live="polite">Đang bật Caps Lock</span><div class="u062-box"><input id="lgPw" type="password" autocomplete="current-password" aria-describedby="lgPwE"><button class="u062-eye" type="button" aria-pressed="false" aria-label="Hiện mật khẩu"><svg viewBox="0 0 24 24"><g class="u062-lid"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></g><path class="u062-slash" d="M4 4l16 16"/></svg></button></div><div class="u062-err"><span role="alert" id="lgPwE"></span></div></div>
     <p class="u062-msg" hidden></p>
     <button class="u062-go" type="submit" id="lgBtn"><span>Đăng nhập</span><i aria-hidden="true"></i><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M6 13.5l4.5 4.5L20 8.5"/></svg></button>
@@ -316,7 +316,7 @@ html[data-theme=dark] .u062-bg::before{background-image:radial-gradient(rgba(255
       }).catch(() => {}); };
     chkReq();
     fg.addEventListener('click', async () => {
-      if (!nm.value.trim()) return bad(nmF, nm, nmErr, 'Nhập tên của bạn trước, rồi bấm lại');
+      if (!nm.value.trim()) return bad(nmF, nm, nmErr, 'Nhập mã NV (PG nhập tên) trước, rồi bấm lại');
       fg.disabled = true;
       try {
         const r = await fetch('/api/pwreq', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nm.value }) });
@@ -345,7 +345,7 @@ html[data-theme=dark] .u062-bg::before{background-image:radial-gradient(rgba(255
     form.addEventListener('submit', async e => {
       e.preventDefault();
       if (busy) return;
-      if (!nm.value.trim()) return bad(nmF, nm, nmErr, 'Nhập tên của bạn');
+      if (!nm.value.trim()) return bad(nmF, nm, nmErr, 'Nhập mã NV của bạn (PG nhập tên)');
       if (!pw.value) return bad(pwF, pw, err, 'Nhập mật khẩu');
       busy = true;
       go.classList.add('busy'); go.setAttribute('aria-label', 'Đang kiểm tra');
