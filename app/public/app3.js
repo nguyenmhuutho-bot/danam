@@ -257,6 +257,7 @@ html[data-theme=dark] .ca-c.SANG{background:#3A2E0A;color:#FCD34D}html[data-them
 .li-no{font-style:normal;font-weight:800;color:#DC2626;font-size:12px}
 .ca-c.li-e{background:transparent;box-shadow:inset 0 0 0 1px var(--a-line);color:var(--a-mut)}.ca-c.li-bad{background:#FEE2E2;color:#B91C1C}
 html[data-theme=dark] .ca-c.li-bad{background:#3F1212;color:#FCA5A5}
+.li-rq{font-size:13px;font-weight:700;color:#B45309;margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .li-ol{margin:8px 0 10px;padding-left:20px;font-size:14px;line-height:1.5}
 .li-cf{padding:8px 0;border-top:1px solid var(--a-line)}.li-cfi{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.li-cfi .a3-in{margin:0}
 /* thông báo */
@@ -1009,7 +1010,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     return '<span class="li-lk' + (left < 12 * 3600e3 ? ' hot' : '') + '">' + ic('clock') + 'Khoá ' + lab + ' · còn ' + (d ? d + ' ngày ' : '') + (d || h ? h + ' giờ ' : '') + (d ? '' : m + ' phút') + '</span>';
   }
   function lichSheet() {
-    LI.week = ''; LI.d = null; LI.who = ''; LI.tab = '';
+    LI.week = ''; LI.d = null; LI.who = ''; LI.tab = ''; LI.hEdit = 0;
     LI.s = sheet({ title: 'Đăng ký lịch', html: '<div class="sk" style="height:70px"></div><div class="sk" style="height:240px"></div>', onClose: () => { clearInterval(LI.timer); LI.s = null; } });
     LI.s.body.addEventListener('click', liClick);
     LI.s.body.addEventListener('change', e => { if (e.target.id === 'liWho') { LI.who = e.target.value; liDraw(); } });
@@ -1088,8 +1089,11 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     const me = D.admin ? LI.who : (D.isPg ? D.me : '');
     if (D.admin) h += '<div class="a3c">' + liWhoSel(D.pgs.map(p => p.name), 'Xếp ca cho PG') + '</div>';
     if (me) {
-      const cf = D.pgs.filter(p => p.name === me)[0] || {}, hr = { S: cf.hS, C: cf.hC, G: cf.hG };
+      const cf = D.pgs.filter(p => p.name === me)[0] || {}, hd = D.hDef || {}, hr = { S: cf.hS || hd.hS, C: cf.hC || hd.hC, G: cf.hG || hd.hG }, rq = (D.hreq || {})[me];
       h += '<div class="a3c"><b>' + esc(me) + (cf.brand ? ' · ' + esc(cf.brand) : '') + '</b><div class="a3-mu" style="margin-bottom:6px">' + ['S', 'C', 'G'].filter(k => hr[k]).map(k => D.pgk[k] + ' ' + esc(hr[k])).join(' · ') + '</div>' +
+        (D.admin ? '' : rq ? '<div class="li-rq">⏳ Đang chờ duyệt giờ mới: ' + esc([rq.hS && 'Sáng ' + rq.hS, rq.hC && 'Chiều ' + rq.hC, rq.hG && 'Gãy ' + rq.hG].filter(Boolean).join(' · ')) + ' <button class="a3-btn sec sm" data-li="hcancel">Huỷ</button></div>'
+          : LI.hEdit ? '<div class="li-cfi" style="margin-bottom:8px"><input class="a3-in" id="lhS" placeholder="Giờ Sáng" value="' + esc(hr.S || '') + '"><input class="a3-in" id="lhC" placeholder="Giờ Chiều" value="' + esc(hr.C || '') + '"><input class="a3-in" id="lhG" placeholder="Giờ Gãy" value="' + esc(hr.G || '') + '"><button class="a3-btn sm" data-li="hsend">Gửi duyệt</button></div>'
+          : '<button class="a3-btn sec sm" data-li="hedit" style="margin-bottom:6px">' + ic('clock') + 'Xin đổi giờ ca</button>') +
         D.days.map(dd => {
           const cur = (D.pg[me] || {})[dd.d], al = liAllowed(D, me, dd.d), cv = liCover(D, dd.d);
           return '<div class="li-pd"><div class="li-pdh"><b>' + esc(dd.l) + '</b><span class="a3-mu">' + (cv.S1.length ? '' : '<em class="li-no">Thiếu sáng</em> ') + (cv.C1.length ? '' : '<em class="li-no">Thiếu tối</em>') + '</span></div><div class="a3-chips">' +
@@ -1124,6 +1128,13 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
       if (mine && mine.ca === +a.dataset.c && mine.day === a.dataset.d) return liPost('/api/lich/busy', { clear: 1 });
       return liPost('/api/lich/busy', { day: a.dataset.d, ca: +a.dataset.c });
     }
+    if (t === 'hedit') { LI.hEdit = 1; return liDraw(); }
+    if (t === 'hsend' || t === 'hcancel') {
+      const v = t === 'hcancel' ? { cancel: 1 } : { hS: $v('lhS'), hC: $v('lhC'), hG: $v('lhG') };
+      LI.busy = true;
+      try { await J('/api/lich/hreq', v); LI.hEdit = 0; toast(t === 'hcancel' ? 'Đã huỷ yêu cầu' : 'Đã gửi, chờ quản lý duyệt'); } catch (er) { toast(er.message, 'err'); }
+      LI.busy = false; return liLoad(true);
+    }
     if (t === 'free') return liPost('/api/lich/busy', { ca: 0 });
     if (t === 'clr') return liPost('/api/lich/busy', { clear: 1 });
     if (t === 'pg') {
@@ -1131,6 +1142,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
       return liPost('/api/lich/pg', { day: a.dataset.d, kind: cur === a.dataset.k ? '' : a.dataset.k });
     }
   }
+  const $v = id => { const e = LI.s && LI.s.body.querySelector('#' + id); return e ? e.value.trim() : ''; };
   function addDaysC(d, n) { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
 
   /** Quản trị › Lịch làm việc · Cài đặt: đánh dấu PG + giờ ca · nút gửi lịch MWG (Tampermonkey) */
@@ -1146,11 +1158,13 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
         '<input class="a3-in" id="lcUrl" readonly value="' + esc(C.install) + '">' +
         '<div class="a3-row" style="gap:8px;margin-top:8px"><button class="a3-btn sm f1" data-lc="copy">' + ic('check') + 'Chép link</button><button class="a3-btn sec sm" data-lc="renew">Đổi link</button></div>' +
         '<p class="a3-mu" style="margin:8px 0 0">Link có mã riêng, đừng gửi ra ngoài. "Đổi link" = link cũ hết dùng, phải cài lại.</p></div>' +
-        '<div class="a3c"><b>PG</b><p class="a3-mu" style="margin:2px 0 8px">Bật cho tài khoản là PG, ghi hãng và giờ từng ca (VD 08:00–16:00).</p>' +
+        (Object.keys(C.hreq || {}).length ? '<div class="a3c"><b>🕘 PG xin đổi giờ ca</b>' + Object.keys(C.hreq).map(n => { const r = C.hreq[n]; return '<div class="li-cf" data-n="' + esc(n) + '"><b>' + esc(n) + '</b><div class="a3-mu">' + esc([r.hS && 'Sáng ' + r.hS, r.hC && 'Chiều ' + r.hC, r.hG && 'Gãy ' + r.hG].filter(Boolean).join(' · ')) + '</div><div class="a3-row" style="gap:8px;margin-top:6px"><button class="a3-btn sm f1" data-lc="hok">Duyệt</button><button class="a3-btn sec sm" data-lc="hno">Từ chối</button></div></div>'; }).join('') + '</div>' : '') +
+        '<div class="a3c"><b>Giờ ca chung của PG</b><p class="a3-mu" style="margin:2px 0 8px">Dùng cho PG chưa có giờ riêng.</p><div class="li-cfi" id="lcDef"><input class="a3-in" data-f="hS" placeholder="Sáng" value="' + esc(C.hDef.hS) + '"><input class="a3-in" data-f="hC" placeholder="Chiều" value="' + esc(C.hDef.hC) + '"><input class="a3-in" data-f="hG" placeholder="Gãy" value="' + esc(C.hDef.hG) + '"><button class="a3-btn sm" data-lc="def">Lưu</button></div></div>' +
+        '<div class="a3c"><b>PG</b><p class="a3-mu" style="margin:2px 0 8px">Bật cho tài khoản là PG, ghi hãng. Giờ riêng để trống = dùng giờ chung.</p>' +
         C.names.map(n => {
           const p = pg[n];
           return '<div class="li-cf' + (p ? ' on' : '') + '" data-n="' + esc(n) + '"><div class="a3-row"><b class="f1">' + esc(n) + '</b><input type="checkbox" class="a3-sw" data-lc="pg"' + (p ? ' checked' : '') + ' aria-label="' + esc(n) + ' là PG"></div>' +
-            (p ? '<div class="li-cfi"><input class="a3-in" data-f="brand" placeholder="Hãng" value="' + esc(p.brand) + '"><input class="a3-in" data-f="hS" placeholder="Giờ ca Sáng" value="' + esc(p.hS) + '"><input class="a3-in" data-f="hC" placeholder="Giờ ca Chiều" value="' + esc(p.hC) + '"><input class="a3-in" data-f="hG" placeholder="Giờ ca Gãy" value="' + esc(p.hG) + '"><button class="a3-btn sm" data-lc="save">Lưu</button></div>' : '') + '</div>';
+            (p ? '<div class="li-cfi"><input class="a3-in" data-f="brand" placeholder="Hãng" value="' + esc(p.brand) + '"><input class="a3-in" data-f="hS" placeholder="Sáng: ' + esc(C.hDef.hS) + '" value="' + esc(p.hS) + '"><input class="a3-in" data-f="hC" placeholder="Chiều: ' + esc(C.hDef.hC) + '" value="' + esc(p.hC) + '"><input class="a3-in" data-f="hG" placeholder="Gãy: ' + esc(C.hDef.hG) + '" value="' + esc(p.hG) + '"><button class="a3-btn sm" data-lc="save">Lưu</button></div>' : '') + '</div>';
         }).join('') + '</div>';
     };
     const load = async renew => { C = await J('/api/lich/cfg' + (renew ? '?renew=1' : '')); draw(); };
@@ -1161,6 +1175,8 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
         if (a.dataset.lc === 'copy') { try { await navigator.clipboard.writeText(C.install); toast('Đã chép link'); } catch (er) { s.body.querySelector('#lcUrl').select(); toast('Chạm giữ ô link để chép'); } }
         if (a.dataset.lc === 'renew') { if (await window.ask({ icon: '🔗', t: 'Đổi link cài nút?', d: 'Nút đã cài trên máy tính sẽ không gửi được nữa, phải cài lại bằng link mới.', ok: 'Đổi link' })) { await load(true); toast('Đã đổi link'); } }
         if (a.dataset.lc === 'pg') { const r = await J('/api/lich/pgcfg', a.checked ? { name: n } : { name: n, pg: false }); C.cfg = r.cfg; draw(); toast(a.checked ? n + ' là PG' : 'Đã bỏ PG ' + n); }
+        if (a.dataset.lc === 'hok' || a.dataset.lc === 'hno') { const r = await J('/api/lich/hok', { name: n, ok: a.dataset.lc === 'hok' }); C.cfg = r.cfg; C.hreq = r.hreq; draw(); toast(a.dataset.lc === 'hok' ? 'Đã duyệt giờ mới cho ' + n : 'Đã từ chối'); }
+        if (a.dataset.lc === 'def') { const v = {}; s.body.querySelectorAll('#lcDef [data-f]').forEach(i => { v[i.dataset.f] = i.value.trim(); }); const r = await J('/api/lich/hdef', v); C.hDef = r.hDef; toast('Đã lưu giờ chung'); }
         if (a.dataset.lc === 'save') {
           const v = {}; row.querySelectorAll('[data-f]').forEach(i => { v[i.dataset.f] = i.value.trim(); });
           const r = await J('/api/lich/pgcfg', Object.assign({ name: n }, v)); C.cfg = r.cfg; toast('Đã lưu ' + n);
@@ -1560,7 +1576,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     const d = e.data || {};
     if (d.t === 'push') loadInbox();
     if (d.t === 'upd') window.__upd58 = 1;   // có bản mới: mở lại app (quay lại từ nền) sẽ tự tải bản mới
-    if (d.t === 'open') { if (/#gopy/.test(d.url)) gopy(); else if (/#pwreq/.test(d.url)) pwqSheet(); else if (/#lich/.test(d.url)) lichSheet(); else setTab('tb'); }
+    if (d.t === 'open') { if (/#gopy/.test(d.url)) gopy(); else if (/#pwreq/.test(d.url)) pwqSheet(); else if (/#lichcf/.test(d.url)) lichCfgSheet(); else if (/#lich/.test(d.url)) lichSheet(); else setTab('tb'); }
     if (d.t === 'push') pwqLoad();
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (window.__upd58 && !SHEETS.length) return location.reload(); loadInbox(); gyBadge(); });
@@ -1590,7 +1606,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     headerShrink(); ptr(); offline();
     renderCv(); loadInbox(); gyBadge(); pwqLoad();
     if (/#pwreq/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pwqSheet, 400); }
-    if (/#lich/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(lichSheet, 400); }
+    if (/#lich/.test(location.hash)) { const cf = /#lichcf/.test(location.hash); history.replaceState(null, '', '/'); setTimeout(cf ? lichCfgSheet : lichSheet, 400); }
     setTimeout(coach, 1200);
   });
 })();

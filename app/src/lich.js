@@ -8,6 +8,8 @@ export const CA = [
   { n: 4, t: '15:00–18:00', h: 3 }, { n: 5, t: '18:00–21:00', h: 3 }, { n: 6, t: '21:00–22:00', h: 1 }
 ];
 const PGK = { S: 'Sáng', C: 'Chiều', G: 'Gãy', OFF: 'OFF', ST: 'ST khác' };
+const H_DEF = { hS: '08:00–16:00', hC: '14:00–22:00', hG: '08:00–12:00 + 17:00–22:00' };
+const hClip = v => String(v || '').trim().slice(0, 40);
 const DOW = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 const now = () => Date.now();
 const key = x => String(x || '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -69,7 +71,10 @@ export function lichRoutes(H) {
       p.d[x.day] = x.cas ? x.cas.split(',').map(Number) : [];
     });
     const me = s.role === 'admin' ? '' : s.name;
+    const hreq = (await kvGet(env, 'pg_hreq')) || {};
     return {
+      hDef: Object.assign({}, H_DEF, (await kvGet(env, 'pg_hdef')) || {}),
+      hreq: s.level >= 2 ? hreq : (hreq[me] ? { [me]: hreq[me] } : {}),
       week, days: ds.map((d, i) => ({ d, l: DOW[i] + ' ' + dm(d) })), today: nowInfo_().date, ca: CA, pgk: PGK,
       me, admin: s.level >= 2, isPg: !!(me && cfg[me]),
       nvLock: nvLock(week), pgLock: pgLock(week), nvOpen: openWeek(nvLock), pgOpen: openWeek(pgLock), now: now(),
@@ -277,14 +282,45 @@ export function lichRoutes(H) {
       const b = await body(req), cfg = await pgCfg(env), n = String(b.name || '');
       if (!n) fail(400, 'Thiếu tên.');
       if (b.pg === false) delete cfg[n];
-      else cfg[n] = { brand: String(b.brand || '').slice(0, 30), hS: String(b.hS || '').slice(0, 20), hC: String(b.hC || '').slice(0, 20), hG: String(b.hG || '').slice(0, 40) };
+      else { const o = cfg[n] || {}; cfg[n] = { brand: b.brand != null ? String(b.brand).slice(0, 30) : (o.brand || ''), hS: b.hS != null ? hClip(b.hS) : (o.hS || ''), hC: b.hC != null ? hClip(b.hC) : (o.hC || ''), hG: b.hG != null ? hClip(b.hG) : (o.hG || '') }; }
       await kvSet(env, 'pg_cfg', cfg); await bump(env);
       return { cfg, names: await staffNames(env) };
+    },
+    /** PG xin đổi giờ ca riêng (cố định) → chờ ADMIN duyệt */
+    'POST /api/lich/hreq': async (env, req) => {
+      const s = await session(env, req), b = await body(req);
+      const cfg = await pgCfg(env); if (!cfg[s.name]) fail(400, 'Chỉ PG mới xin đổi giờ ca.');
+      const q = (await kvGet(env, 'pg_hreq')) || {};
+      if (b.cancel) delete q[s.name];
+      else {
+        const v = { hS: hClip(b.hS), hC: hClip(b.hC), hG: hClip(b.hG), at: now() };
+        if (!v.hS && !v.hC && !v.hG) fail(400, 'Nhập giờ muốn đổi.');
+        q[s.name] = v;
+        await notify(env, { kind: 'lich', title: '🕘 ' + s.name + ' xin đổi giờ ca', body: [v.hS && 'Sáng ' + v.hS, v.hC && 'Chiều ' + v.hC, v.hG && 'Gãy ' + v.hG].filter(Boolean).join(' · ') + '. Duyệt ở Quản trị › Lịch làm việc · Cài đặt.', admin: true, staff: [], url: '/#lichcf' });
+      }
+      await kvSet(env, 'pg_hreq', q); await bump(env);
+      return { ok: true };
+    },
+    'POST /api/lich/hok': async (env, req) => {
+      await session(env, req, 2);
+      const b = await body(req), n = String(b.name || ''), q = (await kvGet(env, 'pg_hreq')) || {}, r = q[n];
+      if (!r) fail(400, 'Không còn yêu cầu này.');
+      const cfg = await pgCfg(env);
+      if (b.ok && cfg[n]) { ['hS', 'hC', 'hG'].forEach(k => { if (r[k]) cfg[n][k] = r[k]; }); await kvSet(env, 'pg_cfg', cfg); }
+      delete q[n]; await kvSet(env, 'pg_hreq', q); await bump(env);
+      await notify(env, { kind: 'lich', title: b.ok ? '✅ Đã duyệt giờ ca mới' : '❌ Chưa duyệt đổi giờ ca', body: b.ok ? 'Giờ ca của bạn: ' + ['Sáng ' + (cfg[n].hS || '-'), 'Chiều ' + (cfg[n].hC || '-'), 'Gãy ' + (cfg[n].hG || '-')].join(' · ') : 'Giờ ca giữ như cũ. Hỏi lại quản lý nếu cần.', staff: [n], admin: false, force: true, url: '/#lich' });
+      return { cfg, hreq: q };
+    },
+    'POST /api/lich/hdef': async (env, req) => {
+      await session(env, req, 2);
+      const b = await body(req), v = { hS: hClip(b.hS), hC: hClip(b.hC), hG: hClip(b.hG) };
+      await kvSet(env, 'pg_hdef', v); await bump(env);
+      return { hDef: v };
     },
     'GET /api/lich/cfg': async (env, req, url) => {
       await session(env, req, 2);
       const k = await lichKey(env, url.searchParams.get('renew') === '1');
-      return { cfg: await pgCfg(env), names: await staffNames(env), install: url.origin + '/api/lich/s/' + k + '/mwg.user.js' };
+      return { cfg: await pgCfg(env), names: await staffNames(env), hDef: Object.assign({}, H_DEF, (await kvGet(env, 'pg_hdef')) || {}), hreq: (await kvGet(env, 'pg_hreq')) || {}, install: url.origin + '/api/lich/s/' + k + '/mwg.user.js' };
     },
     _userscript: async (env, req, url) => {
       const m = /^\/api\/lich\/s\/([0-9a-f]{20,})\/mwg\.user\.js$/.exec(url.pathname);
