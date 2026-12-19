@@ -19,6 +19,8 @@ const DATA_FILES = ['core.json', 'streets.json', 'roofs.json', 'roadgraph.json',
 const DATA_PART = 1500000;
 const DRIVE = 'https://www.googleapis.com/drive/v3';
 const DAY = 864e5;
+// Tên app trùng nhau → tên trong danh sách tờ rơi (anh xác nhận 19/12)
+const NAME_MAP = { 'Huy (118)': 'Huy', 'Huy (497)': 'HuyE' };
 
 class TrErr extends Error { constructor(code, msg) { super('[' + code + '] ' + msg); } }
 const err = (code, msg) => { throw new TrErr(code, msg); };
@@ -114,15 +116,16 @@ class Tr {
     }
     return this._staff[id] || '';
   }
-  /** NV tờ rơi ứng với tài khoản app đang dùng */
+  /** NV tờ rơi ứng với tài khoản app đang dùng: đúng tên (có dấu, bỏ phần trong ngoặc), hoặc theo bảng ghép NAME_MAP */
   async meId() {
     const s = this.sess;
-    if (!s || s.role === 'admin' || !s.name) return '';
-    const r = (await this.db.prepare("SELECT id, json_extract(d,'$.name') AS n, json_extract(d,'$.active') AS a FROM tr_doc WHERE col='staff' AND d IS NOT NULL").all()).results || [];
-    const me = fold(s.name);
-    let hit = r.filter(x => fold(x.n) === me);
-    if (!hit.length) hit = r.filter(x => fold(x.n).endsWith(' ' + me));
-    if (hit.length > 1) hit = hit.filter(x => x.a !== 0 && x.a !== false);
+    if (!s || s.role === 'admin' || s.level >= 2 || !s.name) return '';
+    const r = (await this.db.prepare("SELECT id, json_extract(d,'$.name') AS n FROM tr_doc WHERE col='staff' AND d IS NOT NULL").all()).results || [];
+    const key = x => String(x || '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
+    let map = {};
+    try { map = JSON.parse((await this.prop('NAME_MAP')) || '{}'); } catch (e) { }
+    const want = key(NAME_MAP[s.name] || map[s.name] || String(s.name).replace(/\s*\(.*?\)\s*/g, ' '));
+    const hit = r.filter(x => key(x.n) === want);
     return hit.length === 1 ? hit[0].id : '';
   }
   /* ---------- Drive ---------- */

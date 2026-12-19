@@ -58,10 +58,14 @@
     [].slice.call(doc.head.children).forEach(function (n) { if (n.tagName === 'META' && (n.getAttribute('name') === 'viewport' || n.hasAttribute('charset'))) return; if (n.tagName === 'TITLE') return; document.head.appendChild(document.importNode(n, true)); });
     [].slice.call(doc.body.attributes).forEach(function (a) { document.body.setAttribute(a.name, a.value); });
     document.body.innerHTML = doc.body.innerHTML;
-    // quyền theo app: NV không thấy nút quản lý; đã khớp tên thì không đổi người được
+    // đồng bộ với app: bỏ tiêu đề + thanh tab + nút sáng/tối/quản lý/đổi người riêng (bảng trượt của app đã có), màu nền như app
     var st = document.createElement('style');
-    st.textContent = (info.admin ? '' : '#admBtn{display:none!important}') + (!info.admin && info.me ? '#meChg{pointer-events:none}#meSel{display:none!important}' : '');
+    st.textContent = 'header.top,#tabs,.thm,#thmBtn,#admBtn,#meChg,#meSel,#meBox,.hello{display:none!important}' +
+      ':root:not([data-theme=dark]){--bg:#F5F6F8;--panel:#fff;--fg:#0B1B3F;--mut:#4E586E;--line:#E3E6EC;--accent:#0B1B3F;--ink:#0B1B3F;--gold:#F5B800}' +
+      ':root[data-theme=dark]{--bg:#000;--panel:#15171C;--fg:#F5F6FA;--mut:#A3A9B5;--line:#262A33;--accent:#F5C330;--gold:#F5C330}' +
+      'body{font-family:"Be Vietnam Pro",system-ui,-apple-system,sans-serif}';
     document.head.appendChild(st);
+    syncTheme();
     runScripts(list, 0);
   }
   /* chuyển dữ liệu từ Google Sheet cũ (1 lần, chỉ ADMIN) */
@@ -90,13 +94,24 @@
       } catch (e) { log('⚠️ ' + (e.message || e)); this.disabled = false; }
     };
   }
+  /* sáng/tối theo app (khung cha), đổi trong app thì đổi theo */
+  function appTheme() {
+    try { var r = parent.document.documentElement; return r.dataset.theme || (parent.matchMedia && parent.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) { return 'light'; }
+  }
+  function syncTheme() {
+    var t = appTheme(); document.documentElement.dataset.theme = t; LSs('dmx-theme', t);
+    try { if (!syncTheme.ob && parent !== window) { syncTheme.ob = new MutationObserver(function () { var n = appTheme(); document.documentElement.dataset.theme = n; LSs('dmx-theme', n); }); syncTheme.ob.observe(parent.document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); } } catch (e) {}
+  }
   function boot(info) {
     say('Đang mở Tờ rơi…');
+    // NV chưa ghép được với danh sách tờ rơi: không cho chọn tên, báo ADMIN
+    if (!info.admin && !info.me) { say('Tài khoản "' + (info.meName || '') + '" chưa có trong danh sách nhân viên Tờ rơi. Nhờ ADMIN thêm tên ở Quản trị › Tờ rơi · Nhân viên (đặt đúng tên như trên app).'); return; }
     LSs('dmx-tok', info.admin ? 'app' : '');
-    var adm = info.admin && M !== 'nv' && (M === 'adm' || LSg('dmx-adm') === '1');
-    LSs('dmx-adm', adm ? '1' : '0');
+    LSs('dmx-adm', info.admin ? '1' : '0');      // ADMIN luôn xem tổng hợp, NV luôn xem của mình
+    LSs('dmx-theme', appTheme());
     if (T) LSs('dmx-tab', T);
-    if (!info.admin && info.me) LSs('dmx-me', info.me);
+    LSs('dmx-me', info.admin ? '' : info.me);
+    try { var sn = JSON.parse(LSg('dmx-snap1') || 'null'); if (sn && sn.info && sn.info.admin !== info.admin) { sn.info.admin = info.admin; LSs('dmx-snap1', JSON.stringify(sn)); } } catch (e) {}
     fetch('/toroi-page', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
       .then(function (h) { mount(h, info); }, function (e) { say('Không tải được trang Tờ rơi (' + (e.message || e) + '). Kiểm tra mạng rồi mở lại.'); });
   }
