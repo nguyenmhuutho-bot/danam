@@ -250,6 +250,12 @@ html[data-theme=dark] .ca-c.SANG{background:#3A2E0A;color:#FCD34D}html[data-them
 .ch-t{text-align:center;font-size:12px;font-weight:800;padding:6px 0;border-radius:0 0 10px 10px}
 .ch-h.today,.ch-c.today,.ch-t.today{background-color:var(--a-bsoft)}.ch-h.today b,.ch-h.today{color:var(--a-blue)}.ch-c.today:not(.on){opacity:1}
 .ch-c.on.today{box-shadow:0 0 0 2px var(--a-blue)}
+.ch-c.ch-n{height:48px;font:800 16px/1 "Big Shoulders","Be Vietnam Pro",sans-serif;letter-spacing:.02em;color:var(--a-mut)}.ch-c.on.gy{background:#DB2777}.ch-c.on.dp{background:#0E9F8E}.ch-c.on.ch-n{color:#fff}.ch-c.ch-n.sm{font-size:12px;letter-spacing:0}
+.ch-lg{display:flex;gap:12px;align-items:center;margin:8px 4px 0;font-size:12px;font-weight:700;color:var(--a-mut)}.ch-lg i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:-6px}.ch-lg .am{background:#F59E0B}.ch-lg .pm{background:#4F46E5}.ch-lg .gy{background:#DB2777}.ch-lg .dp{background:#0E9F8E}
+.li-h7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}.li-h7>div{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.li-h7 b{font-size:12.5px}.li-h7 small{font-size:10.5px;color:var(--a-mut)}.li-h7 em{font-style:normal;font-size:9.5px;font-weight:800;color:var(--a-red);min-height:12px;line-height:12px}
+.li-h7 select{width:100%;min-height:44px;padding:0 2px;border-radius:10px;border:1px solid var(--a-line);background:var(--a-card);color:var(--a-ink);font:700 12.5px/1 inherit;text-align:center;text-align-last:center;-webkit-appearance:none;appearance:none}
+.li-h7 select.S{background:#FEF1D6;border-color:#F59E0B;color:#92400E}.li-h7 select.C{background:#E5E7FD;border-color:#4F46E5;color:#3730A3}.li-h7 select.G{background:#FCE4EF;border-color:#DB2777;color:#9D174D}.li-h7 select.OFF,.li-h7 select.ST{background:var(--a-line);color:var(--a-mut)}
 .ca-t th.today{color:var(--a-blue);background:var(--a-bsoft);border-radius:10px 10px 0 0}.ca-t td.today{background:var(--a-bsoft)}.ca-t td.today .ca-c{box-shadow:0 0 0 2px var(--a-blue)}
 /* đăng ký lịch */
 .li-wk{display:flex;align-items:center;gap:8px;margin-bottom:10px}.li-wk b{flex:1;text-align:center;font-size:15px}
@@ -1104,12 +1110,17 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
           const r = L.rows.filter(x => x.name === me)[0];
           if (!r) h += '<div class="a3-empty">' + ic('ca') + 'Chưa có lịch của bạn tuần này.</div>';
           else {
-            const CT = ['07:30', '09:00', '12:00', '15:00', '18:00', '21:00'];
-            h += '<div class="a3c ch-w"><div class="ch-g"><span></span>' + L.days.map((d, i) => '<span class="ch-h' + (i === ti ? ' today' : '') + '"><b>' + esc(String(d).replace(/\s*\(.*$/, '')) + '</b>' + f(L.dates[i]) + '</span>').join('') +
+                        h += '<div class="a3c ch-w"><div class="ch-g"><span></span>' + L.days.map((d, i) => '<span class="ch-h' + (i === ti ? ' today' : '') + '"><b>' + esc(String(d).replace(/\s*\(.*$/, '')) + '</b>' + f(L.dates[i]) + '</span>').join('') +
               (r.pg ? '<span class="ch-l">Ca</span>' + r.d.map((x, i) => '<span class="ch-c pg' + (i === ti ? ' today' : '') + '"><i class="ca-c ' + (x.c || 'li-e') + '">' + CAB[x.c] + '</i>' + (x.t ? '<small>' + esc(x.t) + '</small>' : '') + '</span>').join('')
-                : [0, 1, 2, 3, 4, 5].map(c => '<span class="ch-l">Ca ' + (c + 1) + '<small>' + CT[c] + '</small></span>' + r.d.map((x, i) => { const on = x.ca && x.ca[c] === '1'; return '<span class="ch-c' + (on ? ' on ' + (c < 3 ? 'am' : 'pm') : '') + (i === ti ? ' today' : '') + (!x.c ? ' na' : '') + '">' + (on ? ic('check') : '') + '</span>'; }).join('')).join('')) +
+                : '<span class="ch-l">Ca</span>' + r.d.map((x, i) => {
+                  const cs = [0, 1, 2, 3, 4, 5].filter(c => x.ca && x.ca[c] === '1'), am = cs.some(c => c < 3), pm = cs.some(c => c >= 3);
+                  const lien = cs.length && cs[cs.length - 1] - cs[0] === cs.length - 1;
+                  const cl = !cs.length ? '' : am && pm ? (lien ? ' on dp' : ' on gy') : am ? ' on am' : ' on pm';
+                  return '<span class="ch-c ch-n' + cl + (cs.length >= 5 ? ' sm' : '') + (i === ti ? ' today' : '') + (!x.c ? ' na' : '') + '">' + (cs.length ? cs.map(c => c + 1).join('') : x.c === 'OFF' ? 'OFF' : x.c === 'ST' ? 'ST' : '') + '</span>';
+                }).join('')) +
               '<span class="ch-l">Giờ</span>' + r.d.map((x, i) => '<span class="ch-t' + (i === ti ? ' today' : '') + '">' + (x.h ? String(x.h).replace('.', ',') : x.c === 'OFF' ? 'OFF' : x.c === 'ST' ? 'ST' : x.c ? '' : '?') + '</span>').join('') +
               '</div></div>' +
+              (r.pg ? '' : '<p class="ch-lg"><i class="am"></i>Sáng <i class="pm"></i>Tối <i class="dp"></i>Đúp <i class="gy"></i>Gãy</p>') +
               '<p class="a3-mu" style="margin:8px 4px">Ca 1 07:30–09:00 · Ca 2 09–12 · Ca 3 12–15 · Ca 4 15–18 · Ca 5 18–21 · Ca 6 21–22' + (r.total ? '<br><b>Tổng tuần: ' + esc(r.total) + ' giờ</b>' : '') + '</p>';
           }
         } else {
@@ -1143,7 +1154,12 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     LI.week = ''; LI.d = null; LI.who = ''; LI.tab = ''; LI.hEdit = 0;
     LI.s = sheet({ title: 'Đăng ký lịch', html: '<div class="sk" style="height:70px"></div><div class="sk" style="height:240px"></div>', onClose: () => { clearInterval(LI.timer); LI.s = null; } });
     LI.s.body.addEventListener('click', liClick);
-    LI.s.body.addEventListener('change', e => { if (e.target.id === 'liWho') { LI.who = e.target.value; liDraw(); } });
+    LI.s.body.addEventListener('change', e => {
+      if (e.target.id === 'liWho') { LI.who = e.target.value; liDraw(); return; }
+      const d = e.target.dataset.lisel; if (!d) return;
+      if (LI.d.admin && !LI.who) return toast('Chọn tên người trước', 'err');
+      liPost('/api/lich/pg', { day: d, kind: e.target.value });
+    });
     liLoad(true);
     clearInterval(LI.timer);
     LI.timer = setInterval(() => { if (!document.hidden && LI.s && !LI.busy) liLoad(false); }, 3000);
@@ -1213,11 +1229,13 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
         (D.admin ? '' : rq ? '<div class="li-rq">⏳ Đang chờ duyệt giờ mới: ' + esc([rq.hS && 'Sáng ' + rq.hS, rq.hC && 'Chiều ' + rq.hC, rq.hG && 'Gãy ' + rq.hG].filter(Boolean).join(' · ')) + ' <button class="a3-btn sec sm" data-li="hcancel">Huỷ</button></div>'
           : LI.hEdit ? '<div class="li-cfi" style="margin-bottom:8px"><input class="a3-in" id="lhS" placeholder="Giờ Sáng" value="' + esc(hr.S || '') + '"><input class="a3-in" id="lhC" placeholder="Giờ Chiều" value="' + esc(hr.C || '') + '"><input class="a3-in" id="lhG" placeholder="Giờ Gãy" value="' + esc(hr.G || '') + '"><button class="a3-btn sm" data-li="hsend">Gửi duyệt</button></div>'
           : '<button class="a3-btn sec sm" data-li="hedit" style="margin-bottom:6px">' + ic('clock') + 'Xin đổi giờ ca</button>') +
-        D.days.map(dd => {
-          const cur = (D.pg[me] || {})[dd.d], al = liAllowed(D, me, dd.d), cv = liCover(D, dd.d);
-          return '<div class="li-pd"><div class="li-pdh"><b>' + esc(dd.l) + '</b><span class="a3-mu">' + (cv.S1.length ? '' : '<em class="li-no">Thiếu sáng</em> ') + (cv.C1.length ? '' : '<em class="li-no">Thiếu tối</em>') + '</span></div><div class="a3-chips">' +
-            Object.keys(D.pgk).map(k => '<button class="a3-chip li-k ' + k + (cur === k ? ' on' : '') + '" data-li="pg" data-d="' + dd.d + '" data-k="' + k + '"' + ((!open && !D.admin) || (al.indexOf(k) < 0 && cur !== k) ? ' disabled' : '') + '>' + D.pgk[k] + '</button>').join('') + '</div></div>';
-        }).join('') + '</div>';
+        '<div class="li-h7">' + D.days.map(dd => {
+          const cur = (D.pg[me] || {})[dd.d] || '', al = liAllowed(D, me, dd.d), cv = liCover(D, dd.d), lk = !open && !D.admin;
+          const miss = !cv.S1.length && !cv.C1.length ? 'Thiếu S+T' : !cv.S1.length ? 'Thiếu S' : !cv.C1.length ? 'Thiếu T' : '';
+          return '<div><b>' + esc(dd.l.split(' ')[0]) + '</b><small>' + esc((dd.l.split(' ')[1] || '').slice(0, 5)) + '</small>' +
+            '<select class="' + cur + '" data-lisel="' + dd.d + '" aria-label="Ca ' + esc(dd.l) + '"' + (lk ? ' disabled' : '') + '><option value="">—</option>' +
+            Object.keys(D.pgk).map(k => '<option value="' + k + '"' + (cur === k ? ' selected' : '') + (al.indexOf(k) < 0 && cur !== k ? ' disabled' : '') + '>' + (k === 'ST' ? 'ST' : D.pgk[k]) + '</option>').join('') + '</select><em>' + miss + '</em></div>';
+        }).join('') + '</div><p class="a3-mu" style="margin:6px 0 0;font-size:12px">Chạm ô dưới mỗi ngày để chọn ca · "Thiếu S/T" = ngày đó chưa có PG sáng/tối.</p></div>';
     }
     // bảng tổng hợp PG × ngày
     const AB = { S: 'S', C: 'C', G: 'G', OFF: '–', ST: 'ST' }, CL = { S: 'SANG', C: 'TOI', G: 'GAY', OFF: 'OFF', ST: 'OFF' };
@@ -1594,7 +1612,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     // Dashboard 1896 (/dash = dash.html trong khung, tự cuộn bên trong): ADMIN thấy hết, NV thấy tổng siêu thị + số của mình
     const t = $('tab-db');
     if (!t.querySelector('#dbFr')) {
-      t.innerHTML = '<iframe id="dbFr" src="/dash?v=3.7.0" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
+      t.innerHTML = '<iframe id="dbFr" src="/dash?v=3.7.1" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
       addEventListener('resize', sizeDb);
     }
     requestAnimationFrame(sizeDb);
