@@ -15,7 +15,7 @@ export const DEFAULT_TASKS = {
   vesinh: { label: 'Vệ sinh',        open: '07:30', deadline: '22:00' },
   tiktok: { label: 'Báo cáo TikTok', open: '07:30', deadline: '22:00' }
 };
-export const STK_FREE_ = ['vesinh', 'tiktok'];
+export const STK_FREE_ = ['vesinh'];   // 🏬 PG làm ST khác: vẫn share sáng/chiều + TikTok, chỉ miễn vệ sinh
 
 export class UserErr extends Error {}
 export const fail = msg => { throw new UserErr(msg); };

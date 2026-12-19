@@ -7,7 +7,7 @@
  * Mẫu tin, giờ hạn, lời nhắc đọc từ cấu hình đã chép từ GAS (TPL, TASKS, REM_IDS/REM_*, TAG_FMT, PUSH_SW).
  */
 import { TASK_KEYS, SHIFT_KEYS, APP_TITLE, nowInfo_, toMin_, dateLabel_, isoDow_ } from './core.js';
-import { getConfig_, readDay_, readPosts_, visiblePosts_, annotate_, computeAlerts_, hidePosts_, monthLate_ } from './staff.js';
+import { getConfig_, readDayR_, readPosts_, visiblePosts_, annotate_, computeAlerts_, hidePosts_, monthLate_ } from './staff.js';
 
 const MARK_ = '\u200b';
 export const nm_ = name => '\u0001' + name + '\u0002';
@@ -55,7 +55,7 @@ async function fmtPeople_(G, names) {
 }
 
 const lateOf_ = (alerts, key) => { const l = alerts.late.filter(x => x.key === key)[0]; return l ? l.names : []; };
-const STK_FREE_ = ['vesinh', 'tiktok'];
+const STK_FREE_ = ['vesinh'];
 const workingOf_ = (cfg, recs) => cfg.staff.filter(n => !(recs[n] && recs[n].nghi));
 const isDone_ = x => !!x && !(x.missing && x.missing.length);
 function doneOf_(cfg, recs, key) {
@@ -140,19 +140,53 @@ export async function lineSend_(G, room, text) {
   return errs.join(' · ');
 }
 
+/** Tin riêng cho từng người (chỉ việc của chính họ). mode 'late' = đã qua hạn, 'todo' = lời nhắc việc chưa làm. */
+function personal_(cfg, recs, alerts, keys, mode) {
+  const out = {};
+  const add = (n, line) => { (out[n] = out[n] || []).push(line); };
+  if (mode === 'late') {
+    alerts.late.filter(l => keys.indexOf(l.key) >= 0).forEach(l => l.names.forEach(x => add(x.name,
+      '❗ ' + l.label + ': ' + (x.note === 'chưa nộp' ? 'bạn chưa nộp' : x.note) + ' (hạn ' + l.deadline + ')')));
+  } else {
+    workingOf_(cfg, recs).forEach(n => keys.forEach(k => {
+      const r = recs[n] || {}, x = r[k], t = cfg.tasks[k];
+      if (STK_FREE_.indexOf(k) >= 0 && r.stk) return;
+      if (!x) add(n, '⏳ ' + t.label + ': bạn chưa làm (hạn ' + t.deadline + ')');
+      else if (x.missing && x.missing.length) add(n, '⏳ ' + t.label + ': cần bổ sung ' + x.missing.length + ' bài (hạn ' + t.deadline + ')');
+    }));
+  }
+  return out;
+}
+const REM_KEYS_ = { sang: /chua_nop_sang|can_bo_sung_sang/, chieu: /chua_nop_chieu|can_bo_sung_chieu/, vesinh: /chua_vs/, tiktok: /chua_tiktok/ };
+async function leaders_(G) {
+  return ((await G.db.prepare('SELECT name FROM acct WHERE role>=1').all()).results || []).map(x => x.name);
+}
+
 /**
- * 1 tin: đẩy về app (ADMIN + chính những người bị nhắc tên), và LINE/Telegram nếu đã bật.
+ * 1 tin: bản đầy đủ (có tên mọi người) chỉ đến ADMIN + Leader; mỗi NV bị nhắc tên nhận tin riêng về việc của chính mình
+ * (per = { tên: [dòng...] }), và LINE/Telegram nếu đã bật.
  * test = true: chỉ ADMIN nhận, có chữ [THỬ], không gửi LINE/Telegram.
  */
-async function deliver_(G, notify, kind, room, text, test) {
+async function deliver_(G, notify, kind, room, text, test, per) {
   if (!text) return;
   const plain = plainTags_(text);
   const lines = plain.split('\n');
   const title = (test ? '[THỬ] ' : '') + lines[0].slice(0, 120);
   const body = lines.slice(1).join('\n').trim() || lines[0];
   const cfg = await getConfig_(G);
-  const names = test ? [] : tagged_(text).filter(n => cfg.staff.indexOf(n) >= 0);
-  await notify(G.env, { kind, title, body, url: '/', admin: true, staff: names });
+  const lead = test ? [] : (await leaders_(G)).filter(n => cfg.staff.indexOf(n) >= 0);
+  await notify(G.env, { kind, title, body, url: '/', admin: true, staff: lead });
+  if (!test) {
+    const names = tagged_(text).filter(n => cfg.staff.indexOf(n) >= 0 && lead.indexOf(n) < 0);
+    const head = lines[0].replace(/^[^\p{L}\d]+/u, '').slice(0, 80);
+    for (const n of names) {
+      const my = per && per[n];
+      if (per && !(my && my.length)) continue;
+      await notify(G.env, { kind, admin: false, staff: [n], url: '/',
+        title: (head || 'Việc của bạn') + ' · ' + n,
+        body: my && my.length ? my.join('\n') : 'Bạn có tên trong tin "' + head + '". Mở app xem việc của bạn.' });
+    }
+  }
   if (test || (await G.prop('APP_EXT')) !== '1') return;
   const sw = ((await G.jsonProp('PUSH_SW', {})) || {})[kind] || {};
   const now = nowInfo_(), stamp = now.date + ' ' + now.hm, errs = [];
@@ -178,29 +212,29 @@ export async function runAuto(G, notify, opt = {}) {
   let sent = (await G.jsonProp('APP_SENT', {})) || {};
   if (sent.date !== now.date) sent = { date: now.date, keys: [] };
   const posts = await readPosts_(G);
-  const recs = annotate_(cfg, await readDay_(G, now.date), posts, now.date);
+  const recs = annotate_(cfg, await readDayR_(G, now.date), posts, now.date);
   const alerts = computeAlerts_(cfg, recs, now.min);
   const tpl = await templates_(G);
   const base = baseVars_(alerts, now.date);
   const due = key => now.min >= toMin_(cfg.tasks[key].deadline);
   const skip = key => !test && sent.keys.indexOf(key) >= 0;
   const out = [];
-  const send = async (key, kind, room, text) => {
-    await deliver_(G, notify, kind, room, text, test);
+  const send = async (key, kind, room, text, per) => {
+    await deliver_(G, notify, kind, room, text, test, per);
     out.push({ key, text: plainTags_(text, true) });
     if (!test) sent.keys.push(key);
   };
 
   for (const k of SHIFT_KEYS) {
     if (!due(k) || skip(k)) continue;
-    await send(k, k, 'A', renderTpl_(tpl.share_deadline, Object.assign({}, base, await shareVars_(G, cfg, alerts, k))));
+    await send(k, k, 'A', renderTpl_(tpl.share_deadline, Object.assign({}, base, await shareVars_(G, cfg, alerts, k))), personal_(cfg, recs, alerts, [k], 'late'));
   }
   if (due('vesinh') && !skip('vesinh')) {
-    await send('vesinh', 'vesinh', 'B', renderTpl_(tpl.clean_summary, Object.assign({}, base, await cleanVars_(G, cfg, recs, alerts, now, posts))));
+    await send('vesinh', 'vesinh', 'B', renderTpl_(tpl.clean_summary, Object.assign({}, base, await cleanVars_(G, cfg, recs, alerts, now, posts))), personal_(cfg, recs, alerts, ['vesinh'], 'late'));
   }
   const lastDl = Math.max.apply(null, TASK_KEYS.map(k => toMin_(cfg.tasks[k].deadline)));
   if (now.min >= lastDl && !skip('summary')) {
-    await send('summary', 'summary', 'A', renderTpl_(tpl.share_summary, Object.assign({}, base, await shareSummaryVars_(G, cfg, recs, alerts, now, posts))));
+    await send('summary', 'summary', 'A', renderTpl_(tpl.share_summary, Object.assign({}, base, await shareSummaryVars_(G, cfg, recs, alerts, now, posts))), personal_(cfg, recs, alerts, ['sang', 'chieu', 'tiktok'], 'late'));
   }
   const dow = isoDow_(now.date);
   let remVars = null;
@@ -212,7 +246,8 @@ export async function runAuto(G, notify, opt = {}) {
     if (skip(key)) continue;
     remVars = remVars || reminderVars_(cfg, recs, alerts, posts, now);
     const txt = renderTpl_(r.text, Object.assign({}, remVars, { gio: r.time }));
-    if (txt) await send(key, 'rem', r.room || 'A', txt);
+    const rk = TASK_KEYS.filter(k => REM_KEYS_[k].test(r.text));
+    if (txt) await send(key, 'rem', r.room || 'A', txt, rk.length ? personal_(cfg, recs, alerts, rk, 'todo') : null);
     else if (!test) sent.keys.push(key);
   }
   if (!test && out.length) await G.setProp('APP_SENT', JSON.stringify(sent));

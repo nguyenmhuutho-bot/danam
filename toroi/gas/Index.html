@@ -1696,7 +1696,8 @@ function focCount(d){const mo=String(d||today()).slice(0,7),r=new Map(),p=new Ma
   for(const x of S.roadshow.values())if(String(x.date||"").slice(0,7)===mo)for(const id of x.staffIds||[])r.set(id,(r.get(id)||0)+1);
   for(const c of S.campaigns.values())for(const z of Object.values(c.spots||{}))if(z&&String(z.date||"").slice(0,7)===mo)for(const id of z.staffIds||[])p.set(id,(p.get(id)||0)+1);return {r,p}}
 const PKG=[["ok","✅ Rảnh đúng giờ"],["part","⚠️ Chỉ rảnh một phần giờ"],["x","🔴 Trùng lịch khác"],["n","⛔ Không trong ca / nghỉ"],["q","❔ Chưa có lịch"]];
-const RSG=[["s","☀️ Sáng"],["c","🌙 Chiều"],["f","🔁 Cả ngày / Gãy"],["n","⛔ Nghỉ / ST khác"],["x","❔ Chưa có lịch"]];
+const RSG=[["s","☀️ Sáng"],["c","🌙 Chiều"],["f","🔁 Cả ngày / Gãy"],["st","🏬 ST khác"],["n","⛔ OFF / Nghỉ"],["x","❔ Chưa có lịch"]];
+const caG=o=>!o||o.t==="Chưa xếp"?"x":o.t==="ST khác"?"st":dayCls(o.t);
 /* ctx: {date, t0:"HH:MM", t1:"HH:MM"|"", dur:phút, skip:{rs:id}|{sp:"cid/zid"}} */
 function rsGroup(pk,ctx){if(!pk)return;if(typeof ctx==="string")ctx={date:ctx};pk.dataset.mode=ctx.mode||"";const d=ctx.date||"";if(!pk._labs)pk._labs=[...pk.querySelectorAll("label")];const labs=pk._labs;
   const {r:CR,p:CP}=focCount(d);const nOf=l=>Number(l.dataset.n||0);
@@ -1706,7 +1707,7 @@ function rsGroup(pk,ctx){if(!pk)return;if(typeof ctx==="string")ctx={date:ctx};p
   const RS=ctx.mode==="rs"&&byT,AM=RS&&T0<12*60;
   labs.forEach(l=>{const id=l.querySelector("input").value;let g,why="";l.dataset.cf="";
     const all=byT?busyOf(id,d,ctx.skip):[],pair=all.filter(b=>b.k===(RS?"sp":"rs")&&(b.t0<12*60)===(T0<12*60)&&!(b.t0<T1&&b.t1>T0));
-    if(RS){const o=caOf(id,d);g=o?dayCls(o.t):"x";const bz=all.filter(b=>b.t0<T1&&b.t1>T0);if(bz.length){l.dataset.cf="1";why="trùng "+bz.map(b=>b.lab).join(", ")}else if(pair.length){g="pair";why="có "+pair.map(b=>b.lab).join(", ")}}
+    if(RS){const o=caOf(id,d);g=caG(o);const bz=all.filter(b=>b.t0<T1&&b.t1>T0);if(bz.length){l.dataset.cf="1";why="trùng "+bz.map(b=>b.lab).join(", ")}else if(pair.length){g="pair";why="có "+pair.map(b=>b.lab).join(", ")}}
     else if(byT){const bz=busyOf(id,d,ctx.skip).filter(b=>b.t0<T1&&b.t1>T0);const iv=workIv(id,d);
       if(bz.length){g="x";why="trùng "+bz.map(b=>b.lab).join(", ")}
       else if(pair.length){g="pair";why="có "+pair.map(b=>b.lab).join(", ")}
@@ -1714,9 +1715,9 @@ function rsGroup(pk,ctx){if(!pk)return;if(typeof ctx==="string")ctx={date:ctx};p
       else if(iv.some(x=>x[0]<=T0&&x[1]>=T1)){g="ok"}
       else if(iv.some(x=>x[0]<T1&&x[1]>T0)){g="part";why="làm "+iv.map(x=>fhm(x[0])+"–"+fhm(x[1])).join(", ")}
       else{g="n";why="làm "+iv.map(x=>fhm(x[0])+"–"+fhm(x[1])).join(", ")}}
-    else{const o=caOf(id,d);g=o?dayCls(o.t):"x"}
+    else{const o=caOf(id,d);g=caG(o)}
     l.dataset.g=g;let w=l.querySelector(".pkW");if(!w){w=document.createElement("span");w.className="pkW";l.appendChild(w)}w.textContent=why?"· "+why:""});
-  const RSO=AM?[["c","🌙 Làm chiều · ⭐ ưu tiên roadshow sáng"],["s","☀️ Làm sáng"],["f","🔁 Cả ngày / Gãy"],["n","⛔ Nghỉ / ST khác"],["x","❔ Chưa có lịch"]]:[["s","☀️ Làm sáng · ⭐ ưu tiên roadshow chiều"],["c","🌙 Làm chiều"],["f","🔁 Cả ngày / Gãy"],["n","⛔ Nghỉ / ST khác"],["x","❔ Chưa có lịch"]];
+  const RSO=AM?[["c","🌙 Làm chiều/tối · ⭐ đề xuất roadshow sáng"],["s","☀️ Làm sáng (đang trong ca)"],["f","🔁 Cả ngày / Gãy"],["st","🏬 ST khác"],["n","⛔ OFF / Nghỉ"],["x","❔ Chưa có lịch"]]:[["s","☀️ Làm sáng · ⭐ đề xuất roadshow chiều"],["c","🌙 Làm chiều/tối (đang trong ca)"],["f","🔁 Cả ngày / Gãy"],["st","🏬 ST khác"],["n","⛔ OFF / Nghỉ"],["x","❔ Chưa có lịch"]];
   const BU=T0!=null&&T0<12*60?"sáng":"chiều";
   const GR=RS?[["pair",`🤝 Đã có lịch phát chợ buổi ${BU} hôm đó · ⭐ ưu tiên`],...RSO]:byT?[["pair",`🤝 Đã có roadshow buổi ${BU} hôm đó · ⭐ ưu tiên`],...PKG]:RSG,warnG=RS?["n"]:byT?["x","n"]:["n"];
   const by={};labs.forEach(l=>{(by[l.dataset.g]=by[l.dataset.g]||[]).push(l)});
@@ -1728,6 +1729,11 @@ function rsGroup(pk,ctx){if(!pk)return;if(typeof ctx==="string")ctx={date:ctx};p
     const nm=l=>esc(sname(l.querySelector("input").value));
     ct.innerHTML=`<b>Đã chọn ${on.length}</b>${byT?` <span class="mut">· ${fhm(T0)}–${fhm(T1)}</span>`:""}`+GR.map(([g,t])=>{const a=on.filter(l=>l.dataset.g===g);const bad=warnG.includes(g);const cfs=a.filter(l=>l.dataset.cf);return a.length?`<div class="${bad?"bad":""}">${t} <b>${a.length}</b>: ${a.map(nm).join(", ")}${bad?" — kiểm tra lại!":""}${cfs.length&&!bad?` <span class="bad">· ${cfs.map(nm).join(", ")} trùng lịch!</span>`:""}</div>`:""}).join("")};
   let sg=pk.previousElementSibling;if(!sg||!sg.classList.contains("pkSug")){sg=document.createElement("div");sg.className="pkSug";sg.innerHTML=`<span>Cần</span><input type="number" min="1" max="30" value="3" inputmode="numeric"><span>người</span><button class="btn sm" type="button">✨ Gợi ý người</button><span class="mut pkHint"></span>`;pk.before(sg)}
+  if(RS){let ab=sg.querySelector(".pkAll");if(!ab){ab=document.createElement("button");ab.type="button";ab.className="btn sm pkAll";sg.appendChild(ab)}const pri=(by[GR[1][0]]||[]).filter(l=>!l.dataset.cf);ab.textContent=`⭐ Chọn tất cả ${AM?"ca chiều/tối":"ca sáng"} (${pri.length})`;ab.disabled=!pri.length;
+    ab.onclick=()=>{pri.forEach(l=>l.querySelector("input").checked=true);upd()};
+    if(ctx.auto&&!pk._man&&!labs.some(l=>l.querySelector("input").checked)&&pri.length){pri.forEach(l=>l.querySelector("input").checked=true);pk._autoOn=1}
+    else if(ctx.auto&&!pk._man&&pk._autoOn){labs.forEach(l=>l.querySelector("input").checked=false);pri.forEach(l=>l.querySelector("input").checked=true)}
+    if(!pk._mw){pk._mw=1;pk.addEventListener("change",e=>{if(e.isTrusted)pk._man=1})}}
   sg.querySelector("button").onclick=()=>{const N=Math.max(1,Number(sg.querySelector("input").value)||1);const pool=(RS?["pair",GR[1][0],GR[2][0],"f","x"]:byT?["pair","ok","part"]:["s","c","f"]).flatMap(g=>(by[g]||[]).filter(l=>!l.dataset.cf).sort((x,y)=>nOf(x)-nOf(y)));
     labs.forEach(l=>l.querySelector("input").checked=false);pool.slice(0,N).forEach(l=>l.querySelector("input").checked=true);upd();
     if(pool.length<N)toast(`Chỉ có ${pool.length} bạn phù hợp${byT?" giờ này":""}.`,4000)};
@@ -2676,7 +2682,7 @@ function renderRS(b){
     try{await loadGraph();await new Promise(r=>setTimeout(r,20));rsRes=planRoadshow({...o,radius:Infinity,avoid:String(S.settings.rsAvoid??"Võ Nguyên Giáp").split(",")});
       if(!rsRes)toast("Không tìm được đường quanh shop.");}catch(e){toast("Không tải được dữ liệu đường cho roadshow. Tải lại trang.")}
     renderAll();drawRs()};
-  llvLoad(false);const rd=$("#rsDate");if(rd){const pf=b.querySelector(".rsPk");const cf=()=>{caFill(pf,rd.value);rsGroup(pf,{mode:"rs",date:rd.value,t0:$("#rsTime").value,dur:rsRes&&rsRes.minutes})};rd.onchange=cf;$("#rsTime").onchange=cf;cf()}
+  llvLoad(false);const rd=$("#rsDate");if(rd){const pf=b.querySelector(".rsPk");const cf=()=>{caFill(pf,rd.value);rsGroup(pf,{mode:"rs",auto:1,date:rd.value,t0:$("#rsTime").value,dur:rsRes&&rsRes.minutes})};rd.onchange=cf;$("#rsTime").onchange=cf;cf()}
   const sv=$("#rsSave");if(sv)sv.onclick=async()=>{const r=rsRes;const id=uid("r");if(!await pkCheck(b.querySelector(".rsPk")))return;
     const body={date:$("#rsDate").value,time:$("#rsTime").value,staffIds:[...b.querySelectorAll("input[name=rsS]:checked")].map(x=>x.value),note:$("#rsNote").value.trim(),photo:"",status:"kehoach",
       km:Math.round(r.km*10)/10,minutes:Math.round(r.minutes),speed:rsForm.speed,roofs:r.roofs,streets:r.seq.map(s=>s.n),links:legLinks(r),params:rsForm,createdAt:Date.now(),

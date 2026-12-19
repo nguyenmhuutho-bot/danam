@@ -4,6 +4,9 @@
 // Quyền: quản lý = tài khoản app ADMIN (cấp 2). NV = tên đăng nhập app, tự khớp với danh sách nhân viên tờ rơi.
 import { Ctx, nowInfo_, noAccent } from './gas/core.js';
 import * as google from './google.js';
+import { addDays_ } from './gas/core.js';
+import { rosterRange } from './roster.js';
+import { appNameOf } from './lich.js';
 
 const COLS = ['settings', 'staff', 'campaigns', 'analysis', 'track', 'roadshow', 'extra', 'mpoi',
   'assign', 'survey', 'wedit', 'log', 'photos'];
@@ -374,7 +377,34 @@ async function cleanPhotos(T) {
 
 /* ================== LỊCH LÀM VIỆC (chỉ đọc file Drive) ================== */
 async function sheetAll(T, id, tab) { return google.sheetValues(T.G, id, "'" + tab.replace(/'/g, "''") + "'"); }
+/** 📅 Lịch từ app (Lịch làm việc: lịch MWG + lịch PG), cùng dạng với lịch Sheet cũ; tuần này + 3 tuần tới. */
+async function lichApp(T) {
+  const t = nowInfo_(), p = t.date.split('-').map(Number);
+  const dow = new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay() || 7;
+  const mon = addDays_(t.date, 1 - dow), DN = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+  const dates = []; for (let i = 0; i < 28; i++) dates.push(addDays_(mon, i));
+  const ros = await rosterRange(T.env, dates[0], dates[27]);
+  const by = {};
+  dates.forEach((d, i) => Object.keys(ros[d] || {}).forEach(n => { (by[n] = by[n] || {})[i] = ros[d][n]; }));
+  const PGT = { S: 'Sáng', C: 'Chiều', G: 'Gãy', OFF: 'OFF', ST: 'ST Khác' };
+  const fh = r => r.map(x => [x[0], x[1]].map(m => ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2)).join('–')).join(', ');
+  const people = Object.keys(by).map(n => {
+    const a = by[n], isPg = Object.values(a).some(x => x.pg);
+    const o = { user: '', name: n, days: dates.map((d, i) => a[i] ? (a[i].pg ? (a[i].kind === 'S' ? [1, 2, 3] : a[i].kind === 'C' ? [4, 5, 6] : a[i].kind === 'G' ? [1, 2, 3, 4, 5, 6] : []) : a[i].cas) : []),
+      txt: dates.map((d, i) => !a[i] ? 'Chưa xếp' : a[i].pg ? PGT[a[i].kind] || '' : a[i].c === 'OFF' ? 'Nghỉ' : '') };
+    if (isPg) { o.pg = true; o.hrs = dates.map((d, i) => a[i] && a[i].ranges.length ? fh(a[i].ranges) : ''); }
+    return o;
+  });
+  // NV: gắn mã NV + họ tên đầy đủ để trang Tờ rơi tự khớp tên
+  let staff = []; try { staff = JSON.parse((await T.db.prepare("SELECT v FROM props WHERE k='STAFF'").first() || {}).v || '[]'); } catch (e) {}
+  ((await T.db.prepare('SELECT DISTINCT user,name,full FROM llv_mwg WHERE day>=? AND day<=?').bind(dates[0], dates[27]).all()).results || []).forEach(x => {
+    const an = appNameOf(staff, x.user, x.name), o = people.filter(q => !q.pg && q.name === an)[0];
+    if (o && !o.user) { o.user = x.user; o.app = an; o.name = x.full || x.name; }
+  });
+  return { week: dates.map((d, i) => ({ label: DN[i % 7] + ' ' + d.slice(8, 10) + '/' + d.slice(5, 7), date: d })), people, at: now(), app: 1 };
+}
 async function lich(T, force) {
+  try { const a = await lichApp(T); if (a.people.some(x => !x.pg)) return a; } catch (e) { console.warn('lichApp', e); }
   const c = await T.prop('LLV_CACHE');
   if (!force && c) { try { const o = JSON.parse(c); if (o.at > now() - 10 * 60000) return o; } catch (e) { } }
   const id = await T.findByName('58250 - QL LLV', 'application/vnd.google-apps.spreadsheet', 'LLV_ID');

@@ -14,7 +14,7 @@ import { pgsRoute } from './pgsales.js';
 
 import { dashRoutes, maMap } from './dash.js';
 
-const VERSION = '3.7.1';
+const VERSION = '3.8.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -382,7 +382,7 @@ const routes = {
     const def = RPC[String(b.fn || '')];
     if (!def) fail(400, 'Chức năng "' + b.fn + '" đang được chuyển sang app mới, anh/chị dùng tạm GAS cũ.');
     if (def.level && s.level < def.level) fail(403, def.level >= 2 ? 'Chỉ ADMIN 2 được dùng chức năng này.' : 'Bạn chưa được cấp quyền ADMIN.');
-    const G = new Ctx(env, s);
+    const G = new Ctx(env, s); G.notify = notify;
     const args = Array.isArray(b.args) ? b.args : [];
     return { r: await def.fn(G, ...args.slice(def.pw ? 1 : 0)) };
   },

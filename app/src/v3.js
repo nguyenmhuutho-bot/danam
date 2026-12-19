@@ -3,6 +3,7 @@ import { Ctx, nowInfo_, addDays_, noAccent, TASK_KEYS } from './gas/core.js';
 import { getConfig_ } from './gas/staff.js';
 import { tgSend_, lineSend_ } from './gas/auto.js';
 import * as google from './google.js';
+import { rosterDay, rosterRange, pickGroup } from './roster.js';
 
 const DAY = 864e5;
 const CATS = { cv: 'Công việc', hh: 'Hàng hóa / trưng bày', kh: 'Khách hàng', app: 'App / khác' };
@@ -42,14 +43,17 @@ export function v3Routes(H) {
       .bind(JSON.stringify(ids)).all()).results || [];
     const o = {}; r.forEach(x => { o[x.nid] = { seen: x.s, done: x.d }; }); return o;
   }
+  /** Nhóm người nhận: all · now (đang trong ca lúc gửi) · sang/toi · ca1..ca6 (theo ca hôm nay) · nv · pg */
+  const GROUPS = ['all', 'now', 'sang', 'toi', 'ca1', 'ca2', 'ca3', 'ca4', 'ca5', 'ca6', 'nv', 'pg'];
+  async function groupNames(env, g) {
+    const t = nowInfo_(), cfg = await getConfig_(G0(env));
+    const pg = new Set(Object.keys((await kvGet(env, 'pg_cfg')) || {}));
+    return pickGroup(g, await rosterDay(env, t.date), cfg.staff, pg, t.min);
+  }
   /** Gửi 1 tin theo yêu cầu soạn (dùng cả khi hẹn giờ tới) */
   async function sendNow(env, p) {
-    let to = p.to;
-    if (to === 'sang' || to === 'chieu') {
-      const L = await llvData(env).catch(() => null);
-      to = L ? L.today[to] : [];
-      if (!to.length) to = true;
-    }
+    let to = p.to === 'chieu' ? 'toi' : p.to;
+    if (typeof to === 'string' && GROUPS.includes(to) && to !== 'all') to = await groupNames(env, to);
     const staff = to === 'admin' ? false : to === 'all' || to === true ? true : Array.isArray(to) ? to : true;
     const r = await notify(env, {
       kind: p.kind || 'msg', title: p.title || (p.urgent ? 'Tin khẩn' : 'Thông báo'), body: p.body, staff, admin: true, force: true,
@@ -140,12 +144,16 @@ export function v3Routes(H) {
       const n = String(c[1] || ''), k = String(c[2] || '');
       ((by[n] = by[n] || {})[x.d] = by[n][x.d] || new Set()).add(k);
     });
+    let ros = {};
+    try { ros = await rosterRange(env, from, addDays_(t.date, -1)); } catch (e) { console.warn('roster', e); }
     const out = {};
     cfg.staff.forEach(n => {
       let s = 0;
       for (let i = 1; i <= 40; i++) {
-        const d = addDays_(t.date, -i), set = (by[n] || {})[d];
+        const d = addDays_(t.date, -i), set = (by[n] || {})[d], ro = (ros[d] || {})[n];
         if (set && set.has('nghi')) continue;           // ngày nghỉ: không tính, không đứt
+        if (ro && ro.c === 'OFF' && !(set && TASK_KEYS.some(k => set.has(k)))) continue;   // OFF theo lịch
+        if (ro && ro.c === 'ST' && set && TASK_KEYS.every(k => k === 'vesinh' || set.has(k))) { s++; continue; }   // ST khác: không cần vệ sinh
         if (!set) { if (i <= 1) continue; break; }       // hôm qua chưa có dữ liệu: bỏ qua 1 ngày
         if (TASK_KEYS.every(k => set.has(k))) s++;
         else break;
@@ -225,11 +233,20 @@ export function v3Routes(H) {
       const r = await pushTo(env, await devicesOf(env, left, false), { id, kind: n.kind, title: '🔁 Nhắc lại: ' + n.title, body: n.body || '', url: '/#tb', urgent: n.urgent });
       return Object.assign({ people: left.length }, r);
     },
-    /** Soạn tin: {title, body, to:'all'|'sang'|'chieu'|[tên], urgent, img(dataURL), at(ms hẹn giờ), due('HH:MM'), need_img} */
+    /** Số người từng nhóm nhận (theo lịch hôm nay, lúc này) cho ô "Gửi tới" */
+    'GET /api/ngroups': async (env, req) => {
+      await session(env, req, 1);
+      const t = nowInfo_(), cfg = await getConfig_(G0(env));
+      const pg = new Set(Object.keys((await kvGet(env, 'pg_cfg')) || {}));
+      const day = await rosterDay(env, t.date), out = {};
+      GROUPS.forEach(g => { out[g] = pickGroup(g, day, cfg.staff, pg, t.min); });
+      return { groups: out, hasLich: Object.keys(day).length > 0, hm: t.hm };
+    },
+    /** Soạn tin: {title, body, to:'all'|'now'|'sang'|'toi'|'ca1'..|'nv'|'pg'|[tên], urgent, img(dataURL), at(ms hẹn giờ), due('HH:MM'), need_img} */
     'POST /api/nsend': async (env, req) => {
       const s = await session(env, req, 1), b = await body(req);
       const p = {
-        title: clip(b.title, 200), body: clip(b.body, 3000), to: Array.isArray(b.to) ? b.to.map(String).slice(0, 200) : ['all', 'sang', 'chieu'].includes(b.to) ? b.to : 'all',
+        title: clip(b.title, 200), body: clip(b.body, 3000), to: Array.isArray(b.to) ? b.to.map(String).slice(0, 200) : GROUPS.includes(b.to) ? b.to : b.to === 'chieu' ? 'toi' : 'all',
         urgent: !!b.urgent && s.level >= 2, due: /^\d{1,2}:\d{2}$/.test(b.due || '') ? b.due : '', need_img: !!b.need_img,
         kind: b.due ? 'tb' : 'msg', sender: s.role === 'admin' ? '@admin' : s.name
       };

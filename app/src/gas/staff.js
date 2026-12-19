@@ -4,6 +4,7 @@ import {
   POST_HIDE_MIN, DEFAULT_TASKS, STK_FREE_, fail, nowInfo_, toMin_, dateLabel_, uuid8, str
 } from './core.js';
 import * as drive from '../google.js';
+import { rosterDay, rosterRange } from '../roster.js';
 
 export const DEFAULT_STAFF = [];
 
@@ -47,7 +48,7 @@ function parsePhoto_(s) {
 }
 const logRow_ = c => [str(c[0]).slice(0, 10), str(c[1]), str(c[2]), str(c[3]).slice(0, 5), str(c[4])];
 function rowRec_(r) {
-  if (r[2] === 'nghi') return { time: r[3] };
+  if (r[2] === 'nghi') { let why = ''; try { why = String((JSON.parse(r[4] || '{}') || {}).why || ''); } catch (e) {} return { time: r[3], why }; }
   if (r[2] === 'tiktok') return { time: r[3], link: parseLink_(r[4]) };
   const p = parsePhoto_(r[4]);
   return { time: r[3], files: p.files, posts: p.posts, upd: p.upd };
@@ -60,6 +61,24 @@ export async function readDay_(G, date) {
     out[r[1]][r[2]] = rowRec_(r);
   });
   return out;
+}
+/**
+ * 📅 Lịch làm việc → việc hằng ngày: OFF theo lịch = miễn hết (nghi.lich), PG làm ST khác = chỉ miễn vệ sinh (stk).
+ * OFF theo lịch mà vẫn nộp việc (đi làm thật) thì không coi là nghỉ.
+ */
+export function applyRoster_(recs, day) {
+  Object.keys(day || {}).forEach(n => {
+    const x = day[n], r = recs[n] = recs[n] || {};
+    if (x.c === 'OFF' && !r.nghi && !TASK_KEYS.some(k => r[k])) r.nghi = { time: '', lich: 1 };
+    if (x.c === 'ST') r.stk = 1;
+  });
+  return recs;
+}
+export async function readDayR_(G, date) {
+  const recs = await readDay_(G, date);
+  let day = {};
+  try { day = await rosterDay(G.env, date); } catch (e) { console.warn('roster', e); }
+  return applyRoster_(recs, day);
 }
 /** Xoá bản ghi (date,name,task); trả về fileId của bản bị xoá. */
 async function deleteRecord_(G, date, name, task) {
@@ -143,7 +162,7 @@ export async function getState(G) {
   const now = nowInfo_();
   const cfg = await getConfig_(G);
   const posts = await readPosts_(G);
-  const recs = annotate_(cfg, await readDay_(G, now.date), posts, now.date);
+  const recs = annotate_(cfg, await readDayR_(G, now.date), posts, now.date);
   return {
     title: APP_TITLE, date: now.date, dateLabel: dateLabel_(now.date), nowMin: now.min, nowHm: now.hm,
     staff: cfg.staff, tasks: cfg.tasks, posts: visiblePosts_(posts), records: recs,
@@ -228,12 +247,24 @@ export async function resetTask(G, name, task) {
   return getState(G);
 }
 
-export async function setOff(G, name, on) {
+/** 😴 Báo nghỉ đột xuất (có lý do) / huỷ. Không cần duyệt, ADMIN được báo. */
+export async function setOff(G, name, on, why) {
   const cfg = await getConfig_(G);
   checkName_(cfg, name); checkSelf_(G, name);
   const now = nowInfo_();
+  why = String(why || '').trim().slice(0, 200);
+  if (on && !why && !(G.sess && G.sess.level >= 2)) fail('Ghi lý do nghỉ.');
+  const had = (await readDay_(G, now.date))[name];
   await deleteRecord_(G, now.date, name, 'nghi');
-  if (on) await appendLog_(G, [now.date, name, 'nghi', now.hm, '[]']);
+  if (on) await appendLog_(G, [now.date, name, 'nghi', now.hm, JSON.stringify({ why })]);
+  const by = G.sess && G.sess.level >= 2 && G.sess.name !== name ? ' (ADMIN ghi thay)' : '';
+  if (G.notify && (on || (had && had.nghi))) {
+    try {
+      await G.notify(G.env, { kind: 'nghi', admin: true, staff: [], url: '/#hn',
+        title: on ? '😴 ' + name + ' báo nghỉ hôm nay' + by : '↩️ ' + name + ' huỷ báo nghỉ' + by,
+        body: on ? 'Lý do: ' + (why || '—') + ' · lúc ' + now.hm : 'Đi làm lại · lúc ' + now.hm });
+    } catch (e) { console.warn('notify nghi', e); }
+  }
   return getState(G);
 }
 
@@ -243,7 +274,7 @@ export async function getSummary(G, date) {
   const now = nowInfo_();
   const cfg = await getConfig_(G);
   const posts = await readPosts_(G);
-  const recs = annotate_(cfg, await readDay_(G, date), posts, date);
+  const recs = annotate_(cfg, await readDayR_(G, date), posts, date);
   const nowMin = date < now.date ? 24 * 60 : (date > now.date ? -1 : now.min);
   const names = cfg.staff.slice();
   Object.keys(recs).forEach(n => { if (names.indexOf(n) < 0) names.push(n); });
@@ -267,7 +298,9 @@ export async function monthLate_(G, cfg, date, now, posts, keys) {
     d[r[1]] = d[r[1]] || {};
     d[r[1]][r[2]] = rowRec_(r);
   });
-  Object.keys(byDay).forEach(day => annotate_(cfg, byDay[day], posts, day));
+  let ros = {};
+  try { ros = await rosterRange(G.env, month + '-01', date < now.date ? date : now.date); } catch (e) { console.warn('roster', e); }
+  Object.keys(byDay).forEach(day => annotate_(cfg, applyRoster_(byDay[day], ros[day]), posts, day));
   const counts = {};
   cfg.staff.forEach(n => { counts[n] = 0; });
   Object.keys(byDay).forEach(day => {

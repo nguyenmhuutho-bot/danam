@@ -811,7 +811,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
       const rec = st.records[S.me] || {};
       const nx = xs.filter(x => x.cls !== 'done').sort((a2, b2) => (a2.cls === 'late' ? -1e4 : a2.left) - (b2.cls === 'late' ? -1e4 : b2.left))[0];
       let sub = '', cls = '', cta = null;
-      if (rec.nghi) sub = 'Hôm nay bạn nghỉ — không tính việc';
+      if (rec.nghi) sub = rec.nghi.lich ? 'Hôm nay bạn OFF theo lịch — miễn việc' : 'Bạn đã báo nghỉ hôm nay — miễn việc';
       else if (!nx) { sub = 'Xuất sắc! Đã xong hết việc hôm nay'; cls = 'ok'; }
       else if (nx.cls === 'late') { sub = TNAME[nx.k] + ' đã quá hạn ' + nx.deadline; cls = 'bad'; }
       else if (nx.cls === 'wait') sub = 'Tiếp theo: ' + TNAME[nx.k] + ' mở lúc ' + nx.open;
@@ -913,7 +913,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     if (k === 'ca') return groupSheet('Lịch làm việc', (A ? [] : [T('me', 'Ca của tôi', 'user', 'violet', { go: () => caSheet(false) })]).concat([
       T('team', 'Cả ST', 'users', 'indigo', { go: () => caSheet(true) }),
       T('dk', A ? 'Xếp / đăng ký lịch' : 'Đăng ký lịch', 'plus', 'slate', { go: lichSheet })
-    ]));
+    ]).concat(A || !S.me ? [] : [T('ngh', 'Báo nghỉ đột xuất', 'clock', 'red', { sub: 'Hôm nay, ADMIN được báo', go: nghiSheet })]));
     if (k === 'th') return sumSheet();
     if (k === 'tr') return trSheet();
     if (k === 'ld') return groupSheet('Công việc Leader', [
@@ -1060,7 +1060,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     const d = SUM.data, KT = ['sang', 'chieu', 'vesinh', 'tiktok'];
     const rows = d.staff.filter(n => !(d.records[n] && d.records[n].nghi)).map(n => {
       const r = d.records[n] || {};
-      const cs = KT.map(k => sumStat(d.tasks[k], r[k], ['vesinh', 'tiktok'].indexOf(k) >= 0 && !!r.stk && !r[k], d.nowMin));
+      const cs = KT.map(k => sumStat(d.tasks[k], r[k], k === 'vesinh' && !!r.stk && !r[k], d.nowMin));
       return { n, cs, bad: cs.filter(c => c === 'miss').length * 3 + cs.filter(c => c === 'late').length };
     }).sort((a, b) => b.bad - a.bad || a.n.localeCompare(b.n));
     const off = d.staff.filter(n => d.records[n] && d.records[n].nghi);
@@ -1075,14 +1075,14 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
       '<div class="pl">' + rows.map((x, i) => '<button type="button" class="pr" style="--i:' + i + '" data-a3="sumrow" data-n="' + esc(x.n) + '">' + avHtml(x.n) +
         '<span class="nm"><b>' + esc(x.n) + (STK && STK[x.n] ? '<span class="fire">🔥' + STK[x.n] + '</span>' : '') + '</b><small>' + (x.bad ? (x.cs.filter(c => c === 'miss').length ? x.cs.filter(c => c === 'miss').length + ' việc quá hạn' : 'Có việc nộp trễ') : x.cs.every(c => /ok|off/.test(c)) ? 'Xong hết' : 'Đang làm') + '</small></span>' +
         '<span class="dots">' + x.cs.map(c => '<i class="dot ' + c + '"></i>').join('') + '</span></button>').join('') + '</div>' +
-      (off.length ? '<p class="a3-mu" style="margin:14px 4px 0">Nghỉ: ' + off.map(esc).join(' · ') + '</p>' : '') +
+      (off.length ? '<p class="a3-mu" style="margin:14px 4px 0">Nghỉ: ' + off.map(n => { const x = d.records[n].nghi; return esc(n) + '<span style="opacity:.7"> (' + (x.lich ? 'OFF lịch' : 'báo nghỉ ' + esc(x.time || '') + (x.why ? ': ' + esc(x.why) : '')) + ')</span>'; }).join(' · ') + '</p>' : '') +
       '<p class="a3-mu" style="margin:10px 4px">Chấm: Sáng · Chiều · Vệ sinh · TikTok — xanh xong, vàng trễ, đỏ quá hạn.</p>' +
       '<button class="a3-btn sec" data-a3="oldsum">Bảng chi tiết (trễ tháng, vi phạm)</button>';
   }
   function sumRow(n) {
     const d = SUM.data, r = d.records[n] || {}, KT = ['sang', 'chieu', 'vesinh', 'tiktok'];
     const lines = KT.map(k => {
-      const stt = sumStat(d.tasks[k], r[k], ['vesinh', 'tiktok'].indexOf(k) >= 0 && !!r.stk && !r[k], d.nowMin), rec = r[k];
+      const stt = sumStat(d.tasks[k], r[k], k === 'vesinh' && !!r.stk && !r[k], d.nowMin), rec = r[k];
       const lab = { ok: 'Đúng hạn ' + (rec ? rec.time : ''), late: 'Trễ ' + (rec ? (rec.upd || rec.time) : ''), miss: 'Quá hạn chưa nộp', todo: 'Chưa tới hạn', off: 'ST khác' }[stt];
       return '<div class="a3c"><div class="a3-row"><b class="f1">' + esc(TNAME[k]) + '</b><span class="st-pill ' + stt + '">' + esc(lab) + '</span></div>' +
         (rec && rec.files && rec.files.length ? '<div class="ph">' + rec.files.slice(0, 8).map((id, i) => '<img loading="lazy" alt="Ảnh ' + (i + 1) + '" src="' + esc(thumb(id, 300)) + '" data-a3="ph" data-n="' + esc(n) + '" data-k="' + k + '" data-i="' + i + '">').join('') + '</div>' : '') +
@@ -1096,6 +1096,24 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
   const CAL = { SANG: 'Sáng', TOI: 'Tối', DUP: 'Đúp', GAY: 'Gãy', OFF: 'OFF', ST: 'ST khác', '': 'Chưa có' };
   const CAB = { SANG: 'S', TOI: 'T', DUP: 'Đ', GAY: 'G', OFF: '–', ST: 'ST', '': '?' };
   const LLV = {};
+  /** 😴 Báo nghỉ đột xuất hôm nay (có lý do) / huỷ. OFF theo lịch thì tự miễn việc, không cần báo. */
+  function nghiSheet() {
+    const rec = (S.state && S.state.records[S.me]) || {}, n = rec.nghi;
+    const s = sheet({ title: 'Báo nghỉ đột xuất', html: n && n.lich
+      ? '<div class="a3-empty">' + ic('ca') + 'Hôm nay bạn <b>OFF theo lịch</b> — đã tự miễn mọi việc (trừ tờ rơi). Không cần báo.</div>'
+      : n ? '<div class="a3c"><b>😴 Bạn đã báo nghỉ hôm nay lúc ' + esc(n.time || '') + '</b><div class="a3-mu" style="margin-top:6px">Lý do: ' + esc(n.why || '—') + '</div>' +
+          '<button class="a3-btn sec" id="ngX" style="margin-top:14px">Huỷ báo nghỉ (đi làm lại)</button></div>'
+      : '<div class="a3c"><div class="a3-mu">Dùng khi có việc đột xuất không đi làm được. Hôm nay bạn sẽ được miễn mọi việc (trừ tờ rơi), ADMIN nhận thông báo ngay, không cần duyệt.</div>' +
+          '<label class="a3-lb" for="ngW">Lý do</label><textarea class="a3-ta" id="ngW" maxlength="200" placeholder="VD: Bị ốm, con ốm, việc gia đình…"></textarea>' +
+          '<button class="a3-btn" id="ngGo" style="margin-top:14px;background:#DC2626">Báo nghỉ hôm nay</button></div>' });
+    const done = (r, msg) => { S.state = r; if (window.renderHome) try { window.renderHome(); } catch (e) {} renderCv(); toast(msg); setTimeout(() => s.close(), 600); };
+    const go = s.body.querySelector('#ngGo'), x = s.body.querySelector('#ngX');
+    if (go) go.onclick = () => {
+      const why = s.body.querySelector('#ngW').value.trim(); if (!why) return toast('Ghi lý do nghỉ', 'err');
+      window.ux438(go, () => window.api('setOff', S.me, true, why), { busy: 'Đang gửi', ok: 'Đã báo' }).then(r => done(r, 'Đã báo nghỉ, ADMIN đã nhận tin')).catch(e => toast(e.message, 'err'));
+    };
+    if (x) x.onclick = () => window.ux438(x, () => window.api('setOff', S.me, false), { busy: 'Đang huỷ', ok: 'Đã huỷ' }).then(r => done(r, 'Đã huỷ báo nghỉ')).catch(e => toast(e.message, 'err'));
+  }
   async function caSheet(team) {
     const s = sheet({ title: team ? 'Ca cả ST' : 'Ca của tôi', html: '<div class="sk" style="height:60px"></div><div class="sk" style="height:60px"></div><div class="sk" style="height:60px"></div>', full: team });
     let week = '';
@@ -1388,14 +1406,20 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
       title: 'Giao việc nhanh', html:
         '<div class="a3c"><label class="a3-lb" for="gvT">Việc cần làm</label><input class="a3-in" id="gvT" maxlength="200" placeholder="VD: Dọn kệ tivi khu A">' +
         '<label class="a3-lb" for="gvB">Ghi chú</label><textarea class="a3-ta" id="gvB" maxlength="2000" placeholder="Chi tiết (không bắt buộc)"></textarea>' +
-        '<label class="a3-lb">Giao cho</label><div class="a3-chips" id="gvTo"><button class="a3-chip on" data-to="all">Tất cả</button><button class="a3-chip" data-to="sang">Ca sáng</button><button class="a3-chip" data-to="chieu">Ca chiều</button><button class="a3-chip" data-to="pick">Chọn người</button></div>' +
+        '<label class="a3-lb">Giao cho</label><div class="a3-chips" id="gvTo">' + [['all', 'Tất cả'], ['now', 'Đang trong ca'], ['sang', 'Ca sáng'], ['toi', 'Ca tối'], ['nv', 'Nhóm NV'], ['pg', 'Nhóm PG'], ['pick', 'Chọn người']].map((x, i) => '<button class="a3-chip' + (i ? '' : ' on') + '" data-to="' + x[0] + '" data-l="' + x[1] + '">' + x[1] + '</button>').join('') + '</div>' +
+        '<div class="a3-chips" id="gvCa" style="margin-top:6px"><span class="a3-mu" style="align-self:center">Theo ca hôm nay:</span>' + [1, 2, 3, 4, 5, 6].map(c => '<button class="a3-chip" data-to="ca' + c + '" data-l="Ca ' + c + '">Ca ' + c + '</button>').join('') + '</div>' +
+        '<div class="a3-mu" id="gvWho" style="margin-top:6px"></div>' +
         '<div class="a3-chips" id="gvPick" style="margin-top:8px" hidden>' + staff.map(n => '<button class="a3-chip" data-n="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div>' +
         '<label class="a3-lb" for="gvD">Hạn chót (giờ)</label><input class="a3-in" type="time" id="gvD">' +
         '<div class="a3-row" style="margin-top:14px"><div class="f1"><b>Cần ảnh</b><div class="a3-mu">NV phải chụp ảnh khi hoàn tất (lưu Google Drive)</div></div><input type="checkbox" class="a3-sw" id="gvNeed"></div>' +
         '<button class="a3-btn" id="gvGo" style="margin-top:16px">' + ic('send') + 'Giao việc</button></div>'
     });
     const b = s.body;
-    b.querySelector('#gvTo').onclick = e => { const c = e.target.closest('[data-to]'); if (!c) return; G.to = c.dataset.to; b.querySelectorAll('#gvTo .a3-chip').forEach(x => x.classList.toggle('on', x === c)); b.querySelector('#gvPick').hidden = G.to !== 'pick'; };
+    let NG = null;
+    const who = () => { const g = NG && NG.groups[G.to]; b.querySelector('#gvWho').textContent = G.to === 'pick' || !g ? '' : g.length ? g.length + ' người: ' + g.join(', ') : 'Không có ai trong nhóm này lúc này.'; };
+    J('/api/ngroups').then(r => { NG = r; b.querySelectorAll('#gvTo [data-to], #gvCa [data-to]').forEach(c => { const g = r.groups[c.dataset.to]; if (g) c.textContent = c.dataset.l + ' · ' + g.length; }); who(); }).catch(() => {});
+    const pick = e => { const c = e.target.closest('[data-to]'); if (!c) return; G.to = c.dataset.to; b.querySelectorAll('#gvTo .a3-chip, #gvCa .a3-chip').forEach(x => x.classList.toggle('on', x === c)); b.querySelector('#gvPick').hidden = G.to !== 'pick'; who(); };
+    b.querySelector('#gvTo').onclick = pick; b.querySelector('#gvCa').onclick = pick;
     b.querySelector('#gvPick').onclick = e => { const c = e.target.closest('[data-n]'); if (!c) return; c.classList.toggle('on'); };
     b.querySelector('#gvGo').onclick = () => {
       const title = b.querySelector('#gvT').value.trim(); if (!title) return toast('Nhập việc cần làm', 'err');
@@ -1612,7 +1636,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     // Dashboard 1896 (/dash = dash.html trong khung, tự cuộn bên trong): ADMIN thấy hết, NV thấy tổng siêu thị + số của mình
     const t = $('tab-db');
     if (!t.querySelector('#dbFr')) {
-      t.innerHTML = '<iframe id="dbFr" src="/dash?v=3.7.1" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
+      t.innerHTML = '<iframe id="dbFr" src="/dash?v=3.8.0" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
       addEventListener('resize', sizeDb);
     }
     requestAnimationFrame(sizeDb);

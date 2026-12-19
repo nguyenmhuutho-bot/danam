@@ -977,7 +977,7 @@ function renderPicker(st) {
 }
 
 function renderOff(rec) {
-  return rec && rec.nghi ? '<div class="off-card"><div><b>😴 Hôm nay bạn nghỉ theo lịch (OFF)</b><small>Không bị tính trễ việc nào</small></div></div>' : '';
+  return rec && rec.nghi ? '<div class="off-card"><div><b>😴 ' + (rec.nghi.lich ? 'Hôm nay bạn OFF theo lịch' : 'Bạn đã báo nghỉ hôm nay') + '</b><small>Không bị tính trễ việc nào</small></div></div>' : '';
 }
 
 function cardHead(k, t, s) {
@@ -1089,7 +1089,7 @@ const vsLast = (a, b) => (a.k === 'vesinh') - (b.k === 'vesinh');   // 🧹 Vệ
 const ST_ORDER = { late: 0, open: 1, wait: 2, done: 3, off: 4 };
 /** Trạng thái 1 việc của tôi: late = quá hạn chưa xong · open · wait · done (đã nộp đủ, kể cả nộp trễ) · off */
 /** 🏬 Ca ST khác: chỉ cần share, không cần vệ sinh + TikTok */
-const STK_FREE = ['vesinh', 'tiktok'];
+const STK_FREE = ['vesinh'];
 function myState(k, st, myRec) {
   const t = st.tasks[k], rec = myRec[k];
   if (myRec.nghi) return { cls: 'off', txt: 'Nghỉ', icon: '😴' };
@@ -1154,9 +1154,9 @@ function renderHome() {
   const L = TASKS.filter(k => !S.focus || k === S.focus).map(k => ({ k: k, t: st.tasks[k], s: myState(k, st, myRec) }))
     .sort((a, b) => vsLast(a, b) || ST_ORDER[a.s.cls] - ST_ORDER[b.s.cls] || toMin(a.t.deadline) - toMin(b.t.deadline) || toMin(a.t.open) - toMin(b.t.open));
   let cards = '';
-  if (myRec.nghi) cards = '<div class="card off-note">😴 Hôm nay bạn nghỉ theo lịch làm việc (OFF) nên không cần nộp việc nào.</div>';
+  if (myRec.nghi) cards = '<div class="card off-note">😴 ' + (myRec.nghi.lich ? 'Hôm nay bạn OFF theo lịch làm việc' : 'Bạn đã báo nghỉ hôm nay' + (myRec.nghi.why ? ' (' + esc(myRec.nghi.why) + ')' : '')) + ' nên không cần nộp việc nào (trừ tờ rơi).</div>';
   else L.forEach(x => {
-    if (x.s.cls === 'off') { cards += '<div class="card off-note" id="card-' + x.k + '">🏬 Hôm nay bạn làm <b>ST khác</b> nên không cần báo <b>' + esc(SHORT[x.k] || x.k) + '</b>. Chỉ cần share.</div>'; return; }
+    if (x.s.cls === 'off') { cards += '<div class="card off-note" id="card-' + x.k + '">🏬 Hôm nay bạn làm <b>ST khác</b> nên không cần báo <b>' + esc(SHORT[x.k] || x.k) + '</b>. Vẫn share sáng, chiều + TikTok.</div>'; return; }
     if (x.s.cls === 'done' && !S.openDone[x.k]) { cards += doneLine(x.k, st, myRec, x.s); return; }
     let h = renderTask(x.k, st, myRec).replace('<div class="card">', '<div class="card" id="card-' + x.k + '">');
     if ((x.k === 'sang' || x.k === 'chieu') && !myRec.nghi) h = h.replace('<div class="card-b">', '<div class="card-b">' + postsIn(x.k, st));
