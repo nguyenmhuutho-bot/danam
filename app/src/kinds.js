@@ -18,5 +18,10 @@ export const KINDS = {
   lich:    { name: 'Lịch làm việc (nhắc đăng ký, lịch mới)', icon: '📅', staff: true },
   nghi:    { name: 'NV báo nghỉ đột xuất',             icon: '😴', staff: false, admin: true },
   pgs:     { name: 'Nhắc PG chưa có đơn (15h, 19h)',   icon: '🛒', staff: true },
+  nhac:    { name: 'Nhắc việc sắp tới hạn (30 phút)',  icon: '⏰', staff: true },
+  bc4:     { name: 'Báo cáo Quản lý (sáng, cuối ngày, tuần, tháng)', icon: '📋', staff: false, admin: true },
+  quy:     { name: 'Nộp tiền / kiểm quỹ',              icon: '💰', staff: true },
+  dk:      { name: 'Việc định kỳ',                     icon: '🗓', staff: true },
+  gn:      { name: 'Ghi nhận nhắc nhở / vi phạm',      icon: '⚠️', staff: true },
   test:    { name: 'Tin thử',                          icon: '🔔', staff: false }
 };

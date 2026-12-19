@@ -3,6 +3,8 @@
 // - ADMIN chọn đơn + NV trong app → hàng lệnh; script hỏi lệnh mỗi ~30 giây, gán trên trang logistic, báo kết quả.
 // Script xác thực bằng mã riêng (kv cvql_key, header X-Cvql-Key), không dùng mật khẩu.
 import { maMap } from './dash.js';
+import { rosterDay } from './roster.js';
+import { nowInfo_ } from './gas/core.js';
 
 const now = () => Date.now();
 const clip = (s, n) => String(s == null ? '' : s).slice(0, n);
@@ -122,18 +124,22 @@ export function cvqlRoutes(H) {
     'POST /api/cvql/tien': async (env, req) => {
       const b = await script(env, req), nm = await nameOf(env);
       const hs = (Array.isArray(b.holders) ? b.holders : []).slice(0, 100);
-      const miss = [];
+      const miss = [], auto = now() - ((await kvGet(env, 'b4_quy_last')) || 0) < 15 * 60000;   // lượt kiểm quỹ tự động theo ca (b4.js)
+      let day = null, tm = 0;
+      if (auto) { const t = nowInfo_(); day = await rosterDay(env, t.date); tm = t.min; }
+      const ended = n => !day || !day[n] || !day[n].ranges.length || Math.max(...day[n].ranges.map(x => x[1])) <= tm;
       for (const h of hs) {
         // Bảng kiểm quỹ không có cột mã riêng: mã nằm đầu tên "11248 - Nguyễn Thị Bích Nhung"
         const m = /^\s*(\d{3,10})\s*[-–:]\s*(.*)$/.exec(String(h.name || ''));
         if (!String(h.code || '').trim() && m) { h.code = m[1]; h.name = m[2]; }
         h.app = nm(h.code);
         if (!h.app) { miss.push(ten(h.name)); continue; }
+        if (!ended(h.app)) continue;
         const r = await toStaff(env, [h.app], 'Bạn đang giữ ' + tien(h.amt), 'Nộp về siêu thị trước khi về');
         if (r && r.id) h.nid = r.id;
       }
       await kvSet(env, 'cvql_tien', { at: now(), holders: hs, total: +b.total || 0 });
-      if (hs.length) {
+      if (hs.length && !auto) {
         const g = hs.slice().sort((a, c) => (+c.amt || 0) - (+a.amt || 0)), tot = +b.total || hs.reduce((a, h) => a + (+h.amt || 0), 0);
         await toAdmin(env, hs.length + ' NV giữ ' + tien(tot),
           g.slice(0, 3).map(h => (h.app || ten(h.name)) + ' ' + tien(h.amt).replace(' tr', '')).join(' · ') + (g.length > 3 ? ' · +' + (g.length - 3) + ' người' : '') +

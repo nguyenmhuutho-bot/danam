@@ -1,7 +1,7 @@
 // Phần nhân viên: chuyển từ Mã.gs (getState, uploadImage, submitTask, submitLink, resetTask, setOff, getSummary) + ADMIN 1.
 import {
   APP_TITLE, KEEP_DAYS, CLEAN_MAX_IMAGES, SHARE_MAX_IMAGES, MAX_IMAGE_BYTES, TASK_KEYS, PHOTO_TASKS, SHIFT_KEYS,
-  POST_HIDE_MIN, DEFAULT_TASKS, STK_FREE_, fail, nowInfo_, toMin_, dateLabel_, uuid8, str
+  POST_HIDE_MIN, DEFAULT_TASKS, STK_FREE_, fail, nowInfo_, toMin_, dateLabel_, uuid8, str, addDays_
 } from './core.js';
 import * as drive from '../google.js';
 import { rosterDay, rosterRange } from '../roster.js';
@@ -172,7 +172,7 @@ export async function getState(G) {
 
 export async function uploadImage(G, name, task, dataUrl) {
   const cfg = await getConfig_(G);
-  checkName_(cfg, name); checkSelf_(G, name); checkPhotoTask_(task);
+  checkName_(cfg, name); checkSelf_(G, name); if (['dk', 'gn'].indexOf(task) < 0) checkPhotoTask_(task);
   const m = /^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/.exec(String(dataUrl || ''));
   if (!m) fail('File không phải ảnh hợp lệ.');
   const bin = atob(m[2]);
@@ -312,6 +312,22 @@ export async function monthLate_(G, cfg, date, now, posts, keys) {
   });
   return Object.keys(counts).filter(n => counts[n] > 0).map(n => ({ name: n, count: counts[n] }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'vi'));
+}
+
+/** Bản ghi việc từng ngày trong khoảng (đã gắn lịch + bài share): { 'YYYY-MM-DD': recs } — kể cả ngày không ai nộp. */
+export async function daysRecs_(G, cfg, from, to, posts) {
+  const byDay = {};
+  for (let d = from; d <= to; d = addDays_(d, 1)) byDay[d] = {};
+  (await G.rows('Log', { from, to })).forEach(x => {
+    const r = logRow_(x.c);
+    const d = byDay[r[0]]; if (!d) return;
+    d[r[1]] = d[r[1]] || {};
+    d[r[1]][r[2]] = rowRec_(r);
+  });
+  let ros = {};
+  try { ros = await rosterRange(G.env, from, to); } catch (e) { console.warn('roster', e); }
+  Object.keys(byDay).forEach(day => annotate_(cfg, applyRoster_(byDay[day], ros[day]), posts, day));
+  return byDay;
 }
 
 /* ================== bảng vi phạm công khai (tab Tổng hợp) ================== */

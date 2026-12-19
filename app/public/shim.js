@@ -138,7 +138,7 @@ html[data-theme=dark] #pw58 .bx{background:#15171C;color:#F5F6FA;box-shadow:0 0 
     w.className = 'u062l';
     w.innerHTML = `<style>
 .u062l,.u062l *,.u062l *::before,.u062l *::after{box-sizing:border-box}
-.u062l{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px 18px;overflow:auto;
+.u062l{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:max(20px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom));min-height:100vh;min-height:100dvh;overflow:auto;
   font-family:"Be Vietnam Pro",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#fff;-webkit-font-smoothing:antialiased;letter-spacing:-.01em;-webkit-tap-highlight-color:transparent;
   --ux-glass:rgba(255,255,255,.14);--ux-glass-line:rgba(255,255,255,.38);--ux-field:rgba(255,255,255,.14);--ux-field-on:rgba(255,255,255,.22);
   --ux-ink:#fff;--ux-ink-2:rgba(255,255,255,.82);--ux-ink-3:rgba(255,255,255,.6);--ux-accent:#FFD400;--ux-accent-soft:rgba(255,212,0,.25);

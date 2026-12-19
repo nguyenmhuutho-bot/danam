@@ -4,6 +4,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>/* Màn đăng nhập (chưa có mã đăng nhập): thanh trạng thái iPhone trong suốt để nền navy phủ kín mép trên, không còn viền trắng */
+try { if (!localStorage.getItem('tok')) { document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]').content = 'black-translucent'; document.documentElement.style.background = '#0B1B3F'; } } catch (e) {}</script>
 <meta name="apple-mobile-web-app-title" content="1896 Công việc">
 <title>1896 Công việc</title>
 <meta name="theme-color" content="#F5F6F8">
@@ -18,6 +20,7 @@
 <script src="/tb.js"></script>
 <script src="/app3.js"></script>
 <script src="/vs-edit.js"></script>
+<script src="/b4.js"></script>
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -717,10 +720,10 @@ main{padding-bottom:calc(110px + max(8px,env(safe-area-inset-bottom)))}
 </main>
 <!-- Lucian UX/UI Prompt #041 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#041 -->
 <nav class="tb4" aria-label="Điều hướng">
-  <button type="button" data-tab="cv" class="on" aria-label="Công việc"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18"/></svg>Công việc<em id="cvN" hidden></em></button>
+  <button type="button" data-tab="cv" class="on" aria-label="Hôm nay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Hôm nay<em id="cvN" hidden></em></button>
   <button type="button" data-tab="tb" aria-label="Thông báo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5a2.2 2.2 0 0 0 4 0"/></svg>Thông báo<em id="bell58n" hidden></em></button>
-  <button type="button" data-tab="db" aria-label="Dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/></svg>Dashboard</button>
-  <button type="button" data-a3="gopy" aria-label="Góp ý"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A1.5 1.5 0 0 1 4 14.5z"/><path d="M8.5 8.5h7M8.5 11.5h4.5"/></svg>Góp ý<em id="gyN" hidden></em></button>
+  <button type="button" data-tab="db" aria-label="Số liệu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/></svg>Số liệu</button>
+  <button type="button" data-a3="toi" aria-label="Tôi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Tôi<em id="gyN" hidden></em></button>
 </nav>
 
 <div id="viewer" class="viewer" hidden role="dialog" aria-modal="true">

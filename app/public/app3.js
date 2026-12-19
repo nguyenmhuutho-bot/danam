@@ -203,6 +203,7 @@ html[data-theme=dark] .a3-seg{background:#2C2C2E}
 .a3-seg button{flex:1;min-height:40px;border-radius:11px;font-weight:700;font-size:14px;color:var(--a-ink2);transition:background-color .25s,color .25s}
 .a3-seg button.on{background:var(--a-card);color:var(--a-ink);box-shadow:0 2px 6px rgba(15,23,42,.12)}
 .a3-seg button em{font-style:normal;color:var(--a-red);margin-left:4px}
+.a3-seg{overflow-x:auto;scrollbar-width:none}.a3-seg::-webkit-scrollbar{display:none}.a3-seg button{white-space:nowrap;padding:0 10px;flex:1 0 auto}
 .a3-empty{text-align:center;color:var(--a-mut);padding:36px 12px;font-size:14px}
 .a3-empty .ic{width:44px;height:44px;color:var(--a-line);display:block;margin:0 auto 10px;stroke-width:1.4}
 html[data-theme=dark] .a3-empty .ic{color:#48484A}
@@ -881,6 +882,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
   /** Mở màn theo link của thông báo (/#quy, /#cvql…); trả true nếu mở được */
   function openHash(u) {
     u = String(u || '');
+    if (window.B4 && B4.open(u)) return true;
     const M = [[/#quy/, quySheet], [/#cvql/, cvqlSheet], [/#gopy/, gopy], [/#pwreq/, pwqSheet], [/#vp/, vpSheet], [/#bh/, pgSales], [/#lichcf/, lichCfgSheet], [/#lich/, lichSheet]];
     for (const [re, f] of M) if (re.test(u)) { if (re.source === '#quy' || re.source === '#cvql' || re.source === '#lichcf') { if (lvl() < 2) return false; } f(); return true; }
     return false;
@@ -1041,8 +1043,9 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     const TS = tiles(), first = TS.sec[0][2];
     const left = isAdmin() || !S.me ? '' : first.reduce((n2, t) => n2 + (t.n ? t.n - t.d : 0), 0);
     let ix = 0;
-    el.innerHTML = pc + TS.sec.map((g, gi) => (g[0] ? '<div class="sx"><h2>' + g[0] + '</h2>' : '<div>') + (gi === 0 && left ? '<span>' + left + ' việc cần làm</span>' : '') + '</div>' + (gi === 0 ? pcmBanner() : '') +
-      (g[1] === 'dg' ? '<div class="dg dg3">' + g[2].map(t => cardHtml(t, ix++)).join('') + '</div>' : g[1] === 'og' ? '<div class="dg dg3">' + g[2].map(t => ogHtml(t, ix++)).join('') + '</div>' : '<div class="ml">' + g[2].map(g[1] === 'ov' ? ovRow : rowHtml).join('') + '</div>')).join('');
+    const B4 = window.B4;
+    el.innerHTML = (B4 ? B4.home('top') : '') + pc + (B4 ? B4.home('mid') : '') + TS.sec.map((g, gi) => (g[0] ? '<div class="sx"><h2>' + g[0] + '</h2>' : '<div>') + (gi === 0 && left ? '<span>' + left + ' việc cần làm</span>' : '') + '</div>' + (gi === 0 ? pcmBanner() : '') +
+      (g[1] === 'dg' ? '<div class="dg dg3">' + g[2].map(t => cardHtml(t, ix++)).join('') + '</div>' : g[1] === 'og' ? '<div class="dg dg3">' + g[2].map(t => ogHtml(t, ix++)).join('') + '</div>' : '<div class="ml">' + g[2].map(g[1] === 'ov' ? ovRow : rowHtml).join('') + '</div>')).join('') + (B4 ? B4.home('bot') : '');
     animIn(el);
     const n = isAdmin() ? 0 : TK.map(myTask).filter(x => x && x.cls === 'late').length;
     const b = $('cvN'); if (b) { b.hidden = !n; b.textContent = n; }
@@ -1104,7 +1107,9 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     if (k === 'ov_ok') return;
     if (k === 'db') return window.setTab && setTab('db');
     if (k === 'pcm') { const ts = pcmTasks(), x = ts.filter(t => !t.done)[0] || ts[0]; return x && pcmDo(x.k); }
-    if (k === 'cvql') return cvqlSheet();
+    if (k === 'cvql' || k === 'ov_don') return cvqlSheet();
+    if (k === 'ov_quy') return quySheet();
+    if (k === 'cvqlcf') return cvqlCfgSheet();
     if (k === 'ov_pw') return pwqSheet();
     if (k === 'ov_nghi') return sumSheet();
     if (k === 'ov_gy') return gopy();
@@ -1862,15 +1867,21 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     const el = $('tab-tb'); if (!el) return;
     if (!IN.loaded) { el.innerHTML = '<div class="sk" style="height:90px"></div><div class="sk" style="height:90px"></div><div class="sk" style="height:90px"></div>'; return; }
     const A = isAdmin(), L = lvl() >= 1;
-    const segs = A ? [['sent', 'Đã gửi'], ['auto', 'Tự động']] : [['todo', 'Cần làm'], ['done', 'Đã xong']].concat(L ? [['sent', 'Đã gửi']] : []);
-    if (!segs.some(s => s[0] === IN.seg)) IN.seg = segs[0][0];
-    const pick = {
-      todo: x => !isDone(x) && !isLeaderMine(x), done: x => isDone(x) && !isLeaderMine(x),
-      sent: x => A ? (x.sender || x.kind === 'msg' || x.kind === 'tb') : isLeaderMine(x), auto: x => !(x.sender || x.kind === 'msg' || x.kind === 'tb')
+    // Bản 4: chia nhóm. QL: Khẩn · Xử lý · Báo cáo · Tiền & đơn · Tin chung. NV: Việc của tôi · Tin chung · Đã xong
+    const chung = x => x.sender || x.kind === 'msg' || x.kind === 'tb' || x.kind === 'dangbai';
+    const grp = x => x.urgent || x.kind === 'err' || x.kind === 'nghi' ? 'khan' : x.kind === 'cvql' || x.kind === 'quy' ? 'tien'
+      : ['vp', 'gn', 'bc', 'lich'].indexOf(x.kind) >= 0 || /#(pwreq|vp|gn|gopy|lich)/.test(x.url || '') ? 'xl' : chung(x) ? 'chung' : 'bc';
+    const segs = A ? [['khan', 'Khẩn'], ['xl', 'Xử lý'], ['bc', 'Báo cáo'], ['tien', 'Tiền, đơn'], ['chung', 'Chung']]
+      : [['todo', 'Việc của tôi'], ['chung', 'Tin chung'], ['done', 'Đã xong']].concat(L ? [['sent', 'Đã gửi']] : []);
+    if (!segs.some(s => s[0] === IN.seg)) IN.seg = A ? ((segs.find(g => IN.items.some(x => grp(x) === g[0] && !x.seen)) || segs.find(g => IN.items.some(x => grp(x) === g[0])) || segs[2])[0]) : segs[0][0];
+    const pick = A ? { khan: x => grp(x) === 'khan', xl: x => grp(x) === 'xl', bc: x => grp(x) === 'bc', tien: x => grp(x) === 'tien', chung: x => grp(x) === 'chung' } : {
+      todo: x => !isDone(x) && !isLeaderMine(x) && !chung(x), chung: x => !isDone(x) && !isLeaderMine(x) && chung(x), done: x => isDone(x) && !isLeaderMine(x),
+      sent: x => isLeaderMine(x)
     };
+    const unseen = k => IN.items.filter(x => pick[k](x) && !x.seen).length;
     const cnt = k => IN.items.filter(pick[k]).length;
     const list = IN.items.filter(pick[IN.seg]);
-    el.innerHTML = '<div class="a3-seg" role="tablist">' + segs.map(s => '<button type="button" role="tab" data-a3="seg" data-s="' + s[0] + '" class="' + (IN.seg === s[0] ? 'on' : '') + '">' + s[1] + (s[0] === 'todo' && cnt('todo') ? '<em>' + cnt('todo') + '</em>' : '') + '</button>').join('') + '</div>' +
+    el.innerHTML = '<div class="a3-seg" role="tablist">' + segs.map(s => '<button type="button" role="tab" data-a3="seg" data-s="' + s[0] + '" class="' + (IN.seg === s[0] ? 'on' : '') + '">' + s[1] + ((s[0] === 'todo' || s[0] === 'chung') && !A && cnt(s[0]) ? '<em>' + cnt(s[0]) + '</em>' : A && unseen(s[0]) ? '<em>' + unseen(s[0]) + '</em>' : '') + '</button>').join('') + '</div>' +
       (list.length ? list.slice(0, 120).map(ntHtml).join('') : '<div class="a3-empty">' + ic(IN.seg === 'todo' ? 'check' : 'tb') + (IN.seg === 'todo' ? 'Không còn việc nào cần làm. Tuyệt vời!' : 'Chưa có tin nào.') + '</div>') +
       '<p class="a3-mu" style="text-align:center;font-size:12.5px">Giữ tin trong 30 ngày</p>';
   }
@@ -2013,7 +2024,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     const pg = !!ME().pg && !isAdmin(), cur = b.dataset.a3 === 'bh';
     if (pg === cur) return;
     if (pg) { b.removeAttribute('data-tab'); b.dataset.a3 = 'bh'; b.setAttribute('aria-label', 'Bán hàng'); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg>Bán hàng'; }
-    else { b.removeAttribute('data-a3'); b.dataset.tab = 'db'; b.setAttribute('aria-label', 'Dashboard'); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/></svg>Dashboard'; }
+    else { b.removeAttribute('data-a3'); b.dataset.tab = 'db'; b.setAttribute('aria-label', 'Số liệu'); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/></svg>Số liệu'; }
   }
   /* ---------------- Dashboard ---------------- */
   function drawDb() {
@@ -2022,6 +2033,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     if (!t.querySelector('#dbFr')) {
       t.innerHTML = '<iframe id="dbFr" src="/dash?v=3.9.3" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
       addEventListener('resize', sizeDb);
+      if (window.B4) B4.dbTop(t);
     }
     requestAnimationFrame(sizeDb);
   }
@@ -2106,9 +2118,9 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
   function coach() {
     if (LS.get('coach3')) return;
     const steps = [
-      ['.tb4 [data-tab=cv]', 'Công việc', 'Mọi việc hằng ngày nằm ở đây: Truyền thông, Vệ sinh, Ca làm việc… Ô nào có vòng xanh là tiến độ của bạn.'],
+      ['.tb4 [data-tab=cv]', 'Hôm nay', 'Việc cần làm ngay, số tháng của bạn và mọi việc hằng ngày.'],
       ['.tb4 [data-tab=tb]', 'Thông báo', 'Tin từ Quản lý. Đọc xong bấm “Hoàn tất” để Quản lý biết bạn đã làm.'],
-      ['.tb4 [data-a3=gopy]', 'Góp ý', 'Thấy bất cập gì cứ gửi Quản lý, có thể gửi ẩn danh.']
+      ['.tb4 [data-a3=toi]', 'Tôi', 'Lịch, chuyên cần, vi phạm, góp ý và tài khoản của bạn.']
     ];
     let i = 0;
     const w = document.createElement('div'); w.className = 'co'; w.innerHTML = '<div class="co-h"></div><div class="co-t" role="dialog" aria-live="polite"><b></b><p></p><div class="row"><span></span><button class="a3-btn sec sm" data-x="skip">Bỏ qua</button><button class="a3-btn sm" data-x="next">Tiếp</button></div></div>';
@@ -2133,6 +2145,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     const a = e.target.closest('[data-a3]'); if (!a) return;
     const A = a.dataset.a3;
     if (A === 'gopy') return gopy();
+    if (A === 'toi') return window.B4 ? B4.toiSheet() : gopy();
     if (A === 'bh') return pgSales();
     if (A === 'cta') {
       e.stopPropagation(); const g = a.dataset.go;
@@ -2196,6 +2209,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
   /* ---------------- API cho index.html ---------------- */
   window.APP3 = {
     screen, sheet, gopy, ting, qtSheet, sysSet, share: () => shareSheet(),
+    J, ic, T, rowHtml, tileGo, viewer: (t, s2, ids, i) => viewer(t, s2, ids, i || 0), setMain: t => window.setTab && setTab(t),
     main(tab) {
       if (tab === 'cv') renderCv();
       if (tab === 'tb') { drawInbox(); loadInbox(); }
