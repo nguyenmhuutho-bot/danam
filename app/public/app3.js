@@ -62,6 +62,7 @@
     clip: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>',
     msg: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A1.5 1.5 0 0 1 4 14.5z"/>',
     eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     img: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>'
   };
@@ -240,6 +241,24 @@ html[data-theme=dark] .ca-c.SANG{background:#3A2E0A;color:#FCD34D}html[data-them
 .ca-t tr.me td:first-child{color:var(--a-blue)}
 .ca-t .ca-c{display:inline-block;padding:5px 0;width:100%;min-width:30px;border-radius:9px;font-size:12px}
 .ca-t th.today{color:var(--a-blue)}
+/* đăng ký lịch */
+.li-wk{display:flex;align-items:center;gap:8px;margin-bottom:10px}.li-wk b{flex:1;text-align:center;font-size:15px}
+.li-tabs{margin-bottom:10px}
+.li-lk{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:14px;color:var(--a-blue)}.li-lk svg{width:18px;height:18px}.li-lk.hot{color:#DC2626}.li-lk.off{color:var(--a-mut)}
+.li-g{display:grid;grid-template-columns:62px repeat(6,minmax(0,1fr));gap:4px;align-items:center}
+.li-gh{font-size:11px;font-weight:800;text-align:center;color:var(--a-ink2);line-height:1.1}.li-gh small{display:block;font-weight:600;font-size:9px;color:var(--a-mut)}
+.li-gd{font-size:12px;font-weight:700}
+.li-c{height:38px;border-radius:10px;background:var(--a-line);color:var(--a-ink);font-weight:800;font-size:14px;transition:transform .2s var(--a-spring),background-color .2s}.li-c:active{transform:scale(.9)}
+.li-c.on{background:#DC2626;color:#fff}.li-c i{font-style:normal;font-size:11px;color:var(--a-mut)}.li-c:disabled{opacity:.45}
+.li-r{display:flex;align-items:center;gap:8px;margin-top:8px}.li-r .ca-c{font-size:12px;padding:5px 9px}
+.li-miss{margin:8px 0 0;font-size:13px;font-weight:700;color:#B45309}
+.li-pd{padding:8px 0;border-top:1px solid var(--a-line)}.li-pdh{display:flex;justify-content:space-between;margin-bottom:6px}
+.li-k{min-height:36px;padding:0 12px;font-size:13px}.li-k:disabled{opacity:.35}
+.li-no{font-style:normal;font-weight:800;color:#DC2626;font-size:12px}
+.ca-c.li-e{background:transparent;box-shadow:inset 0 0 0 1px var(--a-line);color:var(--a-mut)}.ca-c.li-bad{background:#FEE2E2;color:#B91C1C}
+html[data-theme=dark] .ca-c.li-bad{background:#3F1212;color:#FCA5A5}
+.li-ol{margin:8px 0 10px;padding-left:20px;font-size:14px;line-height:1.5}
+.li-cf{padding:8px 0;border-top:1px solid var(--a-line)}.li-cfi{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.li-cfi .a3-in{margin:0}
 /* thông báo */
 .nt{position:relative;display:block;width:100%;text-align:left;background:var(--a-card);border-radius:20px;padding:14px 14px 12px 60px;box-shadow:var(--a-sh);color:var(--a-ink);margin-bottom:10px;opacity:0;animation:a3-in .45s var(--a-spring) forwards;animation-delay:calc(var(--i,0) * 25ms)}
 .nt .ni{position:absolute;left:14px;top:14px;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:var(--a-bsoft);color:var(--a-blue)}
@@ -811,7 +830,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     if (k === 'ca') return groupSheet('Ca làm việc', [
       T('me', 'Ca của tôi', 'user', 'violet', A ? { soon: 1 } : { go: () => caSheet(false) }),
       T('team', 'Cả nhóm', 'users', 'indigo', { go: () => caSheet(true) }),
-      T('dk', 'Đăng ký ca', 'plus', 'slate', { soon: 1 })
+      T('dk', 'Đăng ký lịch', 'plus', 'slate', { go: lichSheet })
     ]);
     if (k === 'th') return sumSheet();
     if (k === 'tr') return trSheet();
@@ -831,6 +850,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     const L = lvl(), it = [T('bshare', 'Bài cần share', 'fb', 'blue', { go: () => tileGo('bshare') })];
     if (L >= 2) it.push(
       T('set', 'Cài đặt hệ thống', 'gear', 'slate', { go: sysSet }),
+      T('lichcf', 'Lịch làm việc · Cài đặt', 'ca', 'violet', { go: lichCfgSheet }),
       T('trdot', 'Tờ rơi · Đợt phát', 'tt', 'green', { go: () => trOpen('dot', 'adm', 'Đợt phát tờ rơi') }),
       T('trnv', 'Tờ rơi · Nhân viên', 'users', 'indigo', { go: () => trOpen('nv', 'adm', 'Nhân viên tờ rơi') }),
       T('trkhu', 'Tờ rơi · Bản đồ khu', 'map', 'teal', { go: () => trOpen('khu', 'adm', 'Bản đồ khu') }),
@@ -975,6 +995,179 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
           '<p class="a3-mu" style="margin:4px">Hôm nay ca sáng ' + L.today.sang.length + ' · ca chiều ' + L.today.chieu.length + ' · nghỉ ' + L.today.off.length + '</p>';
       }
     } catch (e) { s.body.innerHTML = '<div class="a3-empty">' + ic('ca') + esc(e.message) + '</div>'; }
+  }
+
+  /* ---------------- Đăng ký lịch (NV bận · PG chọn ca), cập nhật gần như tức thì ---------------- */
+  const LI = { week: '', d: null, s: null, tab: '', who: '', busy: false, timer: 0 };
+  const LDOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+  const ldm = d => d.slice(8, 10) + '/' + d.slice(5, 7);
+  function lockTxt(ms, now) {
+    const dt = new Date(ms + 7 * 3600e3), lab = '08:00 ' + LDOW[dt.getUTCDay()] + ' ' + ldm(dt.toISOString().slice(0, 10));
+    const left = ms - now;
+    if (left <= 0) return '<span class="li-lk off">' + ic('lock') + 'Đã khoá (' + lab + ')</span>';
+    const d = Math.floor(left / 864e5), h = Math.floor(left % 864e5 / 3600e3), m = Math.floor(left % 3600e3 / 60000);
+    return '<span class="li-lk' + (left < 12 * 3600e3 ? ' hot' : '') + '">' + ic('clock') + 'Khoá ' + lab + ' · còn ' + (d ? d + ' ngày ' : '') + (d || h ? h + ' giờ ' : '') + (d ? '' : m + ' phút') + '</span>';
+  }
+  function lichSheet() {
+    LI.week = ''; LI.d = null; LI.who = ''; LI.tab = '';
+    LI.s = sheet({ title: 'Đăng ký lịch', html: '<div class="sk" style="height:70px"></div><div class="sk" style="height:240px"></div>', onClose: () => { clearInterval(LI.timer); LI.s = null; } });
+    LI.s.body.addEventListener('click', liClick);
+    LI.s.body.addEventListener('change', e => { if (e.target.id === 'liWho') { LI.who = e.target.value; liDraw(); } });
+    liLoad(true);
+    clearInterval(LI.timer);
+    LI.timer = setInterval(() => { if (!document.hidden && LI.s && !LI.busy) liLoad(false); }, 3000);
+  }
+  async function liLoad(full) {
+    try {
+      const q = '/api/lich?week=' + encodeURIComponent(LI.week) + (!full && LI.d ? '&v=' + LI.d.v : '');
+      const r = await J(q);
+      if (r.same || !LI.s) return;
+      LI.d = r; LI.week = r.week;
+      if (!LI.tab) LI.tab = r.isPg ? 'pg' : 'nv';
+      liDraw();
+    } catch (e) { if (full && LI.s) LI.s.body.innerHTML = '<div class="a3-empty">' + ic('ca') + esc(e.message) + '</div>'; }
+  }
+  function liDraw() {
+    const D = LI.d; if (!D || !LI.s) return;
+    const sc = LI.s.body.scrollTop;
+    const w0 = D.days[0], w6 = D.days[6];
+    let h = '<div class="li-wk"><button class="a3-btn sec sm" data-li="wk" data-n="-7" aria-label="Tuần trước">‹</button><b>' + esc(w0.l) + ' → ' + esc(w6.l) + '</b><button class="a3-btn sec sm" data-li="wk" data-n="7" aria-label="Tuần sau">›</button></div>';
+    if (D.admin) h += '<div class="a3-chips li-tabs"><button class="a3-chip' + (LI.tab === 'nv' ? ' on' : '') + '" data-li="tab" data-t="nv">NV đăng ký bận</button><button class="a3-chip' + (LI.tab === 'pg' ? ' on' : '') + '" data-li="tab" data-t="pg">PG chọn ca</button></div>';
+    h += LI.tab === 'pg' ? liPg(D) : liNv(D);
+    LI.s.body.innerHTML = h;
+    LI.s.body.scrollTop = sc;
+  }
+  function liWhoSel(list, lab) {
+    return '<label class="a3-lb" for="liWho">' + lab + '</label><select class="a3-in" id="liWho"><option value="">— Chọn —</option>' + list.map(n => '<option' + (n === LI.who ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select>';
+  }
+  function liNv(D) {
+    const open = D.now < D.nvLock, me = D.admin ? LI.who : D.me;
+    let h = '<div class="a3c">' + lockTxt(D.nvLock, D.now) + '<p class="a3-mu" style="margin:8px 0 0">Mỗi tuần được đăng ký bận <b>tối đa 1 ca</b>. Ai không bận bấm "Tôi không bận". Mọi người đều xem được.</p></div>';
+    if (D.isPg && !D.admin) return h + '<div class="a3-empty">Bạn là PG: chọn ca ở phần PG.</div>';
+    const mine = D.busy.filter(x => x.name === me)[0];
+    if (D.admin) h += '<div class="a3c">' + liWhoSel(D.nv, 'Đăng ký thay cho') + '</div>';
+    if (me) {
+      h += '<div class="a3c"><b>' + (D.admin ? esc(me) : 'Ca bận của tôi') + '</b><div class="a3-mu" style="margin:2px 0 8px">' +
+        (!mine ? '⚠️ Chưa đăng ký' : mine.ca ? '✅ Bận ' + esc(D.days.filter(x => x.d === mine.day)[0].l) + ' · Ca ' + mine.ca + ' (' + D.ca[mine.ca - 1].t + ')' : '✅ Không bận tuần này') + '</div>' +
+        '<div class="li-g"><span></span>' + D.ca.map(c => '<span class="li-gh">Ca ' + c.n + '<small>' + c.t.replace('–', '<br>') + '</small></span>').join('') +
+        D.days.map(dd => '<span class="li-gd">' + esc(dd.l) + '</span>' + D.ca.map(c => {
+          const on = mine && mine.ca === c.n && mine.day === dd.d, n = D.busy.filter(x => x.ca === c.n && x.day === dd.d && x.name !== me).length;
+          return '<button class="li-c' + (on ? ' on' : '') + '" data-li="busy" data-d="' + dd.d + '" data-c="' + c.n + '"' + (!open && !D.admin ? ' disabled' : '') + ' aria-label="' + esc(dd.l) + ' ca ' + c.n + '">' + (on ? '✓' : n ? '<i>' + n + '</i>' : '') + '</button>';
+        }).join('')).join('') + '</div>' +
+        '<div class="a3-row" style="margin-top:12px;gap:8px"><button class="a3-btn' + (mine && !mine.ca ? '' : ' sec') + ' sm f1" data-li="free"' + (!open && !D.admin ? ' disabled' : '') + '>' + ic('check') + 'Tôi không bận</button>' +
+        (mine ? '<button class="a3-btn sec sm" data-li="clr"' + (!open && !D.admin ? ' disabled' : '') + '>Xoá đăng ký</button>' : '') + '</div>' +
+        '<p class="a3-mu" style="margin:8px 0 0">Chạm 1 ô để chọn ca bận, chạm lại để bỏ. Số trong ô = số người khác cũng bận ca đó.</p></div>';
+    }
+    // mọi người
+    const b = D.busy.filter(x => x.ca).sort((a, c) => a.day < c.day ? -1 : a.day > c.day ? 1 : a.ca - c.ca);
+    const free = D.busy.filter(x => !x.ca).map(x => x.name), done = new Set(D.busy.map(x => x.name)), miss = D.nv.filter(n => !done.has(n));
+    h += '<div class="a3c"><b>Cả siêu thị</b>' + (b.length ? b.map(x => '<div class="li-r"><span class="ca-c TOI">' + esc(D.days.filter(y => y.d === x.day)[0].l) + ' · Ca ' + x.ca + '</span><b class="f1">' + esc(x.name) + '</b><span class="a3-mu">' + D.ca[x.ca - 1].t + '</span></div>').join('') : '<div class="a3-mu" style="margin-top:6px">Chưa ai đăng ký bận.</div>') +
+      (free.length ? '<p class="a3-mu" style="margin:10px 0 0">✅ Không bận: ' + free.map(esc).join(', ') + '</p>' : '') +
+      (miss.length ? '<p class="li-miss">⏳ Chưa đăng ký (' + miss.length + '): ' + miss.map(esc).join(', ') + '</p>' : '<p class="a3-mu" style="margin:6px 0 0">Mọi người đã đăng ký.</p>') + '</div>';
+    return h;
+  }
+  /** Ngày này nếu chỉ còn mình chưa chọn mà ca sáng/tối đang trống → chỉ được chọn ca bù */
+  function liAllowed(D, name, day) {
+    const all = 'S,C,G,OFF,ST'.split(',');
+    if (D.admin) return all;
+    const others = D.pgs.map(p => p.name).filter(n => n !== name);
+    if (others.some(n => !(D.pg[n] || {})[day])) return all;
+    const ks = others.map(n => D.pg[n][day]);
+    const s = ks.some(k => k === 'S' || k === 'G'), t = ks.some(k => k === 'C' || k === 'G');
+    return s && t ? all : !s && !t ? ['G'] : !s ? ['S', 'G'] : ['C', 'G'];
+  }
+  function liCover(D, day) {
+    const ks = D.pgs.map(p => [p.name, (D.pg[p.name] || {})[day]]);
+    const S1 = ks.filter(x => x[1] === 'S' || x[1] === 'G').map(x => x[0]), C1 = ks.filter(x => x[1] === 'C' || x[1] === 'G').map(x => x[0]);
+    return { S1, C1, all: ks.every(x => x[1]) };
+  }
+  function liPg(D) {
+    const open = D.now < D.pgLock;
+    let h = '<div class="a3c">' + lockTxt(D.pgLock, D.now) + '<p class="a3-mu" style="margin:8px 0 0">Mỗi ngày phải có PG <b>ca sáng</b> và <b>ca tối</b> (Gãy tính cả 2, ST khác tính là vắng). Người chọn cuối của ngày đang trống ca chỉ được chọn ca còn thiếu. OFF không giới hạn.</p></div>';
+    if (!D.pgs.length) return h + '<div class="a3-empty">' + ic('users') + 'ADMIN chưa đánh dấu PG (Quản trị › Lịch làm việc · Cài đặt).</div>';
+    const me = D.admin ? LI.who : (D.isPg ? D.me : '');
+    if (D.admin) h += '<div class="a3c">' + liWhoSel(D.pgs.map(p => p.name), 'Xếp ca cho PG') + '</div>';
+    if (me) {
+      const cf = D.pgs.filter(p => p.name === me)[0] || {}, hr = { S: cf.hS, C: cf.hC, G: cf.hG };
+      h += '<div class="a3c"><b>' + esc(me) + (cf.brand ? ' · ' + esc(cf.brand) : '') + '</b><div class="a3-mu" style="margin-bottom:6px">' + ['S', 'C', 'G'].filter(k => hr[k]).map(k => D.pgk[k] + ' ' + esc(hr[k])).join(' · ') + '</div>' +
+        D.days.map(dd => {
+          const cur = (D.pg[me] || {})[dd.d], al = liAllowed(D, me, dd.d), cv = liCover(D, dd.d);
+          return '<div class="li-pd"><div class="li-pdh"><b>' + esc(dd.l) + '</b><span class="a3-mu">' + (cv.S1.length ? '' : '<em class="li-no">Thiếu sáng</em> ') + (cv.C1.length ? '' : '<em class="li-no">Thiếu tối</em>') + '</span></div><div class="a3-chips">' +
+            Object.keys(D.pgk).map(k => '<button class="a3-chip li-k ' + k + (cur === k ? ' on' : '') + '" data-li="pg" data-d="' + dd.d + '" data-k="' + k + '"' + ((!open && !D.admin) || (al.indexOf(k) < 0 && cur !== k) ? ' disabled' : '') + '>' + D.pgk[k] + '</button>').join('') + '</div></div>';
+        }).join('') + '</div>';
+    }
+    // bảng tổng hợp PG × ngày
+    const AB = { S: 'S', C: 'C', G: 'G', OFF: '–', ST: 'ST' }, CL = { S: 'SANG', C: 'TOI', G: 'GAY', OFF: 'OFF', ST: 'OFF' };
+    h += '<div class="a3c" style="padding:10px 8px;overflow-x:auto"><table class="ca-t"><thead><tr><th></th>' + D.days.map(dd => '<th>' + esc(dd.l.split(' ')[0]) + '<br>' + esc(dd.l.split(' ')[1]) + '</th>').join('') + '</tr></thead><tbody>' +
+      D.pgs.map(p => '<tr class="' + (p.name === D.me ? 'me' : '') + '"><td>' + esc(p.name) + '</td>' + D.days.map(dd => { const k = (D.pg[p.name] || {})[dd.d]; return '<td>' + (k ? '<span class="ca-c ' + CL[k] + '">' + AB[k] + '</span>' : '<span class="ca-c li-e">?</span>') + '</td>'; }).join('') + '</tr>').join('') +
+      '<tr><td>Đủ ca</td>' + D.days.map(dd => { const c = liCover(D, dd.d), ok = c.S1.length && c.C1.length; return '<td><span class="ca-c ' + (ok ? 'DUP' : 'li-bad') + '">' + (ok ? '✓' : !c.S1.length && !c.C1.length ? 'S+T' : !c.S1.length ? 'S' : 'T') + '</span></td>'; }).join('') + '</tr>' +
+      '</tbody></table><p class="a3-mu" style="margin:4px">S sáng · C chiều · G gãy · – OFF · ST siêu thị khác · ? chưa chọn · dòng cuối đỏ = còn thiếu ca</p></div>';
+    // lịch chính thức từ MWG (nếu có)
+    if (D.mwg && D.mwg.length) h += '<p class="a3-mu" style="margin:4px 6px">📥 Đã có lịch MWG ' + D.mwg.length + ' người cho tuần này (xem ở Ca của tôi / Cả nhóm).</p>';
+    return h;
+  }
+  async function liPost(path, data) {
+    LI.busy = true;
+    try { const r = await J(path, Object.assign({ week: LI.week }, D2who(), data)); LI.d = r; liDraw(); buzz(10); }
+    catch (e) { toast(e.message, 'err'); liLoad(true); }
+    finally { LI.busy = false; }
+  }
+  const D2who = () => LI.d && LI.d.admin && LI.who ? { name: LI.who } : {};
+  async function liClick(e) {
+    const a = e.target.closest('[data-li]'); if (!a || a.disabled) return;
+    const D = LI.d, t = a.dataset.li;
+    if (t === 'wk') { LI.week = addDaysC(LI.week, +a.dataset.n); LI.d = null; return liLoad(true); }
+    if (t === 'tab') { LI.tab = a.dataset.t; LI.who = ''; const w = LI.tab === 'pg' ? D.pgOpen : D.nvOpen; if (w !== LI.week) { LI.week = w; return liLoad(true); } return liDraw(); }
+    if ((t === 'busy' || t === 'free' || t === 'clr' || t === 'pg') && D.admin && !LI.who) return toast('Chọn tên người trước', 'err');
+    if (t === 'busy') {
+      const me = D.admin ? LI.who : D.me, mine = D.busy.filter(x => x.name === me)[0];
+      if (mine && mine.ca === +a.dataset.c && mine.day === a.dataset.d) return liPost('/api/lich/busy', { clear: 1 });
+      return liPost('/api/lich/busy', { day: a.dataset.d, ca: +a.dataset.c });
+    }
+    if (t === 'free') return liPost('/api/lich/busy', { ca: 0 });
+    if (t === 'clr') return liPost('/api/lich/busy', { clear: 1 });
+    if (t === 'pg') {
+      const me = D.admin ? LI.who : D.me, cur = (D.pg[me] || {})[a.dataset.d];
+      return liPost('/api/lich/pg', { day: a.dataset.d, kind: cur === a.dataset.k ? '' : a.dataset.k });
+    }
+  }
+  function addDaysC(d, n) { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
+
+  /** Quản trị › Lịch làm việc · Cài đặt: đánh dấu PG + giờ ca · nút gửi lịch MWG (Tampermonkey) */
+  async function lichCfgSheet() {
+    const s = sheet({ title: 'Lịch làm việc · Cài đặt', html: '<div class="sk" style="height:300px"></div>' });
+    let C;
+    const draw = () => {
+      const pg = C.cfg;
+      s.body.innerHTML = '<div class="a3c"><b>📤 Lấy lịch từ trang Phân ca MWG</b><ol class="li-ol">' +
+        '<li>Trên máy tính (Chrome), cài tiện ích <b>Tampermonkey</b> từ Chrome Web Store.</li>' +
+        '<li>Mở link cài nút bên dưới bằng Chrome đó → bấm <b>Install</b>.</li>' +
+        '<li>Vào office.thegioididong.com › Quản lý phân ca, bấm <b>Xem</b> tuần cần gửi → bấm nút <b>📤 Gửi lên app 58250</b> góc phải dưới.</li></ol>' +
+        '<input class="a3-in" id="lcUrl" readonly value="' + esc(C.install) + '">' +
+        '<div class="a3-row" style="gap:8px;margin-top:8px"><button class="a3-btn sm f1" data-lc="copy">' + ic('check') + 'Chép link</button><button class="a3-btn sec sm" data-lc="renew">Đổi link</button></div>' +
+        '<p class="a3-mu" style="margin:8px 0 0">Link có mã riêng, đừng gửi ra ngoài. "Đổi link" = link cũ hết dùng, phải cài lại.</p></div>' +
+        '<div class="a3c"><b>PG</b><p class="a3-mu" style="margin:2px 0 8px">Bật cho tài khoản là PG, ghi hãng và giờ từng ca (VD 08:00–16:00).</p>' +
+        C.names.map(n => {
+          const p = pg[n];
+          return '<div class="li-cf' + (p ? ' on' : '') + '" data-n="' + esc(n) + '"><div class="a3-row"><b class="f1">' + esc(n) + '</b><input type="checkbox" class="a3-sw" data-lc="pg"' + (p ? ' checked' : '') + ' aria-label="' + esc(n) + ' là PG"></div>' +
+            (p ? '<div class="li-cfi"><input class="a3-in" data-f="brand" placeholder="Hãng" value="' + esc(p.brand) + '"><input class="a3-in" data-f="hS" placeholder="Giờ ca Sáng" value="' + esc(p.hS) + '"><input class="a3-in" data-f="hC" placeholder="Giờ ca Chiều" value="' + esc(p.hC) + '"><input class="a3-in" data-f="hG" placeholder="Giờ ca Gãy" value="' + esc(p.hG) + '"><button class="a3-btn sm" data-lc="save">Lưu</button></div>' : '') + '</div>';
+        }).join('') + '</div>';
+    };
+    const load = async renew => { C = await J('/api/lich/cfg' + (renew ? '?renew=1' : '')); draw(); };
+    s.body.addEventListener('click', async e => {
+      const a = e.target.closest('[data-lc]'); if (!a) return;
+      const row = a.closest('.li-cf'), n = row && row.dataset.n;
+      try {
+        if (a.dataset.lc === 'copy') { try { await navigator.clipboard.writeText(C.install); toast('Đã chép link'); } catch (er) { s.body.querySelector('#lcUrl').select(); toast('Chạm giữ ô link để chép'); } }
+        if (a.dataset.lc === 'renew') { if (await window.ask({ icon: '🔗', t: 'Đổi link cài nút?', d: 'Nút đã cài trên máy tính sẽ không gửi được nữa, phải cài lại bằng link mới.', ok: 'Đổi link' })) { await load(true); toast('Đã đổi link'); } }
+        if (a.dataset.lc === 'pg') { const r = await J('/api/lich/pgcfg', a.checked ? { name: n } : { name: n, pg: false }); C.cfg = r.cfg; draw(); toast(a.checked ? n + ' là PG' : 'Đã bỏ PG ' + n); }
+        if (a.dataset.lc === 'save') {
+          const v = {}; row.querySelectorAll('[data-f]').forEach(i => { v[i.dataset.f] = i.value.trim(); });
+          const r = await J('/api/lich/pgcfg', Object.assign({ name: n }, v)); C.cfg = r.cfg; toast('Đã lưu ' + n);
+        }
+      } catch (er) { toast(er.message, 'err'); }
+    });
+    try { await load(false); } catch (e) { s.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; }
   }
 
   /* ---------------- CV Leader ---------------- */
@@ -1367,7 +1560,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     const d = e.data || {};
     if (d.t === 'push') loadInbox();
     if (d.t === 'upd') window.__upd58 = 1;   // có bản mới: mở lại app (quay lại từ nền) sẽ tự tải bản mới
-    if (d.t === 'open') { if (/#gopy/.test(d.url)) gopy(); else if (/#pwreq/.test(d.url)) pwqSheet(); else setTab('tb'); }
+    if (d.t === 'open') { if (/#gopy/.test(d.url)) gopy(); else if (/#pwreq/.test(d.url)) pwqSheet(); else if (/#lich/.test(d.url)) lichSheet(); else setTab('tb'); }
     if (d.t === 'push') pwqLoad();
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (window.__upd58 && !SHEETS.length) return location.reload(); loadInbox(); gyBadge(); });
@@ -1397,6 +1590,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     headerShrink(); ptr(); offline();
     renderCv(); loadInbox(); gyBadge(); pwqLoad();
     if (/#pwreq/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pwqSheet, 400); }
+    if (/#lich/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(lichSheet, 400); }
     setTimeout(coach, 1200);
   });
 })();

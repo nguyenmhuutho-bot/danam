@@ -1,0 +1,326 @@
+// 📅 LỊCH LÀM VIỆC (19/12): NV siêu thị đăng ký bận · PG chọn ca (rule sáng/tối phải có người) · lịch chính thức từ MWG (Tampermonkey).
+// Tuần = T2 → CN (week = ngày thứ 2). NV khoá 08:00 thứ 6 tuần trước · PG khoá 08:00 Chủ nhật tuần trước.
+import { nowInfo_, addDays_ } from './gas/core.js';
+
+const DAY = 864e5;
+export const CA = [
+  { n: 1, t: '07:30–09:00', h: 1.5 }, { n: 2, t: '09:00–12:00', h: 3 }, { n: 3, t: '12:00–15:00', h: 3 },
+  { n: 4, t: '15:00–18:00', h: 3 }, { n: 5, t: '18:00–21:00', h: 3 }, { n: 6, t: '21:00–22:00', h: 1 }
+];
+const PGK = { S: 'Sáng', C: 'Chiều', G: 'Gãy', OFF: 'OFF', ST: 'ST khác' };
+const DOW = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+const now = () => Date.now();
+const key = x => String(x || '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
+const dm = d => d.slice(8, 10) + '/' + d.slice(5, 7);
+
+export function mondayOf(date) {
+  const p = date.split('-').map(Number), w = new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay();
+  return addDays_(date, -((w + 6) % 7));
+}
+const at8 = d => new Date(d + 'T08:00:00+07:00').getTime();
+export const nvLock = week => at8(addDays_(week, -3));   // 08:00 thứ 6 trước
+export const pgLock = week => at8(addDays_(week, -1));   // 08:00 CN trước
+const days7 = week => [0, 1, 2, 3, 4, 5, 6].map(i => addDays_(week, i));
+/** Tuần đầu tiên còn mở đăng ký */
+function openWeek(lockFn) { let w = addDays_(mondayOf(nowInfo_().date), 7); while (lockFn(w) <= now()) w = addDays_(w, 7); return w; }
+const validWeek = w => /^\d{4}-\d{2}-\d{2}$/.test(w || '') && mondayOf(w) === w;
+
+/** Ghép người trong bảng MWG với tên tài khoản app: "Huy (118)" ↔ mã NV kết thúc 118; còn lại theo đúng tên ngắn (có dấu) */
+export function appNameOf(names, user, short) {
+  const byNum = names.find(n => { const m = /\((\d{2,})\)\s*$/.exec(n); return m && String(user).endsWith(m[1]); });
+  if (byNum) return byNum;
+  return names.find(n => key(n) === key(short)) || '';
+}
+
+export function lichRoutes(H) {
+  const { session, body, kvGet, kvSet, notify, staffNames, fail } = H;
+
+  const pgCfg = async env => (await kvGet(env, 'pg_cfg')) || {};
+  const bump = env => kvSet(env, 'lich_v', now());
+  async function mwgRows(env, from, to) {
+    return (await env.DB.prepare('SELECT * FROM llv_mwg WHERE day>=? AND day<=? ORDER BY dept, user').bind(from, to).all()).results || [];
+  }
+
+  /** Kiểm rule PG cho 1 ngày sau khi đổi: ai cũng đã chọn thì phải có người sáng (S/G) và tối (C/G) */
+  async function pgRuleOk(env, week, day, name, kind) {
+    const names = await staffNames(env), pgs = Object.keys(await pgCfg(env)).filter(n => names.indexOf(n) >= 0);
+    const r = (await env.DB.prepare('SELECT name,kind FROM llv_pg WHERE week=? AND day=?').bind(week, day).all()).results || [];
+    const m = {}; r.forEach(x => { m[x.name] = x.kind; });
+    if (kind) m[name] = kind; else delete m[name];
+    if (pgs.some(p => !m[p])) return '';
+    const vals = pgs.map(p => m[p]);
+    const sang = vals.some(k => k === 'S' || k === 'G'), toi = vals.some(k => k === 'C' || k === 'G');
+    if (sang && toi) return '';
+    return 'Ngày ' + dm(day) + ' sẽ không có PG ' + (!sang && !toi ? 'ca sáng và ca tối' : !sang ? 'ca sáng' : 'ca tối') + '. Bạn là người chọn cuối, chỉ được chọn ' + (!sang && !toi ? 'Gãy' : !sang ? 'Sáng hoặc Gãy' : 'Chiều hoặc Gãy') + '.';
+  }
+
+  async function state(env, s, week) {
+    const cfg = await pgCfg(env), names = await staffNames(env);
+    const pgs = Object.keys(cfg).filter(n => names.indexOf(n) >= 0);
+    const nv = names.filter(n => pgs.indexOf(n) < 0);
+    const ds = days7(week);
+    const busy = (await env.DB.prepare('SELECT name,day,ca,at FROM llv_busy WHERE week=?').bind(week).all()).results || [];
+    const pgr = (await env.DB.prepare('SELECT name,day,kind,by FROM llv_pg WHERE week=?').bind(week).all()).results || [];
+    const pg = {}; pgr.forEach(x => { (pg[x.name] = pg[x.name] || {})[x.day] = x.kind; });
+    const mw = await mwgRows(env, ds[0], ds[6]);
+    const ppl = {};
+    mw.forEach(x => {
+      const p = ppl[x.user] = ppl[x.user] || { user: x.user, short: x.name, full: x.full, dept: x.dept, app: appNameOf(names, x.user, x.name), d: {} };
+      p.d[x.day] = x.cas ? x.cas.split(',').map(Number) : [];
+    });
+    const me = s.role === 'admin' ? '' : s.name;
+    return {
+      week, days: ds.map((d, i) => ({ d, l: DOW[i] + ' ' + dm(d) })), today: nowInfo_().date, ca: CA, pgk: PGK,
+      me, admin: s.level >= 2, isPg: !!(me && cfg[me]),
+      nvLock: nvLock(week), pgLock: pgLock(week), nvOpen: openWeek(nvLock), pgOpen: openWeek(pgLock), now: now(),
+      nv, pgs: pgs.map(n => Object.assign({ name: n }, cfg[n])), busy, pg, mwg: Object.values(ppl),
+      v: (await kvGet(env, 'lich_v')) || 0
+    };
+  }
+
+  /* ---------- lịch tuần cho màn "Ca của tôi / Cả nhóm" + gửi tin theo ca (cùng dạng llvData cũ) ---------- */
+  async function weekView(env) {
+    // dùng đúng đợt gửi có hôm nay (MWG tính tuần T7→T6, nên lấy theo đợt gửi chứ không theo T2)
+    const t = nowInfo_().date;
+    const r0 = await env.DB.prepare('SELECT at FROM llv_mwg WHERE day=? LIMIT 1').bind(t).first();
+    if (!r0) return null;
+    let ds = ((await env.DB.prepare('SELECT DISTINCT day FROM llv_mwg WHERE at=? ORDER BY day').bind(r0.at).all()).results || []).map(x => x.day);
+    const ix = ds.indexOf(t); if (ds.length > 7) ds = ds.slice(Math.max(0, Math.min(ix - 3, ds.length - 7)), Math.max(0, Math.min(ix - 3, ds.length - 7)) + 7);
+    const mw = (await env.DB.prepare('SELECT * FROM llv_mwg WHERE day IN (SELECT value FROM json_each(?)) ORDER BY dept, user').bind(JSON.stringify(ds)).all()).results || [];
+    const names = await staffNames(env);
+    const ppl = {};
+    mw.forEach(x => { const p = ppl[x.user] = ppl[x.user] || { full: x.full || x.name, name: appNameOf(names, x.user, x.name), dept: x.dept || '', d: {} }; p.d[x.day] = x.cas ? x.cas.split(',').map(Number) : []; });
+    const rows = Object.values(ppl).map(p => {
+      let tot = 0;
+      const d = ds.map(day => {
+        const cs = p.d[day] || [], m = cs.some(c => c <= 3), a = cs.some(c => c >= 4);
+        const h = cs.reduce((s2, c) => s2 + CA[c - 1].h, 0); tot += h;
+        return { c: m && a ? (cs.length === 6 ? 'DUP' : 'GAY') : m ? 'SANG' : a ? 'TOI' : 'OFF', h, ca: [1, 2, 3, 4, 5, 6].map(c => cs.indexOf(c) >= 0 ? 1 : 0).join('') };
+      });
+      return { full: p.full, name: p.name, dept: p.dept, total: String(tot).replace('.', ','), d };
+    });
+    // PG theo ca đã chọn
+    const cfg = await kvGet(env, 'pg_cfg') || {};
+    const pgr = (await env.DB.prepare('SELECT name,day,kind FROM llv_pg WHERE day IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ds)).all()).results || [];
+    Object.keys(cfg).filter(n => names.indexOf(n) >= 0).forEach(n => {
+      const my = {}; pgr.filter(x => x.name === n).forEach(x => { my[x.day] = x.kind; });
+      if (rows.some(r => r.name === n)) return;   // đã có trong lịch MWG
+      rows.push({ full: n, name: n, dept: 'PG ' + (cfg[n].brand || ''), total: '', pg: true, d: ds.map(day => { const k = my[day]; return { c: k === 'S' ? 'SANG' : k === 'C' ? 'TOI' : k === 'G' ? 'GAY' : 'OFF', h: 0, ca: '', nk: k ? 0 : 1 }; }) });
+    });
+    const ti = ds.indexOf(t);
+    const today = { sang: [], chieu: [], off: [], idx: ti };
+    rows.forEach(r => { if (!r.name || ti < 0) return; const x = r.d[ti]; if (x.nk) return; if (x.c === 'OFF') today.off.push(r.name); if (/SANG|DUP|GAY/.test(x.c)) today.sang.push(r.name); if (/TOI|DUP|GAY/.test(x.c)) today.chieu.push(r.name); });
+    return { days: ds.map(d => DOW[(days7(mondayOf(d)).indexOf(d))] + ' (' + dm(d) + ')'), rows, today, at: now(), src: 'app' };
+  }
+
+  /* ---------- nút Tampermonkey trên trang Quản lý phân ca MWG ---------- */
+  async function lichKey(env, renew) {
+    let k = await kvGet(env, 'lich_key');
+    if (!k || renew) { k = [...crypto.getRandomValues(new Uint8Array(18))].map(x => x.toString(16).padStart(2, '0')).join(''); await kvSet(env, 'lich_key', k); }
+    return k;
+  }
+  function userscript(origin, k) {
+    return `// ==UserScript==
+// @name         Gửi lịch MWG lên app 58250
+// @namespace    dmx58250
+// @version      1.0
+// @description  Thêm nút "📤 Gửi lên app 58250" trên trang Quản lý phân ca, đọc bảng ca rồi gửi lên app.
+// @match        https://office.thegioididong.com/quan-ly-phan-ca*
+// @grant        GM_xmlhttpRequest
+// @connect      ${new URL(origin).host}
+// ==/UserScript==
+(function () {
+  'use strict';
+  const API = ${JSON.stringify(origin + '/api/lich/import')}, KEY = ${JSON.stringify(k)};
+  const iso = s => { const m = /(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/.exec(s || ''); return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : ''; };
+  function read() {
+    const people = []; let dept = '';
+    document.querySelectorAll('tbody tr').forEach(tr => {
+      const dc = tr.querySelector('td[rowspan]'); if (dc) dept = (dc.getAttribute('title') || dc.textContent).trim();
+      const se = [...tr.querySelectorAll('td span')].find(x => /^\\d+\\s*-\\s*\\S/.test(x.textContent.trim()));
+      if (!se) return;
+      const m = /^(\\d+)\\s*-\\s*(.+)$/.exec(se.textContent.trim());
+      const ft = (se.closest('td') || {}).title || '';
+      const ca = {}, idx = {};
+      tr.querySelectorAll('input[title]').forEach(i => {
+        const d = iso(i.title); if (!d) return;
+        idx[d] = (idx[d] || 0) + 1;
+        ca[d] = ca[d] || [];
+        if (String(i.value).trim() !== '') ca[d].push(idx[d]);
+      });
+      if (Object.keys(ca).length) people.push({ user: m[1], short: m[2].trim(), full: ft.split(' - ')[0].trim(), dept, ca });
+    });
+    return people;
+  }
+  function send(btn) {
+    const people = read();
+    if (!people.length) { alert('Chưa thấy bảng phân ca. Bấm "Xem" để hiện bảng rồi gửi lại.'); return; }
+    btn.disabled = true; btn.textContent = 'Đang gửi…';
+    GM_xmlhttpRequest({
+      method: 'POST', url: API, headers: { 'Content-Type': 'application/json', 'X-Lich-Key': KEY },
+      data: JSON.stringify({ people }),
+      onload: r => { let j = {}; try { j = JSON.parse(r.responseText); } catch (e) {}
+        btn.disabled = false; btn.textContent = '📤 Gửi lên app 58250';
+        alert(j.error ? '⚠️ ' + j.error : '✅ Đã gửi ' + j.people + ' người, ' + j.days + ' ngày (' + j.range + ') lên app.' + (j.unmatched && j.unmatched.length ? '\\nChưa ghép được tên app: ' + j.unmatched.join(', ') : '')); },
+      onerror: () => { btn.disabled = false; btn.textContent = '📤 Gửi lên app 58250'; alert('⚠️ Không gửi được, kiểm tra mạng.'); }
+    });
+  }
+  function addBtn() {
+    if (document.getElementById('dmx58250btn')) return;
+    const b = document.createElement('button');
+    b.id = 'dmx58250btn'; b.textContent = '📤 Gửi lên app 58250';
+    b.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:99999;padding:12px 18px;border:0;border-radius:14px;background:#0B1B3F;color:#fff;font:700 15px system-ui;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer';
+    b.onclick = () => send(b);
+    document.body.appendChild(b);
+  }
+  setInterval(addBtn, 1500);
+})();
+`;
+  }
+
+  /* ---------- thông báo theo giờ khoá ---------- */
+  async function remind(env) {
+    const t = now(), names = await staffNames(env), cfg = await pgCfg(env);
+    const pgs = Object.keys(cfg).filter(n => names.indexOf(n) >= 0), nvs = names.filter(n => pgs.indexOf(n) < 0);
+    const once = async (k, at, fn) => {
+      if (t < at || t > at + 3 * 3600e3) return;
+      if (await kvGet(env, k)) return;
+      await kvSet(env, k, t);
+      try { await fn(); } catch (e) { console.error('lich', k, e); }
+    };
+    for (const [kind, lockFn] of [['nv', nvLock], ['pg', pgLock]]) {
+      const week = openWeek(lockFn) , prev = addDays_(week, -7);
+      const lab = 'tuần ' + dm(week) + '–' + dm(addDays_(week, 6));
+      const missing = async w => {
+        if (kind === 'nv') {
+          const done = new Set(((await env.DB.prepare('SELECT name FROM llv_busy WHERE week=?').bind(w).all()).results || []).map(x => x.name));
+          return nvs.filter(n => !done.has(n));
+        }
+        const r = (await env.DB.prepare('SELECT name, COUNT(*) n FROM llv_pg WHERE week=? GROUP BY name').bind(w).all()).results || [];
+        const c = {}; r.forEach(x => { c[x.name] = x.n; });
+        return pgs.filter(n => (c[n] || 0) < 7);
+      };
+      const what = kind === 'nv' ? 'đăng ký ca bận' : 'chọn ca PG';
+      const lk = lockFn(week), hh = kind === 'nv' ? '08:00 thứ 6' : '08:00 Chủ nhật';
+      for (const [i, at] of [[1, lk - 12 * 3600e3], [2, lk - 2 * 3600e3]]) {
+        await once('lichrem:' + kind + ':' + week + ':' + i, at, async () => {
+          const ms = await missing(week);
+          if (ms.length) await notify(env, { kind: 'lich', title: '📅 Nhắc ' + what, body: 'Bạn chưa ' + what + ' ' + lab + '. Hạn chót ' + hh + '. Vào Công việc › Ca làm việc › Đăng ký lịch.', staff: ms, admin: false, force: true, url: '/#lich' });
+        });
+      }
+      // vừa khoá tuần trước đó (prev = tuần mới bị khoá) → báo ADMIN tóm tắt
+      await once('lichlock:' + kind + ':' + prev, lockFn(prev), async () => {
+        const plab = 'tuần ' + dm(prev) + '–' + dm(addDays_(prev, 6));
+        let body = '';
+        if (kind === 'nv') {
+          const b = (await env.DB.prepare('SELECT name,day,ca FROM llv_busy WHERE week=? AND ca>0 ORDER BY day,ca').bind(prev).all()).results || [];
+          const ms = await missing(prev);
+          body = (b.length ? 'Bận: ' + b.map(x => x.name + ' ' + DOW[days7(prev).indexOf(x.day)] + ' ca ' + x.ca).join(', ') : 'Không ai đăng ký bận.') + (ms.length ? '\nChưa đăng ký: ' + ms.join(', ') : '');
+        } else {
+          const r = (await env.DB.prepare('SELECT name,day,kind FROM llv_pg WHERE week=?').bind(prev).all()).results || [];
+          const holes = days7(prev).map((d, i) => {
+            const ks = r.filter(x => x.day === d).map(x => x.kind);
+            const s1 = ks.some(k => k === 'S' || k === 'G'), s2 = ks.some(k => k === 'C' || k === 'G');
+            return s1 && s2 ? '' : DOW[i] + ' ' + dm(d) + ' thiếu ' + (!s1 && !s2 ? 'sáng + tối' : !s1 ? 'sáng' : 'tối');
+          }).filter(Boolean);
+          const ms = await missing(prev);
+          body = (holes.length ? '⚠️ Trống ca: ' + holes.join('; ') + '. Vào Đăng ký lịch để xếp tay.' : '✅ Ngày nào cũng có PG sáng và tối.') + (ms.length ? '\nPG chưa chọn đủ: ' + ms.join(', ') : '');
+        }
+        await notify(env, { kind: 'lich', title: '🔒 Đã khoá ' + what + ' ' + plab, body, admin: true, staff: [], url: '/#lich' });
+      });
+    }
+  }
+
+  return {
+    'GET /api/lich': async (env, req, url) => {
+      const s = await session(env, req);
+      let week = url.searchParams.get('week') || '';
+      if (!validWeek(week)) { const cfg = await pgCfg(env); week = s.role !== 'admin' && cfg[s.name] ? openWeek(pgLock) : openWeek(nvLock); }
+      const v = Number(url.searchParams.get('v') || 0), cur = (await kvGet(env, 'lich_v')) || 0;
+      if (v && v === cur) return { same: true, v };
+      return state(env, s, week);
+    },
+    'POST /api/lich/busy': async (env, req) => {
+      const s = await session(env, req), b = await body(req);
+      const week = String(b.week || ''); if (!validWeek(week)) fail(400, 'Tuần không hợp lệ.');
+      const name = s.level >= 2 && b.name ? String(b.name) : s.name;
+      if (!name || (s.role === 'admin' && !b.name)) fail(400, 'ADMIN chọn tên nhân viên.');
+      if ((await pgCfg(env))[name]) fail(400, 'PG chọn ca ở phần PG, không đăng ký bận.');
+      if (s.level < 2 && now() >= nvLock(week)) fail(400, 'Đã khoá đăng ký bận tuần này (08:00 thứ 6).');
+      if (b.clear) await env.DB.prepare('DELETE FROM llv_busy WHERE week=? AND name=?').bind(week, name).run();
+      else {
+        const ca = Number(b.ca) || 0, day = ca ? String(b.day || '') : null;
+        if (ca && (ca < 1 || ca > 6 || days7(week).indexOf(day) < 0)) fail(400, 'Ca không hợp lệ.');
+        await env.DB.prepare('INSERT INTO llv_busy(week,name,day,ca,at) VALUES(?,?,?,?,?) ON CONFLICT(week,name) DO UPDATE SET day=excluded.day, ca=excluded.ca, at=excluded.at').bind(week, name, day, ca, now()).run();
+      }
+      await bump(env);
+      return state(env, s, week);
+    },
+    'POST /api/lich/pg': async (env, req) => {
+      const s = await session(env, req), b = await body(req);
+      const week = String(b.week || ''), day = String(b.day || ''), kind = b.kind ? String(b.kind) : '';
+      if (!validWeek(week) || days7(week).indexOf(day) < 0) fail(400, 'Ngày không hợp lệ.');
+      if (kind && !PGK[kind]) fail(400, 'Loại ca không hợp lệ.');
+      const admin = s.level >= 2, name = admin && b.name ? String(b.name) : s.name;
+      if (!(await pgCfg(env))[name]) fail(400, 'Tài khoản này chưa được ADMIN đánh dấu là PG.');
+      if (!admin && now() >= pgLock(week)) fail(400, 'Đã khoá chọn ca tuần này (08:00 Chủ nhật). Nhờ ADMIN xếp.');
+      if (!admin) { const e = await pgRuleOk(env, week, day, name, kind); if (e) fail(400, e); }
+      if (kind) await env.DB.prepare('INSERT INTO llv_pg(week,name,day,kind,at,by) VALUES(?,?,?,?,?,?) ON CONFLICT(week,name,day) DO UPDATE SET kind=excluded.kind, at=excluded.at, by=excluded.by').bind(week, name, day, kind, now(), admin && name !== s.name ? 'ADMIN' : null).run();
+      else await env.DB.prepare('DELETE FROM llv_pg WHERE week=? AND name=? AND day=?').bind(week, name, day).run();
+      // chống 2 người bấm cùng lúc: kiểm lại sau khi ghi, sai rule thì trả lại như cũ
+      if (!admin) { const e = await pgRuleOk(env, week, day, name, kind); if (e) { await env.DB.prepare('DELETE FROM llv_pg WHERE week=? AND name=? AND day=?').bind(week, name, day).run(); await bump(env); fail(400, e); } }
+      await bump(env);
+      return state(env, s, week);
+    },
+    'POST /api/lich/pgcfg': async (env, req) => {
+      await session(env, req, 2);
+      const b = await body(req), cfg = await pgCfg(env), n = String(b.name || '');
+      if (!n) fail(400, 'Thiếu tên.');
+      if (b.pg === false) delete cfg[n];
+      else cfg[n] = { brand: String(b.brand || '').slice(0, 30), hS: String(b.hS || '').slice(0, 20), hC: String(b.hC || '').slice(0, 20), hG: String(b.hG || '').slice(0, 40) };
+      await kvSet(env, 'pg_cfg', cfg); await bump(env);
+      return { cfg, names: await staffNames(env) };
+    },
+    'GET /api/lich/cfg': async (env, req, url) => {
+      await session(env, req, 2);
+      const k = await lichKey(env, url.searchParams.get('renew') === '1');
+      return { cfg: await pgCfg(env), names: await staffNames(env), install: url.origin + '/api/lich/s/' + k + '/mwg.user.js' };
+    },
+    _userscript: async (env, req, url) => {
+      const m = /^\/api\/lich\/s\/([0-9a-f]{20,})\/mwg\.user\.js$/.exec(url.pathname);
+      if (!m || m[1] !== (await kvGet(env, 'lich_key'))) return new Response('Link cài đặt đã hết hạn. Vào app › Quản trị › Lịch làm việc lấy link mới.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      return new Response(userscript(url.origin, m[1]), { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' } });
+    },
+    /** Nhận bảng ca từ nút Tampermonkey (mã X-Lich-Key) */
+    'POST /api/lich/import': async (env, req) => {
+      const k = req.headers.get('X-Lich-Key') || '';
+      if (!k || k !== (await kvGet(env, 'lich_key'))) fail(403, 'Mã gửi lịch không đúng. Cài lại nút từ app › Quản trị › Lịch làm việc.');
+      const b = await body(req), ppl = Array.isArray(b.people) ? b.people.slice(0, 300) : [];
+      const rows = [], ds = new Set();
+      ppl.forEach(p => {
+        const user = String(p.user || '').replace(/\D/g, '').slice(0, 12); if (!user) return;
+        Object.keys(p.ca || {}).forEach(d => {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+          ds.add(d);
+          const cas = (p.ca[d] || []).map(Number).filter(c => c >= 1 && c <= 6);
+          rows.push([d, user, String(p.short || '').slice(0, 40), String(p.full || '').slice(0, 80), String(p.dept || '').slice(0, 60), cas.join(',')]);
+        });
+      });
+      if (!rows.length) fail(400, 'Không đọc được ca nào trong bảng.');
+      const days = [...ds].sort(), t = now();
+      await env.DB.batch([
+        env.DB.prepare('DELETE FROM llv_mwg WHERE day IN (SELECT value FROM json_each(?))').bind(JSON.stringify(days)),
+        env.DB.prepare("INSERT INTO llv_mwg(day,user,name,full,dept,cas,at) SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]'),json_extract(value,'$[2]'),json_extract(value,'$[3]'),json_extract(value,'$[4]'),json_extract(value,'$[5]'),? FROM json_each(?)").bind(t, JSON.stringify(rows))
+      ]);
+      await kvSet(env, 'llv_cache', null); await bump(env);
+      const names = await staffNames(env);
+      const users = {}; ppl.forEach(p => { users[p.user] = p.short; });
+      const unmatched = Object.keys(users).filter(u => !appNameOf(names, u, users[u])).map(u => users[u] + ' (' + u + ')');
+      const range = dm(days[0]) + '–' + dm(days[days.length - 1]);
+      await notify(env, { kind: 'lich', title: '📅 Đã có lịch làm việc ' + range, body: 'Xem ca của bạn ở Công việc › Ca làm việc › Ca của tôi.', staff: true, admin: true, force: true, url: '/#lich' });
+      return { ok: true, people: Object.keys(users).length, days: days.length, range, unmatched };
+    },
+    _weekView: weekView,
+    _cron: remind
+  };
+}

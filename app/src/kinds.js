@@ -15,5 +15,6 @@ export const KINDS = {
   cvql:    { name: 'CVQL',                             icon: '🗂', staff: false },
   err:     { name: 'Hệ thống lỗi',                     icon: '🚨', staff: false, admin: true },
   watch:   { name: 'Kiểm tra buổi sáng',               icon: '🩺', staff: false, admin: true },
+  lich:    { name: 'Lịch làm việc (nhắc đăng ký, lịch mới)', icon: '📅', staff: true },
   test:    { name: 'Tin thử',                          icon: '🔔', staff: false }
 };

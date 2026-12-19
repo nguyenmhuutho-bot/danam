@@ -8,8 +8,9 @@ import * as google from './google.js';
 import { RPC } from './gas/rpc.js';
 import { v3Routes } from './v3.js';
 import { toroiRoute, toroiCron } from './toroi.js';
+import { lichRoutes } from './lich.js';
 
-const VERSION = '3.2.2';
+const VERSION = '3.3.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -479,7 +480,9 @@ const routes = {
 };
 
 /** Google gọi về sau khi anh bấm Cho phép */
-const V3 = v3Routes({ session, body, kvGet, kvSet, notify, pushTo, staffNames, whoOf, visibleSql, fail, clip, unreadOf, resolveName, ADMIN_NAME });
+const LICH = lichRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail });
+Object.keys(LICH).forEach(k => { if (k[0] !== '_') routes[k] = LICH[k]; });
+const V3 = v3Routes({ weekView: LICH._weekView, session, body, kvGet, kvSet, notify, pushTo, staffNames, whoOf, visibleSql, fail, clip, unreadOf, resolveName, ADMIN_NAME });
 Object.keys(V3).forEach(k => { if (k[0] !== '_') routes[k] = V3[k]; });
 const TR = toroiRoute({ session });
 
@@ -503,6 +506,7 @@ export default {
       if ((await kvGet(env, 'origin')) !== url.origin) await kvSet(env, 'origin', url.origin);
     }
     if (url.pathname === '/api/google/callback') return googleCallback(env, url);
+    if (url.pathname.startsWith('/api/lich/s/')) return LICH._userscript(env, req, url);
     const h = routes[req.method + ' ' + url.pathname];
     if (!h) return json({ error: 'Không có API này.' }, 404);
     try {
@@ -520,6 +524,7 @@ export default {
       try { await runAuto(new Ctx(env), notify); } catch (e) { console.error('auto', e); }
       try { await V3._cron(env); } catch (e) { console.error('v3cron', e); }
       try { await toroiCron(env); } catch (e) { console.error('toroi', e); }
+      try { await LICH._cron(env); } catch (e) { console.error('lich', e); }
       return;
     }
     await env.DB.batch([

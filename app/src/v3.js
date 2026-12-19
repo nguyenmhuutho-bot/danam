@@ -70,6 +70,7 @@ export function v3Routes(H) {
   /* ---------- Ca làm việc: đọc (chỉ đọc) "58250 - QL LLV" › Trang tính1 ---------- */
   const fold = s => noAccent(String(s || '')).replace(/\s+/g, ' ').trim();
   async function llvData(env, fresh) {
+    if (H.weekView) { const w = await H.weekView(env).catch(e => { console.error('weekView', e); return null; }); if (w) return w; }   // lịch MWG gửi lên app (nút Tampermonkey)
     const c = await kvGet(env, 'llv_cache');
     if (!fresh && c && c.at > now() - 10 * 60000) return c.v;
     const G = G0(env);
