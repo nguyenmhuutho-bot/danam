@@ -9,12 +9,13 @@ import { RPC } from './gas/rpc.js';
 import { v3Routes } from './v3.js';
 import { toroiRoute, toroiCron } from './toroi.js';
 import { lichRoutes } from './lich.js';
+import { pcRoutes } from './phancong.js';
 import { vpRoutes } from './vipham.js';
 import { pgsRoute } from './pgsales.js';
 
 import { dashRoutes, maMap } from './dash.js';
 
-const VERSION = '3.8.1';
+const VERSION = '3.9.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -499,6 +500,8 @@ const routes = {
 const LICH = lichRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail });
 Object.keys(LICH).forEach(k => { if (k[0] !== '_') routes[k] = LICH[k]; });
 Object.assign(routes, vpRoutes({ session, body, notify, fail, kvGet, kvSet }));
+const PC = pcRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail });
+Object.keys(PC).forEach(k => { if (k[0] !== '_') routes[k] = PC[k]; });
 const PGS = pgsRoute({ session, kvGet, kvSet, staffNames, notify });
 const V3 = v3Routes({ weekView: LICH._weekView, session, body, kvGet, kvSet, notify, pushTo, staffNames, whoOf, visibleSql, fail, clip, unreadOf, resolveName, ADMIN_NAME });
 Object.keys(V3).forEach(k => { if (k[0] !== '_') routes[k] = V3[k]; });
@@ -547,6 +550,7 @@ export default {
       try { await toroiCron(env); } catch (e) { console.error('toroi', e); }
       try { await LICH._cron(env); } catch (e) { console.error('lich', e); }
       try { await PGS.cron(env); } catch (e) { console.error('pgs', e); }
+      try { await PC._cron(env); } catch (e) { console.error('pc', e); }
       return;
     }
     await env.DB.batch([

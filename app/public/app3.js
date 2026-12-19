@@ -912,7 +912,8 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     if (k === 'kh') return A ? trOpen('kh', 'adm', 'Khách hàng') : trOpen('mk', 'nv', 'Khách của tôi');
     if (k === 'ca') return groupSheet('Lịch làm việc', (A ? [] : [T('me', 'Ca của tôi', 'user', 'violet', { go: () => caSheet(false) })]).concat([
       T('team', 'Cả ST', 'users', 'indigo', { go: () => caSheet(true) }),
-      T('dk', A ? 'Xếp / đăng ký lịch' : 'Đăng ký lịch', 'plus', 'slate', { go: lichSheet })
+      T('dk', A ? 'Xếp / đăng ký lịch' : 'Đăng ký lịch', 'plus', 'slate', { go: lichSheet }),
+      T('pc', 'Phân công', 'users', 'amber', { sub: 'BCNB - MXH · Hình ảnh', go: pcSheet })
     ]).concat(A || !S.me ? [] : [T('ngh', 'Báo nghỉ đột xuất', 'clock', 'red', { sub: 'Hôm nay, ADMIN được báo', go: nghiSheet })]));
     if (k === 'th') return sumSheet();
     if (k === 'tr') return trSheet();
@@ -1096,6 +1097,47 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
   const CAL = { SANG: 'Sáng', TOI: 'Tối', DUP: 'Đúp', GAY: 'Gãy', OFF: 'OFF', ST: 'ST khác', '': 'Chưa có' };
   const CAB = { SANG: 'S', TOI: 'T', DUP: 'Đ', GAY: 'G', OFF: '–', ST: 'ST', '': '?' };
   const LLV = {};
+  /** 👥 Phân công (Bảng 4 cũ): BCNB - MXH mỗi ngày (NV làm đúp) + Hình ảnh 8NTTT cả tuần (2 NV) */
+  function pcSheet() {
+    const s = sheet({ title: 'Phân công', html: '<div class="sk" style="height:60px"></div><div class="sk" style="height:320px"></div>' });
+    let week = '', D = null, open = -1;
+    const draw = () => {
+      const me = D.me, f = d => d.slice(8, 10) + '/' + d.slice(5, 7);
+      let h = '<div class="li-wk"><button class="a3-btn sec sm" data-pc="w" data-d="-7" aria-label="Tuần trước">‹</button><b>' + esc(D.label) + (D.week === D.cur ? '<small class="a3-mu" style="display:block;font-size:12px">Tuần này</small>' : '') + '</b><button class="a3-btn sec sm" data-pc="w" data-d="7" aria-label="Tuần sau">›</button></div>';
+      if (!D.hasLich && !D.days.some(x => x.mxh)) h += '<div class="a3-empty">' + ic('ca') + 'Tuần này chưa có lịch làm việc của NV (lịch MWG), chưa phân công được.</div>';
+      h += '<div class="a3c" style="padding:12px"><b style="font-size:15px">📣 BCNB - MXH</b><div class="a3-mu" style="margin:2px 0 10px">Xử lý BCNB trong ngày, tương tác KH và truyền thông MXH (sáng + chiều). Chọn NV làm đúp, không ai đúp thì NV ca gãy.</div><div class="pl">' +
+        D.days.map((x, i) => {
+          const m = x.mxh, tmp = D.admin && x.options.length >= 2 && !x.manual, mine = m && me && m.n === me, td = x.iso === D.today;
+          return '<button type="button" class="pr" style="--i:' + i + ';min-height:56px;' + (mine ? 'box-shadow:inset 0 0 0 2px #D4A72C;' : '') + (x.iso < D.today ? 'opacity:.6;' : '') + '" data-pc="d" data-i="' + i + '">' +
+            '<span style="width:44px;text-align:center;flex:none"><b style="display:block;font-size:13px">' + x.dow + '</b><small class="a3-mu">' + x.date + '</small></span>' +
+            (m ? avHtml(m.n) + '<span class="nm" style="flex:1"><b>' + esc(m.n) + (mine ? ' (bạn)' : '') + '</b><small>ca ' + esc(m.cas) + (x.note ? ' · gãy' : '') + (x.manual ? ' · ADMIN chọn' : tmp ? ' · tạm gán' : '') + '</small></span>'
+              : '<span class="nm" style="flex:1;color:#DC2626"><b>Chưa có</b><small>' + esc(x.note || 'Chưa có lịch') + '</small></span>') +
+            (td ? '<small style="background:#0B1F44;color:#fff;border-radius:10px;padding:2px 8px">Hôm nay</small>' : '') + '</button>' +
+            (open === i ? '<div class="a3c" style="margin:-2px 0 4px;padding:10px">' + (D.admin && x.options.length >= 2 && !D.frozen
+              ? '<div class="a3-mu" style="margin-bottom:6px">Chọn người phụ trách ' + x.dow + ' ' + x.date + ':</div><div class="a3-chips">' + x.options.map(o => '<button class="a3-chip' + (m && o.n === m.n ? ' on' : '') + '" data-pc="pick" data-iso="' + x.iso + '" data-n="' + esc(o.n) + '">' + esc(o.n) + ' · ca ' + esc(o.cas) + '</button>').join('') + '</div>'
+              : '<div class="a3-mu">Làm đúp hôm đó: ' + (x.dup.length ? x.dup.map(o => esc(o.n) + ' (ca ' + esc(o.cas) + ')').join(', ') : 'không ai') + '</div>') + '</div>' : '');
+        }).join('') + '</div></div>';
+      h += '<div class="a3c" style="padding:12px;margin-top:12px"><b style="font-size:15px">📷 Hình ảnh 8NTTT · cả tuần</b><div class="a3-mu" style="margin:2px 0 10px">Kiểm tra kỹ hình ảnh mọi ngóc ngách, đảm bảo hình ảnh 8NTTT.</div>' +
+        (D.img.length ? '<div class="pl">' + D.img.map((n, i) => '<div class="pr" style="--i:' + i + ';min-height:52px;' + (me && n === me ? 'box-shadow:inset 0 0 0 2px #D4A72C' : '') + '">' + avHtml(n) + '<span class="nm"><b>' + (i + 1) + '. ' + esc(n) + (me && n === me ? ' (bạn)' : '') + '</b></span></div>').join('') + '</div>' : '<div style="color:#DC2626;font-weight:700">Chưa có</div>') +
+        (D.used.length ? '<div class="a3-mu" style="margin-top:8px">Đã làm trong ' + esc(D.month) + ': ' + D.used.map(u => esc(u.label) + ': ' + u.names.map(esc).join(', ')).join(' · ') + '</div>' : '') + '</div>';
+      h += (D.warnings || []).map(w => '<div class="a3-mu" style="color:#B45309;margin-top:8px">⚠ ' + esc(w) + '</div>').join('');
+      if (D.admin && !D.frozen && D.hasLich) h += '<button class="a3-btn sec" data-pc="re" style="margin-top:14px">🔀 Phân công lại tuần này</button><p class="a3-mu" style="margin:8px 4px 0">Phân công tự cập nhật khi lịch MWG đổi. Ngày có ≥ 2 người làm đúp: bấm vào ngày để chọn tay (giữ nguyên khi phân công lại).</p>';
+      s.body.innerHTML = h;
+    };
+    const load = async w => {
+      try { D = await J('/api/pc' + (w ? '?week=' + w : '')); week = D.week; draw(); }
+      catch (e) { s.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; }
+    };
+    s.body.addEventListener('click', async e => {
+      const b = e.target.closest('[data-pc]'); if (!b || !D) return;
+      const t = b.dataset.pc;
+      if (t === 'w') { const p = week.split('-').map(Number), d = new Date(Date.UTC(p[0], p[1] - 1, p[2] + +b.dataset.d)); open = -1; return load(d.toISOString().slice(0, 10)); }
+      if (t === 'd') { open = open === +b.dataset.i ? -1 : +b.dataset.i; return draw(); }
+      if (t === 'pick') { try { D = Object.assign(D, await J('/api/pc/pick', { week, iso: b.dataset.iso, n: b.dataset.n })); open = -1; draw(); toast('Đã chọn ' + b.dataset.n); } catch (er) { toast(er.message, 'err'); } return; }
+      if (t === 're') { try { D = Object.assign(D, await J('/api/pc/reshuffle', { week })); draw(); toast('Đã phân công lại'); } catch (er) { toast(er.message, 'err'); } }
+    });
+    load('');
+  }
   /** 😴 Báo nghỉ đột xuất hôm nay (có lý do) / huỷ. OFF theo lịch thì tự miễn việc, không cần báo. */
   function nghiSheet() {
     const rec = (S.state && S.state.records[S.me]) || {}, n = rec.nghi;
@@ -1636,7 +1678,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     // Dashboard 1896 (/dash = dash.html trong khung, tự cuộn bên trong): ADMIN thấy hết, NV thấy tổng siêu thị + số của mình
     const t = $('tab-db');
     if (!t.querySelector('#dbFr')) {
-      t.innerHTML = '<iframe id="dbFr" src="/dash?v=3.8.1" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
+      t.innerHTML = '<iframe id="dbFr" src="/dash?v=3.9.0" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
       addEventListener('resize', sizeDb);
     }
     requestAnimationFrame(sizeDb);
@@ -1800,7 +1842,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     const d = e.data || {};
     if (d.t === 'push') loadInbox();
     if (d.t === 'upd') window.__upd58 = 1;   // có bản mới: mở lại app (quay lại từ nền) sẽ tự tải bản mới
-    if (d.t === 'open') { if (/#gopy/.test(d.url)) gopy(); else if (/#pwreq/.test(d.url)) pwqSheet(); else if (/#vp/.test(d.url)) vpSheet(); else if (/#bh/.test(d.url)) pgSales(); else if (/#lichcf/.test(d.url)) lichCfgSheet(); else if (/#lich/.test(d.url)) lichSheet(); else setTab('tb'); }
+    if (d.t === 'open') { if (/#gopy/.test(d.url)) gopy(); else if (/#pwreq/.test(d.url)) pwqSheet(); else if (/#vp/.test(d.url)) vpSheet(); else if (/#bh/.test(d.url)) pgSales(); else if (/#pc/.test(d.url)) pcSheet(); else if (/#lichcf/.test(d.url)) lichCfgSheet(); else if (/#lich/.test(d.url)) lichSheet(); else setTab('tb'); }
     if (d.t === 'push') pwqLoad();
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (window.__upd58 && !SHEETS.length) return location.reload(); loadInbox(); gyBadge(); });
@@ -1832,6 +1874,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     if (/#pwreq/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pwqSheet, 400); }
     if (/#bh/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pgSales, 400); }
     if (/#vp/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(vpSheet, 400); }
+    if (/#pc/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pcSheet, 400); }
     if (/#lich/.test(location.hash)) { const cf = /#lichcf/.test(location.hash); history.replaceState(null, '', '/'); setTimeout(cf ? lichCfgSheet : lichSheet, 400); }
     setTimeout(coach, 1200);
   });
