@@ -12,7 +12,7 @@ import { lichRoutes } from './lich.js';
 import { vpRoutes } from './vipham.js';
 import { pgsRoute } from './pgsales.js';
 
-const VERSION = '3.5.0';
+const VERSION = '3.5.1';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';

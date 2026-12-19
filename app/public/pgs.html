@@ -67,6 +67,8 @@
   function after(info) {
     try {
       if (info.admin) {
+        // chắc chắn ADMIN không bị bảng chọn PG che: đóng bảng, mở Thống kê
+        setTimeout(function () { try { dongSheet(); chuyenTab('tk'); } catch (e) {} }, 400);
         var m = document.getElementById('adMain'); if (m) m.classList.remove('hidden');
         var hint = document.createElement('div'); hint.className = 'hint';
         hint.textContent = 'PG và NV bán hàng lấy theo danh sách tài khoản của app (đánh dấu PG ở Quản trị › Lịch làm việc · Cài đặt). Ở đây chỉ sửa chỉ tiêu.';
