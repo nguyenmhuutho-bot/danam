@@ -3,7 +3,7 @@
 <link rel="icon" href="/icon-192.png">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Big+Shoulders:wght@700;800;900&display=swap" rel="stylesheet">
 <style id="appcss">
 /* Bố cục: nền xanh nhạt, các thẻ trắng bo lớn đổ bóng nhẹ; thẻ xanh lớn cho dự kiến tháng, lưới 4 KPI có biểu tượng, danh sách nhân viên theo hạng, bảng thi đua có bộ lọc. Chế độ sáng/tối đổi bằng data-mode. */
 :root{color-scheme:light;
@@ -594,6 +594,50 @@ body{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}
 .hcard b{display:block;font-size:30px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.hcard b small{font-size:14px;color:var(--mut);font-weight:700}
 .hcard span{font-size:12px;color:var(--mut);font-weight:700}
 .hcard.top b{color:var(--good)}.hcard.bot b{color:var(--bad)}
+</style>
+<style id="app58">
+/* ===== Giao diện app 58250 (navy + vàng kim, nền theo app, thẻ trắng) — chỉ màn hình, KHÔNG đụng ảnh báo cáo .rpt ===== */
+:root{--bg:none;--bg-solid:transparent;--surface:#FFFFFF;--surface2:#F2F4F8;--line:#E3E6EC;--ink:#0B1B3F;--mut:#4E586E;
+--blue:#0B1B3F;--blue-ink:#0B1B3F;--blue-soft:#EDF0F6;--on-blue:#FFFFFF;--gold:#F5B800;--focus:#F5B800;
+--shadow:0 1px 2px rgba(11,27,63,.06),0 10px 24px -12px rgba(11,27,63,.18);
+--hero:linear-gradient(140deg,#0B1B3F 0%,#14295A 100%);--hero-line:transparent;--num:"Big Shoulders","Be Vietnam Pro",sans-serif}
+:root[data-mode="dark"]{--bg:none;--bg-solid:transparent;--surface:#15171C;--surface2:#1E2128;--line:#262A33;--ink:#F5F6FA;--mut:#A3A9B5;
+--blue:#F5C330;--blue-ink:#F5C330;--blue-soft:#2A2614;--on-blue:#0B1B3F;--gold:#F5C330;--focus:#F5C330;--shadow:0 0 0 1px #22262E;
+--hero:linear-gradient(140deg,#16243D 0%,#0E1830 100%);--hero-line:#262A33}
+html,body{background:transparent!important}
+body{padding-block:4px 120px}
+.app{padding-left:2px;padding-right:2px}
+/* Đầu trang: app đã có lời chào + ngày → chỉ giữ dòng "Cập nhật lần cuối" */
+header .hlogo,header .modesw,header .hmeta,#stName{display:none!important}
+header{padding:0 4px}
+header .upd{font-size:12px;font-weight:600;color:var(--mut);margin:0}
+/* 4 tab: kiểu thanh dưới của app — tab đang chọn là viên navy */
+nav{margin-top:8px;padding:5px;gap:4px;border-radius:22px;border:0;background:var(--surface);box-shadow:var(--shadow)}
+nav button{border-radius:16px;min-height:54px;font-weight:700}
+nav button.on{background:var(--blue);color:var(--on-blue);font-weight:800}
+nav button.on::after{display:none}
+/* Tiêu đề mục: chữ in hoa xám nhỏ như "CÔNG VIỆC HẰNG NGÀY" */
+.sh{margin:18px 4px 8px}
+.sh h2{font-size:13px;color:var(--mut);letter-spacing:.02em}
+.sh h2::before{display:none}
+/* Thẻ: trắng, bo 22px, bóng nhẹ như ô Công việc */
+.sect,.hcard{border:0;border-radius:22px;box-shadow:var(--shadow)}
+.sect-h,.sect-h.grey,.sect-h.plum{background:transparent;color:var(--ink);font-size:13px;letter-spacing:.02em;padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.sect-h small{color:var(--mut);opacity:1}
+.sect-h .cpi,.sect-h .botbtn{background:var(--surface2);color:var(--ink);border:1px solid var(--line)}
+.sect-h .cpi:hover{background:var(--blue-soft)}
+.sect-h .cpi.ok{background:#16A34A;color:#fff;border-color:#16A34A}
+/* Thẻ lớn: navy như thẻ tiến độ của app */
+.hero{border-radius:24px;box-shadow:0 14px 30px -14px rgba(11,27,63,.55)}
+.hv,.kb .v,.hcard b{font-family:var(--num);letter-spacing:.01em}
+.hv{letter-spacing:0}
+.ico.b{background:linear-gradient(135deg,#1A2E5C,#0B1B3F)}
+:root[data-mode="dark"] .ico.b{background:linear-gradient(135deg,#F5C330,#E0A800);color:#0B1B3F}
+.nvr .bar i{background:var(--blue)}
+.chip.on,.tg-luu{color:var(--on-blue)}
+/* Nút tải ảnh: viền vàng kim */
+.up-pick,.ctbar .lay{border-color:var(--gold);background:var(--blue-soft);color:var(--ink)}
+.botbtn{border-color:var(--line);color:var(--ink)}
 </style>
 <script src="/dash-shim.js"></script>
 <script>
