@@ -240,6 +240,16 @@ html[data-theme=dark] .ca-c.SANG{background:#3A2E0A;color:#FCD34D}html[data-them
 .ca-t td:first-child{text-align:left;font-weight:700;white-space:nowrap;max-width:96px;overflow:hidden;text-overflow:ellipsis;padding-right:6px}
 .ca-t tr.me td:first-child{color:var(--a-blue)}
 .ca-t .ca-c{display:inline-block;padding:5px 0;width:100%;min-width:30px;border-radius:9px;font-size:12px}
+.ch-w{padding:10px 6px}
+.ch-g{display:grid;grid-template-columns:44px repeat(7,minmax(0,1fr));gap:3px 3px;align-items:stretch}
+.ch-h{display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--a-mut);padding:4px 0;border-radius:10px 10px 0 0}.ch-h b{font-size:13px;color:var(--a-ink)}
+.ch-l{font-size:12px;font-weight:800;display:flex;flex-direction:column;justify-content:center;line-height:1.1}.ch-l small{font-size:9px;font-weight:600;color:var(--a-mut)}
+.ch-c{height:34px;border-radius:9px;background:var(--a-line);display:grid;place-items:center;opacity:.55}.ch-c.na{background:transparent;box-shadow:inset 0 0 0 1px var(--a-line)}
+.ch-c.on{opacity:1;color:#fff}.ch-c.on.am{background:#F59E0B}.ch-c.on.pm{background:#4F46E5}.ch-c svg{width:16px;height:16px;stroke-width:3}
+.ch-c.pg{height:auto;min-height:44px;opacity:1;background:transparent;gap:2px;padding:4px 0}.ch-c.pg i{font-style:normal;font-size:11px;padding:4px 6px}.ch-c.pg small{font-size:9px;color:var(--a-mut);text-align:center;line-height:1.1}
+.ch-t{text-align:center;font-size:12px;font-weight:800;padding:6px 0;border-radius:0 0 10px 10px}
+.ch-h.today,.ch-c.today,.ch-t.today{background-color:var(--a-bsoft)}.ch-h.today b,.ch-h.today{color:var(--a-blue)}.ch-c.today:not(.on){opacity:1}
+.ch-c.on.today{box-shadow:0 0 0 2px var(--a-blue)}
 .ca-t th.today{color:var(--a-blue)}
 /* đăng ký lịch */
 .li-wk{display:flex;align-items:center;gap:8px;margin-bottom:10px}.li-wk b{flex:1;text-align:center;font-size:15px}
@@ -992,8 +1002,15 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
         if (!team) {
           const r = L.rows.filter(x => x.name === me)[0];
           if (!r) h += '<div class="a3-empty">' + ic('ca') + 'Chưa có lịch của bạn tuần này.</div>';
-          else h += r.d.map((x, i) => '<div class="ca-d' + (i === ti ? ' today' : '') + '"><b>' + esc(L.days[i] || '') + (i === ti ? ' · hôm nay' : '') + '</b>' + (x.h ? '<span class="a3-mu">' + String(x.h).replace('.', ',') + 'h</span>' : x.t ? '<span class="a3-mu">' + esc(x.t) + '</span>' : '') + '<span class="ca-c ' + (x.c || 'li-e') + '">' + CAL[x.c] + '</span></div>').join('') +
-            (r.total ? '<p class="a3-mu" style="margin:10px 4px">Tổng tuần: ' + esc(r.total) + ' giờ</p>' : '');
+          else {
+            const CT = ['07:30', '09:00', '12:00', '15:00', '18:00', '21:00'];
+            h += '<div class="a3c ch-w"><div class="ch-g"><span></span>' + L.days.map((d, i) => '<span class="ch-h' + (i === ti ? ' today' : '') + '"><b>' + esc(String(d).replace(/\s*\(.*$/, '')) + '</b>' + f(L.dates[i]) + '</span>').join('') +
+              (r.pg ? '<span class="ch-l">Ca</span>' + r.d.map((x, i) => '<span class="ch-c pg' + (i === ti ? ' today' : '') + '"><i class="ca-c ' + (x.c || 'li-e') + '">' + CAB[x.c] + '</i>' + (x.t ? '<small>' + esc(x.t) + '</small>' : '') + '</span>').join('')
+                : [0, 1, 2, 3, 4, 5].map(c => '<span class="ch-l">Ca ' + (c + 1) + '<small>' + CT[c] + '</small></span>' + r.d.map((x, i) => { const on = x.ca && x.ca[c] === '1'; return '<span class="ch-c' + (on ? ' on ' + (c < 3 ? 'am' : 'pm') : '') + (i === ti ? ' today' : '') + (!x.c ? ' na' : '') + '">' + (on ? ic('check') : '') + '</span>'; }).join('')).join('')) +
+              '<span class="ch-l">Giờ</span>' + r.d.map((x, i) => '<span class="ch-t' + (i === ti ? ' today' : '') + '">' + (x.h ? String(x.h).replace('.', ',') : x.c === 'OFF' ? 'OFF' : x.c === 'ST' ? 'ST' : x.c ? '' : '?') + '</span>').join('') +
+              '</div></div>' +
+              '<p class="a3-mu" style="margin:8px 4px">Ca 1 07:30–09:00 · Ca 2 09–12 · Ca 3 12–15 · Ca 4 15–18 · Ca 5 18–21 · Ca 6 21–22' + (r.total ? '<br><b>Tổng tuần: ' + esc(r.total) + ' giờ</b>' : '') + '</p>';
+          }
         } else {
           const sh = d => String(d || '').replace(/\s*\(.*$/, '');
           h += '<div class="a3c" style="padding:10px 8px;overflow-x:auto"><table class="ca-t"><thead><tr><th></th>' + L.days.map((d, i) => '<th class="' + (i === ti ? 'today' : '') + '">' + esc(sh(d)) + '<br>' + f(L.dates[i]) + '</th>').join('') + '</tr></thead><tbody>' +

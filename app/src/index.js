@@ -10,7 +10,7 @@ import { v3Routes } from './v3.js';
 import { toroiRoute, toroiCron } from './toroi.js';
 import { lichRoutes } from './lich.js';
 
-const VERSION = '3.3.2';
+const VERSION = '3.3.3';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
