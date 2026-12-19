@@ -7,6 +7,11 @@ Mục tiêu: quản lý không phải đi hỏi — mỗi việc có người l�
 - Mỗi thông tin chỉ xuất hiện 1 lần. Icon 1 màu navy; đỏ chỉ dùng cho việc sai.
 - Báo cáo tự động: 07:30 đầu ngày · 22:00 cuối ngày · tối CN tổng kết tuần · ngày cuối tháng tổng kết tháng.
 
+## Kiểu giao diện (anh chọn 19/12)
+- QL: thẻ KPI + biểu đồ (kiểu app ngân hàng): thẻ lớn Doanh số tháng (số, thanh tiến độ, cần X/ngày, biểu đồ nhỏ 7 ngày) → 2 thẻ nhỏ Ngày / Việc → Việc sai = thẻ đỏ trượt ngang (mỗi thẻ 1 nút xử lý) → Top / bét.
+- NV/PG: thẻ việc lớn "Việc cần làm ngay" (đếm ngược + nút Chụp ảnh nộp) + dòng số tháng (DS / hạng / chuyên cần) → dòng thời gian việc trong ngày theo giờ (xong thì mờ) → Sắp tới (việc định kỳ).
+- Thanh dưới 4 tab: Hôm nay · Thông báo · Số liệu · Tôi.
+
 ## Nhắc việc + vi phạm + chuyên cần
 - Nhắc 3 bậc: trước hạn 30' nhắc NV → trễ báo Leader trong ngày → trễ quá 1 giờ báo Quản lý.
 - Tự ghi vi phạm luôn: nộp quá hạn hoặc không nộp = 1 lỗi (OFF / đã báo nghỉ không tính). NV muốn huỷ thì khiếu nại.
