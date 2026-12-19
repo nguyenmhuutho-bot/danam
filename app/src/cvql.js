@@ -90,6 +90,9 @@ export function cvqlRoutes(H) {
       const hs = (Array.isArray(b.holders) ? b.holders : []).slice(0, 100);
       const miss = [];
       for (const h of hs) {
+        // Bảng kiểm quỹ không có cột mã riêng: mã nằm đầu tên "11248 - Nguyễn Thị Bích Nhung"
+        const m = /^\s*(\d{3,10})\s*[-–:]\s*(.*)$/.exec(String(h.name || ''));
+        if (!String(h.code || '').trim() && m) { h.code = m[1]; h.name = m[2]; }
         const n = nm(h.code); const amt = Math.round(+h.amt || 0).toLocaleString('vi-VN') + 'đ';
         if (!n) { miss.push((h.code ? h.code + ' - ' : '') + (h.name || '?')); continue; }
         await toStaff(env, [n], 'Bạn đang giữ ' + amt + ' tiền mặt', 'Kiểm quỹ lúc ' + clip(b.time, 30) + ': bạn đang giữ ' + amt + '. Nhớ nộp tiền về siêu thị trước khi về nhé.');
