@@ -7,7 +7,7 @@
  *   H: Báo đã dùng (ai báo, lúc nào, ghi chú) — dòng bị báo tô đỏ, không phát lại
  * Hàm trang gọi phải tên appXxx.
  */
-const APP_VER = '1.1.2';
+const APP_VER = '1.2.0';
 const SHEET_NAME = '1896 EVENT';
 const LLV_NAME = '58250 - QL LLV';
 const TZ = 'Asia/Ho_Chi_Minh';
@@ -189,19 +189,12 @@ function appTongHop(maNV) {
 }
 
 /** Chọn 1 mã còn trong kho cùng loại (bỏ qua mã đã lấy / đã báo dùng / mã `tru`).
- *  Hôm nay hết mà khacNgay = false → lỗi HET_HOM_NAY để trang hỏi lại. */
+ *  Luôn lấy mã NGÀY CŨ NHẤT trước (rồi hôm nay, rồi ngày tới), cùng ngày thì số nhỏ trước. Không hỏi xác nhận. */
 function chonMa_(rows, loai, tab, t, khacNgay, tru) {
-  let con = rows.filter(function (r) { return !r.lay && !r.dung && r !== tru && r.loai === loai && (!tab || r.tab === tab); });
+  const con = rows.filter(function (r) { return !r.lay && !r.dung && r !== tru && r.loai === loai && (!tab || r.tab === tab); });
   if (!con.length) throw new Error('Hết phiếu "' + loai + '"');
-  if (!khacNgay) {
-    const homNay = con.filter(function (r) { return r.ngay === t; });
-    if (!homNay.length) throw new Error('HET_HOM_NAY: Hôm nay hết phiếu "' + loai + '", còn ' + con.length + ' mã của ngày khác.');
-    con = homNay;
-  }
-  const nhom = function (r) { return r.ngay === t ? 0 : (r.ngay > t ? 1 : 2); };
   con.sort(function (a, b) {
-    const x = nhom(a) - nhom(b); if (x) return x;
-    if (a.ngay !== b.ngay) return nhom(a) === 2 ? (a.ngay < b.ngay ? 1 : -1) : (a.ngay < b.ngay ? -1 : 1);
+    if (a.ngay !== b.ngay) return a.ngay < b.ngay ? -1 : 1;
     return a.stt - b.stt || a.row - b.row;
   });
   return con[0];
@@ -217,7 +210,7 @@ function ghiLay_(p, maNV, tenNV, don) {
   p.lay = true; p.maNV = maNV; p.tenNV = tenNV; p.gio = fmt_(now); p.gioMs = now.getTime(); p.don = don;
 }
 
-/** Lấy 1 mã của HÔM NAY. Hôm nay hết thì chỉ lấy ngày khác khi khacNgay = true (ngày tới trước, rồi ngày trước).
+/** Lấy 1 mã: ngày cũ nhất còn trong kho trước (xem chonMa_).
  *  1 mã đơn chỉ lấy được 1 phiếu cho mỗi loại. */
 function appLay(maNV, tenNV, loai, tab, don, khacNgay) {
   maNV = String(maNV || '').trim(); tenNV = String(tenNV || '').trim(); loai = String(loai || '').trim();

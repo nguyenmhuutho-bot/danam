@@ -350,9 +350,8 @@
     }).join('')).join('');
     $('pickList').querySelectorAll('.opt:not(.het)').forEach(o => o.onclick = () => { S.sel = o.dataset.k; dongPick(); veLoai(); });
     h.textContent = !t ? '' : !t.con ? 'Loại này đã hết phiếu'
-      : t.conHomNay ? 'Còn ' + t.conHomNay + ' phiếu hôm nay' + (t.con > t.conHomNay ? ' (+' + (t.con - t.conHomNay) + ' ngày khác)' : '')
-      : 'Hôm nay hết phiếu · còn ' + t.con + ' mã ngày khác';
-    h.className = 'hint' + (!t ? '' : t.conHomNay ? ' ok' : ' warn');
+      : 'Còn ' + t.con + ' phiếu (lấy mã ngày cũ nhất trước)';
+    h.className = 'hint' + (!t ? '' : ' ok');
   }
   function moPick(){
     if (!S.tong.length) return;
