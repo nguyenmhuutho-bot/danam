@@ -754,7 +754,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
       T('vp', L >= 2 ? 'Vi phạm' : 'Vi phạm của tôi', 'alert', 'red', { badge: VPN.n || '' })
     ];
     if (L >= 1) daily.push(T('ld', 'Công việc Leader', 'ld', 'indigo'));
-    if (PG || L >= 2) daily.push(T('bh', 'Bán hàng', 'th', 'orange'));
+    if (L >= 2) daily.push(T('bh', 'Bán hàng', 'th', 'orange'));   // PG mở Bán hàng ở thanh dưới
     const per = [
       T('tr', 'Tờ rơi', 'map', 'green'),
       T('rs', 'Roadshow', 'send', 'pink'),
@@ -799,6 +799,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
       if (lastDone !== null && d > lastDone && d === xs.length && xs.length) setTimeout(() => { confetti(true); tone([[784, .15], [1046, .15], [1318, .15], [1568, .5, .22]]); }, 450);
       lastDone = d;
     }
+    navPg();
     const TS = tiles(), daily = TS.daily, mg = TS.mg;
     const left = isAdmin() || !S.me ? '' : daily.reduce((n2, t) => n2 + (t.n ? t.n - t.d : 0), 0);
     el.innerHTML = pc +
@@ -1503,6 +1504,14 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     };
   }
 
+  /* Thanh dưới: PG (không phải ADMIN) thấy nút Bán hàng thay chỗ Dashboard */
+  function navPg() {
+    const b = document.querySelector('.tb4 [data-tab=db], .tb4 [data-a3=bh]'); if (!b) return;
+    const pg = !!ME().pg && !isAdmin(), cur = b.dataset.a3 === 'bh';
+    if (pg === cur) return;
+    if (pg) { b.removeAttribute('data-tab'); b.dataset.a3 = 'bh'; b.setAttribute('aria-label', 'Bán hàng'); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg>Bán hàng'; }
+    else { b.removeAttribute('data-a3'); b.dataset.tab = 'db'; b.setAttribute('aria-label', 'Dashboard'); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/></svg>Dashboard'; }
+  }
   /* ---------------- Dashboard ---------------- */
   function drawDb() {
     $('tab-db').innerHTML = '<div class="db-soon"><b>Dashboard</b>Số liệu cá nhân sẽ có ở đây — sắp ra mắt.</div>' +
@@ -1614,6 +1623,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     const a = e.target.closest('[data-a3]'); if (!a) return;
     const A = a.dataset.a3;
     if (A === 'gopy') return gopy();
+    if (A === 'bh') return pgSales();
     if (A === 'cta') {
       e.stopPropagation(); const g = a.dataset.go;
       if (g === 'th') return sumSheet();
