@@ -30,6 +30,7 @@ export function cvqlRoutes(H) {
 
   return {
     /* ---------- script gọi (mã X-Cvql-Key) ---------- */
+    'POST /api/cvql/ping': async (env, req) => { await script(env, req); return { ok: true }; },
     /** Tin báo của script (xác nhận công, kết quả CVQL, đơn chưa gán, lỗi…) → chỉ ADMIN */
     'POST /api/cvql/msg': async (env, req) => {
       const b = await script(env, req);
@@ -63,7 +64,7 @@ export function cvqlRoutes(H) {
       const b = await script(env, req);
       const q = await queue(env), c = q.find(x => x.id === b.id);
       const ok = (Array.isArray(b.ok) ? b.ok : []).slice(0, 200), bad = (Array.isArray(b.fail) ? b.fail : []).slice(0, 200);
-      if (c) { c.st = b.retry ? 'dang' : bad.length && !ok.length ? 'loi' : 'xong'; c.done = now(); c.ok = ok; c.fail = bad; c.note = clip(b.note, 300); }
+      if (c) { c.st = b.err ? 'loi' : b.retry ? 'dang' : bad.length && !ok.length ? 'loi' : 'xong'; c.done = now(); c.ok = (c.ok || []).concat(ok); c.fail = bad; c.note = clip(b.err || b.note, 300); }
       await kvSet(env, 'cvql_q', q);
       if (!ok.length && !bad.length) return { ok: true };
       const D = (await kvGet(env, 'cvql_don')) || { list: [] }, info = {};
