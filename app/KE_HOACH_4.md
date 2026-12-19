@@ -11,6 +11,7 @@ Mục tiêu: quản lý không phải đi hỏi — mỗi việc có người l�
 - QL: thẻ KPI + biểu đồ (kiểu app ngân hàng): thẻ lớn Doanh số tháng (số, thanh tiến độ, cần X/ngày, biểu đồ nhỏ 7 ngày) → 2 thẻ nhỏ Ngày / Việc → Việc sai = thẻ đỏ trượt ngang (mỗi thẻ 1 nút xử lý) → Top / bét.
 - NV/PG: thẻ việc lớn "Việc cần làm ngay" (đếm ngược + nút Chụp ảnh nộp) + dòng số tháng (DS / hạng / chuyên cần) → dòng thời gian việc trong ngày theo giờ (xong thì mờ) → Sắp tới (việc định kỳ).
 - Thanh dưới 4 tab: Hôm nay · Thông báo · Số liệu · Tôi.
+- Gu anh: TƯƠNG PHẢN CAO, RÕ RÀNG (chữ đậm, số to, nền/viền dứt khoát, đạt chuẩn tương phản WCAG AAA cho chữ chính). Thiết kế đợt 1 dùng skill ui-ux-pro-max + frontend-design.
 
 ## Nhắc việc + vi phạm + chuyên cần
 - Nhắc 3 bậc: trước hạn 30' nhắc NV → trễ báo Leader trong ngày → trễ quá 1 giờ báo Quản lý.
