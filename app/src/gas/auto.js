@@ -159,7 +159,10 @@ function personal_(cfg, recs, alerts, keys, mode) {
 }
 const REM_KEYS_ = { sang: /chua_nop_sang|can_bo_sung_sang/, chieu: /chua_nop_chieu|can_bo_sung_chieu/, vesinh: /chua_vs/, tiktok: /chua_tiktok/ };
 async function leaders_(G) {
-  return ((await G.db.prepare('SELECT name FROM acct WHERE role>=1').all()).results || []).map(x => x.name);
+  // Trưởng ca (cấp 2) + Leader theo phân công hôm nay (kv pc_lead do phancong.js ghi, cron làm mới trước)
+  const tc = ((await G.db.prepare('SELECT name FROM acct WHERE role>=2').all()).results || []).map(x => x.name);
+  let pl = null; try { const r = await G.db.prepare("SELECT v FROM kv WHERE k='pc_lead'").first(); pl = r && JSON.parse(r.v); } catch (e) {}
+  return [...new Set(tc.concat(pl && pl.date === nowInfo_().date ? pl.names : []))];
 }
 
 /**

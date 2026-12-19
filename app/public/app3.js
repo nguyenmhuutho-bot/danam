@@ -775,8 +775,11 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     const L = lvl();
     if (L >= 2) {   // ADMIN: Theo dõi · Giao việc · Quản trị
       const dot = PWQ.n || '';
+      const mine = isAdmin() ? [] : [['Công việc hằng ngày', 'dg', [   // Trưởng ca: vẫn làm việc của mình
+        T('tt', 'Truyền thông Online', 'tt', 'blue', groupInfo(['sang', 'chieu', 'tiktok'])),
+        T('vs', 'Vệ sinh', 'vs', 'teal', groupInfo(['vesinh']))]]];
       return {
-        sec: [
+        sec: mine.concat([
           ['Theo dõi', 'dg', [
             T('hn', 'Hôm nay', 'check', 'blue', groupInfo(['sang', 'chieu', 'tiktok', 'vesinh'])),
             T('vp', 'Vi phạm', 'alert', 'red', { badge: VPN.n || '' }),
@@ -793,7 +796,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
             T('lichcf', 'Cài đặt Lịch làm việc', 'ca', 'violet'),
             T('qtr', 'Cài đặt Tờ rơi', 'map', 'green'),
             T('bshare', 'Bài share Fanpage', 'fb', 'blue')]]
-        ]
+        ])
       };
     }
     const sec = [
@@ -1137,6 +1140,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     return '<div class="pcm">' + ts.map(x => { const st = pcmStat(x);
       return '<button type="button" class="pcm-i ' + (x.done ? 'ok' : x.late ? 'bad' : '') + '" data-a3="pcm" data-k="' + x.k + '"><span class="ic">' + PCI[x.k] + '</span><span class="tx"><small>' + (x.k === 'mxh' ? 'HÔM NAY BẠN TRỰC' : 'HÔM NAY BẠN KIỂM TRA') + '</small><b>' + esc(x.k === 'mxh' ? 'BCNB - MXH' : 'Hình ảnh 8NTTT') + '</b><em>' +
         esc(x.k === 'img' ? 'Chụp ≥ ' + x.need + ' ảnh' + (x.alone ? ' · hôm nay bạn làm 1 mình' : x.partner ? ' · cùng ' + x.partner : '') : 'Xử lý BCNB, tương tác KH, truyền thông MXH') + '</em></span><span class="st ' + st[0] + '">' + esc(st[1]) + '</span></button>'; }).join('') +
+      (lvl() === 1 && ts.length ? '<div class="pcm-t" style="background:#FFF4DC;color:#7A4B00">⭐ Hôm nay bạn là <b>Leader</b>: xem Hôm nay cả nhóm, nhắc NV, giao việc (mục Leader bên dưới).</div>' : '') +
       (tm ? '<div class="pcm-t">🔔 Ngày mai (' + esc(tm.date.slice(8, 10) + '/' + tm.date.slice(5, 7)) + ') bạn ' + esc(tm.list.join(' + ')) + '</div>' : '') + '</div>';
   }
   /** Nộp báo cáo nhiệm vụ: 8NTTT = ảnh · MXH = bấm Đã xong (+ ghi chú) */
@@ -1244,6 +1248,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
         (D.img.length ? D.img.map((n, k) => '<span class="' + (me && n === me ? 'me' : '') + '">' + av(n) + (k + 1) + '. ' + esc(n) + '</span>').join('') : '<span class="red">Chưa có</span>') + '</div>' +
         (D.warnings || []).map(w => '<div class="pc-warn">⚠ ' + esc(w) + '</div>').join('') + '</div>' +
         '<div class="pc-lg"><span><span class="pc-av tmp sm" style="background:#94a3b8"></span> chấm cam = tạm gán</span><span>Viền xanh = ngày của bạn</span><span>Chạm 1 ngày để xem người làm đúp</span></div></div>';
+      if (D.week === D.cur && D.leads) h += '<div class="pcm-t" style="margin-top:10px">⭐ Leader hôm nay: <b>' + (D.leads.length ? D.leads.map(esc).join(', ') : 'chưa có') + '</b> · tự theo phân công (MXH trong ngày + 8NTTT ngày đi làm)</div>';
       if (!D.hasLich && !D.days.some(x => x.mxh)) h += '<p class="a3-mu" style="margin:10px 4px">Tuần này chưa có lịch MWG của NV nên chưa phân công được.</p>';
       if (D.admin) h += '<div class="a3-row" style="gap:8px;margin-top:14px">' + (!D.frozen && D.hasLich ? '<button class="a3-btn sec" data-pc="re" style="flex:1">🔀 Phân công lại</button>' : '') + '<button class="a3-btn sec" data-pc="imp" style="flex:1">📥 Chép lại từ Sheet GAS</button></div>' +
         '<p class="a3-mu" style="margin:8px 4px 0">Phân công tự cập nhật khi lịch MWG đổi; ngày đã qua giữ nguyên. Ngày có ≥ 2 người làm đúp: bấm vào ngày để chọn tay.</p>' +
@@ -1811,7 +1816,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     // Dashboard 1896 (/dash = dash.html trong khung, tự cuộn bên trong): ADMIN thấy hết, NV thấy tổng siêu thị + số của mình
     const t = $('tab-db');
     if (!t.querySelector('#dbFr')) {
-      t.innerHTML = '<iframe id="dbFr" src="/dash?v=3.9.2" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
+      t.innerHTML = '<iframe id="dbFr" src="/dash?v=3.9.3" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
       addEventListener('resize', sizeDb);
     }
     requestAnimationFrame(sizeDb);

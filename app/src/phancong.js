@@ -187,7 +187,20 @@ export function pcRoutes(H) {
       return { k: x.k, label: LABEL[x.k], n: x.n, dl, done: d, late: d ? toMin(d.time) > toMin(dl) : (date < t.date || (date === t.date && t.min > toMin(dl))) };
     }) };
   }
-  async function leaders(env) { return ((await env.DB.prepare('SELECT name FROM acct WHERE role>=1').all()).results || []).map(x => x.name); }
+  /** Leader hôm nay theo phân công: người trực MXH + 2 người 8NTTT (ngày đi làm). Cache kv pc_lead 5 phút. */
+  async function dutyLeads(env, force) {
+    const t = nowInfo_(), c = await kvGet(env, 'pc_lead');
+    if (!force && c && c.date === t.date && Date.now() - c.at < 300000) return c.names;
+    let names = [];
+    try { names = [...new Set((await dutiesOn(env, t.date)).map(x => x.n))]; } catch (e) { if (c && c.date === t.date) return c.names; }
+    await kvSet(env, 'pc_lead', { date: t.date, names, at: Date.now() });
+    return names;
+  }
+  /** Trưởng ca (cấp 2, đặt tay) + Leader theo phân công hôm nay */
+  async function leaders(env) {
+    const tc = ((await env.DB.prepare('SELECT name FROM acct WHERE role>=2').all()).results || []).map(x => x.name);
+    return [...new Set(tc.concat(await dutyLeads(env)))];
+  }
 
   /** Cron 5 phút: sáng báo việc · nhắc trước hạn · báo trễ · 20:00 báo trước ngày mai */
   async function cron(env) {
@@ -236,7 +249,7 @@ export function pcRoutes(H) {
       const cur = mondayOf(nowInfo_().date);
       let w = url.searchParams.get('week') || cur; if (!validWeek(w)) w = cur;
       const r = await build(env, w);
-      return Object.assign(r, { cur, today: nowInfo_().date, admin: s.level >= 2, me: s.role === 'admin' ? '' : s.name, cfg: await cfgOf(env) });
+      return Object.assign(r, { cur, today: nowInfo_().date, admin: s.level >= 2, me: s.role === 'admin' ? '' : s.name, cfg: await cfgOf(env), leads: await dutyLeads(env) });
     },
     'POST /api/pc/pick': async (env, req) => {
       await session(env, req, 2); const b = await body(req);
@@ -298,6 +311,7 @@ export function pcRoutes(H) {
       await kvSet(env, 'pc_cfg', c); return c;
     },
     'POST /api/pc/import': async (env, req) => { await session(env, req, 2); return importSheet(env); },
-    _cron: cron
+    _cron: cron,
+    _leads: dutyLeads
   };
 }

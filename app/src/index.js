@@ -15,7 +15,7 @@ import { pgsRoute } from './pgsales.js';
 
 import { dashRoutes, maMap } from './dash.js';
 
-const VERSION = '3.9.2';
+const VERSION = '3.9.3';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -146,7 +146,9 @@ async function session(env, req, needLevel) {
   if (s.role === 'admin') s.level = 2;
   else {
     if ((await staffNames(env)).indexOf(s.name) < 0) fail(401, 'Tài khoản không còn trong danh sách nhân viên.');
-    s.level = (await acct(env, s.name)).role || 0;
+    // Trưởng ca (acct.role 2) = như ADMIN · Leader (1) chỉ theo Phân công hôm nay (MXH + 8NTTT), không đặt tay
+    const r = (await acct(env, s.name)).role || 0;
+    s.level = r >= 2 ? 2 : (await PC._leads(env)).indexOf(s.name) >= 0 ? 1 : 0;
   }
   if (needLevel && s.level < needLevel) fail(403, needLevel >= 2 ? 'Chỉ ADMIN 2 được dùng chức năng này.' : 'Bạn chưa được cấp quyền ADMIN.');
   if (now() - s.last > 3600000) await env.DB.prepare('UPDATE sessions SET last=? WHERE token=?').bind(now(), s.token).run();
@@ -409,7 +411,7 @@ const routes = {
     const b = await body(req), name = String(b.name || '');
     if ((await staffNames(env)).indexOf(name) < 0) fail(400, 'Không tìm thấy nhân viên.');
     if (b.role !== undefined) {
-      const role = Math.max(0, Math.min(2, Number(b.role) || 0));
+      const role = Number(b.role) >= 2 ? 2 : 0;   // chỉ còn NV / Trưởng ca
       await env.DB.prepare('INSERT INTO acct(name,role) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET role=excluded.role').bind(name, role).run();
     }
     if (b.media !== undefined) {   // quyền tab Truyền thông
@@ -545,6 +547,7 @@ export default {
 
   async scheduled(ev, env, ctx) {
     if (ev.cron !== CLEAN_CRON) {   // mỗi 5 phút: nhắc việc / báo trễ / tổng kết
+      try { await PC._leads(env, true); } catch (e) { console.error('pclead', e); }
       try { await runAuto(new Ctx(env), notify); } catch (e) { console.error('auto', e); }
       try { await V3._cron(env); } catch (e) { console.error('v3cron', e); }
       try { await toroiCron(env); } catch (e) { console.error('toroi', e); }

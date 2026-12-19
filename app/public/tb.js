@@ -90,7 +90,7 @@
     </div>
     <div class="tb-c">
       <h2>👥 Tài khoản nhân viên</h2>
-      <p class="mu" style="margin:0 0 6px">Danh sách tên lấy từ ADMIN 2 › Nhân viên. Chọn <b>Leader</b> cho người được giao việc, nhắc NV và quản lý bài share. Mật khẩu mặc định = tên không dấu + 1896.</p>
+      <p class="mu" style="margin:0 0 6px">Danh sách tên lấy từ ADMIN 2 › Nhân viên. Tích <b>Trưởng ca</b> để có quyền như ADMIN. Leader tự theo Phân công (trực MXH trong ngày + 2 bạn 8NTTT ngày đi làm). Mật khẩu mặc định = tên không dấu + 1896.</p>
       <div class="st"><div style="flex:1"><b>🔓 Mật khẩu chung</b><div class="mu" id="tbMsState">Vào được MỌI tài khoản NV (kể cả đã đổi mật khẩu). Tắt khi test xong.</div></div></div>
       <div class="row" style="margin:6px 0 8px"><input type="password" id="tbMsPw" placeholder="Mật khẩu chung" autocomplete="off"><button class="b sec" id="tbMsSave" style="flex:0 0 auto;width:auto">Lưu</button><button class="b red hide" id="tbMsOff" style="flex:0 0 auto;width:auto">Tắt</button></div>
       <div id="tbAcc"></div>
@@ -306,8 +306,7 @@
   function renderAcc() {
     $('tbAcc').innerHTML = T.adm.accounts.map(a => `<div class="st" data-n="${esc(a.name)}"><div style="flex:1"><b>${esc(a.name)}</b>
       <div class="mu">${a.custom ? 'Đã tự đặt mật khẩu' : 'Mật khẩu mặc định: ' + esc(a.def)}</div></div>
-      <select data-role aria-label="Quyền ${esc(a.name)}" style="width:auto;padding:6px;font-size:14px">
-        <option value="0"${a.role === 0 ? ' selected' : ''}>NV</option><option value="1"${a.role === 1 ? ' selected' : ''}>Leader</option><option value="2"${a.role === 2 ? ' selected' : ''}>ADMIN</option></select>
+      <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;white-space:nowrap">Trưởng ca<input type="checkbox" class="sw" data-role aria-label="Trưởng ca ${esc(a.name)}" ${a.role >= 2 ? 'checked' : ''}></label>
       ${a.custom ? '<button class="x" data-reset title="Đặt lại mật khẩu" aria-label="Đặt lại mật khẩu">↺</button>' : ''}</div>`).join('') || '<p class="mu">Chưa có nhân viên.</p>';
   }
   async function loadAuto() {
@@ -418,7 +417,7 @@
       const r = e.target.closest('.st'); if (!r) return;
       if (e.target.hasAttribute('data-media')) { try { await api('/api/admin/acct', { name: r.dataset.n, media: e.target.checked }); toast((e.target.checked ? 'Đã cho ' : 'Đã bỏ quyền ') + r.dataset.n + ' vào Truyền thông'); } catch (er) { toast(er.message, 'err'); loadAdmin(); } return; }
       if (!e.target.hasAttribute('data-role')) return;
-      try { await api('/api/admin/acct', { name: r.dataset.n, role: +e.target.value }); toast('Đã đổi quyền ' + r.dataset.n); } catch (er) { toast(er.message, 'err'); loadAdmin(); }
+      try { await api('/api/admin/acct', { name: r.dataset.n, role: e.target.checked ? 2 : 0 }); toast(e.target.checked ? r.dataset.n + ' là Trưởng ca (quyền như ADMIN)' : 'Đã bỏ Trưởng ca của ' + r.dataset.n); } catch (er) { toast(er.message, 'err'); loadAdmin(); }
     };
     $('tbAcc').onclick = async e => {
       const r = e.target.closest('.st'); if (!r || !e.target.hasAttribute('data-reset')) return;
