@@ -17,6 +17,12 @@ Mục tiêu: quản lý không phải đi hỏi — mỗi việc có người l�
 - Tự ghi vi phạm luôn: nộp quá hạn hoặc không nộp = 1 lỗi (OFF / đã báo nghỉ không tính). NV muốn huỷ thì khiếu nại.
 - Điểm chuyên cần = % việc đúng hạn; bảng xếp hạng CÔNG KHAI theo tuần + tháng; tối CN báo top 3 tuần.
 
+## Ghi nhận NV (tác phong, đồng phục, điện thoại, thái độ KH…)
+- Chỉ QL + Trưởng ca ghi. Nút "Ghi nhận" (trang Hôm nay / hồ sơ NV): chọn NV → lỗi có sẵn (anh sửa danh sách) → ảnh tuỳ chọn → mức Nhắc nhở (lưu, chưa tính lỗi) hoặc Vi phạm (ghi lỗi, trừ chuyên cần).
+- Yêu cầu khắc phục tuỳ chọn (VD 15 phút, cần ảnh): NV bấm Đã khắc phục + ảnh → QL duyệt; quá hạn → tự thành vi phạm.
+- Cùng 1 lỗi bị nhắc LẦN 2 trong tháng → tự ghi vi phạm.
+- Riêng tư: chỉ NV đó + QL thấy; chỉ ảnh hưởng điểm chuyên cần. Làm ở đợt 2.
+
 ## Nhân viên + PG (chung giao diện)
 - Đầu trang: ca hôm nay + việc tiếp theo + nút làm ngay; 1 dòng nhỏ: doanh số tháng / target · hạng doanh số · hạng chuyên cần.
 - Bên dưới: việc trong ngày xếp theo giờ hạn, xong thì gạch.
