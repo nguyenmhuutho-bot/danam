@@ -76,10 +76,11 @@ Hôm nay · Thông báo · Số liệu (Dashboard + xếp hạng chuyên cần) 
 - Máy tính mở trang Điều phối suốt giờ làm. Không lưu mật khẩu công ty lên máy chủ. Script im quá 15 phút → app báo Quản lý.
 
 ## Sơ đồ vệ sinh (chuyển từ GAS, anh chốt 19/12)
-- Máy chủ app tự đọc Sheet "1896 - LAYOUT" › LAYOUT (A2:R29, ô gộp = khu) + tab "MÔ TẢ CV" (nhóm tiêu chí) qua kết nối Google, lưu tạm 10 phút. Bố cục + tên khu VẪN sửa trên Sheet; người phụ trách + nhóm tiêu chí sửa trong app (kv `vs_assign`).
-- Chép người phụ trách cũ: lấy từ bản lưu tạm sơ đồ cũ trên máy anh (lần đầu anh mở Vệ sinh, app tự gửi lên); thiếu khu nào anh gán tay.
-- NV: sơ đồ, khu của mình tô nổi → tick đủ tiêu chí (3 chung + nhóm của khu) mới được chụp ảnh nộp. Nằm trong dòng thời gian bản 4.
-- QL/Trưởng ca: sơ đồ cả ST tô màu theo trạng thái (xong · trễ · chưa làm · trống · khu chung), bấm khu xem người, ảnh, giờ; sửa người + tiêu chí trong app.
+- TÁCH HẲN khỏi Sheet: sơ đồ (lưới ô, khu, tên khu), người phụ trách, tiêu chí đều lưu và sửa trong app (D1/kv `vs_map`). Không đọc Sheet nữa.
+- Chép 1 lần lúc chuyển: bố cục + tiêu chí từ Sheet "1896 - LAYOUT" (LAYOUT A2:R29 + MÔ TẢ CV); người phụ trách lấy từ bản lưu tạm sơ đồ cũ trên máy anh; thiếu khu nào anh gán tay.
+- Sửa sơ đồ trong app (QL): lưới ô, chạm ô đầu + ô cuối = khoanh khu (hình chữ nhật) → đặt tên, chọn người, chọn nhóm tiêu chí; gộp / tách / xoá khu; khu chung (không ai phụ trách). Sửa nhóm tiêu chí (3 chung + nhóm riêng).
+- NV: sơ đồ, khu của mình tô nổi → tick đủ tiêu chí mới được chụp ảnh nộp. Nằm trong dòng thời gian bản 4.
+- QL/Trưởng ca: sơ đồ cả ST tô màu theo trạng thái (xong · trễ · chưa làm · trống · khu chung), bấm khu xem người, ảnh, giờ.
 - Người phụ trách nghỉ (OFF / báo nghỉ): KHÔNG giao thay, khu trống chỉ ghi vào báo cáo cuối ngày. Khu hay trễ / bỏ sót trong tháng vào báo cáo tuần/tháng.
 
 ## Thứ tự làm (mỗi đợt anh duyệt ảnh mẫu trước)
