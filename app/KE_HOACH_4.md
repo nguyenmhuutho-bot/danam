@@ -27,10 +27,14 @@ Hôm nay · Thông báo · Số liệu (Dashboard + xếp hạng chuyên cần) 
 - Toàn bộ cùng làm: anh đặt danh sách khu (VS kính) / ngành hàng (kiểm kê), app chia đều, mỗi người nộp phần mình. Kiểm kê có chênh lệch → báo QL ngay.
 - Tờ rơi + Roadshow: GIỮ trang hiện có (tuyến, bản đồ); mỗi đợt phát / buổi roadshow tự thành việc trong danh sách hôm nay của NV (hạn, nhắc, lỗi, chuyên cần). Khách tiếp cận theo dõi đến đơn: NV nhập khách (tên, SĐT, khu) → khách mua thì bấm Đã mua + mã đơn → báo cáo khu / buổi nào ra đơn.
 
+## Dự báo cuối tháng
+- Từ doanh số luỹ kế: "cần bán thêm X / ngày" cho siêu thị, từng ngành hàng, từng NV; hiện ở trang QL (ô số kinh doanh) và dòng số của NV.
+- Số ngành hàng lấy từ ẢNH báo cáo (anh up như Dashboard, Gemini đọc). Chưa làm: chấm giờ vào ca, đơn giao trễ, khiếu nại khách, CTKM, kèm NV mới.
+
 ## Script CVQL
 - Máy tính mở trang Điều phối suốt giờ làm. Không lưu mật khẩu công ty lên máy chủ. Script im quá 15 phút → app báo Quản lý.
 
 ## Thứ tự làm (mỗi đợt anh duyệt ảnh mẫu trước)
 1. Giao diện mới: Quản lý, NV/PG, thanh dưới.
 2. Nhắc 3 bậc + tự ghi vi phạm + chuyên cần + việc định kỳ.
-3. Kiểm quỹ theo ca + cảnh báo script im lặng + 4 báo cáo + theo dõi khách đến đơn.
+3. Kiểm quỹ theo ca + cảnh báo script im lặng + 4 báo cáo + theo dõi khách đến đơn + dự báo cuối tháng theo ngành hàng.
