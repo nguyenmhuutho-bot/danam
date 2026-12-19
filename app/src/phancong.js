@@ -7,7 +7,7 @@
 // Lưu: kv `pc:<thứ 2>` = { mxh: { 'YYYY-MM-DD': { n, cas, m (ADMIN chọn), note } }, img: [tên], at }
 import { nowInfo_, addDays_, Ctx } from './gas/core.js';
 import * as google from './google.js';
-import { rosterRange } from './roster.js';
+import { rosterRange, rosterDay } from './roster.js';
 import { mondayOf, appNameOf } from './lich.js';
 
 const IMG_COUNT = 2;
@@ -142,17 +142,92 @@ export function pcRoutes(H) {
     return { weeks: Object.keys(W).sort(), skip };
   }
 
-  /** Mỗi sáng 07:00: báo người phụ trách MXH hôm nay; thứ 2 báo 2 người Hình ảnh của tuần */
+  /* ================== NHIỆM VỤ HẰNG NGÀY (nộp báo cáo) ================== */
+  const CFG_DEF = { img: '17:00', imgMin: 3, mxh: '21:00' };
+  const cfgOf = async env => Object.assign({}, CFG_DEF, (await kvGet(env, 'pc_cfg')) || {});
+  const toMin = hm => { const p = String(hm || '0:0').split(':'); return +p[0] * 60 + +(p[1] || 0); };
+  const LABEL = { mxh: 'BCNB - MXH', img: 'Hình ảnh 8NTTT' };
+  async function reports(env, date) {
+    const r = (await env.DB.prepare("SELECT id,c FROM rows WHERE sheet='PC' AND d=?").bind(date).all()).results || [];
+    const out = {};
+    r.forEach(x => { try { const c = JSON.parse(x.c); const o = JSON.parse(c[4] || '{}'); (out[c[1]] = out[c[1]] || {})[c[2]] = { id: x.id, time: c[3], files: o.files || [], note: o.note || '' }; } catch (e) {} });
+    return out;
+  }
+  /** Ai có nhiệm vụ ngày date: [{k, n, partner}] — 8NTTT chỉ tính ngày người đó đi làm (không OFF lịch, không báo nghỉ) */
+  async function dutiesOn(env, date) {
+    const r = await build(env, mondayOf(date));
+    const day = r.days.filter(x => x.iso === date)[0];
+    let ros = {}; try { ros = await rosterDay(env, date); } catch (e) {}
+    const nghi = {};
+    ((await env.DB.prepare("SELECT c FROM rows WHERE sheet='Log' AND d=?").bind(date).all()).results || []).forEach(x => { try { const c = JSON.parse(x.c); if (c[2] === 'nghi') nghi[c[1]] = 1; } catch (e) {} });
+    const works = n => !nghi[n] && (!ros[n] || ros[n].c === 'W');
+    const out = [];
+    if (day && day.mxh && !nghi[day.mxh.n]) out.push({ k: 'mxh', n: day.mxh.n });
+    const imgW = r.img.filter(works);
+    imgW.forEach(n => out.push({ k: 'img', n, partner: r.img.filter(x => x !== n).join(', '), alone: imgW.length === 1 && r.img.length > 1 }));
+    return out;
+  }
+  async function myToday(env, name) {
+    const t = nowInfo_(), cfg = await cfgOf(env);
+    const du = (await dutiesOn(env, t.date)).filter(x => x.n === name), rep = (await reports(env, t.date))[name] || {};
+    const tasks = du.map(x => {
+      const dl = x.k === 'img' ? cfg.img : cfg.mxh, done = rep[x.k] || null;
+      return { k: x.k, label: LABEL[x.k], dl, need: x.k === 'img' ? +cfg.imgMin || 1 : 0, partner: x.partner || '', alone: !!x.alone, done,
+        late: done ? toMin(done.time) > toMin(dl) : t.min > toMin(dl), left: toMin(dl) - t.min };
+    });
+    // báo trước ngày mai
+    let tmr = null;
+    if (t.min >= 18 * 60) { const d2 = addDays_(t.date, 1); const nx = (await dutiesOn(env, d2)).filter(x => x.n === name).map(x => LABEL[x.k]); if (nx.length) tmr = { date: d2, list: nx }; }
+    return { date: t.date, hm: t.hm, cfg, tasks, tmr };
+  }
+  async function teamToday(env, date) {
+    const t = nowInfo_(), cfg = await cfgOf(env), rep = await reports(env, date);
+    return { date, cfg, items: (await dutiesOn(env, date)).map(x => {
+      const dl = x.k === 'img' ? cfg.img : cfg.mxh, d = (rep[x.n] || {})[x.k] || null;
+      return { k: x.k, label: LABEL[x.k], n: x.n, dl, done: d, late: d ? toMin(d.time) > toMin(dl) : (date < t.date || (date === t.date && t.min > toMin(dl))) };
+    }) };
+  }
+  async function leaders(env) { return ((await env.DB.prepare('SELECT name FROM acct WHERE role>=1').all()).results || []).map(x => x.name); }
+
+  /** Cron 5 phút: sáng báo việc · nhắc trước hạn · báo trễ · 20:00 báo trước ngày mai */
   async function cron(env) {
     if (!(await kvGet(env, 'pc_imp'))) { try { await importSheet(env); } catch (e) { console.warn('pc import', e && e.message); await kvSet(env, 'pc_imp', -1); } }
     const t = nowInfo_();
-    if (t.min < 7 * 60 || t.min > 9 * 60) return;
-    if ((await kvGet(env, 'pc_sent')) === t.date) return;
-    await kvSet(env, 'pc_sent', t.date);
-    const wk = mondayOf(t.date), r = await build(env, wk);
-    const d = r.days.filter(x => x.iso === t.date)[0];
-    if (d && d.mxh) await notify(env, { kind: 'lich', title: '📣 Hôm nay bạn phụ trách BCNB - MXH', body: 'Xử lý BCNB trong ngày, tương tác khách hàng và truyền thông MXH (sáng + chiều).', url: '/#pc', admin: false, staff: [d.mxh.n], force: true });
-    if (wk === t.date && r.img.length) await notify(env, { kind: 'lich', title: '📷 Tuần này bạn kiểm tra Hình ảnh 8NTTT', body: 'Cả tuần ' + r.label + ': kiểm tra kỹ hình ảnh mọi ngóc ngách siêu thị. Cùng làm: ' + r.img.join(', ') + '.', url: '/#pc', admin: false, staff: r.img, force: true });
+    if (t.min < 7 * 60) return;
+    let sent = await kvGet(env, 'pc_sent'); if (!sent || sent.date !== t.date) sent = { date: t.date, keys: [] };
+    const once = async (k, fn) => { if (sent.keys.indexOf(k) >= 0) return; sent.keys.push(k); await kvSet(env, 'pc_sent', sent); await fn(); };
+    const cfg = await cfgOf(env);
+    const push = (staff, title, body) => notify(env, { kind: 'lich', title, body, url: '/#pcm', admin: false, staff, force: true });
+    const du = () => dutiesOn(env, t.date);
+    const notDone = async k => { const rep = await reports(env, t.date); return (await du()).filter(x => x.k === k && !((rep[x.n] || {})[k])); };
+    if (t.min <= 10 * 60) await once('am', async () => {
+      for (const x of await du()) {
+        if (x.k === 'mxh') await push([x.n], '📣 Hôm nay bạn trực BCNB - MXH', 'Xử lý BCNB trong ngày, tương tác khách hàng và truyền thông MXH. Cuối ngày bấm "Đã xong" (hạn ' + cfg.mxh + ').');
+        else await push([x.n], '📷 Hôm nay bạn kiểm tra hình ảnh 8NTTT', 'Kiểm tra kỹ mọi ngóc ngách, chụp ít nhất ' + cfg.imgMin + ' ảnh và nộp trước ' + cfg.img + (x.alone ? ' (hôm nay bạn làm 1 mình)' : x.partner ? ' · cùng ' + x.partner : '') + '.');
+      }
+    });
+    const late = async (k, dl) => {
+      if (t.min < toMin(dl) || t.min > toMin(dl) + 120) return;
+      await once(k + 'Late', async () => {
+        const xs = await notDone(k); if (!xs.length) return;
+        const names = xs.map(x => x.n);
+        for (const n of names) await push([n], '⏰ Quá hạn ' + LABEL[k] + ' (' + dl + ')', 'Bạn chưa nộp báo cáo ' + LABEL[k] + ' hôm nay. Mở app nộp bổ sung ngay.');
+        await notify(env, { kind: 'lich', title: '⏰ Trễ ' + LABEL[k] + ' (' + dl + ')', body: 'Chưa nộp: ' + names.join(', '), url: '/#pcm', admin: true, staff: await leaders(env), force: true });
+      });
+    };
+    const rem = async (k, dl, before) => {
+      if (t.min < toMin(dl) - before || t.min >= toMin(dl)) return;
+      await once(k + 'Rem', async () => { const xs = await notDone(k); if (xs.length) await push(xs.map(x => x.n), '⏳ Còn ' + Math.round((toMin(dl) - t.min) / 60 * 10) / 10 + ' giờ: ' + LABEL[k], 'Bạn chưa nộp báo cáo ' + LABEL[k] + ' (hạn ' + dl + ').'); });
+    };
+    await rem('img', cfg.img, 60); await rem('mxh', cfg.mxh, 120);
+    await late('img', cfg.img); await late('mxh', cfg.mxh);
+    if (t.min >= 20 * 60 && t.min <= 22 * 60) await once('tmr', async () => {
+      const d2 = addDays_(t.date, 1);
+      for (const x of await dutiesOn(env, d2)) {
+        if (x.k === 'mxh') await push([x.n], '📣 Ngày mai bạn trực BCNB - MXH', 'Ngày ' + dm(d2) + ' bạn phụ trách BCNB - MXH (sáng + chiều).');
+        else if (mondayOf(d2) === d2) await push([x.n], '📷 Tuần sau bạn kiểm tra hình ảnh 8NTTT', 'Mỗi ngày đi làm tuần ' + dm(d2) + ' – ' + dm(addDays_(d2, 6)) + ': kiểm tra 8NTTT, nộp ≥ ' + cfg.imgMin + ' ảnh trước ' + cfg.img + '.');
+      }
+    });
   }
 
   return {
@@ -161,7 +236,7 @@ export function pcRoutes(H) {
       const cur = mondayOf(nowInfo_().date);
       let w = url.searchParams.get('week') || cur; if (!validWeek(w)) w = cur;
       const r = await build(env, w);
-      return Object.assign(r, { cur, today: nowInfo_().date, admin: s.level >= 2, me: s.role === 'admin' ? '' : s.name });
+      return Object.assign(r, { cur, today: nowInfo_().date, admin: s.level >= 2, me: s.role === 'admin' ? '' : s.name, cfg: await cfgOf(env) });
     },
     'POST /api/pc/pick': async (env, req) => {
       await session(env, req, 2); const b = await body(req);
@@ -172,6 +247,55 @@ export function pcRoutes(H) {
       await session(env, req, 2); const b = await body(req);
       if (!validWeek(b.week)) fail(400, 'Tuần không hợp lệ.');
       return build(env, b.week, { reshuffle: true });
+    },
+    /** Nhiệm vụ hôm nay của tôi (thẻ đầu Công việc hằng ngày) */
+    'GET /api/pc/me': async (env, req) => {
+      const s = await session(env, req);
+      if (s.role === 'admin') return { tasks: [], tmr: null };
+      return myToday(env, s.name);
+    },
+    /** Up 1 ảnh (dataURL) lên thư mục ngày của app → id */
+    'POST /api/pc/up': async (env, req) => {
+      await session(env, req); const b = await body(req);
+      const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(b.img || ''));
+      if (!m) fail(400, 'File không phải ảnh hợp lệ.');
+      const bin = atob(m[2]); if (bin.length > 8 * 1024 * 1024) fail(400, 'Ảnh quá lớn.');
+      const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const G = new Ctx(env), t = nowInfo_();
+      const id = await google.upload(G, await google.dayFolder(G, t.date), 'pc_' + t.stamp + '_' + crypto.randomUUID().slice(0, 6) + '.' + m[1].split('/')[1].replace('jpeg', 'jpg'), m[1], bytes, true);
+      return { id };
+    },
+    /** Nộp báo cáo nhiệm vụ: {k:'mxh'|'img', ids, note} */
+    'POST /api/pc/done': async (env, req) => {
+      const s = await session(env, req); const b = await body(req);
+      const k = b.k === 'img' ? 'img' : b.k === 'mxh' ? 'mxh' : ''; if (!k) fail(400, 'Nhiệm vụ không hợp lệ.');
+      const me = await myToday(env, s.name), task = me.tasks.filter(x => x.k === k)[0];
+      if (!task) fail(400, 'Hôm nay bạn không có nhiệm vụ ' + LABEL[k] + '.');
+      const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).filter(x => /^[\w-]{10,}$/.test(x)).slice(0, 30);
+      if (k === 'img' && ids.length < task.need) fail(400, 'Cần ít nhất ' + task.need + ' ảnh.');
+      const t = nowInfo_();
+      if (task.done) await env.DB.prepare('DELETE FROM rows WHERE id=?').bind(task.done.id).run();
+      await env.DB.prepare('INSERT INTO rows(sheet,d,c) VALUES(?,?,?)').bind('PC', t.date, JSON.stringify([t.date, s.name, k, t.hm, JSON.stringify({ files: ids, note: String(b.note || '').slice(0, 500) })])).run();
+      return myToday(env, s.name);
+    },
+    'POST /api/pc/undo': async (env, req) => {
+      const s = await session(env, req); const b = await body(req);
+      const t = nowInfo_(), rep = (await reports(env, t.date))[s.name] || {}, d = rep[b.k];
+      if (d) await env.DB.prepare('DELETE FROM rows WHERE id=?').bind(d.id).run();
+      return myToday(env, s.name);
+    },
+    /** ADMIN / Leader: tình hình nhiệm vụ trong ngày */
+    'GET /api/pc/today': async (env, req, url) => {
+      await session(env, req, 1);
+      const d = url.searchParams.get('date') || nowInfo_().date;
+      return teamToday(env, /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : nowInfo_().date);
+    },
+    'POST /api/pc/cfg': async (env, req) => {
+      await session(env, req, 2); const b = await body(req), c = await cfgOf(env);
+      const hm = v => /^\d{1,2}:\d{2}$/.test(v || '') ? v : null;
+      if (hm(b.img)) c.img = b.img; if (hm(b.mxh)) c.mxh = b.mxh;
+      if (+b.imgMin >= 1 && +b.imgMin <= 20) c.imgMin = +b.imgMin;
+      await kvSet(env, 'pc_cfg', c); return c;
     },
     'POST /api/pc/import': async (env, req) => { await session(env, req, 2); return importSheet(env); },
     _cron: cron

@@ -258,6 +258,7 @@ html[data-theme=dark] .ca-c.SANG{background:#3A2E0A;color:#FCD34D}html[data-them
 .li-h7 select.S{background:#FEF1D6;border-color:#F59E0B;color:#92400E}.li-h7 select.C{background:#E5E7FD;border-color:#4F46E5;color:#3730A3}.li-h7 select.G{background:#FCE4EF;border-color:#DB2777;color:#9D174D}.li-h7 select.OFF,.li-h7 select.ST{background:var(--a-line);color:var(--a-mut)}
 .ca-t th.today{color:var(--a-blue);background:var(--a-bsoft);border-radius:10px 10px 0 0}.ca-t td.today{background:var(--a-bsoft)}.ca-t td.today .ca-c{box-shadow:0 0 0 2px var(--a-blue)}
 /* đăng ký lịch */
+.pcm{display:grid;gap:8px;margin:0 0 12px}.pcm-i{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1.5px solid #F5A524;background:linear-gradient(135deg,#FFF4DC,#FFE7B8);color:#5A3A00;border-radius:16px;padding:11px 12px;font:inherit;cursor:pointer;box-shadow:0 2px 10px rgba(245,165,36,.18)}.pcm-i .ic{font-size:26px;line-height:1}.pcm-i .tx{flex:1;min-width:0;display:flex;flex-direction:column}.pcm-i small{font-size:10.5px;font-weight:700;letter-spacing:.06em;opacity:.75}.pcm-i b{font-size:15.5px}.pcm-i em{font-style:normal;font-size:12px;opacity:.8}.pcm-i .st,.pcm-st{font-size:12px;font-weight:700;padding:4px 9px;border-radius:99px;background:rgba(255,255,255,.75);white-space:nowrap}.pcm-i .st.hot{background:#E5484D;color:#fff;animation:pcmP 1.2s infinite}.pcm-i.ok{border-color:#30A46C;background:linear-gradient(135deg,#E9F9EF,#D3F2DF);color:#14532D;box-shadow:none}.pcm-i.ok .st{color:#14532D}.pcm-i.bad{border-color:#E5484D;background:linear-gradient(135deg,#FFECEC,#FFD9D9);color:#7A1015}.pcm-i.bad .st{background:#E5484D;color:#fff}.pcm-st{background:var(--a-bg);color:var(--a-mut)}.pcm-st.ok{background:#D3F2DF;color:#14532D}.pcm-st.bad{background:#FFD9D9;color:#7A1015}.pcm-t{font-size:12.5px;padding:8px 12px;border-radius:12px;background:var(--a-bg);color:var(--a-mut)}.pcm-th{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}.pcm-th img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--a-bg)}@keyframes pcmP{50%{opacity:.55}}
 .pc-card{background:var(--a-card);border-radius:22px;box-shadow:var(--a-sh);overflow:hidden}
 .pc-h{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 0}.pc-h b{color:#C2410C;font-family:"Big Shoulders","Be Vietnam Pro",sans-serif;font-size:22px;letter-spacing:.02em}.pc-h span{color:var(--a-mut);font-weight:700;font-size:14px}
 .pc-dsc{text-align:center;color:var(--a-mut);font-size:13px;margin:8px 12px 10px}
@@ -807,6 +808,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     if (L >= 1) sec.push(['Leader', 'ml', [
       T('th', 'Hôm nay · cả nhóm', 'th', 'amber'),
       T('nh', 'Nhắc NV chưa làm', 'bellR', 'red'),
+      T('pct', 'Nhiệm vụ phân công', 'users', 'amber'),
       T('gv', 'Giao việc', 'send', 'indigo'),
       T('bshare', 'Bài share Fanpage', 'fb', 'blue')]]);
     return { sec };
@@ -825,16 +827,19 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
         late && lvl() >= 1 ? ['nhac', 'bellR', 'Nhắc người chưa làm', ''] : ['th', 'th', 'Xem tổng hợp', 'ghost']);
     } else {
       const xs = TK.map(k => Object.assign({ k }, myTask(k))).filter(x => x.cls !== 'off');
-      const d = xs.filter(x => x.cls === 'done').length;
       const rec = st.records[S.me] || {};
+      if (!rec.nghi) pcmTasks().forEach(x => xs.push({ k: 'pc_' + x.k, cls: x.done ? 'done' : x.late ? 'late' : 'open', left: x.left, deadline: x.dl, pc: x }));
+      const d = xs.filter(x => x.cls === 'done').length;
       const nx = xs.filter(x => x.cls !== 'done').sort((a2, b2) => (a2.cls === 'late' ? -1e4 : a2.left) - (b2.cls === 'late' ? -1e4 : b2.left))[0];
       let sub = '', cls = '', cta = null;
       if (rec.nghi) sub = rec.nghi.lich ? 'Hôm nay bạn OFF theo lịch — miễn việc' : 'Bạn đã báo nghỉ hôm nay — miễn việc';
       else if (!nx) { sub = 'Xuất sắc! Đã xong hết việc hôm nay'; cls = 'ok'; }
+      else if (nx.pc) { sub = (nx.cls === 'late' ? '⏰ ' : '') + nx.pc.label + (nx.cls === 'late' ? ' đã quá hạn ' : ' · hạn ') + nx.deadline; cls = nx.cls === 'late' ? 'bad' : nx.left <= 30 ? 'hot' : ''; }
       else if (nx.cls === 'late') { sub = TNAME[nx.k] + ' đã quá hạn ' + nx.deadline; cls = 'bad'; }
       else if (nx.cls === 'wait') sub = 'Tiếp theo: ' + TNAME[nx.k] + ' mở lúc ' + nx.open;
       else { sub = TNAME[nx.k] + ' · hạn ' + nx.deadline + (nx.left <= 60 ? ' (còn ' + nx.left + ' phút)' : ''); cls = nx.left <= 30 ? 'hot' : ''; }
-      if (nx && !rec.nghi && nx.cls !== 'wait') cta = nx.k === 'tiktok' ? ['task:tiktok', 'ttb', 'Gửi link TikTok', ''] : ['cam:' + nx.k, 'cam', 'Nộp ảnh · ' + TNAME[nx.k], ''];
+      if (nx && nx.pc) cta = ['pcm:' + nx.pc.k, nx.pc.k === 'img' ? 'cam' : 'tb', nx.pc.k === 'img' ? 'Nộp ảnh 8NTTT' : 'Báo xong BCNB - MXH', ''];
+      else if (nx && !rec.nghi && nx.cls !== 'wait') cta = nx.k === 'tiktok' ? ['task:tiktok', 'ttb', 'Gửi link TikTok', ''] : ['cam:' + nx.k, 'cam', 'Nộp ảnh · ' + TNAME[nx.k], ''];
       else if (nx && nx.cls === 'wait') cta = ['task:' + nx.k, 'clock', TNAME[nx.k] + ' · mở lúc ' + nx.open, 'ghost'];
       pc = heroHtml(d, xs.length, 'Hôm nay của bạn', rec.nghi ? 'Ngày nghỉ' : 'Xong ' + d + ' · Còn ' + (xs.length - d), sub, cls, cta);
       if (xs.length && d === xs.length && !rec.nghi) pc = pc.replace('</div></div>', '</div></div><div class="hx-ex">Giữ chuỗi ngày nhé 🔥</div>');
@@ -845,7 +850,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     const TS = tiles(), first = TS.sec[0][2];
     const left = isAdmin() || !S.me ? '' : first.reduce((n2, t) => n2 + (t.n ? t.n - t.d : 0), 0);
     let ix = 0;
-    el.innerHTML = pc + TS.sec.map((g, gi) => '<div class="sx"><h2>' + g[0] + '</h2>' + (gi === 0 && left ? '<span>' + left + ' việc cần làm</span>' : '') + '</div>' +
+    el.innerHTML = pc + TS.sec.map((g, gi) => '<div class="sx"><h2>' + g[0] + '</h2>' + (gi === 0 && left ? '<span>' + left + ' việc cần làm</span>' : '') + '</div>' + (gi === 0 ? pcmBanner() : '') +
       (g[1] === 'dg' ? '<div class="dg dg3">' + g[2].map(t => cardHtml(t, ix++)).join('') + '</div>' : '<div class="ml">' + g[2].map(rowHtml).join('') + '</div>')).join('');
     animIn(el);
     const n = isAdmin() ? 0 : TK.map(myTask).filter(x => x && x.cls === 'late').length;
@@ -905,7 +910,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
       return T(x, TNAME[x], TICON[x], x === 'tiktok' ? 'ink' : x === 'vesinh' ? 'teal' : x === 'sang' ? 'amber' : 'orange', Object.assign(info, { go: () => openTask(x) }));
     });
     if (k === 'tt') return groupSheet('Truyền thông', sub(['sang', 'chieu', 'tiktok']));
-    if (k === 'hn') return groupSheet('Hôm nay', [T('th', 'Tổng hợp', 'th', 'amber', { go: sumSheet })].concat(sub(['sang', 'chieu', 'tiktok', 'vesinh']), [T('vsmap', 'Sơ đồ vệ sinh', 'map', 'green', { go: () => screen('vs') })]));
+    if (k === 'hn') return groupSheet('Hôm nay', [T('th', 'Tổng hợp', 'th', 'amber', { go: sumSheet }), T('pct', 'Nhiệm vụ phân công', 'users', 'amber', { go: pcTeamSheet })].concat(sub(['sang', 'chieu', 'tiktok', 'vesinh']), [T('vsmap', 'Sơ đồ vệ sinh', 'map', 'green', { go: () => screen('vs') })]));
     if (k === 'gtb') return groupSheet('Gửi thông báo · Giao việc', [
       T('tbx', 'Gửi thông báo', 'tb', 'red', { sub: 'Khẩn, hẹn giờ, theo ca', go: () => screen('bell', 'Gửi thông báo') }),
       T('gv', 'Giao việc', 'send', 'indigo', { sub: 'Có hạn chót, cần ảnh', go: () => giaoSheet() })]);
@@ -934,6 +939,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
       T('pc', 'Phân công', 'users', 'amber', { sub: 'BCNB - MXH · Hình ảnh', go: pcSheet })
     ]).concat(A || !S.me ? [] : [T('ngh', 'Báo nghỉ đột xuất', 'clock', 'red', { sub: 'Hôm nay, ADMIN được báo', go: nghiSheet })]));
     if (k === 'th') return sumSheet();
+    if (k === 'pct') return pcTeamSheet();
     if (k === 'tr') return trSheet();
     if (k === 'ld') return groupSheet('Công việc Leader', [
       T('nh', 'Nhắc NV chưa làm', 'bellR', 'red', { go: nhacSheet }),
@@ -1115,6 +1121,97 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
   const CAL = { SANG: 'Sáng', TOI: 'Tối', DUP: 'Đúp', GAY: 'Gãy', OFF: 'OFF', ST: 'ST khác', '': 'Chưa có' };
   const CAB = { SANG: 'S', TOI: 'T', DUP: 'Đ', GAY: 'G', OFF: '–', ST: 'ST', '': '?' };
   const LLV = {};
+  /* ---------- 🎯 Nhiệm vụ phân công của tôi (thẻ đầu Công việc hằng ngày) ---------- */
+  const PCM = { d: null };
+  const pcmTasks = () => (!isAdmin() && S.me && PCM.d && PCM.d.tasks) || [];
+  async function pcmLoad() { if (isAdmin() || !LS.get('tok')) return; try { const r = await J('/api/pc/me'); const ch = JSON.stringify(r.tasks) + JSON.stringify(r.tmr) !== JSON.stringify(PCM.d && PCM.d.tasks) + JSON.stringify(PCM.d && PCM.d.tmr); PCM.d = r; if (ch) renderCv(); } catch (e) {} }
+  const PCI = { mxh: '📣', img: '📷' };
+  function pcmStat(x) {
+    if (x.done) return ['ok', '✓ Xong ' + x.done.time];
+    if (x.late) return ['bad', 'Quá hạn ' + x.dl];
+    return [x.left <= 60 ? 'hot' : '', x.left <= 90 ? 'Còn ' + x.left + ' phút' : 'Hạn ' + x.dl];
+  }
+  function pcmBanner() {
+    const ts = pcmTasks(), tm = PCM.d && PCM.d.tmr;
+    if (!ts.length && !tm) return '';
+    return '<div class="pcm">' + ts.map(x => { const st = pcmStat(x);
+      return '<button type="button" class="pcm-i ' + (x.done ? 'ok' : x.late ? 'bad' : '') + '" data-a3="pcm" data-k="' + x.k + '"><span class="ic">' + PCI[x.k] + '</span><span class="tx"><small>' + (x.k === 'mxh' ? 'HÔM NAY BẠN TRỰC' : 'HÔM NAY BẠN KIỂM TRA') + '</small><b>' + esc(x.k === 'mxh' ? 'BCNB - MXH' : 'Hình ảnh 8NTTT') + '</b><em>' +
+        esc(x.k === 'img' ? 'Chụp ≥ ' + x.need + ' ảnh' + (x.alone ? ' · hôm nay bạn làm 1 mình' : x.partner ? ' · cùng ' + x.partner : '') : 'Xử lý BCNB, tương tác KH, truyền thông MXH') + '</em></span><span class="st ' + st[0] + '">' + esc(st[1]) + '</span></button>'; }).join('') +
+      (tm ? '<div class="pcm-t">🔔 Ngày mai (' + esc(tm.date.slice(8, 10) + '/' + tm.date.slice(5, 7)) + ') bạn ' + esc(tm.list.join(' + ')) + '</div>' : '') + '</div>';
+  }
+  /** Nộp báo cáo nhiệm vụ: 8NTTT = ảnh · MXH = bấm Đã xong (+ ghi chú) */
+  function pcmDo(k) {
+    const x = pcmTasks().filter(t => t.k === k)[0];
+    if (!x) return toast('Hôm nay bạn không có nhiệm vụ này');
+    const s = sheet({ title: x.label, html: '' });
+    let ids = [], busy = false;
+    const draw = () => {
+      const x2 = pcmTasks().filter(t => t.k === k)[0] || x, st = pcmStat(x2), dn = x2.done;
+      let h = '<div class="a3c" style="padding:14px"><div class="a3-row"><span style="font-size:30px">' + PCI[k] + '</span><div class="f1"><b>' + esc(k === 'img' ? 'Kiểm tra hình ảnh 8NTTT' : 'Trực BCNB - MXH') + '</b><div class="a3-mu">' + esc(k === 'img' ? 'Kiểm tra kỹ hình ảnh mọi ngóc ngách, đảm bảo 8NTTT. Chụp ≥ ' + x2.need + ' ảnh các khu đã kiểm tra.' : 'Xử lý BCNB trong ngày, tương tác KH và truyền thông MXH (sáng + chiều).') + '</div></div></div>' +
+        '<div class="pcm-i ' + (dn ? 'ok' : x2.late ? 'bad' : '') + '" style="margin-top:10px;cursor:default"><span class="tx"><b>' + (dn ? 'Đã nộp lúc ' + esc(dn.time) : 'Hạn ' + esc(x2.dl)) + '</b>' + (x2.partner ? '<em>' + (x2.alone ? 'Hôm nay bạn làm 1 mình' : 'Cùng ' + esc(x2.partner)) + '</em>' : '') + '</span><span class="st ' + st[0] + '">' + esc(st[1]) + '</span></div></div>';
+      if (dn) {
+        h += (dn.files.length ? '<div class="pcm-th" data-a3pc="view">' + dn.files.map(id => '<img src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w300" alt="">').join('') + '</div>' : '') +
+          (dn.note ? '<p class="a3-mu" style="margin:8px 4px">Ghi chú: ' + esc(dn.note) + '</p>' : '') +
+          '<button class="a3-btn sec" data-a3pc="redo" style="margin-top:12px">' + (k === 'img' ? 'Nộp lại ảnh' : 'Huỷ báo xong') + '</button>';
+      } else if (k === 'img') {
+        h += '<div class="pcm-th">' + ids.map(o => '<img src="' + o.u + '" alt="">').join('') + '</div>' +
+          '<button class="a3-btn sec" data-a3pc="pick" style="margin-top:12px">' + ic('cam') + (ids.length ? 'Thêm ảnh (' + ids.length + '/' + x2.need + ')' : 'Chọn / chụp ảnh') + '</button>' +
+          '<button class="a3-btn" data-a3pc="send" style="margin-top:10px"' + (ids.length < x2.need ? ' disabled' : '') + '>Nộp báo cáo 8NTTT</button>';
+      } else {
+        h += '<label class="a3-lb" for="pcmN">Ghi chú (không bắt buộc)</label><textarea class="a3-ta" id="pcmN" maxlength="500" placeholder="VD: đã trả lời 12 bình luận, xử lý 2 BCNB…"></textarea>' +
+          '<button class="a3-btn" data-a3pc="send" style="margin-top:12px">✓ Đã xong BCNB - MXH hôm nay</button>';
+      }
+      s.body.innerHTML = h;
+    };
+    const after = r => { PCM.d = r; renderCv(); draw(); };
+    s.body.addEventListener('click', async e => {
+      const b = e.target.closest('[data-a3pc]'); if (!b || busy) return;
+      const t = b.dataset.a3pc, x2 = pcmTasks().filter(q => q.k === k)[0] || x;
+      if (t === 'view') return window.openViewer(x2.label, 'Nộp lúc ' + x2.done.time, x2.done.files);
+      if (t === 'redo') { try { after(await J('/api/pc/undo', { k })); ids = []; } catch (er) { toast(er.message, 'err'); } return; }
+      if (t === 'pick') {
+        const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
+        inp.onchange = async () => {
+          const fs = [...inp.files]; if (!fs.length) return; busy = true;
+          for (let i = 0; i < fs.length; i++) {
+            b.textContent = 'Đang tải ảnh ' + (i + 1) + '/' + fs.length + '…';
+            try { const u = await window.compress(fs[i], 1600, 0.8); const r = await J('/api/pc/up', { img: u }); ids.push({ id: r.id, u }); }
+            catch (er) { toast(er.message, 'err'); }
+          }
+          busy = false; draw();
+        };
+        inp.click(); return;
+      }
+      if (t === 'send') {
+        const note = (s.body.querySelector('#pcmN') || {}).value || '';
+        window.ux438(b, () => J('/api/pc/done', { k, ids: ids.map(o => o.id), note }), { busy: 'Đang nộp', ok: 'Đã nộp' })
+          .then(r => { ids = []; after(r); toast('Đã nộp ' + x2.label); }).catch(er => toast(er.message, 'err'));
+      }
+    });
+    draw();
+  }
+  /** ADMIN / Leader: nhiệm vụ phân công hôm nay của cả nhóm */
+  function pcTeamSheet() {
+    const s = sheet({ title: 'Nhiệm vụ phân công', html: '<div class="sk" style="height:200px"></div>' });
+    let D = null, date = '';
+    const draw = () => {
+      const st = x => x.done ? (x.late ? ['bad', 'Nộp trễ ' + x.done.time] : ['ok', '✓ ' + x.done.time]) : x.late ? ['bad', 'Chưa nộp · quá hạn'] : ['', 'Chưa nộp · hạn ' + x.dl];
+      s.body.innerHTML = '<div class="a3c a3-row" style="padding:10px 12px"><div class="f1"><b>' + esc(D.date.slice(8, 10) + '/' + D.date.slice(5, 7)) + '</b><div class="a3-mu">8NTTT hạn ' + esc(D.cfg.img) + ' (≥ ' + D.cfg.imgMin + ' ảnh) · MXH hạn ' + esc(D.cfg.mxh) + '</div></div>' +
+        '<label class="a3-btn sec sm" style="position:relative">' + ic('ca') + 'Ngày<input type="date" data-pt="d" value="' + esc(D.date) + '" style="position:absolute;inset:0;opacity:0;width:100%"></label></div>' +
+        (D.items.length ? '<div class="pl">' + D.items.map((x, i) => { const c = st(x);
+          return '<button type="button" class="pr" style="--i:' + i + '" data-pt="v" data-i="' + i + '">' + avHtml(x.n) + '<span class="nm"><b>' + esc(x.n) + '</b><small>' + PCI[x.k] + ' ' + esc(x.label) + (x.done && x.done.files.length ? ' · ' + x.done.files.length + ' ảnh' : '') + (x.done && x.done.note ? ' · ' + esc(x.done.note) : '') + '</small></span><span class="pcm-st ' + c[0] + '">' + esc(c[1]) + '</span></button>'; }).join('') + '</div>'
+          : '<div class="a3-empty">' + ic('ca') + 'Ngày này không có nhiệm vụ phân công.</div>') +
+        '<button class="a3-btn sec" data-pt="pc" style="margin-top:14px">Xem bảng phân công tuần</button>';
+    };
+    const load = async () => { try { D = await J('/api/pc/today' + (date ? '?date=' + date : '')); draw(); } catch (e) { s.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; } };
+    s.body.addEventListener('change', e => { if (e.target.dataset.pt === 'd') { date = e.target.value; load(); } });
+    s.body.addEventListener('click', e => {
+      const b = e.target.closest('[data-pt]'); if (!b) return;
+      if (b.dataset.pt === 'pc') return pcSheet();
+      if (b.dataset.pt === 'v') { const x = D.items[+b.dataset.i]; if (x.done && x.done.files.length) window.openViewer(x.n + ' · ' + x.label, 'Nộp lúc ' + x.done.time, x.done.files); }
+    });
+    load();
+  }
   /** 👥 Phân công (Bảng 4 cũ): BCNB - MXH mỗi ngày (NV làm đúp) + Hình ảnh 8NTTT cả tuần (2 NV) */
   function pcSheet() {
     const s = sheet({ title: 'Phân công', html: '<div class="sk" style="height:60px"></div><div class="sk" style="height:320px"></div>' });
@@ -1149,7 +1246,12 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
         '<div class="pc-lg"><span><span class="pc-av tmp sm" style="background:#94a3b8"></span> chấm cam = tạm gán</span><span>Viền xanh = ngày của bạn</span><span>Chạm 1 ngày để xem người làm đúp</span></div></div>';
       if (!D.hasLich && !D.days.some(x => x.mxh)) h += '<p class="a3-mu" style="margin:10px 4px">Tuần này chưa có lịch MWG của NV nên chưa phân công được.</p>';
       if (D.admin) h += '<div class="a3-row" style="gap:8px;margin-top:14px">' + (!D.frozen && D.hasLich ? '<button class="a3-btn sec" data-pc="re" style="flex:1">🔀 Phân công lại</button>' : '') + '<button class="a3-btn sec" data-pc="imp" style="flex:1">📥 Chép lại từ Sheet GAS</button></div>' +
-        '<p class="a3-mu" style="margin:8px 4px 0">Phân công tự cập nhật khi lịch MWG đổi; ngày đã qua giữ nguyên. Ngày có ≥ 2 người làm đúp: bấm vào ngày để chọn tay.</p>';
+        '<p class="a3-mu" style="margin:8px 4px 0">Phân công tự cập nhật khi lịch MWG đổi; ngày đã qua giữ nguyên. Ngày có ≥ 2 người làm đúp: bấm vào ngày để chọn tay.</p>' +
+        (D.cfg ? '<div class="a3c" style="margin-top:14px;padding:12px"><b>⏰ Hạn nộp nhiệm vụ hằng ngày</b><div class="a3-row" style="gap:8px;margin-top:8px;flex-wrap:wrap">' +
+          '<label class="f1" style="min-width:90px"><span class="a3-mu">Hạn 8NTTT</span><input class="a3-in" type="time" id="pcfI" value="' + esc(D.cfg.img) + '"></label>' +
+          '<label class="f1" style="min-width:90px"><span class="a3-mu">Số ảnh tối thiểu</span><input class="a3-in" type="number" min="1" max="20" id="pcfN" value="' + D.cfg.imgMin + '"></label>' +
+          '<label class="f1" style="min-width:90px"><span class="a3-mu">Hạn BCNB - MXH</span><input class="a3-in" type="time" id="pcfM" value="' + esc(D.cfg.mxh) + '"></label></div>' +
+          '<button class="a3-btn sec" data-pc="cfg" style="margin-top:10px">Lưu hạn nộp</button><button class="a3-btn sec" data-pc="team" style="margin-top:8px">Xem ai đã nộp hôm nay</button></div>' : '');
       s.body.innerHTML = h;
     };
     const load = async w => {
@@ -1163,6 +1265,8 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
       if (t === 'd') { open = open === +b.dataset.i ? -1 : +b.dataset.i; return draw(); }
       if (t === 'pick') { try { D = Object.assign(D, await J('/api/pc/pick', { week, iso: b.dataset.iso, n: b.dataset.n })); open = -1; draw(); toast('Đã chọn ' + b.dataset.n); } catch (er) { toast(er.message, 'err'); } return; }
       if (t === 'imp') { try { const r = await J('/api/pc/import', {}); toast('Đã chép ' + r.weeks.length + ' tuần' + (r.skip.length ? ' · bỏ qua: ' + r.skip.join(', ') : '')); load(week); } catch (er) { toast(er.message, 'err'); } return; }
+      if (t === 'team') return pcTeamSheet();
+      if (t === 'cfg') { const q = id => s.body.querySelector(id).value; window.ux438(b, () => J('/api/pc/cfg', { img: q('#pcfI'), imgMin: q('#pcfN'), mxh: q('#pcfM') })).then(c => { D.cfg = c; toast('Đã lưu hạn nộp'); }).catch(er => toast(er.message, 'err')); return; }
       if (t === 're') { try { D = Object.assign(D, await J('/api/pc/reshuffle', { week })); draw(); toast('Đã phân công lại'); } catch (er) { toast(er.message, 'err'); } }
     });
     load('');
@@ -1707,7 +1811,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     // Dashboard 1896 (/dash = dash.html trong khung, tự cuộn bên trong): ADMIN thấy hết, NV thấy tổng siêu thị + số của mình
     const t = $('tab-db');
     if (!t.querySelector('#dbFr')) {
-      t.innerHTML = '<iframe id="dbFr" src="/dash?v=3.9.1" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
+      t.innerHTML = '<iframe id="dbFr" src="/dash?v=3.9.2" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
       addEventListener('resize', sizeDb);
     }
     requestAnimationFrame(sizeDb);
@@ -1825,11 +1929,13 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
       e.stopPropagation(); const g = a.dataset.go;
       if (g === 'th') return sumSheet();
       if (g === 'nhac') return nhacSheet();
+      if (g.indexOf('pcm:') === 0) return pcmDo(g.slice(4));
       if (g.indexOf('task:') === 0) return openTask(g.slice(5));
       if (g.indexOf('cam:') === 0) { openTask(g.slice(4)); const z = document.querySelector('#tab-home .u032-zone'); if (z) z.click(); return; }
       return;
     }
-    if (A === 'pc') { const g = a.dataset.go; if (g === 'th') return sumSheet(); if (g.indexOf('task:') === 0) return openTask(g.slice(5)); return; }
+    if (A === 'pcm') return pcmDo(a.dataset.k);
+    if (A === 'pc') { const g = a.dataset.go; if (g === 'th') return sumSheet(); if (g.indexOf('pcm:') === 0) return pcmDo(g.slice(4)); if (g.indexOf('task:') === 0) return openTask(g.slice(5)); return; }
     if (A === 'nhac') { const X = teamTask(a.dataset.k); return nhac(X.list.filter(x => x.s.cls === 'late' || x.s.cls === 'open').map(x => x.n), a.dataset.k); }
     if (A === 'nhac1') return nhac([a.dataset.n], a.dataset.k);
     if (A === 'pv') { const X = teamTask(a.dataset.k).list.filter(x => x.n === a.dataset.n)[0]; return showRec(a.dataset.n, a.dataset.k, X && X.rec, TNAME[a.dataset.k]); }
@@ -1875,7 +1981,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     if (d.t === 'push') pwqLoad();
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (window.__upd58 && !SHEETS.length) return location.reload(); loadInbox(); gyBadge(); });
-  setInterval(() => { if (!document.hidden) { loadInbox(); renderCv(); pwqLoad(); } }, 60000);
+  setInterval(() => { if (!document.hidden) { loadInbox(); renderCv(); pwqLoad(); pcmLoad(); } }, 60000);
 
   /* ---------------- API cho index.html ---------------- */
   window.APP3 = {
@@ -1899,11 +2005,12 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     window.closeViewer = function () { const p = document.querySelector('.pv'); if (p) p.remove(); };
     if (!LS.get('tok')) return;
     headerShrink(); ptr(); offline();
-    renderCv(); loadInbox(); gyBadge(); pwqLoad(); vpCount();
+    renderCv(); loadInbox(); gyBadge(); pwqLoad(); vpCount(); pcmLoad();
     if (/#pwreq/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pwqSheet, 400); }
     if (/#bh/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pgSales, 400); }
     if (/#vp/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(vpSheet, 400); }
-    if (/#pc/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pcSheet, 400); }
+    if (/#pcm/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(() => { if (isAdmin() || lvl() >= 1 && !pcmTasks().length) return pcTeamSheet(); pcmLoad().then(() => { const x = pcmTasks().filter(t => !t.done)[0] || pcmTasks()[0]; x ? pcmDo(x.k) : pcSheet(); }); }, 400); }
+    else if (/#pc/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pcSheet, 400); }
     if (/#lich/.test(location.hash)) { const cf = /#lichcf/.test(location.hash); history.replaceState(null, '', '/'); setTimeout(cf ? lichCfgSheet : lichSheet, 400); }
     setTimeout(coach, 1200);
   });
