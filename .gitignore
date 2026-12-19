@@ -5,3 +5,5 @@ app/deploy.log
 __pycache__/
 app/public/toroi-page.html
 app/public/pgs-page.html
+app/package-lock.json
+app/*.png
