@@ -261,6 +261,9 @@ html[data-theme=dark] .ca-c.SANG{background:#3A2E0A;color:#FCD34D}html[data-them
 .li-c{height:38px;border-radius:10px;background:var(--a-line);color:var(--a-ink);font-weight:800;font-size:14px;transition:transform .2s var(--a-spring),background-color .2s}.li-c:active{transform:scale(.9)}
 .li-c.on{background:#DC2626;color:#fff}.li-c i{font-style:normal;font-size:11px;color:var(--a-mut)}.li-c:disabled{opacity:.45}
 .li-r{display:flex;align-items:center;gap:8px;margin-top:8px}.li-r .ca-c{font-size:12px;padding:5px 9px}
+.li-off{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:10px}
+.li-o{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 0;border-radius:12px;background:var(--a-line);color:var(--a-ink);transition:transform .2s var(--a-spring)}.li-o:active{transform:scale(.92)}.li-o b{font-size:13px}.li-o span{font-size:11px;color:var(--a-mut)}.li-o i{font-style:normal;font-size:10px;font-weight:800;min-height:13px;color:var(--a-mut)}
+.li-o.on{background:#DC2626;color:#fff}.li-o.on span,.li-o.on i{color:#fff}.li-o:disabled{opacity:.45}
 .li-miss{margin:8px 0 0;font-size:13px;font-weight:700;color:#B45309}
 .li-pd{padding:8px 0;border-top:1px solid var(--a-line)}.li-pdh{display:flex;justify-content:space-between;margin-bottom:6px}
 .li-k{min-height:36px;padding:0 12px;font-size:13px}.li-k:disabled{opacity:.35}
@@ -1062,7 +1065,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     const sc = LI.s.body.scrollTop;
     const w0 = D.days[0], w6 = D.days[6];
     let h = '<div class="li-wk"><button class="a3-btn sec sm" data-li="wk" data-n="-7" aria-label="Tuần trước">‹</button><b>' + esc(w0.l) + ' → ' + esc(w6.l) + '</b><button class="a3-btn sec sm" data-li="wk" data-n="7" aria-label="Tuần sau">›</button></div>';
-    if (D.admin) h += '<div class="a3-chips li-tabs"><button class="a3-chip' + (LI.tab === 'nv' ? ' on' : '') + '" data-li="tab" data-t="nv">NV đăng ký bận</button><button class="a3-chip' + (LI.tab === 'pg' ? ' on' : '') + '" data-li="tab" data-t="pg">PG chọn ca</button></div>';
+    if (D.admin) h += '<div class="a3-chips li-tabs"><button class="a3-chip' + (LI.tab === 'nv' ? ' on' : '') + '" data-li="tab" data-t="nv">NV đăng ký OFF</button><button class="a3-chip' + (LI.tab === 'pg' ? ' on' : '') + '" data-li="tab" data-t="pg">PG chọn ca</button></div>';
     h += LI.tab === 'pg' ? liPg(D) : liNv(D);
     LI.s.body.innerHTML = h;
     LI.s.body.scrollTop = sc;
@@ -1071,29 +1074,18 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     return '<label class="a3-lb" for="liWho">' + lab + '</label><select class="a3-in" id="liWho"><option value="">— Chọn —</option>' + list.map(n => '<option' + (n === LI.who ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select>';
   }
   function liNv(D) {
-    const open = D.now < D.nvLock, me = D.admin ? LI.who : D.me;
-    let h = '<div class="a3c">' + lockTxt(D.nvLock, D.now) + '<p class="a3-mu" style="margin:8px 0 0">Mỗi tuần được đăng ký bận <b>tối đa 1 ca</b>. Ai không bận bấm "Tôi không bận". Mọi người đều xem được.</p></div>';
+    const open = D.now < D.nvLock || D.admin, me = D.admin ? LI.who : D.me;
+    let h = '<div class="a3c">' + lockTxt(D.nvLock, D.now) + '<p class="a3-mu" style="margin:8px 0 0">Mỗi tuần chọn <b>tối đa 1 ngày OFF</b>. Không chọn = đi làm bình thường.</p></div>';
     if (D.isPg && !D.admin) return h + '<div class="a3-empty">Bạn là PG: chọn ca ở phần PG.</div>';
-    const mine = D.busy.filter(x => x.name === me)[0];
     if (D.admin) h += '<div class="a3c">' + liWhoSel(D.nv, 'Đăng ký thay cho') + '</div>';
     if (me) {
-      h += '<div class="a3c"><b>' + (D.admin ? esc(me) : 'Ca bận của tôi') + '</b><div class="a3-mu" style="margin:2px 0 8px">' +
-        (!mine ? '⚠️ Chưa đăng ký' : mine.ca ? '✅ Bận ' + esc(D.days.filter(x => x.d === mine.day)[0].l) + ' · Ca ' + mine.ca + ' (' + D.ca[mine.ca - 1].t + ')' : '✅ Không bận tuần này') + '</div>' +
-        '<div class="li-g"><span></span>' + D.ca.map(c => '<span class="li-gh">Ca ' + c.n + '<small>' + c.t.replace('–', '<br>') + '</small></span>').join('') +
-        D.days.map(dd => '<span class="li-gd">' + esc(dd.l) + '</span>' + D.ca.map(c => {
-          const on = mine && mine.ca === c.n && mine.day === dd.d, n = D.busy.filter(x => x.ca === c.n && x.day === dd.d && x.name !== me).length;
-          return '<button class="li-c' + (on ? ' on' : '') + '" data-li="busy" data-d="' + dd.d + '" data-c="' + c.n + '"' + (!open && !D.admin ? ' disabled' : '') + ' aria-label="' + esc(dd.l) + ' ca ' + c.n + '">' + (on ? '✓' : n ? '<i>' + n + '</i>' : '') + '</button>';
-        }).join('')).join('') + '</div>' +
-        '<div class="a3-row" style="margin-top:12px;gap:8px"><button class="a3-btn' + (mine && !mine.ca ? '' : ' sec') + ' sm f1" data-li="free"' + (!open && !D.admin ? ' disabled' : '') + '>' + ic('check') + 'Tôi không bận</button>' +
-        (mine ? '<button class="a3-btn sec sm" data-li="clr"' + (!open && !D.admin ? ' disabled' : '') + '>Xoá đăng ký</button>' : '') + '</div>' +
-        '<p class="a3-mu" style="margin:8px 0 0">Chạm 1 ô để chọn ca bận, chạm lại để bỏ. Số trong ô = số người khác cũng bận ca đó.</p></div>';
+      const mine = D.busy.filter(x => x.name === me)[0];
+      h += '<div class="a3c"><b>' + (D.admin ? esc(me) : 'Ngày OFF của tôi') + '</b><div class="li-off">' +
+        D.days.map(dd => { const on = mine && mine.day === dd.d, n = D.busy.filter(x => x.day === dd.d && x.name !== me).length;
+          return '<button class="li-o' + (on ? ' on' : '') + '" data-li="off" data-d="' + dd.d + '"' + (open ? '' : ' disabled') + '><b>' + esc(dd.l.split(' ')[0]) + '</b><span>' + esc(dd.l.split(' ')[1]) + '</span><i>' + (on ? 'OFF' : n ? n + ' người' : '') + '</i></button>'; }).join('') +
+        '</div><p class="a3-mu" style="margin:8px 0 0">Chạm 1 ngày để chọn OFF, chạm lại để bỏ.</p></div>';
     }
-    // mọi người
-    const b = D.busy.filter(x => x.ca).sort((a, c) => a.day < c.day ? -1 : a.day > c.day ? 1 : a.ca - c.ca);
-    const free = D.busy.filter(x => !x.ca).map(x => x.name), done = new Set(D.busy.map(x => x.name)), miss = D.nv.filter(n => !done.has(n));
-    h += '<div class="a3c"><b>Cả siêu thị</b>' + (b.length ? b.map(x => '<div class="li-r"><span class="ca-c TOI">' + esc(D.days.filter(y => y.d === x.day)[0].l) + ' · Ca ' + x.ca + '</span><b class="f1">' + esc(x.name) + '</b><span class="a3-mu">' + D.ca[x.ca - 1].t + '</span></div>').join('') : '<div class="a3-mu" style="margin-top:6px">Chưa ai đăng ký bận.</div>') +
-      (free.length ? '<p class="a3-mu" style="margin:10px 0 0">✅ Không bận: ' + free.map(esc).join(', ') + '</p>' : '') +
-      (miss.length ? '<p class="li-miss">⏳ Chưa đăng ký (' + miss.length + '): ' + miss.map(esc).join(', ') + '</p>' : '<p class="a3-mu" style="margin:6px 0 0">Mọi người đã đăng ký.</p>') + '</div>';
+    h += '<div class="a3c"><b>Lịch OFF · Cả siêu thị</b>' + (D.busy.length ? D.busy.map(x => { const dd = D.days.filter(y => y.d === x.day)[0]; return '<div class="li-r"><span class="ca-c OFF">' + esc(dd ? dd.l : x.day) + '</span><b>' + esc(x.name) + '</b></div>'; }).join('') : '<div class="a3-mu" style="margin-top:6px">Chưa ai đăng ký OFF.</div>') + '</div>';
     return h;
   }
   /** Ngày này nếu chỉ còn mình chưa chọn mà ca sáng/tối đang trống → chỉ được chọn ca bù */
@@ -1151,11 +1143,10 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     const D = LI.d, t = a.dataset.li;
     if (t === 'wk') { LI.week = addDaysC(LI.week, +a.dataset.n); LI.d = null; return liLoad(true); }
     if (t === 'tab') { LI.tab = a.dataset.t; LI.who = ''; const w = LI.tab === 'pg' ? D.pgOpen : D.nvOpen; if (w !== LI.week) { LI.week = w; return liLoad(true); } return liDraw(); }
-    if ((t === 'busy' || t === 'free' || t === 'clr' || t === 'pg') && D.admin && !LI.who) return toast('Chọn tên người trước', 'err');
-    if (t === 'busy') {
+    if ((t === 'off' || t === 'pg') && D.admin && !LI.who) return toast('Chọn tên người trước', 'err');
+    if (t === 'off') {
       const me = D.admin ? LI.who : D.me, mine = D.busy.filter(x => x.name === me)[0];
-      if (mine && mine.ca === +a.dataset.c && mine.day === a.dataset.d) return liPost('/api/lich/busy', { clear: 1 });
-      return liPost('/api/lich/busy', { day: a.dataset.d, ca: +a.dataset.c });
+      return liPost('/api/lich/busy', mine && mine.day === a.dataset.d ? { clear: 1 } : { day: a.dataset.d });
     }
     if (t === 'hedit') { LI.hEdit = 1; return liDraw(); }
     if (t === 'hsend' || t === 'hcancel') {
@@ -1164,8 +1155,6 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
       try { await J('/api/lich/hreq', v); LI.hEdit = 0; toast(t === 'hcancel' ? 'Đã huỷ yêu cầu' : 'Đã gửi, chờ quản lý duyệt'); } catch (er) { toast(er.message, 'err'); }
       LI.busy = false; return liLoad(true);
     }
-    if (t === 'free') return liPost('/api/lich/busy', { ca: 0 });
-    if (t === 'clr') return liPost('/api/lich/busy', { clear: 1 });
     if (t === 'pg') {
       const me = D.admin ? LI.who : D.me, cur = (D.pg[me] || {})[a.dataset.d];
       return liPost('/api/lich/pg', { day: a.dataset.d, kind: cur === a.dataset.k ? '' : a.dataset.k });

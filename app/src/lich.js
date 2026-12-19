@@ -62,7 +62,7 @@ export function lichRoutes(H) {
     const pgs = Object.keys(cfg).filter(n => names.indexOf(n) >= 0);
     const nv = names.filter(n => pgs.indexOf(n) < 0);
     const ds = days7(week);
-    const busy = (await env.DB.prepare('SELECT name,day,ca,at FROM llv_busy WHERE week=?').bind(week).all()).results || [];
+    const busy = (await env.DB.prepare('SELECT name,day,at FROM llv_busy WHERE week=? AND day IS NOT NULL ORDER BY day,at').bind(week).all()).results || [];
     const pgr = (await env.DB.prepare('SELECT name,day,kind,by FROM llv_pg WHERE week=?').bind(week).all()).results || [];
     const pg = {}; pgr.forEach(x => { (pg[x.name] = pg[x.name] || {})[x.day] = x.kind; });
     const mw = await mwgRows(env, ds[0], ds[6]);
@@ -280,9 +280,9 @@ export function lichRoutes(H) {
         const c = {}; r.forEach(x => { c[x.name] = x.n; });
         return pgs.filter(n => (c[n] || 0) < 7);
       };
-      const what = kind === 'nv' ? 'đăng ký ca bận' : 'chọn ca PG';
+      const what = kind === 'nv' ? 'đăng ký OFF' : 'chọn ca PG';
       const lk = lockFn(week), hh = kind === 'nv' ? '08:00 thứ 6' : '08:00 Chủ nhật';
-      for (const [i, at] of [[1, lk - 12 * 3600e3], [2, lk - 2 * 3600e3]]) {
+      if (kind === 'pg') for (const [i, at] of [[1, lk - 12 * 3600e3], [2, lk - 2 * 3600e3]]) {
         await once('lichrem:' + kind + ':' + week + ':' + i, at, async () => {
           const ms = await missing(week);
           if (ms.length) await notify(env, { kind: 'lich', title: '📅 Nhắc ' + what, body: 'Bạn chưa ' + what + ' ' + lab + '. Hạn chót ' + hh + '. Vào Công việc › Ca làm việc › Đăng ký lịch.', staff: ms, admin: false, force: true, url: '/#lich' });
@@ -294,9 +294,8 @@ export function lichRoutes(H) {
         const plab = 'tuần ' + dm(prev) + '–' + dm(addDays_(prev, 6));
         let body = '';
         if (kind === 'nv') {
-          const b = (await env.DB.prepare('SELECT name,day,ca FROM llv_busy WHERE week=? AND ca>0 ORDER BY day,ca').bind(prev).all()).results || [];
-          const ms = await missing(prev);
-          body = (b.length ? 'Bận: ' + b.map(x => x.name + ' ' + DOW[days7(prev).indexOf(x.day)] + ' ca ' + x.ca).join(', ') : 'Không ai đăng ký bận.') + (ms.length ? '\nChưa đăng ký: ' + ms.join(', ') : '');
+          const b = (await env.DB.prepare('SELECT name,day FROM llv_busy WHERE week=? AND day IS NOT NULL ORDER BY day').bind(prev).all()).results || [];
+          body = b.length ? 'Lịch OFF: ' + b.map(x => DOW[days7(prev).indexOf(x.day)] + ' ' + dm(x.day) + ' - ' + x.name).join(', ') : 'Không ai đăng ký OFF.';
         } else {
           const r = (await env.DB.prepare('SELECT name,day,kind FROM llv_pg WHERE week=?').bind(prev).all()).results || [];
           const holes = days7(prev).map((d, i) => {
@@ -326,13 +325,13 @@ export function lichRoutes(H) {
       const week = String(b.week || ''); if (!validWeek(week)) fail(400, 'Tuần không hợp lệ.');
       const name = s.level >= 2 && b.name ? String(b.name) : s.name;
       if (!name || (s.role === 'admin' && !b.name)) fail(400, 'ADMIN chọn tên nhân viên.');
-      if ((await pgCfg(env))[name]) fail(400, 'PG chọn ca ở phần PG, không đăng ký bận.');
-      if (s.level < 2 && now() >= nvLock(week)) fail(400, 'Đã khoá đăng ký bận tuần này (08:00 thứ 6).');
+      if ((await pgCfg(env))[name]) fail(400, 'PG chọn ca ở phần PG.');
+      if (s.level < 2 && now() >= nvLock(week)) fail(400, 'Đã khoá đăng ký OFF tuần này (08:00 thứ 6).');
       if (b.clear) await env.DB.prepare('DELETE FROM llv_busy WHERE week=? AND name=?').bind(week, name).run();
-      else {
-        const ca = Number(b.ca) || 0, day = ca ? String(b.day || '') : null;
-        if (ca && (ca < 1 || ca > 6 || days7(week).indexOf(day) < 0)) fail(400, 'Ca không hợp lệ.');
-        await env.DB.prepare('INSERT INTO llv_busy(week,name,day,ca,at) VALUES(?,?,?,?,?) ON CONFLICT(week,name) DO UPDATE SET day=excluded.day, ca=excluded.ca, at=excluded.at').bind(week, name, day, ca, now()).run();
+      else {   // 1 ngày OFF / tuần (không đăng ký = đi làm bình thường)
+        const day = String(b.day || '');
+        if (days7(week).indexOf(day) < 0) fail(400, 'Ngày không hợp lệ.');
+        await env.DB.prepare('INSERT INTO llv_busy(week,name,day,ca,at) VALUES(?,?,?,0,?) ON CONFLICT(week,name) DO UPDATE SET day=excluded.day, ca=0, at=excluded.at').bind(week, name, day, now()).run();
       }
       await bump(env);
       return state(env, s, week);
