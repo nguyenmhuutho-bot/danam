@@ -9,8 +9,8 @@ import * as google from './google.js';
 const now = () => Date.now();
 const PATH_OK = /^(meta|nhanVien|thiDuaNV|phien)\/[\w.-]{1,80}$/;
 const NV_META = ['meta/info', 'meta/luyKeST', 'meta/thiDuaLuyKe'];   // NV được xem (số chung của siêu thị)
-const MODELS = ['gemini-flash-latest', 'gemini-2.5-flash'];
-const LITE = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite'];
+const MODELS = ['gemini-flash-latest', 'gemini-3-flash-preview'];
+const LITE = ['gemini-flash-lite-latest', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /** Mã NV MWG → tên tài khoản app (NV siêu thị, không gồm PG). Tự ghép theo lịch MWG, ADMIN sửa tay được (kv ma_nv). */
@@ -73,10 +73,14 @@ export function dashRoutes(H) {
         if (bad[model]) continue;
         const gc = { temperature: 0, responseMimeType: 'application/json' };
         const th = noThink[model] ? null : think(model); if (th) gc.thinkingConfig = th;
-        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
-          method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-          body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: gc })
-        });
+        let r;
+        try {
+          r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+            body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: gc }),
+            signal: AbortSignal.timeout(/lite/.test(model) ? 60000 : 40000)   // Google quá tải: chờ tối đa 40 giây rồi đổi model
+          });
+        } catch (e) { last = 'Gemini ' + model + ' trả lời quá chậm'; bad[model] = 1; continue; }
         const t = await r.text();
         if (r.ok) {
           let j; try { j = JSON.parse(t); } catch { last = 'Gemini trả về lỗi định dạng'; continue; }
