@@ -89,13 +89,14 @@
       if (document.getElementById('pw58')) return;
       const w = document.createElement('div');
       w.id = 'pw58';
-      w.innerHTML = `<style>
+      w.innerHTML = `<style data-keep>
 #pw58{position:fixed;inset:0;z-index:9998;background:rgba(10,26,58,.6);display:flex;align-items:center;justify-content:center;padding:20px;font-family:"Be Vietnam Pro",system-ui,sans-serif}
 #pw58 .bx{width:100%;max-width:360px;background:#fff;border-radius:20px;padding:22px 18px;color:#0f172a;box-shadow:0 20px 50px rgba(0,0,0,.35)}
 #pw58 h3{margin:0 0 4px;font-size:19px}#pw58 p{margin:0 0 12px;color:#64748b;font-size:14px;line-height:1.45}
 #pw58 input{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:12px;padding:12px;font:inherit;font-size:16px;margin-top:8px}
 #pw58 .row{display:flex;gap:8px;margin-top:14px}#pw58 button{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-size:15px;font-weight:700}
 #pw58 .ok{background:#0A1A3A;color:#fff}#pw58 .later{background:#eef2f7;color:#334155}#pw58 .err{color:#dc2626;font-size:13.5px;margin-top:8px;min-height:1em}
+html[data-theme=dark] #pw58 .bx{background:#15171C;color:#F5F6FA;box-shadow:0 0 0 1px #262A33}html[data-theme=dark] #pw58 p{color:#A3A9B5}html[data-theme=dark] #pw58 input{background:#000;border-color:#262A33;color:#F5F6FA}html[data-theme=dark] #pw58 .ok{background:#F5C330;color:#111}html[data-theme=dark] #pw58 .later{background:#262A33;color:#D6D9E0}
 </style><div class="bx"><h3>🔑 Đặt mật khẩu mới</h3><p>Bạn đang dùng mật khẩu mặc định. Đặt mật khẩu riêng để người khác không vào được tài khoản của bạn.</p>
 <input type="password" id="pw58a" placeholder="Mật khẩu mới (ít nhất 6 ký tự)" autocomplete="new-password">
 <input type="password" id="pw58b" placeholder="Nhập lại mật khẩu mới" autocomplete="new-password">
