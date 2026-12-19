@@ -58,9 +58,9 @@
       if (r.status === 401) return logout();
       return r.json().then(m => {
         const old = me;
-        me = { role: m.role, name: m.name, show: m.show || m.name, avatar: m.avatar || '', level: m.level, media: !!m.media, defaultPw: m.defaultPw };
+        me = { role: m.role, name: m.name, show: m.show || m.name, avatar: m.avatar || '', level: m.level, media: !!m.media, pg: !!m.pg, defaultPw: m.defaultPw };
         LS.set('me58', JSON.stringify(me)); window.ME = me;
-        if (!old || old.name !== me.name || old.level !== me.level || old.role !== me.role || !!old.media !== me.media) location.reload();
+        if (!old || old.name !== me.name || old.level !== me.level || old.role !== me.role || !!old.media !== me.media || !!old.pg !== me.pg) location.reload();
         badge(m.unread);
         if (window.__meChanged) window.__meChanged(me);
         if (m.defaultPw && !sessionStorage.getItem('pwLater')) firstPw();
