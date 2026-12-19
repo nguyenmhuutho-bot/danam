@@ -258,6 +258,24 @@ html[data-theme=dark] .ca-c.SANG{background:#3A2E0A;color:#FCD34D}html[data-them
 .li-h7 select.S{background:#FEF1D6;border-color:#F59E0B;color:#92400E}.li-h7 select.C{background:#E5E7FD;border-color:#4F46E5;color:#3730A3}.li-h7 select.G{background:#FCE4EF;border-color:#DB2777;color:#9D174D}.li-h7 select.OFF,.li-h7 select.ST{background:var(--a-line);color:var(--a-mut)}
 .ca-t th.today{color:var(--a-blue);background:var(--a-bsoft);border-radius:10px 10px 0 0}.ca-t td.today{background:var(--a-bsoft)}.ca-t td.today .ca-c{box-shadow:0 0 0 2px var(--a-blue)}
 /* đăng ký lịch */
+.pc-card{background:var(--a-card);border-radius:22px;box-shadow:var(--a-sh);overflow:hidden}
+.pc-h{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 0}.pc-h b{color:#C2410C;font-family:"Big Shoulders","Be Vietnam Pro",sans-serif;font-size:22px;letter-spacing:.02em}.pc-h span{color:var(--a-mut);font-weight:700;font-size:14px}
+.pc-dsc{text-align:center;color:var(--a-mut);font-size:13px;margin:8px 12px 10px}
+.pc-d7{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:0 8px 12px}
+.pc-dc{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;border-radius:14px;background:var(--a-bg);color:var(--a-ink);min-width:0;border:2px solid transparent}
+.pc-dc small{font-size:11px;color:var(--a-mut);font-weight:700}.pc-dc>b{font-size:17px;font-family:"Big Shoulders","Be Vietnam Pro",sans-serif}
+.pc-dc .nm{font-size:11px;font-weight:700;line-height:1.15;text-align:center;word-break:keep-all;overflow-wrap:normal}.pc-dc .nm i{display:block;font-style:normal;font-size:10px;color:#7C3AED}
+.pc-dc.past{opacity:.5}.pc-dc.today{background:#FEF3C7;border-color:#E9A23B;color:#0B1F44;opacity:1}.pc-dc.today small{color:#92400E}.pc-dc.me{border-color:#0EA5E9}.pc-dc.sel{box-shadow:0 0 0 2px #0B1F44}
+.pc-av{position:relative;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;color:#fff;font-weight:800;font-size:14px;flex:none;margin:2px 0}
+.pc-av.sm{width:16px;height:16px;margin:0 4px 0 0;vertical-align:-3px}.pc-av.none{background:#E2E8F0;color:#94A3B8}
+.pc-av.tmp::after{content:'';position:absolute;top:-2px;right:-3px;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #F97316}
+.pc-dc .red,.pc-img .red{color:#DC2626}
+.pc-pop{margin:0 10px 12px;padding:8px;border-radius:16px;background:var(--a-bg)}.pc-pop .t{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 6px;font-size:14px}.pc-pop .t button{width:32px;height:32px;border-radius:50%;color:var(--a-mut)}
+.pc-pop .o{display:flex;align-items:center;gap:8px;width:100%;padding:6px 8px;border-radius:12px;color:var(--a-ink);text-align:left}.pc-pop .o>span:not(.pc-av){flex:1;font-weight:700}.pc-pop .o small{color:var(--a-mut)}.pc-pop .o.on{background:#FEF3C7;color:#0B1F44}
+.pc-warn{color:#B45309;font-size:12.5px;padding:6px 6px 0}
+.pc-img{background:#FFF7ED;padding:14px 12px;text-align:center}.pc-img .t{color:#9A3412;font-weight:800;font-family:"Big Shoulders","Be Vietnam Pro",sans-serif;font-size:19px;letter-spacing:.03em}.pc-img .pc-dsc{color:#7C5A43}
+.pc-img .pp{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.pc-img .pp>span{display:inline-flex;align-items:center;gap:6px;padding:3px 12px 3px 3px;border-radius:22px;border:2px solid #EA580C;background:#fff;color:#7C2D12;font-weight:800;font-size:15px}.pc-img .pp>span.me{border-color:#0EA5E9}
+.pc-lg{display:flex;flex-wrap:wrap;gap:4px 14px;padding:10px 14px 14px;color:var(--a-mut);font-size:12.5px}
 .li-wk{display:flex;align-items:center;gap:8px;margin-bottom:10px}.li-wk b{flex:1;text-align:center;font-size:15px}
 .li-tabs{margin-bottom:10px}
 .li-lk{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:14px;color:var(--a-blue)}.li-lk svg{width:18px;height:18px}.li-lk.hot{color:#DC2626}.li-lk.off{color:var(--a-mut)}
@@ -1101,27 +1119,37 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
   function pcSheet() {
     const s = sheet({ title: 'Phân công', html: '<div class="sk" style="height:60px"></div><div class="sk" style="height:320px"></div>' });
     let week = '', D = null, open = -1;
+    const AVC = ['#0EA5E9', '#8B5CF6', '#10B981', '#EC4899', '#F59E0B', '#EF4444', '#14B8A6', '#6366F1', '#D946EF', '#84CC16', '#F97316', '#0891B2'];
+    const avc = n => { let h = 0; String(n || '').split('').forEach(c => { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return AVC[h % AVC.length]; };
+    const av = (n, tmp) => '<span class="pc-av' + (tmp ? ' tmp' : '') + '" style="background:' + avc(n) + '">' + esc(String(n || '?').trim().charAt(0).toUpperCase()) + '</span>';
+    const caR = c => { const a = String(c || '').split('').map(Number); return a.length > 1 && a[a.length - 1] - a[0] === a.length - 1 ? a[0] + '–' + a[a.length - 1] : a.join(','); };
     const draw = () => {
-      const me = D.me, f = d => d.slice(8, 10) + '/' + d.slice(5, 7);
-      let h = '<div class="li-wk"><button class="a3-btn sec sm" data-pc="w" data-d="-7" aria-label="Tuần trước">‹</button><b>' + esc(D.label) + (D.week === D.cur ? '<small class="a3-mu" style="display:block;font-size:12px">Tuần này</small>' : '') + '</b><button class="a3-btn sec sm" data-pc="w" data-d="7" aria-label="Tuần sau">›</button></div>';
-      if (!D.hasLich && !D.days.some(x => x.mxh)) h += '<div class="a3-empty">' + ic('ca') + 'Tuần này chưa có lịch làm việc của NV (lịch MWG), chưa phân công được.</div>';
-      h += '<div class="a3c" style="padding:12px"><b style="font-size:15px">📣 BCNB - MXH</b><div class="a3-mu" style="margin:2px 0 10px">Xử lý BCNB trong ngày, tương tác KH và truyền thông MXH (sáng + chiều). Chọn NV làm đúp, không ai đúp thì NV ca gãy.</div><div class="pl">' +
+      const me = D.me;
+      let h = '<div class="li-wk"><button class="a3-btn sec sm" data-pc="w" data-d="-7" aria-label="Tuần trước">‹</button><b>' + (D.week === D.cur ? 'Tuần này' : D.week < D.cur ? 'Tuần trước' : 'Tuần sau') + '</b><button class="a3-btn sec sm" data-pc="w" data-d="7" aria-label="Tuần sau">›</button></div>';
+      h += '<div class="pc-card"><div class="pc-h"><b>📣 BCNB - MXH</b><span>' + esc(D.label) + '</span></div><p class="pc-dsc">Xử lý BCNB trong ngày, tương tác KH và truyền thông MXH</p><div class="pc-d7">' +
         D.days.map((x, i) => {
-          const m = x.mxh, tmp = D.admin && x.options.length >= 2 && !x.manual, mine = m && me && m.n === me, td = x.iso === D.today;
-          return '<button type="button" class="pr" style="--i:' + i + ';min-height:56px;' + (mine ? 'box-shadow:inset 0 0 0 2px #D4A72C;' : '') + (x.iso < D.today ? 'opacity:.6;' : '') + '" data-pc="d" data-i="' + i + '">' +
-            '<span style="width:44px;text-align:center;flex:none"><b style="display:block;font-size:13px">' + x.dow + '</b><small class="a3-mu">' + x.date + '</small></span>' +
-            (m ? avHtml(m.n) + '<span class="nm" style="flex:1"><b>' + esc(m.n) + (mine ? ' (bạn)' : '') + '</b><small>ca ' + esc(m.cas) + (x.note ? ' · gãy' : '') + (x.manual ? ' · ADMIN chọn' : tmp ? ' · tạm gán' : '') + '</small></span>'
-              : '<span class="nm" style="flex:1;color:#DC2626"><b>Chưa có</b><small>' + esc(x.note || 'Chưa có lịch') + '</small></span>') +
-            (td ? '<small style="background:#0B1F44;color:#fff;border-radius:10px;padding:2px 8px">Hôm nay</small>' : '') + '</button>' +
-            (open === i ? '<div class="a3c" style="margin:-2px 0 4px;padding:10px">' + (D.admin && x.options.length >= 2 && !D.frozen
-              ? '<div class="a3-mu" style="margin-bottom:6px">Chọn người phụ trách ' + x.dow + ' ' + x.date + ':</div><div class="a3-chips">' + x.options.map(o => '<button class="a3-chip' + (m && o.n === m.n ? ' on' : '') + '" data-pc="pick" data-iso="' + x.iso + '" data-n="' + esc(o.n) + '">' + esc(o.n) + ' · ca ' + esc(o.cas) + '</button>').join('') + '</div>'
-              : '<div class="a3-mu">Làm đúp hôm đó: ' + (x.dup.length ? x.dup.map(o => esc(o.n) + ' (ca ' + esc(o.cas) + ')').join(', ') : 'không ai') + '</div>') + '</div>' : '');
-        }).join('') + '</div></div>';
-      h += '<div class="a3c" style="padding:12px;margin-top:12px"><b style="font-size:15px">📷 Hình ảnh 8NTTT · cả tuần</b><div class="a3-mu" style="margin:2px 0 10px">Kiểm tra kỹ hình ảnh mọi ngóc ngách, đảm bảo hình ảnh 8NTTT.</div>' +
-        (D.img.length ? '<div class="pl">' + D.img.map((n, i) => '<div class="pr" style="--i:' + i + ';min-height:52px;' + (me && n === me ? 'box-shadow:inset 0 0 0 2px #D4A72C' : '') + '">' + avHtml(n) + '<span class="nm"><b>' + (i + 1) + '. ' + esc(n) + (me && n === me ? ' (bạn)' : '') + '</b></span></div>').join('') + '</div>' : '<div style="color:#DC2626;font-weight:700">Chưa có</div>') +
-        (D.used.length ? '<div class="a3-mu" style="margin-top:8px">Đã làm trong ' + esc(D.month) + ': ' + D.used.map(u => esc(u.label) + ': ' + u.names.map(esc).join(', ')).join(' · ') + '</div>' : '') + '</div>';
-      h += (D.warnings || []).map(w => '<div class="a3-mu" style="color:#B45309;margin-top:8px">⚠ ' + esc(w) + '</div>').join('');
-      if (D.admin && !D.frozen && D.hasLich) h += '<button class="a3-btn sec" data-pc="re" style="margin-top:14px">🔀 Phân công lại tuần này</button><p class="a3-mu" style="margin:8px 4px 0">Phân công tự cập nhật khi lịch MWG đổi. Ngày có ≥ 2 người làm đúp: bấm vào ngày để chọn tay (giữ nguyên khi phân công lại).</p>';
+          const m = x.mxh, tmp = x.options.length >= 2 && !x.manual, gay = m && x.note;
+          const c = (x.iso < D.today ? ' past' : '') + (x.iso === D.today ? ' today' : '') + (i === open ? ' sel' : '') + (m && me && m.n === me ? ' me' : '');
+          return '<button type="button" class="pc-dc' + c + '" data-pc="d" data-i="' + i + '"><small>' + x.dow + '</small><b>' + x.date.slice(0, 2) + '</b>' +
+            (m ? av(m.n, tmp) + '<span class="nm">' + esc(m.n) + (gay ? '<i>gãy</i>' : '') + '</span>' : '<span class="pc-av none">?</span><span class="nm red">Chưa có</span>') + '</button>';
+        }).join('') + '</div>';
+      if (open >= 0 && D.days[open]) {
+        const x = D.days[open], cur = x.mxh ? x.mxh.n : '', can = D.admin && x.options.length >= 2 && !D.frozen && x.iso >= D.today;
+        const list = can ? x.options : x.dup;
+        h += '<div class="pc-pop"><div class="t"><b>' + x.dow + ' ' + x.date + (can ? ' · chọn người BCNB - MXH' : ' · làm đúp') + '</b><button type="button" data-pc="d" data-i="' + open + '" aria-label="Đóng">✕</button></div>' +
+          (list.length ? list.map(o => { const on = o.n === cur;
+            return '<' + (can ? 'button type="button" data-pc="pick" data-iso="' + x.iso + '" data-n="' + esc(o.n) + '"' : 'div') + ' class="o' + (on ? ' on' : '') + '">' + av(o.n) + '<span>' + esc(o.n) + (on ? ' ✓' : '') + '</span><small>ca ' + esc(caR(o.cas)) + '</small></' + (can ? 'button' : 'div') + '>'; }).join('')
+            : '<div class="a3-mu" style="padding:6px">Không ai làm đúp hôm này.</div>') +
+          (x.note ? '<div class="pc-warn">⚠ ' + esc(x.note) + '</div>' : '') +
+          (!can && x.options.length >= 2 && !x.manual && !D.admin ? '<div class="a3-mu" style="font-size:12px;padding:4px 6px 0">Đang tạm gán · ADMIN có thể chọn lại.</div>' : '') + '</div>';
+      }
+      h += '<div class="pc-img"><div class="t">📷 8NTTT · CẢ TUẦN</div><p class="pc-dsc">Kiểm tra kỹ hình ảnh mọi ngóc ngách, đảm bảo hình ảnh 8NTTT</p><div class="pp">' +
+        (D.img.length ? D.img.map((n, k) => '<span class="' + (me && n === me ? 'me' : '') + '">' + av(n) + (k + 1) + '. ' + esc(n) + '</span>').join('') : '<span class="red">Chưa có</span>') + '</div>' +
+        (D.warnings || []).map(w => '<div class="pc-warn">⚠ ' + esc(w) + '</div>').join('') + '</div>' +
+        '<div class="pc-lg"><span><span class="pc-av tmp sm" style="background:#94a3b8"></span> chấm cam = tạm gán</span><span>Viền xanh = ngày của bạn</span><span>Chạm 1 ngày để xem người làm đúp</span></div></div>';
+      if (!D.hasLich && !D.days.some(x => x.mxh)) h += '<p class="a3-mu" style="margin:10px 4px">Tuần này chưa có lịch MWG của NV nên chưa phân công được.</p>';
+      if (D.admin) h += '<div class="a3-row" style="gap:8px;margin-top:14px">' + (!D.frozen && D.hasLich ? '<button class="a3-btn sec" data-pc="re" style="flex:1">🔀 Phân công lại</button>' : '') + '<button class="a3-btn sec" data-pc="imp" style="flex:1">📥 Chép lại từ Sheet GAS</button></div>' +
+        '<p class="a3-mu" style="margin:8px 4px 0">Phân công tự cập nhật khi lịch MWG đổi; ngày đã qua giữ nguyên. Ngày có ≥ 2 người làm đúp: bấm vào ngày để chọn tay.</p>';
       s.body.innerHTML = h;
     };
     const load = async w => {
@@ -1134,6 +1162,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
       if (t === 'w') { const p = week.split('-').map(Number), d = new Date(Date.UTC(p[0], p[1] - 1, p[2] + +b.dataset.d)); open = -1; return load(d.toISOString().slice(0, 10)); }
       if (t === 'd') { open = open === +b.dataset.i ? -1 : +b.dataset.i; return draw(); }
       if (t === 'pick') { try { D = Object.assign(D, await J('/api/pc/pick', { week, iso: b.dataset.iso, n: b.dataset.n })); open = -1; draw(); toast('Đã chọn ' + b.dataset.n); } catch (er) { toast(er.message, 'err'); } return; }
+      if (t === 'imp') { try { const r = await J('/api/pc/import', {}); toast('Đã chép ' + r.weeks.length + ' tuần' + (r.skip.length ? ' · bỏ qua: ' + r.skip.join(', ') : '')); load(week); } catch (er) { toast(er.message, 'err'); } return; }
       if (t === 're') { try { D = Object.assign(D, await J('/api/pc/reshuffle', { week })); draw(); toast('Đã phân công lại'); } catch (er) { toast(er.message, 'err'); } }
     });
     load('');
@@ -1678,7 +1707,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     // Dashboard 1896 (/dash = dash.html trong khung, tự cuộn bên trong): ADMIN thấy hết, NV thấy tổng siêu thị + số của mình
     const t = $('tab-db');
     if (!t.querySelector('#dbFr')) {
-      t.innerHTML = '<iframe id="dbFr" src="/dash?v=3.9.0" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
+      t.innerHTML = '<iframe id="dbFr" src="/dash?v=3.9.1" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
       addEventListener('resize', sizeDb);
     }
     requestAnimationFrame(sizeDb);

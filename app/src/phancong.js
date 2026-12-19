@@ -5,9 +5,10 @@
 //  - 📷 Hình ảnh 8NTTT: 2 NV cả tuần, không trùng người MXH tuần đó, có đi làm, chưa làm trong tháng, ưu tiên NV có ca tối.
 //  - Tuần đã qua: giữ nguyên (không bốc lại). Chỉ NV siêu thị (không tính PG).
 // Lưu: kv `pc:<thứ 2>` = { mxh: { 'YYYY-MM-DD': { n, cas, m (ADMIN chọn), note } }, img: [tên], at }
-import { nowInfo_, addDays_ } from './gas/core.js';
+import { nowInfo_, addDays_, Ctx } from './gas/core.js';
+import * as google from './google.js';
 import { rosterRange } from './roster.js';
-import { mondayOf } from './lich.js';
+import { mondayOf, appNameOf } from './lich.js';
 
 const IMG_COUNT = 2;
 const EVENING = [4, 5, 6];
@@ -82,13 +83,15 @@ export function pcRoutes(H) {
         if (ov && ov.iso === d) {
           if (tier.indexOf(ov.n) < 0) fail(400, ov.n + ' không làm ' + (fb ? 'gãy' : 'đúp') + ' ngày ' + dm(d) + '.');
           pick = ov.n; manual = true;
-        } else if (old && (!reshuffle || old.m) && tier.indexOf(old.n) >= 0) { pick = old.n; manual = !!old.m; }
+        } else if (old && d < today && !reshuffle) { pick = old.n; manual = !!old.m; note = old.note || ''; }   // ngày đã qua: giữ nguyên
+        else if (old && (!reshuffle || old.m) && tier.indexOf(old.n) >= 0) { pick = old.n; manual = !!old.m; }
         if (!pick && tier.length) pick = tier.slice().sort((a, b) => (mxhWeek[a] || 0) - (mxhWeek[b] || 0) || (mxhMonth[a] || 0) - (mxhMonth[b] || 0) || tie[a] - tie[b])[0];
         if (pick && fb) note = 'Không ai làm đúp, chọn NV ca gãy';
         else if (!pick && elig.length) note = 'Không có NV làm đúp / gãy';
       }
-      if (pick) { mxhWeek[pick] = (mxhWeek[pick] || 0) + 1; save.mxh[d] = { n: pick, cas: casOf(pick, d).join(''), m: manual ? 1 : 0, note }; }
-      out.days.push({ iso: d, dow: DOW[i], date: dm(d), mxh: pick ? { n: pick, cas: casOf(pick, d).join('') } : null, manual, note,
+      const pc = pick ? (casOf(pick, d).join('') || (old && old.n === pick ? old.cas || '' : '')) : '';
+      if (pick) { mxhWeek[pick] = (mxhWeek[pick] || 0) + 1; save.mxh[d] = { n: pick, cas: pc, m: manual ? 1 : 0, note }; }
+      out.days.push({ iso: d, dow: DOW[i], date: dm(d), mxh: pick ? { n: pick, cas: pc } : null, manual, note,
         options: tier.map(n => ({ n, cas: casOf(n, d).join('') })), dup: dup.map(n => ({ n, cas: casOf(n, d).join('') })) });
     });
 
@@ -117,8 +120,31 @@ export function pcRoutes(H) {
     return out;
   }
 
+  /** Chép phân công cũ từ GAS: Sheet "58250 - QL LLV" › Phan_Cong_Nhiem_Vu (Tuần | Khoảng | Loại MXH/HINH_ANH | Ngày | User | Tên | Ca | Ghi chú) */
+  async function importSheet(env) {
+    const G = new Ctx(env), names = await staffNames(env);
+    const q = "name='58250 - QL LLV' and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false";
+    const f = await (await google.gfetch(G, 'https://www.googleapis.com/drive/v3/files?fields=files(id)&q=' + encodeURIComponent(q))).json();
+    const id = f.files && f.files[0] && f.files[0].id; if (!id) fail(404, 'Không thấy file "58250 - QL LLV" trong Drive.');
+    const v = await google.sheetValues(G, id, "'Phan_Cong_Nhiem_Vu'");
+    const W = {}, skip = [];
+    v.slice(1).forEach(r => {
+      const wk = String(r[0] || '').trim(), type = String(r[2] || '').trim().toUpperCase(), user = String(r[4] || '').trim(), nm = String(r[5] || '').trim();
+      if (!validWeek(wk) || !user) return;
+      const n = appNameOf(names, user, nm); if (!n) { if (skip.indexOf(nm) < 0) skip.push(nm); return; }
+      const w = W[wk] || (W[wk] = { mxh: {}, img: [], at: now(), src: 'gas' });
+      const d = String(r[3] || '').trim();
+      if ((type === 'MXH' || type === 'MHX') && /^\d{4}-\d{2}-\d{2}$/.test(d)) w.mxh[d] = { n, cas: String(r[6] || '').replace(/\D/g, ''), m: String(r[7] || '') === 'Admin chọn' ? 1 : 0, note: String(r[7] || '') === 'Admin chọn' ? '' : String(r[7] || '') };
+      else if (type === 'HINH_ANH' && w.img.indexOf(n) < 0) w.img.push(n);
+    });
+    for (const wk of Object.keys(W)) await kvSet(env, 'pc:' + wk, W[wk]);
+    await kvSet(env, 'pc_imp', now());
+    return { weeks: Object.keys(W).sort(), skip };
+  }
+
   /** Mỗi sáng 07:00: báo người phụ trách MXH hôm nay; thứ 2 báo 2 người Hình ảnh của tuần */
   async function cron(env) {
+    if (!(await kvGet(env, 'pc_imp'))) { try { await importSheet(env); } catch (e) { console.warn('pc import', e && e.message); await kvSet(env, 'pc_imp', -1); } }
     const t = nowInfo_();
     if (t.min < 7 * 60 || t.min > 9 * 60) return;
     if ((await kvGet(env, 'pc_sent')) === t.date) return;
@@ -147,6 +173,7 @@ export function pcRoutes(H) {
       if (!validWeek(b.week)) fail(400, 'Tuần không hợp lệ.');
       return build(env, b.week, { reshuffle: true });
     },
+    'POST /api/pc/import': async (env, req) => { await session(env, req, 2); return importSheet(env); },
     _cron: cron
   };
 }
