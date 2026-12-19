@@ -1629,11 +1629,11 @@ function rptRTP(kind){
   const ct = (D.ct||[]).map(c=>{ const s = timMon(st,c.ten); return {...c, ten:s?s.ten:c.ten, loai:c.loai||(s?s.loai:''), sao:s?s.sao:!!c.sao, dkT:s?s.dk:null}; });
   /* Phân nhóm thi đua ngày: ĐẠT ≥100% · GẦN ĐẠT 80–100% · KHÔNG ĐẠT <80% · ĐỦ TARGET THÁNG (không còn target ngày, hôm nay chưa bán) */
   const duThang = c => !(c.targetNgay>0) && c.dkT!=null && c.dkT>=100;
-  const nhomCT = c => duThang(c) ? ((c.thucHien||0)>0 ? 'dat' : 'du') : (c.pctHT==null ? 'khong' : c.pctHT>=100 ? 'dat' : c.pctHT>=80 ? 'gan' : 'khong');
+  const nhomCT = c => duThang(c) ? 'dat' : (c.pctHT==null ? 'khong' : c.pctHT>=100 ? 'dat' : c.pctHT>=80 ? 'gan' : 'khong');
   const NHOM = [
     {k:'dat',   c:'g', t:'ĐẠT · ≥ 100%', n:'ĐẠT'},
     {k:'gan',   c:'y', t:'GẦN ĐẠT · 80–100%', n:'GẦN ĐẠT'},
-    {k:'khong', c:'r', t:'KHÔNG ĐẠT · &lt; 80%', n:'KHÔNG ĐẠT'}];  /* môn đủ target tháng mà hôm nay chưa bán ('du') không hiển thị */
+    {k:'khong', c:'r', t:'KHÔNG ĐẠT · &lt; 80%', n:'KHÔNG ĐẠT'}];  /* môn đủ target tháng (target ngày 0) vẫn hiện, xếp vào ĐẠT */
   const sx = (a,b)=>((b.pctHT??-1e9)-(a.pctHT??-1e9)) || ((b.dkT??-1e9)-(a.dkT??-1e9)) || ((b.sao?1:0)-(a.sao?1:0)) || a.ten.localeCompare(b.ten,'vi');
   const grpCT = {}; NHOM.forEach(n=>grpCT[n.k]=ct.filter(c=>nhomCT(c)===n.k).sort(sx));
   const nganh = [...(D.nganh||[])].sort((a,b)=>(b.dt||0)-(a.dt||0));
@@ -2073,8 +2073,7 @@ function botCards(spec){
     const tgN = v => { const t = targetCua(v); return t ? t/tg.tong : null; };
     const tgST = dsNV.reduce((a,x)=>a+(tgN(x.v)||0),0) || (L.targetThang!=null ? L.targetThang/tg.tong : null);
     const pD = tgST ? tongDT/tgST*100 : null;
-    const ct = (D.ct||[]).map(c=>{ const m = timMon(st,c.ten); return {...c, ten:m?m.ten:c.ten, dkT:m?m.dk:null}; })
-      .filter(c=>!(!(c.targetNgay>0) && c.dkT!=null && c.dkT>=100 && !(c.thucHien>0)));
+    const ct = (D.ct||[]).map(c=>{ const m = timMon(st,c.ten); return {...c, ten:m?m.ten:c.ten, dkT:m?m.dk:null}; });
     const nh = c => (!(c.targetNgay>0) && c.dkT>=100) || (c.pctHT!=null && c.pctHT>=100) ? 'g' : (c.pctHT!=null && c.pctHT>=80) ? 'y' : 'r';
     const khong = ct.filter(c=>nh(c)==='r').sort((a,b)=>(a.pctHT??-1)-(b.pctHT??-1)).slice(0,8);
     const gio = (D.gio||'').replace(':','h'), sub = `Ngày ${D.ngay||''}${cuoi?' · cả ngày':' · đến '+gio}`;
