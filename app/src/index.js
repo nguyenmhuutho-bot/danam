@@ -9,8 +9,9 @@ import { RPC } from './gas/rpc.js';
 import { v3Routes } from './v3.js';
 import { toroiRoute, toroiCron } from './toroi.js';
 import { lichRoutes } from './lich.js';
+import { vpRoutes } from './vipham.js';
 
-const VERSION = '3.3.5';
+const VERSION = '3.4.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -253,6 +254,7 @@ const routes = {
       role: s.role, name: s.name, show: s.role === 'admin' ? ADMIN_SHOW : s.name, level: s.level, defaultPw: !!(a && !a.pw),
       avatar: (await kvGet(env, 'av:' + s.name)) || '',
       media: s.role === 'admin' || ((await kvGet(env, 'media')) || []).includes(s.name),
+      pg: s.role === 'staff' && !!((await kvGet(env, 'pg_cfg')) || {})[s.name],
       unread: await unreadOf(env, s), endpoints: devs.map(d => d.endpoint), kinds: KINDS
     };
   },
@@ -482,6 +484,7 @@ const routes = {
 /** Google gọi về sau khi anh bấm Cho phép */
 const LICH = lichRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail });
 Object.keys(LICH).forEach(k => { if (k[0] !== '_') routes[k] = LICH[k]; });
+Object.assign(routes, vpRoutes({ session, body, notify, fail, kvGet, kvSet }));
 const V3 = v3Routes({ weekView: LICH._weekView, session, body, kvGet, kvSet, notify, pushTo, staffNames, whoOf, visibleSql, fail, clip, unreadOf, resolveName, ADMIN_NAME });
 Object.keys(V3).forEach(k => { if (k[0] !== '_') routes[k] = V3[k]; });
 const TR = toroiRoute({ session });

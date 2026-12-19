@@ -468,6 +468,20 @@ html[data-theme=dark] .hx{background:linear-gradient(140deg,#121722,#1B2233);box
 .dc .okd{position:absolute;top:12px;right:12px;width:24px;height:24px;border-radius:50%;background:var(--a-green);color:#fff;display:grid;place-items:center;animation:a3-pop .5s var(--a-spring)}
 .dc .okd .ic{width:15px;height:15px;stroke-width:3}
 .dc.soon{opacity:.55!important}
+.dg3{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.dg3 .dc{min-height:104px;padding:11px;border-radius:18px;gap:7px}
+.dg3 .dc .w{width:36px;height:36px;border-radius:12px}.dg3 .dc .w .ic{width:20px;height:20px}
+.dg3 .dc b{font-size:13px;line-height:1.2}
+.dg3 .dc .n{font-size:15px}.dg3 .dc .s{font-size:11px}
+.dg3 .dc .okd,.dg3 .dc .a3-bd{top:8px;right:8px}.dg3 .dc .pulse{top:12px;right:12px}
+.vp .vp-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.vp .vp-h b{font-size:15px}
+.vp-n{font-weight:800;color:var(--a-blue);margin-top:2px}
+.vp-c{margin:6px 0;font-size:14.5px;line-height:1.45;white-space:pre-wrap}
+.vp.del{opacity:.6}.vp.del .vp-c{text-decoration:line-through}
+.vp-k{display:inline-block;margin-top:8px;font-size:12.5px;font-weight:800;padding:4px 10px;border-radius:10px}
+.vp-k.cho{background:#FEF3C7;color:#92400E}.vp-k.ok{background:#DCFCE7;color:#166534}.vp-k.no{background:#FEE2E2;color:#B91C1C}
+.vp-r{margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--a-bsoft);font-size:13.5px}
+.vp .a3-ta{margin-top:10px}
 .ml{background:var(--a-card);border-radius:22px;box-shadow:var(--a-sh),var(--a-hl);overflow:hidden;margin-bottom:22px}
 .mr{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 14px;color:var(--a-ink);text-align:left;transition:background-color .15s}
 .mr+.mr{border-top:1px solid var(--a-line)}
@@ -733,19 +747,27 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     };
   }
   function tiles() {
-    const A = isAdmin(), L = lvl();
-    const out = [
-      T('tt', 'Truyền thông', 'tt', 'blue', groupInfo(['sang', 'chieu', 'tiktok'])),
+    const A = isAdmin(), L = lvl(), PG = !!ME().pg;
+    const daily = [
+      T('tt', 'Truyền thông Online', 'tt', 'blue', groupInfo(['sang', 'chieu', 'tiktok'])),
       T('vs', 'Vệ sinh', 'vs', 'teal', groupInfo(['vesinh'])),
-      T('ca', 'Ca làm việc', 'ca', 'violet'),
-      T('th', 'Tổng hợp', 'th', 'amber'),
-      T('tr', 'Tờ rơi', 'map', 'green'),
+      T('vp', L >= 2 ? 'Vi phạm' : 'Vi phạm của tôi', 'alert', 'red', { badge: VPN.n || '' })
     ];
-    if (L >= 1) out.push(T('ld', 'CV Leader', 'ld', 'indigo'));
-    if (L >= 2) out.push(T('tbx', 'Tạo thông báo', 'tb', 'red'));
-    if (L >= 2) out.push(T('pwq', 'Yêu cầu mật khẩu', 'key', 'amber', { badge: PWQ.n || '' }));
-    if (L >= 1) out.push(T('qt', 'Quản trị', 'qt', 'slate'));
-    return out;
+    if (L >= 1) daily.push(T('ld', 'Công việc Leader', 'ld', 'indigo'));
+    if (PG || L >= 2) daily.push(T('bh', 'Bán hàng', 'th', 'orange'));
+    const per = [
+      T('tr', 'Tờ rơi', 'map', 'green'),
+      T('rs', 'Roadshow', 'send', 'pink'),
+      T('ks', 'Khảo sát', 'clip', 'amber'),
+      T('ca', 'Lịch làm việc', 'ca', 'violet'),
+      T('kh', L >= 2 ? 'Khách hàng' : 'Khách của tôi', 'users', 'sky')
+    ];
+    const mg = [];
+    if (L >= 1) mg.push(T('th', 'Tổng hợp', 'th', 'amber'));
+    if (L >= 2) mg.push(T('tbx', 'Tạo thông báo', 'tb', 'red'));
+    if (L >= 2) mg.push(T('pwq', 'Yêu cầu mật khẩu', 'key', 'amber', { badge: PWQ.n || '' }));
+    if (L >= 1) mg.push(T('qt', 'Quản trị', 'qt', 'slate'));
+    return { daily, per, mg };
   }
   let lastDone = null;
   function renderCv() {
@@ -777,10 +799,11 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
       if (lastDone !== null && d > lastDone && d === xs.length && xs.length) setTimeout(() => { confetti(true); tone([[784, .15], [1046, .15], [1318, .15], [1568, .5, .22]]); }, 450);
       lastDone = d;
     }
-    const all = tiles(), daily = all.filter(t => ['tt', 'vs', 'ca', 'th'].indexOf(t.k) >= 0), mg = all.filter(t => ['tt', 'vs', 'ca', 'th'].indexOf(t.k) < 0);
+    const TS = tiles(), daily = TS.daily, mg = TS.mg;
     const left = isAdmin() || !S.me ? '' : daily.reduce((n2, t) => n2 + (t.n ? t.n - t.d : 0), 0);
     el.innerHTML = pc +
-      '<div class="sx"><h2>Hằng ngày</h2><span>' + (left ? left + ' việc cần làm' : '') + '</span></div><div class="dg">' + daily.map((t, i) => cardHtml(t, i)).join('') + '</div>' +
+      '<div class="sx"><h2>Công việc hằng ngày</h2><span>' + (left ? left + ' việc cần làm' : '') + '</span></div><div class="dg dg3">' + daily.map((t, i) => cardHtml(t, i)).join('') + '</div>' +
+      '<div class="sx"><h2>Công việc định kỳ</h2></div><div class="dg dg3">' + TS.per.map((t, i) => cardHtml(t, i + daily.length)).join('') + '</div>' +
       (mg.length ? '<div class="sx"><h2>Quản lý</h2></div><div class="ml">' + mg.map(rowHtml).join('') + '</div>' : '');
     animIn(el);
     const n = isAdmin() ? 0 : TK.map(myTask).filter(x => x && x.cls === 'late').length;
@@ -841,14 +864,19 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     });
     if (k === 'tt') return groupSheet('Truyền thông', sub(['sang', 'chieu', 'tiktok']));
     if (k === 'vs') return groupSheet('Vệ sinh', sub(['vesinh']).concat([T('vsmap', 'Sơ đồ vệ sinh', 'map', 'green', { go: () => screen('vs') })]));
-    if (k === 'ca') return groupSheet('Ca làm việc', [
+    if (k === 'vp') return vpSheet();
+    if (k === 'bh') return pgSales();
+    if (k === 'rs') return trOpen('rs', A ? 'adm' : 'nv', 'Roadshow');
+    if (k === 'ks') return A ? trOpen('pt', 'adm', 'Khảo sát') : trOpen('me', 'nv', 'Khảo sát');
+    if (k === 'kh') return A ? trOpen('kh', 'adm', 'Khách hàng') : trOpen('mk', 'nv', 'Khách của tôi');
+    if (k === 'ca') return groupSheet('Lịch làm việc', [
       T('me', 'Ca của tôi', 'user', 'violet', A ? { soon: 1 } : { go: () => caSheet(false) }),
       T('team', 'Cả ST', 'users', 'indigo', { go: () => caSheet(true) }),
       T('dk', 'Đăng ký lịch', 'plus', 'slate', { go: lichSheet })
     ]);
     if (k === 'th') return sumSheet();
     if (k === 'tr') return trSheet();
-    if (k === 'ld') return groupSheet('CV Leader', [
+    if (k === 'ld') return groupSheet('Công việc Leader', [
       T('fb', 'Đăng bài Fanpage', 'fb', 'blue', { soon: 1 }),
       T('nh', 'Nhắc NV chưa làm', 'bellR', 'red', { go: nhacSheet }),
       T('gv', 'Giao việc nhanh', 'send', 'indigo', { go: () => giaoSheet() })
@@ -874,21 +902,13 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
   /** Tờ rơi (toroi.html trong khung): NV thấy việc của mình, ADMIN thấy phần quản lý */
   function trOpen(t, m, title) { return sheet({ title: title || 'Tờ rơi', frame: '/toroi?t=' + t + '&m=' + m }); }
   function trSheet() {
-    const it = lvl() >= 2 ? [
+    if (lvl() < 2) return trOpen('td', 'nv', 'Tuyến tờ rơi');
+    return groupSheet('Tờ rơi', [
       T('hn', 'Hôm nay', 'check', 'blue', { go: () => trOpen('hn', 'adm', 'Tờ rơi · Hôm nay') }),
       T('td', 'Theo dõi phát', 'map', 'green', { go: () => trOpen('td', 'adm', 'Theo dõi phát') }),
-      T('pt', 'Khảo sát', 'clip', 'amber', { go: () => trOpen('pt', 'adm', 'Khảo sát') }),
-      T('rs', 'Roadshow', 'send', 'red', { go: () => trOpen('rs', 'adm', 'Roadshow') }),
       T('tdo', 'Lịch & tiến độ', 'clock', 'violet', { go: () => trOpen('tdo', 'adm', 'Lịch & tiến độ') }),
-      T('kh', 'Khách hàng', 'users', 'indigo', { go: () => trOpen('kh', 'adm', 'Khách hàng') }),
       T('bc', 'Báo cáo tuần', 'th', 'slate', { go: () => trOpen('bc', 'adm', 'Báo cáo tuần') })
-    ] : [
-      T('td', 'Tuyến tờ rơi', 'map', 'green', { go: () => trOpen('td', 'nv', 'Tuyến tờ rơi') }),
-      T('me', 'Khảo sát', 'clip', 'amber', { go: () => trOpen('me', 'nv', 'Khảo sát') }),
-      T('mk', 'Khách của tôi', 'users', 'indigo', { go: () => trOpen('mk', 'nv', 'Khách của tôi') }),
-      T('rs', 'Roadshow', 'send', 'red', { go: () => trOpen('rs', 'nv', 'Roadshow') })
-    ];
-    return groupSheet('Tờ rơi', it);
+    ]);
   }
   function sysSet() { if (lvl() < 2) return toast('Chỉ ADMIN được vào Cài đặt hệ thống'); if (hasS()) S.tbSub = 'set'; screen('bell', 'Cài đặt hệ thống'); }
   function openTask(k) {
@@ -1206,6 +1226,64 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     try { await load(false); } catch (e) { s.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; }
   }
 
+
+  /* ---------------- Vi phạm của tôi + khiếu nại ---------------- */
+  const VPN = { n: 0 };
+  async function vpCount() { if (lvl() < 2) return; try { const r = await J('/api/vp'); const n = r.pending.length; if (n !== VPN.n) { VPN.n = n; renderCv(); } } catch (e) {} }
+  function vpSheet() {
+    const st = { m: '', open: 0, d: null };
+    const s = sheet({ title: lvl() >= 2 ? 'Vi phạm' : 'Vi phạm của tôi', html: '<div class="sk" style="height:60px"></div><div class="sk" style="height:120px"></div>' });
+    const ym = (m, n) => { const d = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5) - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+    const knTag = k => !k ? '' : k.st === 'cho' ? '<span class="vp-k cho">⏳ Đang chờ QL duyệt</span>' : k.st === 'ok' ? '<span class="vp-k ok">✅ Khiếu nại được chấp nhận</span>' : '<span class="vp-k no">❌ Khiếu nại bị từ chối</span>';
+    const card = (v, D, showName) => {
+      const ty = D.types.filter(t => t.id === v.type)[0] || {};
+      return '<div class="a3c vp' + (v.deleted ? ' del' : '') + '"><div class="vp-h"><b>' + esc((ty.icon || '⚠️') + ' ' + (v.label || ty.label || 'Vi phạm')) + '</b><span class="a3-mu">#' + v.id + ' · ' + esc(v.date.slice(8, 10) + '/' + v.date.slice(5, 7)) + (v.time ? ' ' + esc(v.time) : '') + '</span></div>' +
+        (showName ? '<div class="vp-n">' + esc(v.staff) + '</div>' : '') +
+        '<p class="vp-c">' + esc(v.content) + '</p>' + (v.by ? '<div class="a3-mu">Ghi nhận: ' + esc(v.by) + '</div>' : '') +
+        (v.deleted ? '<span class="vp-k ok">Đã huỷ' + (/khiếu nại/i.test(v.deleted) ? ' (khiếu nại)' : '') + '</span>' : '') + knTag(v.kn) +
+        (v.kn && v.kn.st === 'cho' && !D.admin ? '<div class="a3-mu" style="margin-top:6px">Lý do: ' + esc(v.kn.reason) + '</div><button class="a3-btn sec sm" data-vp="cancel" data-id="' + v.kn.id + '" style="margin-top:8px">Rút khiếu nại</button>' : '') +
+        (v.kn && v.kn.reply ? '<div class="vp-r">QL: ' + esc(v.kn.reply) + '</div>' : '') +
+        (!D.admin && !v.deleted && !(v.kn && v.kn.st === 'cho') ? (st.open === v.id ? '<textarea class="a3-ta" id="vpR" maxlength="1000" placeholder="Lý do khiếu nại (VD: hôm đó em đổi ca với…)"></textarea><div class="a3-row" style="gap:8px;margin-top:8px"><button class="a3-btn sm f1" data-vp="send" data-id="' + v.id + '">' + ic('send') + 'Gửi khiếu nại</button><button class="a3-btn sec sm" data-vp="close">Huỷ</button></div>'
+          : '<button class="a3-btn sec sm" data-vp="open" data-id="' + v.id + '" style="margin-top:8px">' + ic('msg') + 'Khiếu nại</button>') : '') + '</div>';
+    };
+    const draw = () => {
+      const D = st.d, m = D.m;
+      let h = '<div class="li-wk"><button class="a3-btn sec sm" data-vp="m" data-n="-1" aria-label="Tháng trước">‹</button><b>Tháng ' + (+m.slice(5)) + '/' + m.slice(0, 4) + '<small class="a3-mu" style="display:block;font-size:12px">' + D.rows.filter(v => !v.deleted).length + ' vi phạm</small></b><button class="a3-btn sec sm" data-vp="m" data-n="1" aria-label="Tháng sau">›</button></div>';
+      if (D.admin && D.pending.length) h += '<div class="sx"><h2>Khiếu nại chờ duyệt (' + D.pending.length + ')</h2></div>' + D.pending.map(k => '<div class="a3c vp kn"><div class="vp-h"><b>' + esc(k.name) + ' · #' + k.vid + '</b><span class="a3-mu">' + esc(when(k.at)) + '</span></div>' +
+        (k.v ? '<p class="vp-c">' + esc((k.v.label ? k.v.label + ': ' : '') + k.v.content) + '</p>' : '') + '<div class="vp-r">Lý do: ' + esc(k.reason) + '</div>' +
+        '<textarea class="a3-ta" id="kr' + k.id + '" maxlength="1000" placeholder="Trả lời (bắt buộc khi từ chối)"></textarea><div class="a3-row" style="gap:8px;margin-top:8px"><button class="a3-btn sm f1" data-vp="ok" data-id="' + k.id + '">Chấp nhận · huỷ vi phạm</button><button class="a3-btn sec sm" data-vp="no" data-id="' + k.id + '">Từ chối</button></div></div>').join('');
+      if (D.admin && D.rows.length) h += '<div class="sx"><h2>Trong tháng</h2></div>';
+      h += D.rows.length ? D.rows.map(v => card(v, D, D.admin)).join('') : '<div class="a3-empty">' + ic('check') + (D.admin ? 'Tháng này chưa có vi phạm.' : 'Tháng này bạn không có vi phạm. Tốt lắm!') + '</div>';
+      s.body.innerHTML = h;
+    };
+    const load = async () => { try { st.d = await J('/api/vp' + (st.m ? '?m=' + st.m : '')); st.m = st.d.m; if (st.d.admin) VPN.n = st.d.pending.length; draw(); } catch (e) { s.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; } };
+    s.body.addEventListener('click', async e => {
+      const a = e.target.closest('[data-vp]'); if (!a) return;
+      const t = a.dataset.vp, id = +a.dataset.id;
+      if (t === 'm') { st.m = ym(st.m, +a.dataset.n); return load(); }
+      if (t === 'open') { st.open = id; draw(); const ta = s.body.querySelector('#vpR'); if (ta) ta.focus(); return; }
+      if (t === 'close') { st.open = 0; return draw(); }
+      try {
+        if (t === 'send') { await J('/api/vp/kn', { vid: id, reason: s.body.querySelector('#vpR').value }); st.open = 0; toast('Đã gửi khiếu nại, chờ quản lý duyệt'); }
+        if (t === 'cancel') { if (!(await window.ask({ icon: '📮', t: 'Rút khiếu nại?', ok: 'Rút' }))) return; await J('/api/vp/kn/cancel', { id }); toast('Đã rút khiếu nại'); }
+        if (t === 'ok' || t === 'no') { await J('/api/vp/kn/ok', { id, ok: t === 'ok', reply: s.body.querySelector('#kr' + id).value }); toast(t === 'ok' ? 'Đã chấp nhận, vi phạm được huỷ' : 'Đã từ chối'); }
+        await load(); renderCv();
+      } catch (er) { toast(er.message, 'err'); }
+    });
+    load();
+  }
+  /** Bán hàng (PG): mở trang Báo cáo bán hàng PG; ADMIN đặt link */
+  async function pgSales() {
+    try {
+      const r = await J('/api/pgsales');
+      if (r.url && lvl() < 2) return sheet({ title: 'Bán hàng', frame: r.url });
+      if (lvl() < 2) return toast('Quản lý chưa cài trang bán hàng', 'err');
+      const s = sheet({ title: 'Bán hàng', full: false, html: (r.url ? '<button class="a3-btn" id="bhGo">' + ic('th') + 'Mở Báo cáo bán hàng PG</button>' : '') +
+        '<div class="a3c" style="margin-top:12px"><label class="a3-lb" for="bhU">Link trang Báo cáo bán hàng PG (GAS /exec)</label><input class="a3-in" id="bhU" value="' + esc(r.url) + '" placeholder="https://script.google.com/macros/s/…/exec"><button class="a3-btn sm" id="bhS" style="margin-top:8px">Lưu link</button><p class="a3-mu" style="margin:8px 0 0">Link chỉ lưu trong app, PG bấm ô Bán hàng là mở.</p></div>' });
+      const go = s.body.querySelector('#bhGo'); if (go) go.onclick = () => sheet({ title: 'Bán hàng', frame: r.url });
+      s.body.querySelector('#bhS').onclick = async () => { try { await J('/api/pgsales', { url: s.body.querySelector('#bhU').value.trim() }); toast('Đã lưu link'); s.close(); } catch (e) { toast(e.message, 'err'); } };
+    } catch (e) { toast(e.message, 'err'); }
+  }
   /* ---------------- CV Leader ---------------- */
   function nhacSheet() {
     if (!S.state) return;
@@ -1542,7 +1620,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
   /* ---------------- Sự kiện ---------------- */
   document.addEventListener('click', async e => {
     const t = e.target.closest('[data-a3t]');
-    if (t && !t.closest('.fd')) { const it = tiles().filter(x => x.k === t.dataset.a3t)[0]; if (it && it.soon) return toast('Chức năng này sắp có'); return tileGo(t.dataset.a3t, t); }
+    if (t && !t.closest('.fd')) { const TS = tiles(), it = TS.daily.concat(TS.per, TS.mg).filter(x => x.k === t.dataset.a3t)[0]; if (it && it.soon) return toast('Chức năng này sắp có'); return tileGo(t.dataset.a3t, t); }
     const a = e.target.closest('[data-a3]'); if (!a) return;
     const A = a.dataset.a3;
     if (A === 'gopy') return gopy();
@@ -1596,7 +1674,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     const d = e.data || {};
     if (d.t === 'push') loadInbox();
     if (d.t === 'upd') window.__upd58 = 1;   // có bản mới: mở lại app (quay lại từ nền) sẽ tự tải bản mới
-    if (d.t === 'open') { if (/#gopy/.test(d.url)) gopy(); else if (/#pwreq/.test(d.url)) pwqSheet(); else if (/#lichcf/.test(d.url)) lichCfgSheet(); else if (/#lich/.test(d.url)) lichSheet(); else setTab('tb'); }
+    if (d.t === 'open') { if (/#gopy/.test(d.url)) gopy(); else if (/#pwreq/.test(d.url)) pwqSheet(); else if (/#vp/.test(d.url)) vpSheet(); else if (/#lichcf/.test(d.url)) lichCfgSheet(); else if (/#lich/.test(d.url)) lichSheet(); else setTab('tb'); }
     if (d.t === 'push') pwqLoad();
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (window.__upd58 && !SHEETS.length) return location.reload(); loadInbox(); gyBadge(); });
@@ -1624,8 +1702,9 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     window.closeViewer = function () { const p = document.querySelector('.pv'); if (p) p.remove(); };
     if (!LS.get('tok')) return;
     headerShrink(); ptr(); offline();
-    renderCv(); loadInbox(); gyBadge(); pwqLoad();
+    renderCv(); loadInbox(); gyBadge(); pwqLoad(); vpCount();
     if (/#pwreq/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pwqSheet, 400); }
+    if (/#vp/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(vpSheet, 400); }
     if (/#lich/.test(location.hash)) { const cf = /#lichcf/.test(location.hash); history.replaceState(null, '', '/'); setTimeout(cf ? lichCfgSheet : lichSheet, 400); }
     setTimeout(coach, 1200);
   });
