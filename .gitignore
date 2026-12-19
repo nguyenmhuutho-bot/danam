@@ -3,3 +3,4 @@ app/node_modules/
 app/.wrangler/
 app/deploy.log
 __pycache__/
+app/public/toroi-page.html

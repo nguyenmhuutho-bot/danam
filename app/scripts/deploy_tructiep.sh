@@ -7,6 +7,7 @@ cd "$(dirname "$0")/.."
 D1="${1:?Thiếu D1 database_id}"
 OUT="${2:-$(mktemp -d)}"
 rm -rf "$OUT" && mkdir -p "$OUT"
+cp ../toroi/gas/Index.html public/toroi-page.html
 cp -r src migrations "$OUT/"
 mkdir -p "$OUT/src/static"
 cp public/* "$OUT/src/static/"

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tờ rơi</title>
+<style id="shellCss">
+  html,body{margin:0;min-height:100%;background:#f3f5f9;color:#18202e;font:15px/1.5 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+  #splash{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:#5d6778;font-size:14px;padding:24px;text-align:center}
+  .imp{max-width:460px;margin:30px auto;padding:20px;background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .imp h2{margin:0 0 6px;font-size:18px}.imp p{color:#5d6778;font-size:14px;margin:6px 0}
+  .imp button{width:100%;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:700;background:#1e5aa8;color:#fff;margin-top:10px}
+  .imp button:disabled{opacity:.6}.imp pre{white-space:pre-wrap;font-size:12px;background:#f3f5f9;border-radius:10px;padding:10px;max-height:240px;overflow:auto}
+</style>
+</head>
+<body>
+<div id="splash">Đang mở Tờ rơi…</div>
+<script>
+/* Tờ rơi trong app 58250: giao diện = toroi/gas/Index.html (chép thành /toroi-page.html lúc triển khai),
+   máy chủ = Worker /api/tr (D1). Đăng nhập theo tài khoản app: ADMIN = quản lý, NV = tự khớp tên.
+   ?t=<tab>  ?m=adm (chế độ quản lý) | nv (chế độ nhân viên) */
+(function () {
+  var q = new URLSearchParams(location.search), T = q.get('t') || '', M = q.get('m') || '';
+  function LSg(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function LSs(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  var splash = document.getElementById('splash');
+  function say(t) { if (splash) { splash.hidden = false; splash.textContent = t; } }
+  function rpc(fn, args) {
+    return fetch('/api/tr', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (LSg('tok') || '') }, body: JSON.stringify({ fn: fn, args: args || [] }) })
+      .then(function (r) { return r.json().catch(function () { throw new Error('NetworkError: HTTP ' + r.status); }); })
+      .then(function (j) { if (!j.ok) throw new Error(j.error || 'Lỗi máy chủ'); return j.r; });
+  }
+  function mkRun(ok, no) {
+    return new Proxy({}, { get: function (t, k) {
+      if (k === 'withSuccessHandler') return function (f) { return mkRun(f, no); };
+      if (k === 'withFailureHandler') return function (f) { return mkRun(ok, f); };
+      if (k === 'withUserObject') return function () { return mkRun(ok, no); };
+      return function () {
+        var a = [].slice.call(arguments), name = k, args = a;
+        if (k === 'api') { name = a[0]; args = a[1] || []; }
+        rpc(name, args).then(function (r) { ok && ok(r); }, function (e) { no && no(e); });
+      };
+    } });
+  }
+  function runScripts(list, i) {
+    if (i >= list.length) return; var s = list[i];
+    if (s.src) {
+      var alts = [s.src].concat(/leaflet/i.test(s.src) ? ['https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'] : []), k = 0;
+      var one = function () { var e = document.createElement('script'); e.src = alts[k]; e.onload = function () { runScripts(list, i + 1); }; e.onerror = function () { k++; if (k < alts.length) one(); else runScripts(list, i + 1); }; document.body.appendChild(e); };
+      one(); return;
+    }
+    var el = document.createElement('script'); el.text = s.code; document.body.appendChild(el); runScripts(list, i + 1);
+  }
+  function mount(html, info) {
+    var doc = new DOMParser().parseFromString(html, 'text/html'), list = [];
+    doc.querySelectorAll('script').forEach(function (s) { list.push(s.src ? { src: s.getAttribute('src') } : { code: s.textContent }); s.remove(); });
+    var css = document.getElementById('shellCss'); if (css) css.remove();
+    [].slice.call(doc.head.children).forEach(function (n) { if (n.tagName === 'META' && (n.getAttribute('name') === 'viewport' || n.hasAttribute('charset'))) return; if (n.tagName === 'TITLE') return; document.head.appendChild(document.importNode(n, true)); });
+    [].slice.call(doc.body.attributes).forEach(function (a) { document.body.setAttribute(a.name, a.value); });
+    document.body.innerHTML = doc.body.innerHTML;
+    // quyền theo app: NV không thấy nút quản lý; đã khớp tên thì không đổi người được
+    var st = document.createElement('style');
+    st.textContent = (info.admin ? '' : '#admBtn{display:none!important}') + (!info.admin && info.me ? '#meChg{pointer-events:none}#meSel{display:none!important}' : '');
+    document.head.appendChild(st);
+    runScripts(list, 0);
+  }
+  /* chuyển dữ liệu từ Google Sheet cũ (1 lần, chỉ ADMIN) */
+  var COLS = ['settings', 'staff', 'campaigns', 'analysis', 'track', 'roadshow', 'extra', 'mpoi', 'assign', 'survey', 'wedit', 'log', 'photos', 'lead'];
+  function importUi(info) {
+    splash.hidden = true;
+    var d = document.createElement('div'); d.className = 'imp';
+    d.innerHTML = '<h2>📦 Chuyển dữ liệu Tờ rơi</h2><p>App chưa có dữ liệu tờ rơi. Bấm nút để chép toàn bộ dữ liệu từ Google Sheet <b>"Tờ rơi - Dữ liệu"</b> (GAS cũ) sang app. Sheet cũ giữ nguyên, không bị sửa.</p>' +
+      '<p>Cần app đã <b>kết nối Google</b> (Cài đặt hệ thống).</p><button id="go">Bắt đầu chuyển</button><button id="skip" style="background:#e6ebf3;color:#18202e">Bỏ qua, dùng trang trống</button><pre id="lg" hidden></pre>';
+    document.body.appendChild(d);
+    var lg = d.querySelector('#lg');
+    function log(t) { lg.hidden = false; lg.textContent += t + '\n'; lg.scrollTop = 1e9; }
+    d.querySelector('#skip').onclick = function () { d.remove(); boot(info); };
+    d.querySelector('#go').onclick = async function () {
+      this.disabled = true; d.querySelector('#skip').hidden = true;
+      var tot = 0;
+      try {
+        for (var i = 0; i < COLS.length; i++) {
+          var c = COLS[i], start = 2, n = 0;
+          for (;;) { var r = await rpc('appImport', [c, start]); n += r.n; if (!r.more) break; start = r.next; log('  ' + c + ': ' + n + '…'); }
+          tot += n; log('✓ ' + c + ': ' + n);
+        }
+        log('\nXong: ' + tot + ' mục. Đang mở trang…');
+        LSs('dmx-snap1', null);
+        setTimeout(function () { location.reload(); }, 1200);
+      } catch (e) { log('⚠️ ' + (e.message || e)); this.disabled = false; }
+    };
+  }
+  function boot(info) {
+    say('Đang mở Tờ rơi…');
+    LSs('dmx-tok', info.admin ? 'app' : '');
+    var adm = info.admin && M !== 'nv' && (M === 'adm' || LSg('dmx-adm') === '1');
+    LSs('dmx-adm', adm ? '1' : '0');
+    if (T) LSs('dmx-tab', T);
+    if (!info.admin && info.me) LSs('dmx-me', info.me);
+    fetch('/toroi-page', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(function (h) { mount(h, info); }, function (e) { say('Không tải được trang Tờ rơi (' + (e.message || e) + '). Kiểm tra mạng rồi mở lại.'); });
+  }
+  // bản lưu dữ liệu tờ rơi lớn quá thì không lưu (chừa chỗ cho đăng nhập của app trong bộ nhớ máy)
+  try { var _set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'dmx-snap1' && String(v).length > 1800000) throw new Error('quota'); return _set.call(this, k, v); }; } catch (e) {}
+  window.APP_SHELL = 1; window.VIA_LOADER = 1;
+  window.google = { script: { run: mkRun(null, null), host: { close: function () {} }, url: { getLocation: function (cb) { cb && cb({ parameter: {}, parameters: {}, hash: '' }); } } } };
+  if (!LSg('tok')) { say('Anh/chị mở Tờ rơi từ trong app 1896 Công việc (cần đăng nhập).'); return; }
+  rpc('appInfo', ['']).then(function (info) {
+    if (info.empty && info.admin) importUi(info); else boot(info);
+  }, function (e) { say('⚠️ ' + (e.message || e)); });
+})();
+</script>
+</body>
+</html>

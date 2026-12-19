@@ -345,6 +345,7 @@ header.top.mini h1{font-size:21px}
 @media (max-width:360px){.cv-g,.fd-g{gap:9px}.cv-t{font-size:12.5px}}
 @media (prefers-reduced-motion:reduce){.cv-t,.pr,.nt{animation:none!important;opacity:1!important;transform:none!important}.cv-t.shake .w,.urg-ic,.sk::after{animation:none!important}.sh-p.anim,.fd-p{transition-duration:.01ms!important}}
 /* bảng trượt vừa nội dung (không bị cắt đáy) */
+.sh-b.fr{padding:0;overflow:hidden;display:flex}.sh-b.fr iframe{flex:1;border:0;width:100%;height:100%;background:#fff}.sh-p.wide{max-width:1180px}
 .sh-p.fit{height:auto;max-height:calc(100% - 44px - env(safe-area-inset-top))}
 .sh-p.fit .sh-b{flex:0 1 auto;min-height:0}
 html[data-theme=dark] .mr .w,html[data-theme=dark] .dc .w{background:color-mix(in srgb,var(--tc) 20%,#15171C)!important}
@@ -522,7 +523,8 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     w.innerHTML = '<div class="sh-bd"></div><div class="sh-p anim" role="dialog" aria-modal="true"><div class="sh-h"><div class="sh-grab"></div><div class="sh-hr"><h2></h2><button type="button" class="sh-x" aria-label="Đóng">' + ic('x') + '</button></div></div><div class="sh-b"></div></div>';
     const p = w.querySelector('.sh-p'), b = w.querySelector('.sh-b'), h = w.querySelector('.sh-h');
     w.querySelector('h2').textContent = o.title || '';
-    if (o.node) b.appendChild(o.node); else b.innerHTML = o.html || '';
+    if (o.frame) { b.classList.add('fr'); p.classList.add('wide'); const f = document.createElement('iframe'); f.src = o.frame; f.title = o.title || ''; f.allow = 'geolocation; camera; clipboard-write'; b.appendChild(f); }
+    else if (o.node) b.appendChild(o.node); else b.innerHTML = o.html || '';
     document.body.appendChild(w);
     if (o.full === false) p.classList.add('fit');   // vừa nội dung, cuộn được tới đáy
     const H = () => p.offsetHeight;
@@ -704,6 +706,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
       T('vs', 'Vệ sinh', 'vs', 'teal', groupInfo(['vesinh'])),
       T('ca', 'Ca làm việc', 'ca', 'violet'),
       T('th', 'Tổng hợp', 'th', 'amber'),
+      T('tr', 'Tờ rơi', 'map', 'green'),
     ];
     if (L >= 1) out.push(T('ld', 'CV Leader', 'ld', 'indigo'));
     if (L >= 2) out.push(T('tbx', 'Tạo thông báo', 'tb', 'red'));
@@ -811,6 +814,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
       T('dk', 'Đăng ký ca', 'plus', 'slate', { soon: 1 })
     ]);
     if (k === 'th') return sumSheet();
+    if (k === 'tr') return trSheet();
     if (k === 'ld') return groupSheet('CV Leader', [
       T('fb', 'Đăng bài Fanpage', 'fb', 'blue', { soon: 1 }),
       T('nh', 'Nhắc NV chưa làm', 'bellR', 'red', { go: nhacSheet }),
@@ -825,8 +829,32 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
   /** Menu Quản trị: Bài cần share (ADMIN 1+) · Cài đặt hệ thống (chỉ ADMIN 2) */
   function qtSheet() {
     const L = lvl(), it = [T('bshare', 'Bài cần share', 'fb', 'blue', { go: () => tileGo('bshare') })];
-    if (L >= 2) it.push(T('set', 'Cài đặt hệ thống', 'gear', 'slate', { go: sysSet }));
+    if (L >= 2) it.push(
+      T('set', 'Cài đặt hệ thống', 'gear', 'slate', { go: sysSet }),
+      T('trdot', 'Tờ rơi · Đợt phát', 'tt', 'green', { go: () => trOpen('dot', 'adm', 'Đợt phát tờ rơi') }),
+      T('trnv', 'Tờ rơi · Nhân viên', 'users', 'indigo', { go: () => trOpen('nv', 'adm', 'Nhân viên tờ rơi') }),
+      T('trkhu', 'Tờ rơi · Bản đồ khu', 'map', 'teal', { go: () => trOpen('khu', 'adm', 'Bản đồ khu') }),
+      T('trbs', 'Tờ rơi · Cài đặt', 'gear', 'slate', { go: () => trOpen('bs', 'adm', 'Cài đặt Tờ rơi') }));
     return groupSheet('Quản trị', it);
+  }
+  /** Tờ rơi (toroi.html trong khung): NV thấy việc của mình, ADMIN thấy phần quản lý */
+  function trOpen(t, m, title) { return sheet({ title: title || 'Tờ rơi', frame: '/toroi?t=' + t + '&m=' + m }); }
+  function trSheet() {
+    const it = lvl() >= 2 ? [
+      T('hn', 'Hôm nay', 'check', 'blue', { go: () => trOpen('hn', 'adm', 'Tờ rơi · Hôm nay') }),
+      T('td', 'Theo dõi phát', 'map', 'green', { go: () => trOpen('td', 'adm', 'Theo dõi phát') }),
+      T('pt', 'Khảo sát', 'clip', 'amber', { go: () => trOpen('pt', 'adm', 'Khảo sát') }),
+      T('rs', 'Roadshow', 'send', 'red', { go: () => trOpen('rs', 'adm', 'Roadshow') }),
+      T('tdo', 'Lịch & tiến độ', 'clock', 'violet', { go: () => trOpen('tdo', 'adm', 'Lịch & tiến độ') }),
+      T('kh', 'Khách hàng', 'users', 'indigo', { go: () => trOpen('kh', 'adm', 'Khách hàng') }),
+      T('bc', 'Báo cáo tuần', 'th', 'slate', { go: () => trOpen('bc', 'adm', 'Báo cáo tuần') })
+    ] : [
+      T('td', 'Tuyến tờ rơi', 'map', 'green', { go: () => trOpen('td', 'nv', 'Tuyến tờ rơi') }),
+      T('me', 'Khảo sát', 'clip', 'amber', { go: () => trOpen('me', 'nv', 'Khảo sát') }),
+      T('mk', 'Khách của tôi', 'users', 'indigo', { go: () => trOpen('mk', 'nv', 'Khách của tôi') }),
+      T('rs', 'Roadshow', 'send', 'red', { go: () => trOpen('rs', 'nv', 'Roadshow') })
+    ];
+    return groupSheet('Tờ rơi', it);
   }
   function sysSet() { if (lvl() < 2) return toast('Chỉ ADMIN được vào Cài đặt hệ thống'); if (hasS()) S.tbSub = 'set'; screen('bell', 'Cài đặt hệ thống'); }
   function openTask(k) {

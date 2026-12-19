@@ -7,8 +7,9 @@ const CLEAN_CRON = '0 20 * * *';
 import * as google from './google.js';
 import { RPC } from './gas/rpc.js';
 import { v3Routes } from './v3.js';
+import { toroiRoute, toroiCron } from './toroi.js';
 
-const VERSION = '3.1.2';
+const VERSION = '3.2.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -480,6 +481,7 @@ const routes = {
 /** Google gọi về sau khi anh bấm Cho phép */
 const V3 = v3Routes({ session, body, kvGet, kvSet, notify, pushTo, staffNames, whoOf, visibleSql, fail, clip, unreadOf, resolveName, ADMIN_NAME });
 Object.keys(V3).forEach(k => { if (k[0] !== '_') routes[k] = V3[k]; });
+const TR = toroiRoute({ session });
 
 async function googleCallback(env, url) {
   const st = await kvGet(env, 'gstate');
@@ -492,9 +494,10 @@ async function googleCallback(env, url) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    if (url.pathname === '/api/tr' && req.method === 'POST') return TR(env, req, ctx);
     if (url.pathname === '/api/boot' && !ORIGIN_SAVED) { // địa chỉ app → "sub" của VAPID (Apple bắt buộc)
       ORIGIN_SAVED = true;
       if ((await kvGet(env, 'origin')) !== url.origin) await kvSet(env, 'origin', url.origin);
@@ -516,6 +519,7 @@ export default {
     if (ev.cron !== CLEAN_CRON) {   // mỗi 5 phút: nhắc việc / báo trễ / tổng kết
       try { await runAuto(new Ctx(env), notify); } catch (e) { console.error('auto', e); }
       try { await V3._cron(env); } catch (e) { console.error('v3cron', e); }
+      try { await toroiCron(env); } catch (e) { console.error('toroi', e); }
       return;
     }
     await env.DB.batch([

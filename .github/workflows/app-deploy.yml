@@ -2,7 +2,7 @@ name: App 58250 - triển khai Cloudflare
 on:
   push:
     branches: [main]
-    paths: ['app/**', '.github/workflows/app-deploy.yml']
+    paths: ['app/**', 'toroi/gas/Index.html', '.github/workflows/app-deploy.yml']
   workflow_dispatch:
 concurrency: app-deploy
 jobs:
@@ -20,6 +20,8 @@ jobs:
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::error::Chưa thêm CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID vào GitHub › Settings › Secrets › Actions"; exit 1; fi
+      - name: Chép giao diện Tờ rơi
+        run: cp ../toroi/gas/Index.html public/toroi-page.html
       - run: npm install --no-audit --no-fund
       - name: Cơ sở dữ liệu D1
         run: ./scripts/d1id.sh
