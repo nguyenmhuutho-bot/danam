@@ -483,6 +483,13 @@ html[data-theme=dark] .hx{background:linear-gradient(140deg,#121722,#1B2233);box
 .ov-v.ok{background:#DCFCE7;color:#15803D}.ov-v.bad{background:#FFE4E8;color:#BE123C}
 html[data-theme=dark] .ov-v.ok{background:rgba(34,197,94,.18);color:#4ADE80}html[data-theme=dark] .ov-v.bad{background:rgba(244,63,94,.18);color:#FB7185}
 .mr.calm{cursor:default}.mr.calm b{color:var(--a-mut)}
+/* 3.10: một tông cho mọi màn — nút chính navy (tối: vàng kim chữ đậm), nút phụ trung tính, bỏ xanh dương sáng */
+:root:root:root{--a-blue:#0B1B3F;--a-blue2:#16295A;--a-bsoft:#EEF0F5;--blue:#0B1B3F;--blue-soft:#EEF0F5}
+html[data-theme=dark]:root:root:root{--a-blue:#F5C330;--a-blue2:#E0AE14;--a-bsoft:#262A33;--blue:#F5C330;--blue-soft:#262A33}
+html[data-theme=dark] :is(.a3-btn:not(.sec):not(.red),.btn.primary,.tb-seg button.on,.tb .chip.on,.tb .b:not(.sec):not(.red),.tbp .b,.posts .open,.pin-i .go,.h-blue){color:#111!important}
+.a3-btn.sec,.tb .b.sec{background:var(--a-bsoft);color:var(--a-ink)}
+.sm-k{--kc:var(--a-ink)!important;background:var(--a-card)!important;box-shadow:inset 0 0 0 1px var(--a-line)}
+.sm-k small{color:var(--a-mut)}.sm-k i{background:var(--a-line)!important}.sm-k i::after{background:#F5B800!important}
 .hx-cta .ic{width:22px;height:22px;stroke-width:2.2}
 .hx-cta span{flex:1}
 .hx-cta.ghost{background:rgba(255,255,255,.1);color:#fff;box-shadow:none}
