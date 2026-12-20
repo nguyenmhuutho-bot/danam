@@ -263,6 +263,23 @@ html[data-theme=dark] .u062-bg::before{background-image:radial-gradient(rgba(255
 .u062-hi .u062-wish2{color:rgba(255,255,255,.65)}
 @keyframes u062-pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
 @media (max-height:640px){.u062-logo{width:96px;height:96px;margin-top:0}.u062-pane h3{font-size:32px}}
+/* laptop / máy tính bảng: hộp kính mờ giữa màn hình */
+@media (min-width:700px){
+  .u062l,html[data-theme=dark] .u062l{align-items:center;padding:24px}
+  .u062l::before{width:520px;height:520px;right:auto;left:calc(50% - 560px);top:calc(50% - 380px);background:radial-gradient(circle,rgba(245,195,48,.55),rgba(245,195,48,0) 68%);filter:blur(40px)}
+  .u062l::after{width:560px;height:560px;left:calc(50% + 60px);bottom:auto;top:calc(50% - 60px);background:radial-gradient(circle,rgba(76,141,255,.6),rgba(76,141,255,0) 68%);filter:blur(44px)}
+  .u062-bg{opacity:.35}
+  .u062,html[data-theme=dark] .u062{position:relative;width:420px;max-width:100%;height:min(560px,calc(100vh - 48px));min-height:0;margin:auto;border-radius:28px;overflow:hidden;
+    background:linear-gradient(155deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.22);
+    -webkit-backdrop-filter:blur(26px) saturate(150%);backdrop-filter:blur(26px) saturate(150%);box-shadow:0 40px 90px -30px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.25)}
+  .u062-pane{padding:34px 34px 30px}
+  .u062-logo{width:92px;height:92px;margin-top:0}
+  .u062-av,html[data-theme=dark] .u062-av{width:110px;height:110px}
+  .u062-pane h3{font-size:34px;margin-top:12px}
+  .u062-login>p.u062-wish{margin-bottom:18px;padding-bottom:0}
+  .u062-box,html[data-theme=dark] .u062-box{background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+  .u062-go{cursor:pointer;transition:transform .2s,filter .2s}.u062-go:hover{filter:brightness(1.06);transform:translateY(-1px)}
+}
 @media (prefers-reduced-motion:reduce){
   .u062l,.u062l *,.u062l *::before,.u062l *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
 }

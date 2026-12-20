@@ -574,6 +574,35 @@ html[data-theme=dark] .tb4 button.on{color:#111}
 .tb4 em{position:absolute;top:4px;left:calc(50% + 5px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--a-red);color:#fff;font:800 11px/18px "Be Vietnam Pro",system-ui;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--a-card)}
 .tb4 em[hidden]{display:none}
 main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
+/* ----- Laptop / màn rộng (≥1024px): thanh bên trái, nội dung rộng, bảng mở giữa màn ----- */
+@media (min-width:1024px){
+  html{--lp-x:max(24px,calc(50vw - 620px))}
+  header.top .top-in{max-width:none!important;margin:0!important;padding-left:var(--lp-x)!important;padding-right:var(--lp-x)!important}
+  main{max-width:none!important;margin:0!important;padding:14px var(--lp-x) 48px calc(var(--lp-x) + 244px)!important}
+  .tb4{left:var(--lp-x);right:auto;top:96px;bottom:auto;width:212px;max-width:none;margin:0;grid-template-columns:1fr;gap:4px;padding:10px;border-radius:22px}
+  .tb4 button{flex-direction:row;justify-content:flex-start;gap:12px;height:48px;padding:0 14px;border-radius:14px;font-size:14.5px;cursor:pointer}
+  .tb4 button:not(.on):hover{background:var(--a-card);color:var(--a-ink)}
+  .tb4 button:active{transform:scale(.97)}
+  .tb4 svg{width:22px;height:22px}
+  .tb4 em{position:static;margin-left:auto}
+  .gy-fab{right:var(--lp-x)!important;bottom:24px!important}
+  .cv-g,.fd-g,.dg3{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))!important}
+  .dg{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+  .b4sai{flex-wrap:wrap;overflow:visible;scroll-snap-type:none}
+  .b4sai>*{flex:1 1 260px!important;max-width:none!important}
+  .b4m{max-width:720px}
+  .dc,.cv-t,.mr,.b4s,.b4m button,.hx{cursor:pointer;transition:transform .2s,box-shadow .2s}
+  .dc:hover,.cv-t:hover,.b4s:hover,.b4m button:hover{transform:translateY(-2px);box-shadow:0 0 0 1px var(--a-line),0 12px 24px -14px rgba(11,27,63,.35)}
+  .sh-p{top:5vh;bottom:5vh;height:auto;max-width:880px;width:calc(100% - 48px);border-radius:24px;box-shadow:0 30px 80px -20px rgba(15,23,42,.5)}
+  .sh-p.wide{max-width:1180px}
+  .sh-p.fit{top:12vh;bottom:auto;height:auto;max-height:76vh}
+  .sh-h{cursor:default;touch-action:auto;padding-top:14px}
+  .sh-grab{display:none}
+  .sh-b{padding:4px 22px 24px}
+  .sh-b.fr{padding:0;border-radius:0 0 24px 24px}
+  html.sh-on body > header.top,html.sh-on body > main{transform:none;filter:blur(1.5px) brightness(.92);border-radius:0}
+  ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:rgba(120,130,150,.35);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+}
 `;
   const st = document.createElement('style'); st.setAttribute('data-keep', ''); st.textContent = CSS; document.head.appendChild(st);
 
@@ -690,6 +719,10 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     while (SHEETS.length > lv) { const s = SHEETS[SHEETS.length - 1]; if (s.noPop) { SHEETS.pop(); continue; } s.close(true); }
   });
   const topSheet = () => SHEETS[SHEETS.length - 1];
+  document.addEventListener('keydown', e => {   // laptop: Esc đóng bảng trên cùng (trừ khi đang mở hộp hỏi / xem ảnh)
+    if (e.key !== 'Escape' || !SHEETS.length || document.querySelector('.pv,.ask:not([hidden]),.fd')) return;
+    topSheet().close();
+  });
 
   /** Màn cũ trong index (#tab-xxx) đưa vào bảng trượt */
   const SCR = { home: 'Việc', summary: 'Tổng hợp chi tiết', llv: 'Lịch làm việc', vs: 'Sơ đồ vệ sinh', admin: 'Quản trị', bell: 'Tạo thông báo' };
