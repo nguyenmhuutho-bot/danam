@@ -74,7 +74,7 @@
     '.chB{padding:8px 12px;border-radius:16px;font-size:15.5px;line-height:1.4;white-space:pre-wrap;word-break:break-word;box-shadow:0 1px 1px rgba(15,23,42,.08)}' +
     '.chG.in .chB{background:var(--a-card);color:var(--a-ink)}.chG.out .chB{background:var(--z-out);color:var(--z-out-i)}' +
     '.chB.im{padding:3px;background:transparent!important;box-shadow:none}.chB img{display:block;max-width:100%;max-height:300px;border-radius:13px}.chB a{color:inherit}' +
-    '.chT{font-size:11px;color:var(--a-mut);margin:2px 4px 0}.chG .sp{flex:0 0 28px}' +
+    '.chB.pend{opacity:.55}.chT{font-size:11px;color:var(--a-mut);margin:2px 4px 0}.chG .sp{flex:0 0 28px}' +
     '.chZW{flex:0 0 auto;text-align:center;font-size:12px;font-weight:700;color:var(--a-mut);padding:4px 10px}.chZW.bad{color:var(--a-red)}' +
     '.chZQ{flex:0 0 auto;max-height:40vh;overflow-y:auto;background:var(--a-card);border-top:1px solid var(--a-line)}.chZQ[hidden]{display:none}' +
     '.chZQ button{display:block;width:100%;text-align:left;padding:12px 16px;font-size:14.5px;color:var(--a-ink);border-bottom:1px solid var(--a-line)}.chZQ button:active{background:var(--a-bsoft)}' +
@@ -181,7 +181,7 @@
       shut(); chat(r.closest('.chZR').dataset.id);
     });
     $('chQ').addEventListener('input', e => { clearTimeout(st.tq); st.tq = setTimeout(() => { st.q = e.target.value.trim(); load(); }, 350); });
-    const tm = setInterval(() => { if (!el.hidden && !document.hidden && !C.conv) load(); }, 10000);
+    const tm = setInterval(() => { if (!el.hidden && !document.hidden && !C.conv) load(); }, 5000);
     C.z = { el, load, tm };
     lock(true); navOn(true); load();
     return C.z;
@@ -218,6 +218,8 @@
     const nowS = () => st.now + (Date.now() - st.at);
     const head = () => {
       const c = st.c; if (!c) return;
+      const hk = JSON.stringify([c.name, c.who, c.st, c.phone, c.note, c.lastIn, st.fbTag, Math.floor(nowS() / 60000)]);
+      if (hk === st.hk) return; st.hk = hk;
       $('cN').textContent = c.name || 'Khách ' + SRC[c.src];
       $('cS').textContent = SRC[c.src] + (c.who ? ' · ' + short(c.who) + ' đang nhận' : '') + (c.st === 'done' ? ' · Đã xong' : '');
       const call = $('cCall'); call.hidden = !c.phone; if (c.phone) call.href = 'tel:' + c.phone.replace(/\s/g, '');
@@ -238,9 +240,9 @@
         const first = !same(p, m), last = !same(m, n);
         if (first) h += '<div class="chG ' + m.dir + '">' + (m.dir === 'in' ? '<span class="sp"></span>' : '') + '<div class="bs">';
         const im = !m.text && (m.att || []).some(a => (a.t === 'image' || a.t === 'sticker') && a.url);
-        h += '<div class="chB' + (im ? ' im' : '') + '">' + (m.att || []).map(attHtml).join('') + (m.text ? esc(m.text) : '') + '</div>';
+        h += '<div class="chB' + (im ? ' im' : '') + (m.pend ? ' pend' : '') + '">' + (m.att || []).map(attHtml).join('') + (m.text ? esc(m.text) : '') + '</div>';
         if (last) {
-          h += '<div class="chT">' + (m.dir === 'out' ? esc(short(m.by) || 'Cửa hàng') + ' · ' : '') + hm(m.at) + '</div></div></div>';
+          h += '<div class="chT">' + (m.pend ? 'Đang gửi…' : (m.dir === 'out' ? esc(short(m.by) || 'Cửa hàng') + ' · ' : '') + hm(m.at)) + '</div></div></div>';
           if (m.dir === 'in') h = h.replace(/<span class="sp"><\/span>(?![\s\S]*<span class="sp"><\/span>)/, avHtml(st.c, true));
         }
       });
@@ -255,13 +257,16 @@
       head(); draw(); toBottom();
     };
     const poll = async () => {
-      if (!st.c) return;
+      if (!st.c || st.pl) return;
+      st.pl = true;
       try {
         const r = await J('/api/chat/m?seen=1&id=' + encodeURIComponent(id) + '&after=' + st.last);
         take(r);
-        if (r.msgs.length) { const nb = nearBottom(); st.msgs = st.msgs.concat(r.msgs); st.last = r.msgs[r.msgs.length - 1].id; draw(); if (nb) toBottom(); }
+        r.msgs = r.msgs.filter(m => m.id > st.last);
+        if (r.msgs.length) { const nb = nearBottom(); const pd = st.msgs.filter(m => m.pend); st.msgs = st.msgs.filter(m => !m.pend).concat(r.msgs, pd); st.last = r.msgs[r.msgs.length - 1].id; draw(); if (nb) toBottom(); }
         head();
       } catch (e) {}
+      st.pl = false;
     };
     const act = async (a, extra) => { try { const r = await J('/api/chat/act', Object.assign({ id, a }, extra || {})); st.c = r.conv; head(); badge(); } catch (e) { toast(e.message, 'err'); } };
     const ta = $('cTx');
@@ -269,13 +274,19 @@
     const send = async () => {
       if (st.busy) return;
       const text = ta.value.trim(); if (!text && !st.img) return;
-      st.busy = true; const b = $('cSend'); b.disabled = true;
+      st.busy = true; const img = st.img;
+      const pm = { id: 'p' + Date.now(), pend: true, dir: 'out', text, att: img ? [{ t: 'image', url: img }] : [], at: nowS() };
+      st.msgs = st.msgs.concat(pm); draw(); toBottom();
+      ta.value = ''; ta.style.height = ''; st.img = ''; $('cIp').hidden = true; $('cIp').innerHTML = ''; sync();
+      st.busy = false;
       try {
-        await J('/api/chat/send', { id, text, img: st.img || undefined });
-        ta.value = ''; ta.style.height = ''; st.img = ''; $('cIp').hidden = true; $('cIp').innerHTML = ''; sync();
-        await poll(); toBottom();
-      } catch (e) { toast(e.message, 'err'); }
-      st.busy = false; b.disabled = false;
+        await J('/api/chat/send', { id, text, img: img || undefined });
+        st.msgs = st.msgs.filter(m => m !== pm); st.pl = false; await poll(); draw(); toBottom();
+      } catch (e) {
+        st.msgs = st.msgs.filter(m => m !== pm); draw();
+        if (!ta.value.trim()) { ta.value = text; sync(); }
+        toast(e.message, 'err');
+      }
     };
     const menu = () => {
       const c = st.c; if (!c) return;
@@ -329,7 +340,7 @@
     el.addEventListener('touchend', e => { if (!sx) return; const t = e.changedTouches[0]; if (t.clientX - sx.x > 80 && Math.abs(t.clientY - sx.y) < 60) closeChat(); sx = null; });
     J('/api/chat?f=all&q=').then(d => { st.tpl = d.tpl || []; st.fbTag = d.fbTag; head(); }).catch(() => {});
     load().catch(e => { M.innerHTML = '<div class="chZE">' + esc(e.message) + '</div>'; });
-    const tm = setInterval(() => { if (!document.hidden) poll(); }, 4000);
+    const tm = setInterval(() => { if (!document.hidden) poll(); }, 2000);
     C.conv = id; C.cv = { el, tm, poll };
     lock(true);
   }
