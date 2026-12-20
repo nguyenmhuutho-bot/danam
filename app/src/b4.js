@@ -168,7 +168,19 @@ export function b4Routes(H) {
     return { lk: L.dtqdLuyKe, tg: L.targetThang, pct: L.targetThang ? Math.round(L.dtqdLuyKe / L.targetThang * 100) : null, dk: L.duKienThang,
       pctDk: L.targetThang && L.duKienThang ? Math.round(L.duKienThang / L.targetThang * 100) : null,
       can: L.canMoiNgay, con: L.ngayConLai, qtg: L.quyThoiGian ? L.quyThoiGian.pct : null, den: L.denHetNgay || '', at: L.capNhat || '',
-      lnqd: L.pctHTLNQD, nh: nh.sort((a, b) => a.pct - b.pct).slice(0, 4) };
+      lnqd: L.pctHTLNQD, nh: nh.sort((a, b) => a.pct - b.pct).slice(0, 4), td: await tdST(env) };
+  }
+  /** Thi đua lũy kế ST (meta/thiDuaLuyKe: rows [ten,loai,sao,lk,tg,ht,dk]) → đạt ≥100 · gần 80–100 · báo động < 80 (theo % dự kiến) */
+  const tdSum = (mons, lo) => {
+    const m = mons.filter(x => x.dk != null && isFinite(x.dk));
+    if (!m.length) return null;
+    return { dat: m.filter(x => x.dk >= 100).length, gan: m.filter(x => x.dk >= lo && x.dk < 100).length, bd: m.filter(x => x.dk < lo).length, n: m.length, lo,
+      low: m.filter(x => x.dk < 100).sort((a, b) => a.dk - b.dk).slice(0, 6).map(x => ({ t: x.t, dk: Math.round(x.dk) })) };
+  };
+  async function tdST(env) {
+    const r = await env.DB.prepare("SELECT d FROM dash_doc WHERE path='meta/thiDuaLuyKe' AND del=0").first().catch(() => null);
+    if (!r) return null;
+    try { const T = JSON.parse(r.d || '{}'); return tdSum((T.rows || []).map(x => ({ t: String(x[0] || ''), dk: x[6] == null || x[6] === '' ? null : +x[6] })), 80); } catch (e) { return null; }
   }
   async function nvMonth(env, name) {
     const m = await maMap(env, staffNames, kvGet), ma = Object.keys(m).find(k => m[k] === name);
@@ -178,14 +190,20 @@ export function b4Routes(H) {
     const v = docs['nhanVien/' + ma]; if (!v || v.dt == null) return null;
     const L = docs['meta/luyKeST'] || {}, tg = v.targetDT != null ? v.targetDT : L.targetMoiNV;
     const co = Object.keys(docs).filter(p => p.startsWith('nhanVien/')).map(p => docs[p]).filter(x => x && x.dt != null && x.hien !== false).sort((a, b) => b.dt - a.dt);
-    return { dt: v.dt, tg, pct: tg ? Math.round(v.dt / tg * 100) : null, dk: v.dtDuKien, can: tg && L.ngayConLai ? Math.max(0, Math.round((tg - v.dt) / L.ngayConLai)) : null, hang: co.indexOf(v) + 1, n: co.length };
+    let td = null;
+    try {
+      const T = docs['thiDuaNV/' + ma] || JSON.parse(((await env.DB.prepare('SELECT d FROM dash_doc WHERE path=? AND del=0').bind('thiDuaNV/' + ma).first()) || {}).d || 'null');
+      const q = L.quyThoiGian || {}, he = q.ngay ? (q.tong || 30) / q.ngay : 1;
+      if (T && Array.isArray(T.rows)) td = tdSum(T.rows.map(x => ({ t: String(x[0] || ''), dk: x[1] == null ? null : +x[1] * he })), 70);
+    } catch (e) {}
+    return { td, dt: v.dt, tg, pct: tg ? Math.round(v.dt / tg * 100) : null, dk: v.dtDuKien, can: tg && L.ngayConLai ? Math.max(0, Math.round((tg - v.dt) / L.ngayConLai)) : null, hang: co.indexOf(v) + 1, n: co.length };
   }
   async function viecSai(env) {
     const G = new Ctx(env), cfg = await getConfig_(G), t = nowInfo_(), out = [];
     const days = await daysRecs_(G, cfg, t.date, t.date, await readPosts_(G));
     computeAlerts_(cfg, days[t.date], t.min).late.forEach(l => {
       const miss = l.names.filter(x => x.note === 'chưa nộp');
-      if (miss.length) out.push({ k: 'late', t: TNAME[l.key] + ' quá hạn', v: miss.length, sub: miss.map(x => short(x.name)).join(', '), go: 'nh' });
+      if (miss.length) out.push({ k: 'late', key: l.key, dl: l.deadline, t: TNAME[l.key] + ' quá hạn', v: miss.length, sub: miss.map(x => short(x.name)).join(', '), names: miss.map(x => x.name), go: 'nh' });
     });
     const dk = await dkDay(env, t.date, cfg.staff);
     dk.forEach(x => { if (t.min >= toMin_(x.dl)) { const m = x.people.filter(p => !p.done); if (m.length) out.push({ k: 'dk', t: x.name + ' chưa xong', v: m.length, sub: m.map(p => short(p.n)).join(', '), go: 'dk' }); } });
@@ -370,6 +388,19 @@ export function b4Routes(H) {
     await toQL(env, { title: (p === 'w' ? 'Tuần' : 'Tháng') + ': chuyên cần TB ' + (d.list.length ? Math.round(d.list.reduce((a, x) => a + x.score, 0) / d.list.length) : 0) + (K ? ' · DS ' + K.pct + '%' : ''), body: L.join('\n'), url: '/#cc' });
   }
 
+  /** 4.11: việc ngày mai của 1 người: ca (lịch app), trực MXH / 8NTTT (Phân công), việc định kỳ, roadshow */
+  async function maiOf(env, n, d) {
+    const r = (await rosterDay(env, d))[n] || null;
+    const CA = ['07:30–09', '09–12', '12–15', '15–18', '18–21', '21–22'], hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    let ca = '';
+    if (r) ca = r.c === 'OFF' ? 'OFF' : r.c === 'ST' ? 'Siêu thị khác' : r.pg ? ({ S: 'Ca sáng', C: 'Ca chiều', G: 'Ca gãy' }[r.kind] || 'Đi làm') + (r.ranges.length ? ' ' + r.ranges.map(x => hm(x[0]) + '–' + hm(x[1])).join(', ') : '')
+      : 'Ca ' + r.cas.join(', ') + ' (' + CA[r.cas[0] - 1].split('–')[0] + '–' + CA[r.cas[r.cas.length - 1] - 1].split('–')[1] + ')';
+    const wk = addDays_(d, 1 - isoDow_(d)), pc = (await kvGet(env, 'pc:' + wk)) || {};
+    const mx = pc.mxh && pc.mxh[d], works = !r || r.c === 'W';
+    const dk = (await dkDay(env, d).catch(() => [])).filter(x => x.people.some(p => p.n === n)).map(x => x.name + ' (hạn ' + x.dl + ')');
+    return { d, ca, mxh: !!(mx && mx.n === n), img: works && (pc.img || []).indexOf(n) >= 0, dk };
+  }
+
   /* ---------- routes ---------- */
   const me = s => s.role === 'admin' ? '' : s.name;
   return {
@@ -386,6 +417,7 @@ export function b4Routes(H) {
         out.dk = (await dkDay(env, t.date)).filter(x => x.people.some(p => p.n === n)).map(x => Object.assign({}, x, { me: x.people.find(p => p.n === n) }));
         out.rs = (await rsDocs(env)).filter(x => (x.date === t.date || x.date === addDays_(t.date, 1)) && x.names.some(m => sameName(n, m))).map(x => ({ date: x.date, time: x.time, done: x.done, today: x.date === t.date }));
         out.gn = (await all(env, "SELECT * FROM gn WHERE name=? AND (st='' OR st='qua') AND due!='' ORDER BY id DESC LIMIT 10", n));
+        out.mai = await maiOf(env, n, addDays_(t.date, 1)).catch(() => null);
       }
       return out;
     },

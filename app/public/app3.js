@@ -64,7 +64,18 @@
     eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-    img: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>'
+    img: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+    chat: '<path d="M12 3C7 3 3 6.7 3 11.3c0 2.6 1.3 4.9 3.3 6.4V21l3-1.7c.9.3 1.8.4 2.7.4 5 0 9-3.7 9-8.4S17 3 12 3z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/>',
+    chart: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+    cash: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/>',
+    box: '<path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>',
+    share: '<circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/>',
+    mega: '<path d="M3 10v4a1 1 0 0 0 1 1h3l7 4V5L7 9H4a1 1 0 0 0-1 1z"/><path d="M17.5 8.5a5 5 0 0 1 0 7M20 6a8.5 8.5 0 0 1 0 12"/>',
+    bed: '<path d="M3 18V6M3 13h18v5M21 13a3 3 0 0 0-3-3h-7v3"/><circle cx="7" cy="10.5" r="1.8"/>',
+    cart: '<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3.5h3l2.4 11.5h11l2-8H6.6"/>',
+    trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5a3 3 0 0 0 3.6 4M16 6h3.5a3 3 0 0 1-3.6 4M12 13v4M8 20h8M9.5 17h5"/>',
+    bot: '<rect x="4" y="7" width="16" height="12" rx="3.5"/><path d="M12 3v4M9 12.5h.01M15 12.5h.01M9.5 16h5"/>',
+    sum: '<path d="M4 4h16v16H4z"/><path d="M8 15l3-3 2 2 4-5"/>'
   };
   const TT_PATH = '<path fill="currentColor" stroke="none" d="M12.53.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/>';
   const DUO = { tt: 1, ca: 1, tr: 1, kv: 1, ld: 1, tb: 1, qt: 1, user: 1, msg: 1, bellR: 1, cam: 1, map: 1 };
@@ -305,6 +316,21 @@ html[data-theme=dark] .ca-c.li-bad{background:#3F1212;color:#FCA5A5}
 .nt{position:relative;display:block;width:100%;text-align:left;background:var(--a-card);border-radius:16px;padding:11px 14px 10px 56px;box-shadow:var(--a-sh);color:var(--a-ink);margin-bottom:8px;opacity:0;animation:a3-in .45s var(--a-spring) forwards;animation-delay:calc(var(--i,0) * 25ms)}
 .nt .ni{position:absolute;left:12px;top:11px;width:32px;height:32px;border-radius:12px;display:grid;place-items:center;background:var(--a-bsoft);color:var(--a-blue)}
 .nt .ni .ic{width:20px;height:20px}
+/* 4.11: icon + màu theo loại tin; tin khẩn chưa đọc nháy đỏ */
+.nt .ni{background:var(--kb,var(--a-bsoft));color:var(--kc,var(--a-blue))}
+html[data-theme=dark] .nt .ni{background:color-mix(in srgb,var(--kc,#4C8DFF) 24%,transparent);color:color-mix(in srgb,var(--kc,#4C8DFF) 55%,#fff)}
+.nt.uu.new{box-shadow:0 0 0 1.5px var(--a-red),var(--a-sh);animation:a3-in .45s var(--a-spring) forwards,ntBlink 1.4s ease-in-out .5s infinite}
+.nt.uu.new .ni{animation:ntIc 1.4s ease-in-out infinite}
+@keyframes ntBlink{0%,100%{background:var(--a-card)}50%{background:var(--a-rsoft);box-shadow:0 0 0 3px var(--a-red),0 10px 26px -10px rgba(225,29,72,.55)}}
+@keyframes ntIc{0%,100%{transform:none}50%{transform:scale(1.12)}}
+.a3-seg.sl{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;overflow:visible;position:sticky}
+.a3-seg.sl button{position:relative;z-index:1;padding:0 2px;font-size:13.5px;background:none!important;box-shadow:none!important;transition:color .35s var(--a-ease)}
+.a3-seg.sl button em{position:absolute;top:-7px;right:0;box-shadow:0 0 0 2px var(--a-bg,#F2F4F8);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--a-red);color:#fff;font:800 10.5px/17px "Be Vietnam Pro",sans-serif;margin:0}
+.a3-seg.sl .pill{position:absolute;top:3px;bottom:3px;left:0;width:var(--w,0);border-radius:11px;background:var(--a-card);box-shadow:0 2px 6px rgba(15,23,42,.12);transform:translateX(var(--x,0));transition:transform .5s var(--a-spring),width .5s var(--a-spring)}
+html[data-theme=dark] .a3-seg.sl .pill{background:#48484A}
+.ntsw .nt{animation:ntSw .55s var(--a-spring) forwards;animation-delay:calc(var(--i) * 35ms);opacity:0}
+@keyframes ntSw{from{opacity:0;transform:translateX(calc(var(--d,1) * 70%))}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.nt.uu.new,.nt.uu.new .ni,.ntsw .nt{animation:none!important;opacity:1!important}.a3-seg.sl .pill{transition:none}}
 .nt.uu .ni{background:var(--a-rsoft);color:var(--a-red)}
 .nt.due .ni{background:var(--a-osoft);color:var(--a-or)}
 .nt.new::after{content:"";position:absolute;right:14px;top:18px;width:10px;height:10px;border-radius:50%;background:var(--a-blue)}
@@ -1018,7 +1044,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
         T('tt', 'Truyền thông Online', 'tt', 'blue', groupInfo(['sang', 'chieu', 'tiktok'])),
         T('vs', 'Vệ sinh', 'vs', 'teal', groupInfo(['vesinh']))]]];
       const todo = ovTodo().filter(t => t.k !== 'ov_ok' || !OV.d), w = ovWatch();
-      return { sec: mine.concat(todo.length ? [['Cần xử lý', 'ov', todo]] : [], [['Hằng ngày', 'og', w.slice(0, 3)], ['Kinh doanh', 'og', w.slice(3, 6)], ['Nhân sự', 'og', w.slice(6, 9)],
+      return { sec: mine.concat(todo.length && !window.B4 ? [['Cần xử lý', 'ov', todo]] : [], [['Hằng ngày', 'og', w.slice(0, 3)], ['Kinh doanh', 'og', w.slice(3, 6)], ['Nhân sự', 'og', w.slice(6, 9)],
         ['', 'ml', [T('cfg', 'Cài đặt & quản trị', 'gear', 'slate', { badge: PWQ.n || '' })]]]) };
     }
     const sec = [
@@ -1053,8 +1079,9 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     if (!st) pc = window.UXFX ? UXFX.skHero() : heroHtml(0, 0, 'Hôm nay', 'Đang tải…', '', '', '');
     else if (isAdmin() || !S.me) {
       let d = 0, n = 0; TK.forEach(k => { const x = teamTask(k); d += x.done; n += x.need; });
-      const late = (st.alerts.late || []).reduce((s2, l) => s2 + l.names.length, 0);
-      const sub = late ? late + ' lượt quá hạn' : n && d === n ? 'Cả nhóm đã xong hết' : (n ? Math.round(d / n * 100) : 0) + '% hoàn thành', cls = late ? 'bad' : n && d === n ? 'ok' : '';
+      const lateP = {}; (st.alerts.late || []).forEach(l => l.names.forEach(x => { lateP[x.name] = 1; }));
+      const late = Object.keys(lateP).length;   // 4.11: đếm người, không đếm lượt
+      const sub = late ? late + ' người quá hạn' : n && d === n ? 'Cả nhóm đã xong hết' : (n ? Math.round(d / n * 100) : 0) + '% hoàn thành', cls = late ? 'bad' : n && d === n ? 'ok' : '';
       if (lvl() >= 2) {
         const off = st.staff.filter(x => (st.records[x] || {}).nghi).length, pg = OV.d && OV.d.pg;
         const stat = (k, v, lb, c) => '<button type="button" class="hx-s' + (c ? ' ' + c : '') + '" data-a3t="' + k + '"><b data-odo="hx-' + lb + '">' + v + '</b><span>' + lb + '</span></button>';
@@ -1883,9 +1910,9 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     try {
       const r = await J('/api/inbox');
       const old = IN.maxId;
-      IN.items = r.items; IN.readId = r.readId || 0; IN.loaded = true;
+      IN.items = r.items.filter(x => x.kind !== 'chat'); IN.readId = r.readId || 0; IN.loaded = true;
       IN.maxId = r.items.reduce((m, x) => Math.max(m, x.id), 0);
-      if (old && IN.maxId > old) r.items.filter(x => x.id > old && !isMine(x)).reverse().forEach(arrive);
+      if (old && IN.maxId > old) IN.items.filter(x => x.id > old && !isMine(x)).reverse().forEach(arrive);
       badge(); if (S.main === 'tb') drawInbox();
       checkUrgent();
     } catch (e) { if (S.main === 'tb' && !IN.loaded) $('tab-tb').innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; }
@@ -1896,12 +1923,20 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     try { if ('setAppBadge' in navigator) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {}); } catch (e) {}
   }
   window.__setBadge58 = () => badge();
+  /** 4.11: biểu tượng + màu theo loại tin (nhìn là biết loại gì) */
+  const KIC = { chat: ['chat', '#0866FF', '#E7F0FF'], msg: ['mega', '#0B1B3F', '#E6EAF2'], tb: ['mega', '#0B1B3F', '#E6EAF2'],
+    sang: ['share', '#1F6FEB', '#E8F0FE'], chieu: ['share', '#7C3AED', '#EEE8FD'], dangbai: ['fb', '#1877F2', '#E7F0FF'], vesinh: ['vs', '#0E9F8E', '#DDF7F2'],
+    summary: ['chart', '#7C3AED', '#EEE8FD'], bc4: ['chart', '#7C3AED', '#EEE8FD'], tt: ['chart', '#7C3AED', '#EEE8FD'], watch: ['chart', '#7C3AED', '#EEE8FD'], bc: ['clip', '#4F46E5', '#E8E7FD'],
+    rem: ['clock', '#D97706', '#FEF1D6'], nhac: ['clock', '#D97706', '#FEF1D6'], vp: ['alert', '#EA580C', '#FFEDD5'], gn: ['alert', '#EA580C', '#FFEDD5'],
+    cvql: ['box', '#EA580C', '#FFEDD5'], quy: ['cash', '#16A34A', '#DCFCE7'], err: ['alert', '#E11D48', '#FFE4E6'], lich: ['ca', '#7C3AED', '#EEE8FD'],
+    nghi: ['bed', '#475569', '#E2E8F0'], pgs: ['cart', '#DB2777', '#FCE4EF'], dk: ['clip', '#0E9F8E', '#DDF7F2'] };
   function ntHtml(x, i) {
     const urg = x.urgent, due = !!x.due, done = isDone(x) && !x.mine;
-    const icn = urg ? 'alert' : due ? 'clip' : AUTO.indexOf(x.kind) >= 0 ? 'clock' : 'tb';
+    const kc = urg ? ['alert', '#E11D48', '#FFE4E6'] : KIC[x.kind] || (due ? ['clip', '#EA580C', '#FFEDD5'] : x.sender ? ['mega', '#0B1B3F', '#E6EAF2'] : ['tb', '#1F6FEB', '#E8F0FE']);
+    const icn = kc[0];
     const stat = x.stat && x.sender ? '<span class="stat" data-a3="nst" data-id="' + x.id + '">' + ic('check') + x.stat.done + '/' + x.stat.n + ' ' + ic('eye') + x.stat.seen + '/' + x.stat.n + '</span>' : '';
     const mineDone = x.done ? '<span class="tag g">✓ Hoàn tất ' + esc(when(x.done)) + '</span>' : '';
-    return '<div class="nt' + (urg ? ' uu' : '') + (due ? ' due' : '') + (!x.seen && !x.mineOnly && !isMine(x) ? ' new' : '') + (IN.open === x.id ? ' open' : '') + '" style="--i:' + i + '" data-a3="nt" data-id="' + x.id + '" role="button" tabindex="0">' +
+    return '<div class="nt' + (urg ? ' uu' : '') + (due ? ' due' : '') + (!x.seen && !x.mineOnly && !isMine(x) ? ' new' : '') + (IN.open === x.id ? ' open' : '') + '" style="--i:' + i + ';--kc:' + kc[1] + ';--kb:' + kc[2] + '" data-a3="nt" data-id="' + x.id + '" role="button" tabindex="0">' +
       '<span class="ni">' + ic(icn) + '</span><h5>' + esc(x.title) + '</h5>' + (x.body ? '<p>' + esc(x.body) + '</p>' : '') +
       (x.img && IN.open === x.id ? '<img class="im" alt="Ảnh kèm" src="' + esc(thumb(x.img, 900)) + '" data-a3="nimg" data-id="' + x.img + '">' : '') +
       '<div class="nm"><span>' + esc(when(x.at)) + '</span>' + (x.sender && x.sender !== '@admin' ? '<span>· ' + esc(x.sender) + '</span>' : '') +
@@ -1919,10 +1954,11 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     const chung = x => x.sender || x.kind === 'msg' || x.kind === 'tb' || x.kind === 'dangbai';
     a3grp = x => grp(x);
     // 4.10.0: tin khách (chat) + việc cần duyệt → Cần làm; Báo cáo chỉ còn báo cáo / tổng kết / báo trễ
-    const grp = x => x.urgent || x.kind === 'err' || x.kind === 'nghi' ? 'khan' : x.kind === 'cvql' || x.kind === 'quy' ? 'tien'
+    const hot = x => (x.urgent && !x.closed && Date.now() - x.at < 864e5) || ((x.kind === 'err' || x.kind === 'nghi') && Date.now() - x.at < 864e5);
+    const grp = x => hot(x) ? 'khan' : x.kind === 'cvql' || x.kind === 'quy' ? 'tien'
       : ['chat', 'vp', 'gn', 'bc', 'lich'].indexOf(x.kind) >= 0 || /#(pwreq|vp|gn|gopy|lich|chat)/.test(x.url || '') ? 'xl' : chung(x) ? 'chung' : 'bc';
-    const segs = A ? [['khan', 'Khẩn'], ['xl', 'Cần làm'], ['bc', 'Báo cáo'], ['tien', 'Tiền, đơn'], ['chung', 'Chung']]
-      : [['todo', 'Việc của tôi'], ['chung', 'Tin chung'], ['done', 'Đã xong']].concat(L ? [['sent', 'Đã gửi']] : []);
+    const segs = A ? [['khan', 'Khẩn'], ['xl', 'Cần làm'], ['bc', 'Báo cáo'], ['tien', 'Tiền'], ['chung', 'Chung']]
+      : [['todo', 'Của tôi'], ['chung', 'Tin chung'], ['done', 'Đã xong']].concat(L ? [['sent', 'Đã gửi']] : []);
     if (!segs.some(s => s[0] === IN.seg)) IN.seg = A ? ((segs.find(g => IN.items.some(x => grp(x) === g[0] && !x.seen)) || segs.find(g => IN.items.some(x => grp(x) === g[0])) || segs[2])[0]) : segs[0][0];
     const pick = A ? { khan: x => grp(x) === 'khan', xl: x => grp(x) === 'xl', bc: x => grp(x) === 'bc', tien: x => grp(x) === 'tien', chung: x => grp(x) === 'chung' } : {
       todo: x => !isDone(x) && !isLeaderMine(x) && !chung(x), chung: x => !isDone(x) && !isLeaderMine(x) && chung(x), done: x => isDone(x) && !isLeaderMine(x),
@@ -1931,14 +1967,22 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     const unseen = k => IN.items.filter(x => pick[k](x) && !x.seen).length;
     const cnt = k => IN.items.filter(pick[k]).length;
     const list = IN.items.filter(pick[IN.seg]);
-    el.innerHTML = '<div class="a3-seg" role="tablist">' + segs.map(s => '<button type="button" role="tab" data-a3="seg" data-s="' + s[0] + '" class="' + (IN.seg === s[0] ? 'on' : '') + '">' + s[1] + ((s[0] === 'todo' || s[0] === 'chung') && !A && cnt(s[0]) ? '<em>' + cnt(s[0]) + '</em>' : A && unseen(s[0]) ? '<em>' + unseen(s[0]) + '</em>' : '') + '</button>').join('') + '</div>' +
+    const sw = IN.sw; IN.sw = 0;
+    el.innerHTML = '<div class="a3-seg sl" role="tablist"><span class="pill" aria-hidden="true" style="--x:' + (IN.px || 0) + 'px;--w:' + (IN.pw || 0) + 'px"></span>' + segs.map(s => '<button type="button" role="tab" aria-selected="' + (IN.seg === s[0]) + '" data-a3="seg" data-s="' + s[0] + '" class="' + (IN.seg === s[0] ? 'on' : '') + '">' + s[1] + ((s[0] === 'todo' || s[0] === 'chung') && !A && cnt(s[0]) ? '<em>' + cnt(s[0]) + '</em>' : A && unseen(s[0]) ? '<em>' + unseen(s[0]) + '</em>' : '') + '</button>').join('') + '</div>' +
       (A && unseen(IN.seg) ? '<div class="nt-bar"><button type="button" class="a3-btn sec sm" data-a3="nall">' + ic('check') + 'Đã đọc hết (' + unseen(IN.seg) + ')</button></div>' : '') +
-      (list.length ? dayGroups(list.slice(0, 120)) : '<div class="a3-empty">' + ic(IN.seg === 'todo' ? 'check' : 'tb') + (IN.seg === 'todo' ? 'Không còn việc nào cần làm. Tuyệt vời!' : 'Chưa có tin nào.') + '</div>') +
+      (list.length ? '<div class="' + (sw ? 'ntsw' : '') + '" style="--d:' + (IN.dir || 1) + '">' + dayGroups(list.slice(0, 120)) + '</div>' : '<div class="a3-empty">' + ic(IN.seg === 'todo' ? 'check' : 'tb') + (IN.seg === 'todo' ? 'Không còn việc nào cần làm. Tuyệt vời!' : 'Chưa có tin nào.') + '</div>') +
       '<p class="a3-mu" style="text-align:center;font-size:12.5px">' + (!A && (IN.seg === 'todo' || IN.seg === 'chung') && list.some(canSwipe) ? 'Vuốt tin sang trái để Hoàn tất · ' : '') + 'Giữ tin trong 30 ngày</p>';
+    segPill(el);
     if (!A && window.UXFX && (IN.seg === 'todo' || IN.seg === 'chung')) el.querySelectorAll('.nt[data-id]').forEach(row => {
       const x = IN.items.filter(y => y.id === +row.dataset.id)[0];
       if (x && canSwipe(x)) UXFX.swipe(row, 'Hoàn tất', () => swipeDone(x));
     });
+  }
+  /** 4.11 (Lucian #039): viên nền trượt lò xo từ tab cũ sang tab mới */
+  function segPill(el) {
+    const sg = el.querySelector('.a3-seg.sl'), b = sg && sg.querySelector('button.on'), p = sg && sg.querySelector('.pill'); if (!b) return;
+    const go = () => { if (!b.offsetWidth) return; const x = b.offsetLeft, w = b.offsetWidth; if (!IN.pw) { p.style.transition = 'none'; requestAnimationFrame(() => { p.style.transition = ''; }); } p.style.setProperty('--x', x + 'px'); p.style.setProperty('--w', w + 'px'); IN.px = x; IN.pw = w; };
+    requestAnimationFrame(go);
   }
   /** 4.10.0: chia tin theo Hôm nay / Hôm qua / Cũ hơn */
   function dayGroups(list) {
@@ -2241,7 +2285,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     if (A === 'sumrow') return sumRow(a.dataset.n);
     if (A === 'oldsum') { S.sum.date = SUM.date; return screen('summary'); }
     if (A === 'ph') { const r = (SUM.data.records[a.dataset.n] || {})[a.dataset.k]; return viewer(a.dataset.n + ' · ' + TNAME[a.dataset.k], 'Nộp lúc ' + r.time, r.files, +a.dataset.i); }
-    if (A === 'seg') { IN.seg = a.dataset.s; IN.open = null; return drawInbox(); }
+    if (A === 'seg') { if (IN.seg === a.dataset.s) return; const bs = [...a.parentNode.querySelectorAll('button')]; IN.dir = bs.indexOf(a) >= bs.findIndex(x => x.classList.contains('on')) ? 1 : -1; IN.sw = 1; IN.seg = a.dataset.s; IN.open = null; return drawInbox(); }
     if (A === 'nall') {
       const L = IN.items.filter(x => !x.seen && !x.mineOnly && !isMine(x) && a3grp(x) === IN.seg); if (!L.length) return;
       L.forEach(x => { x.seen = Date.now(); }); badge(); drawInbox();
@@ -2300,7 +2344,8 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
   /* ---------------- API cho index.html ---------------- */
   window.APP3 = {
     screen, sheet, gopy, ting, qtSheet, sysSet, share: () => shareSheet(),
-    J, ic, T, rowHtml, tileGo, viewer: (t, s2, ids, i) => viewer(t, s2, ids, i || 0), setMain: t => window.setTab && setTab(t),
+    J, ic, T, rowHtml, tileGo, ovTodo: () => ovTodo().filter(t => t.k !== 'ov_ok'), ovRow: t => ovRow(t),
+    dayStat() { const st = hasS() && S.state; if (!st) return null; let d = 0, n = 0; TK.forEach(k => { const x = teamTask(k); d += x.done; n += x.need; }); const late = {}; (st.alerts.late || []).forEach(l => l.names.forEach(x => { late[x.name] = 1; })); return { d, n, late: Object.keys(late).length, staff: st.staff.length }; }, viewer: (t, s2, ids, i) => viewer(t, s2, ids, i || 0), setMain: t => window.setTab && setTab(t),
     main(tab) {
       if (tab === 'cv') renderCv();
       if (tab === 'tb') { drawInbox(); loadInbox(); }
