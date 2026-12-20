@@ -300,16 +300,19 @@ html[data-theme=dark] .ca-c.li-bad{background:#3F1212;color:#FCA5A5}
 .li-ol{margin:8px 0 10px;padding-left:20px;font-size:14px;line-height:1.5}
 .li-cf{padding:8px 0;border-top:1px solid var(--a-line)}.li-cfi{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.li-cfi .a3-in{margin:0}
 /* thông báo */
-.nt{position:relative;display:block;width:100%;text-align:left;background:var(--a-card);border-radius:20px;padding:14px 14px 12px 60px;box-shadow:var(--a-sh);color:var(--a-ink);margin-bottom:10px;opacity:0;animation:a3-in .45s var(--a-spring) forwards;animation-delay:calc(var(--i,0) * 25ms)}
-.nt .ni{position:absolute;left:14px;top:14px;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:var(--a-bsoft);color:var(--a-blue)}
+.nt-day{margin:14px 4px 8px;font-size:12.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--a-mut)}
+.nt-bar{display:flex;justify-content:flex-end;margin:10px 0 -4px}
+.nt{position:relative;display:block;width:100%;text-align:left;background:var(--a-card);border-radius:16px;padding:11px 14px 10px 56px;box-shadow:var(--a-sh);color:var(--a-ink);margin-bottom:8px;opacity:0;animation:a3-in .45s var(--a-spring) forwards;animation-delay:calc(var(--i,0) * 25ms)}
+.nt .ni{position:absolute;left:12px;top:11px;width:32px;height:32px;border-radius:12px;display:grid;place-items:center;background:var(--a-bsoft);color:var(--a-blue)}
 .nt .ni .ic{width:20px;height:20px}
 .nt.uu .ni{background:var(--a-rsoft);color:var(--a-red)}
 .nt.due .ni{background:var(--a-osoft);color:var(--a-or)}
 .nt.new::after{content:"";position:absolute;right:14px;top:18px;width:10px;height:10px;border-radius:50%;background:var(--a-blue)}
-.nt h5{margin:0 18px 2px 0;font-size:15px;font-weight:800;line-height:1.3}
-.nt p{margin:2px 0 0;font-size:14px;color:var(--a-ink2);white-space:pre-wrap;word-break:break-word;line-height:1.45}
+.nt h5{margin:0 18px 1px 0;font-size:14.5px;font-weight:800;line-height:1.3}
+.nt p{margin:1px 0 0;font-size:13.5px;color:var(--a-ink2);white-space:pre-wrap;word-break:break-word;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.nt.open p{display:block;-webkit-line-clamp:unset}
 .nt:not(.open) p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.nt .nm{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:8px;font-size:12.5px;color:var(--a-mut);font-weight:600}
+.nt .nm{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:5px;font-size:12.5px;color:var(--a-mut);font-weight:600}
 .nt .tag{padding:3px 8px;border-radius:9px;font-weight:800;font-size:12px}
 .nt .tag.u{background:var(--a-rsoft);color:var(--a-red)}.nt .tag.d{background:var(--a-osoft);color:var(--a-or)}.nt .tag.g{background:var(--a-gsoft);color:var(--a-green)}
 .nt .stat{display:inline-flex;align-items:center;gap:10px;min-height:36px;padding:0 12px;border-radius:12px;background:var(--a-bsoft);color:var(--a-blue);font-weight:800;font-size:13px}
@@ -1896,7 +1899,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
   function ntHtml(x, i) {
     const urg = x.urgent, due = !!x.due, done = isDone(x) && !x.mine;
     const icn = urg ? 'alert' : due ? 'clip' : AUTO.indexOf(x.kind) >= 0 ? 'clock' : 'tb';
-    const stat = x.stat ? '<span class="stat" data-a3="nst" data-id="' + x.id + '">' + ic('check') + x.stat.done + '/' + x.stat.n + ' ' + ic('eye') + x.stat.seen + '/' + x.stat.n + '</span>' : '';
+    const stat = x.stat && x.sender ? '<span class="stat" data-a3="nst" data-id="' + x.id + '">' + ic('check') + x.stat.done + '/' + x.stat.n + ' ' + ic('eye') + x.stat.seen + '/' + x.stat.n + '</span>' : '';
     const mineDone = x.done ? '<span class="tag g">✓ Hoàn tất ' + esc(when(x.done)) + '</span>' : '';
     return '<div class="nt' + (urg ? ' uu' : '') + (due ? ' due' : '') + (!x.seen && !x.mineOnly && !isMine(x) ? ' new' : '') + (IN.open === x.id ? ' open' : '') + '" style="--i:' + i + '" data-a3="nt" data-id="' + x.id + '" role="button" tabindex="0">' +
       '<span class="ni">' + ic(icn) + '</span><h5>' + esc(x.title) + '</h5>' + (x.body ? '<p>' + esc(x.body) + '</p>' : '') +
@@ -1907,15 +1910,18 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
         : '<button class="a3-btn" data-a3="ndone" data-id="' + x.id + '">' + ic(x.need_img ? 'cam' : 'check') + (x.need_img ? 'Chụp ảnh & Hoàn tất' : 'Hoàn tất') + '</button>') + '</div>' : '') +
       (IN.open === x.id && isAdmin() && urg && !x.closed ? '<div class="act"><button class="a3-btn red sm" data-a3="nclose" data-id="' + x.id + '">Kết thúc tin khẩn</button></div>' : '') + '</div>';
   }
+  let a3grp = () => '';
   function drawInbox() {
     const el = $('tab-tb'); if (!el) return;
     if (!IN.loaded) { el.innerHTML = '<div class="sk" style="height:90px"></div><div class="sk" style="height:90px"></div><div class="sk" style="height:90px"></div>'; return; }
     const A = isAdmin(), L = lvl() >= 1;
     // Bản 4: chia nhóm. QL: Khẩn · Xử lý · Báo cáo · Tiền & đơn · Tin chung. NV: Việc của tôi · Tin chung · Đã xong
     const chung = x => x.sender || x.kind === 'msg' || x.kind === 'tb' || x.kind === 'dangbai';
+    a3grp = x => grp(x);
+    // 4.10.0: tin khách (chat) + việc cần duyệt → Cần làm; Báo cáo chỉ còn báo cáo / tổng kết / báo trễ
     const grp = x => x.urgent || x.kind === 'err' || x.kind === 'nghi' ? 'khan' : x.kind === 'cvql' || x.kind === 'quy' ? 'tien'
-      : ['vp', 'gn', 'bc', 'lich'].indexOf(x.kind) >= 0 || /#(pwreq|vp|gn|gopy|lich)/.test(x.url || '') ? 'xl' : chung(x) ? 'chung' : 'bc';
-    const segs = A ? [['khan', 'Khẩn'], ['xl', 'Xử lý'], ['bc', 'Báo cáo'], ['tien', 'Tiền, đơn'], ['chung', 'Chung']]
+      : ['chat', 'vp', 'gn', 'bc', 'lich'].indexOf(x.kind) >= 0 || /#(pwreq|vp|gn|gopy|lich|chat)/.test(x.url || '') ? 'xl' : chung(x) ? 'chung' : 'bc';
+    const segs = A ? [['khan', 'Khẩn'], ['xl', 'Cần làm'], ['bc', 'Báo cáo'], ['tien', 'Tiền, đơn'], ['chung', 'Chung']]
       : [['todo', 'Việc của tôi'], ['chung', 'Tin chung'], ['done', 'Đã xong']].concat(L ? [['sent', 'Đã gửi']] : []);
     if (!segs.some(s => s[0] === IN.seg)) IN.seg = A ? ((segs.find(g => IN.items.some(x => grp(x) === g[0] && !x.seen)) || segs.find(g => IN.items.some(x => grp(x) === g[0])) || segs[2])[0]) : segs[0][0];
     const pick = A ? { khan: x => grp(x) === 'khan', xl: x => grp(x) === 'xl', bc: x => grp(x) === 'bc', tien: x => grp(x) === 'tien', chung: x => grp(x) === 'chung' } : {
@@ -1926,12 +1932,24 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     const cnt = k => IN.items.filter(pick[k]).length;
     const list = IN.items.filter(pick[IN.seg]);
     el.innerHTML = '<div class="a3-seg" role="tablist">' + segs.map(s => '<button type="button" role="tab" data-a3="seg" data-s="' + s[0] + '" class="' + (IN.seg === s[0] ? 'on' : '') + '">' + s[1] + ((s[0] === 'todo' || s[0] === 'chung') && !A && cnt(s[0]) ? '<em>' + cnt(s[0]) + '</em>' : A && unseen(s[0]) ? '<em>' + unseen(s[0]) + '</em>' : '') + '</button>').join('') + '</div>' +
-      (list.length ? list.slice(0, 120).map(ntHtml).join('') : '<div class="a3-empty">' + ic(IN.seg === 'todo' ? 'check' : 'tb') + (IN.seg === 'todo' ? 'Không còn việc nào cần làm. Tuyệt vời!' : 'Chưa có tin nào.') + '</div>') +
+      (A && unseen(IN.seg) ? '<div class="nt-bar"><button type="button" class="a3-btn sec sm" data-a3="nall">' + ic('check') + 'Đã đọc hết (' + unseen(IN.seg) + ')</button></div>' : '') +
+      (list.length ? dayGroups(list.slice(0, 120)) : '<div class="a3-empty">' + ic(IN.seg === 'todo' ? 'check' : 'tb') + (IN.seg === 'todo' ? 'Không còn việc nào cần làm. Tuyệt vời!' : 'Chưa có tin nào.') + '</div>') +
       '<p class="a3-mu" style="text-align:center;font-size:12.5px">' + (!A && (IN.seg === 'todo' || IN.seg === 'chung') && list.some(canSwipe) ? 'Vuốt tin sang trái để Hoàn tất · ' : '') + 'Giữ tin trong 30 ngày</p>';
     if (!A && window.UXFX && (IN.seg === 'todo' || IN.seg === 'chung')) el.querySelectorAll('.nt[data-id]').forEach(row => {
       const x = IN.items.filter(y => y.id === +row.dataset.id)[0];
       if (x && canSwipe(x)) UXFX.swipe(row, 'Hoàn tất', () => swipeDone(x));
     });
+  }
+  /** 4.10.0: chia tin theo Hôm nay / Hôm qua / Cũ hơn */
+  function dayGroups(list) {
+    const d0 = new Date(); d0.setHours(0, 0, 0, 0); const t0 = d0.getTime(), t1 = t0 - 864e5;
+    let out = '', cur = '';
+    list.forEach((x, i) => {
+      const g = x.at >= t0 ? 'Hôm nay' : x.at >= t1 ? 'Hôm qua' : 'Cũ hơn';
+      if (g !== cur) { cur = g; out += '<div class="nt-day">' + g + '</div>'; }
+      out += ntHtml(x, i);
+    });
+    return out;
   }
   /** NV vuốt trái 1 tin (UXFX #071): hoàn tất ngay, thanh Hoàn tác 5 giây gọi /api/nstat undo */
   const canSwipe = x => !x.done && !x.need_img && !x.mineOnly && IN.open !== x.id;
@@ -2224,6 +2242,11 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     if (A === 'oldsum') { S.sum.date = SUM.date; return screen('summary'); }
     if (A === 'ph') { const r = (SUM.data.records[a.dataset.n] || {})[a.dataset.k]; return viewer(a.dataset.n + ' · ' + TNAME[a.dataset.k], 'Nộp lúc ' + r.time, r.files, +a.dataset.i); }
     if (A === 'seg') { IN.seg = a.dataset.s; IN.open = null; return drawInbox(); }
+    if (A === 'nall') {
+      const L = IN.items.filter(x => !x.seen && !x.mineOnly && !isMine(x) && a3grp(x) === IN.seg); if (!L.length) return;
+      L.forEach(x => { x.seen = Date.now(); }); badge(); drawInbox();
+      J('/api/nseen', { ids: L.map(x => x.id) }).catch(er => toast(er.message, 'err')); return;
+    }
     if (A === 'nst') { e.stopPropagation(); return statSheet(+a.dataset.id); }
     if (A === 'nimg') { e.stopPropagation(); return viewer('Ảnh', '', [a.dataset.id], 0); }
     if (A === 'ndone') { e.stopPropagation(); const x = IN.items.filter(y => y.id === +a.dataset.id)[0]; if (x) doneItem(x, a).catch(er => toast(er.message, 'err')); return; }
@@ -2233,7 +2256,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     if (A === 'nt') {
       const x = IN.items.filter(y => y.id === +a.dataset.id)[0]; if (!x) return;
       if (e.target.closest('a,button,img') || a.dataset.swiped) return;
-      if (/#(quy|cvql|chat)/.test(x.url || '') && openHash(x.url)) { markSeen(x); return; }
+      if (/#\w/.test(x.url || '') && openHash(x.url)) { markSeen(x); return; }
       IN.open = IN.open === x.id ? null : x.id; markSeen(x); drawInbox(); return;
     }
     if (A === 'gyseg') { GY.seg = +a.dataset.s; return gyDraw(); }

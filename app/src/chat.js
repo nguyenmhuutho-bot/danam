@@ -199,6 +199,7 @@ export function chatRoutes(H) {
     } else {
       await run(env, "UPDATE chat_conv SET last_at=?, last_text=?, last_dir='out', wait_since=NULL, r1=0, r2=0, unread=0 WHERE id=?", at, prev, id);
       await botStop(env, id);
+      await clearNotif(env, id);
     }
     c = await first(env, 'SELECT * FROM chat_conv WHERE id=?', id);
     return { id, isNew, conv: c, text: m.text || '', cmt: !!m.cmt };
@@ -259,7 +260,7 @@ export function chatRoutes(H) {
     if (!r) return;
     r.st.at = now();
     if (r.handoff) await notify(env, { kind: 'chat', title: (c.name || 'Khách') + ' cần nhân viên: ' + (r.note || 'máy chưa chắc câu trả lời'), body: text.slice(0, 200), url: '/#chat=' + c.id,
-      staff: [...new Set([c.assignee || await duty(env)].concat(await tcIn(env)).filter(Boolean))], force: true });
+      staff: [...new Set([c.assignee || await duty(env)].concat(await tcIn(env)).filter(Boolean))], force: true, replace: true });
     await run(env, 'UPDATE chat_conv SET bot=? WHERE id=?', JSON.stringify(r.st), c.id);
     if (r.urgent) await notify(env, { kind: 'chat', title: 'KHẨN: ' + (c.name || 'Khách') + ' phàn nàn qua ' + SRC[c.src], body: text.slice(0, 200), url: '/#chat=' + c.id, staff: await tcIn(env), admin: true, force: true, urgent: true });
     if (now() - t0 < 1200) await sleep(1200 + Math.random() * 800);   // 4.8.4: trả lời nhanh (1–2 giây); AI đã mất thời gian thì gửi luôn
@@ -336,7 +337,7 @@ export function chatRoutes(H) {
     const staff = [...new Set([who].concat(await tcIn(env)).filter(Boolean))];
     await notify(env, {
       kind: 'chat', title: (name || 'Khách') + (r.cmt ? ' bình luận Fanpage' : ' nhắn ' + SRC[c.src]), body: c.last_text || '', url: '/#chat=' + c.id,
-      staff, force: true
+      staff, force: true, feed: false
     });
   }
 
@@ -423,6 +424,13 @@ export function chatRoutes(H) {
     if (j.error !== 0 || !j.data) fail(400, zlErr(j));
     return [{ mid: j.data.message_id ? 'z' + j.data.message_id : null, text: o.text || '', att: o.img ? [{ t: 'image', url: '' }] : [] }];
   }
+  /** 4.10.0: khách đã được trả lời / xong → xoá thẻ thông báo của khách đó (trừ tin khẩn) */
+  async function clearNotif(env, id) {
+    try {
+      const L = await all(env, "SELECT id FROM notifs WHERE kind='chat' AND urgent=0 AND url=?", '/#chat=' + id);
+      if (L.length) await env.DB.batch(L.flatMap(x => [env.DB.prepare('DELETE FROM nstat WHERE nid=?').bind(x.id), env.DB.prepare('DELETE FROM notifs WHERE id=?').bind(x.id)]));
+    } catch (e) { console.error('chat clearNotif', e && e.message); }
+  }
   /** Gửi tin cho khách + lưu. o: { text, img (dataURL), by } */
   async function sendOut(env, c, o) {
     const s = await secOf(env);
@@ -435,7 +443,10 @@ export function chatRoutes(H) {
         x.conv || c.id, x.mid, 'out', clip(x.text, 4000), JSON.stringify(x.att || []), t, o.by || null);
     }
     if (o.auto) await run(env, "UPDATE chat_conv SET last_at=?, last_text=?, last_dir='out' WHERE id=?", t, clip(o.text, 200), c.id);   // tự trả lời: khách vẫn tính là đang chờ
-    else await run(env, "UPDATE chat_conv SET last_at=?, last_text=?, last_dir='out', wait_since=NULL, r1=0, r2=0, unread=0 WHERE id=?", t, clip(o.text, 200) || '[Ảnh]', c.id);
+    else {
+  await run(env, "UPDATE chat_conv SET last_at=?, last_text=?, last_dir='out', wait_since=NULL, r1=0, r2=0, unread=0 WHERE id=?", t, clip(o.text, 200) || '[Ảnh]', c.id);
+      await clearNotif(env, c.id);
+    }
   }
 
   /* ---------------- Zalo: mã truy cập ---------------- */
@@ -593,7 +604,7 @@ export function chatRoutes(H) {
           if (addr) await run(env, "UPDATE chat_conv SET note=CASE WHEN COALESCE(note,'') LIKE ? THEN note ELSE TRIM(COALESCE(note,'') || ' · Địa chỉ: ' || ?, ' ·') END WHERE id=?", '%' + addr + '%', addr, r.id);
           await botStop(env, r.id);
           const c = await getConv(env, r.id);
-          await notify(env, { kind: 'chat', title: (c.name || 'Khách') + ' đã gửi SĐT qua Zalo', body: [ph, addr].filter(Boolean).join(' · '), url: '/#chat=' + c.id, staff: [...new Set([c.assignee || await duty(env)].concat(await tcIn(env)).filter(Boolean))], force: true });
+          await notify(env, { kind: 'chat', title: (c.name || 'Khách') + ' đã gửi SĐT qua Zalo', body: [ph, addr].filter(Boolean).join(' · '), url: '/#chat=' + c.id, staff: [...new Set([c.assignee || await duty(env)].concat(await tcIn(env)).filter(Boolean))], force: true, feed: false });
         } catch (e) { console.error('zl info', e); }
       })());
       return new Response('OK');
@@ -719,13 +730,14 @@ export function chatRoutes(H) {
     if (!openNow(cfg, t)) return;
     const openMs = Date.parse(t.date + 'T' + cfg.open + ':00+07:00');
     const wait = await all(env, "SELECT * FROM chat_conv WHERE wait_since IS NOT NULL AND st='open' AND wait_since>? ORDER BY wait_since", now() - D7);
+    if (!wait.length) await env.DB.prepare("DELETE FROM notifs WHERE kind='chat' AND urgent=0 AND url='/#chat'").run().catch(() => {});   // 4.10.0: hết khách chờ → bỏ thẻ tổng
     // sáng: báo khách nhắn ngoài giờ đang chờ
     if ((await kvGet(env, 'chat_morn')) !== t.date) {
       await kvSet(env, 'chat_morn', t.date);
       const night = wait.filter(c => c.wait_since < openMs);
       if (night.length) {
         const staff = [...new Set([await duty(env)].concat(await tcIn(env)).filter(Boolean))];
-        await notify(env, { kind: 'chat', title: night.length + ' khách nhắn ngoài giờ đang chờ', body: night.slice(0, 6).map(c => (c.name || 'Khách') + ' (' + SRC[c.src] + ')').join(', '), url: '/#chat', staff, force: true });
+        await notify(env, { kind: 'chat', title: night.length + ' khách nhắn ngoài giờ đang chờ', body: night.slice(0, 6).map(c => (c.name || 'Khách') + ' (' + SRC[c.src] + ')').join(', '), url: '/#chat', staff, force: true, replace: true });
       }
     }
     const r1 = [], r2 = [];
@@ -742,7 +754,7 @@ export function chatRoutes(H) {
         await notify(env, {
           kind: 'chat', title: (L.length === 1 ? (L[0].name || 'Khách') : L.length + ' khách') + ' chờ quá ' + cfg.r1 + ' phút chưa trả lời',
           body: L.slice(0, 6).map(c => (c.name || 'Khách') + ': ' + (c.last_text || '')).join('\n'), url: '/#chat' + (L.length === 1 ? '=' + L[0].id : ''),
-          staff, force: true, admin: w === '@tc' ? true : false
+          staff, force: true, admin: w === '@tc' ? true : false, replace: true
         });
       }
       await env.DB.batch(r1.map(c => env.DB.prepare('UPDATE chat_conv SET r1=? WHERE id=?').bind(now(), c.id)));
@@ -752,7 +764,7 @@ export function chatRoutes(H) {
       await notify(env, {
         kind: 'chat', title: r2.length + ' khách chờ quá ' + cfg.r2 + ' phút chưa ai trả lời',
         body: r2.slice(0, 6).map(c => (c.name || 'Khách') + ' (' + SRC[c.src] + ')' + (c.assignee || d ? ' · trực: ' + short(c.assignee || d) : '')).join('\n'), url: '/#chat',
-        staff: await tcIn(env), force: true, admin: true
+        staff: await tcIn(env), force: true, admin: true, replace: true
       });
       await env.DB.batch(r2.map(c => env.DB.prepare('UPDATE chat_conv SET r2=? WHERE id=?').bind(now(), c.id)));
     }
@@ -910,7 +922,7 @@ export function chatRoutes(H) {
       const s = await access(env, req), b = await body(req); await cols(env); const c = await getConv(env, b.id);
       if (b.a === 'take') await run(env, 'UPDATE chat_conv SET assignee=? WHERE id=?', byName(s), c.id);
       else if (b.a === 'free') await run(env, 'UPDATE chat_conv SET assignee=NULL WHERE id=?', c.id);
-      else if (b.a === 'done') await run(env, "UPDATE chat_conv SET st='done', wait_since=NULL, unread=0 WHERE id=?", c.id);
+      else if (b.a === 'done') { await run(env, "UPDATE chat_conv SET st='done', wait_since=NULL, unread=0 WHERE id=?", c.id); await clearNotif(env, c.id); }
       else if (b.a === 'open') await run(env, "UPDATE chat_conv SET st='open' WHERE id=?", c.id);
       else if (b.a === 'note') {
         await run(env, 'UPDATE chat_conv SET note=?, phone=? WHERE id=?', clip(b.note, 500), clip(b.phone, 20).replace(/[^\d+ ]/g, ''), c.id);
@@ -923,7 +935,7 @@ export function chatRoutes(H) {
       else if (b.a === 'tag') {
         const t = TAGS[b.tag] ? b.tag : '';
         await run(env, 'UPDATE chat_conv SET tag=? WHERE id=?', t || null, c.id);
-        if (t === 'chot' || t === 'ko') await run(env, "UPDATE chat_conv SET st='done', wait_since=NULL, unread=0 WHERE id=?", c.id);
+        if (t === 'chot' || t === 'ko') { await run(env, "UPDATE chat_conv SET st='done', wait_since=NULL, unread=0 WHERE id=?", c.id); await clearNotif(env, c.id); }
       }
       else if (b.a === 'lead') return { conv: convOut(await toLead(env, c, s)), msg: 'Đã chuyển sang Khách hàng (Tờ rơi).' };
       else if (b.a === 'zlinfo') { if (c.src !== 'zl') fail(400, 'Chỉ dùng cho khách Zalo.'); await zlAskInfo(env, c, byName(s)); }
