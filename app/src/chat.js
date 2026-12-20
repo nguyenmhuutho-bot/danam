@@ -121,6 +121,7 @@ export function chatRoutes(H) {
   }
 
   /** Tên + ảnh đại diện khách (lần đầu nhắn) */
+  const PTRY = {};
   async function profile(env, conv) {
     const s = await secOf(env);
     try {
@@ -129,7 +130,10 @@ export function chatRoutes(H) {
         const j = await (await fetch(GV + '/' + encodeURIComponent(conv.uid) + '?fields=name,profile_pic&access_token=' + encodeURIComponent(s.fb.pageToken))).json();
         name = j.name || ''; av = j.profile_pic || '';
       } else if (conv.src === 'zl' && s.zl.access) {
-        const j = await (await fetch(ZO + '/v3.0/oa/user/detail?data=' + encodeURIComponent(JSON.stringify({ user_id: conv.uid })), { headers: { access_token: s.zl.access } })).json();
+        const q = '?data=' + encodeURIComponent(JSON.stringify({ user_id: conv.uid })), hd = { headers: { access_token: s.zl.access } };
+        let j = await (await fetch(ZO + '/v3.0/oa/user/detail' + q, hd)).json();
+        if (j.error) { console.error('zalo user/detail', j.error, j.message); j = await (await fetch(ZO + '/v2.0/oa/getprofile' + q, hd)).json(); }   // app chưa đăng ký API v3 → dùng API v2.0
+        if (j.error) console.error('zalo getprofile', j.error, j.message);
         const d = j.data || {}; name = d.display_name || d.user_alias || ''; av = d.avatar || (d.avatars && (d.avatars['240'] || d.avatars['120'])) || '';
       }
       if (name || av) await run(env, 'UPDATE chat_conv SET name=COALESCE(NULLIF(?,\'\'),name), avatar=COALESCE(NULLIF(?,\'\'),avatar) WHERE id=?', clip(name, 120), clip(av, 1000), conv.id);
@@ -469,6 +473,7 @@ export function chatRoutes(H) {
       let rows;
       if (after) rows = await all(env, 'SELECT * FROM chat_msg WHERE conv=? AND id>? ORDER BY id LIMIT 200', c.id, after);
       else rows = (await all(env, 'SELECT * FROM chat_msg WHERE conv=? AND id<? ORDER BY id DESC LIMIT 60', c.id, before || 9e15)).reverse();
+      if (!c.name && !after && (!PTRY[c.id] || PTRY[c.id] < now() - 600e3)) { PTRY[c.id] = now(); const n = await profile(env, c); if (n) c.name = n, c.avatar = (await getConv(env, c.id)).avatar; }   // chưa có tên khách → thử lấy lại (tối đa 10 phút/lần)
       if (url.searchParams.get('seen') && c.unread) { await run(env, 'UPDATE chat_conv SET unread=0 WHERE id=?', c.id); c.unread = 0; }
       return { conv: convOut(c), msgs: rows.map(msgOut), more: !after && rows.length === 60, now: now() };
     },
