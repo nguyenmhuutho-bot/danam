@@ -35,6 +35,7 @@ export async function chatStats(env, from, to, cfg) {
   let tin = 0, sum = 0, cnt = 0, slow = 0, ws = null, cur = '', lastIn = 0;
   for (const r of rows) {
     if (r.conv !== cur) { cur = r.conv; ws = null; }
+    if (isSys(r.text) || (r.dir === 'out' && !String(r.text || '').trim() && !r.by_)) continue;   // tin hệ thống
     const inR = r.at >= from && r.at < to;
     if (r.dir === 'in') {
       lastIn = r.at;
@@ -85,6 +86,14 @@ function findPhone(t) {
   const m = x.match(/(?:(?<![\d+])\+?84|(?<!\d)0)([35789]\d{8})(?!\d)/);
   return m ? '0' + m[1] : '';
 }
+/** Tin hệ thống của Meta Business Suite / Facebook (nhãn, giai đoạn khách, "đã trả lời quảng cáo"...) – không hiện, không tính là trả lời (4.8.3) */
+const SYS_RE = [
+  /^(Đã thêm nhãn tự động|Đã đặt giai đoạn|Đã thêm nhãn|Đã gỡ nhãn|Đã xoá nhãn|Đã xóa nhãn|Đã đánh dấu|Đã chuyển cuộc trò chuyện)/i,
+  / đã (trả lời (một|về một) (quảng cáo|bài viết)|bỏ lỡ cuộc gọi|chỉ định cuộc trò chuyện|gọi cho bạn|bắt đầu cuộc trò chuyện|bình luận về bài viết)/i,
+  /^Facebook tạo đoạn chat này/i, /^Hãy gọi ngay để được phục vụ nhanh hơn\.?$/i,
+  / (replied to (an|your) (ad|post)|missed your call|assigned this conversation)/i, /^(Set the lead stage|Automatically added label)/i
+];
+export const isSys = t => { t = String(t || '').trim(); return !!t && SYS_RE.some(r => r.test(t)); };
 const clip = (s, n) => String(s == null ? '' : s).trim().slice(0, n);
 const short = n => String(n || '').replace(/\s*\(.*\)$/, '');
 const enc = new TextEncoder();
@@ -161,6 +170,7 @@ export function chatRoutes(H) {
   async function ingest(env, m) {
     await cols(env);
     const id = m.src + ':' + m.uid, at = +m.at || now(), att = (m.att || []).slice(0, 10);
+    if (isSys(m.text) || (m.dir === 'out' && !String(m.text || '').trim() && !att.length)) return null;   // tin hệ thống / tin rỗng
     if (m.mid) {
       const ex = await first(env, 'SELECT id,att FROM chat_msg WHERE mid=?', m.mid);
       if (ex) {   // tin đã có (VD: tin app vừa gửi, Facebook báo lại) → chỉ bổ sung link ảnh
@@ -620,6 +630,7 @@ export function chatRoutes(H) {
     let ph = '';
     const stm = [];
     for (const m of msgs) {
+      if (isSys(m.message)) continue;
       const out = String((m.from || {}).id) === String(s.fb.pageId);
       const att = ((m.attachments || {}).data || []).map(a => a.image_data ? { t: 'image', url: a.image_data.url } : a.video_data ? { t: 'video', url: a.video_data.url } : { t: 'file', url: a.file_url || '', name: a.name || '' });
       if (m.sticker) att.push({ t: 'sticker', url: m.sticker });
@@ -715,7 +726,7 @@ export function chatRoutes(H) {
   }
 
   /* ---------------- trang ---------------- */
-  const convOut = c => ({ id: c.id, src: c.src, name: c.name || '', av: c.avatar || '', at: c.last_at, text: c.last_text || '', dir: c.last_dir || '', lastIn: c.last_in || 0,
+  const convOut = c => ({ id: c.id, src: c.src, name: c.name || '', av: c.avatar || '', at: c.last_at, text: isSys(c.last_text) ? '' : c.last_text || '', dir: c.last_dir || '', lastIn: c.last_in || 0,
     wait: c.wait_since || 0, unread: c.unread || 0, who: c.assignee || '', st: c.st, note: c.note || '', phone: c.phone || '',
     xung: c.xung || '', xungM: !!c.xung_m, nick: c.nick || '', bot: /"stop"/.test(c.bot || '') ? 'off' : c.bot ? 'on' : '', tag: c.tag || '', lead: !!c.lead, cmt: !!c.cmt });
   const msgOut = m => { let att = []; try { att = JSON.parse(m.att || '[]'); } catch (e) {} return { id: m.id, dir: m.dir, text: m.text || '', att, at: m.at, by: m.by_ || '' }; };
@@ -777,7 +788,7 @@ export function chatRoutes(H) {
       else rows = (await all(env, 'SELECT * FROM chat_msg WHERE conv=? AND id<? ORDER BY id DESC LIMIT 60', c.id, before || 9e15)).reverse();
       if ((!c.name || !c.avatar) && !after && (!PTRY[c.id] || PTRY[c.id] < now() - (c.name ? 6 * 3600e3 : 600e3))) { PTRY[c.id] = now(); const n = await profile(env, c); if (n) c.name = n, c.avatar = (await getConv(env, c.id)).avatar; }   // chưa có tên → thử lại 10 phút/lần; chưa có ảnh (Facebook chưa duyệt quyền xem hồ sơ) → 6 giờ/lần
       if (url.searchParams.get('seen') && c.unread) { await run(env, 'UPDATE chat_conv SET unread=0 WHERE id=?', c.id); c.unread = 0; }
-      return { conv: convOut(c), msgs: rows.map(msgOut), more: !after && rows.length === 60, now: now() };
+      return { conv: convOut(c), msgs: rows.filter(m => !isSys(m.text) && !(m.dir === 'out' && !m.text && (m.att || '[]') === '[]')).map(msgOut), more: !after && rows.length === 60, now: now() };
     },
     'POST /api/chat/import': async (env, req) => {
       const s = await session(env, req); if (s.level < 2) fail(403, 'Chỉ ADMIN / Trưởng ca.');
