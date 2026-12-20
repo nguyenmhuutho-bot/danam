@@ -2203,7 +2203,16 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     if (d.t === 'open') { if (/#quy/.test(d.url)) quySheet(); else if (/#cvql/.test(d.url)) cvqlSheet(); else if (/#gopy/.test(d.url)) gopy(); else if (/#pwreq/.test(d.url)) pwqSheet(); else if (/#vp/.test(d.url)) vpSheet(); else if (/#bh/.test(d.url)) pgSales(); else if (/#pc/.test(d.url)) pcSheet(); else if (/#lichcf/.test(d.url)) lichCfgSheet(); else if (/#lich/.test(d.url)) lichSheet(); else setTab('tb'); }
     if (d.t === 'push') pwqLoad();
   });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (window.__upd58 && !SHEETS.length) return location.reload(); loadInbox(); gyBadge(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (window.__upd58 && !SHEETS.length) return location.reload(); loadInbox(); gyBadge(); verCheck(); });
+  /** Máy chủ có bản mới (số phiên bản khác lần trước) → xoá khung app đã lưu trên máy và tải lại ngay, khỏi phải mở lại nhiều lần */
+  async function verCheck() {
+    try {
+      const v = (await (await fetch('/api/boot', { cache: 'no-store' })).json()).version, old = localStorage.getItem('appv');
+      localStorage.setItem('appv', v);
+      if (old && old !== v && !SHEETS.length) { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); location.reload(); }
+    } catch (e) {}
+  }
+  setTimeout(verCheck, 1500);
   setInterval(() => { if (!document.hidden) { loadInbox(); renderCv(); pwqLoad(); pcmLoad(); ovLoad(); } }, 60000);
 
   /* ---------------- API cho index.html ---------------- */
