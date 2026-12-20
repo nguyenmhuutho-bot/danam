@@ -25,6 +25,12 @@ const DEF = {
   ]
 };
 const now = () => Date.now();
+/** Số di động VN trong tin nhắn (0904 807 384, 0904.807.384, +84904807384) → '0904807384' | '' */
+function findPhone(t) {
+  const x = String(t || '').replace(/(\d)[\s.\-]+(?=\d)/g, '$1');
+  const m = x.match(/(?:(?<![\d+])\+?84|(?<!\d)0)([35789]\d{8})(?!\d)/);
+  return m ? '0' + m[1] : '';
+}
 const clip = (s, n) => String(s == null ? '' : s).trim().slice(0, n);
 const short = n => String(n || '').replace(/\s*\(.*\)$/, '');
 const enc = new TextEncoder();
@@ -108,6 +114,7 @@ export function chatRoutes(H) {
       await run(env, 'INSERT INTO chat_conv(id,src,uid,name,last_at,created) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING', id, m.src, m.uid, '', at, now());
     }
     const prev = clip(m.text, 200) || attLabel(att);
+    if (m.dir === 'in') await savePhone(env, c || { id }, findPhone(m.text));
     if (m.dir === 'in') {
       await run(env, "UPDATE chat_conv SET last_at=?, last_text=?, last_dir='in', last_in=?, wait_since=COALESCE(wait_since,?), unread=unread+1, st='open' WHERE id=?", at, prev, at, at, id);
     } else if (m.by === 'Fanpage' && c && c.wait_since && c.last_in && at - c.last_in < 20000) {
@@ -118,6 +125,16 @@ export function chatRoutes(H) {
     }
     c = await first(env, 'SELECT * FROM chat_conv WHERE id=?', id);
     return { id, isNew, conv: c };
+  }
+
+  /** Khách gửi số điện thoại → lưu vào ô SĐT (đã có số khác thì ghi thêm vào ghi chú) */
+  async function savePhone(env, c, ph) {
+    if (!ph) return;
+    const cur = c.phone !== undefined ? c : await first(env, 'SELECT id,phone,note FROM chat_conv WHERE id=?', c.id);
+    if (!cur) return;
+    const old = String(cur.phone || '').replace(/\D/g, '');
+    if (!old) return run(env, 'UPDATE chat_conv SET phone=? WHERE id=?', ph, cur.id);
+    if (old !== ph && !String(cur.note || '').includes(ph)) return run(env, 'UPDATE chat_conv SET note=? WHERE id=?', clip((cur.note ? cur.note + ' · ' : '') + 'SĐT khác: ' + ph, 500), cur.id);
   }
 
   /** Tên + ảnh đại diện khách (lần đầu nhắn) */
@@ -135,6 +152,8 @@ export function chatRoutes(H) {
         if (j.error) { console.error('zalo user/detail', j.error, j.message); j = await (await fetch(ZO + '/v2.0/oa/getprofile' + q, hd)).json(); }   // app chưa đăng ký API v3 → dùng API v2.0
         if (j.error) console.error('zalo getprofile', j.error, j.message);
         const d = j.data || {}; name = d.display_name || d.user_alias || ''; av = d.avatar || (d.avatars && (d.avatars['240'] || d.avatars['120'])) || '';
+        const si = d.shared_info || {};   // khách đã chia sẻ thông tin cho OA
+        if (si.phone) await savePhone(env, conv, String(si.phone).replace(/^\+?84/, '0').replace(/\D/g, ''));
       }
       if (name || av) await run(env, 'UPDATE chat_conv SET name=COALESCE(NULLIF(?,\'\'),name), avatar=COALESCE(NULLIF(?,\'\'),avatar) WHERE id=?', clip(name, 120), clip(av, 1000), conv.id);
       return name;
@@ -388,6 +407,100 @@ export function chatRoutes(H) {
     return new Response('OK');
   }
 
+  /* ---------------- lấy lịch sử cũ (kv chat_imp) ----------------
+     Facebook: các cuộc trò chuyện cập nhật từ ngày `since` (mỗi khách tối đa 25 tin gần nhất – giới hạn của Facebook).
+     Zalo: Zalo chặn đọc nội dung tin cũ từ máy chủ ngoài Việt Nam → chỉ lấy danh sách khách đã nhắn (tên, ảnh, SĐT nếu khách chia sẻ).
+     Mỗi bước 1 khách FB hoặc 5 khách Zalo; trang Cài đặt gọi liên tục khi đang mở, cron mỗi phút làm tiếp nếu trang đóng.
+     Khách cũ vào mục Đã xong, không nhắc, không báo. */
+  const IMP = 'chat_imp';
+  async function impStep(env) {
+    const st = await kvGet(env, IMP);
+    if (!st || st.st !== 'run') return st;
+    if (st.lock && now() - st.lock < 25000) return st;
+    st.lock = now(); await kvSet(env, IMP, st);
+    const s = await secOf(env);
+    try {
+      if (!st.fb.end && fbOn(s)) await impFb(env, s, st);
+      else if (!st.zl.end && zlOn(s)) await impZl(env, s, st);
+      else { st.st = 'done'; st.fb.end = st.zl.end = true; }
+      st.err = '';
+    } catch (e) { st.err = String(e.message || e).slice(0, 200); st.fails = (st.fails || 0) + 1; if (st.fails > 20) st.st = 'done'; }
+    st.lock = 0; st.at = now(); await kvSet(env, IMP, st);
+    return st;
+  }
+  async function impConv(env, src, uid, o) {   // tạo khách cũ (Đã xong) nếu chưa có
+    const id = src + ':' + uid;
+    await run(env, "INSERT INTO chat_conv(id,src,uid,name,avatar,last_at,created,st,phone) VALUES(?,?,?,?,?,?,?, 'done', ?) ON CONFLICT(id) DO NOTHING",
+      id, src, uid, clip(o.name, 120), clip(o.av, 1000) || null, o.at || 0, now(), o.phone || null);
+    if (o.name) await run(env, "UPDATE chat_conv SET name=? WHERE id=? AND (name IS NULL OR name='')", clip(o.name, 120), id);
+    if (o.av) await run(env, "UPDATE chat_conv SET avatar=? WHERE id=? AND (avatar IS NULL OR avatar='')", clip(o.av, 1000), id);
+    return id;
+  }
+  async function impFb(env, s, st) {
+    const f = st.fb, tok = encodeURIComponent(s.fb.pageToken);
+    if (!f.q.length) {
+      const u = f.next || (GV + '/' + s.fb.pageId + '/conversations?platform=messenger&fields=id,updated_time,participants&limit=25&access_token=' + tok);
+      const j = await fbJ(u);
+      let old = false;
+      for (const c of j.data || []) {
+        if (Date.parse(c.updated_time) < st.since) { old = true; break; }
+        const p = ((c.participants || {}).data || []).find(x => String(x.id) !== String(s.fb.pageId));
+        if (p) f.q.push([c.id, String(p.id), p.name || '']);
+      }
+      f.next = !old && j.paging && j.paging.next || '';
+      if (!f.q.length) { f.end = true; return; }
+    }
+    const [cid, uid, name] = f.q.shift();
+    const j = await fbJ(GV + '/' + cid + '/messages?fields=id,message,from,created_time,sticker,attachments{image_data,mime_type,name,file_url,video_data}&limit=25&access_token=' + tok);
+    const msgs = (j.data || []).filter(m => Date.parse(m.created_time) >= st.since).reverse();
+    let av = '';
+    try { av = ((await (await fetch(GV + '/' + uid + '?fields=profile_pic&access_token=' + tok)).json()) || {}).profile_pic || ''; } catch (e) {}
+    const id = await impConv(env, 'fb', uid, { name, av, at: msgs.length ? Date.parse(msgs[msgs.length - 1].created_time) : 0 });
+    let ph = '';
+    const stm = [];
+    for (const m of msgs) {
+      const out = String((m.from || {}).id) === String(s.fb.pageId);
+      const att = ((m.attachments || {}).data || []).map(a => a.image_data ? { t: 'image', url: a.image_data.url } : a.video_data ? { t: 'video', url: a.video_data.url } : { t: 'file', url: a.file_url || '', name: a.name || '' });
+      if (m.sticker) att.push({ t: 'sticker', url: m.sticker });
+      if (!out) ph = findPhone(m.message) || ph;
+      stm.push(env.DB.prepare('INSERT INTO chat_msg(conv,mid,dir,text,att,at,by_) VALUES(?,?,?,?,?,?,?) ON CONFLICT(mid) DO NOTHING')
+        .bind(id, m.id, out ? 'out' : 'in', clip(m.message, 4000), JSON.stringify(att.slice(0, 10)), Date.parse(m.created_time), out ? 'Fanpage' : null));
+    }
+    if (stm.length) await env.DB.batch(stm);
+    const last = msgs[msgs.length - 1];
+    if (last) {
+      const out = String((last.from || {}).id) === String(s.fb.pageId), at = Date.parse(last.created_time);
+      const lastIn = [...msgs].reverse().find(m => String((m.from || {}).id) !== String(s.fb.pageId));
+      await run(env, 'UPDATE chat_conv SET last_at=?, last_text=?, last_dir=?, last_in=MAX(COALESCE(last_in,0),?) WHERE id=? AND COALESCE(last_at,0)<=?',
+        at, clip(last.message, 200) || '[Ảnh]', out ? 'out' : 'in', lastIn ? Date.parse(lastIn.created_time) : 0, id, at);
+    }
+    if (ph) await savePhone(env, { id }, ph);
+    st.n.fb++;
+  }
+  async function impZl(env, s, st) {
+    const z = st.zl, hd = { headers: { access_token: await zlToken(env, s) } };
+    if (!z.q.length) {
+      const j = await (await fetch(ZO + '/v3.0/oa/user/getlist?data=' + encodeURIComponent(JSON.stringify({ offset: z.off, count: 50, last_interaction_period: z.per })), hd)).json();
+      if (j.error) throw new Error('Zalo: ' + j.message);
+      const us = ((j.data || {}).users || []).map(u => String(u.user_id));
+      z.q.push(...us); z.off += us.length;
+      if (!us.length || z.off >= ((j.data || {}).total || 0)) z.last = true;
+      if (!z.q.length) { z.end = true; return; }
+    }
+    for (const uid of z.q.splice(0, 5)) {
+      const j = await (await fetch(ZO + '/v3.0/oa/user/detail?data=' + encodeURIComponent(JSON.stringify({ user_id: uid })), hd)).json();
+      const d = j.data || {}; if (j.error) continue;
+      const li = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(d.user_last_interaction_date || '');
+      const at = li ? Date.UTC(+li[3], li[2] - 1, +li[1], 5) : 0;   // 12:00 giờ VN
+      if (at && at < st.since - 864e5) continue;
+      const si = d.shared_info || {};
+      await impConv(env, 'zl', uid, { name: d.display_name || d.user_alias || si.name || '', av: d.avatar || (d.avatars && (d.avatars['240'] || d.avatars['120'])) || '', at,
+        phone: si.phone ? String(si.phone).replace(/^\+?84/, '0').replace(/\D/g, '') : '' });
+      st.n.zl++;
+    }
+    if (!z.q.length && z.last) z.end = true;
+  }
+
   /* ---------------- cron mỗi phút ---------------- */
   async function cron(env) {
     const s = await secOf(env);
@@ -396,6 +509,7 @@ export function chatRoutes(H) {
       s.zl.tryAt = now(); await saveSec(env, s);
       try { await zlRefresh(env, s); } catch (e) { console.error('zl refresh', e.message); }
     }
+    try { await impStep(env); } catch (e) { console.error('chat imp', e.message); }
     const cfg = await cfgOf(env), t = nowInfo_();
     if (!openNow(cfg, t)) return;
     const openMs = Date.parse(t.date + 'T' + cfg.open + ':00+07:00');
@@ -476,6 +590,20 @@ export function chatRoutes(H) {
       if (!c.name && !after && (!PTRY[c.id] || PTRY[c.id] < now() - 600e3)) { PTRY[c.id] = now(); const n = await profile(env, c); if (n) c.name = n, c.avatar = (await getConv(env, c.id)).avatar; }   // chưa có tên khách → thử lấy lại (tối đa 10 phút/lần)
       if (url.searchParams.get('seen') && c.unread) { await run(env, 'UPDATE chat_conv SET unread=0 WHERE id=?', c.id); c.unread = 0; }
       return { conv: convOut(c), msgs: rows.map(msgOut), more: !after && rows.length === 60, now: now() };
+    },
+    'POST /api/chat/import': async (env, req) => {
+      const s = await session(env, req); if (s.level < 2) fail(403, 'Chỉ ADMIN / Trưởng ca.');
+      const b = await body(req);
+      if (b.a === 'start') {
+        const d = /^\d{4}-\d{2}-\d{2}$/.test(b.since || '') ? b.since : new Date(now() + 7 * 3600e3).toISOString().slice(0, 8) + '01';
+        const since = Date.parse(d + 'T00:00:00+07:00'), days = Math.ceil((now() - since) / 864e5);
+        const per = days <= 7 ? 'L7D' : days <= 30 ? 'L30D' : days <= 60 ? 'L60D' : 'L90D';
+        await kvSet(env, IMP, { st: 'run', since, day: d, fb: { q: [], next: '', end: false }, zl: { q: [], off: 0, per, end: false }, n: { fb: 0, zl: 0 }, at: now(), by: byName(s) });
+      } else if (b.a === 'stop') {
+        const st = await kvGet(env, IMP); if (st) { st.st = 'done'; await kvSet(env, IMP, st); }
+      }
+      const st = b.a === 'step' ? await impStep(env) : await kvGet(env, IMP);
+      return st ? { st: st.st, day: st.day, n: st.n, err: st.err || '', fbEnd: !!st.fb.end, zlEnd: !!st.zl.end, at: st.at } : { st: '' };
     },
     'POST /api/chat/send': async (env, req) => {
       const s = await access(env, req), b = await body(req);

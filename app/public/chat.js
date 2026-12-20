@@ -123,6 +123,7 @@
     fb: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#0866FF"/><path fill="#fff" d="M13.4 24v-8.6h2.9l.45-3.4H13.4V9.9c0-.97.28-1.64 1.68-1.64h1.78V5.2a24 24 0 0 0-2.6-.13c-2.58 0-4.34 1.57-4.34 4.46V12H7v3.4h2.92V24z"/></svg>',
     zl: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#0068FF"/><text x="12" y="14.6" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="7.6" letter-spacing="-.2">Zalo</text></svg>'
   };
+  const nm = c => (c.name || 'Khách ' + SRC[c.src]) + (c.phone ? ' - ' + c.phone : '');   // VD: Thọ - 0904807384
   function avHtml(c, sm) {
     const ini = esc((c.name || 'K').trim().split(/\s+/).pop().charAt(0).toUpperCase());
     return '<span class="chAv' + (sm ? ' sm' : '') + '">' + (c.av ? '<img src="' + esc(c.av) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode(\'' + ini + '\'))">' : ini) +
@@ -151,7 +152,7 @@
         const wt = c.wait && c.st === 'open' ? Math.max(0, Math.round((d.now - c.wait) / 60000)) : -1;
         return '<div class="chZR" data-id="' + esc(c.id) + '"><div class="act"><button type="button" class="tk" data-a="' + (c.who === d.me ? 'free' : 'take') + '">' + I.user + (c.who === d.me ? 'Bỏ nhận' : 'Nhận') + '</button>' +
           '<button type="button" class="dn" data-a="' + (c.st === 'done' ? 'open' : 'done') + '">' + I.check + (c.st === 'done' ? 'Mở lại' : 'Xong') + '</button></div>' +
-          '<button type="button" class="chZI' + (c.unread ? ' un' : '') + '">' + avHtml(c) + '<span class="tx"><span class="l1"><b>' + esc(c.name || 'Khách ' + SRC[c.src]) + '</b><span>' + esc(when(c.at)) + '</span></span>' +
+          '<button type="button" class="chZI' + (c.unread ? ' un' : '') + '">' + avHtml(c) + '<span class="tx"><span class="l1"><b>' + esc(nm(c)) + '</b><span>' + esc(when(c.at)) + '</span></span>' +
           '<span class="l2"><small>' + esc((c.dir === 'out' ? 'Bạn: ' : '') + (c.text || '')) + '</small>' +
           (wt >= 0 ? '<span class="wt">Chờ ' + dur(wt) + '</span>' : c.st === 'done' ? '<span class="ok">Xong</span>' : c.who ? '<span class="who">' + esc(short(c.who)) + '</span>' : '') +
           (c.unread ? '<em>' + (c.unread > 9 ? '9+' : c.unread) + '</em>' : '') + '</span></span></button></div>';
@@ -225,7 +226,7 @@
       const c = st.c; if (!c) return;
       const hk = JSON.stringify([c.name, c.who, c.st, c.phone, c.note, c.lastIn, st.fbTag, Math.floor(nowS() / 60000)]);
       if (hk === st.hk) return; st.hk = hk;
-      $('cN').textContent = c.name || 'Khách ' + SRC[c.src];
+      $('cN').textContent = nm(c);
       $('cS').textContent = SRC[c.src] + (c.who ? ' · ' + short(c.who) + ' đang nhận' : '') + (c.st === 'done' ? ' · Đã xong' : '');
       const call = $('cCall'); call.hidden = !c.phone; if (c.phone) call.href = 'tel:' + c.phone.replace(/\s/g, '');
       const pin = $('cPin'), info = [c.phone, c.note].filter(Boolean).join(' · ');
@@ -408,6 +409,10 @@
         '<button class="a3-btn" data-c="zlgo" style="margin-top:8px">' + ic('key') + (z.oa ? 'Kết nối lại Zalo OA' : 'Kết nối Zalo OA') + '</button>' +
         (z.oa ? '<button class="a3-btn sec sm" data-c="zloff" style="margin-top:8px">Ngắt kết nối</button>' : '') +
         '<label class="lb">Link Callback</label>' + cp(z.cb, 'cpZlCb') + '<label class="lb">Link Webhook</label>' + cp(z.hook, 'cpZlHook') + '</div>' +
+        // ----- lịch sử cũ
+        '<div class="a3c"><b style="font-size:16px">Lấy lịch sử tin nhắn cũ</b><div class="a3-mu" style="margin-top:4px">Facebook: mỗi khách lấy tối đa 25 tin gần nhất. Zalo: chỉ lấy được danh sách khách (tên, ảnh, SĐT nếu khách chia sẻ), không lấy được nội dung tin cũ. Khách cũ vào mục Đã xong, không nhắc.</div>' +
+        '<label class="lb">Lấy từ ngày</label><input class="a3-in" id="impD" type="date" value="' + new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 8) + '01">' +
+        '<div class="a3-mu" id="impS" style="margin:6px 0"></div><button class="a3-btn sec" data-c="imp">Lấy lịch sử</button></div>' +
         // ----- trực + giờ + nhắc
         '<div class="a3c"><b style="font-size:16px">Người trực tin nhắn hôm nay</b><div class="a3-mu" style="margin-top:4px">Mặc định là người trực BCNB - MXH (Phân công): <b>' + esc(short(D.duty.auto) || 'chưa có') + '</b>. ADMIN và Trưởng ca luôn xem và trả lời được.</div>' +
         '<select class="a3-sel" id="cfDuty" style="margin-top:8px"><option value="">Theo Phân công' + (D.duty.auto ? ' (' + esc(short(D.duty.auto)) + ')' : '') + '</option>' + D.staff.map(n => '<option' + (D.duty.ov === n ? ' selected' : '') + ' value="' + esc(n) + '">' + esc(n) + '</option>').join('') + '</select>' +
@@ -422,7 +427,23 @@
         '<button class="a3-btn" data-c="cfsave" style="margin-top:6px">Lưu</button></div></div>';
     };
     const v = id => { const el = s.body.querySelector('#' + id); return el ? el.value.trim() : ''; };
-    const reload = () => J('/api/chat/cfg').then(r => { D = r; draw(); }).catch(e => { s.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; });
+    // lấy lịch sử: gọi từng bước khi bảng cài đặt còn mở (đóng thì máy chủ tự làm tiếp mỗi phút)
+    let impOn = false;
+    const impShow = r => {
+      const el = s.body.querySelector('#impS'); if (!el || !r || !r.st) return;
+      el.innerHTML = (r.st === 'run' ? 'Đang lấy từ ' : 'Đã lấy xong từ ') + esc(r.day.split('-').reverse().join('/')) + ': <b>' + r.n.fb + '</b> khách Facebook, <b>' + r.n.zl + '</b> khách Zalo' + (r.err ? '<br><span class="bad">' + esc(r.err) + '</span>' : '');
+    };
+    const impRun = async a => {
+      if (impOn) return; impOn = true;
+      try {
+        let r = await J('/api/chat/import', a ? { a, since: v('impD') } : {});
+        impShow(r);
+        while (r.st === 'run' && s.body.isConnected) { r = await J('/api/chat/import', { a: 'step' }); impShow(r); if (r.err) await new Promise(x => setTimeout(x, 3000)); }
+        if (r.st === 'done' && a) { toast('Đã lấy xong lịch sử'); badge(); }
+      } catch (e) { toast(e.message, 'err'); }
+      impOn = false;
+    };
+    const reload = () => J('/api/chat/cfg').then(r => { D = r; draw(); impRun(); }).catch(e => { s.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; });
     const subMsg = r => r && r.sub ? (r.sub.app === 'ok' && r.sub.page === 'ok' ? 'Đã kết nối Fanpage, đang nhận tin' : 'Đăng ký nhận tin lỗi: ' + (r.sub.app !== 'ok' ? r.sub.app : r.sub.page)) : '';
     s.body.addEventListener('click', async e => {
       const c = e.target.closest('[data-cp]');
@@ -437,6 +458,7 @@
         if (k === 'fbtok') { const r = await J('/api/chat/fb/token', { token: v('fbTok') }); toast(r.pick ? 'Chọn Fanpage cửa hàng ở trên' : subMsg(r)); return reload(); }
         if (k === 'fbcheck') { toast(subMsg(await J('/api/chat/fb/check', {}))); return reload(); }
         if (k === 'fboff') { if (!(await window.ask({ t: 'Ngắt kết nối Fanpage?', d: 'App sẽ không nhận và gửi tin Facebook nữa.', ok: 'Ngắt', danger: true }))) return; await J('/api/chat/fb/off', {}); return reload(); }
+        if (k === 'imp') { if (!(await window.ask({ t: 'Lấy lịch sử tin nhắn?', d: 'Lấy khách đã nhắn từ ngày ' + v('impD').split('-').reverse().join('/') + '. Có thể mất vài phút, đóng bảng này máy chủ vẫn lấy tiếp.', ok: 'Lấy' }))) return; return impRun('start'); }
         if (k === 'zlkeys') { await J('/api/chat/zalo/keys', { appId: v('zlId'), appSecret: v('zlSec'), oaSecret: v('zlOa'), verify: v('zlVer') }); toast('Đã lưu khoá Zalo'); return reload(); }
         if (k === 'zlgo') { await J('/api/chat/zalo/keys', { appId: v('zlId'), appSecret: v('zlSec'), oaSecret: v('zlOa'), verify: v('zlVer') }); location.href = (await J('/api/chat/zalo/start', {})).url; return; }
         if (k === 'zloff') { if (!(await window.ask({ t: 'Ngắt kết nối Zalo OA?', d: 'App sẽ không nhận và gửi tin Zalo nữa.', ok: 'Ngắt', danger: true }))) return; await J('/api/chat/zalo/off', {}); return reload(); }
