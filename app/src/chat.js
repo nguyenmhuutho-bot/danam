@@ -649,6 +649,54 @@ export function chatRoutes(H) {
       const st = b.a === 'step' ? await impStep(env) : await kvGet(env, IMP);
       return st ? { st: st.st, day: st.day, n: st.n, err: st.err || '', fbEnd: !!st.fb.end, zlEnd: !!st.zl.end, at: st.at } : { st: '' };
     },
+    /* Zalo chặn đọc tin cũ từ IP ngoài VN → script Tampermonkey (public/zalo-lichsu.user.js) trên máy tính ở VN gọi Zalo hộ.
+       start: trả mã truy cập Zalo (chỉ ADMIN/Trưởng ca đang đăng nhập) + danh sách khách · put: nhận tin của 1 khách */
+    'POST /api/chat/zlrelay': async (env, req) => {
+      const s = await session(env, req); if (s.level < 2) fail(403, 'Chỉ ADMIN / Trưởng ca.');
+      await cols(env);
+      const b = await body(req), sec = await secOf(env);
+      if (!zlOn(sec)) fail(400, 'Chưa kết nối Zalo OA.');
+      if (b.a === 'start') {
+        const d = /^\d{4}-\d{2}-\d{2}$/.test(b.since || '') ? b.since : new Date(now() + 7 * 3600e3).toISOString().slice(0, 8) + '01';
+        const since = Date.parse(d + 'T00:00:00+07:00'), tok = await zlToken(env, sec), days = Math.ceil((now() - since) / 864e5);
+        const per = days <= 7 ? 'L7D' : days <= 30 ? 'L30D' : days <= 60 ? 'L60D' : 'L90D';
+        const users = new Set((await all(env, "SELECT uid FROM chat_conv WHERE src='zl'")).map(r => String(r.uid)));
+        for (let off = 0; off < 1000; off += 50) {
+          const j = await (await fetch(ZO + '/v3.0/oa/user/getlist?data=' + encodeURIComponent(JSON.stringify({ offset: off, count: 50, last_interaction_period: per })), { headers: { access_token: tok } })).json();
+          const us = ((j.data || {}).users || []).map(u => String(u.user_id));
+          us.forEach(u => users.add(u));
+          if (j.error || us.length < 50) break;
+        }
+        return { tok, since, users: [...users] };
+      }
+      if (b.a === 'put') {
+        const uid = String(b.uid || ''); if (!/^\d{5,25}$/.test(uid)) fail(400, 'Mã khách không hợp lệ.');
+        const items = (Array.isArray(b.items) ? b.items : []).slice(0, 500).filter(m => m && m.message_id && +m.time);
+        if (!items.length) return { n: 0 };
+        items.sort((x, y) => x.time - y.time);
+        const inn = m => String(m.from_id) === uid;
+        const who = items.find(inn) || {};
+        const id = await impConv(env, 'zl', uid, { name: who.from_display_name || '', av: who.from_avatar || '', at: +items[items.length - 1].time });
+        const att = m => {
+          const u = String(m.url || m.thumb || '').slice(0, 1000);
+          if (m.type === 'photo' || m.type === 'image' || m.type === 'gif') return u ? [{ t: 'image', url: u }] : [];
+          if (m.type === 'sticker') return u ? [{ t: 'sticker', url: u }] : [];
+          if (m.type === 'voice' || m.type === 'audio') return u ? [{ t: 'audio', url: u }] : [];
+          if (m.type === 'file' || m.type === 'video') return u ? [{ t: m.type, url: u }] : [];
+          return [];
+        };
+        const stm = items.map(m => env.DB.prepare('INSERT INTO chat_msg(conv,mid,dir,text,att,at,by_) VALUES(?,?,?,?,?,?,?) ON CONFLICT(mid) DO NOTHING')
+          .bind(id, 'z' + m.message_id, inn(m) ? 'in' : 'out', clip(typeof m.message === 'string' ? m.message : (m.type === 'location' ? '[Vị trí]' : ''), 4000), JSON.stringify(att(m)), +m.time, inn(m) ? null : 'Zalo OA'));
+        for (let i = 0; i < stm.length; i += 50) await env.DB.batch(stm.slice(i, i + 50));
+        const last = items[items.length - 1], lastIn = [...items].reverse().find(inn);
+        await run(env, 'UPDATE chat_conv SET last_at=?, last_text=?, last_dir=?, last_in=MAX(COALESCE(last_in,0),?) WHERE id=? AND COALESCE(last_at,0)<=?',
+          +last.time, clip(typeof last.message === 'string' ? last.message : '', 200) || '[Ảnh]', inn(last) ? 'in' : 'out', lastIn ? +lastIn.time : 0, id, +last.time);
+        const ph = items.filter(inn).map(m => findPhone(typeof m.message === 'string' ? m.message : '')).filter(Boolean).pop();
+        if (ph) await savePhone(env, { id }, ph);
+        return { n: items.length };
+      }
+      fail(400, 'Thao tác không hợp lệ.');
+    },
     'POST /api/chat/send': async (env, req) => {
       const s = await access(env, req), b = await body(req);
       const c = await getConv(env, b.id), text = clip(b.text, 2000);

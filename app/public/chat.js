@@ -416,7 +416,9 @@
         // ----- lịch sử cũ
         '<div class="a3c"><b style="font-size:16px">Lấy lịch sử tin nhắn cũ</b><div class="a3-mu" style="margin-top:4px">Facebook: mỗi khách lấy tối đa 25 tin gần nhất. Zalo: chỉ lấy được danh sách khách (tên, ảnh, SĐT nếu khách chia sẻ), không lấy được nội dung tin cũ. Khách cũ vào mục Đã xong, không nhắc.</div>' +
         '<label class="lb">Lấy từ ngày</label><input class="a3-in" id="impD" type="date" value="' + new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 8) + '01">' +
-        '<div class="a3-mu" id="impS" style="margin:6px 0"></div><button class="a3-btn sec" data-c="imp">Lấy lịch sử</button></div>' +
+        '<div class="a3-mu" id="impS" style="margin:6px 0"></div><button class="a3-btn sec" data-c="imp">Lấy lịch sử</button>' +
+        '<div class="a3-mu" style="margin-top:12px">Tin Zalo cũ: Zalo chặn máy chủ ngoài Việt Nam, phải lấy qua máy tính ở cửa hàng / ở nhà có cài script Tampermonkey.</div>' +
+        '<div class="a3-mu" id="zlrS" style="margin:6px 0"></div><button class="a3-btn sec" data-c="zlr">Lấy tin Zalo qua máy này</button></div>' +
         // ----- trực + giờ + nhắc
         '<div class="a3c"><b style="font-size:16px">Người trực tin nhắn hôm nay</b><div class="a3-mu" style="margin-top:4px">Mặc định là người trực BCNB - MXH (Phân công): <b>' + esc(short(D.duty.auto) || 'chưa có') + '</b>. ADMIN và Trưởng ca luôn xem và trả lời được.</div>' +
         '<select class="a3-sel" id="cfDuty" style="margin-top:8px"><option value="">Theo Phân công' + (D.duty.auto ? ' (' + esc(short(D.duty.auto)) + ')' : '') + '</option>' + D.staff.map(n => '<option' + (D.duty.ov === n ? ' selected' : '') + ' value="' + esc(n) + '">' + esc(n) + '</option>').join('') + '</select>' +
@@ -448,6 +450,48 @@
       } catch (e) { toast(e.message, 'err'); }
       impOn = false;
     };
+    // tin Zalo cũ qua script Tampermonkey (public/zalo-lichsu.user.js) trên máy tính ở Việt Nam
+    const zget = (url, tok) => new Promise((ok, no) => {
+      const id = Math.random().toString(36).slice(2);
+      const h = e => { let d; try { d = JSON.parse(e.detail); } catch (x) { return; } if (d.id !== id) return; document.removeEventListener('zlr-res', h); clearTimeout(t); d.err ? no(new Error(d.err)) : ok(d.text); };
+      const t = setTimeout(() => { document.removeEventListener('zlr-res', h); no(new Error('Script Tampermonkey không trả lời')); }, 30000);
+      document.addEventListener('zlr-res', h);
+      document.dispatchEvent(new CustomEvent('zlr-get', { detail: JSON.stringify({ id, url, tok }) }));
+    });
+    let zlrOn = false;
+    const zlrRun = async () => {
+      if (!document.documentElement.hasAttribute('data-zlr')) {
+        const u = location.origin + '/zalo-lichsu.user.js';
+        A().sheet({ title: 'Cài script lấy tin Zalo', full: false, html: '<div class="a3c" style="line-height:1.55">Làm trên <b>máy tính</b> (Chrome) đang ở Việt Nam:<ol style="padding-left:18px;margin:8px 0">' +
+          '<li>Cài tiện ích <b>Tampermonkey</b> (đã có cho script CVQL thì bỏ qua).</li><li>Mở link dưới › bấm <b>Install</b> (Cài đặt).</li><li>Tải lại trang app này › Tin nhắn › ⚙ › bấm lại <b>Lấy tin Zalo qua máy này</b>.</li></ol>' +
+          '<a class="a3-btn" href="' + u + '" target="_blank" rel="noopener">Mở link cài script</a><div class="a3-mu" style="margin-top:8px;word-break:break-all">' + esc(u) + '</div></div>' });
+        return;
+      }
+      if (zlrOn) return; zlrOn = true;
+      const el = () => s.body.querySelector('#zlrS'), say = h => { const e = el(); if (e) e.innerHTML = h; };
+      try {
+        const st = await J('/api/chat/zlrelay', { a: 'start', since: v('impD') });
+        let n = 0, k = 0, err = '';
+        for (const uid of st.users) {
+          if (!s.body.isConnected) break;
+          k++; say('Đang lấy khách ' + k + '/' + st.users.length + ' · ' + n + ' tin…');
+          let items = [];
+          for (let off = 0; off < 300; off += 10) {
+            const raw = await zget('https://openapi.zalo.me/v2.0/oa/conversation?data=' + encodeURIComponent('{"user_id":' + uid + ',"offset":' + off + ',"count":10}'), st.tok);
+            const j = JSON.parse(raw.replace(/"(from_id|to_id|message_id|user_id|msg_id)"\s*:\s*(\d+)/g, '"$1":"$2"'));   // số Zalo quá dài, giữ dạng chữ
+            if (j.error) { if (+j.error === -501) throw new Error('Máy này không dùng mạng Việt Nam (Zalo chặn).'); err = j.message || ''; break; }
+            const d = Array.isArray(j.data) ? j.data : [];
+            items = items.concat(d);
+            if (d.length < 10 || +d[d.length - 1].time < st.since) break;
+          }
+          items = items.filter(m => +m.time >= st.since);
+          if (items.length) n += (await J('/api/chat/zlrelay', { a: 'put', uid, items })).n || 0;
+        }
+        say('Đã lấy xong <b>' + n + '</b> tin Zalo của ' + k + ' khách' + (err ? '<br><span class="bad">' + esc(err) + '</span>' : ''));
+        toast('Đã lấy xong tin Zalo cũ'); badge();
+      } catch (e) { say('<span class="bad">' + esc(e.message) + '</span>'); toast(e.message, 'err'); }
+      zlrOn = false;
+    };
     const reload = () => J('/api/chat/cfg').then(r => { D = r; draw(); impRun(); }).catch(e => { s.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; });
     const subMsg = r => r && r.sub ? (r.sub.app === 'ok' && r.sub.page === 'ok' ? 'Đã kết nối Fanpage, đang nhận tin' : 'Đăng ký nhận tin lỗi: ' + (r.sub.app !== 'ok' ? r.sub.app : r.sub.page)) : '';
     s.body.addEventListener('click', async e => {
@@ -463,6 +507,7 @@
         if (k === 'fbtok') { const r = await J('/api/chat/fb/token', { token: v('fbTok') }); toast(r.pick ? 'Chọn Fanpage cửa hàng ở trên' : subMsg(r)); return reload(); }
         if (k === 'fbcheck') { toast(subMsg(await J('/api/chat/fb/check', {}))); return reload(); }
         if (k === 'fboff') { if (!(await window.ask({ t: 'Ngắt kết nối Fanpage?', d: 'App sẽ không nhận và gửi tin Facebook nữa.', ok: 'Ngắt', danger: true }))) return; await J('/api/chat/fb/off', {}); return reload(); }
+        if (k === 'zlr') return zlrRun();
         if (k === 'imp') { if (!(await window.ask({ t: 'Lấy lịch sử tin nhắn?', d: 'Lấy khách đã nhắn từ ngày ' + v('impD').split('-').reverse().join('/') + '. Có thể mất vài phút, đóng bảng này máy chủ vẫn lấy tiếp.', ok: 'Lấy' }))) return; return impRun('start'); }
         if (k === 'zlkeys') { await J('/api/chat/zalo/keys', { appId: v('zlId'), appSecret: v('zlSec'), oaSecret: v('zlOa'), verify: v('zlVer') }); toast('Đã lưu khoá Zalo'); return reload(); }
         if (k === 'zlgo') { await J('/api/chat/zalo/keys', { appId: v('zlId'), appSecret: v('zlSec'), oaSecret: v('zlOa'), verify: v('zlVer') }); location.href = (await J('/api/chat/zalo/start', {})).url; return; }
