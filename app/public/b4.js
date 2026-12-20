@@ -17,6 +17,32 @@
     '.b4s{flex:0 0 74%;max-width:300px;scroll-snap-align:start;text-align:left;background:var(--a-card);border-radius:20px;padding:14px;box-shadow:inset 0 0 0 1.5px var(--a-red),0 8px 20px -14px rgba(225,29,72,.6);color:var(--a-ink)}' +
     '.b4s b{display:block;font:800 30px/1 "Big Shoulders","Be Vietnam Pro",sans-serif;color:var(--a-red)}.b4s strong{display:block;font-size:15px;margin:6px 0 2px}.b4s small{display:block;font-size:13px;color:var(--a-mut);line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}' +
     '.b4s .go{display:inline-flex;margin-top:10px;padding:7px 12px;border-radius:12px;background:var(--a-red);color:#fff;font-weight:800;font-size:13px}' +
+    '.b4x{background:var(--a-card);border-radius:22px;box-shadow:var(--a-sh),inset 0 0 0 1.5px var(--a-rsoft);margin-bottom:14px;overflow:hidden;color:var(--a-ink)}.b4x.sum{box-shadow:var(--a-sh)}' +
+    '.b4xh{display:flex;align-items:center;gap:10px;padding:13px 14px 8px}.b4xh .dot{width:10px;height:10px;border-radius:50%;background:var(--a-red);box-shadow:0 0 0 0 rgba(225,29,72,.5);animation:b4pu 1.8s infinite}.b4x.sum .dot{background:#D97706;animation:none}' +
+    '@keyframes b4pu{70%{box-shadow:0 0 0 8px rgba(225,29,72,0)}100%{box-shadow:0 0 0 0 rgba(225,29,72,0)}}' +
+    '.b4xh b{flex:1;font-size:16px;font-weight:800}.b4xh span{font:800 13px "Be Vietnam Pro",sans-serif;color:var(--a-mut)}' +
+    '.b4xs{padding:8px 14px 2px;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--a-mut)}' +
+    '.b4xr{display:flex;align-items:center;gap:12px;width:100%;padding:9px 14px;text-align:left;color:var(--a-ink);animation:b4in .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 45ms)}.b4xr:active{background:var(--a-bsoft)}' +
+    '@keyframes b4in{from{opacity:0;transform:translateX(24px)}}' +
+    '.b4xr .w{flex:0 0 36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--tb,var(--a-rsoft));color:var(--tc,var(--a-red))}.b4xr .w .ic{width:19px;height:19px}' +
+    '.b4xr .t{flex:1;min-width:0}.b4xr .t b{display:block;font-size:14.5px;font-weight:700}.b4xr .t small{display:block;font-size:12.5px;color:var(--a-mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}' +
+    '.b4xr .v{font:800 24px/1 "Big Shoulders","Be Vietnam Pro",sans-serif;color:var(--a-red);min-width:28px;text-align:right}.b4x.sum .b4xr .v{color:#D97706}.b4xr .v.n{color:var(--a-ink)}.b4xr .chev{width:16px;height:16px;opacity:.4}' +
+    'html[data-theme=dark] .b4xr .w{background:color-mix(in srgb,var(--tc,#FF5470) 24%,transparent);color:color-mix(in srgb,var(--tc,#FF5470) 55%,#fff)}' +
+    '.b4x.st .b4xr{animation:none}' +
+    '.b4xr+.b4xr{border-top:1px solid var(--a-line)}.b4x .pad{height:6px}' +
+    '.b4xsum{display:flex;gap:8px;padding:2px 14px 8px}.b4xsum div{flex:1;background:var(--a-bsoft);border-radius:14px;padding:8px;text-align:center}.b4xsum b{display:block;font:800 22px/1.05 "Big Shoulders",sans-serif}.b4xsum small{font-size:11.5px;font-weight:700;color:var(--a-mut)}' +
+    '.b4nl{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--a-line)}.b4nl:first-child{border-top:0}.b4nl span{flex:1;font-weight:700}.b4nl small{display:block;font-weight:600;color:var(--a-mut);font-size:12.5px}' +
+    /* thẻ doanh số nhỏ ở Số liệu */
+    '.b4kd{border-radius:20px;padding:12px 14px;margin-bottom:12px;color:#fff;background:linear-gradient(140deg,#0B1B3F,#163172);box-shadow:0 14px 28px -18px rgba(11,27,63,.6)}html[data-theme=dark] .b4kd{background:linear-gradient(140deg,#121722,#1B2233);box-shadow:0 0 0 1px rgba(245,195,48,.25)}' +
+    '.b4kd .r1{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}.b4kd .r1 small{flex:1 1 100%;font-size:11.5px;font-weight:700;opacity:.75;letter-spacing:.04em;text-transform:uppercase}.b4kd .r1 b{font:800 26px/1 "Big Shoulders",sans-serif}.b4kd .r1 i{font-style:normal;opacity:.7;font-size:14px;font-weight:700}' +
+    '.b4kd .b4bar{height:7px;margin:8px 0 5px}.b4kd .row{display:flex;flex-wrap:wrap;gap:3px 12px;justify-content:space-between;font-size:12px;font-weight:600;opacity:.9}.b4kd .row b{color:#F5C330}' +
+    '.b4td{display:flex;gap:6px;margin-top:10px}.b4td span{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 4px;border-radius:12px;background:rgba(255,255,255,.1);font-size:12px;font-weight:700}.b4td span b{font:800 19px/1 "Big Shoulders",sans-serif}' +
+    '.b4td svg{width:16px;height:16px;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.b4td .g svg{stroke:#34D399}.b4td .y svg{stroke:#F5C330}.b4td .r svg{stroke:#FB7185}.b4td .r{animation:b4bd 1.6s ease-in-out infinite}' +
+    '@keyframes b4bd{50%{background:rgba(251,113,133,.28)}}' +
+    '.b4tl{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.b4tl span{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:9px;background:rgba(251,113,133,.22)}.b4tl span.y{background:rgba(245,195,48,.2)}' +
+    '.b4kd .lb2{margin-top:10px;font-size:11.5px;font-weight:700;opacity:.75;letter-spacing:.04em;text-transform:uppercase}' +
+    '.b4nv1{display:flex;align-items:center;gap:10px;background:var(--a-card);border-radius:16px;padding:10px 14px;margin:-8px 0 16px;box-shadow:var(--a-sh);color:var(--a-ink);width:100%;text-align:left}.b4nv1 .ic{width:20px;height:20px;color:#D97706}.b4nv1 span{flex:1;font-size:14px;font-weight:600}.b4nv1 b{font:800 18px "Big Shoulders",sans-serif}.b4nv1 .bad{color:var(--a-red)}.b4nv1 .good{color:var(--a-green)}' +
+    '@media (prefers-reduced-motion:reduce){.b4xr,.b4xh .dot,.b4td .r{animation:none}}' +
     '.b4ok{display:flex;align-items:center;gap:10px;background:var(--a-card);border-radius:18px;padding:12px 14px;margin-bottom:12px;color:var(--a-ink);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--a-green)}.b4ok .ic{width:22px;height:22px;stroke:var(--a-green)}' +
     '.b4k{border-radius:24px;padding:16px;margin-bottom:12px;color:#fff;background:linear-gradient(140deg,#0B1B3F,#163172);box-shadow:0 18px 36px -18px rgba(11,27,63,.6)}' +
     'html[data-theme=dark] .b4k{background:linear-gradient(140deg,#121722,#1B2233);box-shadow:0 0 0 1px rgba(245,195,48,.25)}' +
@@ -41,25 +67,74 @@
 
   async function load() {
     if (!localStorage.getItem('tok')) return;
-    try { B.d = await J('/api/b4/home'); B.t = Date.now(); if (A() && A().state) A().state(); } catch (e) { console.warn('b4', e.message); }
+    try { B.d = await J('/api/b4/home'); B.t = Date.now(); kdFill(); if (A() && A().state) A().state(); } catch (e) { console.warn('b4', e.message); }
   }
 
   /* ---------- trang chủ ---------- */
-  function kpiHtml(k) {
-    if (!k) return '';
-    const p = Math.min(100, k.pct || 0), q = Math.min(100, k.qtg || 0);
-    return '<div class="b4k" data-b4="db"><small>Doanh số tháng' + (k.den ? ' · đến ' + esc(k.den) : '') + '</small>' +
-      '<div class="big"><span data-odo="kpi-lk">' + vn(k.lk) + '</span> <i>/ ' + vn(k.tg) + ' tr</i></div>' +
-      '<div class="b4bar"><i style="width:' + p + '%"></i>' + (k.qtg ? '<u style="left:' + q + '%"></u>' : '') + '</div>' +
-      '<div class="row"><span>Đạt ' + (k.pct || 0) + '%</span><span>' + (k.qtg ? 'Thời gian ' + k.qtg + '%' : '') + '</span><span>Dự kiến ' + (k.pctDk || '–') + '%</span></div>' +
-      '<div class="can">Cần <b><span data-odo="kpi-can">' + vn(k.can) + '</span> tr</b>/ngày · còn ' + (k.con || 0) + ' ngày</div>' +
-      (k.nh && k.nh.length ? '<div class="nh">' + k.nh.filter(x => x.pct < 100).map(x => '<span>' + esc(x.t) + ' ' + x.pct + '%</span>').join('') + '</div>' : '') + '</div>';
+  /* 4.11: thẻ doanh số nhỏ ở đầu Số liệu: lũy kế ST + tổng kết thi đua (đạt / gần / báo động) */
+  const SVG = p => '<svg viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>';
+  const TI = { g: SVG('<path d="m5 12.5 4.5 4.5L19 7.5"/>'), y: SVG('<path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/>'), r: SVG('<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/>') };
+  function tdHtml(td, lb) {
+    if (!td) return '';
+    return '<div class="lb2">' + lb + ' · ' + td.n + ' môn</div><div class="b4td" role="list">' +
+      '<span class="g" role="listitem" aria-label="' + td.dat + ' môn đạt">' + TI.g + '<b>' + td.dat + '</b>đạt</span>' +
+      '<span class="y" role="listitem" aria-label="' + td.gan + ' môn gần đạt">' + TI.y + '<b>' + td.gan + '</b>gần</span>' +
+      '<span class="' + (td.bd ? 'r' : 'g') + '" role="listitem" aria-label="' + td.bd + ' môn báo động">' + TI.r + '<b>' + td.bd + '</b>báo động</span></div>' +
+      (td.low && td.low.length ? '<div class="b4tl">' + td.low.map(x => '<span' + (x.dk >= td.lo ? ' class="y"' : '') + '>' + esc(x.t) + ' ' + x.dk + '%</span>').join('') + '</div>' : '');
   }
-  function saiHtml(sai) {
-    if (!sai) return '';
-    if (!sai.length) return '<div class="b4ok">' + ic('check') + 'Không có việc sai. Mọi thứ đang đúng hạn.</div>';
-    return '<div class="b4h"><h2>Việc sai</h2><span>' + sai.length + ' mục</span></div><div class="b4sai">' + sai.map(x =>
-      '<button type="button" class="b4s" data-b4="go" data-go="' + esc(x.go) + '"><b data-odo="sai-' + esc(x.t) + '">' + esc(x.v) + '</b><strong>' + esc(x.t) + '</strong><small>' + esc(x.sub || '') + '</small><span class="go">Xử lý</span></button>').join('') + '</div>';
+  function kpiHtml(d) {
+    const k = d && d.kpi; if (!k) return '';
+    const p = Math.min(100, k.pct || 0), q = Math.min(100, k.qtg || 0);
+    return '<div class="b4kd" data-b4="kd"><div class="r1"><small>Doanh số siêu thị' + (k.den ? ' · đến ' + esc(k.den) : '') + '</small><b>' + vn(k.lk) + '</b><i>/ ' + vn(k.tg) + ' tr</i></div>' +
+      '<div class="b4bar"><i style="width:' + p + '%"></i>' + (k.qtg ? '<u style="left:' + q + '%"></u>' : '') + '</div>' +
+      '<div class="row"><span>Đạt <b>' + (k.pct || 0) + '%</b></span><span>Dự kiến <b>' + (k.pctDk || '–') + '%</b></span><span>Cần <b>' + vn(k.can) + ' tr</b>/ngày · còn ' + (k.con || 0) + ' ngày</span></div>' +
+      tdHtml(k.td, 'Thi đua siêu thị') + (d.mon && d.mon.td ? tdHtml(d.mon.td, 'Thi đua của bạn') : '') + '</div>';
+  }
+  function kdFill() { const el = document.getElementById('b4Kd'); if (!el || !B.d) return; const h = kpiHtml(B.d); if (el.dataset.h === h) return; el.dataset.h = h; el.innerHTML = h; dispatchEvent(new Event('resize')); }
+  /* 4.11: 1 thẻ "Cần xử lý ngay" = việc sai + chờ duyệt + tin nhắn khách; sau 22:00 thành "Tổng kết hôm nay" */
+  const SAI_IC = { sang: ['share', '#1F6FEB', '#E8F0FE'], chieu: ['share', '#7C3AED', '#EEE8FD'], tiktok: ['ttb', '#111827', '#ECEEF2'], vesinh: ['vs', '#0E9F8E', '#DDF7F2'],
+    dk: ['clip', '#0E9F8E', '#DDF7F2'], quy: ['cash', '#16A34A', '#DCFCE7'], don: ['box', '#EA580C', '#FFEDD5'], pg: ['cart', '#DB2777', '#FCE4EF'], sil: ['alert', '#E11D48', '#FFE4E6'],
+    rs: ['rs', '#D97706', '#FEF1D6'], gn: ['alert', '#E11D48', '#FFE4E6'] };
+  const late22 = () => new Date().getHours() >= 22;
+  function xRow(o, i) {
+    return '<button type="button" class="b4xr" style="--i:' + i + (o.c ? ';--tc:' + o.c + ';--tb:' + o.bg : '') + '" ' + o.attr + '><span class="w">' + ic(o.i) + '</span>' +
+      '<span class="t"><b>' + esc(o.t) + '</b>' + (o.sub ? '<small>' + esc(o.sub) + '</small>' : '') + '</span>' +
+      (o.v !== undefined && o.v !== '' ? '<span class="v' + (o.neutral ? ' n' : '') + '">' + esc(String(o.v)) + '</span>' : '') + A().ic('chev', 'ic chev') + '</button>';
+  }
+  function xlHtml(d) {
+    const sai = d.sai || [], sum = late22(), rows = [];
+    let i = 0;
+    const sr = sai.map((x, j) => { const k = x.k === 'late' ? x.key : x.k, c = SAI_IC[k] || ['alert', '#E11D48', '#FFE4E6'];
+      return xRow({ i: c[0], c: c[1], bg: c[2], t: sum ? x.t.replace(' quá hạn', '') + ' trễ' : x.t, sub: x.sub, v: x.v, attr: 'data-b4="sai" data-j="' + j + '"' }, i++); });
+    const td = (A().ovTodo ? A().ovTodo() : []).map(t => xRow({ i: t.i, c: t.c, bg: t.bg, t: t.t, sub: t.sub, v: t.v, neutral: 1, attr: 'data-a3t="' + t.k + '"' }, i++));
+    const cb = window.CHAT && CHAT.info && CHAT.info(), ch = cb && cb.on && cb.wait ? [xRow({ i: 'chat', c: '#0866FF', bg: '#E7F0FF', t: cb.wait + ' khách đang chờ trả lời', sub: cb.old ? 'Lâu nhất ' + Math.max(1, Math.round((Date.now() - cb.old) / 60000)) + ' phút' : '', v: cb.wait, attr: 'data-b4="chat"' }, i++)] : [];
+    const n = sai.length + td.length + ch.length;
+    let h = '';
+    if (sum) {
+      const st = A().dayStat ? A().dayStat() : null;
+      h = '<div class="b4x sum"><div class="b4xh"><span class="dot"></span><b>Tổng kết hôm nay</b></div>' +
+        (st ? '<div class="b4xsum"><div><b>' + (st.n ? Math.round(st.d / st.n * 100) : 100) + '%</b><small>Việc đã xong</small></div><div><b>' + st.late + '</b><small>Người trễ</small></div><div><b>' + (st.n - st.d) + '</b><small>Lượt còn thiếu</small></div></div>' : '');
+      if (!n) return h + '<div class="b4xs" style="padding-bottom:12px;text-transform:none;letter-spacing:0;font-size:13.5px">Không còn việc nào tồn đọng.</div></div>';
+    } else {
+      if (!n) return '<div class="b4ok">' + ic('check') + 'Không có việc cần xử lý. Mọi thứ đang đúng hạn.</div>';
+      h = '<div class="b4x"><div class="b4xh"><span class="dot"></span><b>Cần xử lý ngay</b><span>' + n + ' mục</span></div>';
+    }
+    if (ch.length) h += '<div class="b4xs">Tin nhắn khách</div>' + ch.join('');
+    if (sr.length) h += '<div class="b4xs">' + (sum ? 'Việc trễ trong ngày' : 'Việc sai') + '</div>' + sr.join('');
+    if (td.length) h += '<div class="b4xs">Chờ duyệt</div>' + td.join('');
+    return h + '<div class="pad"></div></div>';
+  }
+  /** Bấm 1 dòng việc sai: trễ share/vệ sinh → danh sách người + nhắc; việc khác → mở thẳng màn của việc đó */
+  function saiOpen(x) {
+    if (x.k !== 'late') {
+      const g = x.go;
+      if (g === 'dk') return dkSheet(); if (g === 'gn') return gnSheet();
+      return A().tileGo(g === 'quy' ? 'ov_quy' : g === 'cvql' ? 'ov_don' : g === 'cvqlcf' ? 'cvqlcf' : g);
+    }
+    const names = x.names || [];
+    A().sheet({ title: x.t, full: false, html: '<div class="b4mu" style="margin-bottom:6px">Hạn ' + esc(x.dl || '') + ' · ' + names.length + ' người chưa nộp</div>' +
+      names.map(n => '<div class="b4nl"><span>' + esc(n) + '</span><button type="button" class="a3-btn sec sm" data-a3="nhac1" data-n="' + esc(n) + '" data-k="' + esc(x.key) + '">' + ic('bellR') + 'Nhắc</button></div>').join('') +
+      (names.length > 1 ? '<button type="button" class="a3-btn" style="margin-top:12px" data-a3="nhac" data-k="' + esc(x.key) + '">' + ic('bellR') + 'Nhắc cả ' + names.length + ' người</button>' : '') });
   }
   function ccMini(cc) {
     if (!cc || !cc.top.length) return '';
@@ -67,15 +142,26 @@
     return '<div class="b4h"><h2>Chuyên cần · ' + esc(cc.label) + '</h2><span data-b4="cc" role="button">Xem hết</span></div><div class="b4c" data-b4="cc">' +
       cc.top.map(x => row(x)).join('') + cc.bot.filter(x => !cc.top.some(y => y.n === x.n)).map(x => row(x, 1)).join('') + '</div>';
   }
+  /** 4.11: NV = 1 dòng gọn doanh số + hạng + chuyên cần (bấm mở Số liệu) */
   function monHtml(d) {
     const m = d.mon, c = d.myCc;
     if (!m && !c) return '';
-    const cell = (v, lb, cls, act) => '<button type="button" class="' + (cls || '') + '" data-b4="' + act + '"><b data-odo="m-' + act + lb.length + '">' + v + '</b><small>' + lb + '</small></button>';
-    return '<div class="b4m">' +
-      (m ? cell(m.pct != null ? m.pct + '%' : vn(m.dt), 'DS ' + vn(m.dt) + '/' + vn(m.tg) + ' tr', m.pct >= 100 ? 'good' : m.pct < 70 ? 'bad' : '', 'db') + cell(m.hang ? m.hang + '/' + m.n : '–', 'Hạng doanh số', '', 'db')
-        : cell('–', 'Doanh số', '', 'db') + cell('–', 'Hạng DS', '', 'db')) +
-      (c ? cell(c.score, 'Chuyên cần · hạng ' + c.rank, c.score < 80 ? 'bad' : c.score >= 95 ? 'good' : '', 'cc') : cell('–', 'Chuyên cần', '', 'cc')) + '</div>' +
-      (m && m.can ? '<div class="b4mu" style="margin:-10px 4px 16px">Cần thêm <b>' + vn(m.can) + ' tr/ngày</b> để đạt target tháng.</div>' : '');
+    const cl = (v, lo, hi) => v == null ? '' : v >= hi ? 'good' : v < lo ? 'bad' : '';
+    return '<button type="button" class="b4nv1" data-b4="db">' + ic('trophy') + '<span>' +
+      (m ? 'Doanh số <b class="' + cl(m.pct, 70, 100) + '">' + (m.pct != null ? m.pct + '%' : vn(m.dt) + ' tr') + '</b>' + (m.hang ? ' · Hạng <b>' + m.hang + '/' + m.n + '</b>' : '') : 'Doanh số –') +
+      (c ? ' · Chuyên cần <b class="' + cl(c.score, 80, 95) + '">' + c.score + '</b>' : '') + '</span>' + A().ic('chev', 'ic chev') + '</button>';
+  }
+  /** 4.11: việc ngày mai của NV */
+  function maiHtml(m) {
+    if (!m) return '';
+    const L = [];
+    if (m.ca) L.push(['ca', 'Ca ngày mai', m.ca]);
+    if (m.mxh) L.push(['users', 'Trực BCNB - MXH', 'Cả ngày, hạn 21:00']);
+    if (m.img) L.push(['cam', 'Kiểm tra 8NTTT', 'Nộp ảnh trước 17:00']);
+    (m.dk || []).forEach(x => L.push(['clip', 'Việc định kỳ', x]));
+    if (!L.length) return '';
+    return '<div class="b4h"><h2>Ngày mai của bạn · ' + esc(m.d.slice(8) + '/' + m.d.slice(5, 7)) + '</h2></div><div class="b4x sum" style="box-shadow:var(--a-sh)">' +
+      L.map((x, i) => xRow({ i: x[0], c: '#475569', bg: 'var(--a-bsoft)', t: x[1], sub: x[2], attr: 'data-b4="mai"' }, i)).join('') + '<div class="pad"></div></div>';
   }
   function dkRows(list, mine) {
     return list.map(x => {
@@ -94,7 +180,11 @@
     css();
     const d = B.d; if (!d) return '';
     if (Date.now() - B.t > 120000) { B.t = Date.now(); load(); }
-    if (pos === 'top') return lvl() >= 2 ? saiHtml(d.sai) + (isQL() ? kpiHtml(d.kpi) : '') : '';
+    if (pos === 'top') {   // dòng chỉ lướt vào khi nội dung đổi (không chớp mỗi lần làm mới)
+      if (lvl() < 2) return '';
+      const h = xlHtml(d), same = h === B.lx; B.lx = h;
+      return same ? h.replace(/^<div class="b4x/, '<div class="b4x st') : h;
+    }
     if (pos === 'mid') {
       let h = '';
       if (!isQL() && me()) {
@@ -103,6 +193,7 @@
         if (d.gn && d.gn.length) h += '<div class="b4h"><h2>Cần khắc phục</h2></div><div class="b4c">' + gnRows(d.gn) + '</div>';
         if (d.rs && d.rs.length) h += '<div class="b4h"><h2>Roadshow</h2></div><div class="b4c">' + d.rs.map(x => '<button type="button" class="b4r" data-b4="rs"><span class="tm">' + esc(x.time || '--:--') + '</span><span class="tx"><b>Roadshow ' + (x.today ? 'hôm nay' : 'ngày mai') + '</b><small>Mở để xem tuyến và báo hoàn tất</small></span><span class="st ' + (x.done ? 'ok' : '') + '">' + (x.done ? 'Xong' : x.today ? 'Hôm nay' : 'Mai') + '</span></button>').join('') + '</div>';
         if (d.dk && d.dk.length) h += '<div class="b4h"><h2>Việc định kỳ hôm nay</h2></div><div class="b4c">' + dkRows(d.dk, true) + '</div>';
+        if (new Date().getHours() >= 15) h += maiHtml(d.mai);
       }
       return h;
     }
@@ -328,7 +419,8 @@
   function dbTop(t) {
     css();
     if (t.querySelector('#b4dbSeg')) return;
-    t.insertAdjacentHTML('afterbegin', '<div class="b4seg" id="b4dbSeg"><button data-s="ds" class="on">Doanh số</button><button data-s="cc">Chuyên cần</button></div><div id="b4dbCc" hidden></div>');
+    t.insertAdjacentHTML('afterbegin', '<div id="b4Kd"></div><div class="b4seg" id="b4dbSeg"><button data-s="ds" class="on">Doanh số</button><button data-s="cc">Chuyên cần</button></div><div id="b4dbCc" hidden></div>');
+    kdFill(); if (!B.d) load();
     t.querySelector('#b4dbSeg').onclick = e => {
       const b = e.target.closest('[data-s]'); if (!b) return;
       t.querySelectorAll('#b4dbSeg button').forEach(x => x.classList.toggle('on', x === b));
@@ -344,6 +436,9 @@
     const b = e.target.closest('[data-b4]'); if (!b) return;
     const k = b.dataset.b4;
     if (k === 'db') return A().setMain('db');
+    if (k === 'sai') { const x = B.d && B.d.sai && B.d.sai[+b.dataset.j]; return x && saiOpen(x); }
+    if (k === 'chat') return window.CHAT && CHAT.list();
+    if (k === 'mai') return A().tileGo('ca');
     if (k === 'cc') return ccSheet();
     if (k === 'bh') return A().tileGo('bh');
     if (k === 'rs') return A().tileGo('rs');
