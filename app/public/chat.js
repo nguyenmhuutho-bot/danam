@@ -309,7 +309,6 @@
       const c = st.c; if (!c) return;
       const rows = [[c.who ? 'free' : 'take', c.who ? 'Bỏ nhận khách (' + short(c.who) + ')' : 'Tôi nhận khách này'], [c.st === 'done' ? 'open' : 'done', c.st === 'done' ? 'Mở lại cuộc trò chuyện' : 'Đánh dấu đã xong'],
         ['tagm', 'Gắn nhãn' + (TAGS[c.tag] ? ' (' + TAGS[c.tag] + ')' : '')], ['note', 'Tên gọi, anh/chị, SĐT & ghi chú']];
-      if (c.src === 'zl' && !c.phone) rows.push(['zlinfo', 'Gửi thẻ xin số điện thoại (Zalo)']);
       rows.push(['lead', c.lead ? 'Đã chuyển sang Khách hàng (Tờ rơi)' : 'Chuyển sang Khách hàng (Tờ rơi)']);
       const s = A().sheet({ title: c.name || 'Khách', full: false, html: '<div class="ml">' + rows.map(r => '<button type="button" class="mr" data-m="' + r[0] + '"><b>' + esc(r[1]) + '</b></button>').join('') + '</div>' });
       s.body.addEventListener('click', e => {

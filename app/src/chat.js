@@ -230,7 +230,7 @@ export function chatRoutes(H) {
       if (i) await sleep(2000 + Math.random() * 1500);
       await sendOut(env, c, { text: r.msgs[i], by: 'Tự động', auto: true });
     }
-    if (c.src === 'zl' && r.st.step === 3 && !c.phone && !r.st.thanks) { try { await zlAskInfo(env, c, 'Tự động'); } catch (e) { console.error('zl ask info', e && e.message); } }
+    // 4.8.2: bỏ máy tự gửi thẻ Zalo xin SĐT (thẻ đòi khách điền nhiều thông tin, khách hầu như không điền)
   }
   /** Zalo: gửi thẻ "Chia sẻ thông tin" – khách bấm là OA nhận tên + SĐT + địa chỉ (sự kiện user_submit_info) */
   async function zlAskInfo(env, c, by) {
