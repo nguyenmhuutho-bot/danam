@@ -21,3 +21,7 @@ migrations_dir = "migrations"
 [triggers]
 # * * * * *: nhắc tin nhắn khách chờ (src/chat.js) · 20:00 UTC = 03:00 giờ VN: dọn thông báo cũ, thiết bị hỏng · */5: nhắc việc / báo trễ / tổng kết (src/gas/auto.js)
 crons = ["0 20 * * *", "*/5 * * * *", "* * * * *"]
+
+# Chạy API cạnh D1 (D1 ở miền Đông Mỹ - ENAM): mỗi truy vấn ~1 ms thay vì ~200 ms đi về từ VN.
+[placement]
+region = "aws:us-east-1"
