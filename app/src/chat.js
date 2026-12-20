@@ -8,7 +8,7 @@
 import { nowInfo_ } from './gas/core.js';
 import { rosterDay } from './roster.js';
 import { b64u } from './push.js';
-import { guessName, selfXung, nextReply, PRODS, detectProd } from './chatbot.js';
+import { guessName, selfXung, nextReply, PRODS, detectProd, fill } from './chatbot.js';
 
 /* nhãn khách (4.8.0) */
 export const TAGS = { tv: 'Đang tư vấn', hen: 'Hẹn qua xem', chot: 'Đã chốt', ko: 'Không mua' };
@@ -230,19 +230,23 @@ export function chatRoutes(H) {
       if (i) await sleep(2000 + Math.random() * 1500);
       await sendOut(env, c, { text: r.msgs[i], by: 'Tự động', auto: true });
     }
-    if (c.src === 'zl' && r.st.step === 3 && !c.phone && !r.st.thanks) { try { await zlAskInfo(env, c, true); } catch (e) { console.error('zl ask info', e && e.message); } }
+    if (c.src === 'zl' && r.st.step === 3 && !c.phone && !r.st.thanks) { try { await zlAskInfo(env, c, 'Tự động'); } catch (e) { console.error('zl ask info', e && e.message); } }
   }
   /** Zalo: gửi thẻ "Chia sẻ thông tin" – khách bấm là OA nhận tên + SĐT + địa chỉ (sự kiện user_submit_info) */
-  async function zlAskInfo(env, c, auto) {
+  async function zlAskInfo(env, c, by) {
     const s = await secOf(env); if (!zlOn(s)) fail(400, 'Chưa kết nối Zalo OA.');
     if (now() - (c.last_in || 0) > D7) fail(400, 'Đã quá 7 ngày từ tin cuối của khách, Zalo không cho gửi nữa.');
     const origin = s.zl.origin || 'https://dmx58250.nguyenmhuutho.workers.dev';
+    // câu giải thích trước thẻ để khách yên tâm, không nghĩ là lừa đảo
+    const why = fill('Dạ em gửi {x} thẻ chia sẻ số điện thoại của Zalo nha. {X} bấm Gửi là em nhận được số để gọi tư vấn, không cần gõ lại ạ. Thông tin chỉ cửa hàng Điện Máy Xanh 07 Lê Văn Hiến thấy thôi {x}.', c.xung || '', c.nick || '');
+    await sendOut(env, c, { text: why, by, auto: true });
+    await sleep(1500);
     const msg = { attachment: { type: 'template', payload: { template_type: 'request_user_info', elements: [{
       title: 'Điện Máy Xanh 07 Lê Văn Hiến', subtitle: 'Bấm để gửi số điện thoại cho cửa hàng, nhân viên gọi tư vấn và báo giá tốt nhất cho mình nha.', image_url: origin + '/icon-512.png' }] } } };
     const j = await (await fetch(ZO + '/v3.0/oa/message/cs', { method: 'POST', headers: { 'Content-Type': 'application/json', access_token: await zlToken(env, s) }, body: JSON.stringify({ recipient: { user_id: c.uid }, message: msg }) })).json();
     if (j.error !== 0) fail(400, zlErr(j));
     await run(env, 'INSERT INTO chat_msg(conv,mid,dir,text,att,at,by_) VALUES(?,?,?,?,?,?,?) ON CONFLICT(mid) DO NOTHING',
-      c.id, j.data && j.data.message_id ? 'z' + j.data.message_id : null, 'out', '[Đã gửi thẻ xin chia sẻ số điện thoại]', '[]', now(), auto ? 'Tự động' : null);
+      c.id, j.data && j.data.message_id ? 'z' + j.data.message_id : null, 'out', '[Đã gửi thẻ xin chia sẻ số điện thoại]', '[]', now(), by || null);
   }
 
   /** Tên + ảnh đại diện khách (lần đầu nhắn) */
@@ -867,7 +871,7 @@ export function chatRoutes(H) {
         if (t === 'chot' || t === 'ko') await run(env, "UPDATE chat_conv SET st='done', wait_since=NULL, unread=0 WHERE id=?", c.id);
       }
       else if (b.a === 'lead') return { conv: convOut(await toLead(env, c, s)), msg: 'Đã chuyển sang Khách hàng (Tờ rơi).' };
-      else if (b.a === 'zlinfo') { if (c.src !== 'zl') fail(400, 'Chỉ dùng cho khách Zalo.'); await zlAskInfo(env, c, false); }
+      else if (b.a === 'zlinfo') { if (c.src !== 'zl') fail(400, 'Chỉ dùng cho khách Zalo.'); await zlAskInfo(env, c, byName(s)); }
       else fail(400, 'Thao tác không hợp lệ.');
       return { conv: convOut(await getConv(env, c.id)) };
     },
