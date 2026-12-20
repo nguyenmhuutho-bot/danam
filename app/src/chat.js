@@ -8,7 +8,8 @@
 import { nowInfo_ } from './gas/core.js';
 import { rosterDay } from './roster.js';
 import { b64u } from './push.js';
-import { guessName, selfXung, nextReply, PRODS, detectProd, fill } from './chatbot.js';
+import { guessName, selfXung, nextReply, PRODS, detectProd, fill, detectFlow } from './chatbot.js';
+import { aiReply } from './chatai.js';
 
 /* nhãn khách (4.8.0) */
 export const TAGS = { tv: 'Đang tư vấn', hen: 'Hẹn qua xem', chot: 'Đã chốt', ko: 'Không mua' };
@@ -70,7 +71,7 @@ const ZA = 'https://oauth.zaloapp.com/v4/oa';
 const H24 = 864e5, D7 = 7 * 864e5;
 const SRC = { fb: 'Facebook', zl: 'Zalo' };
 const DEF = {
-  open: '08:00', close: '22:00', r1: 5, r2: 15, fbTag: false, awayOn: false, botOn: true,
+  open: '08:00', close: '22:00', r1: 5, r2: 15, fbTag: false, awayOn: false, botOn: true, aiOn: true,
   away: 'Dạ cửa hàng Điện Máy Xanh 07 Lê Văn Hiến đã hết giờ làm việc. Sáng mai nhân viên sẽ trả lời anh/chị sớm nhất ạ.',
   tpl: [
     'Dạ Điện Máy Xanh 07 Lê Văn Hiến xin chào anh/chị ạ. Anh/chị cần tư vấn sản phẩm nào ạ?',
@@ -228,12 +229,29 @@ export function chatRoutes(H) {
     if (sx && !c.xung_m && sx !== c.xung) { await run(env, 'UPDATE chat_conv SET xung=? WHERE id=?', sx, c.id); c.xung = sx; }
     let st = {}; try { st = JSON.parse(c.bot || '{}') || {}; } catch (e) {}
     if (st.at && now() - st.at < 15000) return;   // khách nhắn dồn dập: 1 lần trả lời
-    const r = nextReply(st, text, { x: c.xung || '', nick: c.nick || guessName(c.name).nick, phone: !!findPhone(text), known: !!c.phone, closed: !openNow(cfg), open: cfg.open, close: cfg.close });
+    const o = { x: c.xung || '', nick: c.nick || guessName(c.name).nick, phone: !!findPhone(text), known: !!c.phone, closed: !openNow(cfg), open: cfg.open, close: cfg.close };
+    let r = null, t0 = now();
+    // 4.9.0: AI (Gemini + web ĐMX) trả lời trước; lỗi / tắt / khiếu nại → kịch bản cũ
+    const key = cfg.aiOn !== false ? await kvGet(env, 'gemini_key') : '';
+    if (key && !st.stop && st.why !== 'staff' && (st.ai || 0) < 15 && detectFlow(text) !== 'khieunai') {
+      try {
+        const hist = (await all(env, 'SELECT dir,text FROM chat_msg WHERE conv=? ORDER BY id DESC LIMIT 16', c.id)).reverse().filter(m => !isSys(m.text));
+        const a = await aiReply({ key, model: await kvGet(env, 'gemini_model'), hist, x: o.x, nick: o.nick, phone: o.known || o.phone, open: cfg.open, close: cfg.close, closed: o.closed });
+        if (a.msgs.length) {
+          st.ai = (st.ai || 0) + 1; st.k = st.k || 'ai'; st.step = Math.max(st.step || 0, 1);
+          if (a.handoff) { st.stop = true; st.why = 'ai'; }
+          r = { st, msgs: a.msgs, handoff: a.handoff, note: a.note };
+        }
+      } catch (e) { console.error('chat ai', e && e.message); }
+    }
+    if (!r) r = nextReply(st, text, o);
     if (!r) return;
     r.st.at = now();
+    if (r.handoff) await notify(env, { kind: 'chat', title: (c.name || 'Khách') + ' cần nhân viên: ' + (r.note || 'máy chưa chắc câu trả lời'), body: text.slice(0, 200), url: '/#chat=' + c.id,
+      staff: [...new Set([c.assignee || await duty(env)].concat(await tcIn(env)).filter(Boolean))], force: true });
     await run(env, 'UPDATE chat_conv SET bot=? WHERE id=?', JSON.stringify(r.st), c.id);
     if (r.urgent) await notify(env, { kind: 'chat', title: 'KHẨN: ' + (c.name || 'Khách') + ' phàn nàn qua ' + SRC[c.src], body: text.slice(0, 200), url: '/#chat=' + c.id, staff: await tcIn(env), admin: true, force: true, urgent: true });
-    await sleep(1200 + Math.random() * 800);   // 4.8.4: trả lời nhanh (1–2 giây)
+    if (now() - t0 < 1200) await sleep(1200 + Math.random() * 800);   // 4.8.4: trả lời nhanh (1–2 giây); AI đã mất thời gian thì gửi luôn
     for (let i = 0; i < r.msgs.length; i++) {
       const cur = await first(env, 'SELECT bot FROM chat_conv WHERE id=?', c.id);
       if (/"why":"staff"/.test((cur && cur.bot) || '')) return;   // nhân viên đã vào trả lời
@@ -751,6 +769,17 @@ export function chatRoutes(H) {
   }
 
   return {
+    /** Thử hỏi máy (AI): { q, x } → câu máy sẽ trả lời, không gửi cho ai */
+    'POST /api/chat/ai/test': async (env, req) => {
+      await session(env, req, 2);
+      const b = await body(req), key = await kvGet(env, 'gemini_key'), cfg = await cfgOf(env);
+      if (!key) fail(400, 'Chưa có Gemini API key (nhập ở Số liệu › Doanh số › Target NV › Cài đặt đọc ảnh).');
+      const hist = String(b.q || '').split('\n').map(x => x.trim()).filter(Boolean).slice(-8).map(t => ({ dir: 'in', text: clip(t, 500) }));
+      if (!hist.length) fail(400, 'Nhập câu khách hỏi.');
+      const t0 = now();
+      const a = await aiReply({ key, model: await kvGet(env, 'gemini_model'), hist, x: b.x === 'chi' || b.x === 'anh' ? b.x : '', nick: '', phone: false, open: cfg.open, close: cfg.close, closed: !openNow(cfg) });
+      return Object.assign(a, { ms: now() - t0 });
+    },
     /** Báo cáo tin nhắn: p = d (hôm nay) | w (7 ngày) | m (tháng này) */
     'GET /api/chat/stats': async (env, req, url) => {
       await session(env, req, 2); await cols(env);
@@ -915,6 +944,7 @@ export function chatRoutes(H) {
       if (b.fbTag !== undefined) c.fbTag = !!b.fbTag;
       if (b.awayOn !== undefined) c.awayOn = !!b.awayOn;
       if (b.botOn !== undefined) c.botOn = !!b.botOn;
+      if (b.aiOn !== undefined) c.aiOn = !!b.aiOn;
       if (b.away !== undefined) c.away = clip(b.away, 600);
       if (Array.isArray(b.tpl)) c.tpl = b.tpl.map(x => clip(x, 600)).filter(Boolean).slice(0, 30);
       await kvSet(env, 'chat_cfg', c);

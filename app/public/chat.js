@@ -469,6 +469,9 @@
         '<div class="a3-row" style="gap:8px"><div style="flex:1"><label class="lb">Mở cửa</label><input class="a3-in" id="cfO" type="time" value="' + esc(c.open) + '"></div><div style="flex:1"><label class="lb">Đóng cửa</label><input class="a3-in" id="cfC" type="time" value="' + esc(c.close) + '"></div></div>' +
         '<div class="a3-row" style="gap:8px"><div style="flex:1"><label class="lb">Nhắc người trực sau (phút)</label><input class="a3-in" id="cfR1" inputmode="numeric" value="' + c.r1 + '"></div><div style="flex:1"><label class="lb">Báo QL, Trưởng ca sau (phút)</label><input class="a3-in" id="cfR2" inputmode="numeric" value="' + c.r2 + '"></div></div>' +
         '<div class="chSw"><span><b>Trả lời tự động theo tình huống</b><small>Hỏi giá, khuyến mãi, trả góp, giao lắp, bảo hành, còn hàng… Gọi khách theo tên, hỏi 2 bước rồi xin SĐT. Nhân viên trả lời là máy dừng.</small></span><input type="checkbox" id="cfBot"' + (c.botOn ? ' checked' : '') + '></div>' +
+        '<div class="chSw"><span><b>Dùng AI tra web Điện Máy Xanh</b><small>Gemini đọc câu khách hỏi, tra chính sách + thông số máy trên dienmayxanh.com rồi trả lời. Không nói giá; không chắc thì hẹn kiểm tra và báo người trực. Lỗi AI thì quay về kịch bản.</small></span><input type="checkbox" id="cfAi"' + (c.aiOn !== false ? ' checked' : '') + '></div>' +
+        '<div style="margin:6px 0 4px"><textarea class="a3-ta" id="aiQ" rows="2" placeholder="Thử hỏi máy, VD: tủ lạnh samsung 2 cánh có inverter không em"></textarea>' +
+        '<button class="a3-btn sec" data-c="aiT" style="margin-top:6px">Thử hỏi máy</button><div id="aiR" class="a3-mu" style="margin-top:6px;white-space:pre-wrap"></div></div>' +
         '<div class="chSw"><span><b>Tự trả lời ngoài giờ</b><small>Chỉ dùng khi tắt trả lời tự động. Gửi 1 lần mỗi khách trong 12 giờ</small></span><input type="checkbox" id="cfAw"' + (c.awayOn ? ' checked' : '') + '></div>' +
         '<textarea class="a3-ta" id="cfAwT" rows="3">' + esc(c.away) + '</textarea>' +
         '<div class="chSw"><span><b>Facebook: trả lời tới 7 ngày</b><small>Chỉ bật khi Meta đã duyệt quyền Human Agent</small></span><input type="checkbox" id="cfTag"' + (c.fbTag ? ' checked' : '') + '></div>' +
@@ -550,13 +553,22 @@
         if (k === 'fbcheck') { toast(subMsg(await J('/api/chat/fb/check', {}))); return reload(); }
         if (k === 'fboff') { if (!(await window.ask({ t: 'Ngắt kết nối Fanpage?', d: 'App sẽ không nhận và gửi tin Facebook nữa.', ok: 'Ngắt', danger: true }))) return; await J('/api/chat/fb/off', {}); return reload(); }
         if (k === 'zlr') return zlrRun();
+        if (k === 'aiT') {
+          const R = s.body.querySelector('#aiR'); R.textContent = 'Máy đang trả lời…';
+          try {
+            const r = await J('/api/chat/ai/test', { q: v('aiQ') });
+            R.innerHTML = r.msgs.map(m => '<div style="background:var(--z-out);color:var(--z-out-i);padding:8px 12px;border-radius:14px;margin:4px 0">' + esc(m) + '</div>').join('') +
+              '<small>' + (r.handoff ? '<b class="bad">Chuyển nhân viên</b>: ' + esc(r.note || '') + ' · ' : '') + (r.ms / 1000).toFixed(1) + ' giây' + (r.src.length ? ' · tra ' + r.src.length + ' sản phẩm trên web ĐMX' : '') + '</small>';
+          } catch (er) { R.innerHTML = '<span class="bad">' + esc(er.message) + '</span>'; }
+          return;
+        }
         if (k === 'imp') { if (!(await window.ask({ t: 'Lấy lịch sử tin nhắn?', d: 'Lấy khách đã nhắn từ ngày ' + v('impD').split('-').reverse().join('/') + '. Có thể mất vài phút, đóng bảng này máy chủ vẫn lấy tiếp.', ok: 'Lấy' }))) return; return impRun('start'); }
         if (k === 'zlkeys') { await J('/api/chat/zalo/keys', { appId: v('zlId'), appSecret: v('zlSec'), oaSecret: v('zlOa'), verify: v('zlVer') }); toast('Đã lưu khoá Zalo'); return reload(); }
         if (k === 'zlgo') { await J('/api/chat/zalo/keys', { appId: v('zlId'), appSecret: v('zlSec'), oaSecret: v('zlOa'), verify: v('zlVer') }); location.href = (await J('/api/chat/zalo/start', {})).url; return; }
         if (k === 'zloff') { if (!(await window.ask({ t: 'Ngắt kết nối Zalo OA?', d: 'App sẽ không nhận và gửi tin Zalo nữa.', ok: 'Ngắt', danger: true }))) return; await J('/api/chat/zalo/off', {}); return reload(); }
         if (k === 'duty') { await J('/api/chat/cfg', { duty: v('cfDuty') }); toast('Đã lưu người trực hôm nay'); return reload(); }
         if (k === 'cfsave') {
-          await J('/api/chat/cfg', { open: v('cfO'), close: v('cfC'), r1: +v('cfR1'), r2: +v('cfR2'), awayOn: s.body.querySelector('#cfAw').checked, botOn: s.body.querySelector('#cfBot').checked, away: v('cfAwT'),
+          await J('/api/chat/cfg', { open: v('cfO'), close: v('cfC'), r1: +v('cfR1'), r2: +v('cfR2'), awayOn: s.body.querySelector('#cfAw').checked, botOn: s.body.querySelector('#cfBot').checked, aiOn: s.body.querySelector('#cfAi').checked, away: v('cfAwT'),
             fbTag: s.body.querySelector('#cfTag').checked, tpl: v('cfTpl').split('\n').map(x => x.trim()).filter(Boolean) });
           toast('Đã lưu'); return reload();
         }
