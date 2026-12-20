@@ -12,11 +12,13 @@
   const CSS = `
 .fx{--fx-ease:cubic-bezier(.2,.8,.2,1);--fx-spring:cubic-bezier(.34,1.45,.64,1)}
 /* Lucian UX/UI Prompt #426 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#426 */
-.fx-odo{display:inline-flex;align-items:center;font-variant-numeric:tabular-nums;vertical-align:bottom}
-.fx-odo i{font-style:normal}
-.fx-odo .c{display:block;height:1.1em;line-height:1.1em;overflow:hidden}
-.fx-odo .c>span{display:flex;flex-direction:column;transform:translateY(calc(var(--d,0) * -1.1em));transition:transform 1.3s cubic-bezier(.25,1.12,.4,1);transition-delay:calc(var(--k,0) * 70ms)}
-.fx-odo .c>span>b{display:block;height:1.1em;padding:0 .5px;font:inherit;text-align:center}
+.fx-odo{display:inline-flex!important;align-items:center;font-variant-numeric:tabular-nums;vertical-align:bottom}
+.fx-odo fx-t{display:inline;font:inherit;color:inherit;opacity:1}
+.fx-odo fx-c{display:block;height:1.1em;line-height:1.1em;overflow:hidden}
+.fx-odo fx-s{display:flex;flex-direction:column;transform:translateY(calc(var(--d,0) * -1.1em));transition:transform 1.3s cubic-bezier(.25,1.12,.4,1);transition-delay:calc(var(--k,0) * 70ms)}
+.fx-odo fx-d{display:block;height:1.1em;padding:0 .5px;font:inherit;color:inherit;text-align:center}
+/* thẻ navy: chỉ bật lên lần đầu, các lần tự làm mới sau thì đứng yên (không giật) */
+#tab-cv.fx-seen .hx,#tab-cv.fx-seen .b4k{animation:none}
 /* Lucian UX/UI Prompt #081 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#081 */
 .fx-ok{position:fixed;inset:0;z-index:120;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity .3s}
 .fx-ok.on{opacity:1}
@@ -119,7 +121,7 @@ html.fx-rel main,.fx-rel.fx-ptr,.fx-rel.fx-ptr-m{transition:transform .5s var(--
 
   /* ---------- #426 số nhảy kiểu đồng hồ đếm ---------- */
   const SEEN = {};
-  const DIG = '01234567890123456789'.split('').map(d => '<b>' + d + '</b>').join('');
+  const DIG = '01234567890123456789'.split('').map(d => '<fx-d>' + d + '</fx-d>').join('');
   function odoOne(el) {
     const key = el.getAttribute('data-odo') || '', v = el.textContent.trim();
     if (!/\d/.test(v)) return;
@@ -131,12 +133,12 @@ html.fx-rel main,.fx-rel.fx-ptr,.fx-rel.fx-ptr-m{transition:transform .5s var(--
     el.innerHTML = '';
     v.split('').forEach(ch => {
       if (/\d/.test(ch)) {
-        const c = document.createElement('span'); c.className = 'c'; c.setAttribute('aria-hidden', 'true');
-        c.innerHTML = '<span>' + DIG + '</span>';
+        const c = document.createElement('fx-c'); c.setAttribute('aria-hidden', 'true');
+        c.innerHTML = '<fx-s>' + DIG + '</fx-s>';
         const s = c.firstChild; s.style.setProperty('--k', k++); s.dataset.d = ch;
         s.style.transition = 'none'; s.style.setProperty('--d', roll ? 0 : +ch + 10);
         el.appendChild(c); cols.push(s);
-      } else { const i = document.createElement('i'); i.textContent = ch; i.setAttribute('aria-hidden', 'true'); el.appendChild(i); }
+      } else { const i = document.createElement('fx-t'); i.textContent = ch; i.setAttribute('aria-hidden', 'true'); el.appendChild(i); }
     });
     if (!roll) return;
     void el.offsetWidth;
