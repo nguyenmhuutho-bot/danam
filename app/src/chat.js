@@ -233,13 +233,14 @@ export function chatRoutes(H) {
     let r = null, t0 = now();
     // 4.9.0: AI (Gemini + web ĐMX) trả lời trước; lỗi / tắt / khiếu nại → kịch bản cũ
     const key = cfg.aiOn !== false ? await kvGet(env, 'gemini_key') : '';
-    if (key && !st.stop && st.why !== 'staff' && (st.ai || 0) < 15 && detectFlow(text) !== 'khieunai') {
+    // kịch bản cũ đã xong vẫn trả lời tiếp; chỉ dừng khi nhân viên đã vào, hoặc 30 phút sau khi máy chuyển nhân viên
+    if (key && st.why !== 'staff' && !(st.why === 'ai' && now() - (st.ho || 0) < 30 * 60000) && (st.ai || 0) < 15 && detectFlow(text) !== 'khieunai') {
       try {
         const hist = (await all(env, 'SELECT dir,text FROM chat_msg WHERE conv=? ORDER BY id DESC LIMIT 16', c.id)).reverse().filter(m => !isSys(m.text));
         const a = await aiReply({ key, model: await kvGet(env, 'gemini_model'), hist, x: o.x, nick: o.nick, phone: o.known || o.phone, open: cfg.open, close: cfg.close, closed: o.closed });
         if (a.msgs.length) {
           st.ai = (st.ai || 0) + 1; st.k = st.k || 'ai'; st.step = Math.max(st.step || 0, 1);
-          if (a.handoff) { st.stop = true; st.why = 'ai'; }
+          if (a.handoff) { st.stop = true; st.why = 'ai'; st.ho = now(); } else if (st.why === 'ai') { delete st.why; }
           r = { st, msgs: a.msgs, handoff: a.handoff, note: a.note };
         }
       } catch (e) { console.error('chat ai', e && e.message); }
