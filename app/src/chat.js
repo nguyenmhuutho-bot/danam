@@ -8,6 +8,7 @@
 import { nowInfo_ } from './gas/core.js';
 import { rosterDay } from './roster.js';
 import { b64u } from './push.js';
+import { guessName, selfXung, nextReply } from './chatbot.js';
 
 const GV = 'https://graph.facebook.com/v23.0';
 const ZO = 'https://openapi.zalo.me';
@@ -15,7 +16,7 @@ const ZA = 'https://oauth.zaloapp.com/v4/oa';
 const H24 = 864e5, D7 = 7 * 864e5;
 const SRC = { fb: 'Facebook', zl: 'Zalo' };
 const DEF = {
-  open: '08:00', close: '22:00', r1: 5, r2: 15, fbTag: false, awayOn: false,
+  open: '08:00', close: '22:00', r1: 5, r2: 15, fbTag: false, awayOn: false, botOn: true,
   away: 'Dạ cửa hàng Điện Máy Xanh 07 Lê Văn Hiến đã hết giờ làm việc. Sáng mai nhân viên sẽ trả lời anh/chị sớm nhất ạ.',
   tpl: [
     'Dạ Điện Máy Xanh 07 Lê Văn Hiến xin chào anh/chị ạ. Anh/chị cần tư vấn sản phẩm nào ạ?',
@@ -59,6 +60,14 @@ export function chatRoutes(H) {
   const first = (env, sql, ...a) => env.DB.prepare(sql).bind(...a).first();
   const all = async (env, sql, ...a) => (await env.DB.prepare(sql).bind(...a).all()).results || [];
   const run = (env, sql, ...a) => env.DB.prepare(sql).bind(...a).run();
+  // cột mới 4.6.0 (xưng hô, tên gọi, trạng thái máy trả lời) – tự thêm nếu chưa có (migration 0013)
+  let colsOk = false;
+  async function cols(env) {
+    if (colsOk) return;
+    const have = new Set(((await env.DB.prepare('PRAGMA table_info(chat_conv)').all()).results || []).map(r => r.name));
+    for (const [c, t] of [['xung', 'TEXT'], ['xung_m', 'INTEGER'], ['nick', 'TEXT'], ['bot', 'TEXT']]) if (!have.has(c)) await env.DB.prepare('ALTER TABLE chat_conv ADD COLUMN ' + c + ' ' + t).run().catch(() => {});
+    colsOk = true;
+  }
   const cfgOf = async env => Object.assign({}, DEF, (await kvGet(env, 'chat_cfg')) || {});
   const secOf = async env => { const s = (await kvGet(env, 'chat_sec')) || {}; s.fb = s.fb || {}; s.zl = s.zl || {}; return s; };
   const saveSec = (env, s) => kvSet(env, 'chat_sec', s);
@@ -97,6 +106,7 @@ export function chatRoutes(H) {
   /* ---------------- lưu tin ---------------- */
   /** m: { src, uid, mid, dir:'in'|'out', text, att:[{t,url}], at, by } → { id, isNew, conv } | null (trùng) */
   async function ingest(env, m) {
+    await cols(env);
     const id = m.src + ':' + m.uid, at = +m.at || now(), att = (m.att || []).slice(0, 10);
     if (m.mid) {
       const ex = await first(env, 'SELECT id,att FROM chat_msg WHERE mid=?', m.mid);
@@ -122,9 +132,10 @@ export function chatRoutes(H) {
       await run(env, 'UPDATE chat_conv SET last_at=? WHERE id=?', at, id);
     } else {
       await run(env, "UPDATE chat_conv SET last_at=?, last_text=?, last_dir='out', wait_since=NULL, r1=0, r2=0, unread=0 WHERE id=?", at, prev, id);
+      await botStop(env, id);
     }
     c = await first(env, 'SELECT * FROM chat_conv WHERE id=?', id);
-    return { id, isNew, conv: c };
+    return { id, isNew, conv: c, text: m.text || '' };
   }
 
   /** Khách gửi số điện thoại → lưu vào ô SĐT (đã có số khác thì ghi thêm vào ghi chú) */
@@ -135,6 +146,35 @@ export function chatRoutes(H) {
     const old = String(cur.phone || '').replace(/\D/g, '');
     if (!old) return run(env, 'UPDATE chat_conv SET phone=? WHERE id=?', ph, cur.id);
     if (old !== ph && !String(cur.note || '').includes(ph)) return run(env, 'UPDATE chat_conv SET note=? WHERE id=?', clip((cur.note ? cur.note + ' · ' : '') + 'SĐT khác: ' + ph, 500), cur.id);
+  }
+
+  /** Đoán anh/chị + tên gọi theo tên (không đè khi nhân viên đã chọn tay hoặc khách đã tự xưng) */
+  async function setGuess(env, id, name) {
+    await cols(env);
+    const g = guessName(name);
+    await run(env, "UPDATE chat_conv SET nick=COALESCE(NULLIF(nick,''),?), xung=CASE WHEN COALESCE(xung_m,0)=0 AND COALESCE(xung,'')='' THEN ? ELSE xung END WHERE id=?", g.nick, g.x, id);
+  }
+  const botStop = (env, id) => run(env, "UPDATE chat_conv SET bot=json_set(COALESCE(bot,'{}'),'$.stop',1,'$.why','staff') WHERE id=?", id).catch(() => {});
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  /** Máy trả lời theo tình huống (chatbot.js); nhân viên trả lời là dừng */
+  async function botRun(env, c, text, cfg) {
+    c = await first(env, 'SELECT * FROM chat_conv WHERE id=?', c.id);
+    const sx = selfXung(text);
+    if (sx && !c.xung_m && sx !== c.xung) { await run(env, 'UPDATE chat_conv SET xung=? WHERE id=?', sx, c.id); c.xung = sx; }
+    let st = {}; try { st = JSON.parse(c.bot || '{}') || {}; } catch (e) {}
+    if (st.at && now() - st.at < 15000) return;   // khách nhắn dồn dập: 1 lần trả lời
+    const r = nextReply(st, text, { x: c.xung || '', nick: c.nick || guessName(c.name).nick, phone: !!findPhone(text), known: !!c.phone, closed: !openNow(cfg) });
+    if (!r) return;
+    r.st.at = now();
+    await run(env, 'UPDATE chat_conv SET bot=? WHERE id=?', JSON.stringify(r.st), c.id);
+    if (r.urgent) await notify(env, { kind: 'chat', title: 'KHẨN: ' + (c.name || 'Khách') + ' phàn nàn qua ' + SRC[c.src], body: text.slice(0, 200), url: '/#chat=' + c.id, staff: await tcIn(env), admin: true, force: true, urgent: true });
+    await sleep(4000 + Math.random() * 4000);   // như người đang gõ
+    for (let i = 0; i < r.msgs.length; i++) {
+      const cur = await first(env, 'SELECT bot FROM chat_conv WHERE id=?', c.id);
+      if (/"why":"staff"/.test((cur && cur.bot) || '')) return;   // nhân viên đã vào trả lời
+      if (i) await sleep(2000 + Math.random() * 1500);
+      await sendOut(env, c, { text: r.msgs[i], by: 'Tự động', auto: true });
+    }
   }
 
   /** Tên + ảnh đại diện khách (lần đầu nhắn) */
@@ -156,6 +196,7 @@ export function chatRoutes(H) {
         if (si.phone) await savePhone(env, conv, String(si.phone).replace(/^\+?84/, '0').replace(/\D/g, ''));
       }
       if (name || av) await run(env, 'UPDATE chat_conv SET name=COALESCE(NULLIF(?,\'\'),name), avatar=COALESCE(NULLIF(?,\'\'),avatar) WHERE id=?', clip(name, 120), clip(av, 1000), conv.id);
+      if (name) await setGuess(env, conv.id, name);
       return name;
     } catch (e) { console.error('chat profile', e && e.message); return ''; }
   }
@@ -166,8 +207,9 @@ export function chatRoutes(H) {
     let name = c.name;
     if (r.isNew || !name) name = (await profile(env, c)) || name;
     const cfg = await cfgOf(env);
+    if (cfg.botOn) { try { await botRun(env, c, r.text || c.last_text || '', cfg); } catch (e) { console.error('chat bot', e && e.message); } }
     if (!openNow(cfg)) {   // ngoài giờ: tự trả lời (nếu bật), không báo
-      if (cfg.awayOn && cfg.away && now() - (c.away_at || 0) > 12 * 3600e3) {
+      if (!cfg.botOn && cfg.awayOn && cfg.away && now() - (c.away_at || 0) > 12 * 3600e3) {
         try { await sendOut(env, c, { text: cfg.away, by: 'Tự động', auto: true }); await run(env, 'UPDATE chat_conv SET away_at=? WHERE id=?', now(), c.id); }
         catch (e) { console.error('chat away', e && e.message); }
       }
@@ -414,6 +456,7 @@ export function chatRoutes(H) {
      Khách cũ vào mục Đã xong, không nhắc, không báo. */
   const IMP = 'chat_imp';
   async function impStep(env) {
+    await cols(env);
     const st = await kvGet(env, IMP);
     if (!st || st.st !== 'run') return st;
     if (st.lock && now() - st.lock < 25000) return st;
@@ -432,7 +475,7 @@ export function chatRoutes(H) {
     const id = src + ':' + uid;
     await run(env, "INSERT INTO chat_conv(id,src,uid,name,avatar,last_at,created,st,phone) VALUES(?,?,?,?,?,?,?, 'done', ?) ON CONFLICT(id) DO NOTHING",
       id, src, uid, clip(o.name, 120), clip(o.av, 1000) || null, o.at || 0, now(), o.phone || null);
-    if (o.name) await run(env, "UPDATE chat_conv SET name=? WHERE id=? AND (name IS NULL OR name='')", clip(o.name, 120), id);
+    if (o.name) { await run(env, "UPDATE chat_conv SET name=? WHERE id=? AND (name IS NULL OR name='')", clip(o.name, 120), id); await setGuess(env, id, o.name); }
     if (o.av) await run(env, "UPDATE chat_conv SET avatar=? WHERE id=? AND (avatar IS NULL OR avatar='')", clip(o.av, 1000), id);
     return id;
   }
@@ -555,7 +598,8 @@ export function chatRoutes(H) {
 
   /* ---------------- trang ---------------- */
   const convOut = c => ({ id: c.id, src: c.src, name: c.name || '', av: c.avatar || '', at: c.last_at, text: c.last_text || '', dir: c.last_dir || '', lastIn: c.last_in || 0,
-    wait: c.wait_since || 0, unread: c.unread || 0, who: c.assignee || '', st: c.st, note: c.note || '', phone: c.phone || '' });
+    wait: c.wait_since || 0, unread: c.unread || 0, who: c.assignee || '', st: c.st, note: c.note || '', phone: c.phone || '',
+    xung: c.xung || '', xungM: !!c.xung_m, nick: c.nick || '', bot: /"stop"/.test(c.bot || '') ? 'off' : c.bot ? 'on' : '' });
   const msgOut = m => { let att = []; try { att = JSON.parse(m.att || '[]'); } catch (e) {} return { id: m.id, dir: m.dir, text: m.text || '', att, at: m.at, by: m.by_ || '' }; };
   async function getConv(env, id) { const c = await first(env, 'SELECT * FROM chat_conv WHERE id=?', String(id || '')); if (!c) fail(404, 'Không tìm thấy cuộc trò chuyện.'); return c; }
 
@@ -609,18 +653,26 @@ export function chatRoutes(H) {
       const s = await access(env, req), b = await body(req);
       const c = await getConv(env, b.id), text = clip(b.text, 2000);
       if (!text && !b.img) fail(400, 'Nhập nội dung hoặc chọn ảnh.');
+      await cols(env); await botStop(env, c.id);   // nhân viên vào trả lời → máy dừng
       await sendOut(env, c, { text, img: b.img || '', by: byName(s) });
       if (!c.assignee) await run(env, 'UPDATE chat_conv SET assignee=? WHERE id=?', byName(s), c.id);
       return { ok: true };
     },
     /** a: take (tôi nhận) · free (bỏ nhận) · done (xong) · open (mở lại) · note {note, phone} */
     'POST /api/chat/act': async (env, req) => {
-      const s = await access(env, req), b = await body(req), c = await getConv(env, b.id);
+      const s = await access(env, req), b = await body(req); await cols(env); const c = await getConv(env, b.id);
       if (b.a === 'take') await run(env, 'UPDATE chat_conv SET assignee=? WHERE id=?', byName(s), c.id);
       else if (b.a === 'free') await run(env, 'UPDATE chat_conv SET assignee=NULL WHERE id=?', c.id);
       else if (b.a === 'done') await run(env, "UPDATE chat_conv SET st='done', wait_since=NULL, unread=0 WHERE id=?", c.id);
       else if (b.a === 'open') await run(env, "UPDATE chat_conv SET st='open' WHERE id=?", c.id);
-      else if (b.a === 'note') await run(env, 'UPDATE chat_conv SET note=?, phone=? WHERE id=?', clip(b.note, 500), clip(b.phone, 20).replace(/[^\d+ ]/g, ''), c.id);
+      else if (b.a === 'note') {
+        await run(env, 'UPDATE chat_conv SET note=?, phone=? WHERE id=?', clip(b.note, 500), clip(b.phone, 20).replace(/[^\d+ ]/g, ''), c.id);
+        if (b.nick !== undefined) await run(env, 'UPDATE chat_conv SET nick=? WHERE id=?', clip(b.nick, 40), c.id);
+        if (b.xung !== undefined) {
+          if (b.xung === 'anh' || b.xung === 'chi') await run(env, 'UPDATE chat_conv SET xung=?, xung_m=1 WHERE id=?', b.xung, c.id);
+          else { await run(env, "UPDATE chat_conv SET xung='', xung_m=0 WHERE id=?", c.id); if (c.name) await setGuess(env, c.id, c.name); }
+        }
+      }
       else fail(400, 'Thao tác không hợp lệ.');
       return { conv: convOut(await getConv(env, c.id)) };
     },
@@ -650,6 +702,7 @@ export function chatRoutes(H) {
       if (+b.r1 >= 1 && +b.r1 <= 120) c.r1 = +b.r1; if (+b.r2 >= 2 && +b.r2 <= 240) c.r2 = +b.r2;
       if (b.fbTag !== undefined) c.fbTag = !!b.fbTag;
       if (b.awayOn !== undefined) c.awayOn = !!b.awayOn;
+      if (b.botOn !== undefined) c.botOn = !!b.botOn;
       if (b.away !== undefined) c.away = clip(b.away, 600);
       if (Array.isArray(b.tpl)) c.tpl = b.tpl.map(x => clip(x, 600)).filter(Boolean).slice(0, 30);
       await kvSet(env, 'chat_cfg', c);

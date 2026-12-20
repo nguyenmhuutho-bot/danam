@@ -224,10 +224,10 @@
     const nowS = () => st.now + (Date.now() - st.at);
     const head = () => {
       const c = st.c; if (!c) return;
-      const hk = JSON.stringify([c.name, c.who, c.st, c.phone, c.note, c.lastIn, st.fbTag, Math.floor(nowS() / 60000)]);
+      const hk = JSON.stringify([c.name, c.who, c.st, c.phone, c.note, c.lastIn, c.xung, c.nick, c.bot, st.fbTag, Math.floor(nowS() / 60000)]);
       if (hk === st.hk) return; st.hk = hk;
       $('cN').textContent = nm(c);
-      $('cS').textContent = SRC[c.src] + (c.who ? ' · ' + short(c.who) + ' đang nhận' : '') + (c.st === 'done' ? ' · Đã xong' : '');
+      $('cS').textContent = SRC[c.src] + (c.xung ? ' · Gọi ' + (c.xung === 'chi' ? 'chị' : 'anh') + (c.nick ? ' ' + c.nick : '') : '') + (c.bot === 'on' ? ' · Máy đang trả lời' : '') + (c.who ? ' · ' + short(c.who) + ' đang nhận' : '') + (c.st === 'done' ? ' · Đã xong' : '');
       const call = $('cCall'); call.hidden = !c.phone; if (c.phone) call.href = 'tel:' + c.phone.replace(/\s/g, '');
       const pin = $('cPin'), info = [c.phone, c.note].filter(Boolean).join(' · ');
       pin.hidden = !info; pin.innerHTML = info ? I.pin + '<span>' + esc(info) + '</span>' : '';
@@ -296,15 +296,19 @@
     };
     const menu = () => {
       const c = st.c; if (!c) return;
-      const rows = [[c.who ? 'free' : 'take', c.who ? 'Bỏ nhận khách (' + short(c.who) + ')' : 'Tôi nhận khách này'], [c.st === 'done' ? 'open' : 'done', c.st === 'done' ? 'Mở lại cuộc trò chuyện' : 'Đánh dấu đã xong'], ['note', 'Số điện thoại & ghi chú']];
+      const rows = [[c.who ? 'free' : 'take', c.who ? 'Bỏ nhận khách (' + short(c.who) + ')' : 'Tôi nhận khách này'], [c.st === 'done' ? 'open' : 'done', c.st === 'done' ? 'Mở lại cuộc trò chuyện' : 'Đánh dấu đã xong'], ['note', 'Tên gọi, anh/chị, SĐT & ghi chú']];
       const s = A().sheet({ title: c.name || 'Khách', full: false, html: '<div class="ml">' + rows.map(r => '<button type="button" class="mr" data-m="' + r[0] + '"><b>' + esc(r[1]) + '</b></button>').join('') + '</div>' });
       s.body.addEventListener('click', e => {
         const b = e.target.closest('[data-m]'); if (!b) return;
         const k = b.dataset.m;
         if (k !== 'note') { s.close(); return act(k); }
-        s.body.innerHTML = '<div class="a3c chNt"><b>Số điện thoại &amp; ghi chú</b><input class="a3-in" id="nPh" inputmode="tel" placeholder="Số điện thoại khách" value="' + esc(c.phone) + '">' +
+        const xo = (v, t) => '<option value="' + v + '"' + ((c.xungM ? c.xung : '') === v ? ' selected' : '') + '>' + t + '</option>';
+        s.body.innerHTML = '<div class="a3c chNt"><b>Thông tin khách</b>' +
+          '<div class="a3-row" style="gap:8px;margin-top:8px"><select class="a3-sel" id="nX" style="flex:0 0 42%">' + xo('', 'Tự động' + (!c.xungM && c.xung ? ' (' + (c.xung === 'chi' ? 'chị' : 'anh') + ')' : '')) + xo('anh', 'Anh') + xo('chi', 'Chị') + '</select>' +
+          '<input class="a3-in" id="nNk" placeholder="Tên gọi (VD: Thọ)" value="' + esc(c.nick) + '" style="flex:1"></div>' +
+          '<input class="a3-in" id="nPh" inputmode="tel" placeholder="Số điện thoại khách" value="' + esc(c.phone) + '">' +
           '<textarea class="a3-ta" id="nNo" rows="3" placeholder="VD: hỏi máy lạnh 1HP, hẹn chiều ghé">' + esc(c.note) + '</textarea><button class="a3-btn" id="nSv" style="margin-top:8px">Lưu</button></div>';
-        s.body.querySelector('#nSv').onclick = () => { act('note', { phone: s.body.querySelector('#nPh').value, note: s.body.querySelector('#nNo').value }); s.close(); };
+        s.body.querySelector('#nSv').onclick = () => { act('note', { phone: s.body.querySelector('#nPh').value, note: s.body.querySelector('#nNo').value, xung: s.body.querySelector('#nX').value, nick: s.body.querySelector('#nNk').value }); s.close(); };
       });
     };
     el.addEventListener('click', async e => {
@@ -420,7 +424,8 @@
         '<div class="a3c"><b style="font-size:16px">Giờ làm việc &amp; nhắc</b>' +
         '<div class="a3-row" style="gap:8px"><div style="flex:1"><label class="lb">Mở cửa</label><input class="a3-in" id="cfO" type="time" value="' + esc(c.open) + '"></div><div style="flex:1"><label class="lb">Đóng cửa</label><input class="a3-in" id="cfC" type="time" value="' + esc(c.close) + '"></div></div>' +
         '<div class="a3-row" style="gap:8px"><div style="flex:1"><label class="lb">Nhắc người trực sau (phút)</label><input class="a3-in" id="cfR1" inputmode="numeric" value="' + c.r1 + '"></div><div style="flex:1"><label class="lb">Báo QL, Trưởng ca sau (phút)</label><input class="a3-in" id="cfR2" inputmode="numeric" value="' + c.r2 + '"></div></div>' +
-        '<div class="chSw"><span><b>Tự trả lời ngoài giờ</b><small>Gửi 1 lần mỗi khách trong 12 giờ</small></span><input type="checkbox" id="cfAw"' + (c.awayOn ? ' checked' : '') + '></div>' +
+        '<div class="chSw"><span><b>Trả lời tự động theo tình huống</b><small>Hỏi giá, khuyến mãi, trả góp, giao lắp, bảo hành, còn hàng… Gọi khách theo tên, hỏi 2 bước rồi xin SĐT. Nhân viên trả lời là máy dừng.</small></span><input type="checkbox" id="cfBot"' + (c.botOn ? ' checked' : '') + '></div>' +
+        '<div class="chSw"><span><b>Tự trả lời ngoài giờ</b><small>Chỉ dùng khi tắt trả lời tự động. Gửi 1 lần mỗi khách trong 12 giờ</small></span><input type="checkbox" id="cfAw"' + (c.awayOn ? ' checked' : '') + '></div>' +
         '<textarea class="a3-ta" id="cfAwT" rows="3">' + esc(c.away) + '</textarea>' +
         '<div class="chSw"><span><b>Facebook: trả lời tới 7 ngày</b><small>Chỉ bật khi Meta đã duyệt quyền Human Agent</small></span><input type="checkbox" id="cfTag"' + (c.fbTag ? ' checked' : '') + '></div>' +
         '<label class="lb">Mẫu trả lời nhanh (mỗi dòng 1 mẫu)</label><textarea class="a3-ta" id="cfTpl" rows="6">' + esc((c.tpl || []).join('\n')) + '</textarea>' +
@@ -464,7 +469,7 @@
         if (k === 'zloff') { if (!(await window.ask({ t: 'Ngắt kết nối Zalo OA?', d: 'App sẽ không nhận và gửi tin Zalo nữa.', ok: 'Ngắt', danger: true }))) return; await J('/api/chat/zalo/off', {}); return reload(); }
         if (k === 'duty') { await J('/api/chat/cfg', { duty: v('cfDuty') }); toast('Đã lưu người trực hôm nay'); return reload(); }
         if (k === 'cfsave') {
-          await J('/api/chat/cfg', { open: v('cfO'), close: v('cfC'), r1: +v('cfR1'), r2: +v('cfR2'), awayOn: s.body.querySelector('#cfAw').checked, away: v('cfAwT'),
+          await J('/api/chat/cfg', { open: v('cfO'), close: v('cfC'), r1: +v('cfR1'), r2: +v('cfR2'), awayOn: s.body.querySelector('#cfAw').checked, botOn: s.body.querySelector('#cfBot').checked, away: v('cfAwT'),
             fbTag: s.body.querySelector('#cfTag').checked, tpl: v('cfTpl').split('\n').map(x => x.trim()).filter(Boolean) });
           toast('Đã lưu'); return reload();
         }
