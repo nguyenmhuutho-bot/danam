@@ -351,6 +351,8 @@ export function b4Routes(H) {
       const C = await chatStats(env, d0, d0 + 864e5, cc);
       if (C.khach) L.push('Tin nhắn: ' + C.khach + ' khách (' + C.moi + ' mới)' + (C.rep ? ' · trả lời TB ' + C.avg + ' phút' + (C.slow ? ', ' + C.slow + ' lượt chậm' : '') : '') + ' · ' + C.phone + ' SĐT'
         + (C.per.length ? ' · ' + C.per.slice(0, 4).map(x => short(x.n) + ' ' + x.cnt + ' lượt/' + x.avg + "'").join(', ') : ''));
+      const Q = C.q || {};
+      if (Q.ai) L.push('Máy trả lời: ' + Q.ai + ' lượt · tự xử lý ' + Math.round(100 * (Q.ai - (Q.ho || 0)) / Q.ai) + '% · chuyển NV ' + (Q.ho || 0) + (Q.down ? ' · bị chê ' + Q.down : '') + (Q.up ? ' · được khen ' + Q.up : ''));
     } catch (e) { console.error('bc chat', e && e.message); }
     const mai = addDays_(t.date, 1), dm = await dkDay(env, mai, cfg.staff);
     if (dm.length) L.push('Mai: ' + dm.map(x => x.name).join(', '));

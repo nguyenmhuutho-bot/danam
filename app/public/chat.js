@@ -22,6 +22,9 @@
   const I = {
     mess: SV('<path d="M12 3C7 3 3 6.7 3 11.3c0 2.6 1.3 4.9 3.3 6.4V21l3-1.7c.9.3 1.8.4 2.7.4 5 0 9-3.7 9-8.4S17 3 12 3z"/><path d="m7.5 13.6 3-3.3 2.1 2 3.4-2.3-3 3.3-2.1-2z"/>'),
     back: SV('<path d="M15 5l-7 7 7 7"/>'),
+    up: SV('<path d="M7 11v9H4v-9zM7 11l4-8a2.5 2.5 0 0 1 2.5 2.5V9h5.2a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.5 20H7"/>'),
+    down: SV('<path d="M7 13V4H4v9zM7 13l4 8a2.5 2.5 0 0 0 2.5-2.5V15h5.2a2 2 0 0 0 2-2.3l-1.2-7A2 2 0 0 0 17.5 4H7"/>'),
+    bot: SV('<rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/>'),
     search: SV('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>'),
     gear: SV('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
     phone: SV('<path d="M5 4h3.5l1.5 4.5-2 1.2a11 11 0 0 0 6.3 6.3l1.2-2 4.5 1.5V19a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>'),
@@ -79,6 +82,8 @@
     '.chB{padding:8px 12px;border-radius:16px;font-size:15.5px;line-height:1.4;white-space:pre-wrap;word-break:break-word;box-shadow:0 1px 1px rgba(15,23,42,.08)}' +
     '.chG.in .chB{background:var(--a-card);color:var(--a-ink)}.chG.out .chB{background:var(--z-out);color:var(--z-out-i)}' +
     '.chB.im{padding:3px;background:transparent!important;box-shadow:none}.chB img{display:block;max-width:100%;max-height:300px;border-radius:13px}.chB a{color:inherit}' +
+    '.chRt{display:flex;gap:4px;margin:2px 2px 0;justify-content:flex-end}.chRt button{width:30px;height:26px;border:0;background:none;color:var(--a-mut);display:flex;align-items:center;justify-content:center;border-radius:8px}.chRt button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}.chRt button.on{color:var(--a-ink);background:var(--a-line)}' +
+    '.chDf{flex:0 0 auto;padding:8px 12px;background:var(--a-card);border-top:1px solid var(--a-line);font-size:13px}.chDf[hidden]{display:none}.chDf .t{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--a-mut);font-size:12px}.chDf .t svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}.chDf .x{margin:4px 0 6px;white-space:pre-wrap;max-height:90px;overflow:auto}.chDf .a3-row{gap:6px}.chDf .a3-chip{min-height:32px}' +
     '.chB.pend{opacity:.55}.chT{font-size:11px;color:var(--a-mut);margin:2px 4px 0}.chG .sp{flex:0 0 28px}' +
     '.chZW{flex:0 0 auto;text-align:center;font-size:12px;font-weight:700;color:var(--a-mut);padding:4px 10px}.chZW.bad{color:var(--a-red)}' +
     '.chZQ{flex:0 0 auto;max-height:40vh;overflow-y:auto;background:var(--a-card);border-top:1px solid var(--a-line)}.chZQ[hidden]{display:none}' +
@@ -226,7 +231,7 @@
       '<a id="cCall" hidden aria-label="Gọi" style="flex:0 0 40px;height:40px;display:flex;align-items:center;justify-content:center;color:#fff">' + I.phone + '</a>' +
       '<button type="button" data-k="menu" aria-label="Tuỳ chọn">' + I.menu + '</button></div>' +
       '<div class="chZP" id="cPin" hidden></div><div class="chZM" id="cMs"><div class="sk" style="height:160px"></div></div>' +
-      '<div class="chZW" id="cWin" hidden></div><div class="chZQ" id="cQ" hidden></div><div class="chZIp" id="cIp" hidden></div>' +
+      '<div class="chZW" id="cWin" hidden></div><div class="chZQ" id="cQ" hidden></div><div class="chDf" id="cDf" hidden></div><div class="chZIp" id="cIp" hidden></div>' +
       '<div class="chZF"><button type="button" data-k="tpl" aria-label="Mẫu trả lời nhanh">' + I.zap + '</button><textarea id="cTx" rows="1" placeholder="Tin nhắn"></textarea>' +
       '<button type="button" data-k="img" aria-label="Gửi ảnh" id="cImgB">' + I.img + '</button><button type="button" class="sd" data-k="send" aria-label="Gửi" id="cSend" hidden>' + I.send + '</button></div>';
     document.body.appendChild(el);
@@ -235,13 +240,22 @@
     const nowS = () => st.now + (Date.now() - st.at);
     const head = () => {
       const c = st.c; if (!c) return;
-      const hk = JSON.stringify([c.name, c.who, c.st, c.phone, c.note, c.lastIn, c.xung, c.nick, c.bot, c.tag, c.cmt, c.lead, st.fbTag, Math.floor(nowS() / 60000)]);
+      const hk = JSON.stringify([c.name, c.who, c.st, c.phone, c.note, c.sum, c.draft, c.lastIn, c.xung, c.nick, c.bot, c.tag, c.cmt, c.lead, st.fbTag, Math.floor(nowS() / 60000)]);
       if (hk === st.hk) return; st.hk = hk;
       $('cN').textContent = nm(c);
       $('cS').textContent = SRC[c.src] + (c.xung ? ' · Gọi ' + (c.xung === 'chi' ? 'chị' : 'anh') + (c.nick ? ' ' + c.nick : '') : '') + (c.bot === 'on' ? ' · Máy đang trả lời' : '') + (c.who ? ' · ' + short(c.who) + ' đang nhận' : '') + (TAGS[c.tag] ? ' · ' + TAGS[c.tag] : c.st === 'done' ? ' · Đã xong' : '');
       const call = $('cCall'); call.hidden = !c.phone; if (c.phone) call.href = 'tel:' + c.phone.replace(/\s/g, '');
       const pin = $('cPin'), info = [c.phone, c.note].filter(Boolean).join(' · ');
-      pin.hidden = !info; pin.innerHTML = info ? I.pin + '<span>' + esc(info) + '</span>' : '';
+      pin.hidden = !info && !c.sum;
+      pin.innerHTML = (info ? I.pin + '<span>' + esc(info) + '</span>' : '') + (c.sum ? '<div style="flex:1 1 100%;font-size:12.5px;color:var(--a-mut);white-space:normal">Máy tóm tắt: ' + esc(c.sum) + '</div>' : '');
+      pin.style.flexWrap = 'wrap';
+      const df = $('cDf'), d = c.draft;
+      df.hidden = !d;
+      if (d) {
+        const left = Math.max(0, Math.ceil(((d.at || 0) + (st.dmin || 3) * 60000 - nowS()) / 60000));
+        df.innerHTML = '<div class="t">' + I.bot + 'Máy soạn sẵn' + (left ? ' · tự gửi sau ' + left + ' phút nếu chưa ai trả lời' : ' · sắp tự gửi') + '</div><div class="x">' + esc((d.msgs || []).join('\n') + ((d.prods || []).length ? '\n+ ' + d.prods.map(p => p.name).join(', ') : '')) + '</div>' +
+          '<div class="a3-row"><button type="button" class="a3-chip" data-k="dUse">Sửa rồi gửi</button><button type="button" class="a3-chip on" data-k="dSend">Gửi ngay</button><button type="button" class="a3-chip" data-k="dDrop">Bỏ</button></div>';
+      }
       const lim = c.src === 'fb' ? (st.fbTag ? 7 * 864e5 : 864e5) : 7 * 864e5, left = c.lastIn ? lim - (nowS() - c.lastIn) : -1, w = $('cWin');
       w.hidden = !c.lastIn;
       if (c.cmt) { w.hidden = false; w.className = 'chZW'; w.textContent = 'Khách bình luận trên Fanpage: tin đầu tiên gửi riêng qua Messenger (chỉ chữ, 1 lần).'; return; }
@@ -258,7 +272,8 @@
         const first = !same(p, m), last = !same(m, n);
         if (first) h += '<div class="chG ' + m.dir + '">' + (m.dir === 'in' ? '<span class="sp"></span>' : '') + '<div class="bs">';
         const im = !m.text && (m.att || []).some(a => (a.t === 'image' || a.t === 'sticker') && a.url);
-        h += '<div class="chB' + (im ? ' im' : '') + (m.pend ? ' pend' : '') + '">' + (m.att || []).map(attHtml).join('') + (m.text ? esc(m.text) : '') + '</div>';
+        h += '<div class="chB' + (im ? ' im' : '') + (m.pend ? ' pend' : '') + '">' + (m.att || []).map(attHtml).join('') + (m.text ? esc(m.text).replace(/(https:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" style="text-decoration:underline;word-break:break-all">$1</a>') : '') + '</div>';
+        if (m.by === 'Tự động' && m.text && last) h += '<div class="chRt"><button type="button" data-k="rUp" data-mid="' + m.id + '" aria-label="Máy trả lời tốt"' + (m.rate > 0 ? ' class="on"' : '') + '>' + I.up + '</button><button type="button" data-k="rDn" data-mid="' + m.id + '" aria-label="Máy trả lời chưa tốt"' + (m.rate < 0 ? ' class="on"' : '') + '>' + I.down + '</button></div>';
         if (last) {
           h += '<div class="chT">' + (m.pend ? 'Đang gửi…' : (m.dir === 'out' ? esc(short(m.by) || 'Cửa hàng') + ' · ' : '') + hm(m.at)) + '</div></div></div>';
           if (m.dir === 'in') h = h.replace(/<span class="sp"><\/span>(?![\s\S]*<span class="sp"><\/span>)/, avHtml(st.c, true));
@@ -298,7 +313,7 @@
       ta.value = ''; ta.style.height = ''; st.img = ''; $('cIp').hidden = true; $('cIp').innerHTML = ''; sync();
       st.busy = false;
       try {
-        const sr = await J('/api/chat/send', { id, text, img: img || undefined });
+        const sr = await J('/api/chat/send', { id, text, img: img || undefined, fromDraft: st.fromDraft || undefined }); st.fromDraft = false;
         if (sr && sr.id && sr.id !== id) { closeChat(); return chat(sr.id); }   // trả lời bình luận → gộp vào cuộc Messenger
         st.msgs = st.msgs.filter(m => m !== pm); st.pl = false; await poll(); draw(); toBottom();
       } catch (e) {
@@ -341,6 +356,22 @@
       const b = e.target.closest('[data-k]'); if (!b) return;
       const k = b.dataset.k;
       if (k === 'back') return closeChat();
+      if (k === 'dUse') { const d = st.c && st.c.draft; if (!d) return; ta.value = (d.msgs || []).join('\n') + ((d.prods || []).length ? '\n' + d.prods.map(p => p.name + '\n' + p.url).join('\n') : ''); st.fromDraft = true; ta.dispatchEvent(new Event('input')); ta.focus(); return; }
+      if (k === 'dSend' || k === 'dDrop') { if (await act('draft', { do: k === 'dSend' ? 'send' : 'drop' })) { st.pl = false; poll(); } return; }
+      if (k === 'rUp' || k === 'rDn') {
+        const mid = +b.dataset.mid, m = st.msgs.find(x => x.id === mid); if (!m) return;
+        const v = k === 'rUp' ? (m.rate > 0 ? 0 : 1) : -1;
+        if (v < 0) {
+          const sh = A().sheet({ title: 'Máy trả lời chưa tốt', full: false, html: '<div class="a3c"><div class="a3-mu">Máy đã trả lời:</div><div style="margin:4px 0 10px;white-space:pre-wrap">' + esc(m.text) + '</div>' +
+            '<label class="lb">Câu đúng nên trả lời (máy sẽ học, thêm vào Dạy máy)</label><textarea class="a3-ta" id="rFx" rows="3" placeholder="VD: Nồi cơm 4 người → tư vấn loại 1.2–1.8 lít"></textarea><button class="a3-btn" id="rSv" style="margin-top:8px">Lưu</button></div>' });
+          sh.body.querySelector('#rSv').onclick = async () => {
+            try { const r = await J('/api/chat/act', { id, a: 'rate', mid, v: -1, fix: sh.body.querySelector('#rFx').value }); m.rate = -1; draw(); sh.close(); toast(r.msg || 'Đã ghi nhận'); } catch (er) { toast(er.message, 'err'); }
+          };
+          return;
+        }
+        try { await J('/api/chat/act', { id, a: 'rate', mid, v }); m.rate = v; draw(); } catch (er) { toast(er.message, 'err'); }
+        return;
+      }
       if (k === 'menu') return menu();
       if (k === 'send') return send();
       if (k === 'tpl') {
@@ -372,7 +403,7 @@
     let sx = null;
     el.addEventListener('touchstart', e => { const x = e.touches[0].clientX; sx = x < 30 ? { x, y: e.touches[0].clientY } : null; }, { passive: true });
     el.addEventListener('touchend', e => { if (!sx) return; const t = e.changedTouches[0]; if (t.clientX - sx.x > 80 && Math.abs(t.clientY - sx.y) < 60) closeChat(); sx = null; });
-    J('/api/chat?f=all&q=').then(d => { st.tpl = d.tpl || []; st.fbTag = d.fbTag; head(); }).catch(() => {});
+    J('/api/chat?f=all&q=').then(d => { st.tpl = d.tpl || []; st.fbTag = d.fbTag; st.dmin = d.dmin || 3; st.hk = ''; head(); }).catch(() => {});
     load().catch(e => { M.innerHTML = '<div class="chZE">' + esc(e.message) + '</div>'; });
     const tm = setInterval(() => { if (!document.hidden) poll(); }, 2000);
     C.conv = id; C.cv = { el, tm, poll };
@@ -399,6 +430,8 @@
         '<div><b>' + (r.rep ? r.avg + "'" : '–') + '</b><small>Trả lời TB</small></div><div><b>' + r.slow + '</b><small>Lượt chậm</small></div><div><b>' + r.phone + '</b><small>Có SĐT</small></div></div>' +
         '<div class="a3c"><b>Nhân viên trả lời</b>' + (r.per.length ? r.per.map(x => '<div class="chPr"><b>' + esc(short(x.n)) + '</b><span>' + x.cnt + ' lượt · TB ' + x.avg + ' phút</span></div>').join('') : '<div class="a3-mu" style="margin-top:6px">Chưa có lượt trả lời.</div>') + '</div>' +
         '<div class="a3c" style="margin-top:10px"><b>Nhãn khách</b><div class="a3-mu" style="margin-top:6px;line-height:1.6">' + tg + '</div>' +
+        (() => { const q = r.q || {}; if (!q.ai && !q.draft) return ''; return '<div class="chSt" style="margin-top:10px"><div><b>' + (q.ai || 0) + '</b><small>Lượt máy trả lời</small></div><div><b>' + (q.ai ? Math.round(100 * (q.ai - (q.ho || 0)) / q.ai) + '%' : '–') + '</b><small>Máy tự xử lý</small></div><div><b>' + (q.ho || 0) + '</b><small>Chuyển nhân viên</small></div>' +
+          '<div><b>' + (q.up || 0) + '</b><small>Được khen</small></div><div><b>' + (q.down || 0) + '</b><small>Bị chê</small></div><div><b>' + (q.draft || 0) + '</b><small>Bản soạn sẵn' + (q.draft ? ' (' + (q.dused || 0) + ' NV gửi, ' + (q.dsent || 0) + ' tự gửi)' : '') + '</small></div></div>'; })() +
         '<div class="a3-mu" style="margin-top:8px">Máy tự trả lời: ' + r.bot + ' khách. Thời gian trả lời tính từ tin đầu khách chờ (trong giờ mở cửa) đến tin đầu của nhân viên, không tính máy.</div></div>';
     }).catch(e => { s.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; });
     s.body.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) { p = b.dataset.p; load(); } });
@@ -472,7 +505,13 @@
         '<div class="chSw"><span><b>Dùng AI tra web Điện Máy Xanh</b><small>Gemini đọc câu khách hỏi, tra chính sách + thông số máy trên dienmayxanh.com rồi trả lời. Không nói giá; không chắc thì hẹn kiểm tra và báo người trực. Lỗi AI thì quay về kịch bản.</small></span><input type="checkbox" id="cfAi"' + (c.aiOn !== false ? ' checked' : '') + '></div>' +
         '<label class="lb">Dạy máy (mỗi dòng 1 kinh nghiệm, VD: Nồi cơm 4 người → tư vấn 1.2–1.8 lít)</label><textarea class="a3-ta" id="cfTeach" rows="5" placeholder="Máy lạnh phòng dưới 15m² → 1 HP&#10;Khách hỏi lắp máy lạnh → nhắc có khảo sát tại nhà">' + esc(c.teach || '') + '</textarea>' +
         '<div style="margin:6px 0 4px"><textarea class="a3-ta" id="aiQ" rows="2" placeholder="Thử hỏi máy, VD: tủ lạnh samsung 2 cánh có inverter không em"></textarea>' +
-        '<button class="a3-btn sec" data-c="aiT" style="margin-top:6px">Thử hỏi máy</button><div id="aiR" class="a3-mu" style="margin-top:6px;white-space:pre-wrap"></div></div>' +
+        '<button class="a3-btn sec" data-c="aiT" style="margin-top:6px">Thử hỏi máy</button> <button class="a3-btn sec" data-c="aiLog" style="margin-top:6px">Nhật ký máy</button><div id="aiR" class="a3-mu" style="margin-top:6px;white-space:pre-wrap"></div></div>' +
+        '<div class="chSw"><span><b>Máy soạn, người gửi</b><small>Trong giờ mở cửa máy chỉ soạn sẵn câu trả lời, nhân viên xem rồi gửi. Quá số phút bên dưới chưa ai trả lời thì máy tự gửi. Ngoài giờ máy gửi luôn.</small></span><input type="checkbox" id="cfDr"' + (c.draft ? ' checked' : '') + '></div>' +
+        '<label class="lb">Máy tự gửi bản soạn sau (phút)</label><input class="a3-in" id="cfDm" inputmode="numeric" value="' + (c.draftMin || 3) + '">' +
+        '<div class="chSw"><span><b>Hỏi thăm sau mua</b><small>Khách gắn nhãn Đã chốt: 3 ngày sau máy nhắn hỏi thăm (Zalo, hoặc Facebook trong 24 giờ); không nhắn được thì báo người trực gọi. Khách Hẹn qua xem: hôm sau nhắc người trực gọi lại.</small></span><input type="checkbox" id="cfCare"' + (c.care !== false ? ' checked' : '') + '></div>' +
+        '<label class="lb">Link bản đồ cửa hàng (máy gửi khi khách hỏi đường)</label><input class="a3-in" id="cfMap" value="' + esc(c.maps || '') + '">' +
+        '<label class="lb">Số điện thoại cửa hàng (tuỳ chọn)</label><input class="a3-in" id="cfHot" inputmode="tel" value="' + esc(c.hotline || '') + '">' +
+        '<label class="lb">Nút gợi ý khi khách mở Messenger lần đầu (mỗi dòng 1 nút, tối đa 4)</label><textarea class="a3-ta" id="cfIce" rows="4">' + esc((c.ice || []).join('\n')) + '</textarea>' +
         '<div class="chSw"><span><b>Tự trả lời ngoài giờ</b><small>Chỉ dùng khi tắt trả lời tự động. Gửi 1 lần mỗi khách trong 12 giờ</small></span><input type="checkbox" id="cfAw"' + (c.awayOn ? ' checked' : '') + '></div>' +
         '<textarea class="a3-ta" id="cfAwT" rows="3">' + esc(c.away) + '</textarea>' +
         '<div class="chSw"><span><b>Facebook: trả lời tới 7 ngày</b><small>Chỉ bật khi Meta đã duyệt quyền Human Agent</small></span><input type="checkbox" id="cfTag"' + (c.fbTag ? ' checked' : '') + '></div>' +
@@ -554,11 +593,21 @@
         if (k === 'fbcheck') { toast(subMsg(await J('/api/chat/fb/check', {}))); return reload(); }
         if (k === 'fboff') { if (!(await window.ask({ t: 'Ngắt kết nối Fanpage?', d: 'App sẽ không nhận và gửi tin Facebook nữa.', ok: 'Ngắt', danger: true }))) return; await J('/api/chat/fb/off', {}); return reload(); }
         if (k === 'zlr') return zlrRun();
+        if (k === 'aiLog') {
+          const R = s.body.querySelector('#aiR'); R.textContent = 'Đang tải…';
+          try {
+            const r = await J('/api/chat/ailog');
+            R.innerHTML = r.items.length ? r.items.slice(0, 15).map(x => '<div style="padding:6px 0;border-bottom:1px solid var(--a-line)"><b>' + hm(x.at) + '</b> ' + esc(x.q || '') + '<br><small>' + (x.pq ? 'tìm "' + esc(x.pq) + '": ' + (x.n || 0) + ' mẫu' : 'không tìm sản phẩm') + (x.img ? ' · đọc ' + x.img + ' ảnh' : '') + (x.ho ? ' · chuyển NV' : '') + (x.err ? ' · <b class="bad">' + esc(x.err) + '</b>' : '') + '</small></div>').join('') : 'Chưa có.';
+          } catch (er) { R.textContent = er.message; }
+          return;
+        }
         if (k === 'aiT') {
           const R = s.body.querySelector('#aiR'); R.textContent = 'Máy đang trả lời…';
           try {
             const r = await J('/api/chat/ai/test', { q: v('aiQ'), teach: v('cfTeach') });
             R.innerHTML = r.msgs.map(m => '<div style="background:var(--z-out);color:var(--z-out-i);padding:8px 12px;border-radius:14px;margin:4px 0">' + esc(m) + '</div>').join('') +
+              (r.prods || []).map(p => '<div style="background:var(--z-out);color:var(--z-out-i);padding:8px 12px;border-radius:14px;margin:4px 0">' + (p.img ? '<img src="' + esc(p.img) + '" alt="" style="max-width:120px;display:block;border-radius:8px;margin-bottom:4px">' : '') + esc(p.name) + '<br><a href="' + esc(p.url) + '" target="_blank" rel="noopener" style="text-decoration:underline">Xem trên web</a></div>').join('') +
+              (r.sum ? '<div class="a3-mu" style="margin:4px 0">Máy tóm tắt: ' + esc(r.sum) + (r.tag ? ' · nhãn: ' + esc(r.tag) : '') + '</div>' : '') +
               '<small>' + (r.handoff ? '<b class="bad">Chuyển nhân viên</b>: ' + esc(r.note || '') + ' · ' : '') + (r.ms / 1000).toFixed(1) + ' giây' + (r.pq ? ' · tìm "' + esc(r.pq) + '": ' + (r.src.length ? r.src.length + ' sản phẩm trên web ĐMX' : 'không thấy') : '') + (r.err ? ' · <b class="bad">' + esc(r.err) + '</b>' : '') + '</small>';
           } catch (er) { R.innerHTML = '<span class="bad">' + esc(er.message) + '</span>'; }
           return;
@@ -569,9 +618,9 @@
         if (k === 'zloff') { if (!(await window.ask({ t: 'Ngắt kết nối Zalo OA?', d: 'App sẽ không nhận và gửi tin Zalo nữa.', ok: 'Ngắt', danger: true }))) return; await J('/api/chat/zalo/off', {}); return reload(); }
         if (k === 'duty') { await J('/api/chat/cfg', { duty: v('cfDuty') }); toast('Đã lưu người trực hôm nay'); return reload(); }
         if (k === 'cfsave') {
-          await J('/api/chat/cfg', { open: v('cfO'), close: v('cfC'), r1: +v('cfR1'), r2: +v('cfR2'), awayOn: s.body.querySelector('#cfAw').checked, botOn: s.body.querySelector('#cfBot').checked, aiOn: s.body.querySelector('#cfAi').checked, teach: v('cfTeach'), away: v('cfAwT'),
+          const sv = await J('/api/chat/cfg', { open: v('cfO'), close: v('cfC'), r1: +v('cfR1'), r2: +v('cfR2'), awayOn: s.body.querySelector('#cfAw').checked, botOn: s.body.querySelector('#cfBot').checked, aiOn: s.body.querySelector('#cfAi').checked, teach: v('cfTeach'), draft: s.body.querySelector('#cfDr').checked, draftMin: +v('cfDm'), care: s.body.querySelector('#cfCare').checked, maps: v('cfMap'), hotline: v('cfHot'), ice: v('cfIce').split('\n').map(x => x.trim()).filter(Boolean), away: v('cfAwT'),
             fbTag: s.body.querySelector('#cfTag').checked, tpl: v('cfTpl').split('\n').map(x => x.trim()).filter(Boolean) });
-          toast('Đã lưu'); return reload();
+          toast(sv && sv.iceR && sv.iceR !== 'ok' ? 'Đã lưu. Nút gợi ý Messenger lỗi: ' + sv.iceR : 'Đã lưu', sv && sv.iceR && sv.iceR !== 'ok' ? 'err' : undefined); return reload();
         }
       } catch (er) { toast(er.message, 'err'); }
     });
