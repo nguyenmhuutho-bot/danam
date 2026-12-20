@@ -29,7 +29,7 @@ async function get(url, ms) {
 }
 /** Tìm sản phẩm trên web ĐMX → [{ name, url }] (tối đa n) – không lấy giá */
 export async function dmxSearch(q, n) {
-  const h = await get(DMX + '/tim-kiem?key=' + encodeURIComponent(q));
+  const h = await get(DMX + '/tim-kiem?key=' + encodeURIComponent(q), 9000);
   const out = [], seen = new Set();
   const re = /<a\b[^>]*href="(\/[a-z0-9-]+\/[a-z0-9-]+)"[^>]*>([\s\S]*?)<\/a>/gi;
   let m;
@@ -63,7 +63,7 @@ export function productQuery(texts, outs) {
   let k = '', b = '', extra = '';
   for (const t of [...texts].reverse()) {
     const code = /\b(?=[A-Za-z0-9/-]*\d)(?=[A-Za-z0-9/-]*[A-Za-z])[A-Za-z0-9][A-Za-z0-9/-]{4,24}\b/.exec(t);
-    if (!k && !b && code && !/^\d+([.,]\d+)?(k|tr|m2|m|kg|l|lit|inch|in|hp|w|btu)?$/i.test(code[0]) && !/^0\d{9}$/.test(code[0])) return { q: code[0], code: true };
+    if (!k && !b && code && !/^\d+([.,]\d+)?(k|tr|m2|m|kg|l|lit|inch|in|hp|w|btu)?$/i.test(code[0]) && !/^\d{1,2}[hg:]\d{0,2}$/i.test(code[0]) && !/^0\d{9}$/.test(code[0])) return { q: code[0], code: true };
     const p = ' ' + plain(t).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ') + ' ';
     k = k || kindOf(p); b = b || BRANDS.find(x => p.includes(' ' + x + ' ')) || '';
     extra = extra || (/(\d{2,3})\s*(inch|in|lit|lít|l)\b|\b(\d(?:[.,]\d)?)\s*(hp|ngựa|ngua|kg)\b|\b\d{4,5}\s*btu\b/i.exec(t) || [])[0] || '';
@@ -143,6 +143,7 @@ CÁCH NÓI:
 - Tự nhiên như người thật nhắn tin, ngắn gọn (mỗi tin 1–2 câu), bắt đầu bằng "Dạ". Xưng "em".
 - Gọi khách: ${xx ? '"' + xx + '"' + (o.nick ? ' (tên gọi: ' + xx + ' ' + o.nick + ')' : '') : 'chưa rõ anh hay chị: lần đầu gọi "anh/chị' + (o.nick ? ' ' + o.nick : '') + '", sau đó nói trống hoặc dùng "mình"'}. Khách tự xưng anh/chị thì gọi theo.
 - Hỏi thêm 1 câu để hiểu nhu cầu (số người, diện tích phòng, kích thước, tầm ngân sách...) trước khi gợi ý. ${o.phone ? 'Khách ĐÃ để số điện thoại, không xin nữa.' : 'Sau 2–3 lượt hỏi đáp, xin số điện thoại kèm lý do (để gửi ảnh máy thật, báo giá chính xác, giữ hàng).'}
+- Khách nói đùa, hỏi ngoài lề: đáp vui, lịch sự 1 câu rồi khéo quay lại nhu cầu mua sắm. Khách hẹn ghé ngoài giờ mở cửa: nói rõ giờ mở cửa, mời ghé trong giờ.
 - Không dùng chữ "quà". Khuyến mãi chỉ nói chung chung "đang chạy giá tốt".
 ${o.closed ? '- Đang ngoài giờ mở cửa: nói nhân viên sẽ liên hệ sớm vào sáng mai.\n' : ''}
 LUẬT BẮT BUỘC:
@@ -152,7 +153,7 @@ LUẬT BẮT BUỘC:
 4. Còn hàng ở cửa hàng hay không: không biết → "em kiểm tra kho rồi báo", handoff=true.
 5. Khách phàn nàn, bực bội, khiếu nại → xin lỗi chân thành, handoff=true.
 
-${KB}
+${o.teach ? 'KINH NGHIỆM CỦA CỬA HÀNG (ưu tiên làm theo, trừ luật 1 về giá):\n' + o.teach + '\n' : ''}${KB}
 
 DỮ LIỆU WEB:
 ${ctx || '(không có)'}

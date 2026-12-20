@@ -228,7 +228,13 @@ export function chatRoutes(H) {
     const sx = selfXung(text);
     if (sx && !c.xung_m && sx !== c.xung) { await run(env, 'UPDATE chat_conv SET xung=? WHERE id=?', sx, c.id); c.xung = sx; }
     let st = {}; try { st = JSON.parse(c.bot || '{}') || {}; } catch (e) {}
-    if (st.at && now() - st.at < 15000) return;   // khách nhắn dồn dập: 1 lần trả lời
+    // 4.9.3: khách nhắn dồn dập → chờ 3 giây, chỉ tin mới nhất trả lời (AI đọc cả các tin trước); không còn bỏ qua tin
+    const lastIn = async () => ((await first(env, "SELECT MAX(id) i FROM chat_msg WHERE conv=? AND dir='in'", c.id)) || {}).i;
+    const mine = await lastIn();
+    await sleep(3000);
+    if ((await lastIn()) !== mine) return;
+    c = await first(env, 'SELECT * FROM chat_conv WHERE id=?', c.id);
+    try { st = JSON.parse(c.bot || '{}') || {}; } catch (e) {}
     const o = { x: c.xung || '', nick: c.nick || guessName(c.name).nick, phone: !!findPhone(text), known: !!c.phone, closed: !openNow(cfg), open: cfg.open, close: cfg.close };
     let r = null, t0 = now();
     // 4.9.0: AI (Gemini + web ĐMX) trả lời trước; lỗi / tắt / khiếu nại → kịch bản cũ
@@ -239,7 +245,7 @@ export function chatRoutes(H) {
     if (key && st.why !== 'staff' && (st.ai || 0) < 20 && detectFlow(text) !== 'khieunai') {
       try {
         const hist = (await all(env, 'SELECT dir,text FROM chat_msg WHERE conv=? ORDER BY id DESC LIMIT 16', c.id)).reverse().filter(m => !isSys(m.text));
-        const a = await aiReply({ key, model: await kvGet(env, 'gemini_model'), hist, x: o.x, nick: o.nick, phone: o.known || o.phone, open: cfg.open, close: cfg.close, closed: o.closed, prod: st.p });
+        const a = await aiReply({ key, model: await kvGet(env, 'gemini_model'), hist, x: o.x, nick: o.nick, phone: o.known || o.phone, open: cfg.open, close: cfg.close, closed: o.closed, prod: st.p, teach: cfg.teach || '' });
         await aiLog(env, { c: c.id, q: text.slice(0, 80), pq: a.pq || '', n: a.src.length, err: a.err || '', ho: a.handoff ? 1 : 0 });
         if (a.msgs.length) {
           st.ai = (st.ai || 0) + 1; st.k = st.k || 'ai'; st.step = Math.max(st.step || 0, 1);
@@ -786,7 +792,7 @@ export function chatRoutes(H) {
       const hist = String(b.q || '').split('\n').map(x => x.trim()).filter(Boolean).slice(-8).map(t => ({ dir: 'in', text: clip(t, 500) }));
       if (!hist.length) fail(400, 'Nhập câu khách hỏi.');
       const t0 = now();
-      const a = await aiReply({ key, model: await kvGet(env, 'gemini_model'), hist, x: b.x === 'chi' || b.x === 'anh' ? b.x : '', nick: '', phone: false, open: cfg.open, close: cfg.close, closed: !openNow(cfg) });
+      const a = await aiReply({ key, model: await kvGet(env, 'gemini_model'), hist, x: b.x === 'chi' || b.x === 'anh' ? b.x : '', nick: '', phone: false, open: cfg.open, close: cfg.close, closed: !openNow(cfg), teach: b.teach !== undefined ? clip(b.teach, 4000) : (cfg.teach || '') });
       return Object.assign(a, { ms: now() - t0 });
     },
     /** Báo cáo tin nhắn: p = d (hôm nay) | w (7 ngày) | m (tháng này) */
@@ -954,6 +960,7 @@ export function chatRoutes(H) {
       if (b.awayOn !== undefined) c.awayOn = !!b.awayOn;
       if (b.botOn !== undefined) c.botOn = !!b.botOn;
       if (b.aiOn !== undefined) c.aiOn = !!b.aiOn;
+      if (b.teach !== undefined) c.teach = clip(b.teach, 4000);
       if (b.away !== undefined) c.away = clip(b.away, 600);
       if (Array.isArray(b.tpl)) c.tpl = b.tpl.map(x => clip(x, 600)).filter(Boolean).slice(0, 30);
       await kvSet(env, 'chat_cfg', c);
