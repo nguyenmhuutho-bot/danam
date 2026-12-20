@@ -5,12 +5,14 @@
  *   KK  (có sẵn): giữ nguyên, không đụng tới.
  *   KK_KY   (tự tạo): mỗi dòng 1 kỳ kiểm kê
  *   KK_CHIA (tự tạo): mỗi dòng 1 nhóm hàng của 1 kỳ, chia cho 1 NV, trạng thái hoàn tất
- *   KK_NV   (tự tạo): danh sách nhân viên để chọn tên
+ *   KK_NV   (tự tạo): danh sách dự phòng khi không đọc được "58250 - QL LLV"
+ * Nhân viên lấy từ "58250 - QL LLV" › Trang tính1 (B mã, C họ tên); tên ngắn = chữ cuối, trùng thì thêm 3 số cuối mã: "Huy (118)".
  * Mật khẩu ADMIN KHÔNG nằm trong code: băm trong Script Properties, lần đăng nhập đầu tiên đặt mật khẩu.
  * Quên mật khẩu: chạy hàm datLaiMatKhau rồi đăng nhập lại (mật khẩu gõ lần đầu = mật khẩu mới).
  * Hàm trang gọi phải tên appXxx.
  */
-const APP_VER = '1.0.1';
+const APP_VER = '1.1.0';
+const LLV_NAME = '58250 - QL LLV'; // danh sách NV: tab "Trang tính1", cột B mã NV, cột C họ tên (chỉ đọc)
 const SHEET_NAME = '1896 - LỊCH KIỂM KÊ';
 const TZ = 'Asia/Ho_Chi_Minh';
 const T_KY = 'KK_KY', H_KY = ['id', 'ngay', 'han', 'nganh', 'ghiChu', 'tao', 'dong'];
@@ -37,7 +39,7 @@ function htmlFallback_() {
 /** Chạy 1 lần trong trình soạn thảo để cấp quyền + tạo các tab. */
 function caiDat() {
   const ss = ss_();
-  tab_(T_KY, H_KY); tab_(T_CHIA, H_CHIA); nvList_();
+  tab_(T_KY, H_KY); tab_(T_CHIA, H_CHIA); nvInfo_(true);
   const cat = catalog_();
   Logger.log('Sheet: ' + ss.getName() + ' — ' + cat.length + ' ngành, ' + cat.reduce((a, c) => a + c.nhom.length, 0) + ' nhóm hàng; ' + nvList_().length + ' nhân viên');
 }
@@ -119,18 +121,55 @@ function catalog_() {
   });
   return out;
 }
-/** Danh sách NV (tab KK_NV; trống thì lấy cột E "Nhân Sự" của tab NH). */
-function nvList_() {
-  let list = rows_(T_NV, H_NV).map(r => clean_(r.ten)).filter(Boolean);
-  if (!list.length) {
-    const sh = ss_().getSheetByName('NH');
-    if (sh && sh.getLastRow() > 1) {
-      list = sh.getRange(2, 5, sh.getLastRow() - 1, 1).getDisplayValues().map(r => clean_(r[0])).filter(Boolean);
-      list = list.filter((x, i) => list.indexOf(x) === i);
-      if (list.length) add_(T_NV, H_NV, list.map(t => ({ ten: t })));
+/** Danh sách NV [{ten, full, ma}] từ "58250 - QL LLV" › Trang tính1 (cache 10 phút). */
+function nvInfo_(fresh) {
+  const c = CacheService.getScriptCache();
+  if (!fresh) { const h = c.get('KK_NV'); if (h) return JSON.parse(h); }
+  let list = [];
+  try { list = llvNv_(); } catch (e) { console.warn('Không đọc được ' + LLV_NAME + ': ' + e.message); }
+  if (list.length) {
+    // lưu dự phòng vào tab KK_NV
+    try {
+      const sh = tab_(T_NV, H_NV), n = sh.getLastRow(), old = n > 1 ? sh.getRange(2, 1, n - 1, 1).getValues().map(r => String(r[0])) : [];
+      if (old.join('|') !== list.map(x => x.ten).join('|')) {
+        if (n > 1) sh.getRange(2, 1, n - 1, 1).clearContent();
+        add_(T_NV, H_NV, list.map(x => ({ ten: x.ten })));
+      }
+    } catch (e) {}
+  } else {
+    list = rows_(T_NV, H_NV).map(r => clean_(r.ten)).filter(Boolean).map(t => ({ ten: t, full: '', ma: '' }));
+  }
+  c.put('KK_NV', JSON.stringify(list), 600);
+  return list;
+}
+function nvList_() { return nvInfo_().map(x => x.ten); }
+function llvNv_() {
+  const P = props_();
+  let ss = null, id = P.getProperty('LLV_ID');
+  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
+  if (!ss) {
+    const it = DriveApp.getFilesByName(LLV_NAME);
+    while (it.hasNext()) {
+      const f = it.next();
+      if (f.getMimeType() === MimeType.GOOGLE_SHEETS && !f.isTrashed()) { ss = SpreadsheetApp.openById(f.getId()); P.setProperty('LLV_ID', f.getId()); break; }
     }
   }
-  return list;
+  if (!ss) throw new Error('không thấy file');
+  const sh = ss.getSheetByName('Trang tính1') || ss.getSheets()[0];
+  const v = sh.getRange(1, 1, Math.max(1, sh.getLastRow()), 3).getDisplayValues();
+  let start = v.findIndex(r => /họ tên/i.test(r[2]));
+  const out = [];
+  for (let i = start + 1; i < v.length; i++) {
+    const ma = clean_(v[i][1]), full = clean_(v[i][2]);
+    if (!full || /họ tên/i.test(full)) continue;
+    if (out.some(x => x.full === full)) continue;
+    out.push({ ma: ma, full: full, ten: full.split(' ').pop() });
+  }
+  out.forEach(x => {
+    if (out.filter(y => same_(y.ten, x.ten)).length > 1) x.dup = true;
+  });
+  out.forEach(x => { if (x.dup) { x.ten = x.ten + ' (' + (x.ma.slice(-3) || x.full) + ')'; delete x.dup; } });
+  return out;
 }
 
 /* ================= ADMIN ================= */
@@ -171,7 +210,8 @@ function appData() {
     id: k.id, ngay: k.ngay, han: +k.han || 0, nganh: k.nganh, ghiChu: k.ghiChu, tao: +k.tao || 0, dong: k.dong === '1',
     chia: (by[k.id] || []).sort((a, b) => a.stt - b.stt)
   })).sort((a, b) => b.han - a.han).slice(0, 60);
-  return { ver: APP_VER, now: Date.now(), nv: nvList_(), ky: list };
+  const info = nvInfo_();
+  return { ver: APP_VER, now: Date.now(), nv: info.map(x => x.ten), nvFull: info.reduce((o, x) => (o[x.ten] = x.full, o), {}), ky: list };
 }
 function appCatalog() { return catalog_(); }
 
@@ -319,16 +359,8 @@ function appAdmKy(tok, kyId, o) {
     return true;
   });
 }
-/** Lưu danh sách nhân viên. */
-function appAdmNv(tok, list) {
+/** Đọc lại danh sách NV từ "58250 - QL LLV" ngay (bỏ cache). */
+function appAdmNvReload(tok) {
   adm_(tok);
-  list = [].concat(list || []).map(clean_).filter(Boolean);
-  list = list.filter((x, i) => list.findIndex(y => same_(x, y)) === i);
-  if (!list.length) throw new Error('Danh sách trống');
-  return lock_(() => {
-    const sh = tab_(T_NV, H_NV), n = sh.getLastRow();
-    if (n > 1) sh.getRange(2, 1, n - 1, 1).clearContent();
-    add_(T_NV, H_NV, list.map(t => ({ ten: t })));
-    return list;
-  });
+  return nvInfo_(true);
 }

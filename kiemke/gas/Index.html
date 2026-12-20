@@ -97,6 +97,8 @@
   /* Chọn tên */
   .names{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
   .nameB{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px 12px;display:flex;align-items:center;gap:10px;font-weight:700;text-align:left;transition:.15s}
+  .nameB span{min-width:0}
+  .nameB small{display:block;font-size:11.5px;font-weight:500;color:var(--mute);line-height:1.3;margin-top:1px}
   .nameB:active{transform:scale(.97)}
   .nameB:hover{border-color:var(--navy)}
   .av{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:14px;flex:none;color:#fff}
@@ -257,7 +259,7 @@
     dot: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="5"/></svg>'
   };
   const COLORS = ['#13294b','#0e7490','#7c3aed','#be185d','#b45309','#047857','#1d4ed8','#9f1239','#4d7c0f','#6d28d9'];
-  const avatar = n => { let h = 0; for (const c of norm(n)) h = (h * 31 + c.charCodeAt(0)) | 0; const w = String(n).trim().split(/\s+/); return '<div class="av" style="background:' + COLORS[Math.abs(h) % COLORS.length] + '">' + esc((w[w.length - 1] || '?').charAt(0).toUpperCase()) + '</div>'; };
+  const avatar = n => { let h = 0; for (const c of norm(n)) h = (h * 31 + c.charCodeAt(0)) | 0; const w = String(n).replace(/\(.*?\)/g, '').trim().split(/\s+/); return '<div class="av" style="background:' + COLORS[Math.abs(h) % COLORS.length] + '">' + esc((w[w.length - 1] || '?').charAt(0).toUpperCase()) + '</div>'; };
 
   const S = { data: null, off: 0, me: LS.get('kk_me'), tok: LS.get('kk_tok'), mode: 'nv', tab: 'run', kySel: '', sel: {}, cat: null, nvEdit: null, auto: {} };
   const now = () => Date.now() + S.off;
@@ -353,7 +355,8 @@
       '<div class="foot">Chọn 1 lần, máy sẽ nhớ.</div>';
     const draw = () => {
       const q = norm($('q').value);
-      $('names').innerHTML = S.data.nv.filter(n => !q || norm(n).includes(q)).map(n => '<button class="nameB" data-n="' + esc(n) + '">' + avatar(n) + '<span>' + esc(n) + '</span></button>').join('') || '<div class="muted">Không thấy tên.</div>';
+      const F = S.data.nvFull || {};
+      $('names').innerHTML = S.data.nv.filter(n => !q || norm(n + ' ' + (F[n] || '')).includes(q)).map(n => '<button class="nameB" data-n="' + esc(n) + '">' + avatar(n) + '<span>' + esc(n) + (F[n] ? '<small>' + esc(F[n]) + '</small>' : '') + '</span></button>').join('') || '<div class="muted">Không thấy tên.</div>';
     };
     $('q').oninput = draw; draw();
     $('names').onclick = e => { const b = e.target.closest('[data-n]'); if (!b) return; S.me = b.dataset.n; LS.set('kk_me', S.me); S.sel = {}; render(); window.scrollTo(0, 0); };
@@ -703,21 +706,15 @@
     draw();
   }
 
-  /* --- Nhân viên --- */
+  /* --- Nhân viên (chỉ xem, lấy từ 58250 - QL LLV) --- */
   function renderNvList(){
-    const L = S.nvEdit = S.nvEdit || S.data.nv.slice();
-    const draw = () => {
-      $('main').innerHTML = '<div class="card" style="padding:0"><h2 style="padding:16px 18px 6px">Danh sách nhân viên<span class="sp"></span><small>' + L.length + ' người</small></h2>' +
-        L.map((n, i) => '<div class="pp">' + avatar(n) + '<div class="nm"><b>' + esc(n) + '</b></div><button class="btn ghost sm" data-rm="' + i + '" aria-label="Xoá">' + I.x + '</button></div>').join('') +
-        '<div class="actBar"><div style="display:flex;gap:8px"><input class="inp" id="nvIn" placeholder="Tên nhân viên mới" style="flex:1"><button class="btn" id="nvAdd">' + I.plus + '</button></div></div></div>' +
-        '<button class="btn full" id="nvSave"' + (JSON.stringify(L) === JSON.stringify(S.data.nv) ? ' disabled' : '') + '>Lưu danh sách</button><div class="foot">Tên ở đây là tên nhân viên chọn khi vào trang.</div>';
-      const add = () => { const v = $('nvIn').value.replace(/\s+/g, ' ').trim(); if (!v) return; if (L.some(x => same(x, v))) return toast('Đã có tên này', 1); L.push(v); draw(); setTimeout(() => $('nvIn').focus(), 30); };
-      $('nvAdd').onclick = add; $('nvIn').onkeydown = e => { if (e.key === 'Enter') add(); };
-      $('main').onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { L.splice(+b.dataset.rm, 1); draw(); } };
-      $('main').onchange = null;
-      $('nvSave').onclick = () => busy($('nvSave'), async () => { await admCall('appAdmNv', L); S.nvEdit = null; toast('Đã lưu danh sách'); await load(true); });
-    };
-    draw();
+    const F = S.data.nvFull || {};
+    $('main').innerHTML = '<div class="card" style="padding:0"><h2 style="padding:16px 18px 6px">Danh sách nhân viên<span class="sp"></span><small>' + S.data.nv.length + ' người</small></h2>' +
+      S.data.nv.map(n => '<div class="pp">' + avatar(n) + '<div class="nm"><b>' + esc(n) + '</b><span>' + esc(F[n] || '') + '</span></div></div>').join('') +
+      '<div class="actBar"><button class="btn ghost full" id="nvRe">Đọc lại từ 58250 - QL LLV</button></div></div>' +
+      '<div class="foot">Danh sách lấy tự động từ file "58250 - QL LLV" › Trang tính1 (cột Họ tên). Thêm/bớt NV thì sửa ở file đó.</div>';
+    $('main').onclick = null; $('main').onchange = null;
+    $('nvRe').onclick = () => busy($('nvRe'), async () => { const l = await admCall('appAdmNvReload'); toast('Đã đọc ' + l.length + ' nhân viên'); await load(true); });
   }
 
   /* --- Lịch sử --- */

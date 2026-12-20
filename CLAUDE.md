@@ -92,6 +92,7 @@ Luồng: rss.app (trang nguồn) → GAS lấy bài mỗi 30 phút → Gemini vi
 ## Dự án: Kiểm kê 1896 (thư mục `kiemke/`), GAS riêng, làm 20/12
 - GAS gắn sheet "1896 - LỊCH KIỂM KÊ" (tìm theo tên nếu không gắn), mô hình Loader: anh dán `kiemke/gas/Loader.gs` + `appsscript.json` 1 lần (copy qua `copy.html?b=kiemke`). Tăng `APP_VER` mỗi lần sửa; nút "Cập nhật code" ở chân trang Quản lý.
 - Chỉ chia kiểm kê + theo dõi hạn chót + hoàn tất/chưa (KHÔNG nhập thừa/thiếu). Không Telegram.
-- Tab NH (có sẵn, chỉ đọc): A ngành, C nhóm hàng, E Nhân sự (danh sách NV ban đầu). Tab KK cũ giữ nguyên. GAS tự tạo: `KK_KY` (kỳ: ngày, hạn ms, ngành, ghi chú, đóng), `KK_CHIA` (kỳ, nhóm, NV, giờ xong, câu xác nhận, lịch sử), `KK_NV` (tên NV để chọn).
+- Tab NH (có sẵn, chỉ đọc): A ngành, C nhóm hàng. Tab KK cũ giữ nguyên. GAS tự tạo: `KK_KY` (kỳ: ngày, hạn ms, ngành, ghi chú, đóng), `KK_CHIA` (kỳ, nhóm, NV, giờ xong, câu xác nhận, lịch sử), `KK_NV` (bản dự phòng danh sách NV).
+- Nhân viên (1.1.0): đọc "58250 - QL LLV" › Trang tính1 (B mã, C họ tên, chỉ đọc, cache 10 phút); tên ngắn = chữ cuối, trùng thêm 3 số cuối mã ("Huy (118)"). Quản lý › Nhân viên chỉ xem + "Đọc lại".
 - NV chọn tên (máy nhớ), chọn nhóm đã kiểm → hộp "Bạn chắc chắn…" phải tick cam kết chịu trách nhiệm mới hoàn tất; không tự huỷ, ADMIN "Mở lại". Quá hạn vẫn bấm được, ghi TRỄ HẠN.
 - Quản lý: nút Quản lý + mật khẩu (băm trong Script Properties, lần đăng nhập đầu tiên = đặt mật khẩu; quên: chạy `datLaiMatKhau`). Tab Đang chạy (đồng hồ, số liệu, chia tay/Tự chia đều theo khối liền nhau, thêm nhóm, sửa hạn, đóng kỳ) · Tạo kỳ (chọn ngành → nhóm) · Nhân viên · Lịch sử.
