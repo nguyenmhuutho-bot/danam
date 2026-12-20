@@ -1,4 +1,4 @@
-/* Tin nhắn khách (app 4.2.0): Fanpage Facebook + Zalo OA chung 1 hộp thư. Máy chủ: src/chat.js.
+/* Tin nhắn khách (app 4.3.0): Fanpage Facebook + Zalo OA chung 1 hộp thư. Máy chủ: src/chat.js.
    Ô trên trang chủ (người trực hôm nay, Trưởng ca, ADMIN) → hộp thư (Chờ trả lời · Tất cả · Của tôi · Xong) → khung chat.
    ADMIN / Trưởng ca: nút Cài đặt trong hộp thư (kết nối Fanpage, Zalo OA, người trực, giờ, nhắc, mẫu trả lời). */
 (function () {

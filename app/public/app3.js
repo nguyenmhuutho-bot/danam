@@ -628,6 +628,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
 
   /* ---------------- pháo giấy ---------------- */
   function confetti(big) {
+    if (window.UXFX) { const h = document.querySelector('#tab-cv .hx .rg2'), r = h && h.getBoundingClientRect(); return UXFX.confetti(big, r && r.top > 0 ? r.left + r.width / 2 : null, r && r.top > 0 ? r.top + r.height / 2 : null); }
     if (RM) return;
     const c = document.createElement('canvas'); c.className = 'cf'; document.body.appendChild(c);
     const W = c.width = innerWidth * 2, H = c.height = innerHeight * 2, x = c.getContext('2d');
@@ -1034,19 +1035,26 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
       T('bshare', 'Bài share', 'fb', 'blue')]]);
     return { sec };
   }
-  let lastDone = null;
+  let lastDone = null, CVSK = 0;
+  /** Thẻ ngọn lửa chuỗi ngày của NV (UXFX #379): STK = số ngày liền trước hôm nay, tô các ngày trong tuần T2→CN */
+  function flameHtml(todayDone) {
+    if (!STK) { loadStreak().then(() => renderCv()); return ''; }
+    const prev = STK[S.me] || 0, now = new Date(), ti = (now.getDay() + 6) % 7;
+    const week = [0, 1, 2, 3, 4, 5, 6].map(i => i < ti ? i >= ti - prev : i === ti && todayDone);
+    return UXFX.flameHtml(prev + (todayDone ? 1 : 0), week, ti);
+  }
   function renderCv() {
     const el = $('tab-cv'); if (!el || !hasS()) return;
     const st = S.state;
     let pc = '';
-    if (!st) pc = heroHtml(0, 0, 'Hôm nay', 'Đang tải…', '', '', '');
+    if (!st) pc = window.UXFX ? UXFX.skHero() : heroHtml(0, 0, 'Hôm nay', 'Đang tải…', '', '', '');
     else if (isAdmin() || !S.me) {
       let d = 0, n = 0; TK.forEach(k => { const x = teamTask(k); d += x.done; n += x.need; });
       const late = (st.alerts.late || []).reduce((s2, l) => s2 + l.names.length, 0);
       const sub = late ? late + ' lượt quá hạn' : n && d === n ? 'Cả nhóm đã xong hết' : (n ? Math.round(d / n * 100) : 0) + '% hoàn thành', cls = late ? 'bad' : n && d === n ? 'ok' : '';
       if (lvl() >= 2) {
         const off = st.staff.filter(x => (st.records[x] || {}).nghi).length, pg = OV.d && OV.d.pg;
-        const stat = (k, v, lb, c) => '<button type="button" class="hx-s' + (c ? ' ' + c : '') + '" data-a3t="' + k + '"><b>' + v + '</b><span>' + lb + '</span></button>';
+        const stat = (k, v, lb, c) => '<button type="button" class="hx-s' + (c ? ' ' + c : '') + '" data-a3t="' + k + '"><b data-odo="hx-' + lb + '">' + v + '</b><span>' + lb + '</span></button>';
         const ex = '<div class="hx-st">' + stat('ov_nghi', st.staff.length - off, 'Đi làm') + stat('ov_nghi', off, 'Nghỉ') + stat('nh', late, 'Quá hạn', late ? 'bad' : '') + stat('bh', pg ? pg.chua.length : '–', 'PG chưa đơn', pg && pg.chua.length ? 'bad' : '') + '</div>' +
           '<div class="hx-ac"><button type="button" class="hx-b" data-a3t="gtb">' + ic('send') + 'Gửi thông báo</button><button type="button" class="hx-b' + (late ? ' gold' : '') + '" data-a3t="nh">' + ic('bellR') + 'Nhắc chưa làm</button></div>';
         pc = heroHtml(d, n, 'Cả nhóm hôm nay', 'Xong ' + d + ' · Còn ' + (n - d) + ' lượt', sub, cls, null, ex);
@@ -1069,7 +1077,8 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
       else if (nx && !rec.nghi && nx.cls !== 'wait') cta = nx.k === 'tiktok' ? ['task:tiktok', 'ttb', 'Gửi link TikTok', ''] : ['cam:' + nx.k, 'cam', 'Nộp ảnh · ' + TNAME[nx.k], ''];
       else if (nx && nx.cls === 'wait') cta = ['task:' + nx.k, 'clock', TNAME[nx.k] + ' · mở lúc ' + nx.open, 'ghost'];
       pc = heroHtml(d, xs.length, 'Hôm nay của bạn', rec.nghi ? 'Ngày nghỉ' : 'Xong ' + d + ' · Còn ' + (xs.length - d), sub, cls, cta);
-      if (xs.length && d === xs.length && !rec.nghi) pc = pc.replace('</div></div>', '</div></div><div class="hx-ex">Giữ chuỗi ngày nhé 🔥</div>');
+      if (xs.length && d === xs.length && !rec.nghi && !window.UXFX) pc = pc.replace('</div></div>', '</div></div><div class="hx-ex">Giữ chuỗi ngày nhé 🔥</div>');
+      if (window.UXFX && !rec.nghi && xs.length) pc += flameHtml(d === xs.length);
       if (lastDone !== null && d > lastDone && d === xs.length && xs.length) setTimeout(() => { confetti(true); tone([[784, .15], [1046, .15], [1318, .15], [1568, .5, .22]]); }, 450);
       lastDone = d;
     }
@@ -1081,6 +1090,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     el.innerHTML = (B4 ? B4.home('top') : '') + (window.CHAT ? CHAT.home() : '') + pc + (B4 ? B4.home('mid') : '') + TS.sec.map((g, gi) => (g[0] ? '<div class="sx"><h2>' + g[0] + '</h2>' : '<div>') + (gi === 0 && left ? '<span>' + left + ' việc cần làm</span>' : '') + '</div>' + (gi === 0 ? pcmBanner() : '') +
       (g[1] === 'dg' ? '<div class="dg dg3">' + g[2].map(t => cardHtml(t, ix++)).join('') + '</div>' : g[1] === 'og' ? '<div class="dg dg3">' + g[2].map(t => ogHtml(t, ix++)).join('') + '</div>' : '<div class="ml">' + g[2].map(g[1] === 'ov' ? ovRow : rowHtml).join('') + '</div>')).join('') + (B4 ? B4.home('bot') : '');
     animIn(el);
+    if (window.UXFX) { if (st && !CVSK) { CVSK = 1; UXFX.bloom(el); } UXFX.odo(el); UXFX.flameMount(el); }
     const n = isAdmin() ? 0 : TK.map(myTask).filter(x => x && x.cls === 'late').length;
     const b = $('cvN'); if (b) { b.hidden = !n; b.textContent = n; }
   }
@@ -1917,7 +1927,22 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     const list = IN.items.filter(pick[IN.seg]);
     el.innerHTML = '<div class="a3-seg" role="tablist">' + segs.map(s => '<button type="button" role="tab" data-a3="seg" data-s="' + s[0] + '" class="' + (IN.seg === s[0] ? 'on' : '') + '">' + s[1] + ((s[0] === 'todo' || s[0] === 'chung') && !A && cnt(s[0]) ? '<em>' + cnt(s[0]) + '</em>' : A && unseen(s[0]) ? '<em>' + unseen(s[0]) + '</em>' : '') + '</button>').join('') + '</div>' +
       (list.length ? list.slice(0, 120).map(ntHtml).join('') : '<div class="a3-empty">' + ic(IN.seg === 'todo' ? 'check' : 'tb') + (IN.seg === 'todo' ? 'Không còn việc nào cần làm. Tuyệt vời!' : 'Chưa có tin nào.') + '</div>') +
-      '<p class="a3-mu" style="text-align:center;font-size:12.5px">Giữ tin trong 30 ngày</p>';
+      '<p class="a3-mu" style="text-align:center;font-size:12.5px">' + (!A && (IN.seg === 'todo' || IN.seg === 'chung') && list.some(canSwipe) ? 'Vuốt tin sang trái để Hoàn tất · ' : '') + 'Giữ tin trong 30 ngày</p>';
+    if (!A && window.UXFX && (IN.seg === 'todo' || IN.seg === 'chung')) el.querySelectorAll('.nt[data-id]').forEach(row => {
+      const x = IN.items.filter(y => y.id === +row.dataset.id)[0];
+      if (x && canSwipe(x)) UXFX.swipe(row, 'Hoàn tất', () => swipeDone(x));
+    });
+  }
+  /** NV vuốt trái 1 tin (UXFX #071): hoàn tất ngay, thanh Hoàn tác 5 giây gọi /api/nstat undo */
+  const canSwipe = x => !x.done && !x.need_img && !x.mineOnly && IN.open !== x.id;
+  async function swipeDone(x) {
+    try { await J('/api/nstat', { id: x.id, seen: 1, done: 1 }); }
+    catch (er) { toast(er.message, 'err'); return false; }
+    x.done = Date.now(); x.seen = x.seen || x.done; ting(); buzz(20); badge();
+    setTimeout(() => { if (S.main === 'tb') drawInbox(); }, 450);
+    UXFX.undoBar(n => n > 1 ? 'tin đã hoàn tất' : 'Đã hoàn tất 1 tin', async () => {
+      try { await J('/api/nstat', { id: x.id, undo: 1 }); x.done = null; badge(); if (S.main === 'tb') drawInbox(); } catch (er) { toast(er.message, 'err'); }
+    });
   }
   async function markSeen(x) {
     if (x.seen || x.mineOnly) return;
@@ -2207,7 +2232,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     if (A === 'nclose') { e.stopPropagation(); if (!(await window.ask({ icon: '🚨', t: 'Kết thúc tin khẩn?', d: 'NV sẽ không bị nhắc lại tin này nữa.', ok: 'Kết thúc' }))) return; try { await J('/api/nclose', { id: +a.dataset.id }); toast('Đã kết thúc tin khẩn'); loadInbox(); } catch (er) { toast(er.message, 'err'); } return; }
     if (A === 'nt') {
       const x = IN.items.filter(y => y.id === +a.dataset.id)[0]; if (!x) return;
-      if (e.target.closest('a,button,img')) return;
+      if (e.target.closest('a,button,img') || a.dataset.swiped) return;
       if (/#(quy|cvql|chat)/.test(x.url || '') && openHash(x.url)) { markSeen(x); return; }
       IN.open = IN.open === x.id ? null : x.id; markSeen(x); drawInbox(); return;
     }
@@ -2261,7 +2286,8 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     state() { renderCv(); if (S.main === 'tb') drawInbox(); badge(); },
     /** 1 việc vừa hoàn tất: pháo giấy + ting → tự đóng bảng → ô ✓ */
     done(k) {
-      confetti(false); ting(); buzz(30);
+      ting(); buzz(30);
+      if (window.UXFX) UXFX.ok('Đã hoàn tất').then(() => confetti(false)); else confetti(false);
       const s = topSheet();
       if (s && s.o.node && s.o.node.id === 'tab-home') setTimeout(() => s.close(), 1300);
       STK = null; IN.items.forEach(x => { if (x.kind === k) x.done = x.done || 0; }); badge();
@@ -2271,7 +2297,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     window.openViewer = function (title, sub, ids) { viewer(title, sub, ids, 0); };
     window.closeViewer = function () { const p = document.querySelector('.pv'); if (p) p.remove(); };
     if (!LS.get('tok')) return;
-    headerShrink(); ptr(); offline();
+    headerShrink(); if (window.UXFX) UXFX.ptr(() => !SHEETS.length && !document.querySelector('.fd,.pv,.urg,.co'), () => Promise.all([window.loadState ? window.loadState(true) : 0, loadInbox(), gyBadge(), window.B4 && B4.load ? B4.load() : 0]).then(() => { STK = null; AV = null; renderCv(); })); else ptr(); offline();
     renderCv(); loadInbox(); gyBadge(); pwqLoad(); vpCount(); pcmLoad(); ovLoad();
     if (/#pwreq/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pwqSheet, 400); }
     if (/#bh/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pgSales, 400); }

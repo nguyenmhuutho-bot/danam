@@ -1,4 +1,4 @@
-// 💬 TIN NHẮN KHÁCH (20/12, app 4.2.0): Fanpage Facebook (Messenger) + Zalo OA chung 1 hộp thư trong app.
+// 💬 TIN NHẮN KHÁCH (20/12, app 4.3.0): Fanpage Facebook (Messenger) + Zalo OA chung 1 hộp thư trong app.
 // Ai xem / trả lời: ADMIN + Trưởng ca (cấp 2) + người trực tin nhắn hôm nay (mặc định = người trực BCNB - MXH của Phân công,
 // ADMIN đổi tay ở Cài đặt tin nhắn). Khách chờ quá r1 phút (5') → nhắc người trực; quá r2 phút (15') → báo ADMIN + Trưởng ca.
 // Ngoài giờ mở cửa: chỉ lưu, không nhắc (tuỳ chọn tự trả lời); giờ mở cửa sáng hôm sau báo số khách đang chờ.

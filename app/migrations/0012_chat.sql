@@ -1,4 +1,4 @@
--- Tin nhắn khách (20/12, app 4.2.0): Fanpage Facebook (Messenger) + Zalo OA chung 1 hộp thư.
+-- Tin nhắn khách (20/12, app 4.3.0): Fanpage Facebook (Messenger) + Zalo OA chung 1 hộp thư.
 -- chat_conv: 1 khách = 1 dòng (id = 'fb:<PSID>' | 'zl:<user_id>'). wait_since = lúc khách bắt đầu chờ (NULL = đã trả lời).
 CREATE TABLE IF NOT EXISTS chat_conv (
   id TEXT PRIMARY KEY, src TEXT NOT NULL, uid TEXT NOT NULL, name TEXT, avatar TEXT,
