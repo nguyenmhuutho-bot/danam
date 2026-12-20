@@ -263,9 +263,9 @@ html[data-theme=dark] .u062-bg::before{background-image:radial-gradient(rgba(255
 .u062-hi .u062-wish2{color:rgba(255,255,255,.65)}
 @keyframes u062-pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
 @media (max-height:640px){.u062-logo{width:96px;height:96px;margin-top:0}.u062-pane h3{font-size:32px}}
-/* laptop / máy tính bảng: hộp kính mờ giữa màn hình */
-@media (min-width:700px){
-  .u062l,html[data-theme=dark] .u062l{align-items:center;padding:24px}
+/* hộp kính mờ giữa màn hình (mọi máy) */
+@media all{
+  .u062l,html[data-theme=dark] .u062l{align-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
   .u062l::before{width:520px;height:520px;right:auto;left:calc(50% - 560px);top:calc(50% - 380px);background:radial-gradient(circle,rgba(245,195,48,.55),rgba(245,195,48,0) 68%);filter:blur(40px)}
   .u062l::after{width:560px;height:560px;left:calc(50% + 60px);bottom:auto;top:calc(50% - 60px);background:radial-gradient(circle,rgba(76,141,255,.6),rgba(76,141,255,0) 68%);filter:blur(44px)}
   .u062-bg{opacity:.35}
@@ -279,6 +279,19 @@ html[data-theme=dark] .u062-bg::before{background-image:radial-gradient(rgba(255
   .u062-login>p.u062-wish{margin-bottom:18px;padding-bottom:0}
   .u062-box,html[data-theme=dark] .u062-box{background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
   .u062-go{cursor:pointer;transition:transform .2s,filter .2s}.u062-go:hover{filter:brightness(1.06);transform:translateY(-1px)}
+}
+@media (max-width:699px){
+  .u062l::before{width:320px;height:320px;left:-90px;top:6%}
+  .u062l::after{width:340px;height:340px;left:auto;right:-110px;top:auto;bottom:6%}
+  .u062-pane{padding:28px 22px 24px}
+  .u062,html[data-theme=dark] .u062{height:min(600px,calc(100dvh - 32px))}
+  .u062-pane{overflow-y:auto}
+}
+@media (max-width:699px) and (max-height:700px){
+  .u062-logo{width:72px;height:72px}
+  .u062-pane h3{font-size:28px;margin-top:8px}
+  .u062-login>p.u062-wish{margin-bottom:12px}
+  .u062-box,html[data-theme=dark] .u062-box,.u062-go{height:50px}
 }
 @media (prefers-reduced-motion:reduce){
   .u062l,.u062l *,.u062l *::before,.u062l *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
