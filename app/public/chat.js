@@ -59,8 +59,8 @@
     '.chZI .wt{font-size:11px;font-weight:800;padding:2px 7px;border-radius:8px;background:var(--a-rsoft);color:var(--a-red);white-space:nowrap}.chZI .ok{font-size:11px;font-weight:800;padding:2px 7px;border-radius:8px;background:var(--a-gsoft);color:var(--a-green)}' +
     '.chZI .who{font-size:11px;font-weight:700;color:var(--a-mut);white-space:nowrap}' +
     '.chAv{position:relative;flex:0 0 52px;height:52px;border-radius:50%;background:var(--a-bsoft);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;color:var(--a-ink)}' +
-    '.chAv img{width:100%;height:100%;border-radius:50%;object-fit:cover}.chAv i{position:absolute;right:-2px;bottom:-2px;font-style:normal;font:800 8.5px/15px "Be Vietnam Pro",sans-serif;padding:0 4px;border-radius:8px;color:#fff;box-shadow:0 0 0 2px var(--a-card)}' +
-    '.chAv i.fb{background:#1877F2}.chAv i.zl{background:#0068FF}.chAv.sm{flex:0 0 28px;height:28px;font-size:12px}.chAv.sm i{display:none}' +
+    '.chAv img{width:100%;height:100%;border-radius:50%;object-fit:cover}.chAv i{position:absolute;right:-3px;bottom:-3px;width:20px;height:20px;border-radius:50%;background:var(--a-card);box-shadow:0 0 0 2px var(--a-card)}.chAv i svg{display:block;width:20px;height:20px}' +
+    '.chAv.sm{flex:0 0 28px;height:28px;font-size:12px}.chAv.sm i{display:none}' +
     '.chZE{text-align:center;color:var(--a-mut);padding:48px 24px;font-weight:600;font-size:14.5px}.chZE svg{display:block;width:56px;height:56px;margin:0 auto 12px;fill:none;stroke:currentColor;stroke-width:1.5;opacity:.5}' +
     '.chZE .a3-btn{margin-top:14px}' +
     /* khung chat */
@@ -118,10 +118,15 @@
   function home() { return ''; }   // đã có nút riêng ở thanh dưới
 
   /* ---------------- danh sách (toàn màn) ---------------- */
+  // logo nguồn tin: tròn, cùng kích thước
+  const LOGO = {
+    fb: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#0866FF"/><path fill="#fff" d="M13.4 24v-8.6h2.9l.45-3.4H13.4V9.9c0-.97.28-1.64 1.68-1.64h1.78V5.2a24 24 0 0 0-2.6-.13c-2.58 0-4.34 1.57-4.34 4.46V12H7v3.4h2.92V24z"/></svg>',
+    zl: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#0068FF"/><text x="12" y="14.6" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="7.6" letter-spacing="-.2">Zalo</text></svg>'
+  };
   function avHtml(c, sm) {
     const ini = esc((c.name || 'K').trim().split(/\s+/).pop().charAt(0).toUpperCase());
     return '<span class="chAv' + (sm ? ' sm' : '') + '">' + (c.av ? '<img src="' + esc(c.av) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode(\'' + ini + '\'))">' : ini) +
-      '<i class="' + c.src + '">' + (c.src === 'fb' ? 'FB' : 'Zalo') + '</i></span>';
+      '<i class="' + c.src + '">' + LOGO[c.src] + '</i></span>';
   }
   const TABS = [['wait', 'Chờ trả lời'], ['all', 'Tất cả'], ['mine', 'Của tôi'], ['done', 'Đã xong']];
   function list() {
