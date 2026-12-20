@@ -193,8 +193,8 @@ export function chatRoutes(H) {
     if (m.dir === 'in') await run(env, 'UPDATE chat_conv SET cmt=? WHERE id=?', m.cmt || null, id);   // bình luận chờ trả lời riêng (tin Messenger thì xoá)
     if (m.dir === 'in') {
       await run(env, "UPDATE chat_conv SET last_at=?, last_text=?, last_dir='in', last_in=?, wait_since=COALESCE(wait_since,?), unread=unread+1, st='open' WHERE id=?", at, prev, at, at, id);
-    } else if (m.by === 'Fanpage' && c && c.wait_since && c.last_in && at - c.last_in < 20000) {
-      // câu chào / trả lời tự động của Fanpage (đến trong 20 giây sau tin khách): chưa tính là đã trả lời
+    } else if ((m.by === 'Fanpage' || m.by === 'Zalo OA') && c && c.last_in && at - c.last_in < (m.by === 'Zalo OA' ? 5000 : 20000)) {
+      // câu chào / trả lời tự động của Fanpage, Zalo OA (menu, tin tự động; đến ngay sau tin khách): chưa tính là đã trả lời, máy không dừng
       await run(env, 'UPDATE chat_conv SET last_at=? WHERE id=?', at, id);
     } else {
       await run(env, "UPDATE chat_conv SET last_at=?, last_text=?, last_dir='out', wait_since=NULL, r1=0, r2=0, unread=0 WHERE id=?", at, prev, id);
@@ -234,16 +234,20 @@ export function chatRoutes(H) {
     // 4.9.0: AI (Gemini + web ĐMX) trả lời trước; lỗi / tắt / khiếu nại → kịch bản cũ
     const key = cfg.aiOn !== false ? await kvGet(env, 'gemini_key') : '';
     // kịch bản cũ đã xong vẫn trả lời tiếp; chỉ dừng khi nhân viên đã vào, hoặc 30 phút sau khi máy chuyển nhân viên
-    if (key && st.why !== 'staff' && !(st.why === 'ai' && now() - (st.ho || 0) < 30 * 60000) && (st.ai || 0) < 15 && detectFlow(text) !== 'khieunai') {
+    // 4.9.2: máy chuyển nhân viên rồi vẫn trả lời câu khác (bảo hành, chính sách...); chỉ báo nhân viên 1 lần mỗi 30 phút
+    if (/^#\S+$/.test(text.trim())) return;   // khách bấm menu Zalo (#mua_hang...): Zalo OA tự trả lời
+    if (key && st.why !== 'staff' && (st.ai || 0) < 20 && detectFlow(text) !== 'khieunai') {
       try {
         const hist = (await all(env, 'SELECT dir,text FROM chat_msg WHERE conv=? ORDER BY id DESC LIMIT 16', c.id)).reverse().filter(m => !isSys(m.text));
-        const a = await aiReply({ key, model: await kvGet(env, 'gemini_model'), hist, x: o.x, nick: o.nick, phone: o.known || o.phone, open: cfg.open, close: cfg.close, closed: o.closed });
+        const a = await aiReply({ key, model: await kvGet(env, 'gemini_model'), hist, x: o.x, nick: o.nick, phone: o.known || o.phone, open: cfg.open, close: cfg.close, closed: o.closed, prod: st.p });
+        await aiLog(env, { c: c.id, q: text.slice(0, 80), pq: a.pq || '', n: a.src.length, err: a.err || '', ho: a.handoff ? 1 : 0 });
         if (a.msgs.length) {
           st.ai = (st.ai || 0) + 1; st.k = st.k || 'ai'; st.step = Math.max(st.step || 0, 1);
-          if (a.handoff) { st.stop = true; st.why = 'ai'; st.ho = now(); } else if (st.why === 'ai') { delete st.why; }
-          r = { st, msgs: a.msgs, handoff: a.handoff, note: a.note };
+          let ho = a.handoff;
+          if (ho) { st.stop = true; if (st.why === 'ai' && now() - (st.ho || 0) < 30 * 60000) ho = false; else { st.why = 'ai'; st.ho = now(); } }
+          r = { st, msgs: a.msgs, handoff: ho, note: a.note };
         }
-      } catch (e) { console.error('chat ai', e && e.message); }
+      } catch (e) { console.error('chat ai', e && e.message); aiLog(env, { c: c.id, q: text.slice(0, 80), err: String(e && e.message || e).slice(0, 160) }); }
     }
     if (!r) r = nextReply(st, text, o);
     if (!r) return;
@@ -260,6 +264,10 @@ export function chatRoutes(H) {
       await sendOut(env, c, { text: r.msgs[i], by: 'Tự động', auto: true });
     }
     // 4.8.2: bỏ máy tự gửi thẻ Zalo xin SĐT (thẻ đòi khách điền nhiều thông tin, khách hầu như không điền)
+  }
+  /** nhật ký AI gần nhất (kv chat_ailog, 30 dòng) để kiểm tra máy có tra được web ĐMX không */
+  async function aiLog(env, x) {
+    try { const l = (await kvGet(env, 'chat_ailog')) || []; l.unshift(Object.assign({ at: now() }, x)); await kvSet(env, 'chat_ailog', l.slice(0, 30)); } catch (e) {}
   }
   /** Zalo: gửi thẻ "Chia sẻ thông tin" – khách bấm là OA nhận tên + SĐT + địa chỉ (sự kiện user_submit_info) */
   async function zlAskInfo(env, c, by) {

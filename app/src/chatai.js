@@ -56,20 +56,22 @@ export async function dmxSpecs(url) {
 /** Từ khoá tìm sản phẩm trong tin khách: mã máy (VD RT20HAR8DBU) hoặc câu có tên loại hàng/hãng */
 const BRANDS = ['samsung', 'lg', 'sony', 'toshiba', 'panasonic', 'daikin', 'casper', 'aqua', 'sharp', 'electrolux', 'hitachi', 'mitsubishi', 'tcl', 'xiaomi', 'apple', 'iphone', 'oppo', 'vivo', 'realme', 'karofi', 'kangaroo', 'sunhouse', 'philips', 'gree', 'midea', 'beko', 'funiki', 'nagakawa', 'ariston', 'ferroli', 'asanzo', 'coex', 'hisense', 'comfee', 'galaxy', 'macbook', 'ipad', 'asus', 'acer', 'dell', 'hp', 'lenovo', 'msi'];
 const KINDS = ['tu lanh', 'may lanh', 'dieu hoa', 'may giat', 'may say', 'tivi', 'tv', 'loa', 'may nuoc nong', 'may loc nuoc', 'noi com', 'noi chien', 'lo vi song', 'bep tu', 'bep ga', 'quat', 'may hut bui', 'robot hut bui', 'dien thoai', 'laptop', 'may tinh bang', 'dong ho', 'tai nghe', 'tu dong', 'tu mat', 'may rua chen', 'may hut mui', 'may say toc', 'binh nuoc nong', 'may xay'];
-export function productQuery(texts) {
+const ALIAS = [[/\bdieu hoa\b/, 'may lanh'], [/\bnoi (thuong|nap gai|co|dien)\b|\bnoi com\b/, 'noi com'], [/\bnoi ap suat\b/, 'noi ap suat'], [/\bloc nuoc\b/, 'may loc nuoc'], [/\bnuoc nong\b/, 'may nuoc nong'], [/\bti vi\b|\btivi\b|\btv\b/, 'tivi']];
+const kindOf = p => { for (const [re, k] of ALIAS) if (re.test(p)) return k; return KINDS.find(x => p.includes(' ' + x + ' ')) || ''; };
+/** texts: tin khách (cũ → mới); outs: tin cửa hàng (để biết đang nói loại hàng gì). Gộp loại + hãng + dung tích từ nhiều tin. */
+export function productQuery(texts, outs) {
+  let k = '', b = '', extra = '';
   for (const t of [...texts].reverse()) {
     const code = /\b(?=[A-Za-z0-9/-]*\d)(?=[A-Za-z0-9/-]*[A-Za-z])[A-Za-z0-9][A-Za-z0-9/-]{4,24}\b/.exec(t);
-    if (code && !/^\d+([.,]\d+)?(k|tr|m2|m|kg|l|lit|inch|in|hp|w|btu)?$/i.test(code[0]) && !/^0\d{9}$/.test(code[0])) return { q: code[0], code: true };
+    if (!k && !b && code && !/^\d+([.,]\d+)?(k|tr|m2|m|kg|l|lit|inch|in|hp|w|btu)?$/i.test(code[0]) && !/^0\d{9}$/.test(code[0])) return { q: code[0], code: true };
     const p = ' ' + plain(t).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ') + ' ';
-    const k = KINDS.find(x => p.includes(' ' + x + ' ')), b = BRANDS.find(x => p.includes(' ' + x + ' '));
-    if (k || b) {
-      const extra = (/(\d{2,3})\s*(inch|in|lit|lít|l)\b|\b(\d(?:[.,]\d)?)\s*(hp|ngựa|ngua|kg)\b|\b\d{4,5}\s*btu\b/i.exec(t) || [])[0] || '';
-      return { q: [k || '', b || '', extra].filter(Boolean).join(' ').trim(), code: false };
-    }
+    k = k || kindOf(p); b = b || BRANDS.find(x => p.includes(' ' + x + ' ')) || '';
+    extra = extra || (/(\d{2,3})\s*(inch|in|lit|lít|l)\b|\b(\d(?:[.,]\d)?)\s*(hp|ngựa|ngua|kg)\b|\b\d{4,5}\s*btu\b/i.exec(t) || [])[0] || '';
   }
-  return null;
+  if (!k) for (const t of [...(outs || [])].reverse()) { k = kindOf(' ' + plain(t).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ') + ' '); if (k) break; }
+  if (!k && !b) return null;
+  return { q: [k, b, extra].filter(Boolean).join(' ').trim(), code: false };
 }
-
 /* ---------------- Gemini ---------------- */
 async function gemini(key, pick, prompt) {
   const models = [pick].concat(MODELS).filter((m, i, a) => m && a.indexOf(m) === i);
@@ -115,8 +117,8 @@ export const hasPrice = s => /\d[\d.,]*\s*(đ|₫|vnđ|vnd|đồng|dong)\b|\d+([
  */
 export async function aiReply(o) {
   const ins = o.hist.filter(m => m.dir === 'in').map(m => m.text || '').filter(Boolean).slice(-6);
-  const pq = productQuery(ins);
-  let ctx = '', src = [];
+  const pq = productQuery(ins, o.hist.filter(m => m.dir === 'out').map(m => m.text || '').slice(-4));
+  let ctx = '', src = [], err = '';
   if (pq) {
     try {
       const list = await dmxSearch(pq.q, 5);
@@ -131,7 +133,7 @@ export async function aiReply(o) {
           if (sp && (sp.spec || sp.hl)) ctx += '\nTHÔNG SỐ "' + (sp.title || pick.name) + '" (' + pick.url + '):\n' + sp.spec + '\n' + sp.hl + '\n';
         }
       } else ctx += 'Tìm "' + pq.q + '" trên dienmayxanh.com: không thấy sản phẩm nào.\n';
-    } catch (e) { ctx += '(Không đọc được web Điện Máy Xanh lúc này: ' + e.message + ')\n'; }
+    } catch (e) { err = 'web ĐMX: ' + e.message; ctx += '(Không đọc được web Điện Máy Xanh lúc này)\n'; }
   }
   const xx = o.x === 'chi' ? 'chị' : o.x === 'anh' ? 'anh' : '';
   const hist = o.hist.slice(-14).map(m => (m.dir === 'in' ? 'KHÁCH: ' : 'CỬA HÀNG: ') + (m.text || '[ảnh/tệp]')).join('\n');
@@ -145,7 +147,7 @@ CÁCH NÓI:
 ${o.closed ? '- Đang ngoài giờ mở cửa: nói nhân viên sẽ liên hệ sớm vào sáng mai.\n' : ''}
 LUẬT BẮT BUỘC:
 1. TUYỆT ĐỐI KHÔNG nói giá, số tiền, mức giảm, phí giao cụ thể. Khách hỏi giá → nói "để em kiểm tra giá chính xác tại cửa hàng rồi báo" và đặt handoff=true (có thể xin số điện thoại để báo giá).
-2. CHỈ nói điều có trong CHÍNH SÁCH, DỮ LIỆU WEB bên dưới hoặc thông tin cửa hàng. Không bịa thông số, không bịa tồn kho, không hứa điều không có. Không chắc → nói "để em kiểm tra chính xác rồi báo" và handoff=true.
+2. CHỈ nói điều có trong CHÍNH SÁCH, DỮ LIỆU WEB bên dưới hoặc thông tin cửa hàng. Không bịa thông số, không bịa tồn kho, không hứa điều không có. Không chắc → nói "để em kiểm tra chính xác rồi báo" và handoff=true. Nhưng nếu DỮ LIỆU WEB có sản phẩm hợp nhu cầu thì PHẢI gợi ý luôn (đừng hẹn kiểm tra); câu hỏi về bảo hành, đổi trả, giao lắp, trả góp thì trả lời theo CHÍNH SÁCH, không handoff.
 3. Gợi ý sản phẩm: chỉ được nêu tên các sản phẩm trong danh sách tìm thấy (tối đa 3), không nêu giá. Có thể gửi kèm link sản phẩm.
 4. Còn hàng ở cửa hàng hay không: không biết → "em kiểm tra kho rồi báo", handoff=true.
 5. Khách phàn nàn, bực bội, khiếu nại → xin lỗi chân thành, handoff=true.
@@ -166,5 +168,5 @@ Viết tin trả lời cho tin cuối của KHÁCH. Trả về JSON đúng dạn
     msgs = [(xx ? 'Dạ ' + xx : 'Dạ') + ' đợi em xíu, em kiểm tra giá chính xác tại cửa hàng rồi báo ' + (xx || 'mình') + ' liền nha.'];
     handoff = true; note = 'Khách hỏi giá';
   }
-  return { msgs, handoff, note, src };
+  return { msgs, handoff, note, src, pq: pq ? pq.q : '', err };
 }

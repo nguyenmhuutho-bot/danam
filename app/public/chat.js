@@ -558,7 +558,7 @@
           try {
             const r = await J('/api/chat/ai/test', { q: v('aiQ') });
             R.innerHTML = r.msgs.map(m => '<div style="background:var(--z-out);color:var(--z-out-i);padding:8px 12px;border-radius:14px;margin:4px 0">' + esc(m) + '</div>').join('') +
-              '<small>' + (r.handoff ? '<b class="bad">Chuyển nhân viên</b>: ' + esc(r.note || '') + ' · ' : '') + (r.ms / 1000).toFixed(1) + ' giây' + (r.src.length ? ' · tra ' + r.src.length + ' sản phẩm trên web ĐMX' : '') + '</small>';
+              '<small>' + (r.handoff ? '<b class="bad">Chuyển nhân viên</b>: ' + esc(r.note || '') + ' · ' : '') + (r.ms / 1000).toFixed(1) + ' giây' + (r.pq ? ' · tìm "' + esc(r.pq) + '": ' + (r.src.length ? r.src.length + ' sản phẩm trên web ĐMX' : 'không thấy') : '') + (r.err ? ' · <b class="bad">' + esc(r.err) + '</b>' : '') + '</small>';
           } catch (er) { R.innerHTML = '<span class="bad">' + esc(er.message) + '</span>'; }
           return;
         }
