@@ -18,7 +18,7 @@ import { cvqlRoutes } from './cvql.js';
 import { dashRoutes, maMap } from './dash.js';
 import { b4Routes } from './b4.js';
 
-const VERSION = '4.1.1';
+const VERSION = '4.1.2';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
