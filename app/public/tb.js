@@ -163,7 +163,7 @@
     const td = n.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
     return dd === td ? hm : hm + ' · ' + dd;
   }
-  function logoutLocal() { T.token = ''; ['tok', 'me58', 'dd_me'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); location.replace('/'); }
+  function logoutLocal() { T.token = ''; ['tok', 'me58', 'dd_me', 'chB'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); location.replace('/'); }
 
   /* ---------- dựng tab ---------- */
   function mount() {

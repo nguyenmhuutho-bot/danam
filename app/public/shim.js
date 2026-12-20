@@ -16,7 +16,7 @@
   // Nhân viên: trang cũ đọc tên từ dd_me → gắn cứng theo tài khoản
   if (TOKEN && me && me.role === 'staff') LS.set('dd_me', me.name);
 
-  function logout() { LS.del('tok'); LS.del('me58'); LS.del('dd_me'); location.replace('/'); }
+  function logout() { LS.del('tok'); LS.del('me58'); LS.del('dd_me'); LS.del('chB'); location.replace('/'); }
 
   async function call(fn, args) {
     if (!TOKEN) return new Promise(() => {}); // chưa đăng nhập: chờ mãi (màn đăng nhập đang hiện)

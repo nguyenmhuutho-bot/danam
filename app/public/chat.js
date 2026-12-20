@@ -17,7 +17,7 @@
     return day(ms) === day(Date.now()) ? hm(ms) : day(ms).slice(8) + '/' + day(ms).slice(5, 7);
   };
   const dur = m => m < 60 ? m + ' phút' : m < 1440 ? Math.floor(m / 60) + ' giờ' + (m % 60 ? ' ' + (m % 60) + "'" : '') : Math.floor(m / 1440) + ' ngày';
-  const C = { b: null, conv: null, z: null };
+  const C = { b: (() => { try { return JSON.parse(localStorage.getItem('chB') || 'null'); } catch (e) { return null; } })(), conv: null, z: null };
   const SV = p => '<svg viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>';
   const I = {
     mess: SV('<path d="M12 3C7 3 3 6.7 3 11.3c0 2.6 1.3 4.9 3.3 6.4V21l3-1.7c.9.3 1.8.4 2.7.4 5 0 9-3.7 9-8.4S17 3 12 3z"/><path d="m7.5 13.6 3-3.3 2.1 2 3.4-2.3-3 3.3-2.1-2z"/>'),
@@ -118,8 +118,10 @@
   }
   async function badge() {
     if (!localStorage.getItem('tok') || !A()) return;
-    try { C.b = await J('/api/chat/badge'); navBtn(); } catch (e) {}
+    try { C.b = await J('/api/chat/badge'); try { localStorage.setItem('chB', JSON.stringify(C.b)); } catch (e) {} navBtn(); } catch (e) {}
   }
+  /** Vẽ nút ngay từ bản nhớ lần trước (chờ thanh dưới có sẵn), rồi badge() cập nhật sau */
+  function navWait(k) { if (!C.b || !C.b.on) return; if (navBtn() || (k = (k || 0) + 1) > 40) return; setTimeout(() => navWait(k), 50); }
   function home() { return ''; }   // đã có nút riêng ở thanh dưới
 
   /* ---------------- danh sách (toàn màn) ---------------- */
@@ -588,7 +590,7 @@
   window.CHAT = { home, open, list, chat, cfgSheet, badge };
   document.addEventListener('DOMContentLoaded', () => {
     if (!localStorage.getItem('tok')) return;
-    css(); setTimeout(badge, 300);
+    css(); navWait(); badge();
     setInterval(() => { if (!document.hidden) badge(); }, 60000);
     const q = new URLSearchParams(location.search).get('chat');
     if (q !== null) {
