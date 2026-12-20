@@ -110,6 +110,9 @@ export function chatRoutes(H) {
     const prev = clip(m.text, 200) || attLabel(att);
     if (m.dir === 'in') {
       await run(env, "UPDATE chat_conv SET last_at=?, last_text=?, last_dir='in', last_in=?, wait_since=COALESCE(wait_since,?), unread=unread+1, st='open' WHERE id=?", at, prev, at, at, id);
+    } else if (m.by === 'Fanpage' && c && c.wait_since && c.last_in && at - c.last_in < 20000) {
+      // câu chào / trả lời tự động của Fanpage (đến trong 20 giây sau tin khách): chưa tính là đã trả lời
+      await run(env, 'UPDATE chat_conv SET last_at=? WHERE id=?', at, id);
     } else {
       await run(env, "UPDATE chat_conv SET last_at=?, last_text=?, last_dir='out', wait_since=NULL, r1=0, r2=0, unread=0 WHERE id=?", at, prev, id);
     }
