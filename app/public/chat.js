@@ -84,6 +84,9 @@
     '.chB.im{padding:3px;background:transparent!important;box-shadow:none}.chB img{display:block;max-width:100%;max-height:300px;border-radius:13px}.chB a{color:inherit}' +
     '.chRt{display:flex;gap:4px;margin:2px 2px 0;justify-content:flex-end}.chRt button{width:30px;height:26px;border:0;background:none;color:var(--a-mut);display:flex;align-items:center;justify-content:center;border-radius:8px}.chRt button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}.chRt button.on{color:var(--a-ink);background:var(--a-line)}' +
     '.chDf{flex:0 0 auto;padding:8px 12px;background:var(--a-card);border-top:1px solid var(--a-line);font-size:13px}.chDf[hidden]{display:none}.chDf .t{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--a-mut);font-size:12px}.chDf .t svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}.chDf .x{margin:4px 0 6px;white-space:pre-wrap;max-height:90px;overflow:auto}.chDf .a3-row{gap:6px}.chDf .a3-chip{min-height:32px}' +
+    '.chSec{background:var(--a-card);border:1px solid var(--a-line);border-radius:14px;margin:0 0 8px}.chSec>summary{display:flex;align-items:center;gap:8px;padding:13px 14px;cursor:pointer;list-style:none}.chSec>summary::-webkit-details-marker{display:none}.chSec>summary b{flex:1;font-size:15px}.chSec>summary span{font-size:12.5px;color:var(--a-mut);max-width:50%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chSec>summary span i{font-style:normal}.chSec>summary:after{content:"";width:8px;height:8px;border-right:2px solid var(--a-mut);border-bottom:2px solid var(--a-mut);transform:rotate(-45deg);transition:transform .2s}.chSec[open]>summary:after{transform:rotate(45deg)}.chSec .bd{padding:0 14px 14px}' +
+    '.chL{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;margin:10px 0 4px}.chQ{flex:0 0 20px;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--a-mut);background:none;color:var(--a-mut);font-size:12px;font-weight:800;line-height:1;padding:0;display:inline-flex;align-items:center;justify-content:center}' +
+    '.chS1{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--a-line);font-size:14px;font-weight:600}.chS1>span{flex:1}.chS1 input[type=checkbox]{width:22px;height:22px;accent-color:#0B1B3F}.chSub{margin-top:10px}.chSub>summary{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--a-mut);cursor:pointer}.chSv{position:sticky;bottom:8px;margin-top:6px;width:100%}.chHp ol{padding-left:18px;margin:0}.chHp li{margin:0 0 6px}' +
     '.chB.pend{opacity:.55}.chT{font-size:11px;color:var(--a-mut);margin:2px 4px 0}.chG .sp{flex:0 0 28px}' +
     '.chZW{flex:0 0 auto;text-align:center;font-size:12px;font-weight:700;color:var(--a-mut);padding:4px 10px}.chZW.bad{color:var(--a-red)}' +
     '.chZQ{flex:0 0 auto;max-height:40vh;overflow-y:auto;background:var(--a-card);border-top:1px solid var(--a-line)}.chZQ[hidden]{display:none}' +
@@ -449,74 +452,82 @@
       const f = D.fb, z = D.zl, c = D.cfg;
       const sub = f.sub ? (f.sub.app === 'ok' && f.sub.page === 'ok' ? '<span class="ok">Đang nhận tin' + (f.sub.feed === 'ok' ? ' + bình luận' : '') + '</span>' + (f.sub.feed && f.sub.feed !== 'ok' ? '<br><span class="bad">Chưa nhận bình luận: ' + esc(f.sub.feed) + '</span>' : '') : '<span class="bad">Đăng ký nhận tin lỗi: ' + esc(f.sub.app !== 'ok' ? f.sub.app : f.sub.page) + '</span>') : '';
       const zexp = z.exp ? Math.round((z.exp - Date.now()) / 3600e3) : 0;
+      const q = k => '<button type="button" class="chQ" data-h="' + k + '" aria-label="Hướng dẫn">?</button>';
+      const sw = (id, on, t, k) => '<label class="chS1"><span>' + t + '</span>' + (k ? q(k) : '') + '<input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '></label>';
+      const lb = (t, k) => '<div class="chL">' + t + (k ? q(k) : '') + '</div>';
+      const box = (t, st, body, open) => '<details class="chSec"' + (open ? ' open' : '') + '><summary><b>' + t + '</b>' + (st ? '<span>' + st + '</span>' : '') + '</summary><div class="bd">' + body + '</div></details>';
+      const okS = t => '<i class="ok">' + t + '</i>', badS = t => '<i class="bad">' + t + '</i>';
       s.body.innerHTML = '<div class="chCf">' +
-        // ----- Facebook
-        '<div class="a3c"><b style="font-size:16px">Fanpage Facebook</b><div class="a3-mu" style="margin-top:4px">' +
-        (f.page ? '<span class="ok">Đã kết nối: ' + esc(f.page.name) + '</span>' + (sub ? ' · ' + sub : '') : 'Chưa kết nối') + '</div>' +
-        (f.pages.length ? '<label class="lb">Chọn Fanpage cửa hàng</label><div class="a3-chips">' + f.pages.map(p => '<button type="button" class="a3-chip" data-pg="' + esc(p.id) + '">' + esc(p.name) + '</button>').join('') + '</div>' : '') +
-        '<ol><li>Vào <b>developers.facebook.com</b> › My Apps › mở app đang dùng đăng bài › <b>Add product</b>: thêm <b>Messenger</b> và <b>Facebook Login</b> (nếu chưa có).</li>' +
-        '<li><b>App settings › Basic</b>: chép <b>App ID</b>, <b>App Secret</b> dán vào 2 ô dưới › Lưu. Ở ô <b>Privacy Policy URL</b> dán link chính sách bên dưới.</li>' +
-        '<li><b>Facebook Login › Settings › Valid OAuth Redirect URIs</b>: dán link Callback bên dưới › Save.</li>' +
-        '<li>Bấm <b>Kết nối Fanpage</b> › chọn Fanpage cửa hàng › Cho phép hết. App tự đăng ký nhận tin.</li>' +
-        '<li>Khi app còn ở chế độ <b>Development</b>, chỉ tin của người có vai trò trong app (anh) về được: nhắn thử từ nick anh. Muốn nhận tin khách thật: <b>App Review</b> xin quyền <b>pages_messaging</b> rồi chuyển app sang <b>Live</b>.</li></ol>' +
-        '<label class="lb">App ID</label><input class="a3-in" id="fbId" inputmode="numeric" value="' + esc(f.appId) + '">' +
-        '<label class="lb">App Secret</label>' + sec(f.hasSecret, 'fbSec', 'Chuỗi 32 ký tự') +
-        '<label class="lb">Configuration ID (chỉ khi app loại Business dùng Facebook Login for Business)</label><input class="a3-in" id="fbCfg" inputmode="numeric" value="' + esc(f.cfgId) + '" placeholder="Để trống nếu không có">' +
-        '<button class="a3-btn sec" data-c="fbkeys" style="margin-top:6px">Lưu khoá Facebook</button>' +
-        '<button class="a3-btn" data-c="fbgo" style="margin-top:8px">' + ic('key') + (f.page ? 'Kết nối lại Fanpage' : 'Kết nối Fanpage') + '</button>' +
-        (f.page ? '<div class="a3-row" style="gap:8px;margin-top:8px"><button class="a3-btn sec sm" data-c="fbcheck" style="flex:1">Kiểm tra kết nối</button><button class="a3-btn sec sm" data-c="fboff" style="flex:1">Ngắt kết nối</button></div>' : '') +
-        '<label class="lb">Link Callback (dán vào Facebook Login)</label>' + cp(f.cb, 'cpFbCb') +
-        '<label class="lb">Link chính sách quyền riêng tư</label>' + cp(D.privacy, 'cpPv') +
-        '<details style="margin-top:8px"><summary class="a3-mu">Cách khác: dán mã truy cập / cài webhook tay</summary>' +
-        '<div class="a3-mu" style="margin:6px 0">Graph API Explorer › chọn app › thêm quyền pages_messaging, pages_manage_metadata, pages_read_engagement, pages_show_list › Generate Access Token › chép mã (bắt đầu bằng EA…) dán vào đây.</div>' +
-        '<textarea class="a3-ta" id="fbTok" rows="2" placeholder="EAA…"></textarea><button class="a3-btn sec sm" data-c="fbtok">Dùng mã này</button>' +
-        '<label class="lb">Webhook (Messenger › Settings) nếu cần cài tay</label>' + cp(f.hook, 'cpFbHook') + cp(f.verify, 'cpFbVer') + '<div class="a3-mu">Ô thứ 2 là Verify token. Chọn sự kiện: messages, message_echoes, messaging_postbacks.</div></details></div>' +
-        // ----- Zalo
-        '<div class="a3c"><b style="font-size:16px">Zalo OA</b><div class="a3-mu" style="margin-top:4px">' +
-        (z.oa ? '<span class="ok">Đã kết nối: ' + esc(z.oa.name || z.oa.id) + '</span>' + (zexp > 0 ? ' · mã còn ' + zexp + ' giờ (tự làm mới)' : '') : 'Chưa kết nối') +
-        (z.err ? '<br><span class="bad">' + esc(z.err) + '</span>' : '') + (z.oa && !z.hasOa ? '<br><span class="bad">Thiếu OA Secret Key: chưa nhận được tin.</span>' : '') + '</div>' +
-        '<ol><li>Vào <b>developers.zalo.me</b> › tạo ứng dụng (hoặc mở ứng dụng có sẵn) › <b>Official Account</b> › liên kết OA cửa hàng.</li>' +
-        '<li><b>Xác thực domain</b>: nhập domain <code>' + esc(z.domain.replace(/^https?:\/\//, '')) + '</code> › chọn cách <b>tải file HTML</b> › chép <b>tên file</b> (zalo_verifier….html) dán vào ô bên dưới › Lưu › quay lại Zalo bấm <b>Xác thực</b>.</li>' +
-        '<li><b>Official Account › Thiết lập chung</b>: <b>Callback URL</b> = link Callback bên dưới; bật quyền gửi tin và đọc thông tin người dùng.</li>' +
-        '<li><b>Webhook</b>: URL = link Webhook bên dưới; bật sự kiện <b>người dùng gửi tin nhắn</b> (tất cả loại) và <b>OA gửi tin nhắn</b>. Chép <b>OA Secret Key</b> dán vào đây.</li>' +
-        '<li><b>Thông tin ứng dụng</b>: chép <b>ID ứng dụng</b> + <b>Khóa bí mật của ứng dụng</b> › Lưu › bấm <b>Kết nối Zalo OA</b> › chọn OA › Cho phép.</li></ol>' +
-        '<label class="lb">Tên file xác thực domain</label><input class="a3-in" id="zlVer" value="' + esc(z.verifyFile) + '" placeholder="zalo_verifier….html">' +
-        '<label class="lb">ID ứng dụng (App ID)</label><input class="a3-in" id="zlId" inputmode="numeric" value="' + esc(z.appId) + '">' +
-        '<label class="lb">Khóa bí mật của ứng dụng</label>' + sec(z.hasSecret, 'zlSec', 'App Secret Key') +
-        '<label class="lb">OA Secret Key (trang Webhook)</label>' + sec(z.hasOa, 'zlOa', 'OA Secret Key') +
-        '<button class="a3-btn sec" data-c="zlkeys" style="margin-top:6px">Lưu khoá Zalo</button>' +
-        '<button class="a3-btn" data-c="zlgo" style="margin-top:8px">' + ic('key') + (z.oa ? 'Kết nối lại Zalo OA' : 'Kết nối Zalo OA') + '</button>' +
-        (z.oa ? '<button class="a3-btn sec sm" data-c="zloff" style="margin-top:8px">Ngắt kết nối</button>' : '') +
-        '<label class="lb">Link Callback</label>' + cp(z.cb, 'cpZlCb') + '<label class="lb">Link Webhook</label>' + cp(z.hook, 'cpZlHook') + '</div>' +
-        // ----- lịch sử cũ
-        '<div class="a3c"><b style="font-size:16px">Lấy lịch sử tin nhắn cũ</b><div class="a3-mu" style="margin-top:4px">Facebook: mỗi khách lấy tối đa 25 tin gần nhất. Zalo: chỉ lấy được danh sách khách (tên, ảnh, SĐT nếu khách chia sẻ), không lấy được nội dung tin cũ. Khách cũ vào mục Đã xong, không nhắc.</div>' +
-        '<label class="lb">Lấy từ ngày</label><input class="a3-in" id="impD" type="date" value="' + new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 8) + '01">' +
-        '<div class="a3-mu" id="impS" style="margin:6px 0"></div><button class="a3-btn sec" data-c="imp">Lấy lịch sử</button>' +
-        '<div class="a3-mu" style="margin-top:12px">Tin Zalo cũ: Zalo chặn máy chủ ngoài Việt Nam, phải lấy qua máy tính ở cửa hàng / ở nhà có cài script Tampermonkey.</div>' +
-        '<div class="a3-mu" id="zlrS" style="margin:6px 0"></div><button class="a3-btn sec" data-c="zlr">Lấy tin Zalo qua máy này</button></div>' +
-        // ----- trực + giờ + nhắc
-        '<div class="a3c"><b style="font-size:16px">Người trực tin nhắn hôm nay</b><div class="a3-mu" style="margin-top:4px">Mặc định là người trực BCNB - MXH (Phân công): <b>' + esc(short(D.duty.auto) || 'chưa có') + '</b>. ADMIN và Trưởng ca luôn xem và trả lời được.</div>' +
-        '<select class="a3-sel" id="cfDuty" style="margin-top:8px"><option value="">Theo Phân công' + (D.duty.auto ? ' (' + esc(short(D.duty.auto)) + ')' : '') + '</option>' + D.staff.map(n => '<option' + (D.duty.ov === n ? ' selected' : '') + ' value="' + esc(n) + '">' + esc(n) + '</option>').join('') + '</select>' +
-        '<button class="a3-btn sec sm" data-c="duty">Lưu người trực hôm nay</button></div>' +
-        '<div class="a3c"><b style="font-size:16px">Giờ làm việc &amp; nhắc</b>' +
-        '<div class="a3-row" style="gap:8px"><div style="flex:1"><label class="lb">Mở cửa</label><input class="a3-in" id="cfO" type="time" value="' + esc(c.open) + '"></div><div style="flex:1"><label class="lb">Đóng cửa</label><input class="a3-in" id="cfC" type="time" value="' + esc(c.close) + '"></div></div>' +
-        '<div class="a3-row" style="gap:8px"><div style="flex:1"><label class="lb">Nhắc người trực sau (phút)</label><input class="a3-in" id="cfR1" inputmode="numeric" value="' + c.r1 + '"></div><div style="flex:1"><label class="lb">Báo QL, Trưởng ca sau (phút)</label><input class="a3-in" id="cfR2" inputmode="numeric" value="' + c.r2 + '"></div></div>' +
-        '<div class="chSw"><span><b>Trả lời tự động theo tình huống</b><small>Hỏi giá, khuyến mãi, trả góp, giao lắp, bảo hành, còn hàng… Gọi khách theo tên, hỏi 2 bước rồi xin SĐT. Nhân viên trả lời là máy dừng.</small></span><input type="checkbox" id="cfBot"' + (c.botOn ? ' checked' : '') + '></div>' +
-        '<div class="chSw"><span><b>Dùng AI tra web Điện Máy Xanh</b><small>Gemini đọc câu khách hỏi, tra chính sách + thông số máy trên dienmayxanh.com rồi trả lời. Không nói giá; không chắc thì hẹn kiểm tra và báo người trực. Lỗi AI thì quay về kịch bản.</small></span><input type="checkbox" id="cfAi"' + (c.aiOn !== false ? ' checked' : '') + '></div>' +
-        '<label class="lb">Dạy máy (mỗi dòng 1 kinh nghiệm, VD: Nồi cơm 4 người → tư vấn 1.2–1.8 lít)</label><textarea class="a3-ta" id="cfTeach" rows="5" placeholder="Máy lạnh phòng dưới 15m² → 1 HP&#10;Khách hỏi lắp máy lạnh → nhắc có khảo sát tại nhà">' + esc(c.teach || '') + '</textarea>' +
-        '<div style="margin:6px 0 4px"><textarea class="a3-ta" id="aiQ" rows="2" placeholder="Thử hỏi máy, VD: tủ lạnh samsung 2 cánh có inverter không em"></textarea>' +
-        '<button class="a3-btn sec" data-c="aiT" style="margin-top:6px">Thử hỏi máy</button> <button class="a3-btn sec" data-c="aiLog" style="margin-top:6px">Nhật ký máy</button><div id="aiR" class="a3-mu" style="margin-top:6px;white-space:pre-wrap"></div></div>' +
-        '<div class="chSw"><span><b>Máy soạn, người gửi</b><small>Trong giờ mở cửa máy chỉ soạn sẵn câu trả lời, nhân viên xem rồi gửi. Quá số phút bên dưới chưa ai trả lời thì máy tự gửi. Ngoài giờ máy gửi luôn.</small></span><input type="checkbox" id="cfDr"' + (c.draft ? ' checked' : '') + '></div>' +
-        '<label class="lb">Máy tự gửi bản soạn sau (phút)</label><input class="a3-in" id="cfDm" inputmode="numeric" value="' + (c.draftMin || 3) + '">' +
-        '<div class="chSw"><span><b>Hỏi thăm sau mua</b><small>Khách gắn nhãn Đã chốt: 3 ngày sau máy nhắn hỏi thăm (Zalo, hoặc Facebook trong 24 giờ); không nhắn được thì báo người trực gọi. Khách Hẹn qua xem: hôm sau nhắc người trực gọi lại.</small></span><input type="checkbox" id="cfCare"' + (c.care !== false ? ' checked' : '') + '></div>' +
-        '<label class="lb">Link bản đồ cửa hàng (máy gửi khi khách hỏi đường)</label><input class="a3-in" id="cfMap" value="' + esc(c.maps || '') + '">' +
-        '<label class="lb">Số điện thoại cửa hàng (tuỳ chọn)</label><input class="a3-in" id="cfHot" inputmode="tel" value="' + esc(c.hotline || '') + '">' +
-        '<label class="lb">Nút gợi ý khi khách mở Messenger lần đầu (mỗi dòng 1 nút, tối đa 4)</label><textarea class="a3-ta" id="cfIce" rows="4">' + esc((c.ice || []).join('\n')) + '</textarea>' +
-        '<div class="chSw"><span><b>Tự trả lời ngoài giờ</b><small>Chỉ dùng khi tắt trả lời tự động. Gửi 1 lần mỗi khách trong 12 giờ</small></span><input type="checkbox" id="cfAw"' + (c.awayOn ? ' checked' : '') + '></div>' +
-        '<textarea class="a3-ta" id="cfAwT" rows="3">' + esc(c.away) + '</textarea>' +
-        '<div class="chSw"><span><b>Facebook: trả lời tới 7 ngày</b><small>Chỉ bật khi Meta đã duyệt quyền Human Agent</small></span><input type="checkbox" id="cfTag"' + (c.fbTag ? ' checked' : '') + '></div>' +
-        '<label class="lb">Mẫu trả lời nhanh (mỗi dòng 1 mẫu)</label><textarea class="a3-ta" id="cfTpl" rows="6">' + esc((c.tpl || []).join('\n')) + '</textarea>' +
-        '<button class="a3-btn" data-c="cfsave" style="margin-top:6px">Lưu</button></div></div>';
+        box('Fanpage Facebook', f.page ? (f.sub && (f.sub.app !== 'ok' || f.sub.page !== 'ok') ? badS('Lỗi nhận tin') : okS(esc(f.page.name))) : badS('Chưa kết nối'),
+          (sub ? '<div class="a3-mu">' + sub + '</div>' : '') +
+          (f.pages.length ? lb('Chọn Fanpage') + '<div class="a3-chips">' + f.pages.map(p => '<button type="button" class="a3-chip" data-pg="' + esc(p.id) + '">' + esc(p.name) + '</button>').join('') + '</div>' : '') +
+          lb('App ID', 'fb') + '<input class="a3-in" id="fbId" inputmode="numeric" value="' + esc(f.appId) + '">' +
+          lb('App Secret') + sec(f.hasSecret, 'fbSec', 'Chuỗi 32 ký tự') +
+          lb('Configuration ID', 'fbcfg') + '<input class="a3-in" id="fbCfg" inputmode="numeric" value="' + esc(f.cfgId) + '" placeholder="Để trống nếu không có">' +
+          '<div class="a3-row" style="gap:8px;margin-top:8px"><button class="a3-btn sec sm" data-c="fbkeys" style="flex:1">Lưu khoá</button><button class="a3-btn sm" data-c="fbgo" style="flex:1">' + (f.page ? 'Kết nối lại' : 'Kết nối') + '</button></div>' +
+          (f.page ? '<div class="a3-row" style="gap:8px;margin-top:8px"><button class="a3-btn sec sm" data-c="fbcheck" style="flex:1">Kiểm tra</button><button class="a3-btn sec sm" data-c="fboff" style="flex:1">Ngắt</button></div>' : '') +
+          lb('Link Callback') + cp(f.cb, 'cpFbCb') + lb('Link chính sách') + cp(D.privacy, 'cpPv') +
+          '<details class="chSub"><summary>Cách khác: dán mã / webhook tay' + q('fbtok') + '</summary>' +
+          '<textarea class="a3-ta" id="fbTok" rows="2" placeholder="EAA…"></textarea><button class="a3-btn sec sm" data-c="fbtok">Dùng mã này</button>' +
+          lb('Webhook + Verify token') + cp(f.hook, 'cpFbHook') + cp(f.verify, 'cpFbVer') + '</details>') +
+        box('Zalo OA', z.oa ? (z.err || !z.hasOa ? badS(z.err ? 'Lỗi' : 'Thiếu OA Secret') : okS(esc(z.oa.name || z.oa.id))) : badS('Chưa kết nối'),
+          (z.oa ? '<div class="a3-mu">' + (zexp > 0 ? 'Mã còn ' + zexp + ' giờ (tự làm mới)' : '') + (z.err ? '<br><span class="bad">' + esc(z.err) + '</span>' : '') + '</div>' : '') +
+          lb('Tên file xác thực domain', 'zlver') + '<input class="a3-in" id="zlVer" value="' + esc(z.verifyFile) + '" placeholder="zalo_verifier….html">' +
+          lb('ID ứng dụng', 'zl') + '<input class="a3-in" id="zlId" inputmode="numeric" value="' + esc(z.appId) + '">' +
+          lb('Khoá bí mật ứng dụng') + sec(z.hasSecret, 'zlSec', 'App Secret Key') +
+          lb('OA Secret Key') + sec(z.hasOa, 'zlOa', 'OA Secret Key') +
+          '<div class="a3-row" style="gap:8px;margin-top:8px"><button class="a3-btn sec sm" data-c="zlkeys" style="flex:1">Lưu khoá</button><button class="a3-btn sm" data-c="zlgo" style="flex:1">' + (z.oa ? 'Kết nối lại' : 'Kết nối') + '</button></div>' +
+          (z.oa ? '<button class="a3-btn sec sm" data-c="zloff" style="margin-top:8px">Ngắt</button>' : '') +
+          lb('Link Callback') + cp(z.cb, 'cpZlCb') + lb('Link Webhook') + cp(z.hook, 'cpZlHook')) +
+        box('Người trực hôm nay', esc(short(D.duty.ov || D.duty.auto) || 'Chưa có'),
+          lb('Người trực', 'duty') + '<select class="a3-sel" id="cfDuty"><option value="">Theo Phân công' + (D.duty.auto ? ' (' + esc(short(D.duty.auto)) + ')' : '') + '</option>' + D.staff.map(n => '<option' + (D.duty.ov === n ? ' selected' : '') + ' value="' + esc(n) + '">' + esc(n) + '</option>').join('') + '</select>' +
+          '<button class="a3-btn sec sm" data-c="duty" style="margin-top:8px">Lưu</button>') +
+        box('Giờ mở cửa & nhắc', esc(c.open + '–' + c.close),
+          '<div class="a3-row" style="gap:8px"><div style="flex:1">' + lb('Mở cửa') + '<input class="a3-in" id="cfO" type="time" value="' + esc(c.open) + '"></div><div style="flex:1">' + lb('Đóng cửa') + '<input class="a3-in" id="cfC" type="time" value="' + esc(c.close) + '"></div></div>' +
+          '<div class="a3-row" style="gap:8px"><div style="flex:1">' + lb('Nhắc trực (phút)', 'r1') + '<input class="a3-in" id="cfR1" inputmode="numeric" value="' + c.r1 + '"></div><div style="flex:1">' + lb('Báo QL (phút)', 'r2') + '<input class="a3-in" id="cfR2" inputmode="numeric" value="' + c.r2 + '"></div></div>') +
+        box('Máy trả lời', c.aiOn !== false ? okS('AI đang bật') : c.botOn ? 'Kịch bản' : badS('Tắt'),
+          sw('cfBot', c.botOn, 'Trả lời tự động', 'bot') + sw('cfAi', c.aiOn !== false, 'Dùng AI + web ĐMX', 'ai') +
+          sw('cfDr', c.draft, 'Máy soạn, người gửi', 'draft') +
+          '<div class="chS1"><span>Tự gửi bản soạn sau (phút)</span><input class="a3-in" id="cfDm" inputmode="numeric" value="' + (c.draftMin || 3) + '" style="width:64px;text-align:center"></div>' +
+          sw('cfCare', c.care !== false, 'Hỏi thăm sau mua', 'care') +
+          lb('Dạy máy', 'teach') + '<textarea class="a3-ta" id="cfTeach" rows="4" placeholder="Nồi cơm 4 người → 1.2–1.8 lít">' + esc(c.teach || '') + '</textarea>' +
+          lb('Thử hỏi máy') + '<textarea class="a3-ta" id="aiQ" rows="2" placeholder="VD: tủ lạnh samsung 2 cánh có inverter không em"></textarea>' +
+          '<div class="a3-row" style="gap:8px;margin-top:6px"><button class="a3-btn sec sm" data-c="aiT" style="flex:1">Thử</button><button class="a3-btn sec sm" data-c="aiLog" style="flex:1">Nhật ký máy</button></div><div id="aiR" class="a3-mu" style="margin-top:6px;white-space:pre-wrap"></div>') +
+        box('Thông tin cửa hàng', '',
+          lb('Link bản đồ', 'maps') + '<input class="a3-in" id="cfMap" value="' + esc(c.maps || '') + '">' +
+          lb('SĐT cửa hàng') + '<input class="a3-in" id="cfHot" inputmode="tel" value="' + esc(c.hotline || '') + '" placeholder="Tuỳ chọn">' +
+          lb('Nút gợi ý Messenger', 'ice') + '<textarea class="a3-ta" id="cfIce" rows="4">' + esc((c.ice || []).join('\n')) + '</textarea>') +
+        box('Mẫu trả lời & ngoài giờ', '',
+          lb('Mẫu trả lời nhanh', 'tpl') + '<textarea class="a3-ta" id="cfTpl" rows="5">' + esc((c.tpl || []).join('\n')) + '</textarea>' +
+          sw('cfAw', c.awayOn, 'Tự trả lời ngoài giờ', 'away') + '<textarea class="a3-ta" id="cfAwT" rows="3">' + esc(c.away) + '</textarea>' +
+          sw('cfTag', c.fbTag, 'Facebook trả lời tới 7 ngày', 'fbtag')) +
+        box('Lấy lịch sử tin cũ', '',
+          lb('Lấy từ ngày', 'imp') + '<input class="a3-in" id="impD" type="date" value="' + new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 8) + '01">' +
+          '<div class="a3-mu" id="impS" style="margin:6px 0"></div><button class="a3-btn sec sm" data-c="imp">Lấy lịch sử</button>' +
+          lb('Tin Zalo cũ', 'zlr') + '<div class="a3-mu" id="zlrS" style="margin:6px 0"></div><button class="a3-btn sec sm" data-c="zlr">Lấy tin Zalo qua máy này</button>') +
+        '<button class="a3-btn chSv" data-c="cfsave">Lưu cài đặt</button></div>';
+    };
+    const HELP = {
+      fb: ['Kết nối Fanpage', '<ol><li><b>developers.facebook.com</b> › My Apps › app đang dùng › Add product: <b>Messenger</b> + <b>Facebook Login</b>.</li><li>App settings › Basic: chép <b>App ID</b>, <b>App Secret</b> vào app › Lưu khoá. Ô Privacy Policy URL dán <b>Link chính sách</b>.</li><li>Facebook Login › Settings › Valid OAuth Redirect URIs: dán <b>Link Callback</b>.</li><li>Bấm <b>Kết nối</b> › chọn Fanpage › Cho phép hết.</li><li>App ở chế độ Development chỉ nhận tin của người có vai trò trong app. Khách thật: App Review xin <b>pages_messaging</b> rồi chuyển Live.</li></ol>'],
+      fbcfg: ['Configuration ID', 'Chỉ cần khi app loại Business dùng Facebook Login for Business. Không có thì để trống.'],
+      fbtok: ['Cách khác', 'Graph API Explorer › chọn app › thêm quyền pages_messaging, pages_manage_metadata, pages_read_engagement, pages_show_list › Generate Access Token › dán mã (EA…). Webhook tay: Messenger › Settings, chọn messages, message_echoes, messaging_postbacks.'],
+      zl: ['Kết nối Zalo OA', '<ol><li><b>developers.zalo.me</b> › ứng dụng › Official Account › liên kết OA cửa hàng.</li><li>Official Account › Thiết lập chung: <b>Callback URL</b> = Link Callback; bật quyền gửi tin + đọc thông tin người dùng.</li><li>Webhook: URL = Link Webhook; bật sự kiện người dùng gửi tin (tất cả loại) + OA gửi tin. Chép <b>OA Secret Key</b>.</li><li>Thông tin ứng dụng: chép ID + Khoá bí mật › Lưu khoá › <b>Kết nối</b> › chọn OA › Cho phép.</li></ol>'],
+      zlver: ['Xác thực domain', 'Zalo › Xác thực domain: nhập <code>' + esc(((D && D.zl.domain) || '').replace(/^https?:\/\//, '')) + '</code> › cách tải file HTML › chép tên file (zalo_verifier….html) dán vào đây › Lưu khoá › quay lại Zalo bấm Xác thực.'],
+      duty: ['Người trực', 'Mặc định là người trực BCNB - MXH theo Phân công. Chọn tay chỉ có hiệu lực hôm nay. ADMIN và Trưởng ca luôn xem và trả lời được.'],
+      r1: ['Nhắc người trực', 'Khách chờ quá số phút này chưa ai trả lời thì nhắc người trực (hoặc người đã nhận khách). Ngoài giờ mở cửa không nhắc.'],
+      r2: ['Báo QL', 'Khách chờ quá số phút này thì báo ADMIN và Trưởng ca đang ca.'],
+      bot: ['Trả lời tự động', 'Máy trả lời khách ngay (1–2 giây). Nhân viên trả lời là máy dừng với khách đó.'],
+      ai: ['AI + web ĐMX', 'Gemini đọc câu khách, tra chính sách và thông số máy trên dienmayxanh.com rồi trả lời. Không nói giá, không bịa; không chắc thì báo người trực. AI lỗi thì dùng kịch bản có sẵn.'],
+      draft: ['Máy soạn, người gửi', 'Trong giờ mở cửa máy chỉ soạn sẵn, nhân viên bấm Sửa rồi gửi / Gửi ngay / Bỏ. Quá số phút đặt bên dưới chưa ai trả lời thì máy tự gửi. Ngoài giờ máy gửi luôn.'],
+      care: ['Hỏi thăm sau mua', 'Khách Đã chốt: 3 ngày sau máy nhắn hỏi thăm (Zalo, hoặc Facebook còn trong 24 giờ); không nhắn được thì báo người trực gọi. Khách Hẹn qua xem: hôm sau nhắc người trực gọi lại.'],
+      teach: ['Dạy máy', 'Mỗi dòng 1 kinh nghiệm bán hàng, máy ưu tiên làm theo (trừ nói giá). VD: Máy lạnh phòng dưới 15m² → 1 HP. Bấm chê dưới tin máy rồi gõ câu đúng cũng tự thêm vào đây.'],
+      maps: ['Link bản đồ', 'Máy gửi link này kèm giờ mở cửa khi khách hỏi đường.'],
+      ice: ['Nút gợi ý Messenger', 'Mỗi dòng 1 nút (tối đa 4), hiện khi khách mở Messenger với Fanpage lần đầu. Bấm Lưu cài đặt là cập nhật lên Facebook.'],
+      tpl: ['Mẫu trả lời nhanh', 'Mỗi dòng 1 mẫu. Trong khung chat bấm tia sét để chèn.'],
+      away: ['Tự trả lời ngoài giờ', 'Chỉ dùng khi tắt Trả lời tự động. Gửi 1 lần mỗi khách trong 12 giờ.'],
+      fbtag: ['Trả lời tới 7 ngày', 'Chỉ bật khi Meta đã duyệt quyền Human Agent. Không thì Facebook chỉ cho trả lời trong 24 giờ.'],
+      imp: ['Lấy lịch sử', 'Facebook: mỗi khách tối đa 25 tin gần nhất. Zalo: chỉ lấy danh sách khách (tên, ảnh, SĐT nếu khách chia sẻ). Khách cũ vào Đã xong, không nhắc.'],
+      zlr: ['Tin Zalo cũ', 'Zalo chặn máy chủ ngoài Việt Nam: phải lấy qua máy tính ở Việt Nam có cài script Tampermonkey, mở app trên máy đó rồi bấm nút.']
     };
     const v = id => { const el = s.body.querySelector('#' + id); return el ? el.value.trim() : ''; };
     // lấy lịch sử: gọi từng bước khi bảng cài đặt còn mở (đóng thì máy chủ tự làm tiếp mỗi phút)
@@ -584,6 +595,8 @@
       if (c) { const el = s.body.querySelector('#' + c.dataset.cp); try { await navigator.clipboard.writeText(el.value); toast('Đã chép'); } catch (er) { el.select(); toast('Chạm giữ để chép', 'err'); } return; }
       const pg = e.target.closest('[data-pg]');
       if (pg) { try { toast(subMsg(await J('/api/chat/fb/page', { id: pg.dataset.pg }))); reload(); } catch (er) { toast(er.message, 'err'); } return; }
+      const hq = e.target.closest('[data-h]');
+      if (hq) { e.preventDefault(); e.stopPropagation(); const h = HELP[hq.dataset.h]; if (h) A().sheet({ title: h[0], full: false, html: '<div class="a3c chHp">' + h[1] + '</div>' }); return; }
       const b = e.target.closest('[data-c]'); if (!b) return;
       const k = b.dataset.c;
       try {
