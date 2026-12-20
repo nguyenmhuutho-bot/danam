@@ -32,9 +32,13 @@ const B58 = /[?&]b=58250\b/.test(location.search); // copy.html?b=58250 → 2 fi
 const TOROI = /[?&]b=toroi\b/.test(location.search); // copy.html?b=toroi → GAS "Tuyến tờ rơi"
 const PG = /[?&]b=pg\b/.test(location.search);
 const PHIEU = /[?&]b=phieu\b/.test(location.search); // copy.html?b=phieu → GAS "Phiếu mua hàng" (sheet 1896 EVENT)
+const KIEMKE = /[?&]b=kiemke\b/.test(location.search); // copy.html?b=kiemke → GAS "Kiểm kê 1896"
 const XUAT = /[?&]b=xuat\b/.test(location.search); // copy.html?b=xuat → xuất cấu hình 58250 sang app mới (1 lần) // copy.html?b=pg → GAS "DATA PG" (báo cáo bán hàng PG)
 const FILES = XUAT ? [
   { path: '../../app/tools/XuatCauHinh.gs', label: 'XuatCauHinh.gs', hint: 'GAS 58250 - AI › ＋ Tập lệnh › đặt tên "XuatCauHinh" › dán › chọn hàm xuatCauHinh › ▶ Chạy' }
+] : KIEMKE ? [
+  { path: '../../kiemke/gas/Loader.gs', label: 'Loader.gs', hint: 'dán đè TOÀN BỘ file Code.gs trong GAS (mở từ sheet 1896 - LỊCH KIỂM KÊ › Tiện ích mở rộng › Apps Script)' },
+  { path: '../../kiemke/gas/appsscript.json', label: 'appsscript.json', hint: 'dán đè file appsscript.json (bật hiện file này trong ⚙️ Cài đặt dự án)' }
 ] : PHIEU ? [
   { path: '../../phieu/gas/Loader.gs', label: 'Loader.gs', hint: 'dán đè TOÀN BỘ file Code.gs trong GAS (mở từ sheet 1896 EVENT › Tiện ích mở rộng › Apps Script)' },
   { path: '../../phieu/gas/appsscript.json', label: 'appsscript.json', hint: 'dán đè file appsscript.json (bật hiện file này trong ⚙️ Cài đặt dự án)' }
@@ -65,6 +69,11 @@ if (PHIEU) {
   document.title = 'Copy code – Phiếu mua hàng';
   document.querySelector('h1').textContent = '🎟 Cài trang Phiếu mua hàng vào Google Apps Script';
   document.querySelector('main p').innerHTML = 'Làm <b>1 lần</b>: mở sheet <b>1896 EVENT</b> › <b>Tiện ích mở rộng › Apps Script</b>. Dán 2 file dưới đây, bấm <b>Lưu</b>, chọn hàm <b>caiDat</b> › <b>▶ Chạy</b> để cấp quyền. Rồi <b>Triển khai › Tùy chọn triển khai mới › Ứng dụng web</b> (Thực thi: Tôi, Ai có quyền: Bất kỳ ai) › <b>Triển khai</b> và gửi link cho nhân viên.';
+}
+if (KIEMKE) {
+  document.title = 'Copy code – Kiểm kê 1896';
+  document.querySelector('h1').textContent = '📦 Cài trang Kiểm kê vào Google Apps Script';
+  document.querySelector('main p').innerHTML = 'Làm <b>1 lần</b>: mở sheet <b>1896 - LỊCH KIỂM KÊ</b> › <b>Tiện ích mở rộng › Apps Script</b>. Dán 2 file dưới đây, bấm <b>Lưu</b>, chọn hàm <b>caiDat</b> › <b>▶ Chạy</b> để cấp quyền. Rồi <b>Triển khai › Tùy chọn triển khai mới › Ứng dụng web</b> (Thực thi: Tôi, Ai có quyền: Bất kỳ ai) › <b>Triển khai</b> và gửi link cho nhân viên.';
 }
 if (TOROI) {
   document.title = 'Copy code – Tuyến tờ rơi';
