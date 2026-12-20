@@ -771,7 +771,7 @@ export function chatRoutes(H) {
       let rows;
       if (after) rows = await all(env, 'SELECT * FROM chat_msg WHERE conv=? AND id>? ORDER BY id LIMIT 200', c.id, after);
       else rows = (await all(env, 'SELECT * FROM chat_msg WHERE conv=? AND id<? ORDER BY id DESC LIMIT 60', c.id, before || 9e15)).reverse();
-      if (!c.name && !after && (!PTRY[c.id] || PTRY[c.id] < now() - 600e3)) { PTRY[c.id] = now(); const n = await profile(env, c); if (n) c.name = n, c.avatar = (await getConv(env, c.id)).avatar; }   // chưa có tên khách → thử lấy lại (tối đa 10 phút/lần)
+      if ((!c.name || !c.avatar) && !after && (!PTRY[c.id] || PTRY[c.id] < now() - (c.name ? 6 * 3600e3 : 600e3))) { PTRY[c.id] = now(); const n = await profile(env, c); if (n) c.name = n, c.avatar = (await getConv(env, c.id)).avatar; }   // chưa có tên → thử lại 10 phút/lần; chưa có ảnh (Facebook chưa duyệt quyền xem hồ sơ) → 6 giờ/lần
       if (url.searchParams.get('seen') && c.unread) { await run(env, 'UPDATE chat_conv SET unread=0 WHERE id=?', c.id); c.unread = 0; }
       return { conv: convOut(c), msgs: rows.map(msgOut), more: !after && rows.length === 60, now: now() };
     },
