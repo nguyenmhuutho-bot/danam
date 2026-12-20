@@ -49,17 +49,17 @@
     if (!k) return '';
     const p = Math.min(100, k.pct || 0), q = Math.min(100, k.qtg || 0);
     return '<div class="b4k" data-b4="db"><small>Doanh số tháng' + (k.den ? ' · đến ' + esc(k.den) : '') + '</small>' +
-      '<div class="big">' + vn(k.lk) + ' <i>/ ' + vn(k.tg) + ' tr</i></div>' +
+      '<div class="big"><span data-odo="kpi-lk">' + vn(k.lk) + '</span> <i>/ ' + vn(k.tg) + ' tr</i></div>' +
       '<div class="b4bar"><i style="width:' + p + '%"></i>' + (k.qtg ? '<u style="left:' + q + '%"></u>' : '') + '</div>' +
       '<div class="row"><span>Đạt ' + (k.pct || 0) + '%</span><span>' + (k.qtg ? 'Thời gian ' + k.qtg + '%' : '') + '</span><span>Dự kiến ' + (k.pctDk || '–') + '%</span></div>' +
-      '<div class="can">Cần <b>' + vn(k.can) + ' tr</b>/ngày · còn ' + (k.con || 0) + ' ngày</div>' +
+      '<div class="can">Cần <b><span data-odo="kpi-can">' + vn(k.can) + '</span> tr</b>/ngày · còn ' + (k.con || 0) + ' ngày</div>' +
       (k.nh && k.nh.length ? '<div class="nh">' + k.nh.filter(x => x.pct < 100).map(x => '<span>' + esc(x.t) + ' ' + x.pct + '%</span>').join('') + '</div>' : '') + '</div>';
   }
   function saiHtml(sai) {
     if (!sai) return '';
     if (!sai.length) return '<div class="b4ok">' + ic('check') + 'Không có việc sai. Mọi thứ đang đúng hạn.</div>';
     return '<div class="b4h"><h2>Việc sai</h2><span>' + sai.length + ' mục</span></div><div class="b4sai">' + sai.map(x =>
-      '<button type="button" class="b4s" data-b4="go" data-go="' + esc(x.go) + '"><b>' + esc(x.v) + '</b><strong>' + esc(x.t) + '</strong><small>' + esc(x.sub || '') + '</small><span class="go">Xử lý</span></button>').join('') + '</div>';
+      '<button type="button" class="b4s" data-b4="go" data-go="' + esc(x.go) + '"><b data-odo="sai-' + esc(x.t) + '">' + esc(x.v) + '</b><strong>' + esc(x.t) + '</strong><small>' + esc(x.sub || '') + '</small><span class="go">Xử lý</span></button>').join('') + '</div>';
   }
   function ccMini(cc) {
     if (!cc || !cc.top.length) return '';
@@ -70,7 +70,7 @@
   function monHtml(d) {
     const m = d.mon, c = d.myCc;
     if (!m && !c) return '';
-    const cell = (v, lb, cls, act) => '<button type="button" class="' + (cls || '') + '" data-b4="' + act + '"><b>' + v + '</b><small>' + lb + '</small></button>';
+    const cell = (v, lb, cls, act) => '<button type="button" class="' + (cls || '') + '" data-b4="' + act + '"><b data-odo="m-' + act + lb.length + '">' + v + '</b><small>' + lb + '</small></button>';
     return '<div class="b4m">' +
       (m ? cell(m.pct != null ? m.pct + '%' : vn(m.dt), 'DS ' + vn(m.dt) + '/' + vn(m.tg) + ' tr', m.pct >= 100 ? 'good' : m.pct < 70 ? 'bad' : '', 'db') + cell(m.hang ? m.hang + '/' + m.n : '–', 'Hạng doanh số', '', 'db')
         : cell('–', 'Doanh số', '', 'db') + cell('–', 'Hạng DS', '', 'db')) +

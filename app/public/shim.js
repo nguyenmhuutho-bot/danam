@@ -173,7 +173,7 @@ html[data-theme=dark] #pw58 .bx{background:#15171C;color:#F5F6FA;box-shadow:0 0 
 .u062-f.bad .u062-box{box-shadow:inset 0 0 0 1.5px var(--ux-danger);background:rgba(255,138,147,.14)}
 .u062-box input{flex:1;min-width:0;height:100%;border:0;padding:0 16px;background:none;font-size:16px;font-weight:600;color:var(--ux-ink);outline:none}
 .u062-box input:focus-visible{outline:none}
-.u062-box input::placeholder{color:var(--ux-ink-3);font-weight:500}
+.u062-box input::placeholder{color:rgba(255,255,255,.74);font-weight:500}
 .u062-eye{width:44px;height:44px;margin-right:4px;border:0;padding:0;border-radius:12px;display:grid;place-items:center;background:none;color:var(--ux-ink-3);transition:color .2s}
 .u062-eye:hover{color:var(--ux-ink)}
 .u062-eye:focus-visible{outline:2px solid var(--ux-accent);outline-offset:-4px}
