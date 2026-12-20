@@ -9,7 +9,7 @@ workers_dev = true
 [assets]
 directory = "./public"
 binding = "ASSETS"
-run_worker_first = ["/api/*"]
+run_worker_first = ["/api/*", "/zalo_verifier*"]
 not_found_handling = "single-page-application"
 
 [[d1_databases]]
@@ -19,5 +19,5 @@ database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
 
 [triggers]
-# 20:00 UTC = 03:00 giờ VN: dọn thông báo cũ, thiết bị hỏng · */5: nhắc việc / báo trễ / tổng kết (src/gas/auto.js)
-crons = ["0 20 * * *", "*/5 * * * *"]
+# * * * * *: nhắc tin nhắn khách chờ (src/chat.js) · 20:00 UTC = 03:00 giờ VN: dọn thông báo cũ, thiết bị hỏng · */5: nhắc việc / báo trễ / tổng kết (src/gas/auto.js)
+crons = ["0 20 * * *", "*/5 * * * *", "* * * * *"]
