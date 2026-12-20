@@ -4,6 +4,7 @@ import { Ctx, nowInfo_, toMin_, addDays_, isoDow_, TASK_KEYS, str } from './gas/
 import { getConfig_, readPosts_, daysRecs_, computeAlerts_, vpRows_ } from './gas/staff.js';
 import { rosterRange, rosterDay } from './roster.js';
 import { maMap } from './dash.js';
+import { chatStats } from './chat.js';
 
 const now = () => Date.now();
 const clip = (s, n) => String(s == null ? '' : s).trim().slice(0, n);
@@ -345,6 +346,12 @@ export function b4Routes(H) {
     if (tien && now() - tien.at < 3 * 36e5) L.push('Tiền NV đang giữ: ' + tr(tien.holders.reduce((a, h) => a + (+h.amt || 0), 0)) + ' (' + tien.holders.length + ' NV)');
     const don = await kvGet(env, 'cvql_don');
     if (don && t.date === new Date(don.at + 7 * 36e5).toISOString().slice(0, 10) && don.list.length) L.push('Đơn chưa gán: ' + don.list.length);
+    try {   // tin nhắn khách hôm nay
+      const d0 = Date.parse(t.date + 'T00:00:00+07:00'), cc = Object.assign({ open: '08:00', close: '22:00', r1: 5 }, (await kvGet(env, 'chat_cfg')) || {});
+      const C = await chatStats(env, d0, d0 + 864e5, cc);
+      if (C.khach) L.push('Tin nhắn: ' + C.khach + ' khách (' + C.moi + ' mới)' + (C.rep ? ' · trả lời TB ' + C.avg + ' phút' + (C.slow ? ', ' + C.slow + ' lượt chậm' : '') : '') + ' · ' + C.phone + ' SĐT'
+        + (C.per.length ? ' · ' + C.per.slice(0, 4).map(x => short(x.n) + ' ' + x.cnt + ' lượt/' + x.avg + "'").join(', ') : ''));
+    } catch (e) { console.error('bc chat', e && e.message); }
     const mai = addDays_(t.date, 1), dm = await dkDay(env, mai, cfg.staff);
     if (dm.length) L.push('Mai: ' + dm.map(x => x.name).join(', '));
     await toQL(env, { title: 'Cuối ngày: đúng hạn ' + (need ? Math.round(ok / need * 100) : 100) + '%' + (al.length ? ' · ' + al.reduce((a, l) => a + l.names.length, 0) + ' lượt trễ' : ''), body: L.join('\n'), url: '/' });

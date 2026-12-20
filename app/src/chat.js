@@ -8,7 +8,60 @@
 import { nowInfo_ } from './gas/core.js';
 import { rosterDay } from './roster.js';
 import { b64u } from './push.js';
-import { guessName, selfXung, nextReply } from './chatbot.js';
+import { guessName, selfXung, nextReply, PRODS, detectProd } from './chatbot.js';
+
+/* nhãn khách (4.8.0) */
+export const TAGS = { tv: 'Đang tư vấn', hen: 'Hẹn qua xem', chot: 'Đã chốt', ko: 'Không mua' };
+const BOTS = new Set(['Tự động']);
+const LEAD_OF = { maylanh: 'Máy lạnh', tulanh: 'Tủ lạnh', maygiat: 'Máy giặt', tivi: 'Tivi', dienthoai: 'Điện thoại', giadung: 'Gia dụng', nuocnong: 'Gia dụng', locnuoc: 'Gia dụng', quat: 'Gia dụng' };
+
+/**
+ * Số liệu tin nhắn từ `from` đến `to` (ms) – dùng cho báo cáo cuối ngày (b4.js) và màn Báo cáo tin nhắn.
+ * Thời gian trả lời = từ tin đầu khách chờ (trong giờ mở cửa) đến tin đầu của nhân viên (không tính máy trả lời,
+ * không tính câu chào tự động của Fanpage trong 20 giây).
+ */
+export async function chatStats(env, from, to, cfg) {
+  cfg = cfg || {};
+  const open = toMin(cfg.open || '08:00'), close = toMin(cfg.close || '22:00');
+  const rows = (await env.DB.prepare('SELECT conv,dir,at,by_,text FROM chat_msg WHERE at>=? AND at<? ORDER BY conv,at').bind(from - 864e5, to + 864e5).all()).results || [];
+  const vnMin = t => { const d = new Date(t + 7 * 36e5); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
+  const eff = t => {   // tin ngoài giờ → tính từ giờ mở cửa kế tiếp
+    const m = vnMin(t), d0 = t - m * 60000 - (t % 60000);
+    if (m < open) return d0 + open * 60000;
+    if (m >= close) return d0 + 864e5 + open * 60000;
+    return t;
+  };
+  const kh = new Set(), ph = new Set(), bot = new Set(), per = {};
+  let tin = 0, sum = 0, cnt = 0, slow = 0, ws = null, cur = '', lastIn = 0;
+  for (const r of rows) {
+    if (r.conv !== cur) { cur = r.conv; ws = null; }
+    const inR = r.at >= from && r.at < to;
+    if (r.dir === 'in') {
+      lastIn = r.at;
+      if (inR) { tin++; kh.add(r.conv); if (findPhone(r.text)) ph.add(r.conv); }
+      if (ws == null) ws = r.at;
+      continue;
+    }
+    if (BOTS.has(r.by_)) { if (inR) bot.add(r.conv); continue; }
+    if (r.by_ === 'Fanpage' && r.at - lastIn < 20000) continue;
+    if (ws != null) {
+      if (ws >= from && ws < to) {
+        const w = Math.max(0, Math.round((r.at - eff(ws)) / 60000)), n = r.by_ || 'Khác';
+        const x = per[n] = per[n] || { n, cnt: 0, sum: 0 };
+        x.cnt++; x.sum += w; sum += w; cnt++; if (w > (cfg.r1 || 5)) slow++;
+      }
+      ws = null;
+    }
+  }
+  const fi = (await env.DB.prepare('SELECT conv, MIN(at) a FROM chat_msg WHERE dir=\'in\' AND conv IN (SELECT DISTINCT conv FROM chat_msg WHERE dir=\'in\' AND at>=? AND at<?) GROUP BY conv').bind(from, to).all()).results || [];
+  const moi = fi.filter(x => x.a >= from).length;
+  const tg = {};
+  ((await env.DB.prepare('SELECT tag, COUNT(*) n FROM chat_conv WHERE tag IS NOT NULL AND tag<>\'\' AND last_at>=? GROUP BY tag').bind(from).all()).results || []).forEach(x => { tg[x.tag] = x.n; });
+  return {
+    khach: kh.size, moi, tin, phone: ph.size, bot: bot.size, avg: cnt ? Math.round(sum / cnt) : 0, rep: cnt, slow, tags: tg,
+    per: Object.values(per).map(x => ({ n: x.n, cnt: x.cnt, avg: Math.round(x.sum / x.cnt) })).sort((a, b) => b.cnt - a.cnt)
+  };
+}
 
 const GV = 'https://graph.facebook.com/v23.0';
 const ZO = 'https://openapi.zalo.me';
@@ -65,7 +118,7 @@ export function chatRoutes(H) {
   async function cols(env) {
     if (colsOk) return;
     const have = new Set(((await env.DB.prepare('PRAGMA table_info(chat_conv)').all()).results || []).map(r => r.name));
-    for (const [c, t] of [['xung', 'TEXT'], ['xung_m', 'INTEGER'], ['nick', 'TEXT'], ['bot', 'TEXT']]) if (!have.has(c)) await env.DB.prepare('ALTER TABLE chat_conv ADD COLUMN ' + c + ' ' + t).run().catch(() => {});
+    for (const [c, t] of [['xung', 'TEXT'], ['xung_m', 'INTEGER'], ['nick', 'TEXT'], ['bot', 'TEXT'], ['tag', 'TEXT'], ['lead', 'TEXT'], ['cmt', 'TEXT']]) if (!have.has(c)) await env.DB.prepare('ALTER TABLE chat_conv ADD COLUMN ' + c + ' ' + t).run().catch(() => {});
     colsOk = true;
   }
   const cfgOf = async env => Object.assign({}, DEF, (await kvGet(env, 'chat_cfg')) || {});
@@ -123,8 +176,10 @@ export function chatRoutes(H) {
       isNew = true;
       await run(env, 'INSERT INTO chat_conv(id,src,uid,name,last_at,created) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING', id, m.src, m.uid, '', at, now());
     }
-    const prev = clip(m.text, 200) || attLabel(att);
+    const prev = (m.cmt ? 'Bình luận: ' : '') + (clip(m.text, 200) || attLabel(att));
     if (m.dir === 'in') await savePhone(env, c || { id }, findPhone(m.text));
+    if (m.name) await run(env, "UPDATE chat_conv SET name=? WHERE id=? AND (name IS NULL OR name='')", clip(m.name, 120), id);
+    if (m.dir === 'in') await run(env, 'UPDATE chat_conv SET cmt=? WHERE id=?', m.cmt || null, id);   // bình luận chờ trả lời riêng (tin Messenger thì xoá)
     if (m.dir === 'in') {
       await run(env, "UPDATE chat_conv SET last_at=?, last_text=?, last_dir='in', last_in=?, wait_since=COALESCE(wait_since,?), unread=unread+1, st='open' WHERE id=?", at, prev, at, at, id);
     } else if (m.by === 'Fanpage' && c && c.wait_since && c.last_in && at - c.last_in < 20000) {
@@ -135,7 +190,7 @@ export function chatRoutes(H) {
       await botStop(env, id);
     }
     c = await first(env, 'SELECT * FROM chat_conv WHERE id=?', id);
-    return { id, isNew, conv: c, text: m.text || '' };
+    return { id, isNew, conv: c, text: m.text || '', cmt: !!m.cmt };
   }
 
   /** Khách gửi số điện thoại → lưu vào ô SĐT (đã có số khác thì ghi thêm vào ghi chú) */
@@ -175,6 +230,19 @@ export function chatRoutes(H) {
       if (i) await sleep(2000 + Math.random() * 1500);
       await sendOut(env, c, { text: r.msgs[i], by: 'Tự động', auto: true });
     }
+    if (c.src === 'zl' && r.st.step === 3 && !c.phone && !r.st.thanks) { try { await zlAskInfo(env, c, true); } catch (e) { console.error('zl ask info', e && e.message); } }
+  }
+  /** Zalo: gửi thẻ "Chia sẻ thông tin" – khách bấm là OA nhận tên + SĐT + địa chỉ (sự kiện user_submit_info) */
+  async function zlAskInfo(env, c, auto) {
+    const s = await secOf(env); if (!zlOn(s)) fail(400, 'Chưa kết nối Zalo OA.');
+    if (now() - (c.last_in || 0) > D7) fail(400, 'Đã quá 7 ngày từ tin cuối của khách, Zalo không cho gửi nữa.');
+    const origin = s.zl.origin || 'https://dmx58250.nguyenmhuutho.workers.dev';
+    const msg = { attachment: { type: 'template', payload: { template_type: 'request_user_info', elements: [{
+      title: 'Điện Máy Xanh 07 Lê Văn Hiến', subtitle: 'Bấm để gửi số điện thoại cho cửa hàng, nhân viên gọi tư vấn và báo giá tốt nhất cho mình nha.', image_url: origin + '/icon-512.png' }] } } };
+    const j = await (await fetch(ZO + '/v3.0/oa/message/cs', { method: 'POST', headers: { 'Content-Type': 'application/json', access_token: await zlToken(env, s) }, body: JSON.stringify({ recipient: { user_id: c.uid }, message: msg }) })).json();
+    if (j.error !== 0) fail(400, zlErr(j));
+    await run(env, 'INSERT INTO chat_msg(conv,mid,dir,text,att,at,by_) VALUES(?,?,?,?,?,?,?) ON CONFLICT(mid) DO NOTHING',
+      c.id, j.data && j.data.message_id ? 'z' + j.data.message_id : null, 'out', '[Đã gửi thẻ xin chia sẻ số điện thoại]', '[]', now(), auto ? 'Tự động' : null);
   }
 
   /** Tên + ảnh đại diện khách (lần đầu nhắn) */
@@ -207,7 +275,7 @@ export function chatRoutes(H) {
     let name = c.name;
     if (r.isNew || !name) name = (await profile(env, c)) || name;
     const cfg = await cfgOf(env);
-    if (cfg.botOn) { try { await botRun(env, c, r.text || c.last_text || '', cfg); } catch (e) { console.error('chat bot', e && e.message); } }
+    if (cfg.botOn && !r.cmt) { try { await botRun(env, c, r.text || c.last_text || '', cfg); } catch (e) { console.error('chat bot', e && e.message); } }
     if (!openNow(cfg)) {   // ngoài giờ: tự trả lời (nếu bật), không báo
       if (!cfg.botOn && cfg.awayOn && cfg.away && now() - (c.away_at || 0) > 12 * 3600e3) {
         try { await sendOut(env, c, { text: cfg.away, by: 'Tự động', auto: true }); await run(env, 'UPDATE chat_conv SET away_at=? WHERE id=?', now(), c.id); }
@@ -220,7 +288,7 @@ export function chatRoutes(H) {
     const who = c.assignee || await duty(env);
     const staff = [...new Set([who].concat(await tcIn(env)).filter(Boolean))];
     await notify(env, {
-      kind: 'chat', title: (name || 'Khách') + ' nhắn ' + SRC[c.src], body: c.last_text || '', url: '/#chat=' + c.id,
+      kind: 'chat', title: (name || 'Khách') + (r.cmt ? ' bình luận Fanpage' : ' nhắn ' + SRC[c.src]), body: c.last_text || '', url: '/#chat=' + c.id,
       staff, force: true
     });
   }
@@ -245,8 +313,16 @@ export function chatRoutes(H) {
     let base;
     if (age < H24) base = { messaging_type: 'RESPONSE' };
     else if (cfg.fbTag && age < D7) base = { messaging_type: 'MESSAGE_TAG', tag: 'HUMAN_AGENT' };
-    else fail(400, 'Đã quá ' + (cfg.fbTag ? '7 ngày' : '24 giờ') + ' từ tin cuối của khách, Facebook không cho trả lời nữa. Hãy gọi điện nếu có số.');
+    else if (!c.cmt) fail(400, 'Đã quá ' + (cfg.fbTag ? '7 ngày' : '24 giờ') + ' từ tin cuối của khách, Facebook không cho trả lời nữa. Hãy gọi điện nếu có số.');
     const url = GV + '/me/messages?access_token=' + encodeURIComponent(s.fb.pageToken), ids = [];
+    if (c.cmt) {   // khách mới bình luận, chưa nhắn Messenger → trả lời riêng qua bình luận (1 tin chữ, trong 7 ngày)
+      if (!o.text) fail(400, 'Khách mới bình luận: tin đầu tiên phải là chữ (Facebook chưa cho gửi ảnh). Khách nhắn lại thì gửi ảnh được.');
+      const j = await (await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ recipient: { comment_id: c.cmt }, message: { text: o.text } }) })).json();
+      if (!j.message_id) fail(400, /already|once/i.test((j.error || {}).message || '') ? 'Bình luận này đã được trả lời riêng 1 lần. Chờ khách nhắn lại qua Messenger.' : fbErr(j));
+      await run(env, 'UPDATE chat_conv SET cmt=NULL WHERE id=?', c.id);
+      if (j.recipient_id && String(j.recipient_id) !== String(c.uid)) await fbMerge(env, c, String(j.recipient_id));
+      return [{ mid: j.message_id, text: o.text, conv: 'fb:' + j.recipient_id }];
+    }
     if (o.img) {
       const f = dataUrlBlob(o.img), fd = new FormData();
       fd.append('recipient', JSON.stringify({ id: c.uid }));
@@ -263,6 +339,19 @@ export function chatRoutes(H) {
       ids.push({ mid: j.message_id, text: o.text });
     }
     return ids;
+  }
+  /** Bình luận lưu theo mã người bình luận; sau khi trả lời riêng Facebook báo mã Messenger → gộp về 1 cuộc trò chuyện */
+  async function fbMerge(env, c, psid) {
+    const to = 'fb:' + psid, ex = await first(env, 'SELECT id FROM chat_conv WHERE id=?', to);
+    if (ex) {
+      await run(env, 'UPDATE chat_msg SET conv=? WHERE conv=?', to, c.id);
+      await run(env, "UPDATE chat_conv SET note=COALESCE(NULLIF(note,''),?), phone=COALESCE(NULLIF(phone,''),?), tag=COALESCE(tag,?) WHERE id=?", c.note || '', c.phone || '', c.tag || null, to);
+      await run(env, 'DELETE FROM chat_conv WHERE id=?', c.id);
+    } else {
+      await run(env, 'UPDATE chat_conv SET id=?, uid=? WHERE id=?', to, psid, c.id);
+      await run(env, 'UPDATE chat_msg SET conv=? WHERE conv=?', to, c.id);
+    }
+    c.id = to; c.uid = psid;
   }
   function zlErr(j) {
     const m = String(j.message || '');
@@ -296,7 +385,7 @@ export function chatRoutes(H) {
     const t = now();
     for (const x of ids) {
       await run(env, 'INSERT INTO chat_msg(conv,mid,dir,text,att,at,by_) VALUES(?,?,?,?,?,?,?) ON CONFLICT(mid) DO UPDATE SET by_=excluded.by_',
-        c.id, x.mid, 'out', clip(x.text, 4000), JSON.stringify(x.att || []), t, o.by || null);
+        x.conv || c.id, x.mid, 'out', clip(x.text, 4000), JSON.stringify(x.att || []), t, o.by || null);
     }
     if (o.auto) await run(env, "UPDATE chat_conv SET last_at=?, last_text=?, last_dir='out' WHERE id=?", t, clip(o.text, 200), c.id);   // tự trả lời: khách vẫn tính là đang chờ
     else await run(env, "UPDATE chat_conv SET last_at=?, last_text=?, last_dir='out', wait_since=NULL, r1=0, r2=0, unread=0 WHERE id=?", t, clip(o.text, 200) || '[Ảnh]', c.id);
@@ -342,19 +431,19 @@ export function chatRoutes(H) {
     return fbSubscribe(env, s, origin);
   }
   async function fbSubscribe(env, s, origin) {
-    const out = { app: '', page: '' };
-    const fields = 'messages,message_echoes,messaging_postbacks';
-    try {
-      await fbJ(GV + '/' + encodeURIComponent(s.fb.appId) + '/subscriptions', { method: 'POST', body: new URLSearchParams({
-        object: 'page', callback_url: origin + '/api/fb/hook', fields, verify_token: s.fb.verify, include_values: 'true', access_token: s.fb.appId + '|' + s.fb.appSecret
-      }) });
-      out.app = 'ok';
-    } catch (e) { out.app = e.message; }
-    try {
-      await fbJ(GV + '/' + encodeURIComponent(s.fb.pageId) + '/subscribed_apps', { method: 'POST', body: new URLSearchParams({ subscribed_fields: fields, access_token: s.fb.pageToken }) });
-      out.page = 'ok';
-    } catch (e) { out.page = e.message; }
-    s.fb.sub = out; s.fb.subAt = now(); await saveSec(env, s);
+    const out = { app: '', page: '', feed: '' };
+    const base = 'messages,message_echoes,messaging_postbacks';
+    const appSub = f => fbJ(GV + '/' + encodeURIComponent(s.fb.appId) + '/subscriptions', { method: 'POST', body: new URLSearchParams({
+      object: 'page', callback_url: origin + '/api/fb/hook', fields: f, verify_token: s.fb.verify, include_values: 'true', access_token: s.fb.appId + '|' + s.fb.appSecret }) });
+    const pageSub = f => fbJ(GV + '/' + encodeURIComponent(s.fb.pageId) + '/subscribed_apps', { method: 'POST', body: new URLSearchParams({ subscribed_fields: f, access_token: s.fb.pageToken }) });
+    // thử nhận cả bình luận (feed); thiếu quyền thì chỉ nhận tin nhắn
+    try { await appSub(base + ',feed'); await pageSub(base + ',feed'); out.app = out.page = out.feed = 'ok'; }
+    catch (e) {
+      out.feed = e.message;
+      try { await appSub(base); out.app = 'ok'; } catch (e2) { out.app = e2.message; }
+      try { await pageSub(base); out.page = 'ok'; } catch (e2) { out.page = e2.message; }
+    }
+    s.fb.sub = out; s.fb.subAt = now(); s.fb.subV = 2; await saveSec(env, s);
     return out;
   }
   /** Mã người dùng (ngắn hạn) → dài hạn → danh sách Fanpage (mã Fanpage lấy từ mã dài hạn không hết hạn) */
@@ -426,6 +515,14 @@ export function chatRoutes(H) {
       const own = echo && String(m.app_id || '') === String(s.fb.appId);
       jobs.push({ src: 'fb', uid, mid: m ? m.mid : 'pb:' + (ev.timestamp || now()) + ':' + uid, dir: echo ? 'out' : 'in', text, att, at: ev.timestamp, by: echo && !own ? 'Fanpage' : '', own });
     }
+    // bình luận mới trên bài của Fanpage (field feed)
+    for (const e of b.entry || []) for (const ch of e.changes || []) {
+      const v = ch.value || {};
+      if (ch.field !== 'feed' || v.item !== 'comment' || v.verb !== 'add' || !v.from || !v.comment_id) continue;
+      if (String(v.from.id) === String(s.fb.pageId)) continue;
+      jobs.push({ src: 'fb', uid: String(v.from.id), mid: 'c:' + v.comment_id, dir: 'in', text: v.message || '', name: v.from.name || '', cmt: v.comment_id,
+        att: [{ t: 'comment', url: (v.post && v.post.permalink_url) || '' }].concat(v.photo ? [{ t: 'image', url: v.photo }] : []), at: v.created_time ? v.created_time * 1000 : now() });
+    }
     ctx.waitUntil((async () => { for (const j of jobs) { try { const r = await ingest(env, j); if (r && j.dir === 'in') await onInbound(env, r); } catch (e) { console.error('fb hook', e); } } })());
     return new Response('EVENT_RECEIVED');
   }
@@ -437,6 +534,23 @@ export function chatRoutes(H) {
     const mac = hex(await sha256(String(s.zl.appId || '') + raw + String(b.timestamp || '') + String(s.zl.oaSecret || '')));
     if (!s.zl.oaSecret || !sameStr(sig, mac)) return new Response('OK');   // sai chữ ký: bỏ qua (Zalo thử link webhook cũng cần 200)
     const ev = String(b.event_name || ''), m = b.message || {};
+    if (ev === 'user_submit_info') {   // khách bấm thẻ "Chia sẻ thông tin"
+      const uid = String((b.sender || {}).id || ''), inf = b.info || {};
+      const ph = String(inf.phone || '').replace(/^\+?84/, '0').replace(/\D/g, '');
+      const addr = [inf.address, inf.ward, inf.district, inf.city].filter(Boolean).join(', ');
+      if (uid) ctx.waitUntil((async () => {
+        try {
+          const r = await ingest(env, { src: 'zl', uid, mid: 'zi:' + uid + ':' + (b.timestamp || now()), dir: 'in', text: 'Khách chia sẻ thông tin: ' + [inf.name, ph, addr].filter(Boolean).join(' · '), att: [], at: +b.timestamp || now() });
+          if (!r) return;
+          if (ph) await run(env, "UPDATE chat_conv SET phone=COALESCE(NULLIF(phone,''),?) WHERE id=?", ph, r.id);
+          if (addr) await run(env, "UPDATE chat_conv SET note=CASE WHEN COALESCE(note,'') LIKE ? THEN note ELSE TRIM(COALESCE(note,'') || ' · Địa chỉ: ' || ?, ' ·') END WHERE id=?", '%' + addr + '%', addr, r.id);
+          await botStop(env, r.id);
+          const c = await getConv(env, r.id);
+          await notify(env, { kind: 'chat', title: (c.name || 'Khách') + ' đã gửi SĐT qua Zalo', body: [ph, addr].filter(Boolean).join(' · '), url: '/#chat=' + c.id, staff: [...new Set([c.assignee || await duty(env)].concat(await tcIn(env)).filter(Boolean))], force: true });
+        } catch (e) { console.error('zl info', e); }
+      })());
+      return new Response('OK');
+    }
     const inn = /^user_send_/.test(ev), out = /^oa_send_/.test(ev);
     if (inn || out) {
       const uid = String(inn ? (b.sender || {}).id : (b.recipient || {}).id || '');
@@ -599,11 +713,36 @@ export function chatRoutes(H) {
   /* ---------------- trang ---------------- */
   const convOut = c => ({ id: c.id, src: c.src, name: c.name || '', av: c.avatar || '', at: c.last_at, text: c.last_text || '', dir: c.last_dir || '', lastIn: c.last_in || 0,
     wait: c.wait_since || 0, unread: c.unread || 0, who: c.assignee || '', st: c.st, note: c.note || '', phone: c.phone || '',
-    xung: c.xung || '', xungM: !!c.xung_m, nick: c.nick || '', bot: /"stop"/.test(c.bot || '') ? 'off' : c.bot ? 'on' : '' });
+    xung: c.xung || '', xungM: !!c.xung_m, nick: c.nick || '', bot: /"stop"/.test(c.bot || '') ? 'off' : c.bot ? 'on' : '', tag: c.tag || '', lead: !!c.lead, cmt: !!c.cmt });
   const msgOut = m => { let att = []; try { att = JSON.parse(m.att || '[]'); } catch (e) {} return { id: m.id, dir: m.dir, text: m.text || '', att, at: m.at, by: m.by_ || '' }; };
   async function getConv(env, id) { const c = await first(env, 'SELECT * FROM chat_conv WHERE id=?', String(id || '')); if (!c) fail(404, 'Không tìm thấy cuộc trò chuyện.'); return c; }
 
+  /** Chuyển khách sang danh sách Khách hàng của Tờ rơi (tr_doc col lead) – cần SĐT; trùng SĐT thì báo */
+  async function toLead(env, c, s) {
+    const phone = String(c.phone || '').replace(/\D/g, '');
+    if (!/^0[35789]\d{8}$/.test(phone)) fail(400, 'Cần số điện thoại di động của khách (10 số) trước khi chuyển.');
+    if (c.lead) fail(400, 'Khách này đã chuyển sang Khách hàng rồi.');
+    const dup = await first(env, "SELECT id FROM tr_doc WHERE col='lead' AND d IS NOT NULL AND json_extract(d,'$.phone')=? LIMIT 1", phone);
+    if (dup) { await run(env, 'UPDATE chat_conv SET lead=? WHERE id=?', dup.id, c.id); fail(400, 'Số ' + phone + ' đã có trong Khách hàng (Tờ rơi).'); }
+    let p = ''; try { p = (JSON.parse(c.bot || '{}') || {}).p || ''; } catch (e) {}
+    if (!p) { const ms = await all(env, "SELECT text FROM chat_msg WHERE conv=? AND dir='in' ORDER BY id DESC LIMIT 30", c.id); for (const m of ms) { p = detectProd(m.text); if (p) break; } }
+    const v = await first(env, 'SELECT MAX(ver) v FROM tr_doc'), ver = Math.max((+(v && v.v) || 0) + 1, now());
+    const id = 'chat' + now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const lead = { phone, name: clip(c.name, 80), needs: LEAD_OF[p] ? [LEAD_OF[p]] : [], note: clip((TAGS[c.tag] ? TAGS[c.tag] + '. ' : '') + (c.note || ''), 300), at: now(),
+      staffId: '', staff: byName(s), cid: '', cname: 'Tin nhắn', rid: '', rname: SRC[c.src], w: '', lat: null, lon: null, acc: null, dist: null, visit: false, st: 'moi', src: 'chat' };
+    await run(env, 'INSERT INTO tr_doc(col,id,ver,d) VALUES(?,?,?,?)', 'lead', id, ver, JSON.stringify(lead));
+    await run(env, 'UPDATE chat_conv SET lead=? WHERE id=?', id, c.id);
+    return getConv(env, c.id);
+  }
+
   return {
+    /** Báo cáo tin nhắn: p = d (hôm nay) | w (7 ngày) | m (tháng này) */
+    'GET /api/chat/stats': async (env, req, url) => {
+      await session(env, req, 2); await cols(env);
+      const p = url.searchParams.get('p') || 'd', t = nowInfo_(), d0 = Date.parse(t.date + 'T00:00:00+07:00');
+      const from = p === 'w' ? d0 - 6 * 864e5 : p === 'm' ? Date.parse(t.date.slice(0, 8) + '01T00:00:00+07:00') : d0;
+      return Object.assign({ p, from, to: now() }, await chatStats(env, from, now(), await cfgOf(env)));
+    },
     /** Số khách chờ (ô trang chủ). Không có quyền → { on:false } */
     'GET /api/chat/badge': async (env, req) => {
       const s = await session(env, req);
@@ -613,15 +752,16 @@ export function chatRoutes(H) {
       return { on: true, conn: fbOn(sec) || zlOn(sec), wait: (r && r.w) || 0, unread: (r && r.u) || 0, old: (r && r.old) || 0, duty: await duty(env), adm: s.level >= 2 };
     },
     'GET /api/chat': async (env, req, url) => {
-      const s = await access(env, req), f = url.searchParams.get('f') || 'all', q = clip(url.searchParams.get('q'), 60);
+      const s = await access(env, req), f = url.searchParams.get('f') || 'all', q = clip(url.searchParams.get('q'), 60); await cols(env);
       let sql = 'SELECT * FROM chat_conv WHERE 1=1', a = [];
       if (f === 'wait') sql += " AND wait_since IS NOT NULL AND st='open'";
       else if (f === 'mine') { sql += ' AND assignee=?'; a.push(byName(s)); }
       else if (f === 'done') sql += " AND st='done'";
+      else if (TAGS[f]) { sql += ' AND tag=?'; a.push(f); }
       if (q) { sql += ' AND (name LIKE ? OR phone LIKE ? OR last_text LIKE ?)'; a.push('%' + q + '%', '%' + q + '%', '%' + q + '%'); }
       const rows = await all(env, sql + ' ORDER BY last_at DESC LIMIT 100', ...a);
       const sec = await secOf(env), cfg = await cfgOf(env);
-      return { items: rows.map(convOut), me: byName(s), duty: await duty(env), adm: s.level >= 2, conn: { fb: fbOn(sec), zl: zlOn(sec) }, tpl: cfg.tpl, fbTag: !!cfg.fbTag, now: now() };
+      return { items: rows.map(convOut), tags: TAGS, me: byName(s), duty: await duty(env), adm: s.level >= 2, conn: { fb: fbOn(sec), zl: zlOn(sec) }, tpl: cfg.tpl, fbTag: !!cfg.fbTag, now: now() };
     },
     /** Tin của 1 khách. after = id cuối đã có (lấy tin mới) · before = lấy tin cũ hơn · seen=1 đánh dấu đã đọc */
     'GET /api/chat/m': async (env, req, url) => {
@@ -704,7 +844,7 @@ export function chatRoutes(H) {
       await cols(env); await botStop(env, c.id);   // nhân viên vào trả lời → máy dừng
       await sendOut(env, c, { text, img: b.img || '', by: byName(s) });
       if (!c.assignee) await run(env, 'UPDATE chat_conv SET assignee=? WHERE id=?', byName(s), c.id);
-      return { ok: true };
+      return { ok: true, id: c.id };
     },
     /** a: take (tôi nhận) · free (bỏ nhận) · done (xong) · open (mở lại) · note {note, phone} */
     'POST /api/chat/act': async (env, req) => {
@@ -721,6 +861,13 @@ export function chatRoutes(H) {
           else { await run(env, "UPDATE chat_conv SET xung='', xung_m=0 WHERE id=?", c.id); if (c.name) await setGuess(env, c.id, c.name); }
         }
       }
+      else if (b.a === 'tag') {
+        const t = TAGS[b.tag] ? b.tag : '';
+        await run(env, 'UPDATE chat_conv SET tag=? WHERE id=?', t || null, c.id);
+        if (t === 'chot' || t === 'ko') await run(env, "UPDATE chat_conv SET st='done', wait_since=NULL, unread=0 WHERE id=?", c.id);
+      }
+      else if (b.a === 'lead') return { conv: convOut(await toLead(env, c, s)), msg: 'Đã chuyển sang Khách hàng (Tờ rơi).' };
+      else if (b.a === 'zlinfo') { if (c.src !== 'zl') fail(400, 'Chỉ dùng cho khách Zalo.'); await zlAskInfo(env, c, false); }
       else fail(400, 'Thao tác không hợp lệ.');
       return { conv: convOut(await getConv(env, c.id)) };
     },
@@ -730,6 +877,8 @@ export function chatRoutes(H) {
       await session(env, req, 2);
       const s = await secOf(env), cfg = await cfgOf(env), t = nowInfo_(), ov = (await kvGet(env, 'chat_duty')) || {};
       if (!s.fb.verify) { s.fb.verify = rndStr(18); await saveSec(env, s); }
+      if (s.zl.origin !== url.origin) { s.zl.origin = url.origin; await saveSec(env, s); }
+      if (fbOn(s) && s.fb.appId && (s.fb.subV || 0) < 2) { try { await fbSubscribe(env, s, url.origin); } catch (e) {} }   // 4.8.0: đăng ký thêm bình luận
       const o = url.origin, zv = (await kvGet(env, 'zalo_verify')) || {};
       let auto = '';
       try { const r = await PC._today(env, t.date); const x = (r.items || []).find(i => i.k === 'mxh'); auto = x ? x.n : ''; } catch (e) {}

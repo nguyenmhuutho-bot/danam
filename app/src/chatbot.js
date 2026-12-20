@@ -98,28 +98,69 @@ export const FLOWS = [
     s3: ['Dạ em đợi {x} nha. {X} cho em xin số điện thoại, lỡ {x} tìm đường không ra em gọi chỉ {x} liền ạ.',
          'Dạ vậy {x} để lại số điện thoại giúp em, em giữ sẵn máy và gọi {x} khi {x} tới nha.'] },
   { k: 'gia', n: 'Hỏi giá', kw: ['gia', 'bao nhieu', 'bn', 'nhieu tien', 'bao tien', 'nhiu', 'bnh'],
-    s1: ['Dạ chào {xt} nha 😊|Mẫu này bên em có vài phiên bản, giá chênh nhau khá nhiều. {X} mua dùng cho phòng nào hay nhà mấy người vậy {x}?',
-         'Dạ {xt} ơi, món này bên em có mấy dòng nè.|{X} dùng cho phòng bao nhiêu m² hay nhà mấy người để em báo đúng mẫu cho {x} ạ?'],
-    s2: ['Dạ vậy là vừa đẹp luôn {x}. {X} có cần thêm tính năng gì không, kiểu tiết kiệm điện hay chạy êm vậy {x}?',
-         'Dạ em hiểu rồi {x}. {X} dự tính tầm giá khoảng bao nhiêu để em chọn mẫu hợp với {x} nha?'],
+    s1: ['Dạ chào {xt} nha 😊|{X} đang xem mẫu nào vậy {x}? Gửi em tên máy hoặc tấm ảnh, em báo đúng giá cho {x} liền.',
+         'Dạ {xt} ơi, em báo giá liền nè.|{X} gửi giúp em tên máy hay ảnh mẫu {x} đang xem nha.'],
+    s2: ['Dạ em xem rồi {x}. {X} dự tính tầm giá khoảng bao nhiêu để em xem thêm mẫu nào đang chạy giá tốt cho {x} nha?',
+         'Dạ em hiểu rồi {x}. {X} muốn lấy trong tháng này hay còn tham khảo thêm vậy {x}?'],
     s3: ['Dạ mẫu này tháng này đang chạy giá tốt nha {x}. {X} cho em xin số Zalo, em gửi {x} ảnh máy thật với giá chốt luôn nha.',
          'Dạ em có mẫu hợp với {x} rồi nè, đang có giá tốt nữa. {X} để lại số điện thoại, em gửi {x} báo giá chi tiết nha.'] },
   { k: 'tuvan', n: 'Tư vấn chọn máy', kw: ['tu van', 'nen mua', 'loai nao', 'so sanh', 'chon', 'goi y', 'mau nao', 'hang nao'],
     s1: ['Dạ chào {xt}, {x} đang muốn tìm máy gì để em tư vấn nè?',
          'Dạ {xt} ơi, {x} đang tính mua món gì để em tư vấn cho {x} nha?'],
-    s2: ['Dạ nhà mình mấy người dùng vậy {x}, {x} dự tính ngân sách khoảng bao nhiêu ạ?',
-         'Dạ {x} dùng cho phòng bao nhiêu m² hay nhà mấy người, tầm giá {x} muốn khoảng bao nhiêu {x}?'],
+    s2: ['Dạ {x} đang tính sắm món gì vậy {x}, tivi, tủ lạnh, máy lạnh hay món nào ạ?',
+         'Dạ {x} dự tính ngân sách khoảng bao nhiêu để em chọn mẫu hợp với {x} nha?'],
     s3: ['Dạ với nhu cầu vậy em có 2, 3 mẫu rất hợp với {x}, đang chạy giá tốt nữa. {X} cho em xin số Zalo, em gửi {x} so sánh luôn nha.',
          'Dạ em chọn được mấy mẫu vừa ý {x} rồi nè. {X} để lại số điện thoại, em gửi {x} ảnh thật với giá chốt nha.'] },
   { k: 'chung', n: 'Chào hỏi chung', kw: [],
     s1: ['Dạ chào {xt} nha 😊|{X} đang tìm món gì để em tư vấn nè?',
          'Dạ Điện Máy Xanh 07 Lê Văn Hiến xin chào {xt} ạ.|{X} cần em hỗ trợ món gì nè {x}?'],
-    s2: ['Dạ {x} dùng cho nhà mấy người hay phòng bao nhiêu m² vậy {x}?',
-         'Dạ {x} dự tính tầm giá khoảng bao nhiêu để em chọn mẫu hợp với {x} nha?'],
+    s2: ['Dạ {x} đang tính sắm món gì vậy {x}, tivi, tủ lạnh, máy lạnh hay món nào ạ?',
+         'Dạ {x} cần em tư vấn món gì vậy {x}?'],
     s3: ['Dạ em có mấy mẫu hợp với {x} rồi nè, đang chạy giá tốt nữa. {X} cho em xin số Zalo, em gửi {x} ảnh thật với giá chốt nha.',
          'Dạ em hiểu nhu cầu của {x} rồi. {X} để lại số điện thoại, em gửi {x} vài mẫu phù hợp nha.'] }
 ];
 const BY_K = Object.fromEntries(FLOWS.map(f => [f.k, f]));
+
+/* ---------- câu hỏi theo loại hàng (4.8.0) ----------
+   Tình huống hỏi giá / tư vấn / khuyến mãi / chào chung: biết khách hỏi món gì thì hỏi đúng thứ cần cho món đó
+   (tủ lạnh hỏi số người, máy lạnh hỏi m², máy giặt hỏi kg, tivi hỏi inch...). q = câu hỏi đầu, q2 = câu hỏi thêm. */
+export const PRODS = {
+  quat: { n: 'Quạt', kw: ['quat', 'quat dieu hoa', 'quat hoi nuoc'],
+    q: ['{X} cần quạt đứng, quạt treo tường hay quạt điều hoà hơi nước vậy {x}?', 'Quạt này {x} để phòng nào vậy {x}, phòng có rộng không ạ?'],
+    q2: ['{X} có cần loại có điều khiển, chạy êm cho phòng ngủ không {x}?', '{X} thích loại tiết kiệm điện (động cơ DC) không {x}?'] },
+  maylanh: { n: 'Máy lạnh', kw: ['may lanh', 'dieu hoa', 'maylanh', 'dieuhoa', 'ml'],
+    q: ['Phòng {x} định lắp rộng khoảng bao nhiêu m² vậy {x}? Phòng có bị nắng chiều không {x}?', 'Máy lạnh này {x} lắp cho phòng khoảng bao nhiêu m² vậy {x}, phòng ngủ hay phòng khách ạ?'],
+    q2: ['{X} thích loại Inverter tiết kiệm điện hay loại thường cho đỡ chi phí ban đầu {x}?', 'Nhà mình có hay mở máy cả ngày không {x}? Mở nhiều thì em khuyên Inverter cho đỡ tiền điện nha.'] },
+  tulanh: { n: 'Tủ lạnh', kw: ['tu lanh', 'tulanh', 'tl', 'tu dong', 'tu mat'],
+    q: ['Nhà mình khoảng mấy người dùng vậy {x}? {X} thích tủ ngăn đá trên hay loại 2 cánh mở ngang ạ?', 'Tủ này nhà mình mấy người dùng vậy {x}, có hay trữ đồ đông nhiều không {x}?'],
+    q2: ['Chỗ đặt tủ ở nhà {x} rộng chừng bao nhiêu, ngang khoảng 60 hay 70cm vậy {x}?', '{X} có cần lấy nước ngoài hay làm đá tự động không {x}?'] },
+  maygiat: { n: 'Máy giặt', kw: ['may giat', 'maygiat', 'mg', 'may say', 'giat say'],
+    q: ['Nhà mình mấy người vậy {x}? {X} thích máy cửa trên hay cửa ngang ạ?', 'Nhà {x} khoảng mấy người, hay giặt chăn mền không {x}?'],
+    q2: ['{X} có cần sấy luôn không, hay chỉ giặt thôi {x}?', 'Chỗ để máy nhà {x} có rộng không, để trong nhà hay ngoài ban công {x}?'] },
+  tivi: { n: 'Tivi', kw: ['tivi', 'tv', 'ti vi', 'smart tv', 'man hinh'],
+    q: ['{X} định để tivi ở phòng khách hay phòng ngủ, ngồi xem cách khoảng mấy mét vậy {x}?', 'Tivi này {x} để phòng nào vậy {x}, {x} muốn tầm bao nhiêu inch ạ?'],
+    q2: ['{X} hay xem YouTube, Netflix hay chủ yếu xem truyền hình vậy {x}?', '{X} có cần loại khiển bằng giọng nói tiếng Việt không {x}?'] },
+  nuocnong: { n: 'Máy nước nóng', kw: ['nuoc nong', 'nong lanh', 'binh nong', 'may nuoc nong'],
+    q: ['Nhà {x} dùng cho mấy phòng tắm vậy {x}? {X} muốn loại có bình chứa hay làm nóng trực tiếp ạ?', 'Máy này {x} lắp cho phòng tắm nào, nhà mình mấy người tắm vậy {x}?'],
+    q2: ['Nhà {x} có dùng năng lượng mặt trời chưa {x}, hay lắp mới hoàn toàn ạ?', '{X} có cần loại có bơm trợ lực cho nước mạnh không {x}?'] },
+  locnuoc: { n: 'Máy lọc nước', kw: ['loc nuoc', 'may loc', 'ro '],
+    q: ['Nhà mình mấy người dùng vậy {x}? Nước nhà {x} là nước máy hay nước giếng ạ?', 'Nguồn nước nhà {x} là nước máy hay giếng khoan vậy {x}, nhà mình mấy người uống ạ?'],
+    q2: ['{X} có cần nước nóng lạnh luôn không {x}?', '{X} muốn đặt máy dưới bồn rửa hay để đứng riêng {x}?'] },
+  giadung: { n: 'Gia dụng', kw: ['noi com', 'noi chien', 'lo vi song', 'bep tu', 'bep ga', 'bep hong ngoai', 'am sieu toc', 'may xay', 'noi ap suat', 'may hut bui', 'robot hut', 'ban ui', 'may ep', 'lo nuong', 'hut mui'],
+    q: ['Nhà mình khoảng mấy người ăn vậy {x}?', 'Món này {x} mua dùng cho nhà mấy người vậy {x}?'],
+    q2: ['{X} thích loại cơ dễ dùng hay loại điện tử nhiều chế độ {x}?', '{X} mua dùng hay mua tặng vậy {x}?'] },
+  dienthoai: { n: 'Điện thoại, laptop', kw: ['dien thoai', 'iphone', 'ip', 'samsung', 'galaxy', 'oppo', 'xiaomi', 'vivo', 'realme', 'laptop', 'may tinh', 'macbook', 'ipad', 'tablet', 'may tinh bang', 'dong ho'],
+    q: ['{X} dùng chủ yếu để làm gì vậy {x}, chơi game, chụp ảnh hay công việc ạ?', 'Máy này {x} mua cho mình dùng hay mua cho người nhà vậy {x}, dùng nhiều nhất việc gì ạ?'],
+    q2: ['{X} thích iPhone hay Android, tầm giá khoảng bao nhiêu vậy {x}?', '{X} có máy cũ muốn thu cũ đổi mới không {x}? Bên em có trợ giá thu cũ nữa đó.'] }
+};
+const ASK = new Set(['gia', 'tuvan', 'chung', 'khuyenmai']);
+const BUDGET = ['{X} dự tính tầm giá khoảng bao nhiêu để em chọn mẫu hợp với {x} nha?', '{X} muốn tầm giá khoảng bao nhiêu vậy {x}?'];
+/** loại hàng theo từ khoá (không dấu) → khoá PRODS | '' */
+export function detectProd(text) {
+  const t = ' ' + plain(text).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ') + ' ';
+  for (const k of Object.keys(PRODS)) if (PRODS[k].kw.some(w => t.includes(' ' + w.trim() + ' '))) return k;
+  return '';
+}
 
 /** tình huống theo từ khoá (không dấu) */
 export function detectFlow(text) {
@@ -152,12 +193,25 @@ export function nextReply(st, text, o) {
     return { st, msgs: say(rnd(['Dạ em lưu số của {x} rồi nha, chút em gọi {x} liền ạ.', 'Dạ em cảm ơn {x} nha, em nhắn Zalo / gọi {x} ngay đây ạ.'])) };
   }
   if (st.stop) return null;
-  const k = detectFlow(text);
+  const k = detectFlow(text), pk = detectProd(text);
+  if (pk) st.p = pk;
+  const P = st.p && PRODS[st.p];
+  /** câu theo loại hàng cho bước 1 / 2 (null = dùng câu chung của tình huống) */
+  const prodSay = (fk, step) => {
+    if (!P || !ASK.has(fk)) return null;
+    if (step === 1) {
+      st.pq = 1;
+      const g = rnd(['Dạ chào {xt} nha 😊', 'Dạ {xt} ơi, em chào {x} ạ.']) + (fk === 'gia' ? ' Dòng này bên em có nhiều phiên bản, giá chênh nhau khá nhiều nha.' : fk === 'khuyenmai' ? ' Đợt này bên em đang chạy giá tốt nè.' : '');
+      return say(g + '|' + rnd(P.q));
+    }
+    if (step === 2) { const q = st.pq ? rnd(P.q2 || BUDGET) : rnd(P.q); st.pq = 1; return say(rnd(['Dạ em hiểu rồi {x}. ', 'Dạ vâng {x}. ', 'Dạ em ghi lại rồi nha {x}. ']) + q); }
+    return null;
+  };
   if (!st.k || (st.k === 'chung' && k)) {   // bắt đầu hoặc đổi từ chào chung sang tình huống cụ thể
     const f = BY_K[k || 'chung'], next = st.k === 'chung' && k && f.s2 ? 2 : 1;
     st.k = f.k; st.step = next;
     if (f.urgent) st.stop = true;
-    return { st, msgs: say(rnd(f['s' + next])), urgent: !!f.urgent };
+    return { st, msgs: prodSay(f.k, next) || say(rnd(f['s' + next])), urgent: !!f.urgent };
   }
   const f = BY_K[st.k];
   if (!f || st.step >= 3 || !f['s' + (st.step + 1)]) { st.stop = true; return null; }   // hết kịch bản → để nhân viên
@@ -165,7 +219,7 @@ export function nextReply(st, text, o) {
   if (st.step === 3) st.stop = true;
   const m = st.step === 3 && o.known   // đã có SĐT khách → không xin nữa
     ? say(rnd(['Dạ em nắm nhu cầu của {x} rồi nha. Em gọi {x} theo số {x} đã để lại để tư vấn kỹ hơn liền ạ.', 'Dạ em hiểu rồi {x}. Chút em gọi {x} theo số {x} gửi, báo {x} chi tiết luôn nha.']))
-    : say(rnd(f['s' + st.step]));
+    : prodSay(f.k, st.step) || say(rnd(f['s' + st.step]));
   if (st.step === 3 && o.closed) m.push(fill('Giờ này cửa hàng đóng cửa rồi, sáng mai em liên hệ {x} sớm nha.', o.x, o.nick));
   return { st, msgs: m };
 }
