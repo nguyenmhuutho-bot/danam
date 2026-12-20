@@ -193,6 +193,13 @@ export function v3Routes(H) {
       });
       return { items, who, level: s.level, readId: s.read_id };
     },
+    /** 4.10.0: đánh dấu đã xem nhiều tin 1 lần {ids:[...]} */
+    'POST /api/nseen': async (env, req) => {
+      const s = await session(env, req), b = await body(req), who = whoOf(s), t = now();
+      const ids = (Array.isArray(b.ids) ? b.ids : []).map(Number).filter(x => x > 0).slice(0, 300);
+      if (ids.length) await env.DB.batch(ids.map(id => env.DB.prepare('INSERT INTO nstat(nid,who,seen) VALUES(?,?,?) ON CONFLICT(nid,who) DO UPDATE SET seen=COALESCE(nstat.seen,excluded.seen)').bind(id, who, t)));
+      return { ok: true, unread: await H.unreadOf(env, s) };
+    },
     /** {id, seen?:1, done?:1, undo?:1, img?:dataURL} */
     'POST /api/nstat': async (env, req) => {
       const s = await session(env, req), b = await body(req), who = whoOf(s), id = Number(b.id) || 0;

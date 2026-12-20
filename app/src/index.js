@@ -20,7 +20,7 @@ import { dashRoutes, maMap } from './dash.js';
 import { b4Routes } from './b4.js';
 import { chatRoutes } from './chat.js';
 
-const VERSION = '4.10.0';
+const VERSION = '4.10.1';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -196,7 +196,12 @@ export async function notify(env, o) {
     else if (o.staff === true || (o.staff === undefined && cfg.staff[kind])) toStaff = '*';
   }
   const title = clip(plain(o.title), 200) || 'Thông báo', body = clip(plain(o.body), 3000), url = clip(o.url, 500);
-  const r = await env.DB.prepare('INSERT INTO notifs(at,kind,title,body,url,to_admin,to_staff,urgent,img,sender,due,need_img) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
+  // 4.10.0: feed:false = chỉ đẩy về máy, không lưu hộp thư; replace:true = xoá tin cùng loại + cùng link trước đó (1 thẻ/khách)
+  if (o.replace && url) {
+    const old = (await env.DB.prepare('SELECT id FROM notifs WHERE kind=? AND url=? AND urgent=0').bind(kind, url).all()).results || [];
+    if (old.length) await env.DB.batch(old.flatMap(x => [env.DB.prepare('DELETE FROM nstat WHERE nid=?').bind(x.id), env.DB.prepare('DELETE FROM notifs WHERE id=?').bind(x.id)]));
+  }
+  const r = o.feed === false ? { meta: { last_row_id: 0 } } : await env.DB.prepare('INSERT INTO notifs(at,kind,title,body,url,to_admin,to_staff,urgent,img,sender,due,need_img) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
     .bind(now(), kind, title, body, url, toAdmin, toStaff, o.urgent ? 1 : 0, clip(o.img, 200) || null, o.sender || null, o.due || null, o.need_img ? 1 : 0).run();
   const id = r.meta.last_row_id;
   const conds = [], args = [];
