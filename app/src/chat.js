@@ -1,0 +1,622 @@
+// 💬 TIN NHẮN KHÁCH (20/12, app 4.3.0): Fanpage Facebook (Messenger) + Zalo OA chung 1 hộp thư trong app.
+// Ai xem / trả lời: ADMIN + Trưởng ca (cấp 2) + người trực tin nhắn hôm nay (mặc định = người trực BCNB - MXH của Phân công,
+// ADMIN đổi tay ở Cài đặt tin nhắn). Khách chờ quá r1 phút (5') → nhắc người trực; quá r2 phút (15') → báo ADMIN + Trưởng ca.
+// Ngoài giờ mở cửa: chỉ lưu, không nhắc (tuỳ chọn tự trả lời); giờ mở cửa sáng hôm sau báo số khách đang chờ.
+// Bí mật (App Secret, mã truy cập) chỉ nằm trong kv `chat_sec`, không bao giờ trả xuống trình duyệt.
+//  - Facebook: webhook /api/fb/hook (kiểm chữ ký X-Hub-Signature-256), gửi qua Graph API /me/messages (24 giờ).
+//  - Zalo OA: webhook /api/zalo/hook (kiểm X-ZEvent-Signature), gửi tin tư vấn /v3.0/oa/message/cs; mã truy cập ~25 giờ, cron tự làm mới.
+import { nowInfo_ } from './gas/core.js';
+import { rosterDay } from './roster.js';
+import { b64u } from './push.js';
+
+const GV = 'https://graph.facebook.com/v23.0';
+const ZO = 'https://openapi.zalo.me';
+const ZA = 'https://oauth.zaloapp.com/v4/oa';
+const H24 = 864e5, D7 = 7 * 864e5;
+const SRC = { fb: 'Facebook', zl: 'Zalo' };
+const DEF = {
+  open: '08:00', close: '22:00', r1: 5, r2: 15, fbTag: false, awayOn: false,
+  away: 'Dạ cửa hàng Điện Máy Xanh 07 Lê Văn Hiến đã hết giờ làm việc. Sáng mai nhân viên sẽ trả lời anh/chị sớm nhất ạ.',
+  tpl: [
+    'Dạ Điện Máy Xanh 07 Lê Văn Hiến xin chào anh/chị ạ. Anh/chị cần tư vấn sản phẩm nào ạ?',
+    'Dạ cửa hàng ở 07 Lê Văn Hiến, Ngũ Hành Sơn, Đà Nẵng, mở cửa 8:00 – 22:00 mỗi ngày ạ.',
+    'Dạ anh/chị cho em xin số điện thoại để nhân viên gọi tư vấn kỹ hơn ạ.',
+    'Dạ em cảm ơn anh/chị đã quan tâm ạ.'
+  ]
+};
+const now = () => Date.now();
+const clip = (s, n) => String(s == null ? '' : s).trim().slice(0, n);
+const short = n => String(n || '').replace(/\s*\(.*\)$/, '');
+const enc = new TextEncoder();
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+async function hmacHex(key, data) {
+  const k = await crypto.subtle.importKey('raw', enc.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hex(await crypto.subtle.sign('HMAC', k, enc.encode(data)));
+}
+const sha256 = async s => crypto.subtle.digest('SHA-256', enc.encode(s));
+function sameStr(a, b) {   // so sánh không lộ thời gian
+  a = String(a || ''); b = String(b || '');
+  if (!a || a.length !== b.length) return false;
+  let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+const rndStr = n => b64u.enc(crypto.getRandomValues(new Uint8Array(n)));
+const toMin = hm => { const p = String(hm || '0:0').split(':'); return +p[0] * 60 + +(p[1] || 0); };
+const attLabel = att => {
+  if (!att || !att.length) return '';
+  const t = att[0].t;
+  return t === 'image' ? '[Ảnh]' : t === 'sticker' ? '[Nhãn dán]' : t === 'video' ? '[Video]' : t === 'audio' || t === 'voice' ? '[Ghi âm]' : t === 'location' ? '[Vị trí]' : '[Tệp]';
+};
+
+export function chatRoutes(H) {
+  const { session, body, kvGet, kvSet, notify, staffNames, fail, PC, ADMIN_SHOW } = H;
+  const first = (env, sql, ...a) => env.DB.prepare(sql).bind(...a).first();
+  const all = async (env, sql, ...a) => (await env.DB.prepare(sql).bind(...a).all()).results || [];
+  const run = (env, sql, ...a) => env.DB.prepare(sql).bind(...a).run();
+  const cfgOf = async env => Object.assign({}, DEF, (await kvGet(env, 'chat_cfg')) || {});
+  const secOf = async env => { const s = (await kvGet(env, 'chat_sec')) || {}; s.fb = s.fb || {}; s.zl = s.zl || {}; return s; };
+  const saveSec = (env, s) => kvSet(env, 'chat_sec', s);
+  const fbOn = s => !!(s.fb.pageToken && s.fb.appSecret);
+  const zlOn = s => !!(s.zl.access && s.zl.oaSecret);
+
+  /* ---------------- ai trực tin nhắn ---------------- */
+  let DUTY = { date: '', n: '', at: 0 };
+  /** Người trực hôm nay: ADMIN chọn tay (kv chat_duty {date: tên}) → không thì người trực BCNB - MXH của Phân công */
+  async function duty(env) {
+    const t = nowInfo_(), ov = (await kvGet(env, 'chat_duty')) || {};
+    if (ov.date === t.date && ov.n) return ov.n;
+    if (DUTY.date === t.date && now() - DUTY.at < 300000) return DUTY.n;
+    let n = '';
+    try { const r = await PC._today(env, t.date); const x = (r.items || []).find(i => i.k === 'mxh'); n = x ? x.n : ''; } catch (e) { console.error('chat duty', e && e.message); }
+    DUTY = { date: t.date, n, at: now() };
+    return n;
+  }
+  async function canUse(env, s) { return s.level >= 2 || (s.role === 'staff' && !!s.name && s.name === await duty(env)); }
+  async function access(env, req) {
+    const s = await session(env, req);
+    if (!(await canUse(env, s))) fail(403, 'Hôm nay bạn không trực tin nhắn khách.');
+    return s;
+  }
+  const byName = s => s.role === 'admin' ? ADMIN_SHOW : s.name;
+  /** Trưởng ca đang trong ca lúc này */
+  async function tcIn(env) {
+    const tc = (await all(env, 'SELECT name FROM acct WHERE role>=2')).map(x => x.name);
+    if (!tc.length) return [];
+    const t = nowInfo_(); let day = {};
+    try { day = await rosterDay(env, t.date); } catch (e) {}
+    return tc.filter(n => { const x = day[n]; return !x || (x.c === 'W' && x.ranges.some(r => t.min >= r[0] - 15 && t.min < r[1])); });
+  }
+  function openNow(c, t) { t = t || nowInfo_(); return t.min >= toMin(c.open) && t.min < toMin(c.close); }
+
+  /* ---------------- lưu tin ---------------- */
+  /** m: { src, uid, mid, dir:'in'|'out', text, att:[{t,url}], at, by } → { id, isNew, conv } | null (trùng) */
+  async function ingest(env, m) {
+    const id = m.src + ':' + m.uid, at = +m.at || now(), att = (m.att || []).slice(0, 10);
+    if (m.mid) {
+      const ex = await first(env, 'SELECT id,att FROM chat_msg WHERE mid=?', m.mid);
+      if (ex) {   // tin đã có (VD: tin app vừa gửi, Facebook báo lại) → chỉ bổ sung link ảnh
+        if (att.some(a => a.url) && !/"url":"http/.test(ex.att || '')) await run(env, 'UPDATE chat_msg SET att=? WHERE id=?', JSON.stringify(att), ex.id);
+        return null;
+      }
+    }
+    await run(env, 'INSERT INTO chat_msg(conv,mid,dir,text,att,at,by_) VALUES(?,?,?,?,?,?,?) ON CONFLICT(mid) DO NOTHING',
+      id, m.mid || null, m.dir, clip(m.text, 4000), JSON.stringify(att), at, m.by || null);
+    if (m.own) return null;   // tin app vừa gửi (Facebook báo lại sớm): sendOut tự cập nhật cuộc trò chuyện
+    let c = await first(env, 'SELECT * FROM chat_conv WHERE id=?', id), isNew = false;
+    if (!c) {
+      isNew = true;
+      await run(env, 'INSERT INTO chat_conv(id,src,uid,name,last_at,created) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING', id, m.src, m.uid, '', at, now());
+    }
+    const prev = clip(m.text, 200) || attLabel(att);
+    if (m.dir === 'in') {
+      await run(env, "UPDATE chat_conv SET last_at=?, last_text=?, last_dir='in', last_in=?, wait_since=COALESCE(wait_since,?), unread=unread+1, st='open' WHERE id=?", at, prev, at, at, id);
+    } else {
+      await run(env, "UPDATE chat_conv SET last_at=?, last_text=?, last_dir='out', wait_since=NULL, r1=0, r2=0, unread=0 WHERE id=?", at, prev, id);
+    }
+    c = await first(env, 'SELECT * FROM chat_conv WHERE id=?', id);
+    return { id, isNew, conv: c };
+  }
+
+  /** Tên + ảnh đại diện khách (lần đầu nhắn) */
+  async function profile(env, conv) {
+    const s = await secOf(env);
+    try {
+      let name = '', av = '';
+      if (conv.src === 'fb' && s.fb.pageToken) {
+        const j = await (await fetch(GV + '/' + encodeURIComponent(conv.uid) + '?fields=name,profile_pic&access_token=' + encodeURIComponent(s.fb.pageToken))).json();
+        name = j.name || ''; av = j.profile_pic || '';
+      } else if (conv.src === 'zl' && s.zl.access) {
+        const j = await (await fetch(ZO + '/v3.0/oa/user/detail?data=' + encodeURIComponent(JSON.stringify({ user_id: conv.uid })), { headers: { access_token: s.zl.access } })).json();
+        const d = j.data || {}; name = d.display_name || d.user_alias || ''; av = d.avatar || (d.avatars && (d.avatars['240'] || d.avatars['120'])) || '';
+      }
+      if (name || av) await run(env, 'UPDATE chat_conv SET name=COALESCE(NULLIF(?,\'\'),name), avatar=COALESCE(NULLIF(?,\'\'),avatar) WHERE id=?', clip(name, 120), clip(av, 1000), conv.id);
+      return name;
+    } catch (e) { console.error('chat profile', e && e.message); return ''; }
+  }
+
+  /** Báo có tin mới: người trực (hoặc người đã nhận khách) + Trưởng ca đang ca + ADMIN (theo cài đặt loại tin) */
+  async function onInbound(env, r) {
+    const c = r.conv;
+    let name = c.name;
+    if (r.isNew || !name) name = (await profile(env, c)) || name;
+    const cfg = await cfgOf(env);
+    if (!openNow(cfg)) {   // ngoài giờ: tự trả lời (nếu bật), không báo
+      if (cfg.awayOn && cfg.away && now() - (c.away_at || 0) > 12 * 3600e3) {
+        try { await sendOut(env, c, { text: cfg.away, by: 'Tự động', auto: true }); await run(env, 'UPDATE chat_conv SET away_at=? WHERE id=?', now(), c.id); }
+        catch (e) { console.error('chat away', e && e.message); }
+      }
+      return;
+    }
+    if (now() - (c.pushed || 0) < 120000 && c.unread > 1) return;   // khách nhắn liên tục: 2 phút báo 1 lần
+    await run(env, 'UPDATE chat_conv SET pushed=? WHERE id=?', now(), c.id);
+    const who = c.assignee || await duty(env);
+    const staff = [...new Set([who].concat(await tcIn(env)).filter(Boolean))];
+    await notify(env, {
+      kind: 'chat', title: (name || 'Khách') + ' nhắn ' + SRC[c.src], body: c.last_text || '', url: '/#chat=' + c.id,
+      staff, force: true
+    });
+  }
+
+  /* ---------------- gửi tin ---------------- */
+  function dataUrlBlob(d) {
+    const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(d || ''));
+    if (!m) fail(400, 'Ảnh không hợp lệ.');
+    const bin = atob(m[2]); if (bin.length > 8 * 1024 * 1024) fail(400, 'Ảnh quá lớn (tối đa 8 MB).');
+    const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return { blob: new Blob([u], { type: m[1] }), ext: m[1].split('/')[1].replace('jpeg', 'jpg') };
+  }
+  function fbErr(j) {
+    const e = j.error || {};
+    if (e.code === 10 || e.error_subcode === 2018278 || e.error_subcode === 2018108) return 'Facebook chỉ cho trả lời trong 24 giờ kể từ tin cuối của khách. Hãy gọi điện nếu có số.';
+    if (e.code === 190) return 'Mã Fanpage hết hạn hoặc bị thu hồi. ADMIN vào Cài đặt tin nhắn bấm Kết nối Fanpage lại.';
+    if (e.code === 551 || e.error_subcode === 1545041) return 'Khách này hiện không nhận tin (đã chặn hoặc không còn liên lạc được).';
+    return 'Facebook báo lỗi: ' + (e.message || 'không rõ');
+  }
+  async function fbSend(env, s, c, o) {
+    const cfg = await cfgOf(env), age = now() - (c.last_in || 0);
+    let base;
+    if (age < H24) base = { messaging_type: 'RESPONSE' };
+    else if (cfg.fbTag && age < D7) base = { messaging_type: 'MESSAGE_TAG', tag: 'HUMAN_AGENT' };
+    else fail(400, 'Đã quá ' + (cfg.fbTag ? '7 ngày' : '24 giờ') + ' từ tin cuối của khách, Facebook không cho trả lời nữa. Hãy gọi điện nếu có số.');
+    const url = GV + '/me/messages?access_token=' + encodeURIComponent(s.fb.pageToken), ids = [];
+    if (o.img) {
+      const f = dataUrlBlob(o.img), fd = new FormData();
+      fd.append('recipient', JSON.stringify({ id: c.uid }));
+      fd.append('messaging_type', base.messaging_type); if (base.tag) fd.append('tag', base.tag);
+      fd.append('message', JSON.stringify({ attachment: { type: 'image', payload: { is_reusable: false } } }));
+      fd.append('filedata', f.blob, 'anh.' + f.ext);
+      const j = await (await fetch(url, { method: 'POST', body: fd })).json();
+      if (!j.message_id) fail(400, fbErr(j));
+      ids.push({ mid: j.message_id, att: [{ t: 'image', url: '' }] });
+    }
+    if (o.text) {
+      const j = await (await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ recipient: { id: c.uid }, message: { text: o.text } }, base)) })).json();
+      if (!j.message_id) fail(400, fbErr(j));
+      ids.push({ mid: j.message_id, text: o.text });
+    }
+    return ids;
+  }
+  function zlErr(j) {
+    const m = String(j.message || '');
+    if (/interact|7 days|tương tác|48/i.test(m) || j.error === -213 || j.error === -230) return 'Zalo chỉ cho gửi tin tư vấn trong 7 ngày kể từ lúc khách nhắn (và có giới hạn số tin). Hãy gọi điện nếu có số.';
+    if (j.error === -216 || j.error === -124 || /access.?token/i.test(m)) return 'Mã Zalo OA hết hạn. ADMIN vào Cài đặt tin nhắn bấm Kết nối Zalo OA lại.';
+    return 'Zalo báo lỗi: ' + (m || j.error || 'không rõ');
+  }
+  async function zlSend(env, s, c, o) {
+    if (now() - (c.last_in || 0) > D7) fail(400, 'Đã quá 7 ngày từ tin cuối của khách, Zalo không cho gửi tin tư vấn nữa. Hãy gọi điện nếu có số.');
+    const tok = await zlToken(env, s);
+    const msg = {};
+    if (o.img) {
+      const f = dataUrlBlob(o.img), fd = new FormData();
+      fd.append('file', f.blob, 'anh.' + f.ext);
+      const u = await (await fetch(ZO + '/v2.0/oa/upload/image', { method: 'POST', headers: { access_token: tok }, body: fd })).json();
+      const aid = u.data && u.data.attachment_id;
+      if (!aid) fail(400, zlErr(u));
+      msg.attachment = { type: 'template', payload: { template_type: 'media', elements: [{ media_type: 'image', attachment_id: aid }] } };
+    }
+    if (o.text) msg.text = o.text;
+    const j = await (await fetch(ZO + '/v3.0/oa/message/cs', { method: 'POST', headers: { 'Content-Type': 'application/json', access_token: tok }, body: JSON.stringify({ recipient: { user_id: c.uid }, message: msg }) })).json();
+    if (j.error !== 0 || !j.data) fail(400, zlErr(j));
+    return [{ mid: j.data.message_id ? 'z' + j.data.message_id : null, text: o.text || '', att: o.img ? [{ t: 'image', url: '' }] : [] }];
+  }
+  /** Gửi tin cho khách + lưu. o: { text, img (dataURL), by } */
+  async function sendOut(env, c, o) {
+    const s = await secOf(env);
+    let ids;
+    if (c.src === 'fb') { if (!fbOn(s)) fail(400, 'Chưa kết nối Fanpage.'); ids = await fbSend(env, s, c, o); }
+    else { if (!zlOn(s)) fail(400, 'Chưa kết nối Zalo OA.'); ids = await zlSend(env, s, c, o); }
+    const t = now();
+    for (const x of ids) {
+      await run(env, 'INSERT INTO chat_msg(conv,mid,dir,text,att,at,by_) VALUES(?,?,?,?,?,?,?) ON CONFLICT(mid) DO UPDATE SET by_=excluded.by_',
+        c.id, x.mid, 'out', clip(x.text, 4000), JSON.stringify(x.att || []), t, o.by || null);
+    }
+    if (o.auto) await run(env, "UPDATE chat_conv SET last_at=?, last_text=?, last_dir='out' WHERE id=?", t, clip(o.text, 200), c.id);   // tự trả lời: khách vẫn tính là đang chờ
+    else await run(env, "UPDATE chat_conv SET last_at=?, last_text=?, last_dir='out', wait_since=NULL, r1=0, r2=0, unread=0 WHERE id=?", t, clip(o.text, 200) || '[Ảnh]', c.id);
+  }
+
+  /* ---------------- Zalo: mã truy cập ---------------- */
+  async function zlTokenReq(s, form) {
+    const r = await fetch(ZA + '/access_token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', secret_key: s.zl.appSecret }, body: new URLSearchParams(form).toString() });
+    const j = await r.json().catch(() => ({}));
+    if (!j.access_token) throw new Error('Zalo không cấp mã: ' + (j.error_description || j.message || j.error_name || j.error || r.status));
+    return j;
+  }
+  async function zlSave(env, s, j) {
+    s.zl.access = j.access_token; s.zl.refresh = j.refresh_token || s.zl.refresh;
+    s.zl.exp = now() + (+j.expires_in || 90000) * 1000; s.zl.err = '';
+    await saveSec(env, s);
+  }
+  async function zlRefresh(env, s) {
+    if (!s.zl.refresh) throw new Error('Chưa có mã làm mới Zalo, cần Kết nối Zalo OA lại.');
+    try { await zlSave(env, s, await zlTokenReq(s, { refresh_token: s.zl.refresh, app_id: s.zl.appId, grant_type: 'refresh_token' })); }
+    catch (e) {
+      s.zl.err = e.message; await saveSec(env, s);
+      if (!s.zl.errSent || now() - s.zl.errSent > 6 * 3600e3) {
+        s.zl.errSent = now(); await saveSec(env, s);
+        await notify(env, { kind: 'err', title: 'Zalo OA mất kết nối', body: 'Vào Cài đặt tin nhắn khách › Zalo OA › Kết nối lại. ' + e.message, url: '/#chatcf', admin: true, staff: false });
+      }
+      throw e;
+    }
+  }
+  async function zlToken(env, s) {
+    if (!s.zl.access) fail(400, 'Chưa kết nối Zalo OA.');
+    if ((s.zl.exp || 0) - now() < 120000) { try { await zlRefresh(env, s); } catch (e) { fail(400, 'Mã Zalo OA hết hạn, ADMIN cần Kết nối Zalo OA lại.'); } }
+    return s.zl.access;
+  }
+
+  /* ---------------- Facebook: kết nối Fanpage ---------------- */
+  async function fbJ(u, o) { const j = await (await fetch(u, o)).json().catch(() => ({})); if (j.error) throw new Error(j.error.message || 'Facebook báo lỗi'); return j; }
+  /** Chọn Fanpage → lưu mã + đăng ký nhận tin (webhook của app + gắn app vào Fanpage) */
+  async function fbConnect(env, s, page, origin) {
+    s.fb.pageId = page.id; s.fb.pageName = page.name; s.fb.pageToken = page.access_token; s.fb.pages = null;
+    if (!s.fb.verify) s.fb.verify = rndStr(18);
+    await saveSec(env, s);
+    return fbSubscribe(env, s, origin);
+  }
+  async function fbSubscribe(env, s, origin) {
+    const out = { app: '', page: '' };
+    const fields = 'messages,message_echoes,messaging_postbacks';
+    try {
+      await fbJ(GV + '/' + encodeURIComponent(s.fb.appId) + '/subscriptions', { method: 'POST', body: new URLSearchParams({
+        object: 'page', callback_url: origin + '/api/fb/hook', fields, verify_token: s.fb.verify, include_values: 'true', access_token: s.fb.appId + '|' + s.fb.appSecret
+      }) });
+      out.app = 'ok';
+    } catch (e) { out.app = e.message; }
+    try {
+      await fbJ(GV + '/' + encodeURIComponent(s.fb.pageId) + '/subscribed_apps', { method: 'POST', body: new URLSearchParams({ subscribed_fields: fields, access_token: s.fb.pageToken }) });
+      out.page = 'ok';
+    } catch (e) { out.page = e.message; }
+    s.fb.sub = out; s.fb.subAt = now(); await saveSec(env, s);
+    return out;
+  }
+  /** Mã người dùng (ngắn hạn) → dài hạn → danh sách Fanpage (mã Fanpage lấy từ mã dài hạn không hết hạn) */
+  async function fbPagesFromUser(s, userTok) {
+    let tok = userTok;
+    try {
+      const j = await fbJ(GV + '/oauth/access_token?' + new URLSearchParams({ grant_type: 'fb_exchange_token', client_id: s.fb.appId, client_secret: s.fb.appSecret, fb_exchange_token: userTok }));
+      if (j.access_token) tok = j.access_token;
+    } catch (e) { /* có thể đã là mã dài hạn */ }
+    const p = await fbJ(GV + '/me/accounts?fields=id,name,access_token&limit=50&access_token=' + encodeURIComponent(tok));
+    return (p.data || []).filter(x => x.access_token);
+  }
+  const back = (url, msg) => Response.redirect(url.origin + '/?chat=' + encodeURIComponent(msg), 302);
+
+  async function fbCallback(env, url) {
+    const s = await secOf(env), st = s.fbState || {};
+    if (!st.v || st.v !== url.searchParams.get('state') || now() - st.t > 15 * 60000) return back(url, 'Phiên kết nối hết hạn, bấm Kết nối Fanpage lại.');
+    if (url.searchParams.get('error')) return back(url, 'Đã huỷ kết nối Facebook.');
+    try {
+      const j = await fbJ(GV + '/oauth/access_token?' + new URLSearchParams({ client_id: s.fb.appId, client_secret: s.fb.appSecret, redirect_uri: url.origin + '/api/chat/fb/cb', code: url.searchParams.get('code') || '' }));
+      const pages = await fbPagesFromUser(s, j.access_token);
+      s.fbState = null;
+      if (!pages.length) { await saveSec(env, s); return back(url, 'Không thấy Fanpage nào. Khi cho phép nhớ chọn Fanpage cửa hàng.'); }
+      if (pages.length === 1) { const r = await fbConnect(env, s, pages[0], url.origin); return back(url, r.app === 'ok' && r.page === 'ok' ? 'fbok' : 'Đã lưu Fanpage nhưng đăng ký nhận tin lỗi: ' + (r.app !== 'ok' ? r.app : r.page)); }
+      s.fb.pages = pages; await saveSec(env, s);
+      return back(url, 'fbpick');
+    } catch (e) { return back(url, 'Facebook: ' + e.message); }
+  }
+
+  async function zlCallback(env, url) {
+    const s = await secOf(env), st = s.zlState || {};
+    if (!st.v || st.v !== url.searchParams.get('state') || now() - st.t > 15 * 60000) return back(url, 'Phiên kết nối hết hạn, bấm Kết nối Zalo OA lại.');
+    const code = url.searchParams.get('code');
+    if (!code) return back(url, 'Đã huỷ kết nối Zalo.');
+    try {
+      await zlSave(env, s, await zlTokenReq(s, { code, app_id: s.zl.appId, grant_type: 'authorization_code', code_verifier: st.cv }));
+      s.zlState = null;
+      try {
+        const o = await (await fetch(ZO + '/v2.0/oa/getoa', { headers: { access_token: s.zl.access } })).json();
+        if (o.data) { s.zl.oaId = String(o.data.oa_id || url.searchParams.get('oa_id') || ''); s.zl.oaName = o.data.name || ''; }
+      } catch (e) {}
+      if (!s.zl.oaId) s.zl.oaId = url.searchParams.get('oa_id') || '';
+      await saveSec(env, s);
+      return back(url, 'zlok');
+    } catch (e) { return back(url, e.message); }
+  }
+
+  /* ---------------- webhook ---------------- */
+  async function fbHook(env, req, url, ctx) {
+    if (req.method === 'GET') {
+      const s = await secOf(env);
+      if (url.searchParams.get('hub.mode') === 'subscribe' && s.fb.verify && sameStr(url.searchParams.get('hub.verify_token'), s.fb.verify))
+        return new Response(url.searchParams.get('hub.challenge') || '', { status: 200 });
+      return new Response('Forbidden', { status: 403 });
+    }
+    const raw = await req.text(), s = await secOf(env);
+    const sig = (req.headers.get('X-Hub-Signature-256') || '').replace(/^sha256=/, '');
+    if (!s.fb.appSecret || !sameStr(sig, await hmacHex(s.fb.appSecret, raw))) return new Response('Bad signature', { status: 403 });
+    let b = {}; try { b = JSON.parse(raw); } catch (e) {}
+    if (b.object !== 'page') return new Response('OK');
+    const jobs = [];
+    for (const e of b.entry || []) for (const ev of e.messaging || []) {
+      const m = ev.message, pb = ev.postback;
+      if (!m && !pb) continue;
+      const echo = !!(m && m.is_echo), uid = String(echo ? (ev.recipient || {}).id : (ev.sender || {}).id || '');
+      if (!uid || uid === s.fb.pageId) continue;
+      const att = m ? (m.attachments || []).map(a => ({ t: m.sticker_id ? 'sticker' : a.type === 'fallback' ? 'link' : a.type, url: (a.payload || {}).url || '' })) : [];
+      const text = m ? (m.text || '') : (pb.title || pb.payload || '');
+      const own = echo && String(m.app_id || '') === String(s.fb.appId);
+      jobs.push({ src: 'fb', uid, mid: m ? m.mid : 'pb:' + (ev.timestamp || now()) + ':' + uid, dir: echo ? 'out' : 'in', text, att, at: ev.timestamp, by: echo && !own ? 'Fanpage' : '', own });
+    }
+    ctx.waitUntil((async () => { for (const j of jobs) { try { const r = await ingest(env, j); if (r && j.dir === 'in') await onInbound(env, r); } catch (e) { console.error('fb hook', e); } } })());
+    return new Response('EVENT_RECEIVED');
+  }
+  async function zlHook(env, req, url, ctx) {
+    if (req.method !== 'POST') return new Response('OK');
+    const raw = await req.text(), s = await secOf(env);
+    let b = {}; try { b = JSON.parse(raw); } catch (e) {}
+    const sig = (req.headers.get('X-ZEvent-Signature') || '').replace(/^mac=/, '');
+    const mac = hex(await sha256(String(s.zl.appId || '') + raw + String(b.timestamp || '') + String(s.zl.oaSecret || '')));
+    if (!s.zl.oaSecret || !sameStr(sig, mac)) return new Response('OK');   // sai chữ ký: bỏ qua (Zalo thử link webhook cũng cần 200)
+    const ev = String(b.event_name || ''), m = b.message || {};
+    const inn = /^user_send_/.test(ev), out = /^oa_send_/.test(ev);
+    if (inn || out) {
+      const uid = String(inn ? (b.sender || {}).id : (b.recipient || {}).id || '');
+      const att = (m.attachments || []).map(a => ({ t: a.type === 'gif' ? 'image' : a.type, url: (a.payload || {}).url || (a.payload || {}).thumbnail || '' }));
+      let text = m.text || '';
+      if (!text && ev === 'user_send_location') text = '[Vị trí]';
+      const job = { src: 'zl', uid, mid: m.msg_id ? 'z' + m.msg_id : null, dir: inn ? 'in' : 'out', text, att, at: +b.timestamp || now(), by: out ? 'Zalo OA' : '' };
+      if (uid) ctx.waitUntil((async () => { try { const r = await ingest(env, job); if (r && inn) await onInbound(env, r); } catch (e) { console.error('zl hook', e); } })());
+    }
+    return new Response('OK');
+  }
+
+  /* ---------------- cron mỗi phút ---------------- */
+  async function cron(env) {
+    const s = await secOf(env);
+    if (!fbOn(s) && !s.zl.access) return;
+    if (s.zl.access && s.zl.refresh && (s.zl.exp || 0) - now() < 2 * 3600e3 && (!s.zl.tryAt || now() - s.zl.tryAt > 10 * 60000)) {
+      s.zl.tryAt = now(); await saveSec(env, s);
+      try { await zlRefresh(env, s); } catch (e) { console.error('zl refresh', e.message); }
+    }
+    const cfg = await cfgOf(env), t = nowInfo_();
+    if (!openNow(cfg, t)) return;
+    const openMs = Date.parse(t.date + 'T' + cfg.open + ':00+07:00');
+    const wait = await all(env, "SELECT * FROM chat_conv WHERE wait_since IS NOT NULL AND st='open' AND wait_since>? ORDER BY wait_since", now() - D7);
+    // sáng: báo khách nhắn ngoài giờ đang chờ
+    if ((await kvGet(env, 'chat_morn')) !== t.date) {
+      await kvSet(env, 'chat_morn', t.date);
+      const night = wait.filter(c => c.wait_since < openMs);
+      if (night.length) {
+        const staff = [...new Set([await duty(env)].concat(await tcIn(env)).filter(Boolean))];
+        await notify(env, { kind: 'chat', title: night.length + ' khách nhắn ngoài giờ đang chờ', body: night.slice(0, 6).map(c => (c.name || 'Khách') + ' (' + SRC[c.src] + ')').join(', '), url: '/#chat', staff, force: true });
+      }
+    }
+    const r1 = [], r2 = [];
+    for (const c of wait) {
+      const w = now() - Math.max(c.wait_since, openMs);
+      if (!c.r1 && w >= cfg.r1 * 60000) r1.push(c);
+      if (!c.r2 && w >= cfg.r2 * 60000) r2.push(c);
+    }
+    if (r1.length) {
+      const d = await duty(env), by = {};
+      r1.forEach(c => { const w = c.assignee || d || '@tc'; (by[w] = by[w] || []).push(c); });
+      for (const w of Object.keys(by)) {
+        const L = by[w], staff = w === '@tc' ? await tcIn(env) : [w];
+        await notify(env, {
+          kind: 'chat', title: (L.length === 1 ? (L[0].name || 'Khách') : L.length + ' khách') + ' chờ quá ' + cfg.r1 + ' phút chưa trả lời',
+          body: L.slice(0, 6).map(c => (c.name || 'Khách') + ': ' + (c.last_text || '')).join('\n'), url: '/#chat' + (L.length === 1 ? '=' + L[0].id : ''),
+          staff, force: true, admin: w === '@tc' ? true : false
+        });
+      }
+      await env.DB.batch(r1.map(c => env.DB.prepare('UPDATE chat_conv SET r1=? WHERE id=?').bind(now(), c.id)));
+    }
+    if (r2.length) {
+      const d = await duty(env);
+      await notify(env, {
+        kind: 'chat', title: r2.length + ' khách chờ quá ' + cfg.r2 + ' phút chưa ai trả lời',
+        body: r2.slice(0, 6).map(c => (c.name || 'Khách') + ' (' + SRC[c.src] + ')' + (c.assignee || d ? ' · trực: ' + short(c.assignee || d) : '')).join('\n'), url: '/#chat',
+        staff: await tcIn(env), force: true, admin: true
+      });
+      await env.DB.batch(r2.map(c => env.DB.prepare('UPDATE chat_conv SET r2=? WHERE id=?').bind(now(), c.id)));
+    }
+  }
+
+  /* ---------------- trang ---------------- */
+  const convOut = c => ({ id: c.id, src: c.src, name: c.name || '', av: c.avatar || '', at: c.last_at, text: c.last_text || '', dir: c.last_dir || '', lastIn: c.last_in || 0,
+    wait: c.wait_since || 0, unread: c.unread || 0, who: c.assignee || '', st: c.st, note: c.note || '', phone: c.phone || '' });
+  const msgOut = m => { let att = []; try { att = JSON.parse(m.att || '[]'); } catch (e) {} return { id: m.id, dir: m.dir, text: m.text || '', att, at: m.at, by: m.by_ || '' }; };
+  async function getConv(env, id) { const c = await first(env, 'SELECT * FROM chat_conv WHERE id=?', String(id || '')); if (!c) fail(404, 'Không tìm thấy cuộc trò chuyện.'); return c; }
+
+  return {
+    /** Số khách chờ (ô trang chủ). Không có quyền → { on:false } */
+    'GET /api/chat/badge': async (env, req) => {
+      const s = await session(env, req);
+      if (!(await canUse(env, s))) return { on: false };
+      const r = await first(env, "SELECT SUM(CASE WHEN wait_since IS NOT NULL AND st='open' THEN 1 ELSE 0 END) w, SUM(CASE WHEN unread>0 THEN 1 ELSE 0 END) u, MIN(CASE WHEN wait_since IS NOT NULL AND st='open' THEN wait_since END) old FROM chat_conv WHERE last_at>?", now() - 30 * 864e5);
+      const sec = await secOf(env);
+      return { on: true, conn: fbOn(sec) || zlOn(sec), wait: (r && r.w) || 0, unread: (r && r.u) || 0, old: (r && r.old) || 0, duty: await duty(env), adm: s.level >= 2 };
+    },
+    'GET /api/chat': async (env, req, url) => {
+      const s = await access(env, req), f = url.searchParams.get('f') || 'all', q = clip(url.searchParams.get('q'), 60);
+      let sql = 'SELECT * FROM chat_conv WHERE 1=1', a = [];
+      if (f === 'wait') sql += " AND wait_since IS NOT NULL AND st='open'";
+      else if (f === 'mine') { sql += ' AND assignee=?'; a.push(byName(s)); }
+      else if (f === 'done') sql += " AND st='done'";
+      if (q) { sql += ' AND (name LIKE ? OR phone LIKE ? OR last_text LIKE ?)'; a.push('%' + q + '%', '%' + q + '%', '%' + q + '%'); }
+      const rows = await all(env, sql + ' ORDER BY last_at DESC LIMIT 100', ...a);
+      const sec = await secOf(env), cfg = await cfgOf(env);
+      return { items: rows.map(convOut), me: byName(s), duty: await duty(env), adm: s.level >= 2, conn: { fb: fbOn(sec), zl: zlOn(sec) }, tpl: cfg.tpl, fbTag: !!cfg.fbTag, now: now() };
+    },
+    /** Tin của 1 khách. after = id cuối đã có (lấy tin mới) · before = lấy tin cũ hơn · seen=1 đánh dấu đã đọc */
+    'GET /api/chat/m': async (env, req, url) => {
+      await access(env, req);
+      const c = await getConv(env, url.searchParams.get('id'));
+      const after = +url.searchParams.get('after') || 0, before = +url.searchParams.get('before') || 0;
+      let rows;
+      if (after) rows = await all(env, 'SELECT * FROM chat_msg WHERE conv=? AND id>? ORDER BY id LIMIT 200', c.id, after);
+      else rows = (await all(env, 'SELECT * FROM chat_msg WHERE conv=? AND id<? ORDER BY id DESC LIMIT 60', c.id, before || 9e15)).reverse();
+      if (url.searchParams.get('seen') && c.unread) { await run(env, 'UPDATE chat_conv SET unread=0 WHERE id=?', c.id); c.unread = 0; }
+      return { conv: convOut(c), msgs: rows.map(msgOut), more: !after && rows.length === 60, now: now() };
+    },
+    'POST /api/chat/send': async (env, req) => {
+      const s = await access(env, req), b = await body(req);
+      const c = await getConv(env, b.id), text = clip(b.text, 2000);
+      if (!text && !b.img) fail(400, 'Nhập nội dung hoặc chọn ảnh.');
+      await sendOut(env, c, { text, img: b.img || '', by: byName(s) });
+      if (!c.assignee) await run(env, 'UPDATE chat_conv SET assignee=? WHERE id=?', byName(s), c.id);
+      return { ok: true };
+    },
+    /** a: take (tôi nhận) · free (bỏ nhận) · done (xong) · open (mở lại) · note {note, phone} */
+    'POST /api/chat/act': async (env, req) => {
+      const s = await access(env, req), b = await body(req), c = await getConv(env, b.id);
+      if (b.a === 'take') await run(env, 'UPDATE chat_conv SET assignee=? WHERE id=?', byName(s), c.id);
+      else if (b.a === 'free') await run(env, 'UPDATE chat_conv SET assignee=NULL WHERE id=?', c.id);
+      else if (b.a === 'done') await run(env, "UPDATE chat_conv SET st='done', wait_since=NULL, unread=0 WHERE id=?", c.id);
+      else if (b.a === 'open') await run(env, "UPDATE chat_conv SET st='open' WHERE id=?", c.id);
+      else if (b.a === 'note') await run(env, 'UPDATE chat_conv SET note=?, phone=? WHERE id=?', clip(b.note, 500), clip(b.phone, 20).replace(/[^\d+ ]/g, ''), c.id);
+      else fail(400, 'Thao tác không hợp lệ.');
+      return { conv: convOut(await getConv(env, c.id)) };
+    },
+
+    /* ----- cài đặt (ADMIN / Trưởng ca) ----- */
+    'GET /api/chat/cfg': async (env, req, url) => {
+      await session(env, req, 2);
+      const s = await secOf(env), cfg = await cfgOf(env), t = nowInfo_(), ov = (await kvGet(env, 'chat_duty')) || {};
+      if (!s.fb.verify) { s.fb.verify = rndStr(18); await saveSec(env, s); }
+      const o = url.origin, zv = (await kvGet(env, 'zalo_verify')) || {};
+      let auto = '';
+      try { const r = await PC._today(env, t.date); const x = (r.items || []).find(i => i.k === 'mxh'); auto = x ? x.n : ''; } catch (e) {}
+      return {
+        cfg, staff: await staffNames(env), duty: { auto, ov: ov.date === t.date ? ov.n || '' : '' },
+        privacy: o + '/privacy.html',
+        fb: { appId: s.fb.appId || '', hasSecret: !!s.fb.appSecret, cfgId: s.fb.cfgId || '', page: s.fb.pageId ? { id: s.fb.pageId, name: s.fb.pageName } : null, sub: s.fb.sub || null,
+          pages: (s.fb.pages || []).map(p => ({ id: p.id, name: p.name })), hook: o + '/api/fb/hook', verify: s.fb.verify, cb: o + '/api/chat/fb/cb' },
+        zl: { appId: s.zl.appId || '', hasSecret: !!s.zl.appSecret, hasOa: !!s.zl.oaSecret, oa: s.zl.access ? { id: s.zl.oaId || '', name: s.zl.oaName || '' } : null, exp: s.zl.exp || 0, err: s.zl.err || '',
+          hook: o + '/api/zalo/hook', cb: o + '/api/chat/zalo/cb', domain: o, verifyFile: zv.code ? 'zalo_verifier' + zv.code + '.html' : '' }
+      };
+    },
+    'POST /api/chat/cfg': async (env, req) => {
+      await session(env, req, 2);
+      const b = await body(req), c = Object.assign({}, (await kvGet(env, 'chat_cfg')) || {});
+      const hm = v => /^\d{1,2}:\d{2}$/.test(v || '') ? v.padStart(5, '0') : null;
+      if (hm(b.open)) c.open = hm(b.open); if (hm(b.close)) c.close = hm(b.close);
+      if (+b.r1 >= 1 && +b.r1 <= 120) c.r1 = +b.r1; if (+b.r2 >= 2 && +b.r2 <= 240) c.r2 = +b.r2;
+      if (b.fbTag !== undefined) c.fbTag = !!b.fbTag;
+      if (b.awayOn !== undefined) c.awayOn = !!b.awayOn;
+      if (b.away !== undefined) c.away = clip(b.away, 600);
+      if (Array.isArray(b.tpl)) c.tpl = b.tpl.map(x => clip(x, 600)).filter(Boolean).slice(0, 30);
+      await kvSet(env, 'chat_cfg', c);
+      if (b.duty !== undefined) {
+        const n = String(b.duty || '');
+        if (n && (await staffNames(env)).indexOf(n) < 0) fail(400, 'Không tìm thấy nhân viên.');
+        await kvSet(env, 'chat_duty', { date: nowInfo_().date, n }); DUTY.at = 0;
+      }
+      return { cfg: await cfgOf(env) };
+    },
+    /** Lưu khoá Facebook: { appId, appSecret, cfgId } (để trống appSecret = giữ cái cũ) */
+    'POST /api/chat/fb/keys': async (env, req) => {
+      await session(env, req, 2);
+      const b = await body(req), s = await secOf(env);
+      if (b.appId !== undefined) { const v = clip(b.appId, 30); if (v && !/^\d{5,25}$/.test(v)) fail(400, 'App ID chỉ gồm chữ số.'); s.fb.appId = v; }
+      if (clip(b.appSecret, 80)) { const v = clip(b.appSecret, 80); if (!/^[a-f0-9]{20,64}$/i.test(v)) fail(400, 'App Secret không đúng dạng (chuỗi chữ số và a–f).'); s.fb.appSecret = v; }
+      if (b.cfgId !== undefined) s.fb.cfgId = clip(b.cfgId, 30).replace(/\D/g, '');
+      await saveSec(env, s);
+      return { ok: true };
+    },
+    'POST /api/chat/fb/start': async (env, req, url) => {
+      await session(env, req, 2);
+      const s = await secOf(env);
+      if (!s.fb.appId || !s.fb.appSecret) fail(400, 'Nhập App ID và App Secret trước.');
+      const v = rndStr(16); s.fbState = { v, t: now() }; await saveSec(env, s);
+      const q = { client_id: s.fb.appId, redirect_uri: url.origin + '/api/chat/fb/cb', state: v, response_type: 'code' };
+      if (s.fb.cfgId) q.config_id = s.fb.cfgId; else q.scope = 'pages_show_list,pages_messaging,pages_manage_metadata,pages_read_engagement';
+      return { url: 'https://www.facebook.com/v23.0/dialog/oauth?' + new URLSearchParams(q) };
+    },
+    /** Cách dự phòng: dán mã truy cập lấy ở Graph API Explorer */
+    'POST /api/chat/fb/token': async (env, req, url) => {
+      await session(env, req, 2);
+      const b = await body(req), s = await secOf(env), tok = clip(b.token, 600);
+      if (!s.fb.appId || !s.fb.appSecret) fail(400, 'Nhập App ID và App Secret trước.');
+      if (!/^EA[A-Za-z0-9]+$/.test(tok)) fail(400, 'Mã truy cập Facebook bắt đầu bằng "EA…".');
+      let pages = [];
+      try { pages = await fbPagesFromUser(s, tok); } catch (e) { /* có thể là mã Fanpage */ }
+      if (!pages.length) {
+        try { const me = await fbJ(GV + '/me?fields=id,name,category&access_token=' + encodeURIComponent(tok)); if (me.category) pages = [{ id: me.id, name: me.name, access_token: tok }]; }
+        catch (e) { fail(400, 'Facebook: ' + e.message); }
+      }
+      if (!pages.length) fail(400, 'Mã này không quản lý Fanpage nào.');
+      if (pages.length > 1) { s.fb.pages = pages; await saveSec(env, s); return { pick: pages.map(p => ({ id: p.id, name: p.name })) }; }
+      return { sub: await fbConnect(env, s, pages[0], url.origin) };
+    },
+    'POST /api/chat/fb/page': async (env, req, url) => {
+      await session(env, req, 2);
+      const b = await body(req), s = await secOf(env), p = (s.fb.pages || []).find(x => x.id === String(b.id));
+      if (!p) fail(400, 'Danh sách Fanpage đã hết hạn, bấm Kết nối Fanpage lại.');
+      return { sub: await fbConnect(env, s, p, url.origin) };
+    },
+    'POST /api/chat/fb/check': async (env, req, url) => {
+      await session(env, req, 2);
+      const s = await secOf(env);
+      if (!fbOn(s)) fail(400, 'Chưa kết nối Fanpage.');
+      try { await fbJ(GV + '/me?fields=id,name&access_token=' + encodeURIComponent(s.fb.pageToken)); } catch (e) { fail(400, 'Mã Fanpage không còn dùng được: ' + e.message + '. Bấm Kết nối Fanpage lại.'); }
+      return { sub: await fbSubscribe(env, s, url.origin) };
+    },
+    'POST /api/chat/fb/off': async (env, req) => {
+      await session(env, req, 2);
+      const s = await secOf(env);
+      s.fb = { appId: s.fb.appId, appSecret: s.fb.appSecret, cfgId: s.fb.cfgId, verify: s.fb.verify };
+      await saveSec(env, s); return { ok: true };
+    },
+    /** Lưu khoá Zalo: { appId, appSecret, oaSecret, verify } (bí mật để trống = giữ cái cũ) */
+    'POST /api/chat/zalo/keys': async (env, req) => {
+      await session(env, req, 2);
+      const b = await body(req), s = await secOf(env);
+      if (b.appId !== undefined) { const v = clip(b.appId, 30); if (v && !/^\d{5,25}$/.test(v)) fail(400, 'App ID Zalo chỉ gồm chữ số.'); s.zl.appId = v; }
+      if (clip(b.appSecret, 80)) s.zl.appSecret = clip(b.appSecret, 80);
+      if (clip(b.oaSecret, 80)) s.zl.oaSecret = clip(b.oaSecret, 80);
+      await saveSec(env, s);
+      if (b.verify !== undefined) {   // dán tên file zalo_verifier….html, thẻ meta hoặc mã
+        const t = String(b.verify || '').trim();
+        const m = /zalo_verifier([A-Za-z0-9_-]+)\.html/.exec(t) || /content=["']([A-Za-z0-9_-]+)["']/.exec(t) || /^([A-Za-z0-9_-]{8,})$/.exec(t);
+        if (t && !m) fail(400, 'Không đọc được mã xác thực. Dán tên file zalo_verifier….html Zalo đưa.');
+        await kvSet(env, 'zalo_verify', m ? { code: m[1] } : {});
+      }
+      return { ok: true };
+    },
+    'POST /api/chat/zalo/start': async (env, req, url) => {
+      await session(env, req, 2);
+      const s = await secOf(env);
+      if (!s.zl.appId || !s.zl.appSecret) fail(400, 'Nhập App ID và Khóa bí mật của ứng dụng Zalo trước.');
+      const cv = rndStr(32), v = rndStr(16);
+      s.zlState = { v, cv, t: now() }; await saveSec(env, s);
+      const ch = b64u.enc(new Uint8Array(await sha256(cv)));
+      return { url: ZA + '/permission?' + new URLSearchParams({ app_id: s.zl.appId, redirect_uri: url.origin + '/api/chat/zalo/cb', code_challenge: ch, state: v }) };
+    },
+    'POST /api/chat/zalo/off': async (env, req) => {
+      await session(env, req, 2);
+      const s = await secOf(env);
+      s.zl = { appId: s.zl.appId, appSecret: s.zl.appSecret, oaSecret: s.zl.oaSecret };
+      await saveSec(env, s); return { ok: true };
+    },
+
+    _fbHook: fbHook, _zlHook: zlHook, _fbCb: fbCallback, _zlCb: zlCallback, _cron: cron,
+    /** File xác thực tên miền của Zalo: /zalo_verifier<mã>.html */
+    _zlVerify: async (env, url) => {
+      const zv = (await kvGet(env, 'zalo_verify')) || {}, m = /^\/zalo_verifier([A-Za-z0-9_-]+)\.html$/.exec(url.pathname);
+      if (!zv.code || !m || m[1] !== zv.code) return null;
+      return new Response('<!DOCTYPE html><html lang="en"><head><meta property="zalo-platform-site-verification" content="' + zv.code + '" /></head><body>There Is No Limit To What You Can Accomplish Using Zalo!</body></html>',
+        { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+    }
+  };
+}

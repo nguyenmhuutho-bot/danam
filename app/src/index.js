@@ -4,6 +4,7 @@ import { newVapid, sendPush, b64u } from './push.js';
 import { Ctx, UserErr, defaultPw, noAccent } from './gas/core.js';
 import { runAuto, autoInfo, autoSave } from './gas/auto.js';
 const CLEAN_CRON = '0 20 * * *';
+const MIN_CRON = '* * * * *';   // mỗi phút: nhắc tin nhắn khách chờ (chat.js)
 import * as google from './google.js';
 import { RPC } from './gas/rpc.js';
 import { v3Routes } from './v3.js';
@@ -17,8 +18,9 @@ import { cvqlRoutes } from './cvql.js';
 
 import { dashRoutes, maMap } from './dash.js';
 import { b4Routes } from './b4.js';
+import { chatRoutes } from './chat.js';
 
-const VERSION = '4.2.1';
+const VERSION = '4.4.1';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -524,6 +526,8 @@ const B4 = b4Routes({ session, body, notify, fail, kvGet, kvSet, staffNames, PC,
 Object.keys(B4).forEach(k => { if (k[0] !== '_') routes[k] = B4[k]; });
 const DASH = dashRoutes({ session, body, kvGet, kvSet, staffNames, fail });
 Object.keys(DASH).forEach(k => { routes[k] = DASH[k]; });
+const CHAT = chatRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, PC, ADMIN_SHOW });
+Object.keys(CHAT).forEach(k => { if (k[0] !== '_') routes[k] = CHAT[k]; });
 
 async function googleCallback(env, url) {
   const st = await kvGet(env, 'gstate');
@@ -538,7 +542,12 @@ async function googleCallback(env, url) {
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    if (url.pathname.startsWith('/zalo_verifier')) { const r = await CHAT._zlVerify(env, url); if (r) return r; }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    if (url.pathname === '/api/fb/hook') return CHAT._fbHook(env, req, url, ctx);
+    if (url.pathname === '/api/zalo/hook') return CHAT._zlHook(env, req, url, ctx);
+    if (url.pathname === '/api/chat/fb/cb') return CHAT._fbCb(env, url);
+    if (url.pathname === '/api/chat/zalo/cb') return CHAT._zlCb(env, url);
     if (url.pathname === '/api/tr' && req.method === 'POST') return TR(env, req, ctx);
     if (url.pathname === '/api/pgs' && req.method === 'POST') return PGS.route(env, req);
     if (url.pathname === '/api/boot' && !ORIGIN_SAVED) { // địa chỉ app → "sub" của VAPID (Apple bắt buộc)
@@ -560,6 +569,7 @@ export default {
   },
 
   async scheduled(ev, env, ctx) {
+    if (ev.cron === MIN_CRON) { try { await CHAT._cron(env); } catch (e) { console.error('chat', e); } return; }
     if (ev.cron !== CLEAN_CRON) {   // mỗi 5 phút: nhắc việc / báo trễ / tổng kết
       try { await PC._leads(env, true); } catch (e) { console.error('pclead', e); }
       try { await runAuto(new Ctx(env), notify); } catch (e) { console.error('auto', e); }
@@ -574,6 +584,8 @@ export default {
     await env.DB.batch([
       env.DB.prepare('DELETE FROM notifs WHERE at<?').bind(now() - KEEP_NOTIF_DAYS * DAY),
       env.DB.prepare('DELETE FROM devices WHERE fails>=20'),
+      env.DB.prepare('DELETE FROM chat_msg WHERE at<?').bind(now() - 365 * DAY),
+      env.DB.prepare('DELETE FROM chat_conv WHERE last_at<?').bind(now() - 365 * DAY),
       env.DB.prepare("DELETE FROM kv WHERE k LIKE 'fail:%'"),
       env.DB.prepare('DELETE FROM sessions WHERE last<? AND token NOT IN (SELECT token FROM devices)').bind(now() - 180 * DAY)
     ]);

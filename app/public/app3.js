@@ -917,6 +917,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
   function openHash(u) {
     u = String(u || '');
     if (window.B4 && B4.open(u)) return true;
+    if (window.CHAT && CHAT.open(u)) return true;
     const M = [[/#quy/, quySheet], [/#cvql/, cvqlSheet], [/#gopy/, gopy], [/#pwreq/, pwqSheet], [/#vp/, vpSheet], [/#bh/, pgSales], [/#lichcf/, lichCfgSheet], [/#lich/, lichSheet]];
     for (const [re, f] of M) if (re.test(u)) { if (re.source === '#quy' || re.source === '#cvql' || re.source === '#lichcf') { if (lvl() < 2) return false; } f(); return true; }
     return false;
@@ -1086,7 +1087,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     const left = isAdmin() || !S.me ? '' : first.reduce((n2, t) => n2 + (t.n ? t.n - t.d : 0), 0);
     let ix = 0;
     const B4 = window.B4;
-    el.innerHTML = (B4 ? B4.home('top') : '') + pc + (B4 ? B4.home('mid') : '') + TS.sec.map((g, gi) => (g[0] ? '<div class="sx"><h2>' + g[0] + '</h2>' : '<div>') + (gi === 0 && left ? '<span>' + left + ' việc cần làm</span>' : '') + '</div>' + (gi === 0 ? pcmBanner() : '') +
+    el.innerHTML = (B4 ? B4.home('top') : '') + (window.CHAT ? CHAT.home() : '') + pc + (B4 ? B4.home('mid') : '') + TS.sec.map((g, gi) => (g[0] ? '<div class="sx"><h2>' + g[0] + '</h2>' : '<div>') + (gi === 0 && left ? '<span>' + left + ' việc cần làm</span>' : '') + '</div>' + (gi === 0 ? pcmBanner() : '') +
       (g[1] === 'dg' ? '<div class="dg dg3">' + g[2].map(t => cardHtml(t, ix++)).join('') + '</div>' : g[1] === 'og' ? '<div class="dg dg3">' + g[2].map(t => ogHtml(t, ix++)).join('') + '</div>' : '<div class="ml">' + g[2].map(g[1] === 'ov' ? ovRow : rowHtml).join('') + '</div>')).join('') + (B4 ? B4.home('bot') : '');
     animIn(el);
     if (window.UXFX) { if (st && !CVSK) { CVSK = 1; UXFX.bloom(el); setTimeout(() => el.classList.add('fx-seen'), 900); } UXFX.odo(el); UXFX.flameMount(el); }
@@ -2232,7 +2233,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     if (A === 'nt') {
       const x = IN.items.filter(y => y.id === +a.dataset.id)[0]; if (!x) return;
       if (e.target.closest('a,button,img') || a.dataset.swiped) return;
-      if (/#(quy|cvql)\b/.test(x.url || '') && openHash(x.url)) { markSeen(x); return; }
+      if (/#(quy|cvql|chat)/.test(x.url || '') && openHash(x.url)) { markSeen(x); return; }
       IN.open = IN.open === x.id ? null : x.id; markSeen(x); drawInbox(); return;
     }
     if (A === 'gyseg') { GY.seg = +a.dataset.s; return gyDraw(); }
@@ -2258,7 +2259,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     const d = e.data || {};
     if (d.t === 'push') loadInbox();
     if (d.t === 'upd') window.__upd58 = 1;   // có bản mới: mở lại app (quay lại từ nền) sẽ tự tải bản mới
-    if (d.t === 'open') { if (/#quy/.test(d.url)) quySheet(); else if (/#cvql/.test(d.url)) cvqlSheet(); else if (/#gopy/.test(d.url)) gopy(); else if (/#pwreq/.test(d.url)) pwqSheet(); else if (/#vp/.test(d.url)) vpSheet(); else if (/#bh/.test(d.url)) pgSales(); else if (/#pc/.test(d.url)) pcSheet(); else if (/#lichcf/.test(d.url)) lichCfgSheet(); else if (/#lich/.test(d.url)) lichSheet(); else setTab('tb'); }
+    if (d.t === 'open') { if (window.CHAT && CHAT.open(d.url)) return; if (/#quy/.test(d.url)) quySheet(); else if (/#cvql/.test(d.url)) cvqlSheet(); else if (/#gopy/.test(d.url)) gopy(); else if (/#pwreq/.test(d.url)) pwqSheet(); else if (/#vp/.test(d.url)) vpSheet(); else if (/#bh/.test(d.url)) pgSales(); else if (/#pc/.test(d.url)) pcSheet(); else if (/#lichcf/.test(d.url)) lichCfgSheet(); else if (/#lich/.test(d.url)) lichSheet(); else setTab('tb'); }
     if (d.t === 'push') pwqLoad();
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (window.__upd58 && !SHEETS.length) return location.reload(); loadInbox(); gyBadge(); verCheck(); });
