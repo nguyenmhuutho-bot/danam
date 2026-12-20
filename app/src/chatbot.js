@@ -172,7 +172,7 @@ export function detectFlow(text) {
 /** điền xưng hô */
 export function fill(tpl, x, nick) {
   if (x !== 'anh' && x !== 'chi') {   // chưa rõ anh hay chị: lời chào gọi "anh/chị", còn lại nói trống / "mình" cho tự nhiên
-    return tpl.replace(/\{xt\}/g, 'anh/chị' + (nick ? ' ' + nick : '')).replace(/ \{x\}(?=[?.!,]| ạ| nha| ơi| liền| luôn|$)/g, '')
+    return tpl.replace(/\{xt\}/g, 'anh/chị' + (nick ? ' ' + nick : '')).replace(/ \{x\}(?=[?.!,]| ạ| nha| ơi| liền| luôn|$)/g, (m, off, str) => /(với|cho|của|gọi|giúp)$/.test(str.slice(0, off)) ? m : '')
       .replace(/\{X\}/g, 'Mình').replace(/\{x\}/g, 'mình').replace(/\{t\}/g, nick || '');
   }
   const xx = x === 'chi' ? 'chị' : 'anh';

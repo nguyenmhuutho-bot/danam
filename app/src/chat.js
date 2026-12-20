@@ -233,11 +233,11 @@ export function chatRoutes(H) {
     r.st.at = now();
     await run(env, 'UPDATE chat_conv SET bot=? WHERE id=?', JSON.stringify(r.st), c.id);
     if (r.urgent) await notify(env, { kind: 'chat', title: 'KHẨN: ' + (c.name || 'Khách') + ' phàn nàn qua ' + SRC[c.src], body: text.slice(0, 200), url: '/#chat=' + c.id, staff: await tcIn(env), admin: true, force: true, urgent: true });
-    await sleep(4000 + Math.random() * 4000);   // như người đang gõ
+    await sleep(1200 + Math.random() * 800);   // 4.8.4: trả lời nhanh (1–2 giây)
     for (let i = 0; i < r.msgs.length; i++) {
       const cur = await first(env, 'SELECT bot FROM chat_conv WHERE id=?', c.id);
       if (/"why":"staff"/.test((cur && cur.bot) || '')) return;   // nhân viên đã vào trả lời
-      if (i) await sleep(2000 + Math.random() * 1500);
+      if (i) await sleep(900 + Math.random() * 600);
       await sendOut(env, c, { text: r.msgs[i], by: 'Tự động', auto: true });
     }
     // 4.8.2: bỏ máy tự gửi thẻ Zalo xin SĐT (thẻ đòi khách điền nhiều thông tin, khách hầu như không điền)
