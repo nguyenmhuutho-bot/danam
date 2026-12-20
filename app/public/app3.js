@@ -1090,7 +1090,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     el.innerHTML = (B4 ? B4.home('top') : '') + (window.CHAT ? CHAT.home() : '') + pc + (B4 ? B4.home('mid') : '') + TS.sec.map((g, gi) => (g[0] ? '<div class="sx"><h2>' + g[0] + '</h2>' : '<div>') + (gi === 0 && left ? '<span>' + left + ' việc cần làm</span>' : '') + '</div>' + (gi === 0 ? pcmBanner() : '') +
       (g[1] === 'dg' ? '<div class="dg dg3">' + g[2].map(t => cardHtml(t, ix++)).join('') + '</div>' : g[1] === 'og' ? '<div class="dg dg3">' + g[2].map(t => ogHtml(t, ix++)).join('') + '</div>' : '<div class="ml">' + g[2].map(g[1] === 'ov' ? ovRow : rowHtml).join('') + '</div>')).join('') + (B4 ? B4.home('bot') : '');
     animIn(el);
-    if (window.UXFX) { if (st && !CVSK) { CVSK = 1; UXFX.bloom(el); } UXFX.odo(el); UXFX.flameMount(el); }
+    if (window.UXFX) { if (st && !CVSK) { CVSK = 1; UXFX.bloom(el); setTimeout(() => el.classList.add('fx-seen'), 900); } UXFX.odo(el); UXFX.flameMount(el); }
     const n = isAdmin() ? 0 : TK.map(myTask).filter(x => x && x.cls === 'late').length;
     const b = $('cvN'); if (b) { b.hidden = !n; b.textContent = n; }
   }
