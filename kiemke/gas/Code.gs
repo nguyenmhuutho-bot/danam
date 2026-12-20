@@ -10,7 +10,7 @@
  * Quên mật khẩu: chạy hàm datLaiMatKhau rồi đăng nhập lại (mật khẩu gõ lần đầu = mật khẩu mới).
  * Hàm trang gọi phải tên appXxx.
  */
-const APP_VER = '1.0.0';
+const APP_VER = '1.0.1';
 const SHEET_NAME = '1896 - LỊCH KIỂM KÊ';
 const TZ = 'Asia/Ho_Chi_Minh';
 const T_KY = 'KK_KY', H_KY = ['id', 'ngay', 'han', 'nganh', 'ghiChu', 'tao', 'dong'];
@@ -21,10 +21,17 @@ const TOK_DAYS = 60;
 function doGet() {
   const out = (typeof LOADER !== 'undefined' && LOADER && LOADER.html)
     ? HtmlService.createHtmlOutput(LOADER.html().replace('<head>', '<head><script>window.VIA_LOADER=1</script>'))
-    : HtmlService.createHtmlOutputFromFile('Index');
+    : htmlFallback_();
   return out.setTitle('Kiểm kê 1896')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+/** Dán thẳng Code.gs (không qua Loader, không có file Index): tải giao diện từ GitHub. */
+function htmlFallback_() {
+  try { return HtmlService.createHtmlOutputFromFile('Index'); } catch (e) {}
+  const url = 'https://raw.githubusercontent.com/nguyenmhuutho-bot/danam/main/kiemke/gas/Index.html?t=' + Date.now();
+  return HtmlService.createHtmlOutput(UrlFetchApp.fetch(url).getContentText('UTF-8'));
 }
 
 /** Chạy 1 lần trong trình soạn thảo để cấp quyền + tạo các tab. */
