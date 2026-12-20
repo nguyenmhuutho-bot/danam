@@ -228,7 +228,7 @@ export function chatRoutes(H) {
     if (sx && !c.xung_m && sx !== c.xung) { await run(env, 'UPDATE chat_conv SET xung=? WHERE id=?', sx, c.id); c.xung = sx; }
     let st = {}; try { st = JSON.parse(c.bot || '{}') || {}; } catch (e) {}
     if (st.at && now() - st.at < 15000) return;   // khách nhắn dồn dập: 1 lần trả lời
-    const r = nextReply(st, text, { x: c.xung || '', nick: c.nick || guessName(c.name).nick, phone: !!findPhone(text), known: !!c.phone, closed: !openNow(cfg) });
+    const r = nextReply(st, text, { x: c.xung || '', nick: c.nick || guessName(c.name).nick, phone: !!findPhone(text), known: !!c.phone, closed: !openNow(cfg), open: cfg.open, close: cfg.close });
     if (!r) return;
     r.st.at = now();
     await run(env, 'UPDATE chat_conv SET bot=? WHERE id=?', JSON.stringify(r.st), c.id);

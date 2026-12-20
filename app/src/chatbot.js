@@ -162,6 +162,23 @@ export function detectProd(text) {
   return '';
 }
 
+/* ---------- câu hỏi nhanh ---------- */
+const FAQ = {
+  diachi: ['Dạ cửa hàng em ở 07 Lê Văn Hiến, Ngũ Hành Sơn, Đà Nẵng nha {x}, mở cửa từ {open} đến {close} mỗi ngày ạ.',
+           'Dạ {x} ghé 07 Lê Văn Hiến, Ngũ Hành Sơn nha, bên em mở {open} tới {close} hằng ngày luôn ạ.'],
+  giaolap: ['Dạ bên em có giao tận nhà và lắp đặt tận nơi nha {x}, khu gần cửa hàng thường giao được trong ngày. Phí giao em báo cụ thể theo món và địa chỉ của {x} ạ.',
+            'Dạ có giao và lắp tận nhà nha {x}, gần thì giao trong ngày luôn. Nhân viên em báo {x} phí giao cụ thể khi {x} chọn xong máy ạ.'],
+  tragop: ['Dạ bên em có trả góp qua thẻ tín dụng và công ty tài chính nha {x}, nhiều món góp 0%, thường chỉ cần CCCD. Nhân viên em tính số tiền mỗi tháng cụ thể cho {x} nha.',
+           'Dạ góp được nha {x}, có món góp 0% luôn, giấy tờ thường chỉ cần CCCD. Em tính cụ thể mỗi tháng bao nhiêu cho {x} nha.']
+};
+const hmTxt = hm => { const [h, m] = String(hm).split(':'); return (+h) + 'h' + (+m ? m : ''); };
+/** câu hỏi nhanh theo từ khoá → khoá FAQ | '' */
+export function faqKey(text) {
+  const t = ' ' + plain(text).replace(/[^a-z0-9% ]/g, ' ').replace(/\s+/g, ' ') + ' ';
+  for (const k of Object.keys(FAQ)) if (BY_K[k].kw.some(w => t.includes(' ' + w.trim() + ' '))) return k;
+  return '';
+}
+
 /** tình huống theo từ khoá (không dấu) */
 export function detectFlow(text) {
   const t = ' ' + plain(text).replace(/[^a-z0-9% ]/g, ' ').replace(/\s+/g, ' ') + ' ';
@@ -191,6 +208,12 @@ export function nextReply(st, text, o) {
   if (o.phone && st.step >= 2 && !st.thanks && st.why !== 'staff' && !BY_K[st.k]?.urgent) {   // khách vừa gửi số → cảm ơn 1 lần, dừng
     st.stop = true; st.thanks = 1;
     return { st, msgs: say(rnd(['Dạ em lưu số của {x} rồi nha, chút em gọi {x} liền ạ.', 'Dạ em cảm ơn {x} nha, em nhắn Zalo / gọi {x} ngay đây ạ.'])) };
+  }
+  // câu hỏi nhanh (địa chỉ, giờ, giao lắp, trả góp): trả lời ngay mỗi loại 1 lần, kể cả khi kịch bản đã dừng (4.8.6)
+  const fq = faqKey(text);
+  if (fq && st.k && st.why !== 'staff' && !(st.faq || {})[fq] && (st.stop || st.k !== fq)) {
+    st.faq = Object.assign({}, st.faq, { [fq]: 1 });
+    return { st, msgs: say(rnd(FAQ[fq]).replace('{open}', hmTxt(o.open || '08:00')).replace('{close}', hmTxt(o.close || '22:00'))) };
   }
   if (st.stop) return null;
   const k = detectFlow(text), pk = detectProd(text);
