@@ -194,7 +194,17 @@ export function b4Routes(H) {
     try {
       const T = docs['thiDuaNV/' + ma] || JSON.parse(((await env.DB.prepare('SELECT d FROM dash_doc WHERE path=? AND del=0').bind('thiDuaNV/' + ma).first()) || {}).d || 'null');
       const q = L.quyThoiGian || {}, he = q.ngay ? (q.tong || 30) / q.ngay : 1;
-      if (T && Array.isArray(T.rows)) td = tdSum(T.rows.map(x => ({ t: String(x[0] || ''), dk: x[1] == null ? null : +x[1] * he })), 70);
+      if (T && Array.isArray(T.rows)) {
+        // ghép về đúng danh sách môn của siêu thị (ảnh NV hay bị tách 1 môn thành nhiều mảnh); môn chưa có số = 0%
+        const ck = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/tin dung/g, 'td').replace(/\bva\b/g, ' ').replace(/[^a-z0-9]+/g, '');
+        const stR = JSON.parse(((await env.DB.prepare("SELECT d FROM dash_doc WHERE path='meta/thiDuaLuyKe' AND del=0").first().catch(() => null)) || {}).d || 'null');
+        const st = (stR && Array.isArray(stR.rows) ? stR.rows : []).map(r => String(r[0] || '')).filter(Boolean);
+        const khop = t => { const k = ck(t); const e = st.find(x => ck(x) === k); if (e) return e; if (k.length < 4) return null; const ds = st.filter(x => { const m = ck(x); return m.includes(k) || k.includes(m); }); return ds.length === 1 ? ds[0] : null; };
+        const mp = new Map();
+        T.rows.forEach(x => { const name = st.length ? khop(x[0]) : String(x[0] || ''); if (name && !mp.has(name) && x[1] != null) mp.set(name, +x[1] * he); });
+        if (st.length) st.forEach(x => { if (!mp.has(x)) mp.set(x, 0); });
+        td = tdSum([...mp].map(([t, dk]) => ({ t, dk })), 70);
+      }
     } catch (e) {}
     return { td, dt: v.dt, tg, pct: tg ? Math.round(v.dt / tg * 100) : null, dk: v.dtDuKien, can: tg && L.ngayConLai ? Math.max(0, Math.round((tg - v.dt) / L.ngayConLai)) : null, hang: co.indexOf(v) + 1, n: co.length };
   }

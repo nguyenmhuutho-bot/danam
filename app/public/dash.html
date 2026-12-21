@@ -1117,7 +1117,7 @@ function khoiBang(){
     rows = monsNV(nv.ma).map(m=>({ten:m.ten, loai:m.loai, sao:m.sao, a:m.ban, b:m.tgm, ht:m.pct, dk:m.dk}));
     head = ['Môn thi đua','Đã bán','Target','% HT','Trạng thái'];
     trong = 'Chưa có số liệu thi đua của nhân viên này — tải ảnh báo cáo cá nhân (ĐMXwork) ở tab Chi tiết NV.';
-    const cc = ((STATE.thiDuaNV||{})[nv.ma]||{}).chuaCoSo || [];
+    const cc = (tdNV(nv.ma)||{}).chuaCoSo || [];
     if(cc.length) foot += `<div class="tfoot">Chưa có số liệu (${cc.length}): ${cc.map(esc).join(' · ')}</div>`;
     foot += `<div class="tfoot">Target NV = target ST × % TĐ của NV (tab Target NV) ÷ ${nvDem()} NV · DK = % dự kiến tháng · Gần đạt = DK 70–100%</div>`;
   }else{
@@ -1581,6 +1581,22 @@ function timMon(rows, ten){
   const k = chuanTen(ten);
   return rows.find(r=>chuanTen(r.ten)===k) || null;
 }
+/* Thi đua của 1 NV chuẩn theo danh sách môn của siêu thị (meta/thiDuaLuyKe):
+   máy đọc ảnh hay tách 1 môn thành nhiều mảnh ("Tủ lạnh, Tủ đông, Tủ mát" → 3 môn) hoặc lẫn dòng rác → NV ra 25 môn.
+   Ở đây: dòng có số ghép về đúng tên môn ST (bỏ dòng không khớp), môn ST còn lại = chưa có số (0%). */
+function khopMon(st, ten){
+  const s = timMon(st, ten); if(s) return s;
+  const k = chuanTen(ten); if(k.length<4) return null;
+  const ds = st.filter(r=>{ const m = chuanTen(r.ten); return m.includes(k) || k.includes(m); });
+  return ds.length===1 ? ds[0] : null;
+}
+function tdNV(ma){
+  const T = (STATE.thiDuaNV||{})[ma]; if(!T) return T;
+  const st = stRows(); if(!st.length) return T;
+  const mp = new Map();
+  (T.rows||[]).forEach(([ten,pct])=>{ const s = khopMon(st, ten); if(s && !mp.has(s.ten)) mp.set(s.ten, pct); });
+  return { rows:[...mp], chuaCoSo: st.map(r=>r.ten).filter(t=>!mp.has(t)), capNhat:T.capNhat };
+}
 function nvDem(){ return (STATE.luyKe && STATE.luyKe.soNV) || nvHien().length || 8; }
 const capNhatNgan = () => { const L=STATE.luyKe||{}; return L.capNhat || ''; };
 
@@ -1666,7 +1682,7 @@ const rptST = i => { const r = rptSTP(), h = rptGhep(r.tieuDe, r.phan, i); retur
 function canGenNV(ma){ const T = STATE.thiDuaNV && STATE.thiDuaNV[ma]; return !!(STATE.nv[ma] && STATE.nv[ma].dt!=null && T && Array.isArray(T.rows) && T.rows.length && stRows().length); }
 /* các môn thi đua của 1 NV: target NV = target ST × % TĐ của NV ÷ số NV, dự kiến = % HT × hệ số thời gian */
 function monsNV(ma){
-  const tg = thoiGian(), T = (STATE.thiDuaNV||{})[ma], st = stRows(), soNV = nvDem(), hs = pctTD(STATE.nv[ma])/100;
+  const tg = thoiGian(), T = tdNV(ma), st = stRows(), soNV = nvDem(), hs = pctTD(STATE.nv[ma])/100;
   if(!T || !Array.isArray(T.rows)) return [];
   return T.rows.map(([ten,pct])=>{
     const s = timMon(st,ten); const tgm = s && s.tg!=null ? s.tg*hs/soNV : null;
@@ -1675,7 +1691,7 @@ function monsNV(ma){
   }).sort((a,b)=>b.dk-a.dk);
 }
 function rptNVP(ma){
-  const L = STATE.luyKe||{}, tg = thoiGian(), v = STATE.nv[ma], T = STATE.thiDuaNV[ma], st = stRows();
+  const L = STATE.luyKe||{}, tg = thoiGian(), v = STATE.nv[ma], T = tdNV(ma), st = stRows();
   const nvs = nvHien().filter(x=>x.dt!=null), HT = (!DASH.admin && STATE.hangToi && STATE.hangToi.ma===ma) ? STATE.hangToi : null, n = HT ? HT.n : nvs.length, soNV = nvDem();
   const rDT = HT ? new Map([[ma,HT.hangDT]]) : rkMap(nvs,x=>x.dt), rTD = HT ? new Map([[ma,HT.hangTD]]) : rkMap(nvs,x=>x.monDat==null?null:x.monDat*1e6+(x.dt||0)), rML = HT ? new Map([[ma,HT.hangML]]) : rkMap(nvs,x=>x.pctMLN);
   const t = targetCua(v), dk = v.dtDuKien!=null ? v.dtDuKien : v.dt*tg.he, pc = t ? Math.round(dk/t*100) : null;
@@ -1901,7 +1917,7 @@ function dungCTNV(){
   const tg = thoiGian(), st = stRows().sort((a,b)=>(b.dk==null?-1e9:b.dk)-(a.dk==null?-1e9:a.dk)), soNV = nvDem(), L = STATE.luyKe||{};
   const mons = st.map(s=>({ten:s.ten, loai:s.loai||'', sao:!!s.sao, lk:rd1(s.lk), tg:rd1(s.tg), dk:rd1(s.dk)}));
   const nv = nvHien().map(v=>{
-    const T = (STATE.thiDuaNV||{})[v.ma], mp = new Map(), cc = new Set(), hs = pctTD(v)/100;
+    const T = tdNV(v.ma), mp = new Map(), cc = new Set(), hs = pctTD(v)/100;
     if(T){ (T.rows||[]).forEach(([ten,pct])=>{ if(pct!=null) mp.set(chuanTen(ten), pct); }); (T.chuaCoSo||[]).forEach(x=>cc.add(chuanTen(x))); }
     const kq = [], tgm = [], dk = [];
     st.forEach(s=>{
@@ -2229,7 +2245,7 @@ function botCards(spec){
     const t = targetCua(v), dk = v.dtDuKien!=null ? v.dtDuKien : v.dt*tg.he, p = t ? dk/t*100 : null;
     const can = (t && tg.conLai) ? Math.max(0,(t-v.dt)/tg.conLai) : null;
     const nvs = nvHien().filter(x=>x.dt!=null), hDT = rkMap(nvs,x=>x.dt).get(ma);
-    const mons = monsNV(ma), g1 = mons.filter(m=>m.dk>=100).length, g2 = mons.filter(m=>m.dk>=70&&m.dk<100).length, g3 = mons.filter(m=>m.dk<70).length + (((STATE.thiDuaNV||{})[ma]||{}).chuaCoSo||[]).length;
+    const mons = monsNV(ma), g1 = mons.filter(m=>m.dk>=100).length, g2 = mons.filter(m=>m.dk>=70&&m.dk<100).length, g3 = mons.filter(m=>m.dk<70).length + ((tdNV(ma)||{}).chuaCoSo||[]).length;
     const thap = mons.filter(m=>m.dk<70).sort((a,b)=>a.dk-b.dk).slice(0,8);
     const sub = `Mã ${ma} · đến hết ${L.denHetNgay||'–'} (${tg.ngay||'–'}/${tg.tong} ngày)`;
     return [
@@ -2541,8 +2557,9 @@ async function xuLy(data, up, gnow, buoi){
       monDat: dem.dat!=null?num(dem.dat):undefined, monTong:(STATE.thiDua&&STATE.thiDua.rows&&STATE.thiDua.rows.length)||STATE.nv[ma]?.monTong||39,
       img:up.url, anhLK:null, anhXem:null, capNhat:nowIso }));
     const st = stRows();
-    const rows = (d.thi_dua||[]).filter(x=>x.ten && num(x.pct)!=null).map(x=>{ const s = timMon(st,x.ten); return [s?s.ten:x.ten, num(x.pct)]; });
-    const doc = { rows, chuaCoSo:(d.chua_co_so||[]).map(x=>{ const s=timMon(st,x); return s?s.ten:x; }), capNhat:nowIso };
+    const rows = (d.thi_dua||[]).filter(x=>x.ten && num(x.pct)!=null).map(x=>{ const s = khopMon(st,x.ten); return [s?s.ten:x.ten, num(x.pct)]; });
+    let doc = { rows, chuaCoSo:(d.chua_co_so||[]).map(x=>{ const s=khopMon(st,x); return s?s.ten:x; }), capNhat:nowIso };
+    STATE.thiDuaNV[ma] = doc; doc = tdNV(ma) || doc;
     if(db) await db.collection('thiDuaNV').doc(ma).set(doc);
     STATE.thiDuaNV[ma] = doc;
     await tinhLai();
