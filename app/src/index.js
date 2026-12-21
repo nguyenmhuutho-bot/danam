@@ -20,7 +20,7 @@ import { dashRoutes, maMap } from './dash.js';
 import { b4Routes } from './b4.js';
 import { chatRoutes } from './chat.js';
 
-const VERSION = '4.11.2';
+const VERSION = '4.12.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -522,7 +522,7 @@ Object.assign(routes, vpRoutes({ session, body, notify, fail, kvGet, kvSet }));
 const PC = pcRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail });
 Object.keys(PC).forEach(k => { if (k[0] !== '_') routes[k] = PC[k]; });
 const PGS = pgsRoute({ session, kvGet, kvSet, staffNames, notify });
-Object.assign(routes, overviewRoutes({ session, kvGet, PC, PGS }));
+Object.assign(routes, overviewRoutes({ session, kvGet, kvSet, fail, PC, PGS }));
 Object.assign(routes, cvqlRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail }));
 const V3 = v3Routes({ weekView: LICH._weekView, session, body, kvGet, kvSet, notify, pushTo, staffNames, whoOf, visibleSql, fail, clip, unreadOf, resolveName, ADMIN_NAME });
 Object.keys(V3).forEach(k => { if (k[0] !== '_') routes[k] = V3[k]; });

@@ -1274,7 +1274,8 @@ function veDcfg(){
     const ds = nvTatCa(), nm = C.names||[];
     const opt = cur => `<option value="">— chưa ghép —</option>` + nm.map(x=>`<option value="${esc(x)}"${x===cur?' selected':''}>${esc(x)}</option>`).join('');
     box.innerHTML = `
-    <details class="dcfg sect" style="padding:4px 14px"${window._dcfg1?' open':''} data-dk="1"><summary>⚙ Cài đặt đọc ảnh (Gemini)</summary>
+    <div class="note" style="margin:4px 2px 10px">Gemini đọc ảnh: ${C.hasKey?'✔ đã có key':'✕ chưa có key'} — cài ở app › Hôm nay › Công việc quản lý › Hệ thống › Gemini AI.</div>
+    <details hidden class="dcfg sect" style="padding:4px 14px" data-dk="1"><summary>⚙ Cài đặt đọc ảnh (Gemini)</summary>
       <div class="note">Trạng thái: <b style="color:${C.hasKey?'var(--good)':'var(--bad)'}">${C.hasKey?'✔ đã có API key':'✕ chưa có API key'}</b>. Lấy key miễn phí ở aistudio.google.com › Get API key, rồi dán vào ô dưới (key chỉ lưu ở máy chủ app).</div>
       <div class="row"><input id="dkKey" type="password" autocomplete="off" placeholder="${C.hasKey?'Dán key mới để thay':'Dán Gemini API key (AIza…)'}"><button type="button" id="dkSave">Lưu key</button></div>
       <div class="row"><input id="dkModel" list="dkModels" placeholder="Model (trống = ${esc(C.models[0])})" value="${esc(C.model||'')}"><button type="button" class="sec" id="dkMSave">Lưu model</button></div>

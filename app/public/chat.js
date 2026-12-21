@@ -486,9 +486,11 @@
   }
 
   /* ---------------- cài đặt (ADMIN / Trưởng ca) ---------------- */
-  function cfgSheet(onDone) {
+  /** mode: 'conn' = chỉ kết nối Facebook · Zalo (Quản lý › Hệ thống) · 'bot' / trống = cài đặt trả lời (không có kết nối) */
+  function cfgSheet(onDone, mode) {
     css();
-    const s = A().sheet({ title: 'Cài đặt tin nhắn khách', html: '<div class="sk" style="height:220px"></div>', onClose: () => { badge(); if (onDone) onDone(); } });
+    const conn = mode === 'conn';
+    const s = A().sheet({ title: conn ? 'Kết nối Facebook · Zalo' : 'BOT tin nhắn', html: '<div class="sk" style="height:220px"></div>', onClose: () => { badge(); if (onDone) onDone(); } });
     let D = null;
     const cp = (v, idk) => '<div class="chCp2"><input class="a3-in" readonly value="' + esc(v) + '" id="' + idk + '"><button class="a3-btn sec sm" data-cp="' + idk + '">Chép</button></div>';
     const sec = (has, id, ph) => '<input class="a3-in" id="' + id + '" type="password" autocomplete="off" placeholder="' + (has ? 'Đã lưu · nhập để đổi' : ph) + '">';
@@ -501,8 +503,7 @@
       const lb = (t, k) => '<div class="chL">' + t + (k ? q(k) : '') + '</div>';
       const box = (t, st, body, open) => '<details class="chSec"' + (open ? ' open' : '') + '><summary><b>' + t + '</b>' + (st ? '<span>' + st + '</span>' : '') + '</summary><div class="bd">' + body + '</div></details>';
       const okS = t => '<i class="ok">' + t + '</i>', badS = t => '<i class="bad">' + t + '</i>';
-      s.body.innerHTML = '<div class="chCf">' +
-        box('Fanpage Facebook', f.page ? (f.sub && (f.sub.app !== 'ok' || f.sub.page !== 'ok') ? badS('Lỗi nhận tin') : okS(esc(f.page.name))) : badS('Chưa kết nối'),
+      const cn = box('Fanpage Facebook', f.page ? (f.sub && (f.sub.app !== 'ok' || f.sub.page !== 'ok') ? badS('Lỗi nhận tin') : okS(esc(f.page.name))) : badS('Chưa kết nối'),
           (sub ? '<div class="a3-mu">' + sub + '</div>' : '') +
           (f.pages.length ? lb('Chọn Fanpage') + '<div class="a3-chips">' + f.pages.map(p => '<button type="button" class="a3-chip" data-pg="' + esc(p.id) + '">' + esc(p.name) + '</button>').join('') + '</div>' : '') +
           lb('App ID', 'fb') + '<input class="a3-in" id="fbId" inputmode="numeric" value="' + esc(f.appId) + '">' +
@@ -522,7 +523,11 @@
           lb('OA Secret Key') + sec(z.hasOa, 'zlOa', 'OA Secret Key') +
           '<div class="a3-row" style="gap:8px;margin-top:8px"><button class="a3-btn sec sm" data-c="zlkeys" style="flex:1">Lưu khoá</button><button class="a3-btn sm" data-c="zlgo" style="flex:1">' + (z.oa ? 'Kết nối lại' : 'Kết nối') + '</button></div>' +
           (z.oa ? '<button class="a3-btn sec sm" data-c="zloff" style="margin-top:8px">Ngắt</button>' : '') +
-          lb('Link Callback') + cp(z.cb, 'cpZlCb') + lb('Link Webhook') + cp(z.hook, 'cpZlHook')) +
+          lb('Link Callback') + cp(z.cb, 'cpZlCb') + lb('Link Webhook') + cp(z.hook, 'cpZlHook'));
+      if (conn) { s.body.innerHTML = '<div class="chCf">' + cn + '</div>'; return; }
+      const fzOk = !!(f.page || z.oa);
+      s.body.innerHTML = '<div class="chCf">' +
+        '<div class="a3-mu" style="margin:0 2px 10px;font-size:13px">Kết nối Facebook · Zalo: ' + (fzOk ? okS([f.page && 'Facebook', z.oa && 'Zalo'].filter(Boolean).join(' + ')) : badS('chưa kết nối')) + ' — sửa ở Quản lý › Hệ thống.</div>' +
         box('Người trực hôm nay', esc(short(D.duty.ov || D.duty.auto) || 'Chưa có'),
           lb('Người trực', 'duty') + '<select class="a3-sel" id="cfDuty"><option value="">Theo Phân công' + (D.duty.auto ? ' (' + esc(short(D.duty.auto)) + ')' : '') + '</option>' + D.staff.map(n => '<option' + (D.duty.ov === n ? ' selected' : '') + ' value="' + esc(n) + '">' + esc(n) + '</option>').join('') + '</select>' +
           '<button class="a3-btn sec sm" data-c="duty" style="margin-top:8px">Lưu</button>') +
@@ -715,7 +720,7 @@
     if (q !== null) {
       history.replaceState(null, '', '/');
       const msg = q === 'fbok' ? 'Đã kết nối Fanpage, đang nhận tin' : q === 'zlok' ? 'Đã kết nối Zalo OA' : q === 'fbpick' ? 'Chọn Fanpage cửa hàng' : q;
-      setTimeout(() => { toast(msg, /ok$|pick$/.test(q) ? undefined : 'err'); cfgSheet(); }, 600);
+      setTimeout(() => { toast(msg, /ok$|pick$/.test(q) ? undefined : 'err'); cfgSheet(null, 'conn'); }, 600);
     } else if (/#chat/.test(location.hash)) { const h = location.hash; history.replaceState(null, '', '/'); setTimeout(() => open(h), 500); }
   });
 })();

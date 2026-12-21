@@ -946,7 +946,8 @@ export function chatRoutes(H) {
       if (!(await canUse(env, s))) return { on: false };
       const r = await first(env, "SELECT SUM(CASE WHEN wait_since IS NOT NULL AND st='open' THEN 1 ELSE 0 END) w, SUM(CASE WHEN unread>0 THEN 1 ELSE 0 END) u, MIN(CASE WHEN wait_since IS NOT NULL AND st='open' THEN wait_since END) old FROM chat_conv WHERE last_at>?", now() - 30 * 864e5);
       const sec = await secOf(env);
-      return { on: true, conn: fbOn(sec) || zlOn(sec), wait: (r && r.w) || 0, unread: (r && r.u) || 0, old: (r && r.old) || 0, adm: s.level >= 2 };
+      const cfg = await cfgOf(env);
+      return { on: true, conn: fbOn(sec) || zlOn(sec), wait: (r && r.w) || 0, unread: (r && r.u) || 0, old: (r && r.old) || 0, adm: s.level >= 2, open: cfg.open, close: cfg.close };
     },
     'GET /api/chat': async (env, req, url) => {
       const s = await access(env, req), f = url.searchParams.get('f') || 'all', q = clip(url.searchParams.get('q'), 60); await cols(env);
