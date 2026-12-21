@@ -20,11 +20,11 @@ try { if (!localStorage.getItem('tok')) { document.querySelector('meta[name=appl
 <script src="/ux-btn.js"></script>
 <script src="/ux-upload.js"></script>
 <script src="/tb.js"></script>
-<script src="/app3.js?v=4.14.2"></script>
+<script src="/app3.js?v=4.14.3"></script>
 <script src="/vs-edit.js"></script>
-<script src="/b4.js?v=4.14.2"></script>
-<script src="/chat.js?v=4.14.2"></script>
-<script src="/ux-tabbar.js?v=4.14.2"></script>
+<script src="/b4.js?v=4.14.3"></script>
+<script src="/chat.js?v=4.14.3"></script>
+<script src="/ux-tabbar.js?v=4.14.3"></script>
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -701,7 +701,7 @@ main{padding-bottom:calc(110px + max(8px,env(safe-area-inset-bottom)))}
     <div class="top-row">
       <div class="brand">
         <button type="button" id="meChip" class="brand-av" data-act="menu" aria-haspopup="dialog" aria-expanded="false" aria-label="Tài khoản"><img class="brand-logo" id="brandImg" alt="" src="/icon-192.png"></button>
-        <div><h1 id="appTitle">1896 Công việc</h1><small id="todayLbl">&nbsp;</small></div>
+        <div style="min-width:0"><div class="ttl-r"><h1 id="appTitle">1896 Công việc</h1><span id="ldChip"></span></div><small id="todayLbl">&nbsp;</small></div>
       </div>
       <div class="top-r"><input type="file" id="avPick" accept="image/*" hidden><button type="button" class="th-b" id="thB" aria-label="Đổi giao diện sáng/tối" onclick="toggleTheme()"></button></div>
     </div>

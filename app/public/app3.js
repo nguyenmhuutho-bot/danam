@@ -270,7 +270,7 @@ html[data-theme=dark] .ca-c.SANG{background:#3A2E0A;color:#FCD34D}html[data-them
 .li-h7 select.S{background:#FEF1D6;border-color:#F59E0B;color:#92400E}.li-h7 select.C{background:#E5E7FD;border-color:#4F46E5;color:#3730A3}.li-h7 select.G{background:#FCE4EF;border-color:#DB2777;color:#9D174D}.li-h7 select.OFF,.li-h7 select.ST{background:var(--a-line);color:var(--a-mut)}
 .ca-t th.today{color:var(--a-blue);background:var(--a-bsoft);border-radius:10px 10px 0 0}.ca-t td.today{background:var(--a-bsoft)}.ca-t td.today .ca-c{box-shadow:0 0 0 2px var(--a-blue)}
 /* đăng ký lịch */
-.pcm{display:grid;gap:8px;margin:0 0 12px}.pcm-i{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1.5px solid #F5A524;background:linear-gradient(135deg,#FFF4DC,#FFE7B8);color:#5A3A00;border-radius:16px;padding:11px 12px;font:inherit;cursor:pointer;box-shadow:0 2px 10px rgba(245,165,36,.18)}.pcm-i .ic{font-size:26px;line-height:1}.pcm-i .tx{flex:1;min-width:0;display:flex;flex-direction:column}.pcm-i small{font-size:10.5px;font-weight:700;letter-spacing:.06em;opacity:.75}.pcm-i b{font-size:15.5px}.pcm-i em{font-style:normal;font-size:12px;opacity:.8}.pcm-i .st,.pcm-st{font-size:12px;font-weight:700;padding:4px 9px;border-radius:99px;background:rgba(255,255,255,.75);white-space:nowrap}.pcm-i .st.hot{background:#E5484D;color:#fff;animation:pcmP 1.2s infinite}.pcm-i.ok{border-color:#30A46C;background:linear-gradient(135deg,#E9F9EF,#D3F2DF);color:#14532D;box-shadow:none}.pcm-i.ok .st{color:#14532D}.pcm-i.bad{border-color:#E5484D;background:linear-gradient(135deg,#FFECEC,#FFD9D9);color:#7A1015}.pcm-i.bad .st{background:#E5484D;color:#fff}.pcm-st{background:var(--a-bg);color:var(--a-mut)}.pcm-st.ok{background:#D3F2DF;color:#14532D}.pcm-st.bad{background:#FFD9D9;color:#7A1015}.pcm-t{font-size:12.5px;padding:8px 12px;border-radius:12px;background:var(--a-bg);color:var(--a-mut)}.pcm-th{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}.pcm-th img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--a-bg)}@keyframes pcmP{50%{opacity:.55}}
+.pcm{display:grid;gap:8px;margin:0 0 12px}.pcm-i{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1.5px solid #F5A524;background:linear-gradient(135deg,#FFF4DC,#FFE7B8);color:#5A3A00;border-radius:16px;padding:11px 12px;font:inherit;cursor:pointer;box-shadow:0 2px 10px rgba(245,165,36,.18)}.pcm-i .ic{font-size:26px;line-height:1}.pcm-i .tx{flex:1;min-width:0;display:flex;flex-direction:column}.pcm-i small{font-size:10.5px;font-weight:700;letter-spacing:.06em;opacity:.75}.pcm-i b{font-size:15.5px}.pcm-i em{font-style:normal;font-size:12px;opacity:.8}.pcm-i .st,.pcm-st{font-size:12px;font-weight:700;padding:4px 9px;border-radius:99px;background:rgba(255,255,255,.75);white-space:nowrap}.pcm-i .st.hot{background:#E5484D;color:#fff;animation:pcmP 1.2s infinite}.pcm-i.ok{border-color:#30A46C;background:linear-gradient(135deg,#E9F9EF,#D3F2DF);color:#14532D;box-shadow:none}.pcm-i.ok .st{color:#14532D}.pcm-i.bad{border-color:#E5484D;background:linear-gradient(135deg,#FFECEC,#FFD9D9);color:#7A1015}.pcm-i.bad .st{background:#E5484D;color:#fff}.pcm-st{background:var(--a-bg);color:var(--a-mut)}.pcm-st.ok{background:#D3F2DF;color:#14532D}.pcm-st.bad{background:#FFD9D9;color:#7A1015}.pcm-t{font-size:12.5px;padding:8px 12px;border-radius:12px;background:var(--a-bg);color:var(--a-mut)}.pcm-th{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}.pcm-th img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--a-bg)}@keyframes pcmP{50%{opacity:.55}}.ttl-r{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}#ldChip{display:inline-flex;gap:4px}#ldChip:empty{display:none}.ld-c{font-style:normal;font-size:11px;font-weight:800;line-height:1;padding:5px 8px;border-radius:99px;background:#F5C330;color:#3A2600;white-space:nowrap;cursor:pointer;box-shadow:0 2px 6px -2px rgba(245,165,36,.6)}
 .pc-card{background:var(--a-card);border-radius:22px;box-shadow:var(--a-sh);overflow:hidden}
 .pc-h{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 0}.pc-h b{color:#C2410C;font-family:"Big Shoulders","Be Vietnam Pro",sans-serif;font-size:22px;letter-spacing:.02em}.pc-h span{color:var(--a-mut);font-weight:700;font-size:14px}
 .pc-dsc{text-align:center;color:var(--a-mut);font-size:13px;margin:8px 12px 10px}
@@ -1554,13 +1554,21 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     if (x.late) return ['bad', 'Quá hạn ' + x.dl];
     return [x.left <= 60 ? 'hot' : '', x.left <= 90 ? 'Còn ' + x.left + ' phút' : 'Hạn ' + x.dl];
   }
+  /** Chip "Leader CV ngày" (trực BCNB - MXH) / "Leader Hình ảnh" (8NTTT) cạnh tên đầu trang khi tới lượt */
+  function ldChip(ts) {
+    const el = document.getElementById('ldChip'); if (!el) return;
+    const ks = lvl() === 1 ? ts.map(x => x.k) : [];
+    const h = ks.map(k => '<i class="ld-c" data-a3="pcm">' + (k === 'mxh' ? 'Leader CV ngày' : 'Leader Hình ảnh') + '</i>').join('');
+    if (el.innerHTML !== h) el.innerHTML = h;
+  }
   function pcmBanner() {
     const ts = pcmTasks(), tm = PCM.d && PCM.d.tmr;
+    ldChip(ts);
     if (!(lvl() === 1 && ts.length) && !tm) return '';
     return '<div class="pcm">' + [].map(x => { const st = pcmStat(x);
       return '<button type="button" class="pcm-i ' + (x.done ? 'ok' : x.late ? 'bad' : '') + '" data-a3="pcm" data-k="' + x.k + '"><span class="ic">' + PCI[x.k] + '</span><span class="tx"><small>' + (x.k === 'mxh' ? 'HÔM NAY BẠN TRỰC' : 'HÔM NAY BẠN KIỂM TRA') + '</small><b>' + esc(x.k === 'mxh' ? 'BCNB - MXH' : 'Hình ảnh 8NTTT') + '</b><em>' +
         esc(x.k === 'img' ? 'Chụp ≥ ' + x.need + ' ảnh' + (x.alone ? ' · hôm nay bạn làm 1 mình' : x.partner ? ' · cùng ' + x.partner : '') : 'Xử lý BCNB, tương tác KH, truyền thông MXH') + '</em></span><span class="st ' + st[0] + '">' + esc(st[1]) + '</span></button>'; }).join('') +
-      (lvl() === 1 && ts.length ? '<div class="pcm-t" style="background:#FFF4DC;color:#7A4B00">⭐ Hôm nay bạn là <b>Leader</b>: xem Hôm nay cả nhóm, nhắc NV, giao việc (mục Leader bên dưới).</div>' : '') +
+
       (tm ? '<div class="pcm-t">🔔 Ngày mai (' + esc(tm.date.slice(8, 10) + '/' + tm.date.slice(5, 7)) + ') bạn ' + esc(tm.list.join(' + ')) + '</div>' : '') + '</div>';
   }
   /** Nộp báo cáo nhiệm vụ: 8NTTT = ảnh · MXH = bấm Đã xong (+ ghi chú) */
@@ -2296,7 +2304,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     // Dashboard 1896 (/dash = dash.html trong khung, tự cuộn bên trong): ADMIN thấy hết, NV thấy tổng siêu thị + số của mình
     const t = $('tab-db');
     if (!t.querySelector('#dbFr')) {
-      t.innerHTML = '<iframe id="dbFr" src="/dash?v=4.14.2" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
+      t.innerHTML = '<iframe id="dbFr" src="/dash?v=4.14.3" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
       addEventListener('resize', sizeDb);
       if (window.B4) B4.dbTop(t);
     }

@@ -598,7 +598,7 @@ body{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}
 .hcard.top b{color:var(--good)}.hcard.bot b{color:var(--bad)}
 /* 4.13.7: cảm xúc theo % dự kiến của NV: < 80 giận (ô đỏ nhấp nháy) · 80–100 lo (vàng) · ≥ 100 ôm tim (xanh lá) */
 .hero.em{position:relative;overflow:hidden}
-.hero.em .hbar{margin-right:110px}
+.hero.em .hbar,.hero.em .hfoot{margin-right:112px}.hero.em .hfoot{flex-wrap:wrap;gap:2px 10px}.hero.em .hfoot .sep{display:none}
 .hero.em-low{background:linear-gradient(140deg,#B91C1C,#E11D48);border-color:rgba(255,255,255,.18);box-shadow:0 14px 30px -14px rgba(225,29,72,.7)}
 .hero.em-low::after{content:"";position:absolute;inset:0;border-radius:inherit;background:#FF6B6B;opacity:0;pointer-events:none;animation:emBlink 1.6s ease-in-out infinite}
 @keyframes emBlink{50%{opacity:.35}}
@@ -3323,35 +3323,83 @@ document.addEventListener('click', e=>{
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && uxShK) uxSheet(null); });
 /* NV: bấm ô hạng → bảng xếp hạng cả team (chỉ số tổng, máy chủ gửi trong meta/hangToi.team) */
 let hgK = null;
-function hgVe(){
+function hgList(k){
   const H = STATE.hangToi || {}, me = DASH.me, ls = (H.team||[]).slice();
-  document.querySelectorAll('[data-hgk]').forEach(b=>b.classList.toggle('on', b.dataset.hgk===hgK));
   const tdK = x => x.td ? x.td.dat*1e8 + x.td.gan*1e5 + (x.dt||0) : -1;
-  ls.sort(hgK==='td' ? (a,b)=>tdK(b)-tdK(a) : (a,b)=>((b.p??-1e9)-(a.p??-1e9)) || ((b.dt||0)-(a.dt||0)));
+  ls.sort(k==='td' ? (a,b)=>tdK(b)-tdK(a) : (a,b)=>((b.p??-1e9)-(a.p??-1e9)) || ((b.dt||0)-(a.dt||0)));
   const N = ls.length;
-  $('#hgLs').innerHTML = N ? ls.map((x,i)=>{
+  return N ? ls.map((x,i)=>{
     const c = (x.ma===me?' me':'') + (i<3?' top':(N>3 && i>=N-3?' bot':''));
-    const sub = `DT ${nInt(x.dt)}/${nInt(x.tg)} tr`;
-    const r = hgK==='td'
+    const r = k==='td'
       ? (x.td ? `<span class="hg-t"><u class="g">${x.td.dat} đạt</u><u class="y">${x.td.gan} gần</u><u class="r">${x.td.bd} bđ</u></span><small>${x.td.n} môn</small>` : `–<small>chưa có số</small>`)
       : `${x.p==null?'–':x.p+'%'}<small>DK ${nInt(x.dk)} tr</small>`;
-    return `<div class="hg-r${c}"><i>${i+1}</i><span><b>${esc(x.ten)}${x.ma===me?' (bạn)':''}</b><small>${sub}</small></span><em>${r}</em>${emMat(x.p, 1)}</div>`;
-  }).join('') : '<div class="empty-box">Chưa có số liệu team.</div>';
-  const m = $('#hgLs .me'); if(m) m.scrollIntoView({block:'center'});
+    return `<div class="hg-r${c}"><i>${i+1}</i><span><b>${esc(x.ten)}${x.ma===me?' (bạn)':''}</b><small>DT ${nInt(x.dt)}/${nInt(x.tg)} tr</small></span><em>${r}</em>${emMat(x.p, 1)}</div>`;
+  }).join('') : '<div style="padding:20px;text-align:center;opacity:.7">Chưa có số liệu team.</div>';
 }
+/* Bảng xếp hạng mở bằng bảng trượt của app cha (toàn màn hình, không bị khung /dash cắt) */
+const HG_CSS = `<style>
+.hgw{display:grid;gap:10px;padding-bottom:8px}
+.hg-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:rgba(127,140,160,.16)}
+.hg-seg button{min-height:38px;border-radius:11px;font:inherit;font-size:13.5px;font-weight:800;border:0;background:transparent;color:inherit;opacity:.6}
+.hg-seg button.on{opacity:1;background:var(--card,#fff);box-shadow:0 2px 8px -4px rgba(11,27,63,.4)}
+html[data-theme=dark] .hg-seg button.on{background:#232B3B}
+.hg-ls{display:grid;gap:6px}
+.hg-r{display:grid;grid-template-columns:26px minmax(0,1fr) auto 46px;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;border:1px solid rgba(127,140,160,.25)}
+.hg-r.me{border-color:#F5C330;background:rgba(245,195,48,.14)}
+.hg-r>i{font-style:normal;font:800 18px/1 "Big Shoulders",sans-serif;text-align:center;opacity:.6}
+.hg-r.top>i{color:#16A34A;opacity:1}.hg-r.bot>i{color:#E11D48;opacity:1}
+.hg-r>span{min-width:0}.hg-r>span b{display:block;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hg-r>span small{font-size:12px;opacity:.65;font-weight:600}
+.hg-r>em{font-style:normal;text-align:right;font-weight:800;font-size:14.5px;white-space:nowrap}
+.hg-r>em small{display:block;font-size:11.5px;font-weight:700;opacity:.65}
+.hg-t{display:inline-flex;gap:5px}.hg-t u{text-decoration:none;font-size:12.5px}.hg-t .g{color:#16A34A}.hg-t .y{color:#D97706}.hg-t .r{color:#E11D48}
+.emo{position:absolute;right:6px;bottom:-4px;width:118px;height:122px;z-index:1;pointer-events:none}
+.emo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
+.emo.sm{position:relative;right:auto;bottom:auto;width:46px;height:48px;flex:none}
+.emo.sm img{filter:drop-shadow(0 2px 3px rgba(0,0,0,.15))}
+.emo.e-tim img{transform-origin:50% 95%;animation:e-sway 2.8s ease-in-out infinite}
+@keyframes e-sway{0%,100%{transform:rotate(-4deg) scale(1)}25%{transform:rotate(0) scale(1.04,.98)}50%{transform:rotate(4deg) scale(1)}75%{transform:rotate(0) scale(1.04,.98)}}
+.emo .e-hf{position:absolute;width:18%;bottom:40%;opacity:0;animation:e-up 2.4s ease-out infinite}
+.emo .e-hf:nth-of-type(2){left:8%;animation-delay:.8s;width:14%}.emo .e-hf:nth-of-type(3){left:72%;animation-delay:1.6s}.emo .e-hf:nth-of-type(1){left:40%}
+@keyframes e-up{0%{opacity:0;transform:translateY(0) scale(.5)}20%{opacity:1}100%{opacity:0;transform:translateY(-70px) scale(1.1) rotate(15deg)}}
+.emo.e-lo img{transform-origin:50% 100%;animation:e-fret 2.2s ease-in-out infinite}
+@keyframes e-fret{0%,100%{transform:translateX(0) rotate(0)}10%{transform:translateX(-1.5px) rotate(-1.5deg)}20%{transform:translateX(1.5px) rotate(1.5deg)}30%{transform:translateX(-1.5px) rotate(-1deg)}40%{transform:translateX(1px) rotate(1deg)}50%,90%{transform:translateX(0) rotate(0) translateY(1px)}}
+.emo .e-dr{position:absolute;left:62%;top:30%;width:9%;opacity:0;animation:e-drop 1.9s ease-in infinite}
+.emo .e-dr.d2{left:20%;top:26%;animation-delay:.95s}
+@keyframes e-drop{0%{opacity:0;transform:translateY(0) scale(.6)}15%{opacity:1;transform:scale(1)}85%{opacity:1;transform:translateY(26px)}100%{opacity:0;transform:translateY(30px)}}
+.emo.e-gian img{transform-origin:50% 100%;animation:e-rage 1.2s ease-in-out infinite}
+@keyframes e-rage{0%,100%{transform:translateY(0) scale(1)}10%{transform:translate(-2px,-2px) rotate(-2deg) scale(1.03)}20%{transform:translate(2px,0) rotate(2deg) scale(1.03)}30%{transform:translate(-2px,-1px) rotate(-2deg) scale(1.05)}40%{transform:translate(2px,0) rotate(1deg) scale(1.03)}55%{transform:translateY(0) scale(1)}}
+.emo .e-sm{position:absolute;top:2%;width:30%;opacity:0;animation:e-puff 1.2s ease-out infinite}
+.emo .e-sm.l{left:-6%}.emo .e-sm.r{right:-8%;animation-delay:.6s}
+@keyframes e-puff{0%{opacity:0;transform:scale(.4) translateY(10px)}25%{opacity:.95}100%{opacity:0;transform:scale(1.3) translateY(-14px)}}
+@media (prefers-reduced-motion:reduce){.emo *{animation:none!important}}</style>`;
 function hgMo(k){
+  const P = (()=>{ try{ return parent!==window && parent.APP3 && parent.APP3.sheet ? parent.APP3 : null; }catch(e){ return null; } })();
+  hgK = k;
+  const seg = kk => `<div class="hg-seg" role="tablist"><button type="button" data-hgk="td" class="${kk==='td'?'on':''}">Thi đua</button><button type="button" data-hgk="dk" class="${kk==='dk'?'on':''}">DT dự kiến</button></div>`;
+  const html = HG_CSS + `<div class="hgw">${seg(k)}<div class="hg-ls">${hgList(k)}</div></div>`;
+  if(P){
+    const S = P.sheet({ title:'Bảng xếp hạng team', html, full:false });
+    const body = S && S.body; if(!body) return;
+    body.addEventListener('click', e=>{ const t = e.target.closest('[data-hgk]'); if(!t) return;
+      body.querySelectorAll('[data-hgk]').forEach(b=>b.classList.toggle('on', b===t));
+      body.querySelector('.hg-ls').innerHTML = hgList(t.dataset.hgk); });
+    const m = body.querySelector('.hg-r.me'); if(m) setTimeout(()=>m.scrollIntoView({block:'center'}), 450);
+    return;
+  }
+  /* dự phòng khi mở /dash riêng: bảng trượt trong trang */
   const sh = $('#hgSh'); if(!sh) return;
-  if(!k){ sh.classList.remove('on'); hgK = null; try{ parent.UXTB && parent.UXTB.show(); }catch(e){} setTimeout(()=>{ if(!sh.classList.contains('on')) sh.hidden = true; }, 350); return; }
-  hgK = k; sh.hidden = false; hgVe(); void sh.offsetWidth; sh.classList.add('on');
-  try{ parent.UXTB && parent.UXTB.hide(true); }catch(e){}
+  $('#hgLs').innerHTML = hgList(k); document.querySelectorAll('#hgSh [data-hgk]').forEach(b=>b.classList.toggle('on', b.dataset.hgk===k));
+  sh.hidden = false; void sh.offsetWidth; sh.classList.add('on');
 }
+function hgDong(){ const sh = $('#hgSh'); if(!sh) return; sh.classList.remove('on'); hgK = null; setTimeout(()=>{ if(!sh.classList.contains('on')) sh.hidden = true; }, 350); }
 document.addEventListener('click', e=>{
   const t = e.target.closest('[data-hteam],[data-hgk],[data-hgx]'); if(!t) return;
   if(t.dataset.hteam) hgMo(t.dataset.hteam);
-  else if(t.dataset.hgk){ hgK = t.dataset.hgk; hgVe(); }
-  else hgMo(null);
+  else if(t.dataset.hgk){ $('#hgLs').innerHTML = hgList(t.dataset.hgk); document.querySelectorAll('#hgSh [data-hgk]').forEach(b=>b.classList.toggle('on', b===t)); }
+  else hgDong();
 });
-document.addEventListener('keydown', e=>{ if(e.key==='Escape' && hgK) hgMo(null); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && hgK) hgDong(); });
 /* Báo nổi (toast #435 của app) + rung nhẹ */
 function uxBao(msg, loi){
   try{ if(parent!==window && parent.ux435){ parent.ux435(msg, loi?'err':''); } else if(window.ux435) window.ux435(msg, loi?'err':''); }catch(e){}
