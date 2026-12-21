@@ -371,7 +371,12 @@ html[data-theme=dark] .a3-seg.sl .pill{background:#48484A}
 .urg-b small{display:block;font-weight:800;color:var(--a-red);letter-spacing:.08em;font-size:12.5px}
 .urg-b h3{margin:4px 0 8px;font-size:20px;font-weight:800}
 .urg-b p{margin:0 0 12px;white-space:pre-wrap;color:var(--a-ink2);font-size:15px;line-height:1.5;max-height:40vh;overflow:auto}
-.urg-b img{width:100%;max-height:200px;object-fit:cover;border-radius:14px;margin-bottom:12px}
+.urg-b img{display:block;width:100%;height:auto;max-height:45vh;object-fit:contain;background:var(--a-bg,#F1F3F7);border-radius:14px;margin-bottom:12px;cursor:zoom-in}
+.urg-b .um{font-size:12.5px;color:var(--a-ink2);margin:-2px 0 10px;display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.urg-b .um b{color:var(--a-red);font-variant-numeric:tabular-nums}
+.urg-b p.ub{background:rgba(225,29,72,.07);border-radius:14px;padding:10px 12px;text-align:left;font-size:16px;color:var(--a-ink)}
+.urg-z{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.92);display:grid;place-items:center;padding:12px}
+.urg-z img{max-width:100%;max-height:100%;object-fit:contain}
 .urg-b .row{display:flex;gap:8px}
 .urg-b .row .a3-btn{flex:1}
 @keyframes a3-urg{0%{transform:scale(.6);opacity:0}40%{transform:scale(1.04);opacity:1}55%{transform:translateX(-8px)}65%{transform:translateX(7px)}75%{transform:translateX(-5px)}85%{transform:translateX(3px)}100%{transform:none}}
@@ -2260,18 +2265,33 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     if (document.querySelector('.urg')) return;
     IN.shownUrg[x.id] = Date.now();
     const w = document.createElement('div'); w.className = 'urg'; w.setAttribute('role', 'alertdialog'); w.setAttribute('aria-modal', 'true');
-    w.innerHTML = '<div class="urg-b"><div class="urg-ic">' + ic('alert') + '</div><small>TIN KHẨN</small><h3></h3>' + (x.body ? '<p></p>' : '') + (x.img ? '<img alt="Ảnh kèm" src="' + esc(thumb(x.img, 900)) + '">' : '') +
-      '<div class="row"><button class="a3-btn sec" data-x="ok">Đã hiểu</button><button class="a3-btn red" data-x="done">' + ic(x.need_img ? 'cam' : 'check') + 'Hoàn tất</button></div></div>';
+    const who = x.sender ? (x.sender === '@admin' ? 'Quản lý' : x.sender) : '';
+    const tg = new Date(x.at), hm = String(tg.getHours()).padStart(2, '0') + ':' + String(tg.getMinutes()).padStart(2, '0');
+    w.innerHTML = '<div class="urg-b"><div class="urg-ic">' + ic('alert') + '</div><small>TIN KHẨN</small><h3></h3>' +
+      '<div class="um">' + (who ? '<span>' + esc(who) + '</span><span>·</span>' : '') + '<span>' + hm + '</span>' + (x.due ? '<span>·</span><span>Hạn ' + esc(x.due) + ' <b data-cd></b></span>' : '') + '</div>' +
+      (x.body ? '<p class="ub"></p>' : '') + (x.img ? '<img alt="Ảnh kèm" data-x="zoom" src="' + esc(thumb(x.img, 1200)) + '">' : '') +
+      '<div class="row"><button class="a3-btn sec" data-x="ok">Đã đọc</button><button class="a3-btn red" data-x="done">' + ic(x.need_img ? 'cam' : 'check') + (x.need_img ? 'Chụp ảnh nộp' : 'Xong việc') + '</button></div></div>';
     w.querySelector('h3').textContent = x.title; if (x.body) w.querySelector('p').textContent = x.body;
     document.body.appendChild(w);
+    const cd = w.querySelector('[data-cd]');
+    if (cd) {
+      const tick = () => {
+        if (!w.isConnected) return clearInterval(cdT);
+        const [h, m] = x.due.split(':').map(Number), d = new Date(); d.setHours(h, m, 0, 0);
+        const left = Math.round((d - Date.now()) / 60000);
+        cd.textContent = left > 0 ? '(còn ' + (left >= 60 ? Math.floor(left / 60) + ' giờ ' : '') + (left % 60) + ' phút)' : '(đã quá hạn)';
+      };
+      const cdT = setInterval(tick, 30000); tick();
+    }
     requestAnimationFrame(() => w.classList.add('on'));
     urgSound(); buzz([200, 100, 200, 100, 400]);
     markSeen(x);
     const close = () => { w.classList.remove('on'); setTimeout(() => w.remove(), 300); };
     w.onclick = async e => {
       const b = e.target.closest('[data-x]'); if (!b) return;
-      if (b.dataset.x === 'ok') return close();
-      try { await doneItem(x, b); close(); } catch (er) { toast(er.message, 'err'); }
+      if (b.dataset.x === 'zoom') { const z = document.createElement('div'); z.className = 'urg-z'; z.innerHTML = '<img alt="Ảnh kèm" src="' + esc(thumb(x.img, 2000)) + '">'; z.onclick = () => z.remove(); document.body.appendChild(z); return; }
+      if (b.dataset.x === 'ok') { buzz(15); return close(); }
+      try { await doneItem(x, b); if (!x.done) return; close(); if (window.UXFX) UXFX.ok('Đã xong'); } catch (er) { toast(er.message, 'err'); }
     };
   }
   /** tin khẩn chưa hoàn tất: hiện ngay, rồi nhắc lại mỗi 15 phút */

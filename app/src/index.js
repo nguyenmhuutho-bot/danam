@@ -20,7 +20,7 @@ import { dashRoutes, maMap } from './dash.js';
 import { b4Routes } from './b4.js';
 import { chatRoutes } from './chat.js';
 
-const VERSION = '4.15.1';
+const VERSION = '4.15.2';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -212,7 +212,21 @@ export async function notify(env, o) {
   const devs = (await env.DB.prepare(
     'SELECT d.*, s.role, s.name, s.read_id FROM devices d JOIN sessions s ON s.token=d.token WHERE ' + conds.join(' OR ')
   ).bind(...args).all()).results || [];
-  return Object.assign({ id }, await pushTo(env, devs, { id, kind, title, body, url, urgent: o.urgent ? 1 : 0 }));
+  return Object.assign({ id }, await pushTo(env, devs, { id, kind, title, body, url, urgent: o.urgent ? 1 : 0, sender: o.sender || '', due: o.due || '' }));
+}
+
+/** 4.15.2: tin đẩy iPhone — không icon, tiêu đề IN HOA; tin khẩn thêm người gửi + hạn */
+function pushTitle(n) {
+  let t = plain(n.title) || 'Thông báo';
+  if (n.urgent && !/khẩn/i.test(t)) t = 'Khẩn · ' + t;
+  return t.toLocaleUpperCase('vi');
+}
+function pushBody(n) {
+  const b = plain(n.body);
+  if (!n.urgent) return b;
+  const who = n.sender ? (n.sender === '@admin' ? 'Quản lý' : n.sender) : '';
+  const meta = [who && 'Từ ' + who, n.due && 'Hạn ' + n.due, 'Mở app để xác nhận'].filter(Boolean).join(' · ');
+  return (b ? b + '\n' : '') + meta;
 }
 
 async function pushTo(env, devs, n) {
@@ -223,9 +237,8 @@ async function pushTo(env, devs, n) {
   await Promise.all(devs.map(async d => {
     try {
       if (!(d.token in badges)) badges[d.token] = await unreadOf(env, { role: d.role, name: d.name, read_id: d.read_id });
-      const icon = (KINDS[n.kind] || {}).icon || '🔔';
       const status = await sendPush(v, contact, d, {
-        id: n.id, title: (n.urgent ? '🚨 ' : icon + ' ') + n.title, body: n.body || '', url: n.url || '', badge: badges[d.token], urgent: n.urgent ? 1 : 0
+        id: n.id, title: pushTitle(n), body: pushBody(n), url: n.url || '', badge: badges[d.token], urgent: n.urgent ? 1 : 0
       }, { urgency: n.urgent || n.kind === 'test' || n.kind === 'err' ? 'high' : 'normal' });
       if (status >= 200 && status < 300) {
         sent++;
