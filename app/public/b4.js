@@ -89,7 +89,7 @@
       '<div class="row"><span>DT <b>' + vn(k.lk) + '</b> / ' + vn(k.tg) + ' tr (' + (k.pct || 0) + '%)</span><span>Còn <b>' + (k.con || 0) + '</b> ngày</span></div>' +
       tdHtml(k.td, 'Thi đua siêu thị') + (d.mon && d.mon.td ? tdHtml(d.mon.td, 'Thi đua của bạn') : '') + '</div>';
   }
-  function kdFill() { const el = document.getElementById('b4Kd'); if (!el || !B.d) return; const h = kpiHtml(B.d); if (el.dataset.h === h) return; el.dataset.h = h; el.innerHTML = h; dispatchEvent(new Event('resize')); }
+  function kdFill() { evVis(); const el = document.getElementById('b4Kd'); if (!el || !B.d) return; const h = kpiHtml(B.d); if (el.dataset.h === h) return; el.dataset.h = h; el.innerHTML = h; dispatchEvent(new Event('resize')); }
   /* 4.11: 1 thẻ "Cần xử lý ngay" = việc sai + chờ duyệt + tin nhắn khách; sau 22:00 thành "Tổng kết hôm nay" */
   const SAI_IC = { sang: ['share', '#1F6FEB', '#E8F0FE'], chieu: ['share', '#7C3AED', '#EEE8FD'], tiktok: ['ttb', '#111827', '#ECEEF2'], vesinh: ['vs', '#0E9F8E', '#DDF7F2'],
     dk: ['clip', '#0E9F8E', '#DDF7F2'], quy: ['cash', '#16A34A', '#DCFCE7'], don: ['box', '#EA580C', '#FFEDD5'], pg: ['cart', '#DB2777', '#FCE4EF'], sil: ['alert', '#E11D48', '#FFE4E6'],
@@ -195,7 +195,7 @@
       return same ? h.replace(/^<div class="b4x/, '<div class="b4x st') : h;
     }
     if (pos === 'mid') {
-      let h = '';
+      let h = d.ev && window.EV ? EV.row(d.ev) : '';
       if (!isQL() && me()) {
         h += monHtml(d);
         if (ME().pg) h += '<button type="button" class="a3-btn" data-b4="bh" style="margin:-6px 0 18px">' + ic('plus') + 'Nhập đơn bán hàng</button>';
@@ -428,17 +428,20 @@
   function dbTop(t) {
     css();
     if (t.querySelector('#b4dbSeg')) return;
-    t.insertAdjacentHTML('afterbegin', '<div id="b4Kd"></div><div class="b4seg" id="b4dbSeg"><button data-s="ds" class="on">Doanh số</button><button data-s="cc">Chuyên cần</button></div><div id="b4dbCc" hidden></div>');
-    kdFill(); if (!B.d) load();
+    t.insertAdjacentHTML('afterbegin', '<div id="b4Kd"></div><div class="b4seg" id="b4dbSeg"><button data-s="ds" class="on">Doanh số</button><button data-s="ev" hidden>Event</button><button data-s="cc">Chuyên cần</button></div><div id="b4dbEv" hidden></div><div id="b4dbCc" hidden></div>');
+    kdFill(); evVis(); if (!B.d) load();
     t.querySelector('#b4dbSeg').onclick = e => {
       const b = e.target.closest('[data-s]'); if (!b) return;
       t.querySelectorAll('#b4dbSeg button').forEach(x => x.classList.toggle('on', x === b));
-      const cc = b.dataset.s === 'cc', fr = t.querySelector('#dbFr'), box = t.querySelector('#b4dbCc');
-      if (fr) fr.style.display = cc ? 'none' : 'block'; box.hidden = !cc;
-      if (cc && !box.dataset.on) { box.dataset.on = 1; ccBlock(box); }
-      if (!cc) dispatchEvent(new Event('resize'));
+      const k = b.dataset.s, fr = t.querySelector('#dbFr'), box = t.querySelector('#b4dbCc'), ev = t.querySelector('#b4dbEv'), kd = t.querySelector('#b4Kd');
+      if (fr) fr.style.display = k === 'ds' ? 'block' : 'none'; box.hidden = k !== 'cc'; ev.hidden = k !== 'ev'; kd.hidden = k === 'ev';
+      if (k === 'cc' && !box.dataset.on) { box.dataset.on = 1; ccBlock(box); }
+      if (k === 'ev' && window.EV) { if (!ev.dataset.on) { ev.dataset.on = 1; B.evDraw = EV.block(ev); } else if (B.evDraw) B.evDraw(); }
+      if (k === 'ds') dispatchEvent(new Event('resize'));
     };
   }
+  function evVis() { const b = document.querySelector('#b4dbSeg [data-s=ev]'); if (b) b.hidden = !(lvl() >= 2 || (B.d && B.d.ev)); }
+  function evOpen() { A().setMain('db'); setTimeout(() => { const b = document.querySelector('#b4dbSeg [data-s=ev]'); if (b) { b.hidden = false; b.click(); } }, 300); }
 
   /* ---------- bấm trên trang chủ ---------- */
   document.addEventListener('click', e => {
@@ -449,6 +452,7 @@
     if (k === 'chat') return window.CHAT && CHAT.list();
     if (k === 'mai') return A().tileGo('ca');
     if (k === 'cc') return ccSheet();
+    if (k === 'ev') return evOpen();
     if (k === 'bh') return A().tileGo('bh');
     if (k === 'rs') return A().tileGo('rs');
     if (k === 'gn') return gnSheet();
@@ -465,6 +469,6 @@
     const m = [[/#dk/, dkSheet], [/#gn/, gnSheet], [/#cc/, ccSheet]].find(x => x[0].test(h));
     if (m) { history.replaceState(null, '', '/'); setTimeout(m[1], 500); }
   }
-  window.B4 = { home, load, kpi: () => B.d && B.d.kpi, dkSheet, gnSheet, ccSheet, cfgSheet, toiSheet, dbTop, open: u => { const m = [[/#dk/, dkSheet], [/#gn/, gnSheet], [/#cc/, ccSheet]].find(x => x[0].test(u)); if (m) { m[1](); return true; } return false; } };
+  window.B4 = { home, load, kpi: () => B.d && B.d.kpi, dkSheet, gnSheet, ccSheet, cfgSheet, toiSheet, dbTop, open: u => { if (/#(db|ev)\b/.test(u)) { /#ev/.test(u) ? evOpen() : A().setMain('db'); return true; } const m = [[/#dk/, dkSheet], [/#gn/, gnSheet], [/#cc/, ccSheet]].find(x => x[0].test(u)); if (m) { m[1](); return true; } return false; } };
   document.addEventListener('DOMContentLoaded', () => { if (!localStorage.getItem('tok')) return; css(); load(); hash(); setInterval(() => { if (document.visibilityState === 'visible') load(); }, 180000); });
 })();

@@ -19,8 +19,9 @@ import { cvqlRoutes } from './cvql.js';
 import { dashRoutes, maMap } from './dash.js';
 import { b4Routes } from './b4.js';
 import { chatRoutes } from './chat.js';
+import { eventRoutes } from './event.js';
 
-const VERSION = '4.15.1';
+const VERSION = '4.16.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -527,7 +528,9 @@ Object.assign(routes, cvqlRoutes({ session, body, kvGet, kvSet, notify, staffNam
 const V3 = v3Routes({ weekView: LICH._weekView, session, body, kvGet, kvSet, notify, pushTo, staffNames, whoOf, visibleSql, fail, clip, unreadOf, resolveName, ADMIN_NAME });
 Object.keys(V3).forEach(k => { if (k[0] !== '_') routes[k] = V3[k]; });
 const TR = toroiRoute({ session });
-const B4 = b4Routes({ session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS });
+const EV = eventRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail });
+Object.keys(EV).forEach(k => { if (k[0] !== '_') routes[k] = EV[k]; });
+const B4 = b4Routes({ session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV });
 Object.keys(B4).forEach(k => { if (k[0] !== '_') routes[k] = B4[k]; });
 const DASH = dashRoutes({ session, body, kvGet, kvSet, staffNames, fail });
 Object.keys(DASH).forEach(k => { routes[k] = DASH[k]; });
@@ -584,6 +587,7 @@ export default {
       try { await PGS.cron(env); } catch (e) { console.error('pgs', e); }
       try { await PC._cron(env); } catch (e) { console.error('pc', e); }
       try { await B4._cron(env); } catch (e) { console.error('b4', e); }
+      try { await EV._cron(env); } catch (e) { console.error('ev', e); }
       return;
     }
     await env.DB.batch([
