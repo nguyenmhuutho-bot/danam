@@ -1920,6 +1920,8 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
   function badge() {
     const n = isAdmin() ? IN.items.filter(x => !x.seen && !isMine(x)).length : IN.items.filter(x => !isDone(x) && !isLeaderMine(x)).length;
     const b = $('bell58n'); if (b) { b.hidden = !n; b.textContent = n > 99 ? '99+' : n; }
+    const urg = IN.items.some(x => x.urgent && !x.closed && (isAdmin() ? !x.seen : !isDone(x)) && !isMine(x) && Date.now() - x.at < 864e5);
+    const bb = b && b.closest('button'); if (bb) bb.toggleAttribute('data-urg', urg);
     try { if ('setAppBadge' in navigator) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {}); } catch (e) {}
   }
   window.__setBadge58 = () => badge();
@@ -2152,7 +2154,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
     // Dashboard 1896 (/dash = dash.html trong khung, tự cuộn bên trong): ADMIN thấy hết, NV thấy tổng siêu thị + số của mình
     const t = $('tab-db');
     if (!t.querySelector('#dbFr')) {
-      t.innerHTML = '<iframe id="dbFr" src="/dash?v=3.9.3" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
+      t.innerHTML = '<iframe id="dbFr" src="/dash?v=4.12.0" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
       addEventListener('resize', sizeDb);
       if (window.B4) B4.dbTop(t);
     }

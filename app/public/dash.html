@@ -640,6 +640,121 @@ nav button.on::after{display:none}
 /* Nút tải ảnh: viền vàng kim */
 .up-pick,.ctbar .lay{border-color:var(--gold);background:var(--blue-soft);color:var(--ink)}
 .botbtn{border-color:var(--line);color:var(--ink)}
+/* ===== Ô tải ảnh 4.12.0 — Lucian #432 (vòng tiến độ + dấu tích), #454 (các bước), #032/#075 (ảnh thu nhỏ) ===== */
+.upcard.upx{padding:12px;border:0;border-radius:22px}
+.ux-h{display:flex;align-items:center;gap:6px}
+.ux-pick{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:60px;padding:6px 6px 6px 4px;border-radius:16px;background:transparent;color:var(--ink);border:0;text-align:left;transition:background-color .2s,transform .5s cubic-bezier(.3,1.5,.5,1)}
+.ux-pick:active{transform:scale(.98);background:var(--surface2)}
+.ux-pick:disabled{opacity:1}
+.ux-pick:focus-visible,.ux-more:focus-visible,.ux-chip:focus-visible,.ux-t:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.ux-rg{position:relative;flex:none;width:48px;height:48px;display:grid;place-items:center}
+.ux-ring{position:absolute;inset:0;width:48px;height:48px;transform:rotate(-90deg)}
+.ux-ring circle{fill:none;stroke-width:3;stroke-linecap:round}
+.ux-ring .tk{stroke:var(--line)}
+.ux-ring .pg{stroke:var(--gold);stroke-dasharray:132;stroke-dashoffset:var(--o,132);transition:stroke-dashoffset .6s cubic-bezier(.5,0,.2,1),stroke .3s}
+.upx.is-full .ux-ring .pg{stroke:var(--good-bar)}
+.upx.is-bad .ux-ring .pg{stroke:var(--bad-bar)}
+.ux-cam{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--blue);color:var(--on-blue)}
+.ux-cam svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.upx.is-busy .ux-cam svg{animation:uxBob 1.6s ease-in-out infinite}
+@keyframes uxBob{50%{transform:translateY(-2px) scale(1.06)}}
+.ux-ok{position:absolute;right:-3px;bottom:-3px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--good-bar);color:#fff;box-shadow:0 0 0 2.5px var(--surface);opacity:0;transform:scale(.2)}
+.ux-ok svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.upx.is-full:not(.is-busy) .ux-ok{opacity:1;transform:none;transition:opacity .15s,transform .55s cubic-bezier(.3,1.9,.5,1)}
+.ux-tt{flex:1;min-width:0;display:grid;gap:2px}
+.ux-tt b{font-size:15.5px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ux-tt small{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.ux-go{flex:none;display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:99px;background:var(--blue);color:var(--on-blue);font-size:13px;font-weight:800;white-space:nowrap}
+.upx.is-busy .ux-go{display:none}
+.ux-more{flex:none;width:40px;min-width:40px;min-height:44px;padding:0;border-radius:12px;background:transparent;color:var(--mut)}
+.ux-more:active{background:var(--surface2)}
+.ux-more svg{width:20px;height:20px;fill:currentColor}
+.ux-hint{margin:2px 4px 0 64px;font-size:12px;font-weight:600;color:var(--mut);line-height:1.35}
+.ux-hint:empty{display:none}
+.ux-hint.bad{color:var(--bad)}
+/* viên trạng thái */
+.ux-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 2px 0}
+.ux-chips:empty{display:none}
+.ux-sum{font:800 12px/1 var(--num);letter-spacing:.02em;color:var(--mut);margin-right:2px;font-variant-numeric:tabular-nums}
+.ux-sum b{font-size:15px;color:var(--ink)}
+.ux-chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 11px 0 9px;border-radius:99px;background:var(--surface2);color:var(--ink);border:1px solid transparent;font-size:12.5px;font-weight:700;transition:transform .35s cubic-bezier(.34,1.45,.64,1),background-color .2s,border-color .2s}
+.ux-chip:active{transform:scale(.94)}
+.ux-chip i{width:8px;height:8px;border-radius:50%;flex:none;background:var(--mut)}
+.ux-chip.ok i{background:var(--good-bar)}.ux-chip.bad i{background:var(--bad-bar)}.ux-chip.warn i{background:var(--warn-bar)}
+.ux-chip.bad{background:var(--bad-bg);color:var(--bad)}
+.ux-chip.warn{background:var(--warn-bg);color:var(--warn)}
+.ux-chip small{font-weight:600;opacity:.75;font-variant-numeric:tabular-nums}
+.ux-chip[aria-expanded="true"]{border-color:currentColor}
+.ux-det{margin:8px 2px 0;padding:9px 12px;border-radius:12px;background:var(--surface2);font-size:12.5px;line-height:1.45;color:var(--ink);animation:uxIn .3s cubic-bezier(.2,.8,.2,1)}
+.ux-det b{font-weight:800}
+@keyframes uxIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+/* các bước khi đang đọc ảnh (#454) */
+.ux-steps{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s cubic-bezier(.2,.8,.2,1)}
+.ux-steps>div{overflow:hidden;min-height:0}
+.upx.is-busy .ux-steps{grid-template-rows:1fr}
+.ux-sl{position:relative;margin:10px 2px 2px;padding:4px 12px;border-radius:16px;background:var(--surface2);list-style:none}
+.ux-tr{position:absolute;left:22px;top:23px;bottom:23px;width:1.5px;border-radius:2px;background:var(--line);overflow:hidden}
+.ux-tr i{position:absolute;inset:0;background:var(--good-bar);transform-origin:50% 0;transform:scaleY(var(--p,0));transition:transform .6s cubic-bezier(.5,0,.2,1)}
+.ux-s{position:relative;display:flex;align-items:center;gap:12px;height:38px}
+.ux-sic{position:relative;flex:none;width:21px;height:21px;border-radius:50%;background:var(--surface2)}
+.ux-sic>*{position:absolute;left:50%;top:50%;border-radius:50%;transition:opacity .25s cubic-bezier(.2,.8,.2,1),transform .5s cubic-bezier(.34,1.7,.5,1)}
+.ux-sd{width:9px;height:9px;margin:-4.5px;box-shadow:inset 0 0 0 1.5px var(--mut);opacity:.7}
+.ux-sp{width:17px;height:17px;margin:-8.5px;border:2px solid var(--line);border-top-color:var(--gold);opacity:0;transform:scale(.4);animation:uxSpin .7s linear infinite}
+@keyframes uxSpin{to{rotate:360deg}}
+.ux-sk{width:21px;height:21px;margin:-10.5px;display:grid;place-items:center;background:var(--good-bar);color:#fff;opacity:0;transform:scale(.3)}
+.ux-sk svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.ux-sk path{stroke-dasharray:18;stroke-dashoffset:18;transition:stroke-dashoffset .35s cubic-bezier(.2,.8,.2,1) .12s}
+.ux-s[data-s="run"] .ux-sd,.ux-s[data-s="done"] .ux-sd{opacity:0;transform:scale(.3)}
+.ux-s[data-s="run"] .ux-sp{opacity:1;transform:none}
+.ux-s[data-s="done"] .ux-sk{opacity:1;transform:none}
+.ux-s[data-s="done"] .ux-sk path{stroke-dashoffset:0}
+.ux-st{flex:1;min-width:0;font-size:13.5px;font-weight:600;color:var(--mut);white-space:nowrap;transition:color .35s}
+.ux-s[data-s="run"] .ux-st{background:linear-gradient(100deg,var(--mut) 0 36%,var(--ink) 50%,var(--mut) 64% 100%);background-size:280% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:uxSh 1.5s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes uxSh{to{background-position:0 0}}
+.ux-s[data-s="done"] .ux-st{color:var(--ink)}
+.ux-sm{flex:none;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--mut)}
+/* ảnh thu nhỏ (#032/#075) */
+.ux-th{display:flex;gap:8px;overflow-x:auto;margin:10px 2px 0;padding:2px 2px 4px;scrollbar-width:none}
+.ux-th::-webkit-scrollbar{display:none}
+.ux-th:empty{display:none}
+.ux-t{position:relative;flex:none;width:52px;height:52px;padding:0;border-radius:12px;overflow:hidden;background:var(--surface2);box-shadow:0 0 0 1px var(--line);animation:uxPopIn .45s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes uxPopIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+.ux-t img{width:100%;height:100%;object-fit:cover;display:block;transition:filter .3s,opacity .3s}
+.ux-t[data-s="cho"] img,.ux-t[data-s="dang"] img{filter:saturate(.4);opacity:.6}
+.ux-t::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px transparent;transition:box-shadow .3s}
+.ux-t[data-s="bad"]::after{box-shadow:inset 0 0 0 2.5px var(--bad-bar)}
+.ux-t[data-s="ok"]::after{box-shadow:inset 0 0 0 2px var(--good-bar)}
+.ux-tb{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.ux-tb .ux-sp{position:static;margin:0;width:22px;height:22px;border-color:rgba(255,255,255,.45);border-top-color:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
+.ux-t[data-s="dang"] .ux-tb .ux-sp{opacity:1;transform:none}
+.ux-tk{position:absolute;right:3px;bottom:3px;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;color:#fff;opacity:0;transform:scale(.2);transition:opacity .15s,transform .5s cubic-bezier(.3,1.9,.5,1)}
+.ux-tk svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.ux-t[data-s="ok"] .ux-tk{opacity:1;transform:none;background:var(--good-bar)}
+.ux-t[data-s="bad"] .ux-tk{opacity:1;transform:none;background:var(--bad-bar)}
+/* dòng kết quả + lỗi */
+.ux-line{margin:8px 4px 0;font-size:12.5px}
+.ux-line:empty{display:none}
+.ux-line .pg-t{display:inline-flex;align-items:center;gap:6px}
+.ux-err{margin-top:8px;border-radius:12px;background:var(--bad-bg);color:var(--bad);font-size:12.5px;overflow:hidden}
+.ux-err summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 6px 0 12px;font-weight:800;cursor:pointer}
+.ux-err summary::-webkit-details-marker{display:none}
+.ux-err summary span{flex:1}
+.ux-err summary u{text-decoration:none;font-weight:700;opacity:.8}
+.ux-err .ux-re{min-height:32px;padding:0 12px;border-radius:99px;background:var(--bad);color:var(--on-bad);font-size:12px}
+.ux-err .lerr{padding:0 12px 8px;color:var(--ink)}
+.ux-err .lerr span{color:var(--bad)}
+.ux-err[open] summary u{display:none}
+/* bảng trượt xoá dữ liệu */
+.ux-sh{position:fixed;inset:0;z-index:80}
+.ux-sh[hidden]{display:none}
+.ux-sh-bg{position:absolute;inset:0;background:rgba(11,27,63,.42);opacity:0;transition:opacity .3s}
+.ux-sh-c{position:absolute;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;display:grid;gap:10px;padding:10px 18px calc(18px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0;background:var(--surface);box-shadow:0 -12px 40px -12px rgba(11,27,63,.35);transform:translateY(105%);transition:transform .5s cubic-bezier(.34,1.2,.64,1)}
+.ux-sh.on .ux-sh-bg{opacity:1}.ux-sh.on .ux-sh-c{transform:none}
+.ux-sh-gr{justify-self:center;width:38px;height:5px;border-radius:9px;background:var(--line);margin-bottom:4px}
+.ux-sh-c b{font-size:17px;font-weight:800}
+.ux-sh-c p{margin:0 0 6px;font-size:13.5px;line-height:1.45;color:var(--mut)}
+.ux-sh-c button{min-height:50px;border-radius:16px;font-size:15px}
+@media (prefers-reduced-motion:reduce){.upx *,.upx *::before,.upx *::after,.ux-sh *{animation:none!important;transition:none!important}}
 </style>
 <script src="/dash-shim.js"></script>
 <script>
@@ -673,51 +788,61 @@ nav button.on::after{display:none}
   <button type="button" data-tab="ctnv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg><span>Chi Tiết NV</span></button>
   <button type="button" data-tab="target"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg><span>Target NV</span></button>
 </nav>
-<section class="upcard" id="up-st" data-kind="st" hidden>
-  <div class="uprow">
-    <button type="button" class="up-pick" data-pick="st"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Tải ảnh Lũy kế ST</span></button>
-    <button type="button" class="up-x" data-xoadata="st" title="Xoá data cũ" aria-label="Xoá data cũ Lũy kế ST"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
+<section class="upcard upx" id="up-st" data-kind="st" hidden>
+  <div class="ux-h">
+    <button type="button" class="ux-pick" data-pick="st" aria-label="Tải ảnh Lũy kế ST">
+      <span class="ux-rg" data-k="ring"><svg class="ux-ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="tk" cx="24" cy="24" r="21"/><circle class="pg" cx="24" cy="24" r="21"/></svg><span class="ux-cam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span class="ux-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></span>
+      <span class="ux-tt"><b>Lũy kế ST</b><small data-k="last">Chưa tải ảnh nào</small></span>
+      <span class="ux-go" data-k="go">Tải ảnh</span>
+    </button>
+    <button type="button" class="ux-more" data-xoadata="st" aria-label="Tuỳ chọn Lũy kế ST" title="Tuỳ chọn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
   </div>
-  <div class="up-line"><span data-k="last"></span><span data-k="prog"></span></div>
-  <div class="pg-bar" data-k="bar" hidden><i></i></div>
+  <div class="ux-hint" data-k="gio"></div>
+  <div class="ux-chips" data-k="du"></div>
+  <div class="ux-det" data-k="det" hidden></div>
+  <div class="ux-steps" data-k="steps"></div>
+  <div class="ux-th" data-k="th"></div>
+  <div class="ux-line" data-k="prog"></div>
   <div class="up-status" data-k="status"></div>
   <div data-k="err"></div>
-  <div class="dulist" data-k="du"></div>
-  <div class="xoa-confirm" hidden>
-    <span class="xoa-q">Xoá số liệu và ảnh đã đọc của mục Lũy kế ST? Danh sách NV, target đã nhập và cài đặt hiển thị được giữ nguyên.</span>
-    <span class="xoa-b"><button type="button" class="dangerbtn" data-xoaok="st">Xoá luôn</button><button type="button" class="sec" data-xoahuy="st">Huỷ</button></span>
-  </div>
 </section>
-<section class="upcard" id="up-nv" data-kind="nv" hidden>
-  <div class="uprow">
-    <button type="button" class="up-pick" data-pick="nv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Tải ảnh cá nhân NV</span></button>
-    <button type="button" class="up-x" data-xoadata="nv" title="Xoá data cũ" aria-label="Xoá ảnh cá nhân NV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
+<section class="upcard upx" id="up-nv" data-kind="nv" hidden>
+  <div class="ux-h">
+    <button type="button" class="ux-pick" data-pick="nv" aria-label="Tải ảnh Cá nhân NV">
+      <span class="ux-rg" data-k="ring"><svg class="ux-ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="tk" cx="24" cy="24" r="21"/><circle class="pg" cx="24" cy="24" r="21"/></svg><span class="ux-cam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span class="ux-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></span>
+      <span class="ux-tt"><b>Cá nhân NV</b><small data-k="last">Chưa tải ảnh nào</small></span>
+      <span class="ux-go" data-k="go">Tải ảnh</span>
+    </button>
+    <button type="button" class="ux-more" data-xoadata="nv" aria-label="Tuỳ chọn Cá nhân NV" title="Tuỳ chọn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
   </div>
-  <div class="up-line"><span data-k="last"></span><span data-k="prog"></span></div>
-  <div class="pg-bar" data-k="bar" hidden><i></i></div>
+  <div class="ux-hint" data-k="gio"></div>
+  <div class="ux-chips" data-k="du"></div>
+  <div class="ux-det" data-k="det" hidden></div>
+  <div class="ux-steps" data-k="steps"></div>
+  <div class="ux-th" data-k="th"></div>
+  <div class="ux-line" data-k="prog"></div>
   <div class="up-status" data-k="status"></div>
   <div data-k="err"></div>
-  <div class="dulist" data-k="du"></div>
-  <div class="xoa-confirm" hidden>
-    <span class="xoa-q">Xoá số liệu và ảnh cá nhân từng nhân viên đã đọc, cùng bảng Chi tiết NV đã lấy? Doanh thu siêu thị, danh sách NV và target được giữ nguyên.</span>
-    <span class="xoa-b"><button type="button" class="dangerbtn" data-xoaok="nv">Xoá luôn</button><button type="button" class="sec" data-xoahuy="nv">Huỷ</button></span>
-  </div>
 </section>
-<section class="upcard" id="up-rt" data-kind="rt" hidden>
-  <div class="uprow">
-    <button type="button" class="up-pick" data-pick="rt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Tải ảnh Realtime</span></button>
-    <button type="button" class="up-x" data-xoadata="rt" title="Xoá data cũ" aria-label="Xoá data cũ Realtime"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
+<section class="upcard upx" id="up-rt" data-kind="rt" hidden>
+  <div class="ux-h">
+    <button type="button" class="ux-pick" data-pick="rt" aria-label="Tải ảnh Realtime">
+      <span class="ux-rg" data-k="ring"><svg class="ux-ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="tk" cx="24" cy="24" r="21"/><circle class="pg" cx="24" cy="24" r="21"/></svg><span class="ux-cam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span class="ux-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></span>
+      <span class="ux-tt"><b>Realtime</b><small data-k="last">Chưa tải ảnh nào</small></span>
+      <span class="ux-go" data-k="go">Tải ảnh</span>
+    </button>
+    <button type="button" class="ux-more" data-xoadata="rt" aria-label="Tuỳ chọn Realtime" title="Tuỳ chọn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
   </div>
-  <div class="up-line"><span data-k="last"></span><span data-k="prog"></span></div>
-  <div class="pg-bar" data-k="bar" hidden><i></i></div>
+  <div class="ux-hint" data-k="gio"></div>
+  <div class="ux-chips" data-k="du"></div>
+  <div class="ux-det" data-k="det" hidden></div>
+  <div class="ux-steps" data-k="steps"></div>
+  <div class="ux-th" data-k="th"></div>
+  <div class="ux-line" data-k="prog"></div>
   <div class="up-status" data-k="status"></div>
   <div data-k="err"></div>
-  <div class="dulist" data-k="du"></div>
-  <div class="xoa-confirm" hidden>
-    <span class="xoa-q">Xoá số liệu và ảnh đã đọc của mục Realtime? Danh sách NV, target đã nhập và cài đặt hiển thị được giữ nguyên.</span>
-    <span class="xoa-b"><button type="button" class="dangerbtn" data-xoaok="rt">Xoá luôn</button><button type="button" class="sec" data-xoahuy="rt">Huỷ</button></span>
-  </div>
 </section>
+<div class="ux-sh" id="uxSh" hidden><div class="ux-sh-bg" data-shx="1"></div><div class="ux-sh-c" role="dialog" aria-modal="true" aria-labelledby="uxShT"><i class="ux-sh-gr" aria-hidden="true"></i><b id="uxShT"></b><p id="uxShQ"></p><button type="button" class="dangerbtn" id="uxShOk">Xoá dữ liệu</button><button type="button" class="sec" data-shx="1">Huỷ</button></div></div>
 <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" multiple hidden>
 <main id="main"><div class="empty-box">Đang tải dữ liệu…</div></main>
 </div>
@@ -2321,6 +2446,7 @@ function buoiTheoGio(h){ return h<10 ? 'luyKe' : (h<20 ? 'realtime' : 'cuoiNgay'
 const TEN_BUOI = {luyKe:'Lũy kế', realtime:'Realtime', cuoiNgay:'Cuối ngày'};
 /* dòng nhắc dưới ô upload: bây giờ mấy giờ → ảnh vào mục nào */
 function veNhacGio(){
+  try{ vePhien(); }catch(e){} return;
   const g = gioVN();
   const a = document.querySelector('#up-st [data-k="gio"]'), b = document.querySelector('#up-rt [data-k="gio"]');
   if(a) a.textContent = `Bây giờ ${g.hhmm} → số liệu lũy kế`;
@@ -2502,7 +2628,7 @@ async function xuLy(data, up, gnow, buoi){
           → 4 kiểm tra (gắn cờ, người dùng xác nhận) → 5 tổng hợp (code tính, không phải AI)
           → 6 render PNG → 7 hoàn thành + lưu lịch sử phiên
    ===================================================================== */
-const PIPE = { S:{st:null, rt:null, nv:null}, busy:{st:false, rt:false, nv:false}, trace:null, pick:'st' };
+const PIPE = { S:{st:null, rt:null, nv:null}, busy:{st:false, rt:false, nv:false}, trace:null, pick:'st', th:{} };
 const KIND_TEN = { st:'Lũy kế ST', rt:'Realtime', nv:'Chi tiết NV' };
 const OK_KIND = { nv:['nhan_vien'], st:['st_tong_quan','st_nganh_hang','st_nhan_vien','st_thi_dua'], rt:['st_tong_quan','st_nganh_hang','st_nhan_vien','st_thi_dua_ngay'] };
 const vet = (chiTieu, congThuc, dauVao, ketQua) => { if(PIPE.trace) PIPE.trace.push({chiTieu, congThuc, dauVao, ketQua}); };
@@ -2849,7 +2975,7 @@ async function chayPhien(S, files){
   try{ if(db) await ghiDoc('meta/info', {capNhatLuc:nowIso}, STATE.info); }catch(e){}
   STATE.info = {...(STATE.info||{}), capNhatLuc:nowIso};
   await luuPhien(S);
-  renderAll();
+  uxOdo(()=>renderAll());
 }
 
 async function batDauPhanTich(kind, fs){
@@ -2864,6 +2990,9 @@ async function batDauPhanTich(kind, fs){
   PIPE.busy[kind] = true;
   let khoaMH = null; try{ if(navigator.wakeLock) khoaMH = await navigator.wakeLock.request('screen'); }catch(e){}
   const g = gioVN(), files = ok.map((f,i)=>({ id:'a'+(i+1), file:f, name:f.name||('anh-'+(i+1)), size:f.size }));
+  (PIPE.th[kind]||[]).forEach(t=>{ try{ URL.revokeObjectURL(t.url); }catch(e){} });
+  PIPE.th[kind] = files.map(it=>{ let url=''; try{ url = URL.createObjectURL(it.file); }catch(e){} return { id:it.id, ten:it.name, url }; });
+  UXDET[kind] = null;
   const buoi = kind==='rt' ? (g.h>=20 ? 'cuoiNgay' : 'realtime') : 'luyKe';
   const S = PIPE.S[kind] = { id:maPhien(), kind, tao:new Date().toISOString(), ngay:g.ngay, gio:g.hhmm, buoi, trangThai:'dang_xu_ly', buoc:1,
     anh:[], bang:[], issues:[], nhatKy:[], phepTinh:[], baoCao:[], loi:[] };
@@ -2874,6 +3003,7 @@ async function batDauPhanTich(kind, fs){
   if(S.trangThai!=='hoan_thanh'){ S.trangThai = S.bang.length ? 'hoan_thanh' : 'loi'; if(S.trangThai==='hoan_thanh') S.buoc = 7; if(!S.xong) S.xong = new Date().toISOString(); await luuPhien(S); }
   PIPE.busy[kind] = false; vePhien();
   try{ if(khoaMH) await khoaMH.release(); }catch(e){}
+  uxBao(S.trangThai==='hoan_thanh' && !(S.loi||[]).length ? `Đã cập nhật ${KIND_TEN[kind]}` : S.trangThai==='hoan_thanh' ? `Đã cập nhật ${KIND_TEN[kind]} · ${S.loi.length} lỗi` : `Không đọc được ảnh ${KIND_TEN[kind]}`, S.trangThai!=='hoan_thanh' || (S.loi||[]).length>0);
   if(S.trangThai==='hoan_thanh' && (kind==='nv' || (kind==='st' && STATE.ctnv))){ const ok = await tuLayDataCTNV(); if(kind==='nv') setStatus(ok ? '✔ Đã đọc ảnh và dựng bảng Chi tiết NV' : 'Đã đọc ảnh · chưa dựng được bảng, cần có thi đua lũy kế siêu thị (tab Lũy Kế ST)', !ok, kind); }
   try{
     const R = duCuaKind(kind), thieu = R.out.filter(x=>x.tt==='bad');
@@ -2919,37 +3049,109 @@ function kiemTraDu(){
   return out;
 }
 const gioNgan = iso => { const d=new Date(iso); return `${pad2(d.getDate())}/${pad2(d.getMonth()+1)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+/* Ô tải ảnh 4.12.0: vòng tiến độ (#432) · viên trạng thái · các bước (#454) · ảnh thu nhỏ (#032/#075) · thanh lỗi gọn */
+const UXCK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const UXX = '<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+const XOA_Q = {
+  st:'Xoá số liệu và ảnh đã đọc của mục Lũy kế ST? Danh sách NV, target đã nhập và cài đặt hiển thị được giữ nguyên.',
+  nv:'Xoá số liệu và ảnh cá nhân từng nhân viên đã đọc, cùng bảng Chi tiết NV đã lấy? Doanh thu siêu thị, danh sách NV và target được giữ nguyên.',
+  rt:'Xoá số liệu và ảnh đã đọc của mục Realtime? Danh sách NV, target đã nhập và cài đặt hiển thị được giữ nguyên.'
+};
+const UXDET = {};   // kind → chỉ số viên đang mở chi tiết
+function uxSteps(c){
+  const w = c.querySelector('[data-k="steps"]'); if(!w || w.firstChild) return w;
+  w.innerHTML = `<div><ol class="ux-sl"><span class="ux-tr"><i></i></span>${BUOC.slice(0,6).map(t=>`<li class="ux-s" data-s="wait"><span class="ux-sic"><span class="ux-sd"></span><span class="ux-sp"></span><span class="ux-sk">${UXCK.replace('<svg','<svg aria-hidden="true"')}</span></span><span class="ux-st">${esc(t)}</span><span class="ux-sm"></span></li>`).join('')}</ol></div>`;
+  return w;
+}
+const uxNgan = x => { const m = String(x.ct||'').match(/(\d+)\/(\d+)/); return m ? m[1]+'/'+m[2] : ''; };
+/* dòng gợi ý theo giờ / theo phần còn thiếu */
+function uxHint(kind, R, busy){
+  if(busy) return {t:'Đang đọc ảnh — giữ màn hình này mở đến khi xong.', bad:false};
+  const thieu = R.out.filter(x=>x.tt==='bad');
+  if(thieu.length) return {t: R.out.length>1 ? `Còn thiếu ${thieu.length} mục → bấm Tải ảnh để bổ sung, phần đã đọc được giữ nguyên` : 'Còn thiếu → bấm Tải ảnh để bổ sung', bad:true};
+  const g = gioVN();
+  if(kind==='rt') return {t:`Bây giờ ${g.hhmm} → ảnh ${g.h>=20?'chốt cuối ngày':'trong ngày'} từ ĐMXwork`, bad:false};
+  if(kind==='st') return {t:`Bây giờ ${g.hhmm} → ảnh số liệu lũy kế`, bad:false};
+  return {t:'Ảnh báo cáo cá nhân từng NV (ĐMXwork)', bad:false};
+}
 function vePhien(){
   ['st','rt','nv'].forEach(kind=>{
     const c = cardOf(kind); if(!c) return;
-    const S = phienCuoi(kind), busy = PIPE.busy[kind];
-    const pick = c.querySelector('[data-pick]');
-    if(pick){ pick.disabled = busy; const sp = pick.querySelector('span'); if(sp) sp.textContent = busy ? 'Đang phân tích ảnh…' : (kind==='st' ? 'Tải ảnh Lũy kế ST' : kind==='nv' ? 'Tải ảnh cá nhân NV' : 'Tải ảnh Realtime'); }
+    const S = phienCuoi(kind), busy = !!PIPE.busy[kind];
+    const R = duCuaKind(kind), k = R.out, nOk = k.filter(x=>x.tt==='ok').length, thieu = k.filter(x=>x.tt==='bad').length;
+    const dangChay = busy || (S && S.trangThai==='dang_xu_ly' && S===PIPE.S[kind]);
+    const gianDoan = S && !busy && S.trangThai==='dang_xu_ly' && S!==PIPE.S[kind];
+    c.classList.toggle('is-busy', dangChay);
+    c.classList.toggle('is-full', !dangChay && !!k.length && nOk===k.length);
+    c.classList.toggle('is-bad', !dangChay && !!S && (S.trangThai==='loi' || gianDoan));
+    const pick = c.querySelector('[data-pick]'); if(pick) pick.disabled = busy;
+    const go = c.querySelector('[data-k="go"]'); if(go) go.textContent = busy ? 'Đang đọc…' : (S ? 'Tải thêm' : 'Tải ảnh');
+    /* vòng: đang chạy = % tiến trình; xong = phần đủ dữ liệu */
+    let frac = k.length ? nOk/k.length : 0;
+    if(dangChay && S) frac = ((S.buoc-1) + (S.tien && S.tien.m ? S.tien.n/S.tien.m : 0)) / 7;
+    const pg = c.querySelector('.ux-ring .pg'); if(pg) pg.style.setProperty('--o', (132*(1-Math.min(1,frac))).toFixed(1));
     const Drt = kind==='rt' && S ? (STATE.bcn||{})[S.buoi] : null;
     c.querySelector('[data-k="last"]').textContent = !S ? 'Chưa tải ảnh nào'
-      : (Drt && Drt.gio) ? `🕘 Cập nhật mới nhất ${Drt.gio} · ${Drt.ngay||''}` : '🕘 Gần nhất ' + gioNgan(S.tao);
-    const prog = c.querySelector('[data-k="prog"]'), bar = c.querySelector('[data-k="bar"]');
-    let frac = null;
-    if(!S) prog.innerHTML = '';
-    else if(!busy && S.trangThai==='dang_xu_ly' && S!==PIPE.S[kind])
-      prog.innerHTML = `<span class="pg-t bad">✕ Lần up ${esc(gioNgan(S.tao))} bị gián đoạn ở bước "${esc(BUOC[(S.buoc||1)-1])}", dữ liệu chưa ghi. Bấm tải ảnh để up lại</span>`;
-    else if(busy || S.trangThai==='dang_xu_ly'){
-      frac = ((S.buoc-1) + (S.tien && S.tien.m ? S.tien.n/S.tien.m : 0)) / 7 * 100;
-      prog.innerHTML = `<span class="pg-t">⏳ ${esc(BUOC[S.buoc-1])}${S.tien&&S.tien.m>1?` ${S.tien.n}/${S.tien.m}`:''}</span>`;
-    }else if(S.trangThai==='hoan_thanh') prog.innerHTML = `<span class="pg-t ok">✔ Hoàn thành</span>`;
-    else prog.innerHTML = `<span class="pg-t bad">✕ Không đọc được số liệu</span>`;
-    if(bar){ bar.hidden = frac==null; if(frac!=null) bar.firstElementChild.style.width = Math.min(100,frac)+'%'; }
-    const du = c.querySelector('[data-k="du"]');
+      : dangChay ? `${BUOC[S.buoc-1]}${S.tien&&S.tien.m>1?` · ${S.tien.n}/${S.tien.m} ảnh`:''}…`
+      : (Drt && Drt.gio) ? `Cập nhật ${Drt.gio} · ${Drt.ngay||''}` : 'Gần nhất ' + gioNgan(S.tao);
+    const h = uxHint(kind, R, dangChay), hi = c.querySelector('[data-k="gio"]');
+    if(hi){ hi.textContent = h.t; hi.classList.toggle('bad', h.bad); }
+    /* viên trạng thái */
+    const du = c.querySelector('[data-k="du"]'), det = c.querySelector('[data-k="det"]');
+    const ngDL = kind==='st' && (STATE.luyKe||{}).ngayDL ? (STATE.luyKe||{}).ngayDL : '';
     if(du){
-      const R = duCuaKind(kind), k = R.out, thieu = k.filter(x=>x.tt==='bad').length;
-      const ngDL = kind==='st' && (STATE.luyKe||{}).ngayDL ? ` · dữ liệu ngày ${(STATE.luyKe||{}).ngayDL}` : '';
-      du.innerHTML = `<div class="du-h ${thieu?'bad':'ok'}">${kind==='nv' ? (thieu?'Thiếu ảnh cá nhân — up bổ sung ảnh còn thiếu':'✔ Đủ ảnh cá nhân') : thieu?`Thiếu ${thieu}/${k.length} ${R.nm} — up bổ sung ảnh còn thiếu`:`✔ Đủ ${k.length} ${R.nm}`}${ngDL}</div>` +
-        k.map(x=>`<div class="du-i ${x.tt}"><b>${x.tt==='ok'?'✔':x.tt==='warn'?'!':'✕'} ${esc(x.ten)}</b><span>${esc(x.ct)}</span></div>`).join('');
+      const mo = UXDET[kind];
+      du.innerHTML = (k.length>1 ? `<span class="ux-sum"><b>${nOk}</b>/${k.length} đủ</span>` : '') +
+        k.map((x,i)=>{ const n = uxNgan(x); return `<button type="button" class="ux-chip ${x.tt}" data-du="${kind}:${i}" aria-expanded="${mo===i}"><i></i>${esc(x.ten)}${n?` <small>${esc(n)}</small>`:''}</button>`; }).join('');
+      if(det){
+        const x = mo!=null ? k[mo] : null;
+        det.hidden = !x;
+        det.innerHTML = x ? `<b>${esc(x.ten)}:</b> ${esc(x.ct)}${ngDL?` · dữ liệu ngày ${esc(ngDL)}`:''}` : '';
+      }
     }
-    const loi = (S && S.loi) || [], luuY = [];
-    const tom = loi.length ? `✕ ${loi.length} lỗi` : '';
-    c.querySelector('[data-k="err"]').innerHTML = !tom ? '' :
-      `<details class="luuy ${loi.length?'co-loi':''}"><summary>${tom}<span>bấm để xem</span></summary>${loi.map(l=>`<div class="lerr"><i>${esc(l.anh)}</i> · ${esc(l.bang)}<br><span>${esc(l.loi)}</span></div>`).join('')}${luuY.map(i=>`<div class="lerr"><i>${esc(i.anh)}</i> · ${esc(i.bang)}${i.nhan?' · '+esc(i.nhan):''} · ${esc(String(i.truong))}<br><span>${esc(i.moTa)}</span></div>`).join('')}</details>`;
+    /* các bước */
+    const w = uxSteps(c);
+    if(w && S){
+      const b = dangChay ? S.buoc : (S.trangThai==='hoan_thanh' ? 7 : (S.buoc||1));
+      w.querySelectorAll('.ux-s').forEach((li,i)=>{
+        const st = i < b-1 ? 'done' : i===b-1 && dangChay ? 'run' : 'wait';
+        if(li.dataset.s!==st) li.dataset.s = st;
+        const m = li.querySelector('.ux-sm'), tx = st==='run' && S.tien && S.tien.m>1 ? `${S.tien.n}/${S.tien.m}` : '';
+        if(m.textContent!==tx) m.textContent = tx;
+      });
+      const tr = w.querySelector('.ux-tr i'); if(tr) tr.style.setProperty('--p', (Math.max(0,Math.min(5,b-1))/5).toFixed(3));
+    }
+    /* ảnh thu nhỏ: hiện khi đang đọc, hoặc lần gần nhất có ảnh lỗi */
+    const th = c.querySelector('[data-k="th"]');
+    if(th){
+      const ds = (S && S.anh && S.anh.length) ? S.anh : (dangChay ? (PIPE.th[kind]||[]).map(t=>({id:t.id, ten:t.ten, tt:'cho'})) : []);
+      const coLoi = ds.some(a=>a.tt==='loi'||a.tt==='trung');
+      if(!ds.length || (!dangChay && !coLoi)){ if(th.firstChild) th.innerHTML = ''; }
+      else{
+        ds.forEach(a=>{
+          const s2 = (a.tt==='loi'||a.tt==='trung') ? 'bad' : a.tt==='ok' ? 'ok' : (a.tt==='dang'||a.tt==='doc') ? 'dang' : (dangChay ? 'cho' : 'ok');
+          let el = th.querySelector(`[data-th="${a.id}"]`);
+          if(!el){
+            const loc = (PIPE.th[kind]||[]).find(t=>t.id===a.id), src = (loc && loc.url) || a.url || '';
+            el = document.createElement('button'); el.type = 'button'; el.className = 'ux-t'; el.dataset.th = a.id; el.dataset.kind = kind;
+            el.innerHTML = `${src?`<img alt="" src="${esc(src)}" loading="lazy">`:''}<span class="ux-tb"><span class="ux-sp"></span></span><span class="ux-tk"></span>`;
+            th.appendChild(el);
+          }
+          if(el.dataset.s!==s2){ el.dataset.s = s2; el.querySelector('.ux-tk').innerHTML = s2==='bad' ? UXX : s2==='ok' ? UXCK : ''; }
+          el.setAttribute('aria-label', `${a.ten}${a.loi?': '+a.loi:''}`); el.title = a.loi || a.ten;
+        });
+        th.querySelectorAll('[data-th]').forEach(el=>{ if(!ds.some(a=>a.id===el.dataset.th)) el.remove(); });
+      }
+    }
+    /* dòng kết quả */
+    const prog = c.querySelector('[data-k="prog"]');
+    prog.innerHTML = gianDoan ? `<span class="pg-t bad">Lần tải ${esc(gioNgan(S.tao))} bị gián đoạn ở bước "${esc(BUOC[(S.buoc||1)-1])}", dữ liệu chưa ghi.</span>`
+      : (S && !dangChay && S.trangThai!=='hoan_thanh') ? `<span class="pg-t bad">Không đọc được số liệu</span>` : '';
+    /* thanh lỗi gọn */
+    const loi = (S && !dangChay && S.loi) || [];
+    const anhLoi = new Set(loi.map(l=>l.anh)).size;
+    c.querySelector('[data-k="err"]').innerHTML = !(loi.length || gianDoan) ? '' :
+      `<details class="ux-err"><summary><span>${loi.length ? (anhLoi>1||loi.length===anhLoi ? `${anhLoi} ảnh lỗi` : `${loi.length} lỗi`) : 'Chưa xong'}</span>${loi.length?'<u>Xem</u>':''}<button type="button" class="ux-re" data-pick="${kind}">Tải lại</button></summary>${loi.map(l=>`<div class="lerr"><b>${esc(l.anh)}</b> · ${esc(l.bang)}<br><span>${esc(l.loi)}</span></div>`).join('')}</details>`;
   });
 }
 function vePhien_cu(){
@@ -2977,16 +3179,62 @@ function veLichSu(){}
 function vePhienUI(){ vePhien(); }
 
 document.addEventListener('click', e=>{
-  const t = e.target.closest('[data-pick],[data-xoadata]'); if(!t) return;
-  if(t.dataset.pick){ PIPE.pick = t.dataset.pick; $('#fileInput').click(); return; }
-  if(t.dataset.xoadata){ const c = cardOf(t.dataset.xoadata); const box = c && c.querySelector('.xoa-confirm'); if(box) box.hidden = !box.hidden; }
+  const t = e.target.closest('[data-pick],[data-xoadata],[data-du],[data-th]'); if(!t) return;
+  if(t.dataset.pick){ if(t.closest('summary')) e.preventDefault(); if(PIPE.busy[t.dataset.pick]) return; PIPE.pick = t.dataset.pick; $('#fileInput').click(); return; }
+  if(t.dataset.xoadata){ uxSheet(t.dataset.xoadata); return; }
+  if(t.dataset.du){ const [k,i] = t.dataset.du.split(':'); UXDET[k] = UXDET[k]===+i ? null : +i; vePhien(); return; }
+  if(t.dataset.th){
+    const k = t.dataset.kind, S = phienCuoi(k), a = S && (S.anh||[]).find(x=>x.id===t.dataset.th), det = cardOf(k).querySelector('[data-k="det"]');
+    UXDET[k] = null; vePhien();
+    if(det && a){ det.hidden = false; det.innerHTML = `<b>${esc(a.ten)}:</b> ${esc(a.loi || (a.tt==='ok' ? 'đã đọc xong' : a.tenBang || 'đang xử lý'))}`; }
+  }
 });
+/* Bảng trượt xoá dữ liệu cũ (thay hộp đỏ trong thẻ); lúc mở thì ẩn thanh dưới của app */
+let uxShK = null;
+function uxSheet(k){
+  const sh = $('#uxSh'); if(!sh) return;
+  if(!k){ sh.classList.remove('on'); try{ parent.UXTB && parent.UXTB.show(); }catch(e){} setTimeout(()=>{ if(!sh.classList.contains('on')) sh.hidden = true; }, 350); uxShK = null; return; }
+  uxShK = k;
+  $('#uxShT').textContent = 'Xoá dữ liệu ' + KIND_TEN[k] + '?';
+  $('#uxShQ').textContent = XOA_Q[k] || '';
+  sh.hidden = false; void sh.offsetWidth; sh.classList.add('on');
+  try{ parent.UXTB && parent.UXTB.hide(true); }catch(e){}
+  setTimeout(()=>{ const b = sh.querySelector('[data-shx].sec'); if(b) b.focus({preventScroll:true}); }, 60);
+}
 document.addEventListener('click', e=>{
-  const t = e.target.closest('[data-xoaok],[data-xoahuy]'); if(!t) return;
-  const k = t.dataset.xoaok || t.dataset.xoahuy, c = cardOf(k);
-  c.querySelector('.xoa-confirm').hidden = true;
-  if(t.dataset.xoaok) xoaDuLieuCu(k);
+  if(e.target.closest('[data-shx]')){ uxSheet(null); return; }
+  if(e.target.closest('#uxShOk')){ const k = uxShK; uxSheet(null); if(k) xoaDuLieuCu(k); }
 });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && uxShK) uxSheet(null); });
+/* Báo nổi (toast #435 của app) + rung nhẹ */
+function uxBao(msg, loi){
+  try{ if(parent!==window && parent.ux435){ parent.ux435(msg, loi?'err':''); } else if(window.ux435) window.ux435(msg, loi?'err':''); }catch(e){}
+  try{ if(navigator.vibrate) navigator.vibrate(loi ? [20,60,20] : 12); }catch(e){}
+}
+/* Số nhảy kiểu đồng hồ: sau khi đọc ảnh xong, số nào đổi thì chạy từ số cũ tới số mới */
+const UXODO_SEL = '.hv,.kb .v,.hcard b';
+function uxOdo(fn){
+  const rm = matchMedia('(prefers-reduced-motion: reduce)').matches, main = $('#main');
+  const tn = el => Array.from(el.childNodes).find(n=>n.nodeType===3 && /\d/.test(n.nodeValue));
+  const truoc = [];
+  if(main) main.querySelectorAll(UXODO_SEL).forEach(el=>{ const n = tn(el); truoc.push(n ? n.nodeValue : null); });
+  fn();
+  if(rm || !main) return;
+  const re = /-?\d{1,3}(?:\.\d{3})*(?:,\d+)?/;
+  const so = t => { const m = String(t||'').match(re); if(!m) return null; const d = (m[0].split(',')[1]||'').length;
+    return { raw:m[0], v:Number(m[0].replace(/\./g,'').replace(',','.')), d }; };
+  const els = main.querySelectorAll(UXODO_SEL);
+  if(els.length !== truoc.length) return;   // bố cục đổi hẳn thì thôi
+  els.forEach((el,i)=>{
+    const n = tn(el), cu = truoc[i]; if(!n || cu==null || cu===n.nodeValue) return;
+    const A = so(cu), B = so(n.nodeValue); if(!A || !B || A.v===B.v) return;
+    const moi = n.nodeValue, t0 = performance.now(), D = 900;
+    const step = now => { const p = Math.min(1,(now-t0)/D), e2 = 1-Math.pow(1-p,3);
+      n.nodeValue = p<1 ? moi.replace(B.raw, (A.v+(B.v-A.v)*e2).toLocaleString('vi-VN',{minimumFractionDigits:B.d,maximumFractionDigits:B.d})) : moi;
+      if(p<1 && n.isConnected) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
 $('#fileInput').addEventListener('change', e=>{
   const fs = Array.from(e.target.files||[]); e.target.value='';
   if(fs.length) batDauPhanTich(PIPE.pick, fs);      // tự động phân tích, không cần bấm nút
