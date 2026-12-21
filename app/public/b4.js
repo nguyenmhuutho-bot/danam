@@ -165,8 +165,8 @@
     if (!m) return '';
     const L = [];
     if (m.ca) L.push(['ca', 'Ca ngày mai', m.ca]);
-    if (m.mxh) L.push(['users', 'Trực BCNB - MXH', 'Cả ngày, hạn 21:00']);
-    if (m.img) L.push(['cam', 'Kiểm tra 8NTTT', 'Nộp ảnh trước 17:00']);
+    if (m.mxh) L.push(['users', 'Trực BCNB - MXH', 'Leader CV ngày · nộp 2–5 ảnh trước 22:30']);
+    if (m.img) L.push(['cam', 'Leader Hình ảnh 8NTTT', 'Nộp ≥ 5 ảnh trước 22:30']);
     (m.dk || []).forEach(x => L.push(['clip', 'Việc định kỳ', x]));
     if (!L.length) return '';
     return '<div class="b4h"><h2>Ngày mai của bạn · ' + esc(m.d.slice(8) + '/' + m.d.slice(5, 7)) + '</h2></div><div class="b4x sum" style="box-shadow:var(--a-sh)">' +

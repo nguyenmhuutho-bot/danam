@@ -143,10 +143,11 @@ export function pcRoutes(H) {
   }
 
   /* ================== NHIỆM VỤ HẰNG NGÀY (nộp báo cáo) ================== */
-  const CFG_DEF = { img: '17:00', imgMin: 3, mxh: '21:00' };
+  const CFG_DEF = { img: '22:30', imgMin: 5, mxh: '22:30', mxhMin: 2, mxhMax: 5 };
   const cfgOf = async env => Object.assign({}, CFG_DEF, (await kvGet(env, 'pc_cfg')) || {});
   const toMin = hm => { const p = String(hm || '0:0').split(':'); return +p[0] * 60 + +(p[1] || 0); };
   const LABEL = { mxh: 'BCNB - MXH', img: 'Hình ảnh 8NTTT' };
+  const LD = { mxh: 'Leader CV ngày', img: 'Leader Hình ảnh' };
   async function reports(env, date) {
     const r = (await env.DB.prepare("SELECT id,c FROM rows WHERE sheet='PC' AND d=?").bind(date).all()).results || [];
     const out = {};
@@ -172,7 +173,7 @@ export function pcRoutes(H) {
     const du = (await dutiesOn(env, t.date)).filter(x => x.n === name), rep = (await reports(env, t.date))[name] || {};
     const tasks = du.map(x => {
       const dl = x.k === 'img' ? cfg.img : cfg.mxh, done = rep[x.k] || null;
-      return { k: x.k, label: LABEL[x.k], dl, need: x.k === 'img' ? +cfg.imgMin || 1 : 0, partner: x.partner || '', alone: !!x.alone, done,
+      return { k: x.k, label: LABEL[x.k], dl, need: x.k === 'img' ? +cfg.imgMin || 1 : +cfg.mxhMin || 1, max: x.k === 'img' ? 30 : +cfg.mxhMax || 5, partner: x.partner || '', alone: !!x.alone, done,
         late: done ? toMin(done.time) > toMin(dl) : t.min > toMin(dl), left: toMin(dl) - t.min };
     });
     // báo trước ngày mai
@@ -215,8 +216,8 @@ export function pcRoutes(H) {
     const notDone = async k => { const rep = await reports(env, t.date); return (await du()).filter(x => x.k === k && !((rep[x.n] || {})[k])); };
     if (t.min <= 10 * 60) await once('am', async () => {
       for (const x of await du()) {
-        if (x.k === 'mxh') await push([x.n], '📣 Hôm nay bạn trực BCNB - MXH', 'Xử lý BCNB trong ngày, tương tác khách hàng và truyền thông MXH. Cuối ngày bấm "Đã xong" (hạn ' + cfg.mxh + ').');
-        else await push([x.n], '📷 Hôm nay bạn kiểm tra hình ảnh 8NTTT', 'Kiểm tra kỹ mọi ngóc ngách, chụp ít nhất ' + cfg.imgMin + ' ảnh và nộp trước ' + cfg.img + (x.alone ? ' (hôm nay bạn làm 1 mình)' : x.partner ? ' · cùng ' + x.partner : '') + '.');
+        if (x.k === 'mxh') await push([x.n], '📣 Hôm nay bạn trực BCNB - MXH', 'Hôm nay bạn là Leader CV ngày: xử lý mail BCNB, truyền thông MXH, take care khách các kênh. Nộp ' + cfg.mxhMin + '–' + cfg.mxhMax + ' ảnh (mail BCNB + tin nhắn FB/Zalo) trước ' + cfg.mxh + ', trễ = Leader báo trễ.');
+        else await push([x.n], '📷 Hôm nay bạn kiểm tra hình ảnh 8NTTT', 'Hôm nay bạn là Leader Hình ảnh: nhắc xử lý hình ảnh sai 8NTTT. Chụp mới ≥ ' + cfg.imgMin + ' ảnh tổng quan siêu thị, nộp trước ' + cfg.img + ', trễ = Leader báo trễ' + (x.alone ? ' (hôm nay bạn làm 1 mình)' : x.partner ? ' · cùng ' + x.partner : '') + '.');
       }
     });
     const late = async (k, dl) => {
@@ -224,13 +225,13 @@ export function pcRoutes(H) {
       await once(k + 'Late', async () => {
         const xs = await notDone(k); if (!xs.length) return;
         const names = xs.map(x => x.n);
-        for (const n of names) await push([n], '⏰ Quá hạn ' + LABEL[k] + ' (' + dl + ')', 'Bạn chưa nộp báo cáo ' + LABEL[k] + ' hôm nay. Mở app nộp bổ sung ngay.');
-        await notify(env, { kind: 'lich', title: '⏰ Trễ ' + LABEL[k] + ' (' + dl + ')', body: 'Chưa nộp: ' + names.join(', '), url: '/#pcm', admin: true, staff: await leaders(env), force: true });
+        for (const n of names) await push([n], '⏰ ' + LD[k] + ' báo trễ (' + dl + ')', 'Bạn chưa nộp ảnh báo cáo ' + LD[k] + ' hôm nay. Mở app nộp ngay, hệ thống ghi nhận Leader báo trễ.');
+        await notify(env, { kind: 'lich', title: '⏰ ' + LD[k] + ' báo trễ (' + dl + ')', body: 'Chưa nộp: ' + names.join(', '), url: '/#pcm', admin: true, staff: await leaders(env), force: true });
       });
     };
     const rem = async (k, dl, before) => {
       if (t.min < toMin(dl) - before || t.min >= toMin(dl)) return;
-      await once(k + 'Rem', async () => { const xs = await notDone(k); if (xs.length) await push(xs.map(x => x.n), '⏳ Còn ' + Math.round((toMin(dl) - t.min) / 60 * 10) / 10 + ' giờ: ' + LABEL[k], 'Bạn chưa nộp báo cáo ' + LABEL[k] + ' (hạn ' + dl + ').'); });
+      await once(k + 'Rem', async () => { const xs = await notDone(k); if (xs.length) await push(xs.map(x => x.n), '⏳ Còn ' + Math.round((toMin(dl) - t.min) / 60 * 10) / 10 + ' giờ: ' + LD[k], 'Bạn chưa nộp ảnh báo cáo ' + LD[k] + ' (hạn ' + dl + ', trễ = Leader báo trễ).'); });
     };
     await rem('img', cfg.img, 60); await rem('mxh', cfg.mxh, 120);
     await late('img', cfg.img); await late('mxh', cfg.mxh);
@@ -238,7 +239,7 @@ export function pcRoutes(H) {
       const d2 = addDays_(t.date, 1);
       for (const x of await dutiesOn(env, d2)) {
         if (x.k === 'mxh') await push([x.n], '📣 Ngày mai bạn trực BCNB - MXH', 'Ngày ' + dm(d2) + ' bạn phụ trách BCNB - MXH (sáng + chiều).');
-        else if (mondayOf(d2) === d2) await push([x.n], '📷 Tuần sau bạn kiểm tra hình ảnh 8NTTT', 'Mỗi ngày đi làm tuần ' + dm(d2) + ' – ' + dm(addDays_(d2, 6)) + ': kiểm tra 8NTTT, nộp ≥ ' + cfg.imgMin + ' ảnh trước ' + cfg.img + '.');
+        else if (mondayOf(d2) === d2) await push([x.n], '📷 Tuần sau bạn kiểm tra hình ảnh 8NTTT', 'Mỗi ngày đi làm tuần ' + dm(d2) + ' – ' + dm(addDays_(d2, 6)) + ': kiểm tra 8NTTT, chụp ≥ ' + cfg.imgMin + ' ảnh tổng quan siêu thị, nộp trước ' + cfg.img + '.');
       }
     });
   }
@@ -285,8 +286,10 @@ export function pcRoutes(H) {
       const me = await myToday(env, s.name), task = me.tasks.filter(x => x.k === k)[0];
       if (!task) fail(400, 'Hôm nay bạn không có nhiệm vụ ' + LABEL[k] + '.');
       const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).filter(x => /^[\w-]{10,}$/.test(x)).slice(0, 30);
-      if (k === 'img' && ids.length < task.need) fail(400, 'Cần ít nhất ' + task.need + ' ảnh.');
+      if (ids.length < task.need) fail(400, 'Cần ít nhất ' + task.need + ' ảnh.');
+      if (ids.length > task.max) fail(400, 'Tối đa ' + task.max + ' ảnh.');
       const t = nowInfo_();
+      if (!task.done && t.min > toMin(task.dl)) await notify(env, { kind: 'lich', title: LD[k] + ' báo trễ: ' + s.name, body: s.name + ' nộp lúc ' + t.hm + ' (hạn ' + task.dl + ').', url: '/#pcm', admin: true, staff: await leaders(env), force: true });
       if (task.done) await env.DB.prepare('DELETE FROM rows WHERE id=?').bind(task.done.id).run();
       await env.DB.prepare('INSERT INTO rows(sheet,d,c) VALUES(?,?,?)').bind('PC', t.date, JSON.stringify([t.date, s.name, k, t.hm, JSON.stringify({ files: ids, note: String(b.note || '').slice(0, 500) })])).run();
       return myToday(env, s.name);
@@ -308,6 +311,8 @@ export function pcRoutes(H) {
       const hm = v => /^\d{1,2}:\d{2}$/.test(v || '') ? v : null;
       if (hm(b.img)) c.img = b.img; if (hm(b.mxh)) c.mxh = b.mxh;
       if (+b.imgMin >= 1 && +b.imgMin <= 20) c.imgMin = +b.imgMin;
+      if (+b.mxhMin >= 1 && +b.mxhMin <= 10) c.mxhMin = +b.mxhMin;
+      if (+b.mxhMax >= 1 && +b.mxhMax <= 10) c.mxhMax = Math.max(+b.mxhMax, c.mxhMin || 1);
       await kvSet(env, 'pc_cfg', c); return c;
     },
     'POST /api/pc/import': async (env, req) => { await session(env, req, 2); return importSheet(env); },
