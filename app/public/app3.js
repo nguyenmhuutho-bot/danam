@@ -513,6 +513,8 @@ html[data-theme=dark] .hx{background:linear-gradient(140deg,#121722,#1B2233);box
 .ov-v.ok{background:#DCFCE7;color:#15803D}.ov-v.bad{background:#FFE4E8;color:#BE123C}
 html[data-theme=dark] .ov-v.ok{background:rgba(34,197,94,.18);color:#4ADE80}html[data-theme=dark] .ov-v.bad{background:rgba(244,63,94,.18);color:#FB7185}
 .mr.calm{cursor:default}.mr.calm b{color:var(--a-mut)}
+.cq-o .ov-t small.cq-nv{color:var(--a-or);font-weight:600;font-size:12.5px}
+.cq-o .ov-t small.cq-ad{white-space:normal;overflow:visible;font-size:12px;line-height:1.35}
 .cq-o .cq-ck{width:26px;height:26px;border-radius:8px;flex:none;display:grid;place-items:center;box-shadow:inset 0 0 0 2px var(--a-line);color:transparent}
 .cq-o .cq-ck .ic{width:16px;height:16px;stroke-width:3}
 .cq-o.on .cq-ck{background:var(--a-blue);box-shadow:none;color:#fff}html[data-theme=dark] .cq-o.on .cq-ck{color:#111}
@@ -893,7 +895,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
       if (!list.length) h += '<div class="a3-empty">' + ic('check') + (D ? 'Không có đơn nào chưa gán.' : 'Chưa nhận danh sách từ script. Mở trang Điều phối trên máy tính có cài script.') + '</div>';
       else {
         h += '<div class="sx"><h2>' + list.length + ' đơn</h2><button type="button" class="a3-lk" data-cq="all">' + (st.sel.size === list.length ? 'Bỏ chọn' : 'Chọn hết') + '</button></div><div class="ml">' +
-          list.map(o => '<button type="button" class="mr ov cq-o' + (st.sel.has(o.code) ? ' on' : '') + '" data-cq="o" data-c="' + esc(o.code) + '"><span class="cq-ck">' + ic('check') + '</span><span class="ov-t"><b>' + esc((o.gio || '--:--') + ' · ' + o.code) + '</b><small>' + (o.nvb ? '<b>NVBH: ' + esc(o.nvb) + '</b> · ' : '') + esc((o.kx ? 'Kho ' + o.kx + ' · ' : '') + (o.addr || '')) + '</small></span></button>').join('') + '</div>';
+          list.map(o => '<button type="button" class="mr ov cq-o' + (st.sel.has(o.code) ? ' on' : '') + '" data-cq="o" data-c="' + esc(o.code) + '"><span class="cq-ck">' + ic('check') + '</span><span class="ov-t"><b>' + esc((o.gio || '--:--') + ' · ' + o.code) + '</b>' + (o.nvb ? '<small class="cq-nv">NVBH: ' + esc(o.nvb) + '</small>' : '') + '<small class="cq-ad">' + esc((o.kx ? 'Kho ' + o.kx : '') + (o.kx && o.addr ? ' · ' : '') + (o.addr || '')) + '</small></span></button>').join('') + '</div>';
         h += '<div class="sx"><h2>Giao cho</h2><span>NV đang ca</span></div><div class="a3-chips" style="margin:0 2px 10px">' +
           (D.staff || []).map(x => '<button type="button" class="a3-chip' + (st.nv === x.code ? ' on' : '') + '" data-cq="nv" data-c="' + esc(x.code) + '">' + esc(x.name || x.code) + '<small style="font-weight:600;opacity:.7;margin-left:6px">' + esc(x.code) + '</small></button>').join('') + '</div>' +
           '<input class="a3-in" id="cqNv" inputmode="numeric" placeholder="Hoặc nhập mã NV khác" value="' + esc((D.staff || []).some(x => x.code === st.nv) ? '' : st.nv) + '">' +
