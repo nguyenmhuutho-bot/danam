@@ -1249,11 +1249,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     if (k === 'qtb') return sysSet('Loại tin ai được nhận');
     if (k === 'qkn') return sysSet('Kết nối Google', true);
     if (k === 'lichcf') return lichCfgSheet();
-    if (k === 'qtr') return groupSheet('Cài đặt Tờ rơi', [
-      T('trdot', 'Đợt phát', 'tt', 'green', { go: () => trOpen('dot', 'adm', 'Đợt phát tờ rơi') }),
-      T('trnv', 'Nhân viên', 'users', 'indigo', { go: () => trOpen('nv', 'adm', 'Nhân viên tờ rơi') }),
-      T('trkhu', 'Bản đồ khu', 'map', 'teal', { go: () => trOpen('khu', 'adm', 'Bản đồ khu') }),
-      T('trbs', 'Cài đặt', 'gear', 'slate', { go: () => trOpen('bs', 'adm', 'Cài đặt Tờ rơi') })]);
+    if (k === 'qtr') return trOpen('dot', 'adm', 'Cài đặt Tờ rơi');
     if (k === 'vs') return groupSheet('Vệ sinh', sub(['vesinh']).concat([T('vsmap', 'Sơ đồ vệ sinh', 'map', 'green', { go: () => screen('vs') })], lvl() >= 2 ? [T('vsed', 'Sửa sơ đồ', 'gear', 'teal', { go: () => window.vsEdit && vsEdit() })] : []));
     if (k === 'vp') return vpSheet();
     if (k === 'bh') return pgSales();
@@ -1385,29 +1381,13 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     if (L >= 2) it.push(
       T('set', 'Cài đặt hệ thống', 'gear', 'slate', { go: sysSet }),
       T('lichcf', 'Lịch làm việc · Cài đặt', 'ca', 'violet', { go: lichCfgSheet }),
-      T('trdot', 'Tờ rơi · Đợt phát', 'tt', 'green', { go: () => trOpen('dot', 'adm', 'Đợt phát tờ rơi') }),
-      T('trnv', 'Tờ rơi · Nhân viên', 'users', 'indigo', { go: () => trOpen('nv', 'adm', 'Nhân viên tờ rơi') }),
-      T('trkhu', 'Tờ rơi · Bản đồ khu', 'map', 'teal', { go: () => trOpen('khu', 'adm', 'Bản đồ khu') }),
-      T('trbs', 'Tờ rơi · Cài đặt', 'gear', 'slate', { go: () => trOpen('bs', 'adm', 'Cài đặt Tờ rơi') }));
+      T('qtr', 'Cài đặt Tờ rơi', 'map', 'green', { go: () => trOpen('dot', 'adm', 'Cài đặt Tờ rơi') }));
     return groupSheet('Quản trị', it);
   }
   /** Tờ rơi (toroi.html trong khung): NV thấy việc của mình, ADMIN thấy phần quản lý */
   function trOpen(t, m, title) { return sheet({ title: title || 'Tờ rơi', frame: '/toroi?t=' + t + '&m=' + m }); }
-  function trSheet() {
-    if (lvl() < 2) return groupSheet('Tờ rơi', [
-      T('td', 'Tuyến tờ rơi', 'map', 'green', { go: () => trOpen('td', 'nv', 'Tuyến tờ rơi') }),
-      T('rs', 'Roadshow', 'send', 'pink', { go: () => trOpen('rs', 'nv', 'Roadshow') }),
-      T('ks', 'Khảo sát', 'clip', 'amber', { go: () => trOpen('me', 'nv', 'Khảo sát') }),
-      T('kh', 'Khách của tôi', 'users', 'sky', { go: () => trOpen('mk', 'nv', 'Khách của tôi') })]);
-    return groupSheet('Tờ rơi', [
-      T('hn', 'Hôm nay', 'check', 'blue', { go: () => trOpen('hn', 'adm', 'Tờ rơi · Hôm nay') }),
-      T('td', 'Theo dõi phát', 'map', 'green', { go: () => trOpen('td', 'adm', 'Theo dõi phát') }),
-      T('tdo', 'Lịch & tiến độ', 'clock', 'violet', { go: () => trOpen('tdo', 'adm', 'Lịch & tiến độ') }),
-      T('bc', 'Báo cáo tuần', 'th', 'slate', { go: () => trOpen('bc', 'adm', 'Báo cáo tuần') }),
-      T('rs', 'Roadshow', 'send', 'pink', { go: () => trOpen('rs', 'adm', 'Roadshow') }),
-      T('ks', 'Khảo sát', 'clip', 'amber', { go: () => trOpen('pt', 'adm', 'Khảo sát') }),
-      T('kh', 'Khách hàng', 'users', 'sky', { go: () => trOpen('kh', 'adm', 'Khách hàng') })]);
-  }
+  /** Tờ rơi gọn (4.16.0): NV vào thẳng "Nhiệm vụ" (Nhiệm vụ · Tuyến · Khách), QL vào thẳng "Kiểm soát" (Kiểm soát · Theo dõi · Kết quả) */
+  function trSheet() { return lvl() < 2 ? trOpen('nvh', 'nv', 'Tờ rơi') : trOpen('ks', 'adm', 'Tờ rơi'); }
   /** Bài share Fanpage (ca sáng/chiều): xem, thêm, xoá — thay khu ADMIN cũ */
   function shareSheet() {
     const s2 = sheet({ title: 'Bài share Fanpage', html: '<div class="sk" style="height:120px"></div>' });
