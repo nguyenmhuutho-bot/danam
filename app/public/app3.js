@@ -2386,7 +2386,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
 
   /* ---------------- Kéo xuống làm mới · mất mạng · thu đầu trang ---------------- */
   function ptr() {
-    const d = document.createElement('div'); d.className = 'ptr'; d.innerHTML = '<img src="/logo-t.png" alt="">'; document.body.appendChild(d);
+    const d = document.createElement('div'); d.className = 'ptr'; d.innerHTML = '<img src="/logo-t.png?v=4161" alt="">'; document.body.appendChild(d);
     let y0 = null, dy = 0, busy = false, on = false;
     const hide = () => { on = false; d.style.transition = 'opacity .25s,transform .25s'; d.style.opacity = 0; d.style.transform = ''; d.firstChild.style.transform = ''; setTimeout(() => { d.style.transition = ''; }, 260); };
     addEventListener('touchstart', e => { if (SHEETS.length || busy || scrollY > 0 || document.querySelector('.fd,.pv,.urg,.co')) { y0 = null; return; } y0 = e.touches[0].clientY; dy = 0; }, { passive: true });

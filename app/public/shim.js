@@ -301,7 +301,7 @@ html[data-theme=dark] .u062-bg::before{background-image:radial-gradient(rgba(255
 <div class="u062-store">58250 - AI</div>
 <div class="u062">
   <form class="u062-pane u062-login" novalidate>
-    <span class="u062-logo" aria-hidden="true" style="background-image:url(/logo-t.png)"></span>
+    <span class="u062-logo" aria-hidden="true" style="background-image:url(/logo-t.png?v=4161)"></span>
     <h3>Xin chào</h3>
     <p class="u062-wish"></p>
     <div class="u062-f u062-nm"><label for="lgName">Mã NV <small style="font-weight:600;opacity:.75">(PG nhập tên)</small></label><div class="u062-box"><input id="lgName" type="text" autocomplete="username" autocapitalize="words" autocorrect="off" placeholder="VD: 113118" spellcheck="false" aria-describedby="lgNameE"></div><div class="u062-err"><span role="alert" id="lgNameE"></span></div></div>
@@ -407,7 +407,7 @@ html[data-theme=dark] .u062-bg::before{background-image:radial-gradient(rgba(255
         } else hi.querySelector('.u062-n').textContent = 'Chúc anh một ngày tốt lành';
         const av = hi.querySelector('.u062-av');   // ảnh đại diện (mặc định logo)
         if (m.avatar) av.classList.add('has');
-        av.style.cssText += ';background:center/' + (m.avatar ? 'cover' : 'contain') + ' no-repeat url("' + (m.avatar || '/logo-t.png') + '")';
+        av.style.cssText += ';background:center/' + (m.avatar ? 'cover' : 'contain') + ' no-repeat url("' + (m.avatar || '/logo-t.png?v=4161') + '")';
         setTimeout(() => {
           root.classList.add('is-in'); form.inert = true; hi.setAttribute('aria-hidden', 'false');
           setTimeout(() => location.replace('/'), 1100);

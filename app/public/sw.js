@@ -38,8 +38,8 @@ self.addEventListener('push', e => {
   const jobs = [
     self.registration.showNotification(d.title || '58250', {
       body: d.body || '',
-      icon: '/icon-192.png',
-      badge: '/icon-192.png',
+      icon: '/icon-192.png?v=4161',
+      badge: '/icon-192.png?v=4161',
       tag: 'n' + (d.id || Date.now()),
       renotify: !!d.urgent,
       requireInteraction: !!d.urgent,
