@@ -100,13 +100,23 @@
       '<span class="t"><b>' + esc(o.t) + '</b>' + (o.sub ? '<small>' + esc(o.sub) + '</small>' : '') + '</span>' +
       (o.v !== undefined && o.v !== '' ? '<span class="v' + (o.neutral ? ' n' : '') + '">' + esc(String(o.v)) + '</span>' : '') + A().ic('chev', 'ic chev') + '</button>';
   }
+  /** 4.12: thời gian khách chờ lâu nhất, đổi ra giờ + phút; khách nhắn qua đêm thì tính từ giờ mở cửa hôm nay */
+  function dur(m) { m = Math.max(1, Math.round(m)); return m < 60 ? m + ' phút' : Math.floor(m / 60) + ' giờ' + (m % 60 ? ' ' + m % 60 + ' phút' : ''); }
+  function waitTxt(cb) {
+    if (!cb.old) return '';
+    let st = cb.old, dem = false;
+    const o = /^(\d{1,2}):(\d{2})$/.exec(cb.open || '08:00');
+    if (o) { const t0 = new Date(); t0.setHours(+o[1], +o[2], 0, 0); if (st < t0.getTime()) { dem = true; if (Date.now() >= t0.getTime()) st = t0.getTime(); } }
+    if (dem && Date.now() < st) return 'Khách nhắn từ tối qua, chưa tới giờ mở cửa';
+    return 'Lâu nhất ' + dur((Date.now() - st) / 60000) + (dem ? ' (từ giờ mở cửa, khách nhắn từ hôm qua)' : '');
+  }
   function xlHtml(d) {
     const sai = d.sai || [], sum = late22(), rows = [];
     let i = 0;
     const sr = sai.map((x, j) => { const k = x.k === 'late' ? x.key : x.k, c = SAI_IC[k] || ['alert', '#E11D48', '#FFE4E6'];
       return xRow({ i: c[0], c: c[1], bg: c[2], t: sum ? x.t.replace(' quá hạn', '') + ' trễ' : x.t, sub: x.sub, v: x.v, attr: 'data-b4="sai" data-j="' + j + '"' }, i++); });
     const td = (A().ovTodo ? A().ovTodo() : []).map(t => xRow({ i: t.i, c: t.c, bg: t.bg, t: t.t, sub: t.sub, v: t.v, neutral: 1, attr: 'data-a3t="' + t.k + '"' }, i++));
-    const cb = window.CHAT && CHAT.info && CHAT.info(), ch = cb && cb.on && cb.wait ? [xRow({ i: 'chat', c: '#0866FF', bg: '#E7F0FF', t: cb.wait + ' khách đang chờ trả lời', sub: cb.old ? 'Lâu nhất ' + Math.max(1, Math.round((Date.now() - cb.old) / 60000)) + ' phút' : '', v: cb.wait, attr: 'data-b4="chat"' }, i++)] : [];
+    const cb = window.CHAT && CHAT.info && CHAT.info(), ch = cb && cb.on && cb.wait ? [xRow({ i: 'chat', c: '#0866FF', bg: '#E7F0FF', t: cb.wait + ' khách đang chờ trả lời', sub: waitTxt(cb), v: cb.wait, attr: 'data-b4="chat"' }, i++)] : [];
     const n = sai.length + td.length + ch.length;
     let h = '';
     if (sum) {
@@ -196,7 +206,7 @@
       }
       return h;
     }
-    if (pos === 'bot') return lvl() >= 2 ? ccMini(d.cc) : '';
+    if (pos === 'bot') return '';   // 4.12: Chuyên cần chỉ còn ở Số liệu
     return '';
   }
 
@@ -403,12 +413,12 @@
     css();
     const T = A().T, rows = [], ql = [];
     const n = me(), pg = !!ME().pg && !isQL();
-    if (n) rows.push(T('t_ca', 'Lịch của tôi', 'ca', 'violet', { go: () => A().tileGo('ca') }), T('t_cc', 'Chuyên cần của tôi', 'rise', 'green', { go: ccSheet }),
+    if (n) rows.push(T('t_ca', 'Lịch của tôi', 'ca', 'violet', { go: () => A().tileGo('ca') }),
       T('t_vp', 'Vi phạm của tôi', 'bellR', 'red', { go: () => A().tileGo('vp') }), T('t_gn', 'Ghi nhận · khắc phục', 'clip', 'amber', { go: gnSheet }));
     if (pg) rows.push(T('t_db', 'Số liệu', 'th', 'indigo', { go: () => A().setMain('db') }));
     rows.push(T('t_gy', isQL() ? 'Góp ý của nhân viên' : 'Góp ý cho Quản lý', 'msg', 'indigo', { go: () => A().gopy() }), T('t_acc', 'Tài khoản · máy này', 'user', 'slate', { go: () => window.TB && TB.menu() }));
     if (lvl() >= 2) ql.push(T('t_gnq', 'Ghi nhận nhân viên', 'clip', 'red', { sub: 'Tác phong, đồng phục…', go: gnSheet }), T('t_dk', 'Việc định kỳ', 'ca', 'teal', { sub: 'Tổng VS kính, kiểm kê…', go: dkSheet }),
-      T('t_cf', 'Nhắc việc · Vi phạm · Báo cáo', 'tb', 'amber', { go: cfgSheet }), T('t_qt', 'Cài đặt & quản trị', 'gear', 'slate', { go: () => A().tileGo('cfg') }));
+      T('t_cf', 'Nhắc việc · Vi phạm · Báo cáo', 'tb', 'amber', { go: cfgSheet }));
     const s = A().sheet({ title: (ME().show || n || 'Tôi'), full: false, html: '<div class="ml">' + rows.map(A().rowHtml).join('') + '</div>' + (ql.length ? '<div class="b4h"><h2>Quản lý</h2></div><div class="ml">' + ql.map(A().rowHtml).join('') + '</div>' : '') });
     const all = rows.concat(ql);
     s.body.addEventListener('click', e => { const b = e.target.closest('[data-a3t]'); if (!b) return; e.stopPropagation(); const it = all.find(x => x.k === b.dataset.a3t); if (it) { if (it.k !== 't_acc') s.close(); setTimeout(() => it.go(), it.k === 't_acc' ? 0 : 250); } }, true);
@@ -455,6 +465,6 @@
     const m = [[/#dk/, dkSheet], [/#gn/, gnSheet], [/#cc/, ccSheet]].find(x => x[0].test(h));
     if (m) { history.replaceState(null, '', '/'); setTimeout(m[1], 500); }
   }
-  window.B4 = { home, load, dkSheet, gnSheet, ccSheet, cfgSheet, toiSheet, dbTop, open: u => { const m = [[/#dk/, dkSheet], [/#gn/, gnSheet], [/#cc/, ccSheet]].find(x => x[0].test(u)); if (m) { m[1](); return true; } return false; } };
+  window.B4 = { home, load, kpi: () => B.d && B.d.kpi, dkSheet, gnSheet, ccSheet, cfgSheet, toiSheet, dbTop, open: u => { const m = [[/#dk/, dkSheet], [/#gn/, gnSheet], [/#cc/, ccSheet]].find(x => x[0].test(u)); if (m) { m[1](); return true; } return false; } };
   document.addEventListener('DOMContentLoaded', () => { if (!localStorage.getItem('tok')) return; css(); load(); hash(); setInterval(() => { if (document.visibilityState === 'visible') load(); }, 180000); });
 })();
