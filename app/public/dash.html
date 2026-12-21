@@ -976,6 +976,31 @@ function khoiDoanhThuST(){
     <div class="kt"><span class="ico p">${ICO.target}</span><span class="kb"><span class="l">Cần đạt mỗi ngày</span><span class="v">${n1(canNgay)} <small>tr/ngày</small></span><span class="n">Target tháng ÷ ${q.tong??'–'} ngày</span></span></div>
   </div>`;
 }
+/* NV: khung dự kiến tháng bằng số của chính NV (số ST đã ở thẻ trên app) */
+function khoiNVDuKien(v, ma){
+  const tg = thoiGian(), t = targetCua(v), q = (STATE.luyKe||{}).quyThoiGian||{};
+  const dk = v.dtDuKien!=null ? v.dtDuKien : (v.dt!=null ? v.dt*tg.he : null);
+  const pDK = (t && dk!=null) ? Math.round(dk/t*1000)/10 : null;
+  const pHT = (t && v.dt!=null) ? Math.round(v.dt/t*1000)/10 : null;
+  const wHT = pHT!=null ? Math.max(0,Math.min(100,pHT)) : 0;
+  const thieu = (t && v.dt!=null) ? Math.max(0, t-v.dt) : null;
+  const can = (thieu!=null && tg.conLai) ? thieu/tg.conLai : null;
+  const ms = monsNV(ma), mTong = stRows().length || ms.length;
+  const dat = ms.filter(m=>m.dk>=100).length, gan = ms.filter(m=>m.dk>=70 && m.dk<100).length;
+  return `<div class="sh"><h2>Doanh số của bạn</h2>${(STATE.luyKe||{}).capNhat?`<small>${esc(STATE.luyKe.capNhat)}</small>`:''}</div>
+  <div class="hero">
+    <div class="hl">${ICO.chart}<span>Dự kiến hoàn thành tháng</span></div>
+    <div class="hmid"><div class="hv">${pDK!=null?n1(pDK)+'%':'–'}</div></div>
+    <div class="hbar" title="Đã đạt ${pHT!=null?n1(pHT):'–'}% target"><i style="width:${wHT}%"></i></div>
+    <div class="hfoot"><span>Dự kiến: <b>${nInt(dk)} tr</b></span><span class="sep"></span><span>Target: <b>${nInt(t)} tr</b></span></div>
+  </div>
+  <div class="kgrid">
+    <div class="kt"><span class="ico b">${ICO.chart}</span><span class="kb"><span class="l">DT lũy kế</span><span class="v">${nInt(v.dt)} <small>tr</small></span><span class="n bl">${pHT!=null?n1(pHT)+'% target':''}</span></span></div>
+    <div class="kt"><span class="ico g">${ICO.cal}</span><span class="kb"><span class="l">Quỹ thời gian</span><span class="v">${q.ngay??'–'}/${q.tong??'–'} <small>ngày</small></span><span class="n">Còn ${tg.conLai??'–'} ngày</span></span></div>
+    <div class="kt"><span class="ico y">${ICO.cup}</span><span class="kb"><span class="l">Môn về đích</span><span class="v">${ms.length?dat:'–'} / ${mTong||'–'}</span><span class="n">${gan} gần đạt · ${Math.max(0,mTong-dat-gan)} chưa đạt</span></span></div>
+    <div class="kt"><span class="ico p">${ICO.target}</span><span class="kb"><span class="l">Cần mỗi ngày</span><span class="v">${can==null?'–':n1(can)} <small>tr/ngày</small></span><span class="n">Còn thiếu ${nInt(thieu)} tr</span></span></div>
+  </div>`;
+}
 function khoiDoanhThuST_cu(){
   const L = STATE.luyKe || {};
   const q = L.quyThoiGian||{};
@@ -1376,14 +1401,13 @@ let mcpNS = null;   /* Google Drive (gửi bot) — app cấp qua dash-shim.js *
 /* ===== NV (không phải ADMIN): tổng quan siêu thị + hạng của mình + số của mình ===== */
 function viewToi(){
   const ma = DASH.me, v = ma ? STATE.nv[ma] : null, H = (STATE.hangToi && STATE.hangToi.ma===ma) ? STATE.hangToi : {};
-  let h = khoiDoanhThuST();
+  let h = v ? khoiNVDuKien(v, ma) : khoiDoanhThuST();
   if(!ma) return h + `<div class="empty-box" style="margin-top:14px">Tài khoản <b>${esc(DASH.name||'')}</b> chưa ghép với mã NV nên chưa xem được số cá nhân. Nhờ ADMIN ghép ở Dashboard › Target NV.</div>`;
   if(!v) return h + `<div class="empty-box" style="margin-top:14px">Chưa có số liệu của bạn (mã ${esc(ma)}).</div>`;
   const n = H.nHien || H.n || '–', tot = (x,N) => x==null ? '' : x<=3 ? ' top' : (N>3 && x>N-3 ? ' bot' : '');
   const o = (x,N,lb) => `<div class="hcard${tot(x,N)}"><b>${x==null?'–':'#'+x}<small>/${N||'–'}</small></b><span>${lb}</span></div>`;
   h += `<div class="sh"><h2>Hạng của bạn</h2><small>${esc(v.ten)} · ${esc(ma)}</small></div>
-   <div class="hgrid">${o(H.hangDK,H.nHien,'Hạng % dự kiến')}${o(H.hangDT,H.n,'Hạng doanh thu')}${o(H.hangTD,H.n,'Hạng thi đua')}${o(H.hangML,H.n,'Hạng máy lọc nước')}</div>`;
-  h += `<div class="sh"><h2>Số của bạn</h2></div>` + stripNV(v);
+   <div class="hgrid">${o(H.hangTD,H.n,'Hạng thi đua')}${o(H.hangDK,H.nHien,'Hạng DT dự kiến')}</div>`;
   nvSel = ma;
   return h + khoiBang();
 }
