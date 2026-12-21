@@ -79,8 +79,7 @@
     return '<div class="lb2">' + lb + ' · ' + td.n + ' môn</div><div class="b4td" role="list">' +
       '<span class="g" role="listitem" aria-label="' + td.dat + ' môn đạt">' + TI.g + '<b>' + td.dat + '</b>đạt</span>' +
       '<span class="y" role="listitem" aria-label="' + td.gan + ' môn gần đạt">' + TI.y + '<b>' + td.gan + '</b>gần</span>' +
-      '<span class="' + (td.bd ? 'r' : 'g') + '" role="listitem" aria-label="' + td.bd + ' môn báo động">' + TI.r + '<b>' + td.bd + '</b>báo động</span></div>' +
-      (td.low && td.low.length ? '<div class="b4tl">' + td.low.map(x => '<span' + (x.dk >= td.lo ? ' class="y"' : '') + '>' + esc(x.t) + ' ' + x.dk + '%</span>').join('') + '</div>' : '');
+      '<span class="' + (td.bd ? 'r' : 'g') + '" role="listitem" aria-label="' + td.bd + ' môn báo động">' + TI.r + '<b>' + td.bd + '</b>báo động</span></div>';
   }
   function kpiHtml(d) {
     const k = d && d.kpi; if (!k) return '';
