@@ -20,7 +20,7 @@ import { dashRoutes, maMap } from './dash.js';
 import { b4Routes } from './b4.js';
 import { chatRoutes } from './chat.js';
 
-const VERSION = '4.15.0';
+const VERSION = '4.15.1';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';

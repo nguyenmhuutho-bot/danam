@@ -831,7 +831,7 @@ export function chatRoutes(H) {
           const att = ((m.attachments || {}).data || []).map(a => a.image_data ? { t: 'image', url: a.image_data.url } : a.video_data ? { t: 'video', url: a.video_data.url } : { t: 'file', url: a.file_url || '', name: a.name || '' });
           if (m.sticker) att.push({ t: 'sticker', url: m.sticker });
           try {
-            const r = await ingest(env, { src: 'fb', uid: c.uid, mid: m.id, dir: out ? 'out' : 'in', text: m.message || '', att, at, by: out ? 'Fanpage' : '', name: out ? '' : c.name });
+            const r = await ingest(env, { src: 'fb', uid: c.uid, mid: m.id, dir: out ? 'out' : 'in', text: m.message || '', att, at, by: out ? 'Fanpage' : '', name: c.name });
             if (r && !out) lastIn = now() - at < 600000 ? r : null;
             else if (r && out) lastIn = null;
           } catch (e) { console.error('fb poll ingest', e && e.message); }
