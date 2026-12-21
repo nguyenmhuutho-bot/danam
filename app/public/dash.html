@@ -598,39 +598,40 @@ body{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}
 .hcard.top b{color:var(--good)}.hcard.bot b{color:var(--bad)}
 /* 4.13.7: cảm xúc theo % dự kiến của NV: < 80 giận (ô đỏ nhấp nháy) · 80–100 lo (vàng) · ≥ 100 ôm tim (xanh lá) */
 .hero.em{position:relative;overflow:hidden}
-.hero.em .hmid{padding-right:78px}
+.hero.em .hmid,.hero.em .hl{padding-right:90px}
 .hero.em-low{background:linear-gradient(140deg,#B91C1C,#E11D48);border-color:rgba(255,255,255,.18);box-shadow:0 14px 30px -14px rgba(225,29,72,.7)}
 .hero.em-low::after{content:"";position:absolute;inset:0;border-radius:inherit;background:#FF6B6B;opacity:0;pointer-events:none;animation:emBlink 1.6s ease-in-out infinite}
 @keyframes emBlink{50%{opacity:.35}}
 .hero.em-mid{background:linear-gradient(140deg,#B45309,#F59E0B);border-color:rgba(255,255,255,.2);box-shadow:0 14px 30px -14px rgba(217,119,6,.7)}
 .hero.em-ok{background:linear-gradient(140deg,#047857,#16A34A);border-color:rgba(255,255,255,.2);box-shadow:0 14px 30px -14px rgba(22,163,74,.7)}
 .hero.em .hbar i{background:#fff}
-.emf{position:absolute;top:12px;right:12px;width:70px;height:70px;z-index:1;filter:drop-shadow(0 4px 8px rgba(0,0,0,.18))}
-.emf svg{width:100%;height:100%;overflow:visible}
-.emf.sm{position:static;width:32px;height:32px;filter:none}
-.em-gian .fc{animation:emShake .5s ease-in-out infinite;transform-origin:32px 40px}
-@keyframes emShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg) translateX(-1px)}75%{transform:rotate(6deg) translateX(1px)}}
-.emf.sm .st{display:none}.em-gian .st{animation:emSteam 1.4s ease-out infinite;opacity:0}.em-gian .st2{animation-delay:.7s}
-@keyframes emSteam{0%{opacity:0;transform:translateY(4px) scale(.6)}30%{opacity:.9}100%{opacity:0;transform:translateY(-10px) scale(1.2)}}
-.em-lo .ey{animation:emDart 2.4s ease-in-out infinite}
-@keyframes emDart{0%,20%,100%{transform:translateX(0)}35%,50%{transform:translateX(-2.5px)}65%,80%{transform:translateX(2.5px)}}
-.em-lo .dr{animation:emDrop 1.8s ease-in infinite}
-@keyframes emDrop{0%{opacity:0;transform:translateY(-3px)}20%{opacity:1}80%{opacity:1;transform:translateY(10px)}100%{opacity:0;transform:translateY(12px)}}
-.em-lo .fc{animation:emBob 2.4s ease-in-out infinite}
-@keyframes emBob{50%{transform:translateY(1.5px)}}
-.em-tim .ht{animation:emBeat 1s ease-in-out infinite;transform-origin:32px 50px}
-@keyframes emBeat{0%,100%{transform:scale(1)}15%{transform:scale(1.18)}30%{transform:scale(.96)}45%{transform:scale(1.1)}}
-.em-tim .fc{animation:emSway 2.6s ease-in-out infinite;transform-origin:32px 56px}
-@keyframes emSway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
-.em-tim .sp{animation:emSpark 1.6s ease-in-out infinite;opacity:0}.em-tim .sp2{animation-delay:.8s}
-@keyframes emSpark{50%{opacity:1;transform:translateY(-3px)}}
-@media (prefers-reduced-motion:reduce){.hero.em-low::after,.emf *{animation:none!important}.emf .st,.emf .sp{opacity:.8}}
+.emo{position:absolute;right:12px;top:10px;width:84px;pointer-events:none;aspect-ratio:1/1.02;z-index:1;filter:drop-shadow(0 4px 8px rgba(0,0,0,.22))}
+.emo.sm{position:relative;right:auto;top:auto;width:40px;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.15))}
+.emo img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.emo .e-ly{animation-duration:2.4s;animation-iteration-count:infinite;animation-timing-function:cubic-bezier(.45,0,.55,1);will-change:transform}
+.emo .e-pop{animation-duration:1.8s}@keyframes e-pop{0%,100%{transform:scale(1)}18%{transform:scale(1.18)}34%{transform:scale(1.04)}48%{transform:scale(1.12)}66%{transform:scale(1)}}
+@keyframes e-laugh{0%,100%{transform:scale(1)}20%{transform:scale(1.04,1.14)}40%{transform:scale(1.02,1.04)}60%{transform:scale(1.04,1.14)}80%{transform:scale(1)}}
+@keyframes e-nod{0%,100%{transform:scale(1)}50%{transform:scale(1.025) translateY(-.6%)}}
+.e-blush{position:absolute;width:15%;height:8%;border-radius:50%;background:radial-gradient(#FF6F8A,rgba(255,111,138,0) 70%);opacity:0;animation:e-blush 2.4s ease-in-out infinite}@keyframes e-blush{50%{opacity:.75}}
+.emo .e-chat{animation-duration:.42s;animation-timing-function:ease-in-out}@keyframes e-chat{0%,100%{transform:scale(1)}50%{transform:scale(1.07,1.12)}}
+.emo .e-pulse{animation-duration:1.2s}@keyframes e-pulse{0%,100%{transform:scale(1)}40%{transform:scale(1.2)}}
+.e-lid{position:absolute;border-radius:50%;background:linear-gradient(#F2C2A4,#FCD6BD 70%);transform-origin:50% 0;transform:scaleY(0);animation:e-blink 3.4s ease-in-out infinite}
+.e-lid::after{content:"";position:absolute;left:12%;right:12%;bottom:30%;height:30%;border-bottom:2px solid #3B2418;border-radius:0 0 50% 50%}
+@keyframes e-blink{0%,86%,100%{transform:scaleY(0)}90%,92%{transform:scaleY(1)}96%{transform:scaleY(0)}}
+.e-fall{position:absolute;opacity:0;animation:e-fall 2s ease-in infinite}@keyframes e-fall{0%{opacity:0;transform:translateY(0) scale(.5)}15%{opacity:1;transform:scale(1)}80%{opacity:1;transform:translateY(160%)}100%{opacity:0;transform:translateY(200%)}}
+.emo .e-puff{animation-duration:1.2s;animation-timing-function:ease-out}@keyframes e-puff{0%,100%{transform:scale(1)}45%{transform:scale(1.22)}}
+.emo .e-mark{animation-duration:.8s}@keyframes e-mark{0%,100%{transform:scale(1)}30%{transform:scale(1.35) rotate(8deg)}60%{transform:scale(1.08)}}
+.emo .e-yell{animation-duration:.6s;animation-timing-function:ease-in-out}@keyframes e-yell{0%,100%{transform:scale(1)}50%{transform:scale(1.06,1.16)}}
+.emo .e-fist{animation-duration:.6s;animation-timing-function:ease-in-out}@keyframes e-fist{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+.e-glow{position:absolute;left:28%;top:10%;width:46%;height:22%;border-radius:50%;background:radial-gradient(rgba(255,40,40,.75),rgba(255,40,40,0) 70%);mix-blend-mode:multiply;opacity:0;animation:e-glow 1.2s ease-in-out infinite}@keyframes e-glow{50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.emo *{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.hero.em-low::after{animation:none!important}}
 .hbtn{font:inherit;color:inherit;width:100%;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}.hbtn:active{transform:scale(.97)}
 .hg-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--line)}
 .hg-seg button{min-height:38px!important;border-radius:11px!important;font-size:13.5px!important;font-weight:800;border:0;background:transparent;color:var(--mut)}
 .hg-seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 2px 8px -4px rgba(11,27,63,.4)}
 .hg-ls{max-height:62vh;overflow:auto;-webkit-overflow-scrolling:touch;display:grid;gap:6px;margin:0 -4px;padding:0 4px}
-.hg-r{display:grid;grid-template-columns:30px 1fr auto 32px;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
+.hg-r{display:grid;grid-template-columns:30px 1fr auto 40px;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
 .hg-r.me{border-color:#F5C330;background:rgba(245,195,48,.12)}
 .hg-r>i{font-style:normal;font:800 18px/1 "Big Shoulders",sans-serif;text-align:center;color:var(--mut)}
 .hg-r.top>i{color:var(--good)}.hg-r.bot>i{color:var(--bad)}
@@ -1020,33 +1021,15 @@ function khoiDoanhThuST(){
     <div class="kt"><span class="ico p">${ICO.target}</span><span class="kb"><span class="l">Cần đạt mỗi ngày</span><span class="v">${n1(canNgay)} <small>tr/ngày</small></span><span class="n">Target tháng ÷ ${q.tong??'–'} ngày</span></span></div>
   </div>`;
 }
-/* Mặt cảm xúc mềm, dễ thương (vẽ SVG, không emoji, không dùng hình của hãng nào) theo % dự kiến: < 80 giận · < 100 lo · ≥ 100 ôm tim */
+/* Nhân vật cảm xúc (ảnh anh gửi 21/12, /emo-*.webp) theo % dự kiến: < 80 giận · < 100 lo · ≥ 100 ôm tim.
+   Người đứng yên; từng chi tiết (miệng, mắt chớp, tim, mồ hôi, khói, nắm tay) là lớp cắt ellipse của cùng ảnh, chỉ phóng ≥ 1 nên không lộ hình phía sau. */
 const emLoai = p => p==null ? null : p<80 ? 'gian' : p<100 ? 'lo' : 'tim';
-let emN = 0;
+const EM_LY = {"tim": "<img alt=\"\" style=\"clip-path:ellipse(14% 14% at 13% 35%);transform-origin:13% 35%;animation-name:e-pop;animation-delay:0s\" class=\"e-ly e-pop\"><img alt=\"\" style=\"clip-path:ellipse(8% 7% at 17% 56%);transform-origin:17% 56%;animation-name:e-pop;animation-delay:0.5s\" class=\"e-ly e-pop\"><img alt=\"\" style=\"clip-path:ellipse(10% 9% at 91% 56%);transform-origin:91% 56%;animation-name:e-pop;animation-delay:1s\" class=\"e-ly e-pop\"><img alt=\"\" style=\"clip-path:ellipse(9.5% 7.5% at 49.5% 48.5%);transform-origin:49.5% 42%;animation-name:e-laugh;animation-delay:0s\" class=\"e-ly e-laugh\"><img alt=\"\" style=\"clip-path:ellipse(31% 29% at 52% 30%);transform-origin:52% 58%;animation-name:e-nod;animation-delay:0s\" class=\"e-ly e-nod\">", "lo": "<img alt=\"\" style=\"clip-path:ellipse(10% 5.5% at 44.5% 54%);transform-origin:44.5% 54%;animation-name:e-chat;animation-delay:0s\" class=\"e-ly e-chat\"><img alt=\"\" style=\"clip-path:ellipse(8% 8% at 9% 24%);transform-origin:9% 24%;animation-name:e-pulse;animation-delay:0s\" class=\"e-ly e-pulse\"><img alt=\"\" style=\"clip-path:ellipse(7% 5% at 6% 34%);transform-origin:6% 34%;animation-name:e-pulse;animation-delay:0.3s\" class=\"e-ly e-pulse\"><img alt=\"\" style=\"clip-path:ellipse(7% 5% at 89% 35%);transform-origin:89% 35%;animation-name:e-pulse;animation-delay:0.6s\" class=\"e-ly e-pulse\"><img alt=\"\" style=\"clip-path:ellipse(8% 6% at 90% 45%);transform-origin:90% 45%;animation-name:e-pulse;animation-delay:0.9s\" class=\"e-ly e-pulse\"><img alt=\"\" style=\"clip-path:ellipse(3% 4% at 68.5% 36%);transform-origin:68.5% 36%;animation-name:e-pulse;animation-delay:0.45s\" class=\"e-ly e-pulse\">", "gian": "<img alt=\"\" style=\"clip-path:ellipse(15% 14% at 11% 16%);transform-origin:20% 25%;animation-name:e-puff;animation-delay:0s\" class=\"e-ly e-puff\"><img alt=\"\" style=\"clip-path:ellipse(13% 13% at 88% 13%);transform-origin:80% 22%;animation-name:e-puff;animation-delay:0.6s\" class=\"e-ly e-puff\"><img alt=\"\" style=\"clip-path:ellipse(8% 8% at 80% 25%);transform-origin:80% 25%;animation-name:e-mark;animation-delay:0s\" class=\"e-ly e-mark\"><img alt=\"\" style=\"clip-path:ellipse(11% 11% at 52% 55%);transform-origin:52% 47%;animation-name:e-yell;animation-delay:0s\" class=\"e-ly e-yell\"><img alt=\"\" style=\"clip-path:ellipse(13% 14% at 14% 73%);transform-origin:14% 85%;animation-name:e-fist;animation-delay:0s\" class=\"e-ly e-fist\"><img alt=\"\" style=\"clip-path:ellipse(12% 14% at 87% 74%);transform-origin:87% 86%;animation-name:e-fist;animation-delay:0.35s\" class=\"e-ly e-fist\">"};
+const EM_EX = {"tim": "<i class=\"e-blush\" style=\"left:28%;top:35%\"></i><i class=\"e-blush\" style=\"left:56%;top:43%\"></i>", "lo": "<i class=\"e-lid\" style=\"left:27.8%;top:32.6%;width:15%;height:14.6%\"></i><i class=\"e-lid\" style=\"left:51%;top:36.2%;width:15.2%;height:14.8%\"></i><svg class=\"e-fall\" viewBox=\"0 0 10 14\" style=\"left:65.5%;top:45%;width:4.5%\"><path d=\"M5 0Q10 7 9 10A4 4 0 0 1 1 10Q0 7 5 0z\" fill=\"#4FB3FF\"/><ellipse cx=\"3.6\" cy=\"9\" rx=\"1\" ry=\"1.8\" fill=\"#fff\" opacity=\".8\"/></svg>", "gian": "<i class=\"e-glow\"></i>"};
 function emMat(p, nho){
-  const k = emLoai(p); if(!k) return nho ? '<span class="emf sm"></span>' : '';
-  const c = nho ? 'emf sm em-'+k : 'emf em-'+k, i = 'em'+(++emN), br = '#C2571A';
-  const mat = k==='gian'
-    ? `<linearGradient id="${i}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE27A"/><stop offset=".55" stop-color="#FFB35C"/><stop offset="1" stop-color="#F26B4F"/></linearGradient>`
-    : `<linearGradient id="${i}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE680"/><stop offset=".6" stop-color="#FFCB57"/><stop offset="1" stop-color="#F7A14A"/></linearGradient>`;
-  const defs = `<defs>${mat}
-    <radialGradient id="${i}l" cx="38%" cy="22%" r="55%"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-    <linearGradient id="${i}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6B7A"/><stop offset="1" stop-color="#E0283F"/></linearGradient>
-    <linearGradient id="${i}m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6B1A1A"/><stop offset="1" stop-color="#3D0B0B"/></linearGradient></defs>`;
-  const R = k==='tim' ? 21 : 23, cy = k==='tim' ? 29 : 35;
-  const nen = `<circle cx="32" cy="${cy}" r="${R}" fill="url(#${i}f)"/><circle cx="32" cy="${cy}" r="${R}" fill="url(#${i}l)"/>`;
-  const mat2 = (x,y,rx,ry) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#2B2F4A"/><circle cx="${x-rx*.25}" cy="${y-ry*.4}" r="${rx*.38}" fill="#fff"/>`;
-  let g;
-  if(k==='gian') g = `<g class="st"><path d="M20 9q-3-4 0-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/></g><g class="st st2"><path d="M44 9q3-4 0-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/></g>
-    <g class="fc">${nen}<path d="M17 27q6 0 11 5M47 27q-6 0-11 5" fill="none" stroke="${br}" stroke-width="3.2" stroke-linecap="round"/>${mat2(24,35,3.4,4)}${mat2(40,35,3.4,4)}<path d="M26 48q6-4 12 0" fill="none" stroke="#6B1A1A" stroke-width="3.4" stroke-linecap="round"/></g>`;
-  else if(k==='lo') g = `<g class="fc">${nen}<path d="M18 25q4-3 9-1M46 25q-4-3-9-1" fill="none" stroke="${br}" stroke-width="2.8" stroke-linecap="round"/><g class="ey">${mat2(24,33,3.6,4.4)}${mat2(40,33,3.6,4.4)}</g><path d="M24.5 46q2.5-3 5 0t5 0t5 0" fill="none" stroke="#6B1A1A" stroke-width="2.8" stroke-linecap="round"/></g>
-    <g class="dr"><path d="M52 15q5 7 0 10q-5-3 0-10z" fill="#5BB8F5"/><ellipse cx="50.8" cy="20" rx="1" ry="1.8" fill="#fff" opacity=".85"/></g>`;
-  else g = `<path class="sp" d="M8 16l1.5 3 3 1.5-3 1.5L8 25l-1.5-3L3.5 20.5l3-1.5z" fill="#fff"/><path class="sp sp2" d="M56 8l1.2 2.4 2.4 1.2-2.4 1.2L56 15l-1.2-2.4-2.4-1.2 2.4-1.2z" fill="#fff"/>
-    <g class="fc">${nen}<path d="M20.5 27q4-4.5 8 0M35.5 27q4-4.5 8 0" fill="none" stroke="#2B2F4A" stroke-width="2.8" stroke-linecap="round"/><path d="M18 20q4-3 8-2M46 20q-4-3-8-2" fill="none" stroke="${br}" stroke-width="2.2" stroke-linecap="round" opacity=".8"/><ellipse cx="19" cy="34" rx="3.6" ry="2.2" fill="#FF7B7B" opacity=".45"/><ellipse cx="45" cy="34" rx="3.6" ry="2.2" fill="#FF7B7B" opacity=".45"/><path d="M27 33q5 4 10 0" fill="none" stroke="#6B1A1A" stroke-width="2.6" stroke-linecap="round"/>
-    <g class="ht"><path d="M30 61C18 53 16 46 20.5 41.5c3.4-3.4 7.6-2.3 9.5 1.8 2.9-4.1 7.1-5.2 10.5-1.8C45 46 43 53 30 61z" fill="url(#${i}h)"/><ellipse cx="24.5" cy="45" rx="3" ry="1.8" fill="#fff" opacity=".6" transform="rotate(-30 24.5 45)"/></g>
-    <path d="M12 40q1 10 13 12" fill="none" stroke="#F7A14A" stroke-width="6" stroke-linecap="round"/><path d="M12 40q1 10 13 12" fill="none" stroke="#FFD465" stroke-width="3.4" stroke-linecap="round"/>
-    <path d="M52 38q-2 12-14 15" fill="none" stroke="#F7A14A" stroke-width="6" stroke-linecap="round"/><path d="M52 38q-2 12-14 15" fill="none" stroke="#FFD465" stroke-width="3.4" stroke-linecap="round"/></g>`;
-  return `<span class="${c}" aria-hidden="true"><svg viewBox="0 0 64 64">${defs}${g}</svg></span>`;
+  const k = emLoai(p); if(!k) return nho ? '<span class="emo sm"></span>' : '';
+  const src = '/emo-'+k+'.webp?v=1';
+  return `<span class="emo${nho?' sm':''}" aria-hidden="true"><img alt="" src="${src}">${EM_LY[k].replace(/<img /g,'<img src="'+src+'" ')}${EM_EX[k]}</span>`;
 }
 /* NV: khung dự kiến tháng bằng số của chính NV (số ST đã ở thẻ trên app) */
 function khoiNVDuKien(v, ma){
