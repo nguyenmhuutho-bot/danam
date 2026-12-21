@@ -281,6 +281,9 @@ export function b4Routes(H) {
         if (!p.done) await addVp(G, { staff: p.n, type: 'tre', label: 'Trễ hạn', content: x.name + ' (hạn ' + x.dl + '): chưa làm' });
         else if (new Date(p.done.at + 7 * 36e5).toISOString().slice(11, 16) > x.dl) await addVp(G, { staff: p.n, type: 'tre', label: 'Trễ hạn', content: x.name + ': nộp trễ' });
       }
+      try { const LDN = { mxh: 'Leader CV ngày', img: 'Leader Hình ảnh' };
+        for (const x of (await PC._today(env, t.date)).items) if (x.late) await addVp(G, { staff: x.n, type: 'tre', label: 'Leader báo trễ', content: LDN[x.k] + ' (hạn ' + x.dl + '): ' + (x.done ? 'nộp lúc ' + x.done.time : 'chưa nộp ảnh') });
+      } catch (e) { console.warn('vp leader', e && e.message); }
       try { const pg = await PGS.overview(env); for (const n of pg.chua) await addVp(G, { staff: n, type: 'tre', label: 'Trễ hạn', content: 'Có ca mà cả ngày chưa nhập đơn bán hàng' }); } catch (e) {}
     });
     // Ghi nhận: quá hạn khắc phục → báo QL

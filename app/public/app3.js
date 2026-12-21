@@ -1612,7 +1612,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
       const req = k === 'mxh' ? ['Ảnh mail BCNB đã xử lý', 'Ảnh tin nhắn khách FB / Zalo đã trả lời'] : ['Ảnh tổng quan siêu thị chụp MỚI hôm nay', 'Đủ các khu, hình ảnh sạch đẹp đúng 8NTTT'];
       let h = '<div class="pcm-ld" style="--g:' + L.g + '"><small>HÔM NAY BẠN LÀ</small><b>' + esc(L.t) + '</b><p>' + esc(L.d) + '</p>' +
         '<ul>' + req.map(r => '<li>' + esc(r) + '</li>').join('') + '<li><b>' + (k === 'mxh' ? 'Tối thiểu ' + x2.need + ', tối đa ' + x2.max + ' ảnh' : 'Tối thiểu ' + x2.need + ' ảnh') + '</b></li></ul>' +
-        '<div class="pcm-dl ' + (dn ? 'ok' : x2.late ? 'bad' : '') + '"><span>' + (dn ? 'Đã nộp lúc ' + esc(dn.time) + (x2.late ? ' · trễ hạn' : '') : 'Hạn chót ' + esc(x2.dl)) + '</span><em>' + (dn ? esc(st[1]) : x2.late ? 'Leader báo trễ' : 'Quá hạn = Leader báo trễ') + '</em></div>' +
+        '<div class="pcm-dl ' + (dn ? 'ok' : x2.late ? 'bad' : '') + '"><span>' + (dn ? 'Đã nộp lúc ' + esc(dn.time) + (x2.late ? ' · trễ hạn' : '') : 'Hạn chót ' + esc(x2.dl)) + '</span><em>' + (dn ? esc(st[1]) : x2.late ? 'Leader báo trễ' : 'Quá hạn = vi phạm báo trễ') + '</em></div>' +
         (x2.partner ? '<div class="pcm-pt">' + (x2.alone ? 'Hôm nay bạn làm 1 mình' : 'Cùng ' + esc(x2.partner)) + '</div>' : '') + '</div>';
       if (dn) {
         h += (dn.files.length ? '<div class="pcm-th" data-a3pc="view">' + dn.files.map(id => '<img src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w300" alt="">').join('') + '</div>' : '') +
@@ -2344,7 +2344,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     // Dashboard 1896 (/dash = dash.html trong khung, tự cuộn bên trong): ADMIN thấy hết, NV thấy tổng siêu thị + số của mình
     const t = $('tab-db');
     if (!t.querySelector('#dbFr')) {
-      t.innerHTML = '<iframe id="dbFr" src="/dash?v=4.14.6" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
+      t.innerHTML = '<iframe id="dbFr" src="/dash?v=4.14.7" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
       addEventListener('resize', sizeDb);
       if (window.B4) B4.dbTop(t);
     }
