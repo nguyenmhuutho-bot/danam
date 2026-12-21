@@ -673,11 +673,12 @@ nav button.on::after{display:none}
 .ux-hint:empty{display:none}
 .ux-hint.bad{color:var(--bad)}
 /* viên trạng thái */
-.ux-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 2px 0}
+.ux-chips{display:flex;flex-wrap:nowrap;align-items:center;gap:5px;margin:10px 2px 0;overflow-x:auto;scrollbar-width:none}
+.ux-chips::-webkit-scrollbar{display:none}
 .ux-chips:empty{display:none}
 .ux-sum{font:800 12px/1 var(--num);letter-spacing:.02em;color:var(--mut);margin-right:2px;font-variant-numeric:tabular-nums}
 .ux-sum b{font-size:15px;color:var(--ink)}
-.ux-chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 11px 0 9px;border-radius:99px;background:var(--surface2);color:var(--ink);border:1px solid transparent;font-size:12.5px;font-weight:700;transition:transform .35s cubic-bezier(.34,1.45,.64,1),background-color .2s,border-color .2s}
+.ux-chip{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 10px 0 8px;border-radius:99px;background:var(--surface2);color:var(--ink);border:1px solid transparent;font-size:12.5px;font-weight:700;transition:transform .35s cubic-bezier(.34,1.45,.64,1),background-color .2s,border-color .2s}
 .ux-chip:active{transform:scale(.94)}
 .ux-chip i{width:8px;height:8px;border-radius:50%;flex:none;background:var(--mut)}
 .ux-chip.ok i{background:var(--good-bar)}.ux-chip.bad i{background:var(--bad-bar)}.ux-chip.warn i{background:var(--warn-bar)}
@@ -3014,7 +3015,7 @@ async function batDauPhanTich(kind, fs){
   try{
     const R = duCuaKind(kind), thieu = R.out.filter(x=>x.tt==='bad');
     /* Realtime: chỉ báo giờ cập nhật mới nhất */
-    if(kind==='rt'){ const D = (STATE.bcn||{})[S.buoi]; if(S.trangThai==='hoan_thanh') setStatus(`🕘 Cập nhật mới nhất ${(D&&D.gio)||S.gio} · ${(D&&D.ngay)||S.ngay}`, false, kind); return; }
+    if(kind==='rt'){ const D = (STATE.bcn||{})[S.buoi]; if(S.trangThai==='hoan_thanh') setStatus('', false, kind); return; }
     const cd = !S.ngayDL ? '' : S.cheDo==='bo_sung' ? `Đã bổ sung vào dữ liệu ngày ${S.ngayDL}. ` : S.ngayCu ? `Dữ liệu mới ngày ${S.ngayDL} (đã thay dữ liệu ngày ${S.ngayCu}). ` : `Dữ liệu ngày ${S.ngayDL}. `;
     if(S.trangThai==='hoan_thanh') setStatus(thieu.length
       ? cd + `⚠ Còn thiếu: ${thieu.map(x=>x.ten+' ('+x.ct+')').join(' · ')}` + (kind==='st' ? ' → bấm TẢI ẢNH LŨY KẾ ST để up bổ sung, phần đã đọc được giữ nguyên.' : kind==='nv' ? ' → bấm TẢI ẢNH CÁ NHÂN NV để up bổ sung, NV đã đọc được giữ nguyên.' : '')
@@ -3079,12 +3080,13 @@ function uxSteps(c){
   w.innerHTML = `<div><div class="ux-sl" role="list"><span class="ux-tr" aria-hidden="true"><i></i></span>${UXB.map(t=>`<span class="ux-s" role="listitem" data-s="wait" aria-label="${esc(t)}"><span class="ux-sd"></span><span class="ux-sp"></span><span class="ux-sk">${UXCK.replace('<svg','<svg aria-hidden="true"')}</span></span>`).join('')}<b class="ux-sn"></b></div></div>`;
   return w;
 }
+const UXTAT = {'Ngành hàng':'Ngành','Doanh thu nhân viên':'DT NV','Thi đua trong ngày':'Thi đua','Doanh thu ST':'DT ST','Thi đua lũy kế':'Thi đua','Tổng hợp NV':'DT NV','Ảnh cá nhân':'Cá nhân'};
 const uxNgan = x => { const m = String(x.ct||'').match(/(\d+)\/(\d+)/); return m ? m[1]+'/'+m[2] : ''; };
 /* dòng gợi ý theo giờ / theo phần còn thiếu */
 function uxHint(kind, R, busy){
   if(busy) return {t:'Đang đọc ảnh — giữ màn hình này mở đến khi xong.', bad:false};
   const thieu = R.out.filter(x=>x.tt==='bad');
-  if(thieu.length) return {t: R.out.length>1 ? `Còn thiếu ${thieu.length} mục → bấm Tải ảnh để bổ sung, phần đã đọc được giữ nguyên` : 'Còn thiếu → bấm Tải ảnh để bổ sung', bad:true};
+  if(thieu.length) return {t: R.out.length>1 ? `Thiếu ${thieu.length} mục → tải ảnh bổ sung` : 'Còn thiếu → tải ảnh bổ sung', bad:true};
   const g = gioVN();
   if(kind==='rt') return {t:`Bây giờ ${g.hhmm} → ảnh ${g.h>=20?'chốt cuối ngày':'trong ngày'} từ ĐMXwork`, bad:false};
   if(kind==='st') return {t:`Bây giờ ${g.hhmm} → ảnh số liệu lũy kế`, bad:false};
@@ -3117,8 +3119,8 @@ function vePhien(){
     const ngDL = kind==='st' && (STATE.luyKe||{}).ngayDL ? (STATE.luyKe||{}).ngayDL : '';
     if(du){
       const mo = UXDET[kind];
-      du.innerHTML = (k.length>1 ? `<span class="ux-sum"><b>${nOk}</b>/${k.length} đủ</span>` : '') +
-        k.map((x,i)=>{ const n = uxNgan(x); return `<button type="button" class="ux-chip ${x.tt}" data-du="${kind}:${i}" aria-expanded="${mo===i}"><i></i>${esc(x.ten)}${n?` <small>${esc(n)}</small>`:''}</button>`; }).join('');
+      du.innerHTML = (k.length>1 ? `<span class="ux-sum"><b>${nOk}</b>/${k.length}</span>` : '') +
+        k.map((x,i)=>{ const n = uxNgan(x); return `<button type="button" class="ux-chip ${x.tt}" data-du="${kind}:${i}" aria-expanded="${mo===i}"><i></i>${esc(UXTAT[x.ten]||x.ten)}${n?` <small>${esc(n)}</small>`:''}</button>`; }).join('');
       if(det){
         const x = mo!=null ? k[mo] : null;
         det.hidden = !x;
