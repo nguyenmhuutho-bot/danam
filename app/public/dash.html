@@ -688,18 +688,17 @@ nav button.on::after{display:none}
 .ux-det{margin:8px 2px 0;padding:9px 12px;border-radius:12px;background:var(--surface2);font-size:12.5px;line-height:1.45;color:var(--ink);animation:uxIn .3s cubic-bezier(.2,.8,.2,1)}
 .ux-det b{font-weight:800}
 @keyframes uxIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
-/* các bước khi đang đọc ảnh (#454) */
+/* các bước khi đang đọc (#454, rút gọn thành 1 dòng ngang) */
 .ux-steps{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s cubic-bezier(.2,.8,.2,1)}
 .ux-steps>div{overflow:hidden;min-height:0}
 .upx.is-busy .ux-steps{grid-template-rows:1fr}
-.ux-sl{position:relative;margin:10px 2px 2px;padding:4px 12px;border-radius:16px;background:var(--surface2);list-style:none}
-.ux-tr{position:absolute;left:22px;top:23px;bottom:23px;width:1.5px;border-radius:2px;background:var(--line);overflow:hidden}
-.ux-tr i{position:absolute;inset:0;background:var(--good-bar);transform-origin:50% 0;transform:scaleY(var(--p,0));transition:transform .6s cubic-bezier(.5,0,.2,1)}
-.ux-s{position:relative;display:flex;align-items:center;gap:12px;height:38px}
-.ux-sic{position:relative;flex:none;width:21px;height:21px;border-radius:50%;background:var(--surface2)}
-.ux-sic>*{position:absolute;left:50%;top:50%;border-radius:50%;transition:opacity .25s cubic-bezier(.2,.8,.2,1),transform .5s cubic-bezier(.34,1.7,.5,1)}
+.ux-sl{position:relative;display:flex;align-items:center;margin:10px 2px 0;height:40px;padding:0 12px;border-radius:14px;background:var(--surface2)}
+.ux-tr{position:absolute;left:22px;width:120px;top:50%;height:2px;margin-top:-1px;border-radius:2px;background:var(--line);overflow:hidden}
+.ux-tr i{position:absolute;inset:0;background:var(--good-bar);transform-origin:0 50%;transform:scaleX(var(--p,0));transition:transform .6s cubic-bezier(.5,0,.2,1)}
+.ux-s{position:relative;flex:none;width:21px;height:21px;margin-right:9px;border-radius:50%;background:var(--surface2)}
+.ux-s>*{position:absolute;left:50%;top:50%;border-radius:50%;transition:opacity .25s cubic-bezier(.2,.8,.2,1),transform .5s cubic-bezier(.34,1.7,.5,1)}
 .ux-sd{width:9px;height:9px;margin:-4.5px;box-shadow:inset 0 0 0 1.5px var(--mut);opacity:.7}
-.ux-sp{width:17px;height:17px;margin:-8.5px;border:2px solid var(--line);border-top-color:var(--gold);opacity:0;transform:scale(.4);animation:uxSpin .7s linear infinite}
+.ux-sp{width:17px;height:17px;margin:-8.5px;border:2px solid var(--line);border-top-color:var(--gold);border-radius:50%;opacity:0;transform:scale(.4);animation:uxSpin .7s linear infinite}
 @keyframes uxSpin{to{rotate:360deg}}
 .ux-sk{width:21px;height:21px;margin:-10.5px;display:grid;place-items:center;background:var(--good-bar);color:#fff;opacity:0;transform:scale(.3)}
 .ux-sk svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
@@ -708,11 +707,9 @@ nav button.on::after{display:none}
 .ux-s[data-s="run"] .ux-sp{opacity:1;transform:none}
 .ux-s[data-s="done"] .ux-sk{opacity:1;transform:none}
 .ux-s[data-s="done"] .ux-sk path{stroke-dashoffset:0}
-.ux-st{flex:1;min-width:0;font-size:13.5px;font-weight:600;color:var(--mut);white-space:nowrap;transition:color .35s}
-.ux-s[data-s="run"] .ux-st{background:linear-gradient(100deg,var(--mut) 0 36%,var(--ink) 50%,var(--mut) 64% 100%);background-size:280% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:uxSh 1.5s cubic-bezier(.45,0,.55,1) infinite}
+.ux-sn{flex:1;min-width:0;margin-left:12px;text-align:right;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;background:linear-gradient(100deg,var(--mut) 0 36%,var(--ink) 50%,var(--mut) 64% 100%);background-size:280% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:uxSh 1.5s cubic-bezier(.45,0,.55,1) infinite}
 @keyframes uxSh{to{background-position:0 0}}
-.ux-s[data-s="done"] .ux-st{color:var(--ink)}
-.ux-sm{flex:none;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--mut)}
+.ux-line .ux-spi{position:relative;display:inline-block;width:13px;height:13px;margin:0;opacity:1;transform:none;vertical-align:-2px}
 /* ảnh thu nhỏ (#032/#075) */
 .ux-th{display:flex;gap:8px;overflow-x:auto;margin:10px 2px 0;padding:2px 2px 4px;scrollbar-width:none}
 .ux-th::-webkit-scrollbar{display:none}
@@ -2069,7 +2066,12 @@ function genRender(spec){
     try{ await Promise.all(['400 14px','600 14px','700 18px','800 30px'].map(f=>document.fonts.load(f+' "Be Vietnam Pro"'))); await document.fonts.ready; }catch(e){}
     const el = host.firstElementChild, w = el.offsetWidth, h = el.offsetHeight;
     const scale = Math.min(2, Math.sqrt(15500000/(w*h)));
-    const cv = await window.html2canvas(el,{scale, backgroundColor:'#eef2f9', logging:false, useCORS:true});
+    /* chỉ chép phần báo cáo: bỏ qua ô tải ảnh (ảnh thu nhỏ, hiệu ứng), nội dung trang, bảng trượt → dựng nhanh như trước */
+    const boQua = n => n.nodeType===1 && (n.id==='main' || n.id==='uxSh' || n.id==='zoom' || (n.classList && (n.classList.contains('upcard') || n.classList.contains('ux-sh'))) || n.tagName==='NAV' || n.tagName==='HEADER');
+    const cv = await Promise.race([
+      window.html2canvas(el,{scale, backgroundColor:'#eef2f9', logging:false, useCORS:true, imageTimeout:8000, ignoreElements:boQua}),
+      new Promise((_,rej)=>setTimeout(()=>rej(new Error('Dựng ảnh quá 60 giây')), 60000))
+    ]).catch(e=>{ host.innerHTML = ''; throw e; });
     const blob = await new Promise(r=>cv.toBlob(r,'image/png'));
     host.innerHTML = '';
     if(!blob) throw new Error('blob');
@@ -2629,7 +2631,7 @@ async function xuLy(data, up, gnow, buoi){
           → 4 kiểm tra (gắn cờ, người dùng xác nhận) → 5 tổng hợp (code tính, không phải AI)
           → 6 render PNG → 7 hoàn thành + lưu lịch sử phiên
    ===================================================================== */
-const PIPE = { S:{st:null, rt:null, nv:null}, busy:{st:false, rt:false, nv:false}, trace:null, pick:'st', th:{} };
+const PIPE = { S:{st:null, rt:null, nv:null}, busy:{st:false, rt:false, nv:false}, trace:null, pick:'st', th:{}, rd:{} };
 const KIND_TEN = { st:'Lũy kế ST', rt:'Realtime', nv:'Chi tiết NV' };
 const OK_KIND = { nv:['nhan_vien'], st:['st_tong_quan','st_nganh_hang','st_nhan_vien','st_thi_dua'], rt:['st_tong_quan','st_nganh_hang','st_nhan_vien','st_thi_dua_ngay'] };
 const vet = (chiTieu, congThuc, dauVao, ketQua) => { if(PIPE.trace) PIPE.trace.push({chiTieu, congThuc, dauVao, ketQua}); };
@@ -2954,22 +2956,6 @@ async function chayPhien(S, files){
   }
   PIPE.trace = null;
   await luuPhien(S);
-  /* 6. Render báo cáo PNG và lưu vào lịch sử */
-  datBuoc(S,6,1);
-  const spec = S.buoi==='luyKe' ? 'st' : S.buoi==='realtime' ? 'rt' : 'cn';
-  try{
-    if(S.kind==='nv') logP(S, 'Ảnh cá nhân: báo cáo dựng ở bước Lấy data của tab Chi tiết NV');
-    else if(!genCan(spec)) logP(S, 'Chưa đủ số liệu để dựng báo cáo '+spec);
-    else{
-      const dsP = genDsPhan(spec), tenBC = {st:'Tổng hợp lũy kế ST', rt:'Báo cáo trong ngày', cn:'Báo cáo cuối ngày'}[spec];
-      for(let i=0;i<dsP.length;i++){
-        const url = await genRender(dsP[i]), blob = await (await fetch(url)).blob();
-        const f = new File([blob], `bao-cao-${spec}-${S.id}${dsP.length>1?'-'+(i+1):''}.png`, {type:'image/png'});
-        const up = await assets.upload(f);
-        S.baoCao.push({ loai:spec, phan:i+1, soPhan:dsP.length, ten:tenBC+(dsP.length>1?` (${i+1}/${dsP.length})`:''), url:up.url });
-      }
-    }
-  }catch(e){ addLoi(S,'—','Báo cáo '+spec,'Không dựng/lưu được ảnh báo cáo: '+(e.message||'')); }
   /* 7. Hoàn thành */
   S.buoc = 7; S.trangThai = 'hoan_thanh'; S.xong = new Date().toISOString(); logP(S,'Hoàn thành');
   const nowIso = new Date().toISOString();
@@ -2977,6 +2963,25 @@ async function chayPhien(S, files){
   STATE.info = {...(STATE.info||{}), capNhatLuc:nowIso};
   await luuPhien(S);
   uxOdo(()=>renderAll());
+  /* 6. Dựng ảnh báo cáo chạy nền sau khi đã báo Hoàn thành: có bao nhiêu số liệu dựng bấy nhiêu, không giữ máy chờ */
+  dungBaoCaoNen(S);
+}
+async function dungBaoCaoNen(S){
+  const spec = S.buoi==='luyKe' ? 'st' : S.buoi==='realtime' ? 'rt' : 'cn';
+  if(S.kind==='nv'){ logP(S, 'Ảnh cá nhân: báo cáo dựng ở bước Lấy data của tab Chi tiết NV'); return; }
+  if(!genCan(spec)){ logP(S, 'Chưa đủ số liệu để dựng báo cáo '+spec); return; }
+  PIPE.rd[S.kind] = true; vePhien();
+  try{
+    const dsP = genDsPhan(spec), tenBC = {st:'Tổng hợp lũy kế ST', rt:'Báo cáo trong ngày', cn:'Báo cáo cuối ngày'}[spec];
+    for(let i=0;i<dsP.length;i++){
+      const url = await genRender(dsP[i]), blob = await (await fetch(url)).blob();
+      const f = new File([blob], `bao-cao-${spec}-${S.id}${dsP.length>1?'-'+(i+1):''}.png`, {type:'image/png'});
+      const up = await assets.upload(f);
+      S.baoCao.push({ loai:spec, phan:i+1, soPhan:dsP.length, ten:tenBC+(dsP.length>1?` (${i+1}/${dsP.length})`:''), url:up.url });
+    }
+  }catch(e){ addLoi(S,'—','Báo cáo '+spec,'Không dựng/lưu được ảnh báo cáo: '+(e.message||'')); }
+  PIPE.rd[S.kind] = false;
+  await luuPhien(S); vePhien();
 }
 
 async function batDauPhanTich(kind, fs){
@@ -2991,8 +2996,8 @@ async function batDauPhanTich(kind, fs){
   PIPE.busy[kind] = true;
   let khoaMH = null; try{ if(navigator.wakeLock) khoaMH = await navigator.wakeLock.request('screen'); }catch(e){}
   const g = gioVN(), files = ok.map((f,i)=>({ id:'a'+(i+1), file:f, name:f.name||('anh-'+(i+1)), size:f.size }));
-  (PIPE.th[kind]||[]).forEach(t=>{ try{ URL.revokeObjectURL(t.url); }catch(e){} });
-  PIPE.th[kind] = files.map(it=>{ let url=''; try{ url = URL.createObjectURL(it.file); }catch(e){} return { id:it.id, ten:it.name, url }; });
+  PIPE.th[kind] = files.map(it=>({ id:it.id, ten:it.name, url:'' }));
+  PIPE.th[kind].forEach((t,i)=>uxNho(files[i].file).then(u=>{ t.url = u; const im = document.querySelector(`#up-${kind} [data-th="${t.id}"]`); if(im && u && !im.querySelector('img')) im.insertAdjacentHTML('afterbegin', `<img alt="" src="${u}">`); }));
   UXDET[kind] = null;
   const buoi = kind==='rt' ? (g.h>=20 ? 'cuoiNgay' : 'realtime') : 'luyKe';
   const S = PIPE.S[kind] = { id:maPhien(), kind, tao:new Date().toISOString(), ngay:g.ngay, gio:g.hhmm, buoi, trangThai:'dang_xu_ly', buoc:1,
@@ -3058,10 +3063,20 @@ const XOA_Q = {
   nv:'Xoá số liệu và ảnh cá nhân từng nhân viên đã đọc, cùng bảng Chi tiết NV đã lấy? Doanh thu siêu thị, danh sách NV và target được giữ nguyên.',
   rt:'Xoá số liệu và ảnh đã đọc của mục Realtime? Danh sách NV, target đã nhập và cài đặt hiển thị được giữ nguyên.'
 };
-const UXDET = {};   // kind → chỉ số viên đang mở chi tiết
+const UXDET = {};
+/* ảnh thu nhỏ thật (104px, JPEG nhỏ) — không giữ ảnh gốc nặng trong trang */
+async function uxNho(file){
+  try{
+    const bm = await createImageBitmap(file), k = 104 / Math.min(bm.width, bm.height);
+    const cv = document.createElement('canvas'); cv.width = Math.round(bm.width*k); cv.height = Math.round(bm.height*k);
+    cv.getContext('2d').drawImage(bm, 0, 0, cv.width, cv.height); bm.close && bm.close();
+    return cv.toDataURL('image/jpeg', .7);
+  }catch(e){ return ''; }
+}   // kind → chỉ số viên đang mở chi tiết
+const UXB = ['Tải ảnh','Phân tích','Trích xuất','Kiểm tra','Tổng hợp'];
 function uxSteps(c){
   const w = c.querySelector('[data-k="steps"]'); if(!w || w.firstChild) return w;
-  w.innerHTML = `<div><ol class="ux-sl"><span class="ux-tr"><i></i></span>${BUOC.slice(0,6).map(t=>`<li class="ux-s" data-s="wait"><span class="ux-sic"><span class="ux-sd"></span><span class="ux-sp"></span><span class="ux-sk">${UXCK.replace('<svg','<svg aria-hidden="true"')}</span></span><span class="ux-st">${esc(t)}</span><span class="ux-sm"></span></li>`).join('')}</ol></div>`;
+  w.innerHTML = `<div><div class="ux-sl" role="list"><span class="ux-tr" aria-hidden="true"><i></i></span>${UXB.map(t=>`<span class="ux-s" role="listitem" data-s="wait" aria-label="${esc(t)}"><span class="ux-sd"></span><span class="ux-sp"></span><span class="ux-sk">${UXCK.replace('<svg','<svg aria-hidden="true"')}</span></span>`).join('')}<b class="ux-sn"></b></div></div>`;
   return w;
 }
 const uxNgan = x => { const m = String(x.ct||'').match(/(\d+)\/(\d+)/); return m ? m[1]+'/'+m[2] : ''; };
@@ -3089,11 +3104,11 @@ function vePhien(){
     const go = c.querySelector('[data-k="go"]'); if(go) go.textContent = busy ? 'Đang đọc…' : (S ? 'Tải thêm' : 'Tải ảnh');
     /* vòng: đang chạy = % tiến trình; xong = phần đủ dữ liệu */
     let frac = k.length ? nOk/k.length : 0;
-    if(dangChay && S) frac = ((S.buoc-1) + (S.tien && S.tien.m ? S.tien.n/S.tien.m : 0)) / 7;
+    if(dangChay && S) frac = (Math.min(S.buoc,5)-1 + (S.tien && S.tien.m ? S.tien.n/S.tien.m : 0)) / 5;
     const pg = c.querySelector('.ux-ring .pg'); if(pg) pg.style.setProperty('--o', (132*(1-Math.min(1,frac))).toFixed(1));
     const Drt = kind==='rt' && S ? (STATE.bcn||{})[S.buoi] : null;
     c.querySelector('[data-k="last"]').textContent = !S ? 'Chưa tải ảnh nào'
-      : dangChay ? `${BUOC[S.buoc-1]}${S.tien&&S.tien.m>1?` · ${S.tien.n}/${S.tien.m} ảnh`:''}…`
+      : dangChay ? `Đang đọc ${(S.anh||[]).length||(PIPE.th[kind]||[]).length||''} ảnh · bước ${Math.min(S.buoc,5)}/5`
       : (Drt && Drt.gio) ? `Cập nhật ${Drt.gio} · ${Drt.ngay||''}` : 'Gần nhất ' + gioNgan(S.tao);
     const h = uxHint(kind, R, dangChay), hi = c.querySelector('[data-k="gio"]');
     if(hi){ hi.textContent = h.t; hi.classList.toggle('bad', h.bad); }
@@ -3110,17 +3125,17 @@ function vePhien(){
         det.innerHTML = x ? `<b>${esc(x.ten)}:</b> ${esc(x.ct)}${ngDL?` · dữ liệu ngày ${esc(ngDL)}`:''}` : '';
       }
     }
-    /* các bước */
+    /* các bước: 1 dòng ngang 5 chấm */
     const w = uxSteps(c);
     if(w && S){
-      const b = dangChay ? S.buoc : (S.trangThai==='hoan_thanh' ? 7 : (S.buoc||1));
+      const b = dangChay ? Math.min(S.buoc, 5) : 6;
       w.querySelectorAll('.ux-s').forEach((li,i)=>{
         const st = i < b-1 ? 'done' : i===b-1 && dangChay ? 'run' : 'wait';
         if(li.dataset.s!==st) li.dataset.s = st;
-        const m = li.querySelector('.ux-sm'), tx = st==='run' && S.tien && S.tien.m>1 ? `${S.tien.n}/${S.tien.m}` : '';
-        if(m.textContent!==tx) m.textContent = tx;
       });
-      const tr = w.querySelector('.ux-tr i'); if(tr) tr.style.setProperty('--p', (Math.max(0,Math.min(5,b-1))/5).toFixed(3));
+      const tr = w.querySelector('.ux-tr i'); if(tr) tr.style.setProperty('--p', (Math.max(0,Math.min(4,b-1))/4).toFixed(3));
+      const sn = w.querySelector('.ux-sn'), tx = dangChay ? `${UXB[b-1]}${S.tien&&S.tien.m>1?` ${S.tien.n}/${S.tien.m}`:''}` : '';
+      if(sn && sn.textContent!==tx) sn.textContent = tx;
     }
     /* ảnh thu nhỏ: hiện khi đang đọc, hoặc lần gần nhất có ảnh lỗi */
     const th = c.querySelector('[data-k="th"]');
@@ -3133,7 +3148,7 @@ function vePhien(){
           const s2 = (a.tt==='loi'||a.tt==='trung') ? 'bad' : a.tt==='ok' ? 'ok' : (a.tt==='dang'||a.tt==='doc') ? 'dang' : (dangChay ? 'cho' : 'ok');
           let el = th.querySelector(`[data-th="${a.id}"]`);
           if(!el){
-            const loc = (PIPE.th[kind]||[]).find(t=>t.id===a.id), src = (loc && loc.url) || a.url || '';
+            const loc = (PIPE.th[kind]||[]).find(t=>t.id===a.id), src = (loc && loc.url) || '';
             el = document.createElement('button'); el.type = 'button'; el.className = 'ux-t'; el.dataset.th = a.id; el.dataset.kind = kind;
             el.innerHTML = `${src?`<img alt="" src="${esc(src)}" loading="lazy">`:''}<span class="ux-tb"><span class="ux-sp"></span></span><span class="ux-tk"></span>`;
             th.appendChild(el);
@@ -3146,7 +3161,7 @@ function vePhien(){
     }
     /* dòng kết quả */
     const prog = c.querySelector('[data-k="prog"]');
-    prog.innerHTML = gianDoan ? `<span class="pg-t bad">Lần tải ${esc(gioNgan(S.tao))} bị gián đoạn ở bước "${esc(BUOC[(S.buoc||1)-1])}", dữ liệu chưa ghi.</span>`
+    prog.innerHTML = (!dangChay && PIPE.rd[kind]) ? `<span class="pg-t"><span class="ux-sp ux-spi"></span>Đang dựng ảnh báo cáo…</span>` : gianDoan ? `<span class="pg-t bad">Lần tải ${esc(gioNgan(S.tao))} bị gián đoạn ở bước "${esc(BUOC[(S.buoc||1)-1])}", dữ liệu chưa ghi.</span>`
       : (S && !dangChay && S.trangThai!=='hoan_thanh') ? `<span class="pg-t bad">Không đọc được số liệu</span>` : '';
     /* thanh lỗi gọn */
     const loi = (S && !dangChay && S.loi) || [];
