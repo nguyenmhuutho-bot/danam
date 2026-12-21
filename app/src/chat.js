@@ -187,8 +187,9 @@ export function chatRoutes(H) {
         return null;
       }
     }
-    await run(env, 'INSERT INTO chat_msg(conv,mid,dir,text,att,at,by_) VALUES(?,?,?,?,?,?,?) ON CONFLICT(mid) DO NOTHING',
+    const ins = await run(env, 'INSERT INTO chat_msg(conv,mid,dir,text,att,at,by_) VALUES(?,?,?,?,?,?,?) ON CONFLICT(mid) DO NOTHING',
       id, m.mid || null, m.dir, clip(m.text, 4000), JSON.stringify(att), at, m.by || null);
+    if (m.mid && ins && ins.meta && ins.meta.changes === 0) return null;   // vừa được lưu bởi đường khác (webhook / đọc hộp thư)
     if (m.own) return null;   // tin app vừa gửi (Facebook báo lại sớm): sendOut tự cập nhật cuộc trò chuyện
     let c = await first(env, 'SELECT * FROM chat_conv WHERE id=?', id), isNew = false;
     if (!c) {
@@ -793,6 +794,57 @@ export function chatRoutes(H) {
     if (!z.q.length && z.last) z.end = true;
   }
 
+  /* ---------------- đọc hộp thư Fanpage mỗi phút (4.15.0) ----------------
+     App Facebook chưa được duyệt quyền pages_messaging (Advanced) thì webhook chỉ gửi tin của người có vai trò trong app,
+     tin khách thật không về → mỗi phút đọc các cuộc trò chuyện vừa cập nhật qua mã Fanpage. Trùng tin với webhook: bỏ qua theo mid.
+     Tin khách mới (< 10 phút) chạy như webhook (máy trả lời, báo người trực); tin cũ hơn chỉ lưu (vào Chờ trả lời). kv chat_poll {t} */
+  const POLL = 'chat_poll';
+  async function fbPoll(env, s) {
+    if (!fbOn(s) || !s.fb.pageToken) return;
+    const st = (await kvGet(env, POLL)) || {}, tok = encodeURIComponent(s.fb.pageToken);
+    if (st.lock && now() - st.lock < 50000) return;
+    const since = (st.t || now() - 26 * 3600e3) - 120000;   // lần đầu: lấy lại tin bị lỡ 26 giờ qua; mỗi lần chồng 2 phút cho chắc
+    st.lock = now(); await kvSet(env, POLL, st);
+    try {
+      let u = GV + '/' + s.fb.pageId + '/conversations?platform=messenger&fields=id,updated_time,participants&limit=25&access_token=' + tok, list = [];
+      for (let pg = 0; u && pg < 3; pg++) {
+        const j = await fbJ(u); let old = false;
+        for (const c of j.data || []) {
+          const ut = Date.parse(c.updated_time);
+          if (ut < since) { old = true; break; }
+          const p = ((c.participants || {}).data || []).find(x => String(x.id) !== String(s.fb.pageId));
+          if (p) list.push({ cid: c.id, uid: String(p.id), name: p.name || '', ut });
+        }
+        u = !old && j.paging && j.paging.next || '';
+      }
+      list.sort((a, b) => a.ut - b.ut);
+      const todo = list.slice(0, 12);   // giới hạn số lần gọi Facebook mỗi phút; còn lại phút sau làm tiếp
+      let maxT = st.t || 0;
+      for (const c of todo) {
+        const j = await fbJ(GV + '/' + c.cid + '/messages?fields=id,message,from,created_time,sticker,attachments{image_data,mime_type,name,file_url,video_data}&limit=15&access_token=' + tok);
+        const msgs = (j.data || []).filter(m => Date.parse(m.created_time) >= since - 600000).reverse();
+        let lastIn = null;
+        for (const m of msgs) {
+          const at = Date.parse(m.created_time), out = String((m.from || {}).id) === String(s.fb.pageId);
+          if (out && now() - at < 30000) continue;   // tin cửa hàng vừa gửi: chờ app tự lưu (tránh tưởng nhân viên trả lời làm máy dừng)
+          if (await first(env, 'SELECT id FROM chat_msg WHERE mid=?', m.id)) continue;
+          const att = ((m.attachments || {}).data || []).map(a => a.image_data ? { t: 'image', url: a.image_data.url } : a.video_data ? { t: 'video', url: a.video_data.url } : { t: 'file', url: a.file_url || '', name: a.name || '' });
+          if (m.sticker) att.push({ t: 'sticker', url: m.sticker });
+          try {
+            const r = await ingest(env, { src: 'fb', uid: c.uid, mid: m.id, dir: out ? 'out' : 'in', text: m.message || '', att, at, by: out ? 'Fanpage' : '', name: out ? '' : c.name });
+            if (r && !out) lastIn = now() - at < 600000 ? r : null;
+            else if (r && out) lastIn = null;
+          } catch (e) { console.error('fb poll ingest', e && e.message); }
+        }
+        if (lastIn) { try { lastIn.conv = (await first(env, 'SELECT * FROM chat_conv WHERE id=?', lastIn.id)) || lastIn.conv; await onInbound(env, lastIn); } catch (e) { console.error('fb poll inbound', e && e.message); } }
+        maxT = Math.max(maxT, c.ut);
+      }
+      st.t = todo.length < list.length ? maxT : Math.max(maxT, now() - 60000);
+      st.err = ''; st.at = now(); st.n = (st.n || 0) + todo.length;
+    } catch (e) { st.err = String(e.message || e).slice(0, 200); st.at = now(); }
+    st.lock = 0; await kvSet(env, POLL, st);
+  }
+
   /* ---------------- cron mỗi phút ---------------- */
   async function cron(env) {
     const s = await secOf(env);
@@ -802,6 +854,7 @@ export function chatRoutes(H) {
       try { await zlRefresh(env, s); } catch (e) { console.error('zl refresh', e.message); }
     }
     try { await impStep(env); } catch (e) { console.error('chat imp', e.message); }
+    try { await fbPoll(env, s); } catch (e) { console.error('fb poll', e && e.message); }
     const cfg = await cfgOf(env), t = nowInfo_();
     if (!openNow(cfg, t)) return;
     await cols(env);
