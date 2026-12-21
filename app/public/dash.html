@@ -596,6 +596,20 @@ body{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}
 .hcard b{display:block;font-size:30px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.hcard b small{font-size:14px;color:var(--mut);font-weight:700}
 .hcard span{font-size:12px;color:var(--mut);font-weight:700}
 .hcard.top b{color:var(--good)}.hcard.bot b{color:var(--bad)}
+.hbtn{font:inherit;color:inherit;width:100%;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}.hbtn:active{transform:scale(.97)}
+.hg-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--line)}
+.hg-seg button{min-height:38px!important;border-radius:11px!important;font-size:13.5px!important;font-weight:800;border:0;background:transparent;color:var(--mut)}
+.hg-seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 2px 8px -4px rgba(11,27,63,.4)}
+.hg-ls{max-height:62vh;overflow:auto;-webkit-overflow-scrolling:touch;display:grid;gap:6px;margin:0 -4px;padding:0 4px}
+.hg-r{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
+.hg-r.me{border-color:#F5C330;background:rgba(245,195,48,.12)}
+.hg-r>i{font-style:normal;font:800 18px/1 "Big Shoulders",sans-serif;text-align:center;color:var(--mut)}
+.hg-r.top>i{color:var(--good)}.hg-r.bot>i{color:var(--bad)}
+.hg-r>span{min-width:0}.hg-r>span b{display:block;font-size:14.5px!important;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hg-r>span small{font-size:12px;color:var(--mut);font-weight:600}
+.hg-r>em{font-style:normal;text-align:right;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hg-r>em small{display:block;font-size:11.5px;font-weight:700;color:var(--mut)}
+.hg-t{display:inline-flex;gap:6px}.hg-t u{text-decoration:none;font-size:13px}.hg-t .g{color:var(--good)}.hg-t .y{color:#D97706}.hg-t .r{color:var(--bad)}
 </style>
 <style id="app58">
 /* ===== Giao diện app 58250 (navy + vàng kim, nền theo app, thẻ trắng) — chỉ màn hình, KHÔNG đụng ảnh báo cáo .rpt ===== */
@@ -840,6 +854,7 @@ nav button.on::after{display:none}
   <div class="up-status" data-k="status"></div>
   <div data-k="err"></div>
 </section>
+<div class="ux-sh" id="hgSh" hidden><div class="ux-sh-bg" data-hgx="1"></div><div class="ux-sh-c" role="dialog" aria-modal="true" aria-labelledby="hgT"><i class="ux-sh-gr" aria-hidden="true"></i><b id="hgT">Bảng xếp hạng team</b><div class="hg-seg" role="tablist"><button type="button" data-hgk="td">Thi đua</button><button type="button" data-hgk="dk">DT dự kiến</button></div><div class="hg-ls" id="hgLs"></div><button type="button" class="sec" data-hgx="1">Đóng</button></div></div>
 <div class="ux-sh" id="uxSh" hidden><div class="ux-sh-bg" data-shx="1"></div><div class="ux-sh-c" role="dialog" aria-modal="true" aria-labelledby="uxShT"><i class="ux-sh-gr" aria-hidden="true"></i><b id="uxShT"></b><p id="uxShQ"></p><button type="button" class="dangerbtn" id="uxShOk">Xoá dữ liệu</button><button type="button" class="sec" data-shx="1">Huỷ</button></div></div>
 <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" multiple hidden>
 <main id="main"><div class="empty-box">Đang tải dữ liệu…</div></main>
@@ -1405,9 +1420,9 @@ function viewToi(){
   if(!ma) return h + `<div class="empty-box" style="margin-top:14px">Tài khoản <b>${esc(DASH.name||'')}</b> chưa ghép với mã NV nên chưa xem được số cá nhân. Nhờ ADMIN ghép ở Dashboard › Target NV.</div>`;
   if(!v) return h + `<div class="empty-box" style="margin-top:14px">Chưa có số liệu của bạn (mã ${esc(ma)}).</div>`;
   const n = H.nHien || H.n || '–', tot = (x,N) => x==null ? '' : x<=3 ? ' top' : (N>3 && x>N-3 ? ' bot' : '');
-  const o = (x,N,lb) => `<div class="hcard${tot(x,N)}"><b>${x==null?'–':'#'+x}<small>/${N||'–'}</small></b><span>${lb}</span></div>`;
+  const o = (x,N,lb,k) => `<button type="button" class="hcard hbtn${tot(x,N)}" data-hteam="${k}"><b>${x==null?'–':'#'+x}<small>/${N||'–'}</small></b><span>${lb} ›</span></button>`;
   h += `<div class="sh"><h2>Hạng của bạn</h2><small>${esc(v.ten)} · ${esc(ma)}</small></div>
-   <div class="hgrid">${o(H.hangTD,H.n,'Hạng thi đua')}${o(H.hangDK,H.nHien,'Hạng DT dự kiến')}</div>`;
+   <div class="hgrid">${o(H.hangTD,H.n,'Hạng thi đua','td')}${o(H.hangDK,H.nHien,'Hạng DT dự kiến','dk')}</div>`;
   nvSel = ma;
   return h + khoiBang();
 }
@@ -2108,7 +2123,7 @@ function genRender(spec){
     const el = host.firstElementChild, w = el.offsetWidth, h = el.offsetHeight;
     const scale = Math.min(2, Math.sqrt(15500000/(w*h)));
     /* chỉ chép phần báo cáo: bỏ qua ô tải ảnh (ảnh thu nhỏ, hiệu ứng), nội dung trang, bảng trượt → dựng nhanh như trước */
-    const boQua = n => n.nodeType===1 && (n.id==='main' || n.id==='uxSh' || n.id==='zoom' || (n.classList && (n.classList.contains('upcard') || n.classList.contains('ux-sh'))) || n.tagName==='NAV' || n.tagName==='HEADER');
+    const boQua = n => n.nodeType===1 && (n.id==='main' || n.id==='uxSh' || n.id==='hgSh' || n.id==='zoom' || (n.classList && (n.classList.contains('upcard') || n.classList.contains('ux-sh'))) || n.tagName==='NAV' || n.tagName==='HEADER');
     const cv = await Promise.race([
       window.html2canvas(el,{scale, backgroundColor:'#eef2f9', logging:false, useCORS:true, imageTimeout:8000, ignoreElements:boQua}),
       new Promise((_,rej)=>setTimeout(()=>rej(new Error('Dựng ảnh quá 60 giây')), 60000))
@@ -3265,6 +3280,37 @@ document.addEventListener('click', e=>{
   if(e.target.closest('#uxShOk')){ const k = uxShK; uxSheet(null); if(k) xoaDuLieuCu(k); }
 });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && uxShK) uxSheet(null); });
+/* NV: bấm ô hạng → bảng xếp hạng cả team (chỉ số tổng, máy chủ gửi trong meta/hangToi.team) */
+let hgK = null;
+function hgVe(){
+  const H = STATE.hangToi || {}, me = DASH.me, ls = (H.team||[]).slice();
+  document.querySelectorAll('[data-hgk]').forEach(b=>b.classList.toggle('on', b.dataset.hgk===hgK));
+  const tdK = x => x.td ? x.td.dat*1e8 + x.td.gan*1e5 + (x.dt||0) : -1;
+  ls.sort(hgK==='td' ? (a,b)=>tdK(b)-tdK(a) : (a,b)=>((b.p??-1e9)-(a.p??-1e9)) || ((b.dt||0)-(a.dt||0)));
+  const N = ls.length;
+  $('#hgLs').innerHTML = N ? ls.map((x,i)=>{
+    const c = (x.ma===me?' me':'') + (i<3?' top':(N>3 && i>=N-3?' bot':''));
+    const sub = `DT ${nInt(x.dt)}/${nInt(x.tg)} tr`;
+    const r = hgK==='td'
+      ? (x.td ? `<span class="hg-t"><u class="g">${x.td.dat} đạt</u><u class="y">${x.td.gan} gần</u><u class="r">${x.td.bd} bđ</u></span><small>${x.td.n} môn</small>` : `–<small>chưa có số</small>`)
+      : `${x.p==null?'–':x.p+'%'}<small>DK ${nInt(x.dk)} tr</small>`;
+    return `<div class="hg-r${c}"><i>${i+1}</i><span><b>${esc(x.ten)}${x.ma===me?' (bạn)':''}</b><small>${sub}</small></span><em>${r}</em></div>`;
+  }).join('') : '<div class="empty-box">Chưa có số liệu team.</div>';
+  const m = $('#hgLs .me'); if(m) m.scrollIntoView({block:'center'});
+}
+function hgMo(k){
+  const sh = $('#hgSh'); if(!sh) return;
+  if(!k){ sh.classList.remove('on'); hgK = null; try{ parent.UXTB && parent.UXTB.show(); }catch(e){} setTimeout(()=>{ if(!sh.classList.contains('on')) sh.hidden = true; }, 350); return; }
+  hgK = k; sh.hidden = false; hgVe(); void sh.offsetWidth; sh.classList.add('on');
+  try{ parent.UXTB && parent.UXTB.hide(true); }catch(e){}
+}
+document.addEventListener('click', e=>{
+  const t = e.target.closest('[data-hteam],[data-hgk],[data-hgx]'); if(!t) return;
+  if(t.dataset.hteam) hgMo(t.dataset.hteam);
+  else if(t.dataset.hgk){ hgK = t.dataset.hgk; hgVe(); }
+  else hgMo(null);
+});
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && hgK) hgMo(null); });
 /* Báo nổi (toast #435 của app) + rung nhẹ */
 function uxBao(msg, loi){
   try{ if(parent!==window && parent.ux435){ parent.ux435(msg, loi?'err':''); } else if(window.ux435) window.ux435(msg, loi?'err':''); }catch(e){}

@@ -35,10 +35,36 @@ function hangCua(docs, ma) {
   const co = nv.filter(v => v.dt != null);
   const rk = key => { const a = co.slice().sort((x, y) => { const p = key(x), q = key(y); if (p == null && q == null) return 0; if (p == null) return 1; if (q == null) return -1; return q - p; });
     const i = a.findIndex(v => v.ma === ma); return i < 0 || key(a[i]) == null ? null : i + 1; };
+  const team = teamCua(docs, nv, tgOf, pDK);
+  const hTD = team.td.findIndex(x => x.ma === ma);
   return {
     ma, n: co.length, nHien: ls.length, hangDK: hDK,
-    hangDT: rk(v => v.dt), hangTD: rk(v => v.monDat == null ? null : v.monDat * 1e6 + (v.dt || 0)), hangML: rk(v => v.pctMLN)
+    hangDT: rk(v => v.dt), hangTD: hTD >= 0 ? hTD + 1 : rk(v => v.monDat == null ? null : v.monDat * 1e6 + (v.dt || 0)), hangML: rk(v => v.pctMLN),
+    team: team.ls
   };
+}
+/* Bảng tổng cả team cho NV (chỉ số tổng): tên, DT, target, % dự kiến, số môn thi đua đạt/gần/báo động.
+   Thi đua ghép về danh sách môn ST (ảnh NV hay tách 1 môn thành nhiều mảnh); môn chưa có số = 0%. */
+function teamCua(docs, nv, tgOf, pDK) {
+  const L = docs['meta/luyKeST'] || {}, q = L.quyThoiGian || {}, he = q.ngay ? (q.tong || 30) / q.ngay : 1;
+  const ck = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/tin dung/g, 'td').replace(/\bva\b/g, ' ').replace(/[^a-z0-9]+/g, '');
+  const stD = docs['meta/thiDuaLuyKe'];
+  const st = (stD && Array.isArray(stD.rows) ? stD.rows : []).map(r => String(r[0] || '')).filter(Boolean);
+  const khop = t => { const k = ck(t); const e = st.find(x => ck(x) === k); if (e) return e; if (k.length < 4) return null; const ds = st.filter(x => { const m = ck(x); return m.includes(k) || k.includes(m); }); return ds.length === 1 ? ds[0] : null; };
+  const ls = nv.filter(v => v.dt != null).map(v => {
+    const T = docs['thiDuaNV/' + v.ma]; let td = null;
+    if (T && Array.isArray(T.rows)) {
+      const mp = new Map();
+      T.rows.forEach(x => { const n = st.length ? khop(x[0]) : String(x[0] || ''); if (n && !mp.has(n) && x[1] != null) mp.set(n, +x[1] * he); });
+      if (st.length) st.forEach(x => { if (!mp.has(x)) mp.set(x, 0); });
+      const a = [...mp.values()];
+      td = { dat: a.filter(x => x >= 100).length, gan: a.filter(x => x >= 70 && x < 100).length, n: a.length };
+      td.bd = td.n - td.dat - td.gan;
+    }
+    return { ma: v.ma, ten: v.ten || v.ma, dt: v.dt, tg: tgOf(v), dk: v.dtDuKien != null ? v.dtDuKien : Math.round(v.dt * he), p: pDK(v), td };
+  });
+  const tdK = x => x.td ? x.td.dat * 1e8 + x.td.gan * 1e5 + (x.dt || 0) : -1;
+  return { ls, td: ls.slice().sort((a, b) => tdK(b) - tdK(a)) };
 }
 
 export function dashRoutes(H) {
