@@ -84,9 +84,9 @@
   function kpiHtml(d) {
     const k = d && d.kpi; if (!k) return '';
     const p = Math.min(100, k.pct || 0), q = Math.min(100, k.qtg || 0);
-    return '<div class="b4kd" data-b4="kd"><div class="r1"><small>Doanh số siêu thị' + (k.den ? ' · đến ' + esc(k.den) : '') + '</small><b>' + vn(k.lk) + '</b><i>/ ' + vn(k.tg) + ' tr</i></div>' +
+    return '<div class="b4kd" data-b4="kd"><div class="r1"><small>Doanh số siêu thị' + (k.den ? ' · đến ' + esc(k.den) : '') + '</small><b>' + (k.pctDk != null ? k.pctDk + '%' : '–') + '</b><i>dự kiến tháng</i></div>' +
       '<div class="b4bar"><i style="width:' + p + '%"></i>' + (k.qtg ? '<u style="left:' + q + '%"></u>' : '') + '</div>' +
-      '<div class="row"><span>Đạt <b>' + (k.pct || 0) + '%</b></span><span>Dự kiến <b>' + (k.pctDk || '–') + '%</b></span><span>Cần <b>' + vn(k.can) + ' tr</b>/ngày · còn ' + (k.con || 0) + ' ngày</span></div>' +
+      '<div class="row"><span>DT <b>' + vn(k.lk) + '</b> / ' + vn(k.tg) + ' tr (' + (k.pct || 0) + '%)</span><span>Còn <b>' + (k.con || 0) + '</b> ngày</span></div>' +
       tdHtml(k.td, 'Thi đua siêu thị') + (d.mon && d.mon.td ? tdHtml(d.mon.td, 'Thi đua của bạn') : '') + '</div>';
   }
   function kdFill() { const el = document.getElementById('b4Kd'); if (!el || !B.d) return; const h = kpiHtml(B.d); if (el.dataset.h === h) return; el.dataset.h = h; el.innerHTML = h; dispatchEvent(new Event('resize')); }
