@@ -20,8 +20,9 @@ import { dashRoutes, maMap } from './dash.js';
 import { b4Routes } from './b4.js';
 import { chatRoutes } from './chat.js';
 import { eventRoutes } from './event.js';
+import { tuanRoutes } from './tuan.js';
 
-const VERSION = '4.16.0';
+const VERSION = '4.17.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -530,6 +531,8 @@ Object.keys(V3).forEach(k => { if (k[0] !== '_') routes[k] = V3[k]; });
 const TR = toroiRoute({ session });
 const EV = eventRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail });
 Object.keys(EV).forEach(k => { if (k[0] !== '_') routes[k] = EV[k]; });
+const TUAN = tuanRoutes({ session, kvGet, kvSet, staffNames });
+Object.keys(TUAN).forEach(k => { if (k[0] !== '_') routes[k] = TUAN[k]; });
 const B4 = b4Routes({ session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV });
 Object.keys(B4).forEach(k => { if (k[0] !== '_') routes[k] = B4[k]; });
 const DASH = dashRoutes({ session, body, kvGet, kvSet, staffNames, fail });
@@ -588,6 +591,7 @@ export default {
       try { await PC._cron(env); } catch (e) { console.error('pc', e); }
       try { await B4._cron(env); } catch (e) { console.error('b4', e); }
       try { await EV._cron(env); } catch (e) { console.error('ev', e); }
+      try { await TUAN._cron(env); } catch (e) { console.error('tuan', e); }
       return;
     }
     await env.DB.batch([

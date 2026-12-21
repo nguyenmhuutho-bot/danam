@@ -428,15 +428,16 @@
   function dbTop(t) {
     css();
     if (t.querySelector('#b4dbSeg')) return;
-    t.insertAdjacentHTML('afterbegin', '<div id="b4Kd"></div><div class="b4seg" id="b4dbSeg"><button data-s="ds" class="on">Doanh số</button><button data-s="ev" hidden>Event</button><button data-s="cc">Chuyên cần</button></div><div id="b4dbEv" hidden></div><div id="b4dbCc" hidden></div>');
+    t.insertAdjacentHTML('afterbegin', '<div id="b4Kd"></div><div class="b4seg" id="b4dbSeg"><button data-s="ds" class="on">Doanh số</button><button data-s="ev" hidden>Event</button><button data-s="tu">Tuần</button><button data-s="cc">Chuyên cần</button></div><div id="b4dbEv" hidden></div><div id="b4dbTu" hidden></div><div id="b4dbCc" hidden></div>');
     kdFill(); evVis(); if (!B.d) load();
     t.querySelector('#b4dbSeg').onclick = e => {
       const b = e.target.closest('[data-s]'); if (!b) return;
       t.querySelectorAll('#b4dbSeg button').forEach(x => x.classList.toggle('on', x === b));
-      const k = b.dataset.s, fr = t.querySelector('#dbFr'), box = t.querySelector('#b4dbCc'), ev = t.querySelector('#b4dbEv'), kd = t.querySelector('#b4Kd');
-      if (fr) fr.style.display = k === 'ds' ? 'block' : 'none'; box.hidden = k !== 'cc'; ev.hidden = k !== 'ev'; kd.hidden = k === 'ev';
+      const k = b.dataset.s, fr = t.querySelector('#dbFr'), box = t.querySelector('#b4dbCc'), ev = t.querySelector('#b4dbEv'), tu = t.querySelector('#b4dbTu'), kd = t.querySelector('#b4Kd');
+      if (fr) fr.style.display = k === 'ds' ? 'block' : 'none'; box.hidden = k !== 'cc'; ev.hidden = k !== 'ev'; tu.hidden = k !== 'tu'; kd.hidden = k === 'ev' || k === 'tu';
       if (k === 'cc' && !box.dataset.on) { box.dataset.on = 1; ccBlock(box); }
       if (k === 'ev' && window.EV) { if (!ev.dataset.on) { ev.dataset.on = 1; B.evDraw = EV.block(ev); } else if (B.evDraw) B.evDraw(); }
+      if (k === 'tu' && window.TUAN) { if (!tu.dataset.on) { tu.dataset.on = 1; B.tuDraw = TUAN.block(tu); } else if (B.tuDraw) B.tuDraw(); }
       if (k === 'ds') dispatchEvent(new Event('resize'));
     };
   }
