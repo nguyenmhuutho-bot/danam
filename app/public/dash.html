@@ -596,12 +596,41 @@ body{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}
 .hcard b{display:block;font-size:30px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.hcard b small{font-size:14px;color:var(--mut);font-weight:700}
 .hcard span{font-size:12px;color:var(--mut);font-weight:700}
 .hcard.top b{color:var(--good)}.hcard.bot b{color:var(--bad)}
+/* 4.13.7: cảm xúc theo % dự kiến của NV: < 80 giận (ô đỏ nhấp nháy) · 80–100 lo (vàng) · ≥ 100 ôm tim (xanh lá) */
+.hero.em{position:relative;overflow:hidden}
+.hero.em .hmid{padding-right:78px}
+.hero.em-low{background:linear-gradient(140deg,#B91C1C,#E11D48);border-color:rgba(255,255,255,.18);box-shadow:0 14px 30px -14px rgba(225,29,72,.7)}
+.hero.em-low::after{content:"";position:absolute;inset:0;border-radius:inherit;background:#FF6B6B;opacity:0;pointer-events:none;animation:emBlink 1.6s ease-in-out infinite}
+@keyframes emBlink{50%{opacity:.35}}
+.hero.em-mid{background:linear-gradient(140deg,#B45309,#F59E0B);border-color:rgba(255,255,255,.2);box-shadow:0 14px 30px -14px rgba(217,119,6,.7)}
+.hero.em-ok{background:linear-gradient(140deg,#047857,#16A34A);border-color:rgba(255,255,255,.2);box-shadow:0 14px 30px -14px rgba(22,163,74,.7)}
+.hero.em .hbar i{background:#fff}
+.emf{position:absolute;top:12px;right:12px;width:70px;height:70px;z-index:1;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
+.emf svg{width:100%;height:100%;overflow:visible}
+.emf.sm{position:static;width:32px;height:32px;filter:none}
+.em-gian .fc{animation:emShake .5s ease-in-out infinite;transform-origin:32px 40px}
+@keyframes emShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg) translateX(-1px)}75%{transform:rotate(6deg) translateX(1px)}}
+.em-gian .st{animation:emSteam 1.4s ease-out infinite;opacity:0}.em-gian .st2{animation-delay:.7s}
+@keyframes emSteam{0%{opacity:0;transform:translateY(4px) scale(.6)}30%{opacity:.9}100%{opacity:0;transform:translateY(-10px) scale(1.2)}}
+.em-lo .ey{animation:emDart 2.4s ease-in-out infinite}
+@keyframes emDart{0%,20%,100%{transform:translateX(0)}35%,50%{transform:translateX(-2.5px)}65%,80%{transform:translateX(2.5px)}}
+.em-lo .dr{animation:emDrop 1.8s ease-in infinite}
+@keyframes emDrop{0%{opacity:0;transform:translateY(-3px)}20%{opacity:1}80%{opacity:1;transform:translateY(10px)}100%{opacity:0;transform:translateY(12px)}}
+.em-lo .fc{animation:emBob 2.4s ease-in-out infinite}
+@keyframes emBob{50%{transform:translateY(1.5px)}}
+.em-tim .ht{animation:emBeat 1s ease-in-out infinite;transform-origin:32px 50px}
+@keyframes emBeat{0%,100%{transform:scale(1)}15%{transform:scale(1.18)}30%{transform:scale(.96)}45%{transform:scale(1.1)}}
+.em-tim .fc{animation:emSway 2.6s ease-in-out infinite;transform-origin:32px 56px}
+@keyframes emSway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+.em-tim .sp{animation:emSpark 1.6s ease-in-out infinite;opacity:0}.em-tim .sp2{animation-delay:.8s}
+@keyframes emSpark{50%{opacity:1;transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.hero.em-low::after,.emf *{animation:none!important}.emf .st,.emf .sp{opacity:.8}}
 .hbtn{font:inherit;color:inherit;width:100%;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}.hbtn:active{transform:scale(.97)}
 .hg-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--line)}
 .hg-seg button{min-height:38px!important;border-radius:11px!important;font-size:13.5px!important;font-weight:800;border:0;background:transparent;color:var(--mut)}
 .hg-seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 2px 8px -4px rgba(11,27,63,.4)}
 .hg-ls{max-height:62vh;overflow:auto;-webkit-overflow-scrolling:touch;display:grid;gap:6px;margin:0 -4px;padding:0 4px}
-.hg-r{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
+.hg-r{display:grid;grid-template-columns:30px 1fr auto 32px;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
 .hg-r.me{border-color:#F5C330;background:rgba(245,195,48,.12)}
 .hg-r>i{font-style:normal;font:800 18px/1 "Big Shoulders",sans-serif;text-align:center;color:var(--mut)}
 .hg-r.top>i{color:var(--good)}.hg-r.bot>i{color:var(--bad)}
@@ -991,6 +1020,22 @@ function khoiDoanhThuST(){
     <div class="kt"><span class="ico p">${ICO.target}</span><span class="kb"><span class="l">Cần đạt mỗi ngày</span><span class="v">${n1(canNgay)} <small>tr/ngày</small></span><span class="n">Target tháng ÷ ${q.tong??'–'} ngày</span></span></div>
   </div>`;
 }
+/* Mặt cảm xúc (vẽ nét, không emoji) theo % dự kiến: < 80 giận · < 100 lo · ≥ 100 ôm tim */
+const emLoai = p => p==null ? null : p<80 ? 'gian' : p<100 ? 'lo' : 'tim';
+function emMat(p, nho){
+  const k = emLoai(p); if(!k) return nho ? '<span class="emf sm"></span>' : '';
+  const ink = '#3B1D0A', c = nho ? 'emf sm em-'+k : 'emf em-'+k;
+  let g;
+  if(k==='gian') g = `<g class="st"><path d="M20 10q-3-4 0-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/></g><g class="st st2"><path d="M44 10q3-4 0-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/></g>
+    <g class="fc"><circle cx="32" cy="38" r="22" fill="#FF5A4E" stroke="#B91C1C" stroke-width="2"/><path d="M19 30l9 4M45 30l-9 4" stroke="${ink}" stroke-width="3.2" stroke-linecap="round"/><circle cx="25" cy="38" r="2.8" fill="${ink}"/><circle cx="39" cy="38" r="2.8" fill="${ink}"/><path d="M24 50q8-7 16 0" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/></g>`;
+  else if(k==='lo') g = `<g class="fc"><circle cx="32" cy="36" r="22" fill="#FFD04A" stroke="#D97706" stroke-width="2"/><path d="M19 27l8-3M45 27l-8-3" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/><circle cx="25" cy="35" r="4.6" fill="#fff"/><circle cx="39" cy="35" r="4.6" fill="#fff"/><g class="ey"><circle cx="25" cy="35" r="2.4" fill="${ink}"/><circle cx="39" cy="35" r="2.4" fill="${ink}"/></g><path d="M24 48q2-3 4 0t4 0t4 0t4 0" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/></g>
+    <path class="dr" d="M52 18q4 6 0 8q-4-2 0-8z" fill="#60C5FF" stroke="#1D8FE0" stroke-width="1"/>`;
+  else g = `<path class="sp" d="M8 16l1.5 3 3 1.5-3 1.5L8 25l-1.5-3L3.5 20.5l3-1.5z" fill="#fff"/><path class="sp sp2" d="M56 8l1.2 2.4 2.4 1.2-2.4 1.2L56 15l-1.2-2.4-2.4-1.2 2.4-1.2z" fill="#fff"/>
+    <g class="fc"><circle cx="32" cy="30" r="20" fill="#FFD04A" stroke="#D97706" stroke-width="2"/><path d="M21 29q4-5 8 0M35 29q4-5 8 0" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="20" cy="36" rx="3.5" ry="2.2" fill="#FF8A8A" opacity=".8"/><ellipse cx="44" cy="36" rx="3.5" ry="2.2" fill="#FF8A8A" opacity=".8"/><path d="M27 37q5 4 10 0" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>
+    <g class="ht"><path d="M32 60C20 52 18 46 22 42c3-3 7-2 10 2 3-4 7-5 10-2 4 4 2 10-10 18z" fill="#FF3B5C" stroke="#BE123C" stroke-width="1.6"/></g>
+    <path d="M14 44q2 8 10 9M50 44q-2 8-10 9" fill="none" stroke="#D97706" stroke-width="4.5" stroke-linecap="round"/></g>`;
+  return `<span class="${c}" aria-hidden="true"><svg viewBox="0 0 64 64">${g}</svg></span>`;
+}
 /* NV: khung dự kiến tháng bằng số của chính NV (số ST đã ở thẻ trên app) */
 function khoiNVDuKien(v, ma){
   const tg = thoiGian(), t = targetCua(v), q = (STATE.luyKe||{}).quyThoiGian||{};
@@ -1003,7 +1048,7 @@ function khoiNVDuKien(v, ma){
   const ms = monsNV(ma), mTong = stRows().length || ms.length;
   const dat = ms.filter(m=>m.dk>=100).length, gan = ms.filter(m=>m.dk>=70 && m.dk<100).length;
   return `<div class="sh"><h2>Doanh số của bạn</h2>${(STATE.luyKe||{}).capNhat?`<small>${esc(STATE.luyKe.capNhat)}</small>`:''}</div>
-  <div class="hero">
+  <div class="hero${pDK==null?'':' em em-'+(pDK<80?'low':pDK<100?'mid':'ok')}">${emMat(pDK)}
     <div class="hl">${ICO.chart}<span>Dự kiến hoàn thành tháng</span></div>
     <div class="hmid"><div class="hv">${pDK!=null?n1(pDK)+'%':'–'}</div></div>
     <div class="hbar" title="Đã đạt ${pHT!=null?n1(pHT):'–'}% target"><i style="width:${wHT}%"></i></div>
@@ -3294,7 +3339,7 @@ function hgVe(){
     const r = hgK==='td'
       ? (x.td ? `<span class="hg-t"><u class="g">${x.td.dat} đạt</u><u class="y">${x.td.gan} gần</u><u class="r">${x.td.bd} bđ</u></span><small>${x.td.n} môn</small>` : `–<small>chưa có số</small>`)
       : `${x.p==null?'–':x.p+'%'}<small>DK ${nInt(x.dk)} tr</small>`;
-    return `<div class="hg-r${c}"><i>${i+1}</i><span><b>${esc(x.ten)}${x.ma===me?' (bạn)':''}</b><small>${sub}</small></span><em>${r}</em></div>`;
+    return `<div class="hg-r${c}"><i>${i+1}</i><span><b>${esc(x.ten)}${x.ma===me?' (bạn)':''}</b><small>${sub}</small></span><em>${r}</em>${emMat(x.p, 1)}</div>`;
   }).join('') : '<div class="empty-box">Chưa có số liệu team.</div>';
   const m = $('#hgLs .me'); if(m) m.scrollIntoView({block:'center'});
 }
