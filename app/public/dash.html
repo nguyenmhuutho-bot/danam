@@ -598,32 +598,32 @@ body{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}
 .hcard.top b{color:var(--good)}.hcard.bot b{color:var(--bad)}
 /* 4.13.7: cảm xúc theo % dự kiến của NV: < 80 giận (ô đỏ nhấp nháy) · 80–100 lo (vàng) · ≥ 100 ôm tim (xanh lá) */
 .hero.em{position:relative;overflow:hidden}
-.hero.em .hmid,.hero.em .hl,.hero.em .hbar{margin-right:92px}
+.hero.em .hbar{margin-right:110px}
 .hero.em-low{background:linear-gradient(140deg,#B91C1C,#E11D48);border-color:rgba(255,255,255,.18);box-shadow:0 14px 30px -14px rgba(225,29,72,.7)}
 .hero.em-low::after{content:"";position:absolute;inset:0;border-radius:inherit;background:#FF6B6B;opacity:0;pointer-events:none;animation:emBlink 1.6s ease-in-out infinite}
 @keyframes emBlink{50%{opacity:.35}}
 .hero.em-mid{background:linear-gradient(140deg,#B45309,#F59E0B);border-color:rgba(255,255,255,.2);box-shadow:0 14px 30px -14px rgba(217,119,6,.7)}
 .hero.em-ok{background:linear-gradient(140deg,#047857,#16A34A);border-color:rgba(255,255,255,.2);box-shadow:0 14px 30px -14px rgba(22,163,74,.7)}
 .hero.em .hbar i{background:#fff}
-.emo{position:absolute;right:4px;bottom:-4px;width:92px;height:95px;z-index:1;pointer-events:none}
+.emo{position:absolute;right:6px;bottom:-4px;width:118px;height:122px;z-index:1;pointer-events:none}
 .emo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
-.emo.sm{position:relative;right:auto;bottom:auto;width:40px;height:42px;flex:none}
+.emo.sm{position:relative;right:auto;bottom:auto;width:46px;height:48px;flex:none}
 .emo.sm img{filter:drop-shadow(0 2px 3px rgba(0,0,0,.15))}
 .emo.e-tim img{transform-origin:50% 95%;animation:e-sway 2.8s ease-in-out infinite}
 @keyframes e-sway{0%,100%{transform:rotate(-4deg) scale(1)}25%{transform:rotate(0) scale(1.04,.98)}50%{transform:rotate(4deg) scale(1)}75%{transform:rotate(0) scale(1.04,.98)}}
 .emo .e-hf{position:absolute;width:18%;bottom:40%;opacity:0;animation:e-up 2.4s ease-out infinite}
 .emo .e-hf:nth-of-type(2){left:8%;animation-delay:.8s;width:14%}.emo .e-hf:nth-of-type(3){left:72%;animation-delay:1.6s}.emo .e-hf:nth-of-type(1){left:40%}
-@keyframes e-up{0%{opacity:0;transform:translateY(0) scale(.5)}20%{opacity:1}100%{opacity:0;transform:translateY(-56px) scale(1.1) rotate(15deg)}}
+@keyframes e-up{0%{opacity:0;transform:translateY(0) scale(.5)}20%{opacity:1}100%{opacity:0;transform:translateY(-70px) scale(1.1) rotate(15deg)}}
 .emo.e-lo img{transform-origin:50% 100%;animation:e-fret 2.2s ease-in-out infinite}
 @keyframes e-fret{0%,100%{transform:translateX(0) rotate(0)}10%{transform:translateX(-1.5px) rotate(-1.5deg)}20%{transform:translateX(1.5px) rotate(1.5deg)}30%{transform:translateX(-1.5px) rotate(-1deg)}40%{transform:translateX(1px) rotate(1deg)}50%,90%{transform:translateX(0) rotate(0) translateY(1px)}}
 .emo .e-dr{position:absolute;left:62%;top:30%;width:9%;opacity:0;animation:e-drop 1.9s ease-in infinite}
 .emo .e-dr.d2{left:20%;top:26%;animation-delay:.95s}
-@keyframes e-drop{0%{opacity:0;transform:translateY(0) scale(.6)}15%{opacity:1;transform:scale(1)}85%{opacity:1;transform:translateY(22px)}100%{opacity:0;transform:translateY(25px)}}
+@keyframes e-drop{0%{opacity:0;transform:translateY(0) scale(.6)}15%{opacity:1;transform:scale(1)}85%{opacity:1;transform:translateY(26px)}100%{opacity:0;transform:translateY(30px)}}
 .emo.e-gian img{transform-origin:50% 100%;animation:e-rage 1.2s ease-in-out infinite}
 @keyframes e-rage{0%,100%{transform:translateY(0) scale(1)}10%{transform:translate(-2px,-2px) rotate(-2deg) scale(1.03)}20%{transform:translate(2px,0) rotate(2deg) scale(1.03)}30%{transform:translate(-2px,-1px) rotate(-2deg) scale(1.05)}40%{transform:translate(2px,0) rotate(1deg) scale(1.03)}55%{transform:translateY(0) scale(1)}}
 .emo .e-sm{position:absolute;top:2%;width:30%;opacity:0;animation:e-puff 1.2s ease-out infinite}
 .emo .e-sm.l{left:-6%}.emo .e-sm.r{right:-8%;animation-delay:.6s}
-@keyframes e-puff{0%{opacity:0;transform:scale(.4) translateY(10px)}25%{opacity:.95}100%{opacity:0;transform:scale(1.3) translateY(-12px)}}
+@keyframes e-puff{0%{opacity:0;transform:scale(.4) translateY(10px)}25%{opacity:.95}100%{opacity:0;transform:scale(1.3) translateY(-14px)}}
 @media (prefers-reduced-motion:reduce){.emo *{animation:none!important}}
 @media (prefers-reduced-motion:reduce){.hero.em-low::after{animation:none!important}}
 .hbtn{font:inherit;color:inherit;width:100%;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}.hbtn:active{transform:scale(.97)}
@@ -631,7 +631,7 @@ body{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}
 .hg-seg button{min-height:38px!important;border-radius:11px!important;font-size:13.5px!important;font-weight:800;border:0;background:transparent;color:var(--mut)}
 .hg-seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 2px 8px -4px rgba(11,27,63,.4)}
 .hg-ls{max-height:62vh;overflow:auto;-webkit-overflow-scrolling:touch;display:grid;gap:6px;margin:0 -4px;padding:0 4px}
-.hg-r{display:grid;grid-template-columns:30px 1fr auto 40px;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
+.hg-r{display:grid;grid-template-columns:30px 1fr auto 46px;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
 .hg-r.me{border-color:#F5C330;background:rgba(245,195,48,.12)}
 .hg-r>i{font-style:normal;font:800 18px/1 "Big Shoulders",sans-serif;text-align:center;color:var(--mut)}
 .hg-r.top>i{color:var(--good)}.hg-r.bot>i{color:var(--bad)}
