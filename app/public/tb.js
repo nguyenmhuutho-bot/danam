@@ -75,6 +75,7 @@
     <div class="mu" id="tbToWho" style="font-size:12.5px;margin-top:6px"></div>
     <div id="tbPick" class="hide grid" style="margin-bottom:10px"></div>
     <div class="st" style="border:0;margin-top:6px"><div style="flex:1"><b>🚨 Tin khẩn</b><div class="mu">Hiện khung đỏ giữa màn hình, nhắc lại mỗi 15 phút đến khi NV hoàn tất (gửi cả LINE/Telegram nếu bật)</div></div><input type="checkbox" class="sw" id="tbUrg"></div>
+    <div class="st" style="border:0;margin-top:6px"><div style="flex:1"><b>Cần bấm "Đã nắm"</b><div class="mu">Tin nằm ở mục Của tôi của NV đến khi NV bấm Đã nắm. Tắt nếu chỉ là tin để biết.</div></div><input type="checkbox" class="sw" id="tbAck" checked></div>
     <div class="st" style="border:0"><div style="flex:1"><b>⏰ Hẹn giờ gửi</b><div class="mu">Bỏ trống = gửi ngay</div></div><input type="datetime-local" id="tbAt" style="max-width:56%;border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--card);color:var(--ink);font:inherit;font-size:16px"></div>
     <button class="b" id="tbGo" style="margin-top:8px">Gửi</button>
     <div id="tbSched" style="margin-top:8px"></div>
@@ -291,7 +292,11 @@
   async function loadAdmin(quiet) {
     try { T.adm = await api('/api/admin'); } catch (e) { if (!quiet) toast(e.message, 'err'); return; }
     const { kinds: K, cfg } = T.adm;
-    $('tbKinds').innerHTML = Object.keys(K).filter(k => k !== 'test').map(k => `<tr><td>${K[k].icon} ${esc(K[k].name)}${K[k].admin ? ' 🔒' : ''}</td>
+    // quy chuẩn 21/12: xếp theo 7 nhóm + Tin chung, ghi mức tin
+    const GN = { hn: 'Việc hằng ngày', dk: 'Việc định kỳ', tien: 'Tiền & đơn', ns: 'Nhân sự', kh: 'Khách hàng', bc: 'Báo cáo', ht: 'Hệ thống', chung: 'Tin chung' }, GO = Object.keys(GN);
+    const LV = { khan: 'Khẩn', lam: 'Cần làm', bc: 'Báo cáo', tt: 'Thông tin' };
+    let lastG = '';
+    $('tbKinds').innerHTML = Object.keys(K).filter(k => k !== 'test').sort((a, b) => GO.indexOf(K[a].g) - GO.indexOf(K[b].g)).map(k => `${K[k].g !== lastG ? `<tr><td colspan="3" style="padding-top:12px"><b>${esc(GN[lastG = K[k].g] || '')}</b></td></tr>` : ''}<tr><td>${esc(K[k].name)}${K[k].admin ? ' (chỉ ADMIN)' : ''}<div class="mu" style="font-size:12px">${LV[K[k].lv] || ''}${K[k].ack ? ' · cần Đã nắm' : ''}</div></td>
       <td class="c"><input type="checkbox" class="sw" data-r="staff" data-k="${k}" aria-label="NV nhận ${esc(K[k].name)}" ${cfg.staff[k] ? 'checked' : ''} ${K[k].admin ? 'disabled' : ''}></td>
       <td class="c"><input type="checkbox" class="sw" data-r="admin" data-k="${k}" aria-label="ADMIN nhận ${esc(K[k].name)}" ${cfg.admin[k] ? 'checked' : ''}></td></tr>`).join('');
     renderAcc(); renderGoogle(); loadAuto();
@@ -397,7 +402,7 @@
       const who = Array.isArray(to) ? to.length + ' người' : WHO[to] || ('Ca ' + to.slice(2) + ' hôm nay');
       if (!(await confirmAsk((urgent ? '🚨 Gửi TIN KHẨN' : 'Gửi thông báo') + ' tới ' + who + (at ? ' lúc ' + $('tbAt').value.replace('T', ' ') : '') + '?'))) return;
       save($('tbGo'), async () => {
-        const r = await api('/api/nsend', { title, body, to, urgent, img: TB_IMG, at });
+        const r = await api('/api/nsend', { title, body, to, urgent, img: TB_IMG, at, ack: $('tbAck').checked });
         $('tbTitle').value = $('tbBody').value = ''; $('tbAt').value = ''; TB_IMG = ''; $('tbImgPv').classList.add('hide'); $('tbImg').textContent = '🖼 Kèm ảnh';
         if ($('tbUrg').checked) { $('tbUrg').checked = false; $('tbUrg').onchange({ target: $('tbUrg') }); }
         if (r.scheduled) { toast('Đã hẹn giờ gửi'); loadSched(); } else toast('Đã gửi tới ' + r.sent + ' máy' + (r.failed ? ' · ' + r.failed + ' máy lỗi' : ''));

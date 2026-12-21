@@ -43,7 +43,7 @@ export function vpRoutes(H) {
       if (old) fail(400, 'Bạn đã khiếu nại, đang chờ quản lý duyệt.');
       const img = clip(b.img, 200) || null;
       await env.DB.prepare('INSERT INTO vp_kn(vid,row_id,name,reason,img,at) VALUES(?,?,?,?,?,?)').bind(v.id, v._row, s.name, reason, img, now()).run();
-      await notify(env, { kind: 'vp', title: '📮 ' + s.name + ' khiếu nại vi phạm #' + v.id, body: (v.label ? v.label + ': ' : '') + clip(v.content, 120) + '\nLý do: ' + reason, admin: true, staff: [], url: '/#vp' });
+      await notify(env, { kind: 'vp', level: 'lam', title: 'Khiếu nại · ' + s.name, body: 'Vi phạm #' + v.id + ' · ' + (v.label ? v.label + ': ' : '') + clip(v.content, 120) + '\nLý do: ' + reason, admin: true, staff: [], url: '/#vp' });
       return { ok: true };
     },
     'POST /api/vp/kn/cancel': async (env, req) => {
@@ -63,7 +63,7 @@ export function vpRoutes(H) {
         if (r) { const c = JSON.parse(r.c); c[11] = 'Huỷ do khiếu nại ' + nowInfo_().date + (reply ? ': ' + reply : ''); await G.update(k.row_id, c); }
       }
       await env.DB.prepare('UPDATE vp_kn SET st=?, reply=?, reply_at=? WHERE id=?').bind(ok ? 'ok' : 'no', reply || null, now(), k.id).run();
-      await notify(env, { kind: 'vp', title: ok ? '✅ Khiếu nại được chấp nhận' : '❌ Khiếu nại chưa được chấp nhận', body: 'Vi phạm #' + k.vid + (ok ? ' đã được huỷ.' : '.') + (reply ? '\nQuản lý: ' + reply : ''), staff: [k.name], admin: false, force: true, url: '/#vp' });
+      await notify(env, { kind: 'vp', level: 'tt', title: ok ? 'Khiếu nại · được chấp nhận' : 'Khiếu nại · chưa được chấp nhận', body: k.name + ', vi phạm #' + k.vid + (ok ? ' đã được huỷ' : ' giữ nguyên') + (reply ? '\nQuản lý: ' + reply : ''), staff: [k.name], admin: false, force: true, url: '/#vp' });
       return { ok: true };
     }
   };

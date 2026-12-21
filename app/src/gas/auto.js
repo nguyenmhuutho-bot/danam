@@ -158,11 +158,14 @@ function personal_(cfg, recs, alerts, keys, mode) {
   return out;
 }
 const REM_KEYS_ = { sang: /chua_nop_sang|can_bo_sung_sang/, chieu: /chua_nop_chieu|can_bo_sung_chieu/, vesinh: /chua_vs/, tiktok: /chua_tiktok/ };
-async function leaders_(G) {
-  // Trưởng ca (cấp 2) + Leader theo phân công hôm nay (kv pc_lead do phancong.js ghi, cron làm mới trước)
+async function leaders_(G, kind) {
+  // Quy chuẩn 21/12 — việc ai nấy nhận: Trưởng ca (cấp 2) + Leader đúng nhiệm vụ hôm nay (kv pc_lead do phancong.js ghi):
+  // Share sáng/chiều, TikTok → người trực MXH · Vệ sinh → 2 người 8NTTT · tin khác (tổng kết…) → chỉ Trưởng ca
   const tc = ((await G.db.prepare('SELECT name FROM acct WHERE role>=2').all()).results || []).map(x => x.name);
   let pl = null; try { const r = await G.db.prepare("SELECT v FROM kv WHERE k='pc_lead'").first(); pl = r && JSON.parse(r.v); } catch (e) {}
-  return [...new Set(tc.concat(pl && pl.date === nowInfo_().date ? pl.names : []))];
+  const by = pl && pl.date === nowInfo_().date ? (pl.by || { mxh: pl.names || [], img: pl.names || [] }) : {};
+  const task = kind === 'sang' || kind === 'chieu' || kind === 'tiktok' ? by.mxh : kind === 'vesinh' ? by.img : [];
+  return [...new Set(tc.concat(task || []))];
 }
 
 /**
@@ -174,20 +177,29 @@ async function deliver_(G, notify, kind, room, text, test, per) {
   if (!text) return;
   const plain = plainTags_(text);
   const lines = plain.split('\n');
-  const title = (test ? '[THỬ] ' : '') + lines[0].slice(0, 120);
-  const body = lines.slice(1).join('\n').trim() || lines[0];
-  const cfg = await getConfig_(G);
-  const lead = test ? [] : (await leaders_(G)).filter(n => cfg.staff.indexOf(n) >= 0);
-  await notify(G.env, { kind, title, body, url: '/', admin: true, staff: lead });
+  const cfg = await getConfig_(G), dd = nowInfo_().date;
+  // Quy chuẩn 21/12: tiêu đề "Nhóm · Vấn đề · số" ≤ 40 ký tự; tin gộp cho quản lý, tin riêng cho từng NV
+  const LBL = { sang: 'Share sáng', chieu: 'Share chiều', vesinh: 'Vệ sinh', tiktok: 'TikTok', summary: 'Truyền thông', rem: 'Nhắc việc' }[kind] || 'Việc';
+  const lateN = per ? Object.keys(per).filter(n => (per[n] || []).length).length : 0;
+  let title, level;
+  if (kind === 'summary') { title = 'Tổng kết truyền thông · ' + dd.slice(8) + '/' + dd.slice(5, 7); level = 'bc'; }
+  else if (kind === 'rem') { title = lines[0].replace(/^[^\p{L}\d]+/u, '').slice(0, 40) || 'Nhắc việc'; level = 'lam'; }
+  else if (lateN) { title = 'Trễ việc · ' + LBL + ' · ' + lateN + ' NV'; level = 'lam'; }
+  else { title = LBL + ' · đúng hạn hết'; level = 'bc'; }
+  if (test) title = '[THỬ] ' + title;
+  const body = (kind === 'rem' ? lines.slice(1) : lines).join('\n').trim() || lines[0];
+  const lead = test ? [] : (await leaders_(G, kind)).filter(n => cfg.staff.indexOf(n) >= 0);
+  await notify(G.env, { kind, title, body, url: '/', admin: true, staff: lead, level });
   if (!test) {
     const names = tagged_(text).filter(n => cfg.staff.indexOf(n) >= 0 && lead.indexOf(n) < 0);
-    const head = lines[0].replace(/^[^\p{L}\d]+/u, '').slice(0, 80);
     for (const n of names) {
       const my = per && per[n];
       if (per && !(my && my.length)) continue;
-      await notify(G.env, { kind, admin: false, staff: [n], url: '/',
-        title: (head || 'Việc của bạn') + ' · ' + n,
-        body: my && my.length ? my.join('\n') : 'Bạn có tên trong tin "' + head + '". Mở app xem việc của bạn.' });
+      // "⏳ Share ca sáng: bạn chưa làm (hạn 09:30)" → "Huy (118), Share ca sáng: bạn chưa làm (hạn 09:30), làm ngay nhé"
+      const mine = (my || []).map(l => String(l).replace(/^[^\p{L}\d]+/u, ''));
+      await notify(G.env, { kind, admin: false, staff: [n], url: '/', level: 'lam',
+        title: kind === 'rem' ? title : LBL + ' · ' + (kind === 'summary' ? 'còn việc trễ' : 'quá hạn'),
+        body: mine.length ? n + ', ' + mine.join('; ') + ', làm ngay nhé' : n + ', bạn có việc trong tin "' + title + '", mở app xem nhé' });
     }
   }
   if (test || (await G.prop('APP_EXT')) !== '1') return;

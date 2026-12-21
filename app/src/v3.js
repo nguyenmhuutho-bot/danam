@@ -57,7 +57,7 @@ export function v3Routes(H) {
     const staff = to === 'admin' ? false : to === 'all' || to === true ? true : Array.isArray(to) ? to : true;
     const r = await notify(env, {
       kind: p.kind || 'msg', title: p.title || (p.urgent ? 'Tin khẩn' : 'Thông báo'), body: p.body, staff, admin: true, force: true,
-      urgent: p.urgent ? 1 : 0, img: p.img || '', sender: p.sender || '@admin', due: p.due || '', need_img: p.need_img ? 1 : 0
+      urgent: p.urgent ? 1 : 0, img: p.img || '', sender: p.sender || '@admin', due: p.due || '', need_img: p.need_img ? 1 : 0, ack: p.ack === undefined ? undefined : !!p.ack
     });
     if (p.urgent) {
       const G = G0(env);
@@ -168,12 +168,12 @@ export function v3Routes(H) {
     /** Hộp thư: tin 30 ngày + trạng thái của tôi; người gửi / ADMIN có số ✓ / 👁 */
     'GET /api/inbox': async (env, req) => {
       const s = await session(env, req), v = visibleSql(s), who = whoOf(s);
-      const items = (await env.DB.prepare('SELECT n.id,n.at,n.kind,n.title,n.body,n.url,n.urgent,n.img,n.sender,n.due,n.need_img,n.closed,n.to_staff, st.seen, st.done, st.files FROM notifs n ' +
+      const items = (await env.DB.prepare('SELECT n.id,n.at,n.kind,n.title,n.body,n.url,n.urgent,n.img,n.sender,n.due,n.need_img,n.closed,n.lv,n.ack,n.to_staff, st.seen, st.done, st.files FROM notifs n ' +
         'LEFT JOIN nstat st ON st.nid=n.id AND st.who=? WHERE n.at>? AND ' + v.where.replace(/to_/g, 'n.to_') + ' ORDER BY n.id DESC LIMIT 300')
         .bind(who, now() - 30 * DAY, ...v.args).all()).results || [];
       // tin do tôi gửi (Leader) cũng hiện dù không nằm trong danh sách nhận
       if (s.role === 'staff' && s.level >= 1) {
-        const mine = (await env.DB.prepare('SELECT id,at,kind,title,body,url,urgent,img,sender,due,need_img,closed,to_staff FROM notifs WHERE sender=? AND at>? ORDER BY id DESC LIMIT 100').bind(s.name, now() - 30 * DAY).all()).results || [];
+        const mine = (await env.DB.prepare('SELECT id,at,kind,title,body,url,urgent,img,sender,due,need_img,closed,lv,ack,to_staff FROM notifs WHERE sender=? AND at>? ORDER BY id DESC LIMIT 100').bind(s.name, now() - 30 * DAY).all()).results || [];
         const have = new Set(items.map(x => x.id));
         mine.forEach(x => { if (!have.has(x.id)) { x.seen = 1; x.mineOnly = 1; items.push(x); } });
         items.sort((a, b) => b.id - a.id);
@@ -237,7 +237,7 @@ export function v3Routes(H) {
       const done = new Set(((await env.DB.prepare('SELECT who FROM nstat WHERE nid=? AND done IS NOT NULL').bind(id).all()).results || []).map(x => x.who));
       let left = (await recipients(env, n)).filter(x => !done.has(x));
       if (Array.isArray(b.names)) left = left.filter(x => b.names.includes(x));
-      const r = await pushTo(env, await devicesOf(env, left, false), { id, kind: n.kind, title: '🔁 Nhắc lại: ' + n.title, body: n.body || '', url: '/#tb', urgent: n.urgent });
+      const r = await pushTo(env, await devicesOf(env, left, false), { id, kind: n.kind, title: 'Nhắc lại · ' + String(n.title).replace(/^Khẩn · /, ''), body: n.body || '', url: '/#tb', urgent: n.urgent });
       return Object.assign({ people: left.length }, r);
     },
     /** Số người từng nhóm nhận (theo lịch hôm nay, lúc này) cho ô "Gửi tới" */
@@ -255,7 +255,7 @@ export function v3Routes(H) {
       const p = {
         title: clip(b.title, 200), body: clip(b.body, 3000), to: Array.isArray(b.to) ? b.to.map(String).slice(0, 200) : GROUPS.includes(b.to) ? b.to : b.to === 'chieu' ? 'toi' : 'all',
         urgent: !!b.urgent && s.level >= 2, due: /^\d{1,2}:\d{2}$/.test(b.due || '') ? b.due : '', need_img: !!b.need_img,
-        kind: b.due ? 'tb' : 'msg', sender: s.role === 'admin' ? '@admin' : s.name
+        kind: b.due ? 'tb' : 'msg', sender: s.role === 'admin' ? '@admin' : s.name, ack: b.ack !== false
       };
       if (!p.title && !p.body) fail(400, 'Nhập tiêu đề hoặc nội dung.');
       if (b.img) p.img = await saveImg(env, b.img, 'tin');
@@ -300,7 +300,7 @@ export function v3Routes(H) {
       const img = b.img ? await saveImg(env, b.img, 'gopy') : '';
       const r = await env.DB.prepare('INSERT INTO gopy(at,who,anon,tok,cat,body,img) VALUES(?,?,?,?,?,?,?)')
         .bind(now(), s.role === 'admin' ? '@admin' : s.name, b.anon ? 1 : 0, s.token, cat, text, img).run();
-      await pushTo(env, await devicesOf(env, [], true), { id: 0, kind: 'msg', title: '💬 Góp ý mới · ' + CATS[cat], body: (b.anon ? 'Ẩn danh: ' : s.name + ': ') + text.slice(0, 200), url: '/#gopy' });
+      await pushTo(env, await devicesOf(env, [], true), { id: 0, kind: 'msg', title: 'Góp ý · ' + CATS[cat], body: (b.anon ? 'Ẩn danh: ' : s.name + ': ') + text.slice(0, 200), url: '/#gopy' });
       return { id: r.meta.last_row_id };
     },
     /** NV: góp ý của mình (ẩn danh chỉ máy gửi thấy) · ADMIN: tất cả (ẩn danh không lộ tên) */
@@ -325,7 +325,7 @@ export function v3Routes(H) {
       if (reply && reply !== g.reply) {
         const devs = g.anon ? ((await env.DB.prepare('SELECT d.*, s.role, s.name, s.read_id FROM devices d JOIN sessions s ON s.token=d.token WHERE d.token=?').bind(g.tok).all()).results || [])
           : await devicesOf(env, [g.who], false);
-        await pushTo(env, devs, { id: 0, kind: 'msg', title: '💬 Quản lý đã trả lời góp ý', body: reply.slice(0, 200), url: '/#gopy' });
+        await pushTo(env, devs, { id: 0, kind: 'msg', title: 'Góp ý · quản lý đã trả lời', body: reply.slice(0, 200), url: '/#gopy' });
       }
       return { ok: true };
     },
@@ -356,7 +356,7 @@ export function v3Routes(H) {
       if (old && old.st === 0 && now() - old.at < 10 * 60000) fail(429, 'Đã báo Quản lý rồi, chờ duyệt nhé.');
       const tok = Math.random().toString(36).slice(2) + now().toString(36);
       await env.DB.prepare('INSERT INTO pwreq(name,at,st,tok) VALUES(?,?,0,?) ON CONFLICT(name) DO UPDATE SET at=excluded.at, st=0, tok=excluded.tok, done_at=NULL').bind(name, now(), tok).run();
-      await pushTo(env, await devicesOf(env, [], true), { id: 0, kind: 'msg', title: '🔑 ' + name + ' xin đặt lại mật khẩu', body: 'Bấm để Duyệt hoặc Từ chối.', url: '/#pwreq' });
+      await pushTo(env, await devicesOf(env, [], true), { id: 0, kind: 'msg', title: 'Mật khẩu · ' + name + ' xin đặt lại', body: 'Bấm để duyệt hoặc từ chối', url: '/#pwreq' });
       return { ok: true, name, tok };
     },
     /** Máy đã gửi xem kết quả: st 0 chờ · 1 duyệt · 2 từ chối */
@@ -376,7 +376,7 @@ export function v3Routes(H) {
       await env.DB.prepare('UPDATE pwreq SET st=?, done_at=? WHERE name=?').bind(ok ? 1 : 2, now(), name).run();
       if (ok) {
         await env.DB.prepare('UPDATE acct SET pw=NULL WHERE name=?').bind(name).run();
-        await pushTo(env, await devicesOf(env, [name], false), { id: 0, kind: 'msg', title: '🔑 Mật khẩu đã được đặt lại', body: 'Đăng nhập bằng mật khẩu mặc định rồi đổi mật khẩu mới nhé.', url: '/' });
+        await pushTo(env, await devicesOf(env, [name], false), { id: 0, kind: 'msg', title: 'Mật khẩu · đã đặt lại', body: name + ', đăng nhập bằng mật khẩu mặc định rồi đổi mật khẩu mới nhé', url: '/' });
       }
       return { ok: true };
     },
@@ -394,7 +394,7 @@ export function v3Routes(H) {
         const left = (await recipients(env, n)).filter(x => !done.has(x));
         await kvSet(env, 'urg:' + n.id, now());
         if (!left.length) { await env.DB.prepare('UPDATE notifs SET closed=1 WHERE id=?').bind(n.id).run(); continue; }
-        await pushTo(env, await devicesOf(env, left, false), { id: n.id, kind: n.kind, title: '🚨 Nhắc lại tin khẩn: ' + n.title, body: n.body || '', url: '/#tb', urgent: 1 });
+        await pushTo(env, await devicesOf(env, left, false), { id: n.id, kind: n.kind, title: 'Khẩn · nhắc lại · ' + String(n.title).replace(/^Khẩn · /, ''), body: n.body || '', url: '/#tb', urgent: 1 });
       }
     }
   };

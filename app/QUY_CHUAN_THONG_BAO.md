@@ -131,7 +131,7 @@ Khi đẩy lên điện thoại, báo cáo chỉ có chữ. Mở trong app thì 
 - Nội dung: doanh số / target · thi đua ST · chuyên cần top / bét · vi phạm theo loại · việc cần sửa tháng tới.
 - Trong app: vòng Doanh số, vòng Chuyên cần, so sánh với tháng trước.
 
-## 9. Việc cần sửa code (sau khi anh duyệt file này)
+## 9. Việc cần sửa code — đã làm ở bản 4.14.0 (21/12)
 1. Thêm `level` (khan | lam | bc | tt) và `group` cho từng loại tin trong `kinds.js`; gộp các loại trùng.
 2. `notify()`:
    - ép người gửi "58250 - AI";

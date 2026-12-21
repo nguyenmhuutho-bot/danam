@@ -285,7 +285,7 @@ export function lichRoutes(H) {
       if (kind === 'pg') for (const [i, at] of [[1, lk - 12 * 3600e3], [2, lk - 2 * 3600e3]]) {
         await once('lichrem:' + kind + ':' + week + ':' + i, at, async () => {
           const ms = await missing(week);
-          if (ms.length) await notify(env, { kind: 'lich', title: '📅 Nhắc ' + what, body: 'Bạn chưa ' + what + ' ' + lab + '. Hạn chót ' + hh + '. Vào Công việc › Ca làm việc › Đăng ký lịch.', staff: ms, admin: false, force: true, url: '/#lich' });
+          for (const n of ms) await notify(env, { kind: 'lich', level: 'lam', title: 'Lịch · nhắc ' + what, body: n + ', bạn chưa ' + what + ' ' + lab + ', khoá lúc ' + hh + ' nhé. Vào Lịch làm việc › Đăng ký lịch', staff: [n], admin: false, force: true, url: '/#lich' });
         });
       }
       if (kind === 'pg') await once('lichsnap:' + prev, lockFn(prev) + 60e3, () => snapWeek(env, prev));
@@ -304,9 +304,9 @@ export function lichRoutes(H) {
             return s1 && s2 ? '' : DOW[i] + ' ' + dm(d) + ' thiếu ' + (!s1 && !s2 ? 'sáng + tối' : !s1 ? 'sáng' : 'tối');
           }).filter(Boolean);
           const ms = await missing(prev);
-          body = (holes.length ? '⚠️ Trống ca: ' + holes.join('; ') + '. Vào Đăng ký lịch để xếp tay.' : '✅ Ngày nào cũng có PG sáng và tối.') + (ms.length ? '\nPG chưa chọn đủ: ' + ms.join(', ') : '');
+          body = (holes.length ? 'Trống ca: ' + holes.join('; ') + '. Vào Đăng ký lịch để xếp tay.' : 'Ngày nào cũng có PG sáng và tối.') + (ms.length ? '\nPG chưa chọn đủ: ' + ms.join(', ') : '');
         }
-        await notify(env, { kind: 'lich', title: '🔒 Đã khoá ' + what + ' ' + plab, body, admin: true, staff: [], url: '/#lich' });
+        await notify(env, { kind: 'lich', level: /Trống ca|chưa chọn/.test(body) ? 'lam' : 'tt', title: 'Lịch · đã khoá ' + (kind === 'nv' ? 'đăng ký OFF' : 'ca PG'), body: plab + ': ' + body, admin: true, staff: [], url: '/#lich' });
       });
     }
   }
@@ -371,7 +371,7 @@ export function lichRoutes(H) {
         const v = { hS: hClip(b.hS), hC: hClip(b.hC), hG: hClip(b.hG), at: now() };
         if (!v.hS && !v.hC && !v.hG) fail(400, 'Nhập giờ muốn đổi.');
         q[s.name] = v;
-        await notify(env, { kind: 'lich', title: '🕘 ' + s.name + ' xin đổi giờ ca', body: [v.hS && 'Sáng ' + v.hS, v.hC && 'Chiều ' + v.hC, v.hG && 'Gãy ' + v.hG].filter(Boolean).join(' · ') + '. Duyệt ở Quản trị › Lịch làm việc · Cài đặt.', admin: true, staff: [], url: '/#lichcf' });
+        await notify(env, { kind: 'lich', level: 'lam', title: 'Lịch · ' + s.name + ' xin đổi giờ ca', body: [v.hS && 'Sáng ' + v.hS, v.hC && 'Chiều ' + v.hC, v.hG && 'Gãy ' + v.hG].filter(Boolean).join(' · ') + '. Duyệt ở Quản trị › Lịch làm việc · Cài đặt.', admin: true, staff: [], url: '/#lichcf' });
       }
       await kvSet(env, 'pg_hreq', q); await bump(env);
       return { ok: true };
@@ -383,7 +383,7 @@ export function lichRoutes(H) {
       const cfg = await pgCfg(env);
       if (b.ok && cfg[n]) { ['hS', 'hC', 'hG'].forEach(k => { if (r[k]) cfg[n][k] = r[k]; }); await kvSet(env, 'pg_cfg', cfg); }
       delete q[n]; await kvSet(env, 'pg_hreq', q); await bump(env);
-      await notify(env, { kind: 'lich', title: b.ok ? '✅ Đã duyệt giờ ca mới' : '❌ Chưa duyệt đổi giờ ca', body: b.ok ? 'Giờ ca của bạn: ' + ['Sáng ' + (cfg[n].hS || '-'), 'Chiều ' + (cfg[n].hC || '-'), 'Gãy ' + (cfg[n].hG || '-')].join(' · ') : 'Giờ ca giữ như cũ. Hỏi lại quản lý nếu cần.', staff: [n], admin: false, force: true, url: '/#lich' });
+      await notify(env, { kind: 'lich', title: b.ok ? 'Lịch · đã duyệt giờ ca mới' : 'Lịch · chưa duyệt đổi giờ ca', body: b.ok ? n + ', giờ ca của bạn: ' + ['Sáng ' + (cfg[n].hS || '-'), 'Chiều ' + (cfg[n].hC || '-'), 'Gãy ' + (cfg[n].hG || '-')].join(' · ') : n + ', giờ ca giữ như cũ, hỏi lại quản lý nếu cần nhé', staff: [n], admin: false, force: true, url: '/#lich' });
       return { cfg, hreq: q };
     },
     'POST /api/lich/hdef': async (env, req) => {
@@ -429,7 +429,7 @@ export function lichRoutes(H) {
       const users = {}; ppl.forEach(p => { users[p.user] = p.short; });
       const unmatched = Object.keys(users).filter(u => !appNameOf(names, u, users[u])).map(u => users[u] + ' (' + u + ')');
       const range = dm(days[0]) + '–' + dm(days[days.length - 1]);
-      await notify(env, { kind: 'lich', title: '📅 Đã có lịch làm việc ' + range, body: 'Xem ca của bạn ở Công việc › Ca làm việc › Ca của tôi.', staff: true, admin: true, force: true, url: '/#lich' });
+      await notify(env, { kind: 'lich', level: 'tt', ack: 1, title: 'Lịch · tuần ' + range + ' đã có', body: 'Xem ca của bạn ở Lịch làm việc › Ca của tôi, rồi bấm Đã nắm nhé', staff: true, admin: true, force: true, url: '/#lich' });
       return { ok: true, people: Object.keys(users).length, days: days.length, range, unmatched };
     },
     _weekView: weekView,

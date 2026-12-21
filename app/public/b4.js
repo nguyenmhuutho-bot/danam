@@ -389,7 +389,7 @@
     const s = A().sheet({ title: 'Nhắc việc · Vi phạm · Báo cáo', html: '<div class="sk" style="height:200px"></div>' });
     const L = [['nhac', 'Nhắc 3 bậc', '30 phút trước hạn nhắc NV · tới hạn báo Leader · trễ 1 giờ báo QL'], ['autovp', 'Tự ghi vi phạm', '23:00 ghi lỗi cho việc trễ / không làm (trừ OFF, báo nghỉ)'],
       ['quy', 'Kiểm quỹ theo ca', 'Kết ca +15 phút kiểm quỹ; hết ca còn giữ sau 45 phút = lỗi + báo QL'], ['silent', 'Cảnh báo script CVQL', 'Script im quá 15 phút trong giờ làm thì báo'],
-      ['bc', 'Báo cáo QL', '07:30 · cuối ngày 22:05 · tuần (CN) · tháng (ngày cuối)']];
+      ['bc', 'Báo cáo QL', 'Kết ngày 22:05 · tuần T2 07:30 · tháng ngày 1 07:30']];
     let C = null;
     const draw = () => {
       s.body.innerHTML = '<div class="a3c">' + L.map(x => '<div class="b4sw" style="border-top:0"><span><b>' + x[1] + '</b><small>' + x[2] + '</small></span><input type="checkbox" data-c="' + x[0] + '"' + (C.cfg[x[0]] ? ' checked' : '') + '></div>').join('') + '</div>' +
@@ -398,7 +398,7 @@
         '<label class="lb">Báo khẩn khi sau đóng cửa NV giữ trên (triệu)</label><input class="a3-in" id="cfBig" inputmode="numeric" value="' + Math.round(C.cfg.bigCash / 1e6) + '">' +
         '<button class="a3-btn" id="cfSave">Lưu</button></div>' +
         '<div class="a3c"><b>Gửi thử báo cáo ngay</b><div class="b4mu">' + (C.hold ? C.hold + ' tin đang chờ người nhận vào ca' : 'Không có tin đang chờ') + '</div><div class="a3-chips" style="margin-top:8px">' +
-        [['sang', 'Sáng'], ['toi', 'Cuối ngày'], ['tuan', 'Tuần'], ['thang', 'Tháng']].map(x => '<button class="a3-chip" data-t="' + x[0] + '">' + x[1] + '</button>').join('') + '</div></div>';
+        [['toi', 'Kết ngày'], ['tuan', 'Tuần'], ['thang', 'Tháng']].map(x => '<button class="a3-chip" data-t="' + x[0] + '">' + x[1] + '</button>').join('') + '</div></div>';
     };
     s.body.addEventListener('change', async e => { const c = e.target.dataset && e.target.dataset.c; if (!c) return; try { C.cfg = (await J('/api/b4/cfg', { [c]: e.target.checked })).cfg; toast('Đã lưu'); } catch (er) { toast(er.message, 'err'); } });
     s.body.addEventListener('click', async e => {
@@ -465,6 +465,26 @@
     const m = [[/#dk/, dkSheet], [/#gn/, gnSheet], [/#cc/, ccSheet]].find(x => x[0].test(h));
     if (m) { history.replaceState(null, '', '/'); setTimeout(m[1], 500); }
   }
-  window.B4 = { home, load, kpi: () => B.d && B.d.kpi, dkSheet, gnSheet, ccSheet, cfgSheet, toiSheet, dbTop, open: u => { const m = [[/#dk/, dkSheet], [/#gn/, gnSheet], [/#cc/, ccSheet]].find(x => x[0].test(u)); if (m) { m[1](); return true; } return false; } };
+  /** Quy chuẩn 21/12: màn báo cáo — vòng tròn số liệu + kết luận + 5 dòng + chi tiết */
+  function bcRing(r) {
+    const v = Math.max(0, Math.min(100, +r.v || 0)), C = 2 * Math.PI * 42, col = v >= 90 ? 'var(--a-green,#16A34A)' : v >= 75 ? '#D97706' : 'var(--a-red,#E11D48)';
+    return '<div class="bcr"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--a-line,#E5E7EB)" stroke-width="10"/>' +
+      '<circle cx="50" cy="50" r="42" fill="none" stroke="' + col + '" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="' + C + '" style="--o:' + (C * (1 - v / 100)) + '" transform="rotate(-90 50 50)"/></svg>' +
+      '<b>' + (+r.v || 0) + '%</b><span>' + esc(r.l) + '</span><small>' + esc(r.s || '') + '</small></div>';
+  }
+  function bcSheet(k) {
+    const sh = A().sheet({ title: 'Báo cáo', html: '<div class="sk" style="height:220px"></div>' });
+    J('/api/b4/bc?k=' + encodeURIComponent(k)).then(d => {
+      sh.body.innerHTML = '<style data-keep>.bcw{display:flex;gap:14px;justify-content:center;margin:6px 0 14px}.bcr{position:relative;width:132px;text-align:center}.bcr svg{width:132px;height:132px}.bcr svg circle+circle{animation:bcR 1s cubic-bezier(.2,.8,.2,1) .1s forwards}@keyframes bcR{to{stroke-dashoffset:var(--o)}}' +
+        '.bcr b{position:absolute;top:44px;left:0;right:0;font:800 26px/1 "Big Shoulders Display",system-ui}.bcr span{display:block;font-weight:700;font-size:13.5px;margin-top:2px}.bcr small{color:var(--a-mu,#64748B);font-size:12px}' +
+        '.bcl{margin:0;padding:0;list-style:none}.bcl li{padding:9px 0;border-top:1px solid var(--a-line,#E5E7EB);font-size:14.5px}.bcl li:first-child{border-top:0}' +
+        '@media (prefers-reduced-motion:reduce){.bcr svg circle+circle{animation:none;stroke-dashoffset:var(--o)}}</style>' +
+        '<h3 style="margin:0 0 2px">' + esc(d.t) + '</h3><p class="a3-mu" style="margin:0 0 6px">' + esc(d.kl || '') + ' · 58250 - AI</p>' +
+        '<div class="bcw">' + (d.rings || []).map(bcRing).join('') + '</div>' +
+        '<div class="a3c"><ul class="bcl">' + (d.lines || []).map(l => '<li>' + esc(l) + '</li>').join('') + '</ul></div>' +
+        ((d.detail || []).length ? '<div class="a3c"><b>Chi tiết</b><ul class="bcl" style="margin-top:6px">' + d.detail.map(l => '<li>' + esc(l) + '</li>').join('') + '</ul></div>' : '');
+    }).catch(e => { sh.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; });
+  }
+  window.B4 = { home, load, kpi: () => B.d && B.d.kpi, dkSheet, gnSheet, ccSheet, cfgSheet, toiSheet, dbTop, open: u => { const bc = /#bc=([\w:-]+)/.exec(u); if (bc) { bcSheet(bc[1]); return true; } const m = [[/#dk/, dkSheet], [/#gn/, gnSheet], [/#cc/, ccSheet]].find(x => x[0].test(u)); if (m) { m[1](); return true; } return false; } };
   document.addEventListener('DOMContentLoaded', () => { if (!localStorage.getItem('tok')) return; css(); load(); hash(); setInterval(() => { if (document.visibilityState === 'visible') load(); }, 180000); });
 })();

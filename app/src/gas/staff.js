@@ -260,9 +260,11 @@ export async function setOff(G, name, on, why) {
   const by = G.sess && G.sess.level >= 2 && G.sess.name !== name ? ' (ADMIN ghi thay)' : '';
   if (G.notify && (on || (had && had.nghi))) {
     try {
-      await G.notify(G.env, { kind: 'nghi', admin: true, staff: [], url: '/#hn',
-        title: on ? '😴 ' + name + ' báo nghỉ hôm nay' + by : '↩️ ' + name + ' huỷ báo nghỉ' + by,
-        body: on ? 'Lý do: ' + (why || '—') + ' · lúc ' + now.hm : 'Đi làm lại · lúc ' + now.hm });
+      // quy chuẩn 21/12: báo nghỉ đột xuất = Khẩn, gửi ADMIN + Trưởng ca; huỷ báo nghỉ = Thông tin
+      const tc = ((await G.db.prepare('SELECT name FROM acct WHERE role>=2').all()).results || []).map(x => x.name).filter(n => n !== name);
+      await G.notify(G.env, { kind: 'nghi', admin: true, staff: tc, force: true, url: '/#hn', level: on ? 'khan' : 'tt',
+        title: on ? name + ' nghỉ hôm nay' + by : 'Nhân sự · ' + name + ' huỷ báo nghỉ',
+        body: on ? 'Lý do: ' + (why || '—') + ' · báo lúc ' + now.hm : name + ' đi làm lại · lúc ' + now.hm + by });
     } catch (e) { console.warn('notify nghi', e); }
   }
   return getState(G);

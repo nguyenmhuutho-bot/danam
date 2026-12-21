@@ -319,6 +319,7 @@ html[data-theme=dark] .ca-c.li-bad{background:#3F1212;color:#FCA5A5}
 /* 4.11: icon + màu theo loại tin; tin khẩn chưa đọc nháy đỏ */
 .nt .ni{background:var(--kb,var(--a-bsoft));color:var(--kc,var(--a-blue))}
 html[data-theme=dark] .nt .ni{background:color-mix(in srgb,var(--kc,#4C8DFF) 24%,transparent);color:color-mix(in srgb,var(--kc,#4C8DFF) 55%,#fff)}
+.nt.fin h5{text-decoration:line-through;opacity:.6}.nt.fin p{opacity:.6}
 .nt.uu.new{box-shadow:0 0 0 1.5px var(--a-red),var(--a-sh);animation:a3-in .45s var(--a-spring) forwards,ntBlink 1.4s ease-in-out .5s infinite}
 .nt.uu.new .ni{animation:ntIc 1.4s ease-in-out infinite}
 @keyframes ntBlink{0%,100%{background:var(--a-card)}50%{background:var(--a-rsoft);box-shadow:0 0 0 3px var(--a-red),0 10px 26px -10px rgba(225,29,72,.55)}}
@@ -1469,7 +1470,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     const t = S.state.tasks[k];
     const ok = await window.ask({ icon: '🔔', t: 'Nhắc ' + names.length + ' người chưa làm ' + TNAME[k] + '?', d: names.join(', '), ok: 'Gửi nhắc' });
     if (!ok) return;
-    try { await J('/api/nsend', { title: 'Nhắc: ' + TNAME[k], body: 'Bạn chưa hoàn tất ' + TNAME[k] + ' (hạn ' + t.deadline + '). Vào app làm ngay nhé!', to: names }); toast('Đã nhắc ' + names.length + ' người'); }
+    try { await J('/api/nsend', { title: TNAME[k] + ' · nhắc', body: 'Bạn chưa hoàn tất ' + TNAME[k] + ' (hạn ' + t.deadline + '), vào app làm ngay nhé', to: names, ack: false }); toast('Đã nhắc ' + names.length + ' người'); }
     catch (e) { toast(e.message, 'err'); }
   }
   function teamSheet(k) {
@@ -2040,7 +2041,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     if (['sang', 'chieu', 'vesinh'].indexOf(x.kind) >= 0 && S.state && S.me) { const r = (S.state.records[S.me] || {})[x.kind]; if (r) return true; }
     return x.kind === 'summary' || x.kind === 'test';
   }
-  const isDone = x => !!x.done || (x.id <= IN.readId && !x.urgent && !x.due) || autoDone(x) || !!x.mineOnly;
+  const isDone = x => !!x.done || x.closed === 2 || (x.id <= IN.readId && !x.urgent && !x.due && !x.ack) || autoDone(x) || !!x.mineOnly;
   const isLeaderMine = x => !isAdmin() && x.sender === (ME().name);
   const isMine = x => x.sender && x.sender === (isAdmin() ? '@admin' : ME().name);
   async function loadInbox() {
@@ -2058,6 +2059,8 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
   function qlGrp(x) {
     const hot = (x.urgent && !x.closed && Date.now() - x.at < 864e5) || ((x.kind === 'err' || x.kind === 'nghi') && Date.now() - x.at < 864e5);
     const chung = x.sender || x.kind === 'msg' || x.kind === 'tb' || x.kind === 'dangbai';
+    // quy chuẩn 21/12: theo mức tin (lv) — Khẩn · Cần làm · Báo cáo · Thông tin (= Chung); Tiền & đơn tách riêng
+    if (x.lv && !hot) return x.kind === 'cvql' || x.kind === 'quy' ? 'tien' : chung || x.lv === 'tt' ? 'chung' : x.lv === 'bc' ? 'bc' : 'xl';
     return hot ? 'khan' : x.kind === 'cvql' || x.kind === 'quy' ? 'tien'
       : ['chat', 'vp', 'gn', 'bc', 'lich'].indexOf(x.kind) >= 0 || /#(pwreq|vp|gn|gopy|lich|chat)/.test(x.url || '') ? 'xl' : chung ? 'chung' : 'bc';
   }
@@ -2082,13 +2085,14 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     const icn = kc[0];
     const stat = x.stat && x.sender ? '<span class="stat" data-a3="nst" data-id="' + x.id + '">' + ic('check') + x.stat.done + '/' + x.stat.n + ' ' + ic('eye') + x.stat.seen + '/' + x.stat.n + '</span>' : '';
     const mineDone = x.done ? '<span class="tag g">✓ Hoàn tất ' + esc(when(x.done)) + '</span>' : '';
-    return '<div class="nt' + (urg ? ' uu' : '') + (due ? ' due' : '') + (!x.seen && !x.mineOnly && !isMine(x) ? ' new' : '') + (IN.open === x.id ? ' open' : '') + '" style="--i:' + i + ';--kc:' + kc[1] + ';--kb:' + kc[2] + '" data-a3="nt" data-id="' + x.id + '" role="button" tabindex="0">' +
+    const fin = x.closed === 2;
+    return '<div class="nt' + (fin ? ' fin' : '') + (urg ? ' uu' : '') + (due ? ' due' : '') + (!x.seen && !x.mineOnly && !isMine(x) ? ' new' : '') + (IN.open === x.id ? ' open' : '') + '" style="--i:' + i + ';--kc:' + kc[1] + ';--kb:' + kc[2] + '" data-a3="nt" data-id="' + x.id + '" role="button" tabindex="0">' +
       '<span class="ni">' + ic(icn) + '</span><h5>' + esc(x.title) + '</h5>' + (x.body ? '<p>' + esc(x.body) + '</p>' : '') +
       (x.img && IN.open === x.id ? '<img class="im" alt="Ảnh kèm" src="' + esc(thumb(x.img, 900)) + '" data-a3="nimg" data-id="' + x.img + '">' : '') +
-      '<div class="nm"><span>' + esc(when(x.at)) + '</span>' + (x.sender && x.sender !== '@admin' ? '<span>· ' + esc(x.sender) + '</span>' : '') +
+      '<div class="nm"><span>' + esc(when(x.at)) + '</span><span>· ' + esc(x.sender && x.sender !== '@admin' ? x.sender : x.sender ? 'Quản lý' : '58250 - AI') + '</span>' + (fin ? '<span class="tag g">Đã xong</span>' : '') +
       (urg ? '<span class="tag u">KHẨN</span>' : '') + (due ? '<span class="tag d">Hạn ' + esc(x.due) + '</span>' : '') + (x.need_img ? '<span class="tag d">Cần ảnh</span>' : '') + (x.img && IN.open !== x.id ? '<span>' + ic('img', 'ic') + '</span>' : '') + mineDone + stat + '</div>' +
       (IN.open === x.id && !isAdmin() && !x.mineOnly ? '<div class="act">' + (x.done ? '<button class="a3-btn sec sm" data-a3="nundo" data-id="' + x.id + '">Bỏ hoàn tất</button>'
-        : '<button class="a3-btn" data-a3="ndone" data-id="' + x.id + '">' + ic(x.need_img ? 'cam' : 'check') + (x.need_img ? 'Chụp ảnh & Hoàn tất' : 'Hoàn tất') + '</button>') + '</div>' : '') +
+        : '<button class="a3-btn" data-a3="ndone" data-id="' + x.id + '">' + ic(x.need_img ? 'cam' : 'check') + (x.need_img ? 'Chụp ảnh & Hoàn tất' : x.ack && !x.due ? 'Đã nắm' : 'Hoàn tất') + '</button>') + '</div>' : '') +
       (IN.open === x.id && isAdmin() && urg && !x.closed ? '<div class="act"><button class="a3-btn red sm" data-a3="nclose" data-id="' + x.id + '">Kết thúc tin khẩn</button></div>' : '') + '</div>';
   }
   let a3grp = () => '';
@@ -2470,7 +2474,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     const d = e.data || {};
     if (d.t === 'push') loadInbox();
     if (d.t === 'upd') window.__upd58 = 1;   // có bản mới: mở lại app (quay lại từ nền) sẽ tự tải bản mới
-    if (d.t === 'open') { if (window.CHAT && CHAT.open(d.url)) return; if (/#quy/.test(d.url)) quySheet(); else if (/#cvql/.test(d.url)) cvqlSheet(); else if (/#gopy/.test(d.url)) gopy(); else if (/#pwreq/.test(d.url)) pwqSheet(); else if (/#vp/.test(d.url)) vpSheet(); else if (/#bh/.test(d.url)) pgSales(); else if (/#pc/.test(d.url)) pcSheet(); else if (/#lichcf/.test(d.url)) lichCfgSheet(); else if (/#lich/.test(d.url)) lichSheet(); else setTab('tb'); }
+    if (d.t === 'open') { if (/#bc=/.test(d.url) && openHash(d.url)) return; if (window.CHAT && CHAT.open(d.url)) return; if (/#quy/.test(d.url)) quySheet(); else if (/#cvql/.test(d.url)) cvqlSheet(); else if (/#gopy/.test(d.url)) gopy(); else if (/#pwreq/.test(d.url)) pwqSheet(); else if (/#vp/.test(d.url)) vpSheet(); else if (/#bh/.test(d.url)) pgSales(); else if (/#pc/.test(d.url)) pcSheet(); else if (/#lichcf/.test(d.url)) lichCfgSheet(); else if (/#lich/.test(d.url)) lichSheet(); else setTab('tb'); }
     if (d.t === 'push') pwqLoad();
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (window.__upd58 && !SHEETS.length) return location.reload(); loadInbox(); gyBadge(); verCheck(); });
@@ -2511,6 +2515,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     if (!LS.get('tok')) return;
     headerShrink(); if (window.UXFX) UXFX.ptr(() => !SHEETS.length && !document.querySelector('.fd,.pv,.urg,.co'), () => Promise.all([window.loadState ? window.loadState(true) : 0, loadInbox(), gyBadge(), window.B4 && B4.load ? B4.load() : 0]).then(() => { STK = null; AV = null; renderCv(); })); else ptr(); offline();
     renderCv(); loadInbox(); gyBadge(); pwqLoad(); vpCount(); pcmLoad(); ovLoad();
+    if (/#bc=/.test(location.hash)) { const h0 = location.hash; history.replaceState(null, '', '/'); setTimeout(() => openHash(h0), 600); }
     if (/#pwreq/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pwqSheet, 400); }
     if (/#bh/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pgSales, 400); }
     if (/#cvql/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(cvqlSheet, 400); }

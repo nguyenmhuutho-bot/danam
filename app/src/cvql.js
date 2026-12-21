@@ -34,7 +34,14 @@ export function cvqlRoutes(H) {
     await kvSet(env, 'cvql_seen', now());
     return body(req);
   }
-  const toAdmin = (env, title, b, url) => notify(env, { kind: 'cvql', title: clip(title, 200), body: clip(b, 3000), url: url || '/#cvql', admin: true, staff: false });
+  /** Quy chuẩn 21/12: tin Tiền & đơn → ADMIN + Trưởng ca đang trong ca */
+  async function tcNow(env) {
+    const tc = ((await env.DB.prepare('SELECT name FROM acct WHERE role>=2').all()).results || []).map(x => x.name);
+    if (!tc.length) return [];
+    const t = nowInfo_(); let day = {}; try { day = await rosterDay(env, t.date); } catch (e) {}
+    return tc.filter(n => { const x = day[n]; return !x || (x.c === 'W' && x.ranges.some(r => t.min >= r[0] - 15 && t.min < r[1])); });
+  }
+  const toAdmin = async (env, title, b, url, level) => notify(env, { kind: 'cvql', level, title: clip(title, 120), body: clip(b, 3000), url: url || '/#cvql', admin: true, staff: await tcNow(env), force: true });
   const toStaff = (env, names, title, b, url) => names.length ? notify(env, { kind: 'cvql', title, body: b, url: url || '/#tb', admin: false, staff: names, force: true }) : null;
   /** mã NV → tên tài khoản app (theo lịch MWG / Dashboard › Target NV) */
   const nameOf = async env => { const m = await maMap(env, staffNames, kvGet); return code => m[String(code || '').replace(/\D/g, '')] || ''; };
@@ -55,8 +62,8 @@ export function cvqlRoutes(H) {
         if (st.length && !rest.length) return { ok: true, skip: 1 };
         if (rest.length) {
           const bad = rest.filter(x => !x.ok);
-          const title = bad.length ? 'CVQL lỗi: ' + bad.map(x => x.t).join(' · ') : 'CVQL xong: ' + rest.map(x => x.t).join(' · ');
-          await toAdmin(env, title, bad.length ? rest.filter(x => x.ok).map(x => x.t).join('\n') : '', '/#tb');
+          const title = bad.length ? 'CVQL · lỗi ' + bad.length + ' việc' : 'CVQL · xong ' + rest.length + ' việc';
+          await toAdmin(env, title, bad.length ? 'Lỗi: ' + bad.map(x => x.t).join(' · ') + (rest.some(x => x.ok) ? '\nXong: ' + rest.filter(x => x.ok).map(x => x.t).join(' · ') : '') : rest.map(x => x.t).join(' · '), '/#tb', bad.length ? 'lam' : 'bc');
           return { ok: true };
         }
       }
@@ -66,7 +73,7 @@ export function cvqlRoutes(H) {
         if (L && L.length) {
           const g = L.slice().sort((a, c) => (a.gio || '99').localeCompare(c.gio || '99'));
           const ds = g.slice(0, 4).map(o => (o.gio || '--:--') + ' ' + (phuong(o.addr) || o.code) + (o.nvb ? ' · NVBH ' + o.nvb : '')).join('\n') + (g.length > 4 ? '\n+' + (g.length - 4) + ' đơn' : '');
-          await toAdmin(env, (/NHẮC/i.test(head) ? 'Nhắc chốt: ' : '') + L.length + ' đơn chưa gán', ds, '/#cvql');
+          await toAdmin(env, 'Đơn giao · ' + L.length + ' đơn chưa gán' + (/NHẮC/i.test(head) ? ' · nhắc chốt' : ''), ds, '/#cvql', 'lam');
           return { ok: true };
         }
       }
@@ -111,13 +118,14 @@ export function cvqlRoutes(H) {
       for (const code of Object.keys(per)) {
         const n = nm(code); if (!n) continue;
         const ds = per[code].map(x => { const o = info[x.code] || {}; return (o.gio || '--:--') + ' ' + (phuong(o.addr) || x.code); });
-        await toStaff(env, [n], 'Bạn có ' + ds.length + ' đơn giao', ds.sort().join('\n'));
+        await toStaff(env, [n], 'Đơn giao · bạn có ' + ds.length + ' đơn', n + ', bạn được gán ' + ds.length + ' đơn:\n' + ds.sort().join('\n'));
       }
       const tn = c => nm(c) || ten((ok.find(x => x.staff === c) || {}).name) || c, ks = Object.keys(per);
-      if (ok.length) await toAdmin(env, 'Đã gán ' + ok.length + ' đơn' + (ks.length === 1 ? ' cho ' + tn(ks[0]) : ''),
+      if (ok.length && !D.list.length) try { await env.DB.prepare("UPDATE notifs SET closed=2 WHERE kind='cvql' AND url='/#cvql' AND closed=0 AND at>?").bind(now() - 864e5).run(); } catch (e) {}   // hết đơn chưa gán → tin cũ thành Đã xong
+      if (ok.length) await toAdmin(env, 'Đơn giao · đã gán ' + ok.length + ' đơn' + (ks.length === 1 ? ' cho ' + tn(ks[0]) : ''),
         (ks.length > 1 ? ks.map(c => tn(c) + ' ' + per[c].length).join(' · ') : '') +
-        (ks.some(c => !nm(c)) ? (ks.length > 1 ? '\n' : '') + 'Chưa có tài khoản app: ' + ks.filter(c => !nm(c)).map(tn).join(', ') : ''));
-      if (bad.length) await toAdmin(env, 'Gán lỗi ' + bad.length + ' đơn', bad.map(x => x.code + ': ' + x.err).join('\n'));
+        (ks.some(c => !nm(c)) ? (ks.length > 1 ? '\n' : '') + 'Chưa có tài khoản app: ' + ks.filter(c => !nm(c)).map(tn).join(', ') : ''), '/#tb', 'tt');
+      if (bad.length) await toAdmin(env, 'Đơn giao · gán lỗi ' + bad.length + ' đơn', bad.map(x => x.code + ': ' + x.err).join('\n'), '/#cvql', 'lam');
       return { ok: true };
     },
     /** Kiểm quỹ: báo riêng từng NV đang giữ tiền (ADMIN đã có bảng tổng hợp trong tin kết quả CVQL) */
@@ -135,15 +143,15 @@ export function cvqlRoutes(H) {
         h.app = nm(h.code);
         if (!h.app) { miss.push(ten(h.name)); continue; }
         if (!ended(h.app)) continue;
-        const r = await toStaff(env, [h.app], 'Bạn đang giữ ' + tien(h.amt), 'Nộp về siêu thị trước khi về');
+        const r = await toStaff(env, [h.app], 'Kiểm quỹ · bạn giữ ' + tien(h.amt), h.app + ', bạn đang giữ ' + tien(h.amt) + ', nộp về siêu thị trước khi về nhé');
         if (r && r.id) h.nid = r.id;
       }
       await kvSet(env, 'cvql_tien', { at: now(), holders: hs, total: +b.total || 0 });
       if (hs.length && !auto) {
         const g = hs.slice().sort((a, c) => (+c.amt || 0) - (+a.amt || 0)), tot = +b.total || hs.reduce((a, h) => a + (+h.amt || 0), 0);
-        await toAdmin(env, hs.length + ' NV giữ ' + tien(tot),
+        await toAdmin(env, 'Kiểm quỹ · ' + hs.length + ' NV giữ ' + tien(tot),
           g.slice(0, 3).map(h => (h.app || ten(h.name)) + ' ' + tien(h.amt).replace(' tr', '')).join(' · ') + (g.length > 3 ? ' · +' + (g.length - 3) + ' người' : '') +
-          (miss.length ? '\nChưa có tài khoản app: ' + miss.join(', ') : ''), '/#quy');
+          (miss.length ? '\nChưa có tài khoản app: ' + miss.join(', ') : ''), '/#quy', 'lam');
       }
       return { ok: true, miss };
     },

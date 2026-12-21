@@ -279,10 +279,10 @@ export function chatRoutes(H) {
     if (!r) return;
     r.st.at = now();
     if (r.ai) await qInc(env, r.handoff ? ['ai', 'ho'] : ['ai']);
-    if (r.handoff) await notify(env, { kind: 'chat', title: (c.name || 'Khách') + ' cần nhân viên: ' + (r.note || 'máy chưa chắc câu trả lời'), body: text.slice(0, 200), url: '/#chat=' + c.id,
+    if (r.handoff) await notify(env, { kind: 'chat', title: 'Khách · ' + (c.name || 'Khách') + ' cần nhân viên', body: (r.note || 'Máy chưa chắc câu trả lời') + ': "' + text.slice(0, 160) + '"', url: '/#chat=' + c.id,
       staff: [...new Set([c.assignee || await duty(env)].concat(await tcIn(env)).filter(Boolean))], force: true, replace: true });
     await run(env, 'UPDATE chat_conv SET bot=? WHERE id=?', JSON.stringify(r.st), c.id);
-    if (r.urgent) await notify(env, { kind: 'chat', title: 'KHẨN: ' + (c.name || 'Khách') + ' phàn nàn qua ' + SRC[c.src], body: text.slice(0, 200), url: '/#chat=' + c.id, staff: await tcIn(env), admin: true, force: true, urgent: true });
+    if (r.urgent) await notify(env, { kind: 'chat', title: 'Khẩn · khách khiếu nại', body: (c.name || 'Khách') + ' qua ' + SRC[c.src] + ': "' + text.slice(0, 160) + '"', url: '/#chat=' + c.id, staff: await tcIn(env), admin: true, force: true, urgent: true });
     // 4.10.0 chế độ "máy soạn, người gửi": trong giờ chỉ soạn sẵn, nhân viên gửi; quá draftMin phút chưa ai gửi thì cron tự gửi
     if (cfg.draft && !closed && r.ai && !r.urgent) {
       await run(env, 'UPDATE chat_conv SET draft=? WHERE id=?', JSON.stringify({ msgs: r.msgs, prods: r.prods || [], at: now() }), c.id);
@@ -406,7 +406,7 @@ export function chatRoutes(H) {
     const who = c.assignee || await duty(env);
     const staff = [...new Set([who].concat(await tcIn(env)).filter(Boolean))];
     await notify(env, {
-      kind: 'chat', title: (name || 'Khách') + (r.cmt ? ' bình luận Fanpage' : ' nhắn ' + SRC[c.src]), body: c.last_text || '', url: '/#chat=' + c.id,
+      kind: 'chat', title: 'Khách · ' + (name || 'Khách') + (r.cmt ? ' bình luận' : ''), body: (r.cmt ? 'Bình luận Fanpage: ' : SRC[c.src] + ': ') + (c.last_text || ''), url: '/#chat=' + c.id,
       staff, force: true, feed: false
     });
   }
@@ -544,7 +544,7 @@ export function chatRoutes(H) {
       s.zl.err = e.message; await saveSec(env, s);
       if (!s.zl.errSent || now() - s.zl.errSent > 6 * 3600e3) {
         s.zl.errSent = now(); await saveSec(env, s);
-        await notify(env, { kind: 'err', title: 'Zalo OA mất kết nối', body: 'Vào Cài đặt tin nhắn khách › Zalo OA › Kết nối lại. ' + e.message, url: '/#chatcf', admin: true, staff: false });
+        await notify(env, { kind: 'err', title: 'Zalo OA mất kết nối', body: 'Vào Hệ thống › Zalo OA để kết nối lại · ' + e.message, url: '/#chatcf', admin: true, staff: false });
       }
       throw e;
     }
@@ -680,7 +680,7 @@ export function chatRoutes(H) {
           if (addr) await run(env, "UPDATE chat_conv SET note=CASE WHEN COALESCE(note,'') LIKE ? THEN note ELSE TRIM(COALESCE(note,'') || ' · Địa chỉ: ' || ?, ' ·') END WHERE id=?", '%' + addr + '%', addr, r.id);
           await botStop(env, r.id);
           const c = await getConv(env, r.id);
-          await notify(env, { kind: 'chat', title: (c.name || 'Khách') + ' đã gửi SĐT qua Zalo', body: [ph, addr].filter(Boolean).join(' · '), url: '/#chat=' + c.id, staff: [...new Set([c.assignee || await duty(env)].concat(await tcIn(env)).filter(Boolean))], force: true, feed: false });
+          await notify(env, { kind: 'chat', title: 'Khách · ' + (c.name || 'Khách') + ' gửi SĐT', body: [ph, addr].filter(Boolean).join(' · '), url: '/#chat=' + c.id, staff: [...new Set([c.assignee || await duty(env)].concat(await tcIn(env)).filter(Boolean))], force: true, feed: false });
         } catch (e) { console.error('zl info', e); }
       })());
       return new Response('OK');
@@ -815,7 +815,7 @@ export function chatRoutes(H) {
       const night = wait.filter(c => c.wait_since < openMs);
       if (night.length) {
         const staff = [...new Set([await duty(env)].concat(await tcIn(env)).filter(Boolean))];
-        await notify(env, { kind: 'chat', title: night.length + ' khách nhắn ngoài giờ đang chờ', body: night.slice(0, 6).map(c => (c.name || 'Khách') + ' (' + SRC[c.src] + ')').join(', '), url: '/#chat', staff, force: true, replace: true });
+        await notify(env, { kind: 'chat', title: 'Khách · ' + night.length + ' khách chờ qua đêm', body: night.slice(0, 6).map(c => (c.name || 'Khách') + ' (' + SRC[c.src] + ')').join(', '), url: '/#chat', staff, force: true, replace: true });
       }
     }
     const r1 = [], r2 = [];
@@ -830,7 +830,7 @@ export function chatRoutes(H) {
       for (const w of Object.keys(by)) {
         const L = by[w], staff = w === '@tc' ? await tcIn(env) : [w];
         await notify(env, {
-          kind: 'chat', title: (L.length === 1 ? (L[0].name || 'Khách') : L.length + ' khách') + ' chờ quá ' + cfg.r1 + ' phút chưa trả lời',
+          kind: 'chat', title: 'Khách · ' + (L.length === 1 ? (L[0].name || 'Khách') : L.length + ' khách') + ' chờ ' + cfg.r1 + ' phút',
           body: L.slice(0, 6).map(c => (c.name || 'Khách') + ': ' + (c.last_text || '')).join('\n'), url: '/#chat' + (L.length === 1 ? '=' + L[0].id : ''),
           staff, force: true, admin: w === '@tc' ? true : false, replace: true
         });
@@ -840,7 +840,7 @@ export function chatRoutes(H) {
     if (r2.length) {
       const d = await duty(env);
       await notify(env, {
-        kind: 'chat', title: r2.length + ' khách chờ quá ' + cfg.r2 + ' phút chưa ai trả lời',
+        kind: 'chat', title: 'Khách · ' + r2.length + ' khách chờ quá ' + cfg.r2 + ' phút',
         body: r2.slice(0, 6).map(c => (c.name || 'Khách') + ' (' + SRC[c.src] + ')' + (c.assignee || d ? ' · trực: ' + short(c.assignee || d) : '')).join('\n'), url: '/#chat',
         staff: await tcIn(env), force: true, admin: true, replace: true
       });
@@ -865,7 +865,7 @@ export function chatRoutes(H) {
       st.ho2 = now(); await run(env, 'UPDATE chat_conv SET bot=? WHERE id=?', JSON.stringify(st), c.id);
       const x = c.xung === 'chi' ? 'chị' : c.xung === 'anh' ? 'anh' : 'mình';
       try { await sendOut(env, c, { text: 'Dạ em xin lỗi đã để ' + x + ' chờ lâu ạ. Em đã nhắc lại nhân viên nhắn ' + x + ' ngay, ' + x + ' đợi em thêm chút nha.', by: 'Tự động', auto: true }); } catch (e) {}
-      await notify(env, { kind: 'chat', title: (c.name || 'Khách') + ' chờ nhân viên đã 10 phút', body: c.sum || c.last_text || '', url: '/#chat=' + c.id,
+      await notify(env, { kind: 'chat', title: 'Khách · ' + (c.name || 'Khách') + ' chờ NV 10 phút', body: c.sum || c.last_text || '', url: '/#chat=' + c.id,
         staff: [...new Set([c.assignee || await duty(env)].concat(await tcIn(env)).filter(Boolean))], force: true });
     }
     // 1 lần mỗi ngày (sau 09:30): khách hẹn qua xem từ hôm qua → nhắc gọi lại; khách đã chốt 3 ngày → hỏi thăm
@@ -874,7 +874,7 @@ export function chatRoutes(H) {
     const d0 = Date.parse(t.date + 'T00:00:00+07:00'), staff = [...new Set([await duty(env)].concat(await tcIn(env)).filter(Boolean))];
     const hen = await all(env, "SELECT * FROM chat_conv WHERE tag='hen' AND tag_at<? AND tag_at>? AND COALESCE(care,0)=0", d0, d0 - 3 * H24);
     if (hen.length) {
-      await notify(env, { kind: 'chat', title: hen.length + ' khách hẹn qua xem, nên gọi hỏi lại', body: hen.slice(0, 6).map(c => (c.name || 'Khách') + (c.phone ? ' ' + c.phone : '') + (c.sum ? ': ' + c.sum : '')).join('\n'), url: '/#chat', staff, force: true });
+      await notify(env, { kind: 'chat', title: 'Khách · ' + hen.length + ' khách hẹn qua xem', body: 'Nên gọi hỏi lại:\n' + hen.slice(0, 6).map(c => (c.name || 'Khách') + (c.phone ? ' ' + c.phone : '') + (c.sum ? ': ' + c.sum : '')).join('\n'), url: '/#chat', staff, force: true });
       await env.DB.batch(hen.map(c => env.DB.prepare('UPDATE chat_conv SET care=1 WHERE id=?').bind(c.id)));
     }
     if (cfg.care === false) return;
@@ -887,7 +887,7 @@ export function chatRoutes(H) {
       if (can) { try { await sendOut(env, c, { text: 'Dạ em chào ' + x + (c.nick ? ' ' + c.nick : '') + ', em là Điện Máy Xanh 07 Lê Văn Hiến. Sản phẩm ' + x + ' mua bên em mấy hôm nay dùng ổn không ạ? Có gì cần hỗ trợ giao lắp, hướng dẫn sử dụng ' + x + ' cứ nhắn em nha.', by: 'Tự động', auto: true }); continue; } catch (e) {} }
       if (c.phone) call.push(c);
     }
-    if (call.length) await notify(env, { kind: 'chat', title: call.length + ' khách đã mua 3 ngày, gọi hỏi thăm', body: call.slice(0, 6).map(c => (c.name || 'Khách') + ' ' + c.phone).join('\n'), url: '/#chat', staff, force: true });
+    if (call.length) await notify(env, { kind: 'chat', title: 'Khách · ' + call.length + ' khách mua 3 ngày', body: 'Gọi hỏi thăm:\n' + call.slice(0, 6).map(c => (c.name || 'Khách') + ' ' + c.phone).join('\n'), url: '/#chat', staff, force: true });
   }
 
   /* ---------------- trang ---------------- */

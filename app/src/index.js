@@ -1,5 +1,5 @@
 // App 58250 — máy chủ (Cloudflare Worker). Trang app nằm trong public/, API ở /api/*.
-import { KINDS } from './kinds.js';
+import { KINDS, KEEP_LONG } from './kinds.js';
 import { newVapid, sendPush, b64u } from './push.js';
 import { Ctx, UserErr, defaultPw, noAccent } from './gas/core.js';
 import { runAuto, autoInfo, autoSave } from './gas/auto.js';
@@ -20,9 +20,10 @@ import { dashRoutes, maMap } from './dash.js';
 import { b4Routes } from './b4.js';
 import { chatRoutes } from './chat.js';
 
-const VERSION = '4.13.9';
+const VERSION = '4.14.0';
 const DAY = 86400000;
-const KEEP_NOTIF_DAYS = 120;
+const KEEP_NOTIF_DAYS = 30;   // quy chuẩn 21/12: tin thường 30 ngày, báo cáo + vi phạm 12 tháng (KEEP_LONG)
+const SENDER = '58250 - AI';
 const ADMIN_NAME = 'ADMIN';
 const ADMIN_SHOW = 'Thọ';   // tài khoản ADMIN gắn với tên anh Thọ (đăng nhập gõ "Thọ" hoặc "admin")
 let ORIGIN_SAVED = false;
@@ -186,33 +187,78 @@ export function plain(t) {
     .replace(/[ \t]{2,}/g, ' ').replace(/^[ \t]+/gm, '').trim();
 }
 
+/** Giờ im lặng 22:30–07:00 (giờ VN): chỉ đẩy tin Khẩn, tin khác lưu hộp thư, 07:00 mới đẩy */
+const vnMin = () => { const d = new Date(Date.now() + 7 * 36e5); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
+export const quietNow = () => { const m = vnMin(); return m >= 22 * 60 + 30 || m < 7 * 60; };
+/** Tóm tắt cho màn hình khoá: dòng đầu, ≤ 90 ký tự */
+const pushLine = b => { const l = String(b || '').split('\n').map(x => x.trim()).filter(Boolean); const f = l[0] || ''; return f.length > 90 ? f.slice(0, 89).trim() + '…' : f + (l.length > 1 && f.length < 60 ? ' · ' + l[1].slice(0, 88 - f.length) : ''); };
+let NCOL = 0;
+async function notifCols(env) {   // 21/12: cột lv (mức), ack (cần Đã nắm) — tự thêm, khỏi chạy migration
+  if (NCOL) return; NCOL = 1;
+  const have = new Set(((await env.DB.prepare('PRAGMA table_info(notifs)').all()).results || []).map(x => x.name));
+  if (!have.has('lv')) await env.DB.prepare("ALTER TABLE notifs ADD COLUMN lv TEXT").run().catch(() => {});
+  if (!have.has('ack')) await env.DB.prepare('ALTER TABLE notifs ADD COLUMN ack INTEGER DEFAULT 0').run().catch(() => {});
+}
+async function devsFor(env, toAdmin, toStaff) {
+  const conds = [], args = [];
+  if (toAdmin) conds.push("s.role='admin'");
+  if (toStaff === '*') conds.push("s.role='staff'");
+  else { const names = String(toStaff || '').split('|').filter(Boolean); if (names.length) { conds.push("(s.role='staff' AND s.name IN (" + names.map(() => '?').join(',') + '))'); args.push(...names); } }
+  if (!conds.length) return [];
+  return (await env.DB.prepare('SELECT d.*, s.role, s.name, s.read_id FROM devices d JOIN sessions s ON s.token=d.token WHERE ' + conds.join(' OR ')).bind(...args).all()).results || [];
+}
+/**
+ * Gửi thông báo theo quy chuẩn (app/QUY_CHUAN_THONG_BAO.md).
+ * o: { kind, title (≤ 40 ký tự), body (dòng 1 = tóm tắt ≤ 90), url, staff: true|false|[tên], admin, force,
+ *      level: 'khan'|'lam'|'bc'|'tt' (mặc định theo loại; urgent:1 = khan), ack (mặc định theo loại), feed, replace }
+ */
 export async function notify(env, o) {
-  const kind = KINDS[o.kind] ? o.kind : 'msg';
+  await notifCols(env);
+  const kind = KINDS[o.kind] ? o.kind : 'msg', K = KINDS[kind];
+  const lv = o.urgent ? 'khan' : (o.level in { khan: 1, lam: 1, bc: 1, tt: 1 } ? o.level : K.lv || 'tt');
+  const urgent = lv === 'khan' ? 1 : 0;
+  const ack = o.ack === undefined ? (K.ack ? 1 : 0) : (o.ack ? 1 : 0);
   const cfg = await kindCfg(env);
   const toAdmin = o.admin === false ? 0 : (cfg.admin[kind] || o.admin === true ? 1 : 0);
   let toStaff = '', names = null;
-  if (!KINDS[kind].admin) {
-    if (Array.isArray(o.staff)) { names = (o.force || cfg.staff[kind]) ? o.staff.map(String).filter(Boolean) : []; toStaff = names.length ? '|' + names.join('|') + '|' : ''; }
+  if (!K.admin) {
+    if (Array.isArray(o.staff)) { names = (o.force || cfg.staff[kind]) ? [...new Set(o.staff.map(String).filter(Boolean))] : []; toStaff = names.length ? '|' + names.join('|') + '|' : ''; }
     else if (o.staff === true || (o.staff === undefined && cfg.staff[kind])) toStaff = '*';
   }
-  const title = clip(plain(o.title), 200) || 'Thông báo', body = clip(plain(o.body), 3000), url = clip(o.url, 500);
+  let title = clip(plain(o.title), 120) || 'Thông báo';
+  if (urgent && !/^Khẩn\b/i.test(title)) title = 'Khẩn · ' + title;
+  const body = clip(plain(o.body), 3000), url = clip(o.url, 500);
   // 4.10.0: feed:false = chỉ đẩy về máy, không lưu hộp thư; replace:true = xoá tin cùng loại + cùng link trước đó (1 thẻ/khách)
   if (o.replace && url) {
     const old = (await env.DB.prepare('SELECT id FROM notifs WHERE kind=? AND url=? AND urgent=0').bind(kind, url).all()).results || [];
     if (old.length) await env.DB.batch(old.flatMap(x => [env.DB.prepare('DELETE FROM nstat WHERE nid=?').bind(x.id), env.DB.prepare('DELETE FROM notifs WHERE id=?').bind(x.id)]));
   }
-  const r = o.feed === false ? { meta: { last_row_id: 0 } } : await env.DB.prepare('INSERT INTO notifs(at,kind,title,body,url,to_admin,to_staff,urgent,img,sender,due,need_img) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
-    .bind(now(), kind, title, body, url, toAdmin, toStaff, o.urgent ? 1 : 0, clip(o.img, 200) || null, o.sender || null, o.due || null, o.need_img ? 1 : 0).run();
+  const r = o.feed === false ? { meta: { last_row_id: 0 } } : await env.DB.prepare('INSERT INTO notifs(at,kind,title,body,url,to_admin,to_staff,urgent,img,sender,due,need_img,lv,ack) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    .bind(now(), kind, title, body, url, toAdmin, toStaff, urgent, clip(o.img, 200) || null, o.sender || null, o.due || null, o.need_img ? 1 : 0, lv, ack).run();
   const id = r.meta.last_row_id;
-  const conds = [], args = [];
-  if (toAdmin) conds.push("s.role='admin'");
-  if (toStaff === '*') conds.push("s.role='staff'");
-  else if (names && names.length) { conds.push("(s.role='staff' AND s.name IN (" + names.map(() => '?').join(',') + '))'); args.push(...names); }
-  if (!conds.length) return { id, sent: 0, failed: 0 };
-  const devs = (await env.DB.prepare(
-    'SELECT d.*, s.role, s.name, s.read_id FROM devices d JOIN sessions s ON s.token=d.token WHERE ' + conds.join(' OR ')
-  ).bind(...args).all()).results || [];
-  return Object.assign({ id }, await pushTo(env, devs, { id, kind, title, body, url, urgent: o.urgent ? 1 : 0 }));
+  // giờ im lặng: tin không khẩn chỉ vào hộp thư, 07:00 cron đẩy (kv push_hold)
+  if (!urgent && quietNow()) {
+    if (!id) return { id, sent: 0, failed: 0, held: 1 };   // tin chỉ đẩy (feed:false) thì bỏ trong giờ im lặng
+    const h = (await kvGet(env, 'push_hold')) || [];
+    h.push(id); await kvSet(env, 'push_hold', h.slice(-300));
+    return { id, sent: 0, failed: 0, held: 1 };
+  }
+  const devs = await devsFor(env, toAdmin, toStaff);
+  if (!devs.length) return { id, sent: 0, failed: 0 };
+  return Object.assign({ id }, await pushTo(env, devs, { id, kind, title, body, url, urgent, silent: lv === 'bc' || lv === 'tt' }));
+}
+/** 07:00: đẩy các tin giữ lại trong giờ im lặng (gộp: mỗi người tối đa 1 tin đẩy cho mỗi tin gốc) */
+export async function releaseQuiet(env) {
+  if (quietNow()) return;
+  const h = (await kvGet(env, 'push_hold')) || [];
+  if (!h.length) return;
+  await kvSet(env, 'push_hold', []);
+  for (const id of h) {
+    const n = await env.DB.prepare('SELECT * FROM notifs WHERE id=?').bind(id).first();
+    if (!n || now() - n.at > DAY) continue;
+    const devs = await devsFor(env, n.to_admin, n.to_staff);
+    if (devs.length) await pushTo(env, devs, { id: n.id, kind: n.kind, title: n.title, body: n.body, url: n.url, urgent: 0, silent: n.lv === 'bc' || n.lv === 'tt' });
+  }
 }
 
 async function pushTo(env, devs, n) {
@@ -223,10 +269,9 @@ async function pushTo(env, devs, n) {
   await Promise.all(devs.map(async d => {
     try {
       if (!(d.token in badges)) badges[d.token] = await unreadOf(env, { role: d.role, name: d.name, read_id: d.read_id });
-      const icon = (KINDS[n.kind] || {}).icon || '🔔';
       const status = await sendPush(v, contact, d, {
-        id: n.id, title: (n.urgent ? '🚨 ' : icon + ' ') + n.title, body: n.body || '', url: n.url || '', badge: badges[d.token], urgent: n.urgent ? 1 : 0
-      }, { urgency: n.urgent || n.kind === 'test' || n.kind === 'err' ? 'high' : 'normal' });
+        id: n.id, title: plain(n.title), body: pushLine(plain(n.body)), url: n.url || '', badge: badges[d.token], urgent: n.urgent ? 1 : 0, silent: n.silent ? 1 : 0, from: SENDER
+      }, { urgency: n.urgent || n.kind === 'test' ? 'high' : n.silent ? 'low' : 'normal' });
       if (status >= 200 && status < 300) {
         sent++;
         await env.DB.prepare('UPDATE devices SET last_ok=?, fails=0 WHERE id=?').bind(now(), d.id).run();
@@ -241,6 +286,10 @@ async function pushTo(env, devs, n) {
     }
   }));
   return { sent, failed };
+}
+/** Đánh dấu "Đã xong" các tin cùng link (việc đã được xử lý): giữ tin, gạch ngang */
+export async function doneNotif(env, kind, url) {
+  try { await env.DB.prepare('UPDATE notifs SET closed=2 WHERE kind=? AND url=? AND closed=0 AND at>?').bind(kind, url, now() - 3 * DAY).run(); } catch (e) { console.error('doneNotif', e && e.message); }
 }
 
 /* ================== API ================== */
@@ -576,6 +625,7 @@ export default {
   async scheduled(ev, env, ctx) {
     if (ev.cron === MIN_CRON) { try { await CHAT._cron(env); } catch (e) { console.error('chat', e); } return; }
     if (ev.cron !== CLEAN_CRON) {   // mỗi 5 phút: nhắc việc / báo trễ / tổng kết
+      try { await releaseQuiet(env); } catch (e) { console.error('quiet', e); }
       try { await PC._leads(env, true); } catch (e) { console.error('pclead', e); }
       try { await runAuto(new Ctx(env), notify); } catch (e) { console.error('auto', e); }
       try { await V3._cron(env); } catch (e) { console.error('v3cron', e); }
@@ -587,7 +637,8 @@ export default {
       return;
     }
     await env.DB.batch([
-      env.DB.prepare('DELETE FROM notifs WHERE at<?').bind(now() - KEEP_NOTIF_DAYS * DAY),
+      env.DB.prepare('DELETE FROM notifs WHERE at<? AND kind NOT IN (SELECT value FROM json_each(?))').bind(now() - KEEP_NOTIF_DAYS * DAY, JSON.stringify(KEEP_LONG)),
+      env.DB.prepare('DELETE FROM notifs WHERE at<?').bind(now() - 365 * DAY),
       env.DB.prepare('DELETE FROM devices WHERE fails>=20'),
       env.DB.prepare('DELETE FROM chat_msg WHERE at<?').bind(now() - 365 * DAY),
       env.DB.prepare('DELETE FROM chat_conv WHERE last_at<?').bind(now() - 365 * DAY),

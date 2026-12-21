@@ -1,28 +1,35 @@
-// Các loại thông báo. staff = mặc định nhân viên được nhận (ADMIN đổi trong Cài đặt).
-// admin = chỉ ADMIN được nhận, không thể bật cho nhân viên.
+// Các loại thông báo (quy chuẩn 21/12: app/QUY_CHUAN_THONG_BAO.md).
+// staff = mặc định nhân viên được nhận (ADMIN đổi trong Cài đặt) · admin = chỉ ADMIN được nhận.
+// g = nhóm (7 nhóm + Tin chung) · lv = mức mặc định: khan (Khẩn) | lam (Cần làm) | bc (Báo cáo) | tt (Thông tin)
+// ack = mặc định NV phải bấm "Đã nắm".
+export const GROUPS = { hn: 'Việc hằng ngày', dk: 'Việc định kỳ', tien: 'Tiền & đơn', ns: 'Nhân sự', kh: 'Khách hàng', bc: 'Báo cáo', ht: 'Hệ thống', chung: 'Tin chung' };
+export const LEVELS = { khan: 'Khẩn', lam: 'Cần làm', bc: 'Báo cáo', tt: 'Thông tin' };
 export const KINDS = {
-  msg:     { name: 'Tin ADMIN gửi',                    icon: '📣', staff: true },
-  sang:    { name: 'Nhắc / báo trễ Share ca sáng',     icon: '🌤', staff: true },
-  chieu:   { name: 'Nhắc / báo trễ Share ca chiều',    icon: '🌇', staff: true },
-  vesinh:  { name: 'Tổng kết Vệ sinh',                 icon: '🧹', staff: true },
-  summary: { name: 'Tổng kết cuối ngày',               icon: '📋', staff: true },
-  rem:     { name: 'Lời nhắc việc',                    icon: '⏰', staff: true },
-  tb:      { name: 'Thông báo cần "Đã nắm"',           icon: '📢', staff: true },
-  dangbai: { name: 'Bài mới cho NV share',             icon: '📘', staff: true },
-  tt:      { name: 'Báo cáo tương tác room',           icon: '💬', staff: false },
-  vp:      { name: 'Ghi nhận lỗi / nhắc nhở',          icon: '⚠️', staff: false },
-  bc:      { name: 'Nhân viên gửi báo cáo công việc',  icon: '🤖', staff: false },
-  cvql:    { name: 'CVQL',                             icon: '🗂', staff: false },
-  err:     { name: 'Hệ thống lỗi',                     icon: '🚨', staff: false, admin: true },
-  watch:   { name: 'Kiểm tra buổi sáng',               icon: '🩺', staff: false, admin: true },
-  lich:    { name: 'Lịch làm việc (nhắc đăng ký, lịch mới)', icon: '📅', staff: true },
-  nghi:    { name: 'NV báo nghỉ đột xuất',             icon: '😴', staff: false, admin: true },
-  pgs:     { name: 'Nhắc PG chưa có đơn (15h, 19h)',   icon: '🛒', staff: true },
-  nhac:    { name: 'Nhắc việc sắp tới hạn (30 phút)',  icon: '⏰', staff: true },
-  bc4:     { name: 'Báo cáo Quản lý (sáng, cuối ngày, tuần, tháng)', icon: '📋', staff: false, admin: true },
-  quy:     { name: 'Nộp tiền / kiểm quỹ',              icon: '💰', staff: true },
-  dk:      { name: 'Việc định kỳ',                     icon: '🗓', staff: true },
-  gn:      { name: 'Ghi nhận nhắc nhở / vi phạm',      icon: '⚠️', staff: true },
-  chat:    { name: 'Tin nhắn khách (Facebook, Zalo)',  icon: '💬', staff: true },
-  test:    { name: 'Tin thử',                          icon: '🔔', staff: false }
+  msg:     { name: 'Tin ADMIN gửi',                     icon: '', g: 'chung', lv: 'tt',  staff: true, ack: true },
+  tb:      { name: 'Tin ADMIN gửi có hạn',              icon: '', g: 'chung', lv: 'lam', staff: true, ack: true },
+  dangbai: { name: 'Bài mới cho NV share',              icon: '', g: 'chung', lv: 'tt',  staff: true },
+  sang:    { name: 'Share ca sáng',                     icon: '', g: 'hn',    lv: 'lam', staff: true },
+  chieu:   { name: 'Share ca chiều',                    icon: '', g: 'hn',    lv: 'lam', staff: true },
+  tiktok:  { name: 'TikTok',                            icon: '', g: 'hn',    lv: 'lam', staff: true },
+  vesinh:  { name: 'Vệ sinh',                           icon: '', g: 'hn',    lv: 'lam', staff: true },
+  rem:     { name: 'Nhắc việc hằng ngày',               icon: '', g: 'hn',    lv: 'lam', staff: true },
+  nhac:    { name: 'Nhắc việc sắp tới hạn',             icon: '', g: 'hn',    lv: 'lam', staff: true },
+  pgs:     { name: 'PG chưa có đơn',                    icon: '', g: 'hn',    lv: 'lam', staff: true },
+  dk:      { name: 'Việc định kỳ',                      icon: '', g: 'dk',    lv: 'lam', staff: true },
+  quy:     { name: 'Kiểm quỹ / nộp tiền',               icon: '', g: 'tien',  lv: 'lam', staff: true },
+  cvql:    { name: 'Đơn giao / CVQL',                   icon: '', g: 'tien',  lv: 'lam', staff: false },
+  lich:    { name: 'Lịch làm việc, phân công',          icon: '', g: 'ns',    lv: 'tt',  staff: true },
+  nghi:    { name: 'NV báo nghỉ đột xuất',              icon: '', g: 'ns',    lv: 'khan', staff: false },
+  vp:      { name: 'Vi phạm, khiếu nại',                icon: '', g: 'ns',    lv: 'lam', staff: false },
+  gn:      { name: 'Ghi nhận nhắc nhở / vi phạm',       icon: '', g: 'ns',    lv: 'lam', staff: true, ack: true },
+  chat:    { name: 'Tin nhắn khách (Facebook, Zalo)',   icon: '', g: 'kh',    lv: 'lam', staff: true },
+  summary: { name: 'Tổng kết cuối ngày',                icon: '', g: 'bc',    lv: 'bc',  staff: false },
+  bc4:     { name: 'Báo cáo quản lý (ngày, tuần, tháng)', icon: '', g: 'bc',  lv: 'bc',  staff: false, admin: true },
+  tt:      { name: 'Báo cáo tương tác room',            icon: '', g: 'bc',    lv: 'bc',  staff: false },
+  bc:      { name: 'NV gửi báo cáo công việc',          icon: '', g: 'bc',    lv: 'lam', staff: false },
+  err:     { name: 'Hệ thống lỗi',                      icon: '', g: 'ht',    lv: 'khan', staff: false, admin: true },
+  watch:   { name: 'Kiểm tra buổi sáng',                icon: '', g: 'ht',    lv: 'bc',  staff: false, admin: true },
+  test:    { name: 'Tin thử',                           icon: '', g: 'ht',    lv: 'tt',  staff: false }
 };
+/** Loại tin giữ 12 tháng (còn lại 30 ngày) */
+export const KEEP_LONG = ['summary', 'bc4', 'tt', 'bc', 'vp', 'gn'];
