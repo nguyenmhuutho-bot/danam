@@ -65,7 +65,7 @@ export function cvqlRoutes(H) {
         const D = await kvGet(env, 'cvql_don'), L = D && now() - D.at < 5 * 60000 ? D.list : null;
         if (L && L.length) {
           const g = L.slice().sort((a, c) => (a.gio || '99').localeCompare(c.gio || '99'));
-          const ds = g.slice(0, 4).map(o => (o.gio || '--:--') + ' ' + (phuong(o.addr) || o.code)).join('\n') + (g.length > 4 ? '\n+' + (g.length - 4) + ' đơn' : '');
+          const ds = g.slice(0, 4).map(o => (o.gio || '--:--') + ' ' + (phuong(o.addr) || o.code) + (o.nvb ? ' · NVBH ' + o.nvb : '')).join('\n') + (g.length > 4 ? '\n+' + (g.length - 4) + ' đơn' : '');
           await toAdmin(env, (/NHẮC/i.test(head) ? 'Nhắc chốt: ' : '') + L.length + ' đơn chưa gán', ds, '/#cvql');
           return { ok: true };
         }
@@ -77,7 +77,7 @@ export function cvqlRoutes(H) {
     /** Danh sách đơn chưa gán (đánh số) + NV đang ca của lần quét gần nhất */
     'POST /api/cvql/don': async (env, req) => {
       const b = await script(env, req);
-      const list = (Array.isArray(b.list) ? b.list : []).slice(0, 200).map((o, i) => ({ n: i + 1, code: clip(o.code, 40), gio: clip(o.gio, 20), kx: clip(o.kx, 60), addr: clip(o.addr, 200) })).filter(o => o.code);
+      const list = (Array.isArray(b.list) ? b.list : []).slice(0, 200).map((o, i) => ({ n: i + 1, code: clip(o.code, 40), gio: clip(o.gio, 20), kx: clip(o.kx, 60), addr: clip(o.addr, 200), nvb: clip(o.nvb, 60) })).filter(o => o.code);
       const staff = (Array.isArray(b.staff) ? b.staff : []).slice(0, 80).map(s => ({ code: clip(s.code, 12), name: clip(s.name, 60), info: clip(s.info, 40) })).filter(s => s.code);
       await kvSet(env, 'cvql_don', { at: now(), kho: clip(b.kho, 10), list, staff });
       return { ok: true };
