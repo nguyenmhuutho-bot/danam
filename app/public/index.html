@@ -1,26 +1,26 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<link rel="icon" href="/favicon.ico?v=410" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=410"><link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png?v=410">
+<link rel="icon" href="/favicon.ico?v=4161" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=4161"><link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png?v=4161">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>/* Màn đăng nhập (chưa có mã đăng nhập): thanh trạng thái iPhone trong suốt để nền navy phủ kín mép trên, không còn viền trắng */
 try { if (!localStorage.getItem('tok')) { document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]').content = 'black-translucent'; document.documentElement.style.background = '#0B1B3F'; } } catch (e) {}</script>
-<meta name="apple-mobile-web-app-title" content="1896 Công việc">
-<title>1896 Công việc</title>
+<meta name="apple-mobile-web-app-title" content="58250 • ĐMX">
+<title>58250 • ĐMX</title>
 <meta name="theme-color" content="#F5F6F8">
 <style>html{background:#F5F6F8}body{min-height:100vh}html,body{overscroll-behavior-y:none}@media (prefers-color-scheme:dark){html{background:#000}}</style>
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png?v=302">
+<link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png?v=4161">
 <script src="/ux-icons.js"></script>
 <script src="/ux-fx.js"></script>
-<script src="/shim.js"></script>
+<script src="/shim.js?v=4.16.1"></script>
 <script src="/ux-toast.js"></script>
 <script src="/ux-btn.js"></script>
 <script src="/ux-upload.js"></script>
-<script src="/tb.js"></script>
-<script src="/app3.js?v=4.14.8"></script>
+<script src="/tb.js?v=4.16.1"></script>
+<script src="/app3.js?v=4.16.1"></script>
 <script src="/vs-edit.js"></script>
 <script src="/b4.js?v=4.17.0"></script>
 <script src="/ev.js?v=4.16.0"></script>
@@ -702,7 +702,7 @@ main{padding-bottom:calc(110px + max(8px,env(safe-area-inset-bottom)))}
   <div class="top-in">
     <div class="top-row">
       <div class="brand">
-        <button type="button" id="meChip" class="brand-av" data-act="menu" aria-haspopup="dialog" aria-expanded="false" aria-label="Tài khoản"><img class="brand-logo" id="brandImg" alt="" src="/icon-192.png"></button>
+        <button type="button" id="meChip" class="brand-av" data-act="menu" aria-haspopup="dialog" aria-expanded="false" aria-label="Tài khoản"><img class="brand-logo" id="brandImg" alt="" src="/icon-192.png?v=4161"></button>
         <div style="min-width:0"><div class="ttl-r"><h1 id="appTitle">1896 Công việc</h1><span id="ldChip"></span></div><small id="todayLbl">&nbsp;</small></div>
       </div>
       <div class="top-r"><input type="file" id="avPick" accept="image/*" hidden><button type="button" class="th-b" id="thB" aria-label="Đổi giao diện sáng/tối" onclick="toggleTheme()"></button></div>
@@ -893,7 +893,7 @@ window.__meChanged = () => renderHeader();
 function renderHeader() {   // góc trái: ảnh đại diện (mặc định logo 1896, bấm để đổi) + "Chào, tên"
   const nm = (window.ME && ME.role === 'admin') ? (ME.show || 'Thọ') : (S.me || (window.ME && ME.name) || '');
   $('appTitle').textContent = nm ? 'Chào, ' + nm : '1896 Công việc';
-  $('brandImg').src = (window.ME && ME.avatar) || '/icon-192.png';
+  $('brandImg').src = (window.ME && ME.avatar) || '/icon-192.png?v=4161';
 }
 const MAIN_TABS = ['cv', 'tb', 'db'];
 /** 3 tab chính ở thanh dưới; các màn khác (home=việc, summary, llv, vs, admin, bell) mở trong bảng trượt (app3.js) */
