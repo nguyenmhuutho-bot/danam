@@ -21,7 +21,7 @@
     '.b4xh{display:flex;align-items:center;gap:10px;padding:13px 14px 8px}.b4xh .dot{width:10px;height:10px;border-radius:50%;background:var(--a-red);box-shadow:0 0 0 0 rgba(225,29,72,.5);animation:b4pu 1.8s infinite}.b4x.sum .dot{background:#D97706;animation:none}' +
     '@keyframes b4pu{70%{box-shadow:0 0 0 8px rgba(225,29,72,0)}100%{box-shadow:0 0 0 0 rgba(225,29,72,0)}}' +
     '.b4xh b{flex:1;font-size:16px;font-weight:800}.b4xh span{font:800 13px "Be Vietnam Pro",sans-serif;color:var(--a-mut)}' +
-    '.b4xs{padding:8px 14px 2px;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--a-mut)}' +
+    '.b4xs{padding:8px 14px 2px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--a-mut)}' +
     '.b4xr{display:flex;align-items:center;gap:12px;width:100%;padding:9px 14px;text-align:left;color:var(--a-ink);animation:b4in .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 45ms)}.b4xr:active{background:var(--a-bsoft)}' +
     '@keyframes b4in{from{opacity:0;transform:translateX(24px)}}' +
     '.b4xr .w{flex:0 0 36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--tb,var(--a-rsoft));color:var(--tc,var(--a-red))}.b4xr .w .ic{width:19px;height:19px}' +
@@ -30,17 +30,17 @@
     'html[data-theme=dark] .b4xr .w{background:color-mix(in srgb,var(--tc,#FF5470) 24%,transparent);color:color-mix(in srgb,var(--tc,#FF5470) 55%,#fff)}' +
     '.b4x.b4same .b4xr{animation:none}' +
     '.b4xr+.b4xr{border-top:1px solid var(--a-line)}.b4x .pad{height:6px}' +
-    '.b4xsum{display:flex;gap:8px;padding:2px 14px 8px}.b4xsum div{flex:1;background:var(--a-bsoft);border-radius:14px;padding:8px;text-align:center}.b4xsum b{display:block;font:800 22px/1.05 "Big Shoulders",sans-serif}.b4xsum small{font-size:11.5px;font-weight:700;color:var(--a-mut)}' +
+    '.b4xsum{display:flex;gap:8px;padding:2px 14px 8px}.b4xsum div{flex:1;background:var(--a-bsoft);border-radius:14px;padding:8px;text-align:center}.b4xsum b{display:block;font:800 22px/1.05 "Big Shoulders",sans-serif}.b4xsum small{font-size:12px;font-weight:700;color:var(--a-mut)}' +
     '.b4nl{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--a-line)}.b4nl:first-child{border-top:0}.b4nl span{flex:1;font-weight:700}.b4nl small{display:block;font-weight:600;color:var(--a-mut);font-size:12.5px}' +
     /* thẻ doanh số nhỏ ở Số liệu */
     '.b4kd{border-radius:20px;padding:12px 14px;margin-bottom:12px;color:#fff;background:linear-gradient(140deg,#0B1B3F,#163172);box-shadow:0 14px 28px -18px rgba(11,27,63,.6)}html[data-theme=dark] .b4kd{background:linear-gradient(140deg,#121722,#1B2233);box-shadow:0 0 0 1px rgba(245,195,48,.25)}' +
-    '.b4kd .r1{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}.b4kd .r1 small{flex:1 1 100%;font-size:11.5px;font-weight:700;opacity:.75;letter-spacing:.04em;text-transform:uppercase}.b4kd .r1 b{font:800 26px/1 "Big Shoulders",sans-serif}.b4kd .r1 i{font-style:normal;opacity:.7;font-size:14px;font-weight:700}' +
+    '.b4kd .r1{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}.b4kd .r1 small{flex:1 1 100%;font-size:12px;font-weight:700;opacity:.75;letter-spacing:.04em;text-transform:uppercase}.b4kd .r1 b{font:800 26px/1 "Big Shoulders",sans-serif}.b4kd .r1 i{font-style:normal;opacity:.7;font-size:14px;font-weight:700}' +
     '.b4kd .b4bar{height:7px;margin:8px 0 5px}.b4kd .row{display:flex;flex-wrap:wrap;gap:3px 12px;justify-content:space-between;font-size:12px;font-weight:600;opacity:.9}.b4kd .row b{color:#F5C330}' +
     '.b4td{display:flex;gap:6px;margin-top:10px}.b4td span{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 4px;border-radius:12px;background:rgba(255,255,255,.1);font-size:12px;font-weight:700}.b4td span b{font:800 19px/1 "Big Shoulders",sans-serif}' +
     '.b4td svg{width:16px;height:16px;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.b4td .g svg{stroke:#34D399}.b4td .y svg{stroke:#F5C330}.b4td .r svg{stroke:#FB7185}.b4td .r{animation:b4bd 1.6s ease-in-out infinite}' +
     '@keyframes b4bd{50%{background:rgba(251,113,133,.28)}}' +
-    '.b4tl{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.b4tl span{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:9px;background:rgba(251,113,133,.22)}.b4tl span.y{background:rgba(245,195,48,.2)}' +
-    '.b4kd .lb2{margin-top:10px;font-size:11.5px;font-weight:700;opacity:.75;letter-spacing:.04em;text-transform:uppercase}' +
+    '.b4tl{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.b4tl span{font-size:12px;font-weight:700;padding:3px 8px;border-radius:9px;background:rgba(251,113,133,.22)}.b4tl span.y{background:rgba(245,195,48,.2)}' +
+    '.b4kd .lb2{margin-top:10px;font-size:12px;font-weight:700;opacity:.75;letter-spacing:.04em;text-transform:uppercase}' +
     '.b4nv1{display:flex;align-items:center;gap:10px;background:var(--a-card);border-radius:16px;padding:10px 14px;margin:-8px 0 16px;box-shadow:var(--a-sh);color:var(--a-ink);width:100%;text-align:left}.b4nv1 .ic{width:20px;height:20px;color:#D97706}.b4nv1 span{flex:1;font-size:14px;font-weight:600}.b4nv1 b{font:800 18px "Big Shoulders",sans-serif}.b4nv1 .bad{color:var(--a-red)}.b4nv1 .good{color:var(--a-green)}' +
     '@media (prefers-reduced-motion:reduce){.b4xr,.b4xh .dot,.b4td .r{animation:none}}' +
     '.b4ok{display:flex;align-items:center;gap:10px;background:var(--a-card);border-radius:18px;padding:12px 14px;margin-bottom:12px;color:var(--a-ink);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--a-green)}.b4ok .ic{width:22px;height:22px;stroke:var(--a-green)}' +
@@ -51,15 +51,15 @@
     '.b4k .row{display:flex;justify-content:space-between;font-size:13px;font-weight:600;opacity:.9}.b4k .can{margin-top:12px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.1);font-size:14px;font-weight:700}.b4k .can b{color:#F5C330;font-size:18px}' +
     '.b4k .nh{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.b4k .nh span{font-size:12px;font-weight:700;padding:4px 9px;border-radius:10px;background:rgba(225,29,72,.25)}' +
     '.b4m{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:-10px 0 18px}.b4m button{background:var(--a-card);border-radius:18px;padding:10px 8px;text-align:center;color:var(--a-ink);box-shadow:var(--a-sh)}' +
-    '.b4m b{display:block;font:800 24px/1.05 "Big Shoulders","Be Vietnam Pro",sans-serif}.b4m small{display:block;font-size:11.5px;font-weight:700;color:var(--a-mut);margin-top:2px}.b4m .bad b{color:var(--a-red)}.b4m .good b{color:var(--a-green)}' +
+    '.b4m b{display:block;font:800 24px/1.05 "Big Shoulders","Be Vietnam Pro",sans-serif}.b4m small{display:block;font-size:12px;font-weight:700;color:var(--a-mut);margin-top:2px}.b4m .bad b{color:var(--a-red)}.b4m .good b{color:var(--a-green)}' +
     '.b4c{background:var(--a-card);border-radius:22px;box-shadow:var(--a-sh);padding:6px 0;margin-bottom:18px;color:var(--a-ink)}' +
     '.b4r{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px;text-align:left;color:var(--a-ink)}.b4r+.b4r{border-top:1px solid var(--a-line)}' +
     '.b4r .tm{flex:0 0 52px;font:800 17px/1 "Big Shoulders","Be Vietnam Pro",sans-serif}.b4r .tx{flex:1;min-width:0}.b4r .tx b{display:block;font-size:15px}.b4r .tx small{display:block;font-size:12.5px;color:var(--a-mut);margin-top:2px}' +
     '.b4r .st{font-size:12px;font-weight:800;padding:4px 9px;border-radius:10px;background:var(--a-bsoft);color:var(--a-ink)}.b4r .st.ok{background:var(--a-gsoft);color:var(--a-green)}.b4r .st.bad{background:var(--a-rsoft);color:var(--a-red)}' +
     '.b4rk{display:flex;align-items:center;gap:10px;padding:9px 14px}.b4rk+.b4rk{border-top:1px solid var(--a-line)}.b4rk .n{flex:0 0 28px;height:28px;border-radius:10px;display:flex;align-items:center;justify-content:center;font:800 15px "Big Shoulders",sans-serif;background:var(--a-bsoft)}' +
     '.b4rk .n.g1{background:#F5C330;color:#111}.b4rk .n.g2{background:#D6DAE2;color:#111}.b4rk .n.g3{background:#E2B58B;color:#111}.b4rk .nm{flex:1;font-weight:700;min-width:0}.b4rk .nm small{display:block;font-weight:600;font-size:12px;color:var(--a-mut)}' +
-    '.b4rk .sc{font:800 20px "Big Shoulders",sans-serif}.b4rk.me{background:var(--a-bsoft)}.b4rk .sc.bad{color:var(--a-red)}.b4bd{display:inline-block;margin-left:6px;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:8px;background:#F5C330;color:#111;vertical-align:2px}' +
-    '.b4seg{display:flex;gap:6px;padding:4px;border-radius:16px;background:var(--a-card);box-shadow:var(--a-sh);margin-bottom:12px}.b4seg button{flex:1;min-height:40px;border-radius:12px;font-weight:800;font-size:14px;color:var(--a-mut)}.b4seg button.on{background:var(--a-navy);color:#fff}html[data-theme=dark] .b4seg button.on{color:#111}' +
+    '.b4rk .sc{font:800 20px "Big Shoulders",sans-serif}.b4rk.me{background:var(--a-bsoft)}.b4rk .sc.bad{color:var(--a-red)}.b4bd{display:inline-block;margin-left:6px;font-size:12px;font-weight:800;padding:2px 7px;border-radius:8px;background:#F5C330;color:#111;vertical-align:2px}' +
+    '.b4seg{display:flex;gap:2px;padding:4px;border-radius:16px;background:var(--a-card);box-shadow:var(--a-sh);margin-bottom:12px}.b4seg button{flex:1;min-height:44px;padding:0;white-space:nowrap;border-radius:12px;font-weight:800;font-size:13px;color:var(--a-mut)}.b4seg button.on{background:var(--a-navy);color:#fff}html[data-theme=dark] .b4seg button.on{color:#111}' +
     '.b4f .a3-in,.b4f .a3-ta,.b4f .a3-sel{margin-bottom:10px}.b4f label.lb{display:block;font-weight:800;font-size:13px;margin:8px 0 6px}.b4sw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--a-line)}.b4sw small{display:block;color:var(--a-mut);font-size:12.5px}' +
     '.b4sw input{width:46px;height:28px;accent-color:#0B1B3F}.b4mu{color:var(--a-mut);font-size:13px}.b4e{text-align:center;color:var(--a-mut);padding:24px 8px;font-weight:600}' +
     '</style>';
@@ -121,12 +121,12 @@
     let h = '';
     if (sum) {
       const st = A().dayStat ? A().dayStat() : null;
-      h = '<div class="b4x sum"><div class="b4xh"><span class="dot"></span><b>Tổng kết hôm nay</b></div>' +
+      h = '<div class="b4x sum" data-n="' + n + '"><div class="b4xh"><span class="dot"></span><b>Tổng kết hôm nay</b></div>' +
         (st ? '<div class="b4xsum"><div><b>' + (st.n ? Math.round(st.d / st.n * 100) : 100) + '%</b><small>Việc đã xong</small></div><div><b>' + st.late + '</b><small>Người trễ</small></div><div><b>' + (st.n - st.d) + '</b><small>Lượt còn thiếu</small></div></div>' : '');
       if (!n) return h + '<div class="b4xs" style="padding-bottom:12px;text-transform:none;letter-spacing:0;font-size:13.5px">Không còn việc nào tồn đọng.</div></div>';
     } else {
       if (!n) return '<div class="b4ok">' + ic('check') + 'Không có việc cần xử lý. Mọi thứ đang đúng hạn.</div>';
-      h = '<div class="b4x"><div class="b4xh"><span class="dot"></span><b>Cần xử lý ngay</b><span>' + n + ' mục</span></div>';
+      h = '<div class="b4x" data-n="' + n + '"><div class="b4xh"><span class="dot"></span><b>Cần xử lý ngay</b><span>' + n + ' mục</span></div>';
     }
     if (ch.length) h += '<div class="b4xs">Tin nhắn khách</div>' + ch.join('');
     if (sr.length) h += '<div class="b4xs">' + (sum ? 'Việc trễ trong ngày' : 'Việc sai') + '</div>' + sr.join('');
@@ -375,7 +375,7 @@
       try {
         const d = await J('/api/cc?p=' + st.p + '&off=' + st.off);
         el.innerHTML = '<div class="b4seg"><button data-p="w" class="' + (st.p === 'w' ? 'on' : '') + '">Tuần</button><button data-p="m" class="' + (st.p === 'm' ? 'on' : '') + '">Tháng</button></div>' +
-          '<div class="b4h"><button data-o="1" class="a3-chip" style="min-height:34px">‹</button><h2 style="flex:1;text-align:center">' + esc(d.label) + '</h2><button data-o="-1" class="a3-chip" style="min-height:34px"' + (st.off ? '' : ' disabled') + '>›</button></div>' + ccHtml(d);
+          '<div class="b4h"><button data-o="1" class="a3-chip" style="min-width:44px;min-height:44px;justify-content:center">‹</button><h2 style="flex:1;text-align:center">' + esc(d.label) + '</h2><button data-o="-1" class="a3-chip" style="min-width:44px;min-height:44px;justify-content:center"' + (st.off ? '' : ' disabled') + '>›</button></div>' + ccHtml(d);
       } catch (e) { el.innerHTML = '<div class="b4e">' + esc(e.message) + '</div>'; }
     };
     el.onclick = e => { const p = e.target.closest('[data-p]'), o = e.target.closest('[data-o]'); if (p) { st.p = p.dataset.p; st.off = 0; draw(); } if (o && !o.disabled) { st.off = Math.max(0, st.off + +o.dataset.o); draw(); } };
@@ -428,7 +428,7 @@
   function dbTop(t) {
     css();
     if (t.querySelector('#b4dbSeg')) return;
-    t.insertAdjacentHTML('afterbegin', '<div id="b4Kd"></div><div class="b4seg" id="b4dbSeg"><button data-s="ds" class="on">Doanh số</button><button data-s="ev" hidden>Event</button><button data-s="tu">Tuần</button><button data-s="cc">Chuyên cần</button></div><div id="b4dbEv" hidden></div><div id="b4dbTu" hidden></div><div id="b4dbCc" hidden></div>');
+    t.insertAdjacentHTML('afterbegin', '<div class="b4seg" id="b4dbSeg"><button data-s="ds" class="on">Doanh số</button><button data-s="ev" hidden>Event</button><button data-s="tu">Tuần</button><button data-s="cc">Chuyên cần</button></div><div id="b4Kd"></div><div id="b4dbEv" hidden></div><div id="b4dbTu" hidden></div><div id="b4dbCc" hidden></div>');
     kdFill(); evVis(); if (!B.d) load();
     t.querySelector('#b4dbSeg').onclick = e => {
       const b = e.target.closest('[data-s]'); if (!b) return;

@@ -76,6 +76,7 @@ html.fx-rel main,.fx-rel.fx-ptr,.fx-rel.fx-ptr-m{transition:transform .5s var(--
 .fx-fl .fl svg{width:100%;height:100%;overflow:visible}
 .fx-fl .fo{filter:drop-shadow(0 0 10px rgba(255,110,40,.55))}
 .fx-fl .sp circle{fill:#FFD08A}
+.fx-fl0{display:flex;align-items:center;gap:8px;margin:-8px 0 14px;padding:10px 14px;border-radius:16px;background:var(--a-card);box-shadow:var(--a-sh);font-size:13px;font-weight:600;color:var(--a-ink2)}.fx-fl0 svg{flex:none;width:18px;height:18px;fill:#F97316}
 .fx-fl .in{flex:1;min-width:0}
 .fx-fl .ct{display:flex;align-items:baseline;gap:6px}
 .fx-fl .nw{display:inline-block;height:36px;overflow:hidden}
@@ -83,7 +84,7 @@ html.fx-rel main,.fx-rel.fx-ptr,.fx-rel.fx-ptr-m{transition:transform .5s var(--
 .fx-fl .ns i{display:block;height:36px;font:900 32px/36px "Big Shoulders","Be Vietnam Pro",sans-serif;font-style:normal;font-variant-numeric:tabular-nums;color:#FFA94D}
 .fx-fl .ct b{font-size:13.5px;font-weight:800;color:#FFD8A8}
 .fx-fl .wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px;text-align:center}
-.fx-fl .dy{font-size:9.5px;font-weight:800;color:#C9A68A}
+.fx-fl .dy{font-size:12px;font-weight:800;color:#C9A68A}
 .fx-fl .dt{width:22px;height:22px;margin:3px auto 0;border-radius:50%;border:2px dashed rgba(255,216,168,.35);display:grid;place-items:center}
 .fx-fl .dt.is-on{border:0;background:linear-gradient(135deg,#FF922B,#F03E3E);animation:fx-pop .45s cubic-bezier(.3,1.8,.5,1)}
 .fx-fl .dt.is-on::after{content:"";width:7px;height:4px;border-left:2.2px solid #fff;border-bottom:2.2px solid #fff;transform:rotate(-45deg) translate(1px,-1px)}
@@ -283,6 +284,7 @@ html.fx-rel main,.fx-rel.fx-ptr,.fx-rel.fx-ptr-m{transition:transform .5s var(--
   const FL = { raf: 0, el: null, flare: 0, done: 0 };
   /** streak: số ngày liên tiếp · week: mảng 7 (T2→CN) true/false · today: chỉ số hôm nay (0–6) */
   function flameHtml(streak, week, today) {
+    if (!streak) return '<div class="fx-fl0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6.5 6 12a6 6 0 0 1-12 0c0-2.5 1.2-4 2.500-5.500.3 1.800 1 2.700 2 3C10.500 8 10.500 5 12 2z"/></svg><span>Xong đủ việc hôm nay để bắt đầu chuỗi ngày</span></div>';
     const DAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
     let ns = ''; for (let i = 0; i < 100; i++) ns += '<i>' + i + '</i>';
     return '<div class="fx-fl" role="img" aria-label="Chuỗi ' + streak + ' ngày xong đủ việc" data-st="' + streak + '" data-w="' + week.map(Number).join('') + '" data-td="' + today + '">' +

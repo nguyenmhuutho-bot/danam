@@ -92,6 +92,7 @@
       const w = document.createElement('div');
       w.id = 'pw58';
       w.innerHTML = `<style data-keep>
+body:has(>.urg) #pw58{display:none}
 #pw58{position:fixed;inset:0;z-index:9998;background:rgba(10,26,58,.6);display:flex;align-items:center;justify-content:center;padding:20px;font-family:"Be Vietnam Pro",system-ui,sans-serif}
 #pw58 .bx{width:100%;max-width:360px;background:#fff;border-radius:20px;padding:22px 18px;color:#0f172a;box-shadow:0 20px 50px rgba(0,0,0,.35)}
 #pw58 h3{margin:0 0 4px;font-size:19px}#pw58 p{margin:0 0 12px;color:#64748b;font-size:14px;line-height:1.45}
