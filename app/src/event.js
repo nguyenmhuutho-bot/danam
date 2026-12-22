@@ -1,6 +1,6 @@
 // Event (21/12, app 4.16.0): doanh số theo đợt Event (từ ngày → đến ngày), ADMIN cài target, mục tiêu, tỷ trọng cuối tuần (T6–T7–CN).
 // Số mỗi ngày lấy từ bản "Cuối ngày" của Dashboard (dash_doc meta/baoCaoNgay.cuoiNgay: tongDT + nv[{ma,ten,dt}], đơn vị triệu),
-// cộng dồn vào kv ev_days (bản Cuối ngày bị ghi đè mỗi ngày nên phải chép ra). Target NV = target ÷ số NV (chia đều).
+// cộng dồn vào kv ev_days (bản Cuối ngày bị ghi đè mỗi ngày nên phải chép ra). Target NV = target Event chia theo tỷ lệ target THÁNG của từng NV (targetDT ở Target NV; trống = targetMoiNV) (4.25.0).
 // kv: ev_cfg {id,name,from,to,tg,mt,wk,see} · ev_days {id, d:{'YYYY-MM-DD':{st,nv:{ma:{dt,ten}},gio,tay}}} · ev_old [tóm tắt Event cũ]
 // Realtime hôm nay (4.18.0): rt = bản Realtime (sau 20:00: Cuối ngày) của Dashboard, so với số Event cần hôm nay; không ghi vào ev_days.
 // Thi đua hôm nay (4.22.0): rt.ct = môn thi đua của SIÊU THỊ trong ảnh Realtime (ảnh không có thi đua ngày theo NV); target Event = target ngày × cfg.td % (mặc định 120, mọi môn, mọi ngày).
@@ -15,6 +15,7 @@ const dow = d => { const p = d.split('-').map(Number); return new Date(Date.UTC(
 const isWe = d => { const w = dow(d); return w === 5 || w === 6 || w === 0; };
 const cls = p => p == null ? '' : p >= 100 ? 'g' : p >= 80 ? 'y' : 'r';
 const dmy2iso = s => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(s || '')); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; };
+const pcS = (v, n) => { const q = v / n * 100; return q < 100 ? Math.min(99, Math.round(q)) : Math.round(q); };   // chưa đủ thì không ghi 100%
 const num = v => v == null || v === '' || !isFinite(+v) ? null : +v;
 
 const TD_DEF = 120;
@@ -60,28 +61,33 @@ export function eventRoutes(H) {
     const need = goal => { if (!goal) return null; const u = remW > 0 ? Math.max(0, goal - done) / remW : 0; return { wd: r1(u), we: r1(u * wk), thieu: r1(Math.max(0, goal - done)) }; };
     const days = dates.map(d => { const x = D.d[d], nd = r1(c.tg * w(d) / W), p = x && nd ? Math.round(x.st / nd * 100) : null;
       return { d, we: isWe(d), st: x ? r1(x.st) : null, need: nd, p, c: cls(p), tay: !!(x && x.tay), today: d === t.date }; });
-    // NV: cộng dồn theo mã; target chia đều cho NV đang hiện trên Dashboard (không có thì theo số NV có số)
+    // NV: cộng dồn theo mã; target chia theo tỷ lệ target tháng của NV đang hiện trên Dashboard (chưa cài target tháng nào thì chia đều; NV đã ẩn không có target)
     const sum = {};
     has.forEach(d => Object.keys(D.d[d].nv || {}).forEach(k => { const x = D.d[d].nv[k]; (sum[k] = sum[k] || { dt: 0, ten: x.ten, n: 0 }); sum[k].dt += x.dt || 0; sum[k].n++; if (x.ten) sum[k].ten = x.ten; }));
     const vis = (await env.DB.prepare("SELECT path,d FROM dash_doc WHERE del=0 AND path LIKE 'nhanVien/%'").all()).results || [];
-    const hien = vis.map(r => { try { const v = JSON.parse(r.d); return v && v.hien !== false ? r.path.slice(9) : null; } catch (e) { return null; } }).filter(Boolean);
-    const nN = hien.length || Object.keys(sum).length || 1, tgNV = r1(c.tg / nN);
+    const L = (await docOf(env, 'meta/luyKeST')) || {}, tt = {};
+    vis.forEach(r => { try { const v = JSON.parse(r.d); if (v && v.hien !== false) tt[r.path.slice(9)] = num(v.targetDT) != null ? num(v.targetDT) : num(L.targetMoiNV); } catch (e) {} });
+    const hien = Object.keys(tt); if (!hien.length) Object.keys(sum).forEach(k => { tt[k] = null; });
+    const co = Object.values(tt).filter(v => v != null), tb = co.length ? co.reduce((a, v) => a + v, 0) / co.length : 0;   // thiếu target tháng: tính bằng mức trung bình
+    const ti = k => tb > 0 ? (tt[k] != null ? tt[k] : tb) : 1, tongTi = Object.keys(tt).reduce((a, k) => a + ti(k), 0) || 1;
+    const phan = k => k in tt ? ti(k) / tongTi : null;
     const mm = await maMap(env, staffNames, kvGet).catch(() => ({}));
     const short = n => String(n || '').replace(/\s*\(.*\)$/, '');
     const keys = new Set(Object.keys(sum).concat(hien));
-    const nv = [...keys].map(k => { const x = sum[k] || { dt: 0, ten: '' }; const dt = r1(x.dt), dkN = doneW ? r1(dt / doneW * W) : null, p = tgNV ? Math.round(dt / tgNV * 100) : null, pd = dkN != null && tgNV ? Math.round(dkN / tgNV * 100) : null;
-      return { ma: k, ten: mm[k] ? short(mm[k]) : (x.ten || k), dt, p, dk: dkN, pd, c: cls(pd), me: k === ma }; })
+    const nv = [...keys].map(k => { const x = sum[k] || { dt: 0, ten: '' }; const dt = r1(x.dt), dkN = doneW ? r1(dt / doneW * W) : null, ph = phan(k), tgNV = ph == null ? null : r1(c.tg * ph), p = tgNV ? Math.round(dt / tgNV * 100) : null, pd = dkN != null && tgNV ? Math.round(dkN / tgNV * 100) : null;
+      return { ma: k, ten: mm[k] ? short(mm[k]) : (x.ten || k), ph, tg: tgNV, dt, p, dk: dkN, pd, c: cls(pd), me: k === ma }; })
       .filter(x => x.dt > 0 || hien.indexOf(x.ma) >= 0).sort((a, b) => b.dt - a.dt);
-    nv.forEach((x, i) => { x.rank = i + 1; });
+    const trung = {}; nv.forEach(x => { trung[x.ten] = (trung[x.ten] || 0) + 1; });
+    nv.forEach((x, i) => { x.rank = i + 1; if (trung[x.ten] > 1) x.ten += ' (' + String(x.ma).slice(-3) + ')'; });
     const pDk = dk != null ? Math.round(dk / c.tg * 100) : null;
     const tToday = dates.indexOf(t.date) >= 0 ? t.date : '';
     const mine = nv.find(x => x.me);
     return {
       cfg: c, dates: dates.length, conNgay: rem.length, last, done, dk, pDk, c: cls(pDk), p: Math.round(done / c.tg * 100), pMt: c.mt ? Math.round(done / c.mt * 100) : null,
       pdkMt: dk != null && c.mt ? Math.round(dk / c.mt * 100) : null, tienDo: Math.round(doneW / W * 100),
-      tg: need(c.tg), mt: need(c.mt), days, nv, tgNV, nN,
+      tg: need(c.tg), mt: need(c.mt), days, nv,
       today: tToday ? { d: tToday, we: isWe(tToday), can: tToday > last ? r1(Math.max(0, c.tg - done) / (remW || 1) * w(tToday)) : null,
-        canNV: mine && tToday > last ? r1(Math.max(0, tgNV - mine.dt) / (remW || 1) * w(tToday)) : null } : null,
+        canNV: mine && mine.tg != null && tToday > last ? r1(Math.max(0, mine.tg - mine.dt) / (remW || 1) * w(tToday)) : null } : null,
       sap: !tToday && t.date < c.from ? c.from : '', het: t.date > c.to
     };
   }
@@ -100,7 +106,7 @@ export function eventRoutes(H) {
     }
     return R.ct.filter(x => x && x.ten).map(x => {
       const k = chuan(x.ten), s = st[k], th = num(x.thucHien) || 0, tn = num(x.targetNgay) > 0 ? num(x.targetNgay) : s && s.tg > 0 ? s.tg / tong : null;   // ảnh làm tròn target về 0: lấy target tháng ÷ số ngày
-      const tg = tn ? tn * hs : null, p = tg ? Math.round(th / tg * 100) : null;
+      const tg = tn ? tn * hs : null, p = tg ? pcS(th, tg) : null;
       const vs = !!(tu && s && s.tg > 0 && s.lk != null && s.lk + Object.keys(so).reduce((a, d) => a + (so[d][k] || 0), 0) >= s.tg);
       return { ten: s ? s.ten : x.ten, sl: String(x.loai || (s && s.loai) || '').toUpperCase() === 'SL', th: r1(th), tg: tg == null ? null : tg < 1 ? Math.round(tg * 100) / 100 : r1(tg), p, vs, c: vs ? 'g' : cls(p) };
     }).sort((a, b) => (b.p == null ? -1 : b.p) - (a.p == null ? -1 : a.p) || a.ten.localeCompare(b.ten, 'vi'));
@@ -119,16 +125,16 @@ export function eventRoutes(H) {
     if (!R) return Object.assign(out, { none: true });
     const MO = 450, DONG = 1320, g = /^(\d{1,2}):(\d{2})/.exec(R.gio || '');   // giờ bán 7h30–22h (giống ảnh Realtime)
     const qua = cuoi ? DONG - MO : g ? Math.min(DONG - MO, Math.max(0, +g[1] * 60 + +g[2] - MO)) : null, con = qua == null ? null : DONG - MO - qua;
-    const pc = (v, n) => n ? Math.round(v / n * 100) : v > 0 || n === 0 ? 100 : null;
+    const pc = (v, n) => n ? pcS(v, n) : v > 0 || n === 0 ? 100 : null;
     const st = r1(+R.tongDT), dk = qua ? r1(st / qua * (DONG - MO)) : null, thieu = r1(Math.max(0, can - st));
-    const canNV = r1(can / x.nN), info = {}; x.nv.forEach(v => { info[v.ma] = v; });
+    const info = {}; x.nv.forEach(v => { info[v.ma] = v; });
     const nv = (R.nv || []).filter(v => v && info[String(v.ma)] && num(v.dt) != null).map(v => {
-      const i = info[String(v.ma)], dt = r1(+v.dt), dkN = qua ? dt / qua * (DONG - MO) : null, pd = dkN == null ? null : pc(dkN, canNV);
-      const p = pc(dt, canNV); return { ma: i.ma, ten: i.ten, me: i.me, dt, p, pd, c: cls(p) };
+      const i = info[String(v.ma)], dt = r1(+v.dt), tg = i.ph == null ? null : r1(can * i.ph);
+      const p = tg == null ? null : pc(dt, tg); return { ma: i.ma, ten: i.ten, me: i.me, dt, tg, p, c: cls(p) };
     }).sort((a, b) => b.dt - a.dt);
     const pDk = dk == null ? null : pc(dk, can), tong = r1(truoc + st);
     return Object.assign(out, { gio: R.gio || '', st, p: pc(st, can), dk, pDk, c: cls(pDk), thieu, con, gioCan: con > 0 && thieu > 0 ? r1(thieu / (con / 60)) : null,
-      tong, pTong: Math.round(tong / c.tg * 100), canNV, nv, td: c.td || TD_DEF, ct: await thiDua(env, c, B, R) });
+      tong, pTong: Math.round(tong / c.tg * 100), nv, td: c.td || TD_DEF, ct: await thiDua(env, c, B, R) });
   }
 
   async function myMa(env, s) {
