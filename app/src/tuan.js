@@ -1,0 +1,120 @@
+// So sánh tuần (21/12, app 4.17.0): mỗi tháng chia tuần 7 ngày từ ngày 1 (1–7, 8–14, 15–21, 22–28, 29–cuối tháng).
+// Sổ số ngày kv `wk:<YYYY-MM-DD>` = bản Cuối ngày của Dashboard (meta/baoCaoNgay.cuoiNgay) chép mỗi ngày:
+//   { st, nganh:{ten:{dt,sl}}, nv:{ma:{dt,sl,ten}}, ct:{ten:{th,tg,loai}}, tdnv:{ma:{n,dat,dk}} }
+// tdnv = ảnh chụp thi đua lũy kế từng NV (thiDuaNV, % dự kiến) lúc cron chạy trong ngày đó (NV chỉ có số lũy kế).
+// So sánh theo TRUNG BÌNH MỖI NGÀY có số (tuần cuối tháng ngắn, tuần đang chạy chưa đủ ngày). Mọi người xem được cả team.
+import { nowInfo_, addDays_ } from './gas/core.js';
+import { maMap } from './dash.js';
+
+const r1 = v => v == null ? null : Math.round(v * 10) / 10;
+const num = v => v == null || v === '' || !isFinite(+v) ? null : +v;
+const dmy2iso = s => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(s || '')); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; };
+const pad = n => String(n).padStart(2, '0');
+const lastDay = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+const chg = (a, b) => a == null || b == null || !a ? null : Math.round((b - a) / Math.abs(a) * 100);
+const short = n => String(n || '').replace(/\s*\(.*\)$/, '');
+
+/** Tuần thứ w (1..5) của tháng ym 'YYYY-MM' → {from, to, w, ym} */
+function weekOf(ym, w) {
+  const [y, m] = ym.split('-').map(Number), L = lastDay(y, m), a = (w - 1) * 7 + 1;
+  return { ym, w, from: ym + '-' + pad(a), to: ym + '-' + pad(Math.min(L, a + 6)) };
+}
+const nWeeks = ym => { const [y, m] = ym.split('-').map(Number); return Math.ceil(lastDay(y, m) / 7); };
+function weekAt(d) { const ym = d.slice(0, 7); return weekOf(ym, Math.ceil(+d.slice(8) / 7)); }
+function prevWeek(W) {
+  if (W.w > 1) return weekOf(W.ym, W.w - 1);
+  const [y, m] = W.ym.split('-').map(Number), ym = m === 1 ? (y - 1) + '-12' : y + '-' + pad(m - 1);
+  return weekOf(ym, nWeeks(ym));
+}
+function nextWeek(W) {
+  if (W.w < nWeeks(W.ym)) return weekOf(W.ym, W.w + 1);
+  const [y, m] = W.ym.split('-').map(Number), ym = m === 12 ? (y + 1) + '-01' : y + '-' + pad(m + 1);
+  return weekOf(ym, 1);
+}
+
+export function tuanRoutes(H) {
+  const { session, kvGet, kvSet, staffNames } = H;
+  const docOf = async (env, p) => { const r = await env.DB.prepare('SELECT d FROM dash_doc WHERE path=? AND del=0').bind(p).first().catch(() => null); try { return r ? JSON.parse(r.d) : null; } catch (e) { return null; } };
+
+  /** Chép bản Cuối ngày + thi đua lũy kế NV vào sổ ngày (cron 5 phút + mỗi lần xem). */
+  async function capture(env) {
+    const t = nowInfo_();
+    const B = await docOf(env, 'meta/baoCaoNgay'), C = B && B.cuoiNgay, d = C && dmy2iso(C.ngay);
+    if (d && C.tongDT != null) {
+      const k = 'wk:' + d, cur = (await kvGet(env, k)) || {};
+      const rec = Object.assign({}, cur, { st: +C.tongDT, nganh: {}, nv: {}, ct: {} });
+      (C.nganh || []).forEach(x => { if (x && x.ten) rec.nganh[x.ten] = { dt: num(x.dt), sl: num(x.sl) }; });
+      (C.nv || []).forEach(x => { if (x && x.ma != null && num(x.dt) != null) rec.nv[String(x.ma)] = { dt: +x.dt, sl: num(x.sl), ten: String(x.ten || '') }; });
+      (C.ct || []).forEach(x => { if (x && x.ten) rec.ct[x.ten] = { th: num(x.thucHien), tg: num(x.targetNgay), loai: x.loai || 'DT' }; });
+      const a = JSON.stringify(cur), b = JSON.stringify(rec);
+      if (a !== b) await kvSet(env, k, rec);
+    }
+    // thi đua lũy kế NV: chụp 1 lần mỗi giờ vào ngày hôm nay (số dự kiến = %HT × tổng ngày / ngày đã qua)
+    const kk = 'wk:' + t.date, cur = (await kvGet(env, kk)) || {};
+    if (cur.tdAt && Date.now() - cur.tdAt < 36e5) return;
+    const L = (await docOf(env, 'meta/luyKeST')) || {}, q = L.quyThoiGian || {}, he = q.ngay ? (q.tong || 30) / q.ngay : 1;
+    const rs = (await env.DB.prepare("SELECT path,d FROM dash_doc WHERE del=0 AND path LIKE 'thiDuaNV/%'").all()).results || [];
+    const td = {};
+    rs.forEach(r => { try { const T = JSON.parse(r.d); if (!T || !Array.isArray(T.rows) || !T.rows.length) return; const dk = T.rows.map(x => num(x[1])).filter(v => v != null).map(v => v * he);
+      if (dk.length) td[r.path.slice(9)] = { n: dk.length, dat: dk.filter(v => v >= 100).length, dk: r1(dk.reduce((s, v) => s + v, 0) / dk.length) }; } catch (e) {} });
+    if (Object.keys(td).length) await kvSet(env, kk, Object.assign({}, cur, { tdnv: td, tdAt: Date.now() }));
+  }
+
+  async function days(env, W) {
+    const rs = (await env.DB.prepare('SELECT k,v FROM kv WHERE k>=? AND k<=?').bind('wk:' + W.from, 'wk:' + W.to).all()).results || [];
+    const out = {}; rs.forEach(r => { try { out[r.k.slice(3)] = JSON.parse(r.v); } catch (e) {} });
+    return out;
+  }
+  /** Gộp 1 tuần: tổng + số ngày có số + trung bình/ngày */
+  function sum(W, D) {
+    const ds = Object.keys(D).filter(d => D[d].st != null).sort();
+    const n = ds.length, S = { n, dates: ds, st: 0, nganh: {}, nv: {}, ct: {}, tdnv: null };
+    ds.forEach(d => {
+      const x = D[d]; S.st += x.st;
+      Object.keys(x.nganh || {}).forEach(k => { const o = S.nganh[k] = S.nganh[k] || { dt: 0, sl: 0 }; o.dt += x.nganh[k].dt || 0; o.sl += x.nganh[k].sl || 0; });
+      Object.keys(x.nv || {}).forEach(k => { const o = S.nv[k] = S.nv[k] || { dt: 0, sl: 0, n: 0, ten: '' }; o.dt += x.nv[k].dt || 0; o.sl += x.nv[k].sl || 0; o.n++; if (x.nv[k].ten) o.ten = x.nv[k].ten; });
+      Object.keys(x.ct || {}).forEach(k => { const o = S.ct[k] = S.ct[k] || { th: 0, tg: 0, loai: x.ct[k].loai }; o.th += x.ct[k].th || 0; o.tg += x.ct[k].tg || 0; });
+    });
+    const tdd = Object.keys(D).filter(d => D[d].tdnv).sort(); if (tdd.length) S.tdnv = D[tdd[tdd.length - 1]].tdnv;
+    return S;
+  }
+  const avg = (v, n) => n ? r1(v / n) : null;
+  const pctHT = o => o && o.tg ? Math.round(o.th / o.tg * 1000) / 10 : null;
+  const dem = ct => { const a = Object.values(ct).map(pctHT).filter(v => v != null); return a.length ? { dat: a.filter(v => v >= 100).length, gan: a.filter(v => v >= 80 && v < 100).length, bd: a.filter(v => v < 80).length, n: a.length } : null; };
+
+  async function view(env, s, W) {
+    await capture(env).catch(e => console.warn('tuan cap', e && e.message));
+    const P = prevWeek(W), A = sum(P, await days(env, P)), B = sum(W, await days(env, W));
+    const mm = await maMap(env, staffNames, kvGet).catch(() => ({}));
+    const meMa = s.role === 'admin' ? '' : (Object.keys(mm).find(k => mm[k] === s.name) || '');
+    const nganh = [...new Set(Object.keys(B.nganh).concat(Object.keys(A.nganh)))].map(k => {
+      const a = avg((A.nganh[k] || {}).dt, A.n), b = avg((B.nganh[k] || {}).dt, B.n);
+      return { t: k, a, b, p: chg(a, b) };
+    }).sort((x, y) => (y.b || 0) - (x.b || 0));
+    const td = [...new Set(Object.keys(B.ct).concat(Object.keys(A.ct)))].map(k => { const a = pctHT(A.ct[k]), b = pctHT(B.ct[k]); return { t: k, a, b, d: a != null && b != null ? r1(b - a) : null }; })
+      .sort((x, y) => (x.b == null ? 1e9 : x.b) - (y.b == null ? 1e9 : y.b));
+    const nv = [...new Set(Object.keys(B.nv).concat(Object.keys(A.nv)))].map(k => {
+      const a = A.nv[k], b = B.nv[k];
+      const dA = a ? avg(a.dt, A.n) : null, dB = b ? avg(b.dt, B.n) : null, sA = a ? avg(a.sl, A.n) : null, sB = b ? avg(b.sl, B.n) : null;
+      const ta = A.tdnv && A.tdnv[k], tb = B.tdnv && B.tdnv[k];
+      return { ma: k, ten: mm[k] ? short(mm[k]) : ((b || a).ten || k), a: dA, b: dB, p: chg(dA, dB), sa: sA, sb: sB, sp: chg(sA, sB),
+        ta: ta ? { dat: ta.dat, n: ta.n, dk: ta.dk } : null, tb: tb ? { dat: tb.dat, n: tb.n, dk: tb.dk } : null, me: k === meMa };
+    }).sort((x, y) => (y.p == null ? -1e9 : y.p) - (x.p == null ? -1e9 : x.p) || (y.b || 0) - (x.b || 0));
+    const t = nowInfo_(), nx = nextWeek(W);
+    return {
+      w: { ...W, n: B.n, len: Math.round((Date.parse(W.to) - Date.parse(W.from)) / 864e5) + 1 }, p: { ...P, n: A.n, len: Math.round((Date.parse(P.to) - Date.parse(P.from)) / 864e5) + 1 },
+      canNext: nx.from <= t.date, st: { a: avg(A.st, A.n), b: avg(B.st, B.n), ta: r1(A.st), tb: r1(B.st), p: chg(avg(A.st, A.n), avg(B.st, B.n)) },
+      dem: { a: dem(A.ct), b: dem(B.ct) }, nganh, td, nv, level: s.level
+    };
+  }
+
+  return {
+    _cron: env => capture(env),
+    /** GET /api/tuan?d=YYYY-MM-DD (ngày bất kỳ trong tuần muốn xem; mặc định hôm nay) */
+    'GET /api/tuan': async (env, req, url) => {
+      const s = await session(env, req);
+      let d = String(url.searchParams.get('d') || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) d = nowInfo_().date;
+      return view(env, s, weekAt(d));
+    }
+  };
+}

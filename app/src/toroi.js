@@ -386,12 +386,20 @@ async function lichApp(T) {
   const ros = await rosterRange(T.env, dates[0], dates[27]);
   const by = {};
   dates.forEach((d, i) => Object.keys(ros[d] || {}).forEach(n => { (by[n] = by[n] || {})[i] = ros[d][n]; }));
+  // báo nghỉ đột xuất (Lịch làm việc › Báo nghỉ đột xuất) = nghỉ ngày đó
+  try {
+    ((await T.db.prepare("SELECT d,c FROM rows WHERE sheet='Log' AND d>=? AND d<=?").bind(dates[0], dates[27]).all()).results || []).forEach(x => {
+      let c; try { c = JSON.parse(x.c); } catch (e) { return; } if (!c || c[2] !== 'nghi' || !c[1]) return;
+      const i = dates.indexOf(String(x.d).slice(0, 10)); if (i < 0) return;
+      const o = (by[c[1]] = by[c[1]] || {}); o[i] = Object.assign({}, o[i] || {}, { c: 'OFF', cas: [], kind: o[i] && o[i].pg ? 'OFF' : undefined, nghi: 1 });
+    });
+  } catch (e) { console.warn('nghi', e); }
   const PGT = { S: 'Sáng', C: 'Chiều', G: 'Gãy', OFF: 'OFF', ST: 'ST Khác' };
   const fh = r => r.map(x => [x[0], x[1]].map(m => ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2)).join('–')).join(', ');
   const people = Object.keys(by).map(n => {
     const a = by[n], isPg = Object.values(a).some(x => x.pg);
     const o = { user: '', name: n, days: dates.map((d, i) => a[i] ? (a[i].pg ? (a[i].kind === 'S' ? [1, 2, 3] : a[i].kind === 'C' ? [4, 5, 6] : a[i].kind === 'G' ? [1, 2, 3, 4, 5, 6] : []) : a[i].cas) : []),
-      txt: dates.map((d, i) => !a[i] ? 'Chưa xếp' : a[i].pg ? PGT[a[i].kind] || '' : a[i].c === 'OFF' ? 'Nghỉ' : '') };
+      txt: dates.map((d, i) => !a[i] ? 'Chưa xếp' : a[i].nghi ? 'Nghỉ đột xuất' : a[i].pg ? PGT[a[i].kind] || '' : a[i].c === 'OFF' ? 'Nghỉ' : '') };
     if (isPg) { o.pg = true; o.hrs = dates.map((d, i) => a[i] && a[i].ranges.length ? fh(a[i].ranges) : ''); }
     return o;
   });

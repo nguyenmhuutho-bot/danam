@@ -28,7 +28,7 @@
     '.b4xr .t{flex:1;min-width:0}.b4xr .t b{display:block;font-size:14.5px;font-weight:700}.b4xr .t small{display:block;font-size:12.5px;color:var(--a-mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}' +
     '.b4xr .v{font:800 24px/1 "Big Shoulders","Be Vietnam Pro",sans-serif;color:var(--a-red);min-width:28px;text-align:right}.b4x.sum .b4xr .v{color:#D97706}.b4xr .v.n{color:var(--a-ink)}.b4xr .chev{width:16px;height:16px;opacity:.4}' +
     'html[data-theme=dark] .b4xr .w{background:color-mix(in srgb,var(--tc,#FF5470) 24%,transparent);color:color-mix(in srgb,var(--tc,#FF5470) 55%,#fff)}' +
-    '.b4x.st .b4xr{animation:none}' +
+    '.b4x.b4same .b4xr{animation:none}' +
     '.b4xr+.b4xr{border-top:1px solid var(--a-line)}.b4x .pad{height:6px}' +
     '.b4xsum{display:flex;gap:8px;padding:2px 14px 8px}.b4xsum div{flex:1;background:var(--a-bsoft);border-radius:14px;padding:8px;text-align:center}.b4xsum b{display:block;font:800 22px/1.05 "Big Shoulders",sans-serif}.b4xsum small{font-size:11.5px;font-weight:700;color:var(--a-mut)}' +
     '.b4nl{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--a-line)}.b4nl:first-child{border-top:0}.b4nl span{flex:1;font-weight:700}.b4nl small{display:block;font-weight:600;color:var(--a-mut);font-size:12.5px}' +
@@ -89,7 +89,7 @@
       '<div class="row"><span>DT <b>' + vn(k.lk) + '</b> / ' + vn(k.tg) + ' tr (' + (k.pct || 0) + '%)</span><span>Còn <b>' + (k.con || 0) + '</b> ngày</span></div>' +
       tdHtml(k.td, 'Thi đua siêu thị') + (d.mon && d.mon.td ? tdHtml(d.mon.td, 'Thi đua của bạn') : '') + '</div>';
   }
-  function kdFill() { const el = document.getElementById('b4Kd'); if (!el || !B.d) return; const h = kpiHtml(B.d); if (el.dataset.h === h) return; el.dataset.h = h; el.innerHTML = h; dispatchEvent(new Event('resize')); }
+  function kdFill() { evVis(); const el = document.getElementById('b4Kd'); if (!el || !B.d) return; const h = kpiHtml(B.d); if (el.dataset.h === h) return; el.dataset.h = h; el.innerHTML = h; dispatchEvent(new Event('resize')); }
   /* 4.11: 1 thẻ "Cần xử lý ngay" = việc sai + chờ duyệt + tin nhắn khách; sau 22:00 thành "Tổng kết hôm nay" */
   const SAI_IC = { sang: ['share', '#1F6FEB', '#E8F0FE'], chieu: ['share', '#7C3AED', '#EEE8FD'], tiktok: ['ttb', '#111827', '#ECEEF2'], vesinh: ['vs', '#0E9F8E', '#DDF7F2'],
     dk: ['clip', '#0E9F8E', '#DDF7F2'], quy: ['cash', '#16A34A', '#DCFCE7'], don: ['box', '#EA580C', '#FFEDD5'], pg: ['cart', '#DB2777', '#FCE4EF'], sil: ['alert', '#E11D48', '#FFE4E6'],
@@ -192,10 +192,10 @@
     if (pos === 'top') {   // dòng chỉ lướt vào khi nội dung đổi (không chớp mỗi lần làm mới)
       if (lvl() < 2) return '';
       const h = xlHtml(d), same = h === B.lx; B.lx = h;
-      return same ? h.replace(/^<div class="b4x/, '<div class="b4x st') : h;
+      return same ? h.replace(/^<div class="b4x/, '<div class="b4x b4same') : h;
     }
     if (pos === 'mid') {
-      let h = '';
+      let h = d.ev && window.EV ? EV.row(d.ev) : '';
       if (!isQL() && me()) {
         h += monHtml(d);
         if (ME().pg) h += '<button type="button" class="a3-btn" data-b4="bh" style="margin:-6px 0 18px">' + ic('plus') + 'Nhập đơn bán hàng</button>';
@@ -428,17 +428,21 @@
   function dbTop(t) {
     css();
     if (t.querySelector('#b4dbSeg')) return;
-    t.insertAdjacentHTML('afterbegin', '<div id="b4Kd"></div><div class="b4seg" id="b4dbSeg"><button data-s="ds" class="on">Doanh số</button><button data-s="cc">Chuyên cần</button></div><div id="b4dbCc" hidden></div>');
-    kdFill(); if (!B.d) load();
+    t.insertAdjacentHTML('afterbegin', '<div id="b4Kd"></div><div class="b4seg" id="b4dbSeg"><button data-s="ds" class="on">Doanh số</button><button data-s="ev" hidden>Event</button><button data-s="tu">Tuần</button><button data-s="cc">Chuyên cần</button></div><div id="b4dbEv" hidden></div><div id="b4dbTu" hidden></div><div id="b4dbCc" hidden></div>');
+    kdFill(); evVis(); if (!B.d) load();
     t.querySelector('#b4dbSeg').onclick = e => {
       const b = e.target.closest('[data-s]'); if (!b) return;
       t.querySelectorAll('#b4dbSeg button').forEach(x => x.classList.toggle('on', x === b));
-      const cc = b.dataset.s === 'cc', fr = t.querySelector('#dbFr'), box = t.querySelector('#b4dbCc');
-      if (fr) fr.style.display = cc ? 'none' : 'block'; box.hidden = !cc;
-      if (cc && !box.dataset.on) { box.dataset.on = 1; ccBlock(box); }
-      if (!cc) dispatchEvent(new Event('resize'));
+      const k = b.dataset.s, fr = t.querySelector('#dbFr'), box = t.querySelector('#b4dbCc'), ev = t.querySelector('#b4dbEv'), tu = t.querySelector('#b4dbTu'), kd = t.querySelector('#b4Kd');
+      if (fr) fr.style.display = k === 'ds' ? 'block' : 'none'; box.hidden = k !== 'cc'; ev.hidden = k !== 'ev'; tu.hidden = k !== 'tu'; kd.hidden = k === 'ev' || k === 'tu';
+      if (k === 'cc' && !box.dataset.on) { box.dataset.on = 1; ccBlock(box); }
+      if (k === 'ev' && window.EV) { if (!ev.dataset.on) { ev.dataset.on = 1; B.evDraw = EV.block(ev); } else if (B.evDraw) B.evDraw(); }
+      if (k === 'tu' && window.TUAN) { if (!tu.dataset.on) { tu.dataset.on = 1; B.tuDraw = TUAN.block(tu); } else if (B.tuDraw) B.tuDraw(); }
+      if (k === 'ds') dispatchEvent(new Event('resize'));
     };
   }
+  function evVis() { const b = document.querySelector('#b4dbSeg [data-s=ev]'); if (b) b.hidden = !(lvl() >= 2 || (B.d && B.d.ev)); }
+  function evOpen() { A().setMain('db'); setTimeout(() => { const b = document.querySelector('#b4dbSeg [data-s=ev]'); if (b) { b.hidden = false; b.click(); } }, 300); }
 
   /* ---------- bấm trên trang chủ ---------- */
   document.addEventListener('click', e => {
@@ -449,6 +453,7 @@
     if (k === 'chat') return window.CHAT && CHAT.list();
     if (k === 'mai') return A().tileGo('ca');
     if (k === 'cc') return ccSheet();
+    if (k === 'ev') return evOpen();
     if (k === 'bh') return A().tileGo('bh');
     if (k === 'rs') return A().tileGo('rs');
     if (k === 'gn') return gnSheet();
@@ -465,6 +470,6 @@
     const m = [[/#dk/, dkSheet], [/#gn/, gnSheet], [/#cc/, ccSheet]].find(x => x[0].test(h));
     if (m) { history.replaceState(null, '', '/'); setTimeout(m[1], 500); }
   }
-  window.B4 = { home, load, kpi: () => B.d && B.d.kpi, dkSheet, gnSheet, ccSheet, cfgSheet, toiSheet, dbTop, open: u => { const m = [[/#dk/, dkSheet], [/#gn/, gnSheet], [/#cc/, ccSheet]].find(x => x[0].test(u)); if (m) { m[1](); return true; } return false; } };
+  window.B4 = { home, load, kpi: () => B.d && B.d.kpi, dkSheet, gnSheet, ccSheet, cfgSheet, toiSheet, dbTop, open: u => { if (/#(db|ev)\b/.test(u)) { /#ev/.test(u) ? evOpen() : A().setMain('db'); return true; } const m = [[/#dk/, dkSheet], [/#gn/, gnSheet], [/#cc/, ccSheet]].find(x => x[0].test(u)); if (m) { m[1](); return true; } return false; } };
   document.addEventListener('DOMContentLoaded', () => { if (!localStorage.getItem('tok')) return; css(); load(); hash(); setInterval(() => { if (document.visibilityState === 'visible') load(); }, 180000); });
 })();

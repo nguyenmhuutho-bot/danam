@@ -265,7 +265,9 @@ html[data-theme=dark] .u062-bg::before{background-image:radial-gradient(rgba(255
 @media (max-height:640px){.u062-logo{width:96px;height:96px;margin-top:0}.u062-pane h3{font-size:32px}}
 /* hộp kính mờ giữa màn hình (mọi máy) */
 @media all{
-  .u062l,html[data-theme=dark] .u062l{align-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+  .u062l,html[data-theme=dark] .u062l{align-items:center;min-height:0;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));
+    background:linear-gradient(180deg,#0B1B3F 0,rgba(11,27,63,0) 170px),radial-gradient(80% 50% at 100% 0%,rgba(245,184,0,.22),rgba(245,184,0,0) 70%),radial-gradient(90% 60% at 0% 100%,rgba(37,99,235,.35),rgba(37,99,235,0) 70%),linear-gradient(165deg,#0B1B3F 0%,#0E2452 55%,#081430 100%)}
+  .u062-bg{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 170px);mask-image:linear-gradient(180deg,transparent 0,#000 170px)}
   .u062l::before{width:520px;height:520px;right:auto;left:calc(50% - 560px);top:calc(50% - 380px);background:radial-gradient(circle,rgba(245,195,48,.55),rgba(245,195,48,0) 68%);filter:blur(40px)}
   .u062l::after{width:560px;height:560px;left:calc(50% + 60px);bottom:auto;top:calc(50% - 60px);background:radial-gradient(circle,rgba(76,141,255,.6),rgba(76,141,255,0) 68%);filter:blur(44px)}
   .u062-bg{opacity:.35}
@@ -301,7 +303,7 @@ html[data-theme=dark] .u062-bg::before{background-image:radial-gradient(rgba(255
 <div class="u062-store">58250 - AI</div>
 <div class="u062">
   <form class="u062-pane u062-login" novalidate>
-    <span class="u062-logo" aria-hidden="true" style="background-image:url(/logo-t.png)"></span>
+    <span class="u062-logo" aria-hidden="true" style="background-image:url(/logo-t.png?v=4161)"></span>
     <h3>Xin chào</h3>
     <p class="u062-wish"></p>
     <div class="u062-f u062-nm"><label for="lgName">Mã NV <small style="font-weight:600;opacity:.75">(PG nhập tên)</small></label><div class="u062-box"><input id="lgName" type="text" autocomplete="username" autocapitalize="words" autocorrect="off" placeholder="VD: 113118" spellcheck="false" aria-describedby="lgNameE"></div><div class="u062-err"><span role="alert" id="lgNameE"></span></div></div>
@@ -320,7 +322,7 @@ html[data-theme=dark] .u062-bg::before{background-image:radial-gradient(rgba(255
     document.body.appendChild(w);
     // thanh giờ/pin cùng màu navy với màn đăng nhập
     document.querySelectorAll('meta[name=theme-color]').forEach(m => m.setAttribute('content', '#0B1B3F'));
-    document.documentElement.style.background = '#0B1B3F';
+    document.documentElement.classList.add('lg-on'); document.documentElement.style.background = '#0B1B3F';
     const root = w.querySelector('.u062'), form = w.querySelector('.u062-login'), hi = w.querySelector('.u062-hi');
     const nmF = w.querySelector('.u062-nm'), nm = w.querySelector('#lgName'), nmErr = w.querySelector('#lgNameE');
     const pwF = w.querySelector('.u062-pw'), pw = w.querySelector('#lgPw'), err = w.querySelector('#lgPwE');
@@ -407,7 +409,7 @@ html[data-theme=dark] .u062-bg::before{background-image:radial-gradient(rgba(255
         } else hi.querySelector('.u062-n').textContent = 'Chúc anh một ngày tốt lành';
         const av = hi.querySelector('.u062-av');   // ảnh đại diện (mặc định logo)
         if (m.avatar) av.classList.add('has');
-        av.style.cssText += ';background:center/' + (m.avatar ? 'cover' : 'contain') + ' no-repeat url("' + (m.avatar || '/logo-t.png') + '")';
+        av.style.cssText += ';background:center/' + (m.avatar ? 'cover' : 'contain') + ' no-repeat url("' + (m.avatar || '/logo-t.png?v=4161') + '")';
         setTimeout(() => {
           root.classList.add('is-in'); form.inert = true; hi.setAttribute('aria-hidden', 'false');
           setTimeout(() => location.replace('/'), 1100);

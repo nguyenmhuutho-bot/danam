@@ -583,7 +583,7 @@
     const sw = on => `<span class="sw${on ? ' on' : ''}" aria-hidden="true"></span>`;
     const pushTxt = { install: 'Cần thêm vào MH chính', denied: 'Bị chặn', unsupported: 'Không hỗ trợ' }[st];
     const dark = document.documentElement.dataset.theme === 'dark', sndOn = localStorage.getItem('snd58') !== 'off';
-    P.el.innerHTML = `<div class="acc-me"><img src="${esc(M.avatar || '/icon-192.png')}" alt=""><div><b>${esc(M.show || T.me.show || T.me.name)}</b><span class="acc-role">${lv.toUpperCase()}</span></div></div>
+    P.el.innerHTML = `<div class="acc-me"><img src="${esc(M.avatar || '/icon-192.png?v=4161')}" alt=""><div><b>${esc(M.show || T.me.show || T.me.name)}</b><span class="acc-role">${lv.toUpperCase()}</span></div></div>
       <div class="sx"><h2>Cá nhân</h2></div><div class="ml">
       ${row('av', 'img', '#2563EB', '#E8EFFD', 'Đổi ảnh đại diện')}
       ${M.avatar ? row('avdel', 'undo', '#475569', '#E8ECF1', 'Dùng logo 1896') : ''}

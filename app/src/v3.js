@@ -237,7 +237,7 @@ export function v3Routes(H) {
       const done = new Set(((await env.DB.prepare('SELECT who FROM nstat WHERE nid=? AND done IS NOT NULL').bind(id).all()).results || []).map(x => x.who));
       let left = (await recipients(env, n)).filter(x => !done.has(x));
       if (Array.isArray(b.names)) left = left.filter(x => b.names.includes(x));
-      const r = await pushTo(env, await devicesOf(env, left, false), { id, kind: n.kind, title: '🔁 Nhắc lại: ' + n.title, body: n.body || '', url: '/#tb', urgent: n.urgent });
+      const r = await pushTo(env, await devicesOf(env, left, false), { id, kind: n.kind, title: 'Nhắc lại: ' + n.title, body: n.body || '', url: '/#tb', urgent: n.urgent, sender: n.sender, due: n.due });
       return Object.assign({ people: left.length }, r);
     },
     /** Số người từng nhóm nhận (theo lịch hôm nay, lúc này) cho ô "Gửi tới" */
@@ -394,7 +394,7 @@ export function v3Routes(H) {
         const left = (await recipients(env, n)).filter(x => !done.has(x));
         await kvSet(env, 'urg:' + n.id, now());
         if (!left.length) { await env.DB.prepare('UPDATE notifs SET closed=1 WHERE id=?').bind(n.id).run(); continue; }
-        await pushTo(env, await devicesOf(env, left, false), { id: n.id, kind: n.kind, title: '🚨 Nhắc lại tin khẩn: ' + n.title, body: n.body || '', url: '/#tb', urgent: 1 });
+        await pushTo(env, await devicesOf(env, left, false), { id: n.id, kind: n.kind, title: 'Nhắc lại tin khẩn: ' + n.title, body: n.body || '', url: '/#tb', urgent: 1, sender: n.sender, due: n.due });
       }
     }
   };

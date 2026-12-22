@@ -1,0 +1,166 @@
+// Event (21/12, app 4.16.0): doanh số theo đợt Event (từ ngày → đến ngày), ADMIN cài target, mục tiêu, tỷ trọng cuối tuần (T6–T7–CN).
+// Số mỗi ngày lấy từ bản "Cuối ngày" của Dashboard (dash_doc meta/baoCaoNgay.cuoiNgay: tongDT + nv[{ma,ten,dt}], đơn vị triệu),
+// cộng dồn vào kv ev_days (bản Cuối ngày bị ghi đè mỗi ngày nên phải chép ra). Target NV = target ÷ số NV (chia đều).
+// kv: ev_cfg {id,name,from,to,tg,mt,wk,see} · ev_days {id, d:{'YYYY-MM-DD':{st,nv:{ma:{dt,ten}},gio,tay}}} · ev_old [tóm tắt Event cũ]
+// Cron 21:45 mỗi ngày: chưa có số Cuối ngày hôm nay → nhắc ADMIN + Trưởng ca đổ số (loại `doso`).
+import { nowInfo_, addDays_ } from './gas/core.js';
+import { maMap } from './dash.js';
+
+const now = () => Date.now();
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const r1 = v => Math.round(v * 10) / 10;
+const dow = d => { const p = d.split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay(); };
+const isWe = d => { const w = dow(d); return w === 5 || w === 6 || w === 0; };
+const cls = p => p == null ? '' : p >= 100 ? 'g' : p >= 80 ? 'y' : 'r';
+const dmy2iso = s => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(s || '')); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; };
+const num = v => v == null || v === '' || !isFinite(+v) ? null : +v;
+
+export function eventRoutes(H) {
+  const { session, body, kvGet, kvSet, notify, staffNames, fail } = H;
+  const cfgOf = async env => (await kvGet(env, 'ev_cfg')) || null;
+  async function daysOf(env, c) {
+    const D = (await kvGet(env, 'ev_days')) || {};
+    return c && D.id === c.id ? D : { id: c ? c.id : '', d: {} };
+  }
+  const docOf = async (env, p) => { const r = await env.DB.prepare('SELECT d FROM dash_doc WHERE path=? AND del=0').bind(p).first().catch(() => null); try { return r ? JSON.parse(r.d) : null; } catch (e) { return null; } };
+
+  /** Chép bản Cuối ngày của Dashboard vào sổ Event (trừ ngày ADMIN đã sửa tay). */
+  async function capture(env) {
+    const c = await cfgOf(env); if (!c) return false;
+    const B = await docOf(env, 'meta/baoCaoNgay'), C = B && B.cuoiNgay;
+    const d = C && dmy2iso(C.ngay);
+    if (!d || d < c.from || d > c.to || C.tongDT == null) return false;
+    const D = await daysOf(env, c), old = D.d[d];
+    if (old && old.tay) return false;
+    const nv = {};
+    (C.nv || []).forEach(x => { if (x && x.ma != null && num(x.dt) != null) nv[String(x.ma)] = { dt: +x.dt, ten: String(x.ten || '') }; });
+    const rec = { st: +C.tongDT, nv, gio: C.gio || '' };
+    if (old && JSON.stringify(old) === JSON.stringify(rec)) return false;
+    D.d[d] = rec; await kvSet(env, 'ev_days', D);
+    return true;
+  }
+
+  /** Tính toàn bộ số Event. ma = mã NV của người xem (đánh dấu "bạn"). */
+  async function compute(env, c, D, ma) {
+    const t = nowInfo_(), wk = (c.wk || 100) / 100, w = d => isWe(d) ? wk : 1;
+    const dates = []; for (let d = c.from; d <= c.to && dates.length < 120; d = addDays_(d, 1)) dates.push(d);
+    const W = dates.reduce((a, d) => a + w(d), 0) || 1;
+    const has = dates.filter(d => D.d[d]);
+    const last = has.length ? has[has.length - 1] : '';
+    const doneW = last ? dates.filter(d => d <= last).reduce((a, d) => a + w(d), 0) : 0, remW = W - doneW;
+    const rem = dates.filter(d => d > (last || '0'));
+    const done = r1(has.reduce((a, d) => a + (D.d[d].st || 0), 0));
+    const dk = doneW ? r1(done / doneW * W) : null;
+    const need = goal => { if (!goal) return null; const u = remW > 0 ? Math.max(0, goal - done) / remW : 0; return { wd: r1(u), we: r1(u * wk), thieu: r1(Math.max(0, goal - done)) }; };
+    const days = dates.map(d => { const x = D.d[d], nd = r1(c.tg * w(d) / W), p = x && nd ? Math.round(x.st / nd * 100) : null;
+      return { d, we: isWe(d), st: x ? r1(x.st) : null, need: nd, p, c: cls(p), tay: !!(x && x.tay), today: d === t.date }; });
+    // NV: cộng dồn theo mã; target chia đều cho NV đang hiện trên Dashboard (không có thì theo số NV có số)
+    const sum = {};
+    has.forEach(d => Object.keys(D.d[d].nv || {}).forEach(k => { const x = D.d[d].nv[k]; (sum[k] = sum[k] || { dt: 0, ten: x.ten, n: 0 }); sum[k].dt += x.dt || 0; sum[k].n++; if (x.ten) sum[k].ten = x.ten; }));
+    const vis = (await env.DB.prepare("SELECT path,d FROM dash_doc WHERE del=0 AND path LIKE 'nhanVien/%'").all()).results || [];
+    const hien = vis.map(r => { try { const v = JSON.parse(r.d); return v && v.hien !== false ? r.path.slice(9) : null; } catch (e) { return null; } }).filter(Boolean);
+    const nN = hien.length || Object.keys(sum).length || 1, tgNV = r1(c.tg / nN);
+    const mm = await maMap(env, staffNames, kvGet).catch(() => ({}));
+    const short = n => String(n || '').replace(/\s*\(.*\)$/, '');
+    const keys = new Set(Object.keys(sum).concat(hien));
+    const nv = [...keys].map(k => { const x = sum[k] || { dt: 0, ten: '' }; const dt = r1(x.dt), dkN = doneW ? r1(dt / doneW * W) : null, p = tgNV ? Math.round(dt / tgNV * 100) : null, pd = dkN != null && tgNV ? Math.round(dkN / tgNV * 100) : null;
+      return { ma: k, ten: mm[k] ? short(mm[k]) : (x.ten || k), dt, p, dk: dkN, pd, c: cls(pd), me: k === ma }; })
+      .filter(x => x.dt > 0 || hien.indexOf(x.ma) >= 0).sort((a, b) => b.dt - a.dt);
+    nv.forEach((x, i) => { x.rank = i + 1; });
+    const pDk = dk != null ? Math.round(dk / c.tg * 100) : null;
+    const tToday = dates.indexOf(t.date) >= 0 ? t.date : '';
+    const mine = nv.find(x => x.me);
+    return {
+      cfg: c, dates: dates.length, conNgay: rem.length, last, done, dk, pDk, c: cls(pDk), p: Math.round(done / c.tg * 100), pMt: c.mt ? Math.round(done / c.mt * 100) : null,
+      pdkMt: dk != null && c.mt ? Math.round(dk / c.mt * 100) : null, tienDo: Math.round(doneW / W * 100),
+      tg: need(c.tg), mt: need(c.mt), days, nv, tgNV, nN,
+      today: tToday ? { d: tToday, we: isWe(tToday), can: tToday > last ? r1(Math.max(0, c.tg - done) / (remW || 1) * w(tToday)) : null,
+        canNV: mine && tToday > last ? r1(Math.max(0, tgNV - mine.dt) / (remW || 1) * w(tToday)) : null } : null,
+      sap: !tToday && t.date < c.from ? c.from : '', het: t.date > c.to
+    };
+  }
+
+  async function myMa(env, s) {
+    if (s.level >= 2 && s.role === 'admin') return '';
+    const m = await maMap(env, staffNames, kvGet).catch(() => ({}));
+    return Object.keys(m).find(k => m[k] === s.name) || '';
+  }
+  const canSee = (s, c) => s.level >= 2 || (c && c.see);
+
+  async function archive(env, c) {
+    const D = await daysOf(env, c);
+    if (!Object.keys(D.d).length) return;
+    const x = await compute(env, c, D, '');
+    const old = (await kvGet(env, 'ev_old')) || [];
+    const row = { id: c.id, name: c.name, from: c.from, to: c.to, tg: c.tg, mt: c.mt, done: x.done, p: x.p, pMt: x.pMt, nDays: Object.keys(D.d).length,
+      top: x.nv.slice(0, 5).map(v => ({ ten: v.ten, dt: v.dt, p: v.p })), at: now() };
+    await kvSet(env, 'ev_old', [row].concat(old.filter(o => o.id !== c.id)).slice(0, 20));
+  }
+
+  /** Dòng nhắc nhỏ cho trang Hôm nay (b4 home). null = không có Event đang chạy / NV không được xem. */
+  async function mini(env, s) {
+    const c = await cfgOf(env); if (!c || !canSee(s, c)) return null;
+    const t = nowInfo_(); if (t.date > c.to) return null;
+    const x = await compute(env, c, await daysOf(env, c), await myMa(env, s));
+    return { name: c.name, conNgay: x.today ? x.dates - x.days.findIndex(d => d.d === t.date) : x.conNgay, sap: x.sap, can: x.today && x.today.can, canNV: x.today && x.today.canNV, pDk: x.pDk, c: x.c };
+  }
+
+  async function cron(env) {
+    const t = nowInfo_();
+    try { await capture(env); } catch (e) { console.warn('ev cap', e && e.message); }
+    if (t.min < 21 * 60 + 45 || t.min >= 22 * 60 + 30) return;
+    if ((await kvGet(env, 'ev_nhac')) === t.date) return;
+    await kvSet(env, 'ev_nhac', t.date);
+    const B = await docOf(env, 'meta/baoCaoNgay'), C = B && B.cuoiNgay;
+    if (C && dmy2iso(C.ngay) === t.date && C.tongDT != null) return;   // đã có số cuối ngày
+    const c = await cfgOf(env), inEv = c && t.date >= c.from && t.date <= c.to;
+    const tc = ((await env.DB.prepare('SELECT name FROM acct WHERE role>=2').all()).results || []).map(x => x.name);
+    await notify(env, { kind: 'doso', title: 'Đổ số cuối ngày', body: 'Chụp ảnh Realtime cuối ngày trên ĐMXwork rồi tải lên Số liệu.' + (inEv ? ' Event ' + c.name + ' cần số hôm nay.' : ''), url: '/#db', admin: true, staff: tc, force: true });
+  }
+
+  return {
+    _cron: cron, _mini: mini,
+    'GET /api/ev': async (env, req) => {
+      const s = await session(env, req), c = await cfgOf(env);
+      const old = s.level >= 2 || (c && c.see) ? ((await kvGet(env, 'ev_old')) || []) : [];
+      if (!c || !canSee(s, c)) return { admin: s.level >= 2, none: true, old };
+      await capture(env).catch(() => {});
+      const x = await compute(env, c, await daysOf(env, c), await myMa(env, s));
+      return Object.assign(x, { admin: s.level >= 2, old });
+    },
+    /** Cài đặt Event (ADMIN). {name, from, to, tg, mt, wk, see} · {end:true} = kết thúc + lưu vào Event cũ */
+    'POST /api/ev/cfg': async (env, req) => {
+      await session(env, req, 2);
+      const b = await body(req), cur = await cfgOf(env);
+      if (b.end) { if (cur) { await archive(env, cur); await env.DB.prepare("DELETE FROM kv WHERE k IN ('ev_cfg','ev_days')").run(); } return { ok: true }; }
+      const name = String(b.name || '').trim().slice(0, 60), from = String(b.from || ''), to = String(b.to || '');
+      const tg = num(b.tg), mt = num(b.mt), wk = num(b.wk) == null ? 100 : num(b.wk);
+      if (!name) fail(400, 'Nhập tên Event.');
+      if (!ISO.test(from) || !ISO.test(to) || to < from) fail(400, 'Ngày bắt đầu / kết thúc chưa đúng.');
+      if (addDays_(from, 90) < to) fail(400, 'Event dài tối đa 90 ngày.');
+      if (!tg || tg <= 0) fail(400, 'Nhập target (triệu).');
+      if (mt != null && mt < 0) fail(400, 'Mục tiêu không hợp lệ.');
+      if (wk < 50 || wk > 400) fail(400, 'Cuối tuần nhập từ 50 đến 400 (%).');
+      const same = cur && cur.from === from && cur.name === name;
+      if (cur && !same) await archive(env, cur);
+      const c = { id: same ? cur.id : String(now()), name, from, to, tg, mt: mt || null, wk, see: !!b.see };
+      await kvSet(env, 'ev_cfg', c);
+      if (!same) await kvSet(env, 'ev_days', { id: c.id, d: {} });
+      await capture(env).catch(() => {});
+      return { ok: true, cfg: c };
+    },
+    /** Sửa số 1 ngày bằng tay (ADMIN): {d, st} · {d, st:null} = bỏ sửa tay (lấy lại từ Cuối ngày) */
+    'POST /api/ev/day': async (env, req) => {
+      await session(env, req, 2);
+      const b = await body(req), c = await cfgOf(env);
+      if (!c) fail(400, 'Chưa có Event.');
+      const d = String(b.d || ''); if (!ISO.test(d) || d < c.from || d > c.to) fail(400, 'Ngày không thuộc Event.');
+      const D = await daysOf(env, c), st = num(b.st);
+      if (st == null) delete D.d[d];
+      else D.d[d] = Object.assign({}, D.d[d] || { nv: {} }, { st, tay: true });
+      await kvSet(env, 'ev_days', D);
+      if (st == null) await capture(env).catch(() => {});
+      return { ok: true };
+    }
+  };
+}
