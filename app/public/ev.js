@@ -30,6 +30,8 @@
     '.ev2 .evg{padding:0;border-radius:16px;overflow:hidden}.evgh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px}.evgh b{font-size:15px;font-weight:800;text-transform:uppercase;white-space:nowrap}.evgh small{font-size:12px;font-weight:600;text-align:right}.evgh.nv{background:#0B1B3F;color:#fff}.evgh.nv small{color:#F5C330}.evgh.ch{background:#F5B800;color:#0B1B3F}.evgh.da{background:#E1F6EA;color:#0F6A3C}.evgh.ve{background:#23853F;color:#fff}' +
     '.evg table{width:100%;border-collapse:collapse;font-size:13.5px;color:var(--a-ink);font-variant-numeric:tabular-nums}.evg th{font-size:12px;font-weight:700;color:var(--a-mut);text-align:right;padding:7px 5px;text-transform:uppercase;white-space:nowrap}.evg td{padding:8px 5px;border-top:1px solid var(--a-line);text-align:right;white-space:nowrap}.evg td:nth-child(1),.evg th:nth-child(1){width:28px;color:var(--a-mut);padding-left:12px;text-align:left}.evg td:nth-child(2),.evg th:nth-child(2){text-align:left}.evg td:nth-child(2){font-weight:700;white-space:normal;line-height:1.25}.evg td:last-child,.evg th:last-child{padding-right:12px}.evg tr.me td{background:var(--a-bsoft)}' +
     '.evg td s{text-decoration:none;color:#C0283A;font-weight:700}.evg td u{text-decoration:none;color:#0F7A45;font-weight:800}html[data-theme=dark] .evg td s{color:#FDA4AF}html[data-theme=dark] .evg td u{color:#86EFAC}.evg td .evp{font:700 12.5px "Be Vietnam Pro",sans-serif;min-width:50px;padding:3px 6px;border-radius:99px}' +
+    '.evg .th2{display:none}@media (max-width:759px){.ev2.mb .tgw{display:none}.ev2.mb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.06fr);gap:8px;align-items:start}.ev2.mb>div{display:flex;flex-direction:column;gap:8px;min-width:0}.ev2.mb .evg{border-radius:13px}.ev2.mb .evgh{padding:7px 8px}.ev2.mb .evgh b{font-size:11.5px}.ev2.mb .evgh{gap:4px}.ev2.mb .evgh small{font-size:10px;white-space:nowrap}.ev2.mb .evgh:not(.ch) small,.ev2.mb thead,.ev2.mb .evg td:nth-child(3),.ev2.mb .evg td:nth-child(4),.ev2.mb .evp.ve span{display:none}' +
+    '.ev2.mb .evg table{font-size:12px}.ev2.mb .evg td{padding:5px 2px;line-height:1.2}.ev2.mb .evg tr:first-child td{border-top:0}.ev2.mb .evg td:nth-child(1){width:16px;padding-left:7px;font-size:10.5px}.ev2.mb .evg td:nth-child(2){overflow-wrap:break-word}.ev2.mb .evg td:last-child{padding-right:6px;width:40px}.ev2.mb .evg .th2{display:block;font-size:11px;font-weight:500;margin-top:1px}.ev2.mb .evg .th2 s{margin-left:5px;white-space:nowrap}.ev2.mb .evg td .evp{font-size:11px;min-width:36px;padding:2px 4px}}' +
     '.evsh .ev2{display:grid;grid-template-columns:392px minmax(0,1fr);gap:12px;align-items:start;margin:0}.evsh .ev2>div{display:flex;flex-direction:column;gap:12px;min-width:0}' +
     '.evhd{background:#0B1B3F;color:#fff;border-radius:16px;padding:16px 18px;margin-bottom:12px}.evhd>b{display:block;font-size:21px;font-weight:800;line-height:1.3;text-transform:uppercase}.evhd>span{display:block;font-size:13.5px;color:#C9D2E6}.evk4{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:8px;margin-top:12px}.evk4 div{background:#22304F;border-radius:11px;padding:9px 12px}.evk4 b{display:block;font-size:20px;font-weight:800;white-space:nowrap}.evk4 b.g{color:#34D399}.evk4 b.y{color:#F5C330}.evk4 b.r{color:#FB7185}.evk4 small{font-size:12px;color:#C9D2E6}' +
     '@keyframes evbl{50%{opacity:.45}}.evk .r1 b.r{animation:evbl 1.6s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.evk .r1 b.r{animation:none}}' +
@@ -115,25 +117,25 @@
     if (r.none) return hd('Chưa có số') + '<div class="b4c"><div class="b4e">Hôm nay Event cần <b>' + vn(r.can) + ' tr</b>.<br>Tải ảnh Realtime ở Doanh số là số tự hiện ở đây.</div></div>';
     return hd(r.cuoi ? 'Cả ngày' : 'Đến ' + esc(r.gio.replace(':', 'h')), 1) +
       rtMain(r) +
-      '<div class="b4h"><h2>Nhân viên · Thi đua hôm nay</h2>' + cpb('nv') + '</div>' + twoCol(r);
+      '<div class="b4h" data-evgo><h2>Nhân viên · Thi đua hôm nay</h2>' + cpb('nv') + '</div>' + twoCol(r);
   }
-  /** 4 khối (4.25.0): trái = Nhân viên + Đã về số · phải = Chưa đạt (gần đạt trước) + Đạt hôm nay. trong app cùng kiểu bảng với ảnh LINE, điện thoại xếp nối tiếp; shot = ảnh LINE (bỏ đánh dấu bạn) */
+  /** 4 khối (4.25.0): trái = Nhân viên + Đã về số · phải = Chưa đạt (gần đạt trước) + Đạt hôm nay. 4.27.0: điện thoại cũng 2 cột như ảnh LINE (.mb), số đạt + còn thiếu nằm dưới tên; shot = ảnh LINE (bỏ đánh dấu bạn) */
   const nhomTd = ct => ({ chua: ct.filter(m => !m.vs && !(m.p >= 100)), dat: ct.filter(m => !m.vs && m.p >= 100), ve: ct.filter(m => m.vs) });
   function twoCol(r, shot) {
     const ct = r.ct || [], N = nhomTd(ct), pill = (p, c) => '<em class="evp ' + (c || 'n') + '">' + (p == null ? '–' : p + '%') + '</em>';
     const thieu = (v, tg, p, sl) => { if (tg == null || p == null) return null; if (p >= 100) return ''; const d = tg - v; return sl ? Math.ceil(d - 1e-9) + ' SL' : n2(Math.max(tg < 1 ? .01 : .1, d)) + ' tr'; };
     let stt = 0;
     const row = (ten, v, tg, p, c, o) => {
-      const th = o.vs ? '' : thieu(v, tg, p, o.sl), pl = o.vs ? '<em class="evp g ve">✓ Về số</em>' : pill(p, c), i = ++stt;
-      return '<tr' + (o.me ? ' class="me"' : '') + '><td>' + i + '</td><td>' + ten + '</td><td>' + n2(v) + ' / ' + n2(tg) + '</td><td>' + (th == null ? '–' : th ? '<s>' + th + '</s>' : '<u>✓</u>') + '</td><td>' + pl + '</td></tr>';
+      const th = o.vs ? '' : thieu(v, tg, p, o.sl), pl = o.vs ? '<em class="evp g ve">✓<span> Về số</span></em>' : pill(p, c), i = ++stt;
+      return '<tr' + (o.me ? ' class="me"' : '') + '><td>' + i + '</td><td>' + ten + (o.shot ? '' : '<span class="th2">' + n2(v) + '/' + n2(tg) + (th ? '<s>−' + th.replace(' tr', '') + '</s>' : '') + '</span>') + '</td><td>' + n2(v) + ' / ' + n2(tg) + '</td><td>' + (th == null ? '–' : th ? '<s>' + th + '</s>' : '<u>✓</u>') + '</td><td>' + pl + '</td></tr>';
     };
     const box = (k, h, sub, cot, rows, od) => '<div class="b4c evg o' + od + '"><div class="evgh ' + k + '"><b>' + h + '</b><small>' + sub + '</small></div>' +
       '<table><thead><tr><th>#</th><th>' + cot + '</th><th>Đạt / target</th><th>Còn thiếu</th><th>%</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
-    const mon = (k, h, sub, l, od) => l.length ? box(k, h + ' · ' + l.length + ' môn', sub, 'Môn', l.map(m => row(esc(m.ten), m.th, m.tg, m.p, m.c, m)).join(''), od) : '';
-    const nv = r.nv.length ? box('nv', 'Nhân viên', 'chia theo target tháng', 'Tên', r.nv.map(v => row(esc(v.ten) + (v.me && !shot ? ' (bạn)' : ''), v.dt, v.tg, v.p, v.c, { me: v.me && !shot })).join(''), 1) : '<div class="b4c o1"><div class="b4e">Chưa có số nhân viên</div></div>';
+    const mon = (k, h, sub, l, od) => l.length ? box(k, h + ' · ' + l.length + ' môn', sub, 'Môn', l.map(m => row(esc(m.ten), m.th, m.tg, m.p, m.c, { vs: m.vs, sl: m.sl, shot })).join(''), od) : '';
+    const nv = r.nv.length ? box('nv', 'Nhân viên', 'chia theo target tháng', 'Tên', r.nv.map(v => row(esc(v.ten) + (v.me && !shot ? ' (bạn)' : ''), v.dt, v.tg, v.p, v.c, { me: v.me && !shot, shot })).join(''), 1) : '<div class="b4c o1"><div class="b4e">Chưa có số nhân viên</div></div>';
     stt = 0;
-    const phai = mon('ch', 'Chưa đạt', 'target ' + r.td + '%', N.chua, 2) + mon('da', 'Đạt hôm nay', 'từ 100%', N.dat, 3), ve = mon('ve', 'Đã về số', 'đủ target tháng', N.ve, 4);
-    return '<div class="ev2"><div>' + nv + ve + '</div><div>' + (phai || (ve ? '' : '<div class="b4c o2"><div class="b4e">Chưa có ảnh thi đua trong ngày</div></div>')) + '</div></div>';
+    const phai = mon('ch', 'Chưa đạt', '<span class="tgw">target </span>' + r.td + '%', N.chua, 2) + mon('da', 'Đạt hôm nay', 'từ 100%', N.dat, 3), ve = mon('ve', 'Đã về số', 'đủ target tháng', N.ve, 4);
+    return '<div class="ev2' + (shot ? '' : ' mb') + '"><div>' + nv + ve + '</div><div>' + (phai || (ve ? '' : '<div class="b4c o2"><div class="b4e">Chưa có ảnh thi đua trong ngày</div></div>')) + '</div></div>';
   }
   /** Đầu ảnh copy bảng Nhân viên · Thi đua: 4 số tổng */
   function nvHead(x, r) {
@@ -220,11 +222,24 @@
     const xb = s.body.querySelector('#evDx'); if (xb) xb.onclick = () => go(null);
   }
 
+  /** Bấm tab Event: đưa bảng Nhân viên · Thi đua hôm nay lên ngay dưới đầu trang (đầu trang co lại khi cuộn nên chỉnh thêm 1 lần) */
+  function xuong(el) {
+    const go = smooth => {
+      const g = el.querySelector('[data-evgo]'); if (!g || !g.offsetParent) return;
+      const h = document.querySelector('header.top'), d = g.getBoundingClientRect().top - (h ? h.getBoundingClientRect().height : 0) - 8;
+      if (Math.abs(d) > 3) scrollTo({ top: scrollY + d, behavior: smooth && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'auto' });
+    };
+    let cham = false; const st = () => { cham = true; };
+    addEventListener('touchstart', st, { passive: true, once: true });
+    requestAnimationFrame(() => go(true));
+    setTimeout(() => { removeEventListener('touchstart', st); if (!cham) go(true); }, 700);
+  }
   /** Vẽ cả màn Event vào el */
   function block(el) {
     css(); loadH2c().catch(() => {});
     let X = null;
-    const draw = async () => {
+    const draw = async jump => {
+      const y0 = scrollY;
       if (!el.innerHTML) el.innerHTML = '<div class="sk" style="height:180px;border-radius:20px"></div>';
       try { X = await J('/api/ev'); } catch (e) { el.innerHTML = '<div class="b4e">' + esc(e.message) + '</div>'; return; }
       if (X.none) {
@@ -233,7 +248,8 @@
       }
       el.innerHTML = card(X) + rtCard(X) + tiles(X) + chart(X) + nvList(X) + oldList(X.old);
       const ch = el.querySelector('.evch .td') || el.querySelector('.evch .fu');
-      if (ch) ch.scrollIntoView({ block: 'nearest', inline: 'center' });
+      if (ch) { const c = ch.parentElement; c.scrollLeft += ch.getBoundingClientRect().left - c.getBoundingClientRect().left - (c.clientWidth - ch.offsetWidth) / 2; }
+      if (jump === true && Math.abs(scrollY - y0) < 40) xuong(el);
     };
     el.onclick = e => {
       const b = e.target.closest('[data-ev]'); if (!b) return;
@@ -243,7 +259,7 @@
       if (k === 'new') return cfgSheet(null, draw);
       if (k === 'day' && X && X.admin) return daySheet(X, b.dataset.d, draw);
     };
-    draw();
+    draw(true);
     return draw;
   }
   /** Dòng nhắc ở trang Hôm nay (d = /api/b4/home › ev) */
