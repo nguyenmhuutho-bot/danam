@@ -22,7 +22,7 @@ import { chatRoutes } from './chat.js';
 import { eventRoutes } from './event.js';
 import { tuanRoutes } from './tuan.js';
 
-const VERSION = '4.25.0';
+const VERSION = '4.25.1';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
