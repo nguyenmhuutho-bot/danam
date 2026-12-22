@@ -93,7 +93,7 @@
   /* 4.11: 1 thẻ "Cần xử lý ngay" = việc sai + chờ duyệt + tin nhắn khách; sau 22:00 thành "Tổng kết hôm nay" */
   const SAI_IC = { sang: ['share', '#1F6FEB', '#E8F0FE'], chieu: ['share', '#7C3AED', '#EEE8FD'], tiktok: ['ttb', '#111827', '#ECEEF2'], vesinh: ['vs', '#0E9F8E', '#DDF7F2'],
     dk: ['clip', '#0E9F8E', '#DDF7F2'], quy: ['cash', '#16A34A', '#DCFCE7'], don: ['box', '#EA580C', '#FFEDD5'], pg: ['cart', '#DB2777', '#FCE4EF'], sil: ['alert', '#E11D48', '#FFE4E6'],
-    rs: ['rs', '#D97706', '#FEF1D6'], gn: ['alert', '#E11D48', '#FFE4E6'], kk: ['clip', '#0E9F8E', '#DDF7F2'] };
+    rs: ['rs', '#D97706', '#FEF1D6'], gn: ['alert', '#E11D48', '#FFE4E6'], kk: ['clip', '#0E9F8E', '#DDF7F2'], qst: ['cash', '#16A34A', '#DCFCE7'] };
   const late22 = () => new Date().getHours() >= 22;
   function xRow(o, i) {
     return '<button type="button" class="b4xr" style="--i:' + i + (o.c ? ';--tc:' + o.c + ';--tb:' + o.bg : '') + '" ' + o.attr + '><span class="w">' + ic(o.i) + '</span>' +
@@ -117,7 +117,8 @@
       return xRow({ i: c[0], c: c[1], bg: c[2], t: sum ? x.t.replace(' quá hạn', '') + ' trễ' : x.t, sub: x.sub, v: x.v, attr: 'data-b4="sai" data-j="' + j + '"' }, i++); });
     const td = (A().ovTodo ? A().ovTodo() : []).map(t => xRow({ i: t.i, c: t.c, bg: t.bg, t: t.t, sub: t.sub, v: t.v, neutral: 1, attr: 'data-a3t="' + t.k + '"' }, i++));
     const cb = window.CHAT && CHAT.info && CHAT.info(), ch = cb && cb.on && cb.wait ? [xRow({ i: 'chat', c: '#0866FF', bg: '#E7F0FF', t: cb.wait + ' khách đang chờ trả lời', sub: waitTxt(cb), v: cb.wait, attr: 'data-b4="chat"' }, i++)] : [];
-    const n = sai.length + td.length + ch.length;
+    const qs = d.qst && window.QST ? [xRow({ i: 'cash', c: '#16A34A', bg: '#DCFCE7', t: d.qst.g ? 'Quỹ ST: ' + d.qst.g.viec.toLowerCase() : 'Quỹ ST chờ xử lý', sub: d.qst.g ? d.qst.g.muc : d.qst.sub, v: d.qst.g ? String(d.qst.g.tien).replace(/\B(?=(\d{3})+$)/g, '.') : d.qst.n, neutral: 1, attr: 'data-qs-open="' + (d.qst.g ? d.qst.g.id : '1') + '"' }, i++)] : [];
+    const n = sai.length + td.length + ch.length + qs.length;
     let h = '';
     if (sum) {
       const st = A().dayStat ? A().dayStat() : null;
@@ -130,7 +131,7 @@
     }
     if (ch.length) h += '<div class="b4xs">Tin nhắn khách</div>' + ch.join('');
     if (sr.length) h += '<div class="b4xs">' + (sum ? 'Việc trễ trong ngày' : 'Việc sai') + '</div>' + sr.join('');
-    if (td.length) h += '<div class="b4xs">Chờ duyệt</div>' + td.join('');
+    if (td.length + qs.length) h += '<div class="b4xs">Chờ duyệt</div>' + qs.join('') + td.join('');
     return h + '<div class="pad"></div></div>';
   }
   /** Bấm 1 dòng việc sai: trễ share/vệ sinh → danh sách người + nhắc; việc khác → mở thẳng màn của việc đó */
@@ -195,7 +196,7 @@
       return same ? h.replace(/^<div class="b4x/, '<div class="b4x b4same') : h;
     }
     if (pos === 'mid') {
-      let h = (d.ev && window.EV ? EV.row(d.ev) : '') + (d.kk && window.KK ? KK.row(d.kk) : '');
+      let h = (d.ev && window.EV ? EV.row(d.ev) : '') + (d.kk && window.KK ? KK.row(d.kk) : '') + (d.qst && window.QST && !isQL() ? QST.row(d.qst) : '');
       if (!isQL() && me()) {
         h += monHtml(d);
         if (ME().pg) h += '<button type="button" class="a3-btn" data-b4="bh" style="margin:-6px 0 18px">' + ic('plus') + 'Nhập đơn bán hàng</button>';
@@ -471,6 +472,6 @@
     const m = [[/#dk/, dkSheet], [/#gn/, gnSheet], [/#cc/, ccSheet]].find(x => x[0].test(h));
     if (m) { history.replaceState(null, '', '/'); setTimeout(m[1], 500); }
   }
-  window.B4 = { home, load, kpi: () => B.d && B.d.kpi, kk: () => B.d && B.d.kk, dkSheet, gnSheet, ccSheet, cfgSheet, toiSheet, dbTop, open: u => { if (/#(db|ev)\b/.test(u)) { /#ev/.test(u) ? evOpen() : A().setMain('db'); return true; } const m = [[/#dk/, dkSheet], [/#gn/, gnSheet], [/#cc/, ccSheet]].find(x => x[0].test(u)); if (m) { m[1](); return true; } return false; } };
+  window.B4 = { home, load, kpi: () => B.d && B.d.kpi, kk: () => B.d && B.d.kk, qst: () => B.d && B.d.qst, vpp: () => B.d && B.d.vpp, dkSheet, gnSheet, ccSheet, cfgSheet, toiSheet, dbTop, open: u => { if (/#(db|ev)\b/.test(u)) { /#ev/.test(u) ? evOpen() : A().setMain('db'); return true; } const m = [[/#dk/, dkSheet], [/#gn/, gnSheet], [/#cc/, ccSheet]].find(x => x[0].test(u)); if (m) { m[1](); return true; } return false; } };
   document.addEventListener('DOMContentLoaded', () => { if (!localStorage.getItem('tok')) return; css(); load(); hash(); setInterval(() => { if (document.visibilityState === 'visible') load(); }, 180000); });
 })();

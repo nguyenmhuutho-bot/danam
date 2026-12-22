@@ -22,8 +22,10 @@ import { chatRoutes } from './chat.js';
 import { eventRoutes } from './event.js';
 import { tuanRoutes } from './tuan.js';
 import { kkRoutes } from './kiemke.js';
+import { qstRoutes } from './quyst.js';
+import { vppRoutes } from './vpp.js';
 
-const VERSION = '4.28.0';
+const VERSION = '4.30.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -555,7 +557,9 @@ const TUAN = tuanRoutes({ session, kvGet, kvSet, staffNames });
 Object.keys(TUAN).forEach(k => { if (k[0] !== '_') routes[k] = TUAN[k]; });
 const KK = kkRoutes({ session, body, kvGet, notify, staffNames, fail });
 Object.keys(KK).forEach(k => { if (k[0] !== '_') routes[k] = KK[k]; });
-const B4 = b4Routes({ session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK });
+const QST = qstRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, ADMIN_SHOW }), VPP = vppRoutes({ session, body, kvGet, kvSet, notify, fail, ADMIN_SHOW });
+[QST, VPP].forEach(M => Object.keys(M).forEach(k => { if (k[0] !== '_') routes[k] = M[k]; }));
+const B4 = b4Routes({ session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP });
 Object.keys(B4).forEach(k => { if (k[0] !== '_') routes[k] = B4[k]; });
 const DASH = dashRoutes({ session, body, kvGet, kvSet, staffNames, fail });
 Object.keys(DASH).forEach(k => { routes[k] = DASH[k]; });
@@ -592,7 +596,8 @@ export default {
     const h = routes[req.method + ' ' + url.pathname];
     if (!h) return json({ error: 'Không có API này.' }, 404);
     try {
-      return json(await h(env, req, url));
+      const r = await h(env, req, url);
+      return r instanceof Response ? r : json(r);
     } catch (e) {
       if (e instanceof HttpErr) return json({ error: e.message }, e.status);
       if (e instanceof UserErr) return json({ error: e.message }, 400);
@@ -615,6 +620,7 @@ export default {
       try { await EV._cron(env); } catch (e) { console.error('ev', e); }
       try { await TUAN._cron(env); } catch (e) { console.error('tuan', e); }
       try { await KK._cron(env); } catch (e) { console.error('kk', e); }
+      try { await QST._cron(env); } catch (e) { console.error('qst', e); }
       return;
     }
     await env.DB.batch([

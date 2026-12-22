@@ -16,7 +16,7 @@ const tr = v => (Math.round(v / 1e5) / 10).toLocaleString('vi-VN') + ' tr';
 const short = n => String(n || '').replace(/\s*\(.*\)$/, '');
 
 export function b4Routes(H) {
-  const { session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK } = H;
+  const { session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP } = H;
   const cfgOf = async env => Object.assign({}, CFG_DEF, (await kvGet(env, 'b4_cfg')) || {});
   const all = async (env, sql, ...a) => (await env.DB.prepare(sql).bind(...a).all()).results || [];
   const tc = async env => (await all(env, 'SELECT name FROM acct WHERE role>=2')).map(x => x.name);
@@ -229,6 +229,8 @@ export function b4Routes(H) {
     const gq = await all(env, "SELECT name,loi FROM gn WHERE st='' AND due!='' AND due<?", t.date + ' ' + t.hm);
     const kq = KK ? await KK._qua(env).catch(() => []) : [];
     if (kq.length) out.push({ k: 'kk', t: 'Kiểm kê quá hạn', v: kq.reduce((a, x) => a + x.n, 0), sub: kq.map(x => (x.nv ? short(x.nv) : 'Chưa chia') + ' ' + x.n).join(', '), go: 'q_kk' });
+    const qq = QST ? await QST._qua(env).catch(() => []) : [];
+    if (qq.length) out.push({ k: 'qst', t: 'Quỹ ST: trễ nộp', v: qq.length, sub: qq.map(x => short(x.nv) + (x.st === 'ung' ? ' (hoá đơn)' : '')).filter((x, i, a) => a.indexOf(x) === i).join(', '), go: 'q_qst' });
     if (gq.length) out.push({ k: 'gn', t: 'Chưa khắc phục lỗi', v: gq.length, sub: gq.map(x => short(x.name)).join(', '), go: 'gn' });
     return out;
   }
@@ -423,7 +425,8 @@ export function b4Routes(H) {
     /** Trang chủ bản 4: QL = việc sai + KPI + chuyên cần; NV = số tháng + việc định kỳ + ghi nhận cần khắc phục */
     'GET /api/b4/home': async (env, req) => {
       const s = await session(env, req), t = nowInfo_(), n = me(s);
-      const out = { date: t.date, kpi: await kpi(env).catch(() => null), ev: EV ? await EV._mini(env, s).catch(() => null) : null, kk: KK ? await KK._mini(env, s).catch(() => null) : null };
+      const out = { date: t.date, kpi: await kpi(env).catch(() => null), ev: EV ? await EV._mini(env, s).catch(() => null) : null, kk: KK ? await KK._mini(env, s).catch(() => null) : null,
+        qst: QST ? await QST._mini(env, s).catch(() => null) : null, vpp: VPP ? await VPP._mini(env).catch(() => null) : null };
       if (s.level >= 2) { out.sai = await viecSai(env).catch(e => (console.warn(e), [])); const w = await cc(env, 'm', 0).catch(() => null); if (w) out.cc = { label: w.label, top: w.list.slice(0, 3), bot: w.list.slice(-3).reverse() }; }
       if (n) {
         out.mon = await nvMonth(env, n).catch(() => null);
