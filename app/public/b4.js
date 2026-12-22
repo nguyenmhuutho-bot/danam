@@ -436,8 +436,9 @@
       const k = b.dataset.s, fr = t.querySelector('#dbFr'), box = t.querySelector('#b4dbCc'), ev = t.querySelector('#b4dbEv'), tu = t.querySelector('#b4dbTu'), kd = t.querySelector('#b4Kd');
       if (fr) fr.style.display = k === 'ds' ? 'block' : 'none'; box.hidden = k !== 'cc'; ev.hidden = k !== 'ev'; tu.hidden = k !== 'tu'; kd.hidden = k === 'ev' || k === 'tu';
       if (k === 'cc' && !box.dataset.on) { box.dataset.on = 1; ccBlock(box); }
-      if (k === 'ev' && window.EV) { if (!ev.dataset.on) { ev.dataset.on = 1; B.evDraw = EV.block(ev); } else if (B.evDraw) B.evDraw(); }
+      if (k === 'ev' && window.EV) { if (!ev.dataset.on) { ev.dataset.on = 1; B.evDraw = EV.block(ev); } else if (B.evDraw) B.evDraw(true); }
       if (k === 'tu' && window.TUAN) { if (!tu.dataset.on) { tu.dataset.on = 1; B.tuDraw = TUAN.block(tu); } else if (B.tuDraw) B.tuDraw(); }
+      if (k !== 'ev' && scrollY > 0) scrollTo(0, 0);
       if (k === 'ds') dispatchEvent(new Event('resize'));
     };
   }
