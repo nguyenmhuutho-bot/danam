@@ -388,7 +388,7 @@
   function cfgSheet() {
     css();
     const s = A().sheet({ title: 'Nhắc việc · Vi phạm · Báo cáo', html: '<div class="sk" style="height:200px"></div>' });
-    const L = [['nhac', 'Nhắc 3 bậc', '30 phút trước hạn nhắc NV · tới hạn báo Leader · trễ 1 giờ báo QL'], ['autovp', 'Tự ghi vi phạm', '23:00 ghi lỗi cho việc trễ / không làm (trừ OFF, báo nghỉ)'],
+    const L = [['nhac', 'Nhắc 3 bậc', '30 phút trước hạn nhắc NV · tới hạn báo Leader · trễ 1 giờ báo QL'], ['autovp', 'Tự ghi vi phạm', '23:00 ghi lỗi cho việc trễ / không làm (trừ OFF, báo nghỉ). Bắt đầu từ 01/01/2027'],
       ['quy', 'Kiểm quỹ theo ca', 'Kết ca +15 phút kiểm quỹ; hết ca còn giữ sau 45 phút = lỗi + báo QL'], ['silent', 'Cảnh báo script CVQL', 'Script im quá 15 phút trong giờ làm thì báo'],
       ['bc', 'Báo cáo QL', '07:30 · cuối ngày 22:05 · tuần (CN) · tháng (ngày cuối)']];
     let C = null;

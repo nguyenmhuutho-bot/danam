@@ -25,8 +25,9 @@ import { kkRoutes } from './kiemke.js';
 import { qstRoutes } from './quyst.js';
 import { vppRoutes } from './vpp.js';
 import { snvRoutes } from './nhacviec.js';
+import { lineRoutes } from './line.js';
 
-const VERSION = '4.31.1';
+const VERSION = '4.32.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -564,9 +565,11 @@ const SNV = snvRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail })
 const B4 = b4Routes({ session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP, SNV });
 Object.keys(B4).forEach(k => { if (k[0] !== '_') routes[k] = B4[k]; });
 const DASH = dashRoutes({ session, body, kvGet, kvSet, staffNames, fail });
-Object.keys(DASH).forEach(k => { routes[k] = DASH[k]; });
+Object.keys(DASH).forEach(k => { if (k[0] !== '_') routes[k] = DASH[k]; });
 const CHAT = chatRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, PC, ADMIN_SHOW });
 Object.keys(CHAT).forEach(k => { if (k[0] !== '_') routes[k] = CHAT[k]; });
+const LINE = lineRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, B4, DASH });
+Object.keys(LINE).forEach(k => { if (k[0] !== '_') routes[k] = LINE[k]; });
 
 async function googleCallback(env, url) {
   const st = await kvGet(env, 'gstate');
@@ -584,6 +587,7 @@ export default {
     if (url.pathname.startsWith('/zalo_verifier')) { const r = await CHAT._zlVerify(env, url); if (r) return r; }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     if (url.pathname === '/api/fb/hook') return CHAT._fbHook(env, req, url, ctx);
+    if (url.pathname === '/api/line/hook') return LINE._hook(env, req, url, ctx);
     if (url.pathname === '/api/zalo/hook') return CHAT._zlHook(env, req, url, ctx);
     if (url.pathname === '/api/chat/fb/cb') return CHAT._fbCb(env, url);
     if (url.pathname === '/api/chat/zalo/cb') return CHAT._zlCb(env, url);
@@ -624,6 +628,7 @@ export default {
       try { await KK._cron(env); } catch (e) { console.error('kk', e); }
       try { await QST._cron(env); } catch (e) { console.error('qst', e); }
       try { await SNV._cron(env); } catch (e) { console.error('snv', e); }
+      try { await LINE._cron(env); } catch (e) { console.error('linecron', e); }
       return;
     }
     await env.DB.batch([
@@ -634,5 +639,6 @@ export default {
       env.DB.prepare("DELETE FROM kv WHERE k LIKE 'fail:%'"),
       env.DB.prepare('DELETE FROM sessions WHERE last<? AND token NOT IN (SELECT token FROM devices)').bind(now() - 180 * DAY)
     ]);
+    try { await LINE._clean(env); } catch (e) { console.error('lineclean', e); }
   }
 };

@@ -10,7 +10,7 @@ const now = () => Date.now();
 const clip = (s, n) => String(s == null ? '' : s).trim().slice(0, n);
 const TNAME = { sang: 'Share sáng', chieu: 'Share chiều', tiktok: 'TikTok', vesinh: 'Vệ sinh' };
 const QUY_E = ['12:00', '15:00', '18:00', '21:00', '22:00'];
-const CFG_DEF = { nhac: true, autovp: true, quy: true, bc: true, silent: true, ql: '', bigCash: 20000000 };
+const CFG_DEF = { nhac: true, autovp: true, vpTu: '2027-01-01' /* anh chốt 23/12: tự ghi vi phạm tính từ năm sau */, quy: true, bc: true, silent: true, ql: '', bigCash: 20000000 };
 const LOI = ['Tác phong', 'Đồng phục', 'Điện thoại', 'Thái độ với khách', 'Vệ sinh khu', 'Đi trễ / về sớm', 'Khác'];
 const tr = v => (Math.round(v / 1e5) / 10).toLocaleString('vi-VN') + ' tr';
 const short = n => String(n || '').replace(/\s*\(.*\)$/, '');
@@ -276,8 +276,11 @@ export function b4Routes(H) {
       for (const x of await dkDay(env, addDays_(t.date, 1), cfg.staff)) { const ns = x.people.filter(p => !p.off).map(p => p.n); if (ns.length) await notify(env, { kind: 'dk', title: 'Ngày mai: ' + x.name, body: 'Hạn ' + x.dl + (x.note ? '. ' + x.note : ''), url: '/#dk', admin: false, staff: ns, force: true }); }
     });
     // 2. Tự ghi vi phạm cuối ngày (23:00): việc hằng ngày + việc định kỳ chưa làm / trễ. OFF, báo nghỉ không tính.
-    if (c.autovp && t.min >= 23 * 60) await once('vp', async () => {
+    if (c.autovp && t.date >= c.vpTu && t.min >= 23 * 60) await once('vp', async () => {
       const r = await R();
+      // Chốt an toàn: cả ngày gần như không ai nộp trên app (app lỗi / đang nộp chỗ khác) thì không ghi hàng loạt, chỉ báo QL
+      const lam = cfg.staff.filter(n => !(r[n] && r[n].nghi)), nop = lam.filter(n => r[n] && ['sang', 'chieu', 'tiktok', 'vesinh'].some(k => r[n][k]));
+      if (lam.length >= 5 && nop.length < lam.length * 0.2) return toQL(env, { title: 'Hôm nay không tự ghi vi phạm', body: 'Chỉ ' + nop.length + '/' + lam.length + ' người nộp việc trên app nên app không ghi trễ hàng loạt. Kiểm tra lại giúp.', url: '/' });
       for (const l of computeAlerts_(cfg, r, 1440).late) for (const x of l.names)
         await addVp(G, { staff: x.name, type: 'tre', label: 'Trễ hạn', content: TNAME[l.key] + ' (hạn ' + l.deadline + '): ' + x.note });
       for (const x of dk) for (const p of x.people) {
@@ -422,7 +425,7 @@ export function b4Routes(H) {
   /* ---------- routes ---------- */
   const me = s => s.role === 'admin' ? '' : s.name;
   return {
-    _cron: cron, _cc: cc,
+    _cron: cron, _cc: cc, _nv: nvMonth, _kpi: kpi,
     /** Trang chủ bản 4: QL = việc sai + KPI + chuyên cần; NV = số tháng + việc định kỳ + ghi nhận cần khắc phục */
     'GET /api/b4/home': async (env, req) => {
       const s = await session(env, req), t = nowInfo_(), n = me(s);

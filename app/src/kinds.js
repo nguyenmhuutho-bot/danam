@@ -13,6 +13,7 @@ export const KINDS = {
   vp:      { name: 'Ghi nhận lỗi / nhắc nhở',          icon: '⚠️', staff: false },
   bc:      { name: 'Nhân viên gửi báo cáo công việc',  icon: '🤖', staff: false },
   cvql:    { name: 'CVQL',                             icon: '🗂', staff: false },
+  bot:     { name: 'Bot LINE (việc giao, biên bản)',    icon: '🤖', staff: true },
   err:     { name: 'Hệ thống lỗi',                     icon: '🚨', staff: false, admin: true },
   watch:   { name: 'Kiểm tra buổi sáng',               icon: '🩺', staff: false, admin: true },
   lich:    { name: 'Lịch làm việc (nhắc đăng ký, lịch mới)', icon: '📅', staff: true },
