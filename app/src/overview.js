@@ -20,7 +20,7 @@ export function overviewRoutes(H) {
         safe(async () => (await PC._today(env, t.date)).items.map(x => ({ k: x.k, label: x.label, n: x.n, dl: x.dl, done: !!x.done, late: !x.done && x.late }))),
         safe(() => PGS.overview(env)),
         safe(() => toroiToday(env)),
-        safe(async () => (await vpRows_(new Ctx(env))).filter(v => v.date.slice(0, 7) === m && !v.deleted)),
+        safe(async () => (await vpRows_(new Ctx(env), { from: m + '-01', to: m + '-31' })).filter(v => v.date.slice(0, 7) === m && !v.deleted)),
         safe(async () => { const d = await kvGet(env, 'cvql_don'); return d && t.date === new Date(d.at + 7 * 36e5).toISOString().slice(0, 10) ? d.list.length : 0; }),
         // 4.12: tiền NV đang giữ (lần kiểm quỹ gần nhất trong hôm nay)
         safe(async () => { const q = await kvGet(env, 'cvql_tien'); if (!q || t.date !== new Date(q.at + 7 * 36e5).toISOString().slice(0, 10)) return { n: 0, total: 0, at: 0 };

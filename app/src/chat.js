@@ -948,7 +948,7 @@ export function chatRoutes(H) {
       try { await sendBot(env, c, d.msgs || [], d.prods || []); await qInc(env, ['dsent']); } catch (e) { console.error('chat draft', e && e.message); }
     }
     // chuyển nhân viên quá 10 phút chưa ai trả lời
-    for (const c of await all(env, "SELECT * FROM chat_conv WHERE wait_since IS NOT NULL AND st='open' AND bot LIKE '%\"why\":\"ai\"%' LIMIT 30")) {
+    for (const c of await all(env, "SELECT * FROM chat_conv WHERE wait_since>0 AND st='open' AND bot LIKE '%\"why\":\"ai\"%' LIMIT 30")) {
       let st = {}; try { st = JSON.parse(c.bot || '{}'); } catch (e) {}
       if (!st.ho || st.ho2 || now() - st.ho < 10 * 60000 || now() - st.ho > 3 * 3600e3) continue;
       st.ho2 = now(); await run(env, 'UPDATE chat_conv SET bot=? WHERE id=?', JSON.stringify(st), c.id);
@@ -1033,7 +1033,7 @@ export function chatRoutes(H) {
     'GET /api/chat/badge': async (env, req) => {
       const s = await session(env, req);
       if (!(await canUse(env, s))) return { on: false };
-      const r = await first(env, "SELECT SUM(CASE WHEN wait_since IS NOT NULL AND st='open' THEN 1 ELSE 0 END) w, SUM(CASE WHEN unread>0 THEN 1 ELSE 0 END) u, MIN(CASE WHEN wait_since IS NOT NULL AND st='open' THEN wait_since END) old FROM chat_conv WHERE last_at>?", now() - 30 * 864e5);
+      const r = await first(env, "SELECT (SELECT COUNT(*) FROM chat_conv WHERE wait_since>0 AND st='open' AND last_at>?1) w, (SELECT COUNT(*) FROM chat_conv WHERE unread>0 AND last_at>?1) u, (SELECT MIN(wait_since) FROM chat_conv WHERE wait_since>0 AND st='open' AND last_at>?1) old", now() - 30 * 864e5);
       const sec = await secOf(env);
       const cfg = await cfgOf(env);
       return { on: true, conn: fbOn(sec) || zlOn(sec), wait: (r && r.w) || 0, unread: (r && r.u) || 0, old: (r && r.old) || 0, adm: s.level >= 2, open: cfg.open, close: cfg.close };

@@ -331,8 +331,9 @@ export async function daysRecs_(G, cfg, from, to, posts) {
 }
 
 /* ================== bảng vi phạm công khai (tab Tổng hợp) ================== */
-export async function vpRows_(G) {
-  return (await G.rows('ViPham')).map(x => {
+/** o: {from,to} ngày = chỉ đọc khoảng đó (cột d = ngày vi phạm); bỏ trống = tất cả */
+export async function vpRows_(G, o) {
+  return (await G.rows('ViPham', o)).map(x => {
     const r = x.c;
     return {
       _row: x.id, id: Number(r[0]) || 0, date: str(r[1]).slice(0, 10), time: str(r[2]).slice(0, 5), type: str(r[3]), label: str(r[4]),

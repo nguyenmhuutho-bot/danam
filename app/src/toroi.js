@@ -88,8 +88,10 @@ class Tr {
     await this.db.prepare('INSERT INTO tr_doc(col,id,ver,d) VALUES(?,?,?,?) ON CONFLICT(col,id) DO UPDATE SET ver=excluded.ver, d=excluded.d')
       .bind(col, String(id), ver, data == null ? null : JSON.stringify(data)).run();
   }
-  async readCol(col) {
-    const r = (await this.db.prepare('SELECT id,d FROM tr_doc WHERE col=? AND d IS NOT NULL').bind(col).all()).results || [];
+  /** from (ms) = chỉ cần dòng có at ≥ from: lọc theo ver (giờ máy chủ lúc ghi, luôn ≥ at; trừ hao 1 ngày cho máy lệch giờ) để khỏi đọc cả bảng. Nơi gọi vẫn tự lọc at. */
+  async readCol(col, from) {
+    const r = (from ? await this.db.prepare('SELECT id,d FROM tr_doc WHERE ver>=? AND +col=? AND d IS NOT NULL').bind(from - DAY, col).all()
+      : await this.db.prepare('SELECT id,d FROM tr_doc WHERE col=? AND d IS NOT NULL').bind(col).all()).results || [];
     const out = [];
     r.forEach(x => { try { const d = JSON.parse(x.d); if (d) { d.id = x.id; out.push(d); } } catch (e) { } });
     return out;
@@ -213,8 +215,8 @@ async function notifyLogs(T, logs) {
 const dayStart = day => new Date(day + 'T00:00:00+07:00').getTime();
 async function dailyText(T) {
   const day = today(), from = dayStart(day);
-  const logs = (await T.readCol('log')).filter(l => Number(l.at) >= from);
-  const photos = (await T.readCol('photos')).filter(p => Number(p.at) >= from && !p.gone);
+  const logs = (await T.readCol('log', from)).filter(l => Number(l.at) >= from);
+  const photos = (await T.readCol('photos', from)).filter(p => Number(p.at) >= from && !p.gone);
   const per = {};
   const add = async (id, k) => { const n = (await T.staffName(id)) || (id ? '?' : 'Quản lý'); per[n] = per[n] || { route: 0, item: 0, track: 0, survey: 0, rs: 0, photo: 0, dup: 0 }; per[n][k]++; };
   for (const l of logs) {
@@ -333,8 +335,8 @@ async function morningText(T) {
 }
 async function nudgeText(T, day) {
   const from = dayStart(day), act = {};
-  (await T.readCol('log')).forEach(l => { if (Number(l.at) >= from && l.staffId && !l.admin) act[l.staffId] = 1; });
-  (await T.readCol('photos')).forEach(p => { if (Number(p.at) >= from && p.staffId) act[p.staffId] = 1; });
+  (await T.readCol('log', from)).forEach(l => { if (Number(l.at) >= from && l.staffId && !l.admin) act[l.staffId] = 1; });
+  (await T.readCol('photos', from)).forEach(p => { if (Number(p.at) >= from && p.staffId) act[p.staffId] = 1; });
   (await T.readCol('lead')).forEach(l => { if (Number(l.at) >= from && l.staffId) act[l.staffId] = 1; });
   const tr = {};
   (await T.readCol('track')).forEach(t => { tr[t.id] = t; const its = t.items || {}; Object.keys(its).forEach(k => { const v = its[k]; if (v && v.date === day && v.staffId) act[v.staffId] = 1; }); });
@@ -874,8 +876,8 @@ export async function toroiToday(env) {
   const T = new Tr(env, { level: 2, role: 'admin' });
   if (!(await env.DB.prepare('SELECT 1 FROM tr_doc LIMIT 1').first().catch(() => null))) return null;
   const from = dayStart(today());
-  const logs = (await T.readCol('log')).filter(l => Number(l.at) >= from);
-  const photos = (await T.readCol('photos')).filter(p => Number(p.at) >= from && !p.gone);
+  const logs = (await T.readCol('log', from)).filter(l => Number(l.at) >= from);
+  const photos = (await T.readCol('photos', from)).filter(p => Number(p.at) >= from && !p.gone);
   const who = new Set(logs.map(l => l.staffId).concat(photos.map(p => p.staffId)).filter(Boolean));
   return {
     route: logs.filter(l => l.kind === 'route-done').length, rs: logs.filter(l => l.kind === 'roadshow-done').length,
