@@ -1,5 +1,5 @@
 // Quỹ ST (23/12, app 4.30.0): thu, chi, tạm ứng của siêu thị; thủ quỹ xác nhận từng lần tiền vào / ra. Khác "Kiểm quỹ" (tiền NV giữ, cvql.js).
-// Bảng D1 (migration 0016): qst_gd (khoản + trạng thái), qst_so (sổ quỹ, chỉ thêm dòng), qst_chot (chốt tháng). Cài đặt: kv qst_cfg.
+// Bảng D1 (migration 0017): qst_gd (khoản + trạng thái), qst_so (sổ quỹ, chỉ thêm dòng), qst_chot (chốt tháng). Cài đặt: kv qst_cfg.
 // Người: tên tài khoản app, ADMIN = 'ADMIN'. QL = cấp 2. Thủ quỹ = cfg.tq (chưa chọn thì QL làm thay).
 import { Ctx, nowInfo_ } from './gas/core.js';
 import * as google from './google.js';

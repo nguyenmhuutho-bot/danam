@@ -1037,7 +1037,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
   }
   /** 4.30: số việc Quỹ ST đang chờ mình · đơn VPP đang gom / chờ giao */
   const qstN = () => { const x = window.B4 && B4.qst && B4.qst(); return x ? x.n : 0; };
-  const vppV = () => { const x = window.B4 && B4.vpp && B4.vpp(); return !x ? {} : x.g ? { v: x.g, u: 'món đang gom' } : { v: x.c, u: 'đơn chờ giao' }; };
+  const vppV = () => { const x = window.B4 && B4.vpp && B4.vpp(); return !x ? {} : x.g ? { v: x.g, u: 'đang gom' } : { v: x.c, u: 'chờ giao' }; };
   /** 4.26: Tất cả công cụ của QL, gom 4 nhóm; mỗi công cụ chỉ có 1 chỗ (trang Hôm nay chỉ giữ 6 ô hay dùng) */
   function toolsSheet() {
     const d = OV.d || {}, tien = d.tien || {}, w = ovWatch(), W = k => w.find(t => t.k === k);

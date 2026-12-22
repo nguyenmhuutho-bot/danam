@@ -1,5 +1,5 @@
 // Đặt VPP (23/12, app 4.30.0): cả siêu thị gom chung 1 đơn văn phòng phẩm, quản lý / thủ quỹ chốt → xuất Excel gửi nhà cung cấp (public/vpp.js), nhận hàng → nhập chi vào Quỹ ST.
-// Bảng D1 (migration 0017): vpp_sp (danh mục, dm = tối đa/tháng), vpp_don, vpp_ct. Cài đặt kv vpp_cfg {tong: tối đa đồng/tháng, ncc, dt, nhan}. Danh mục nạp từ Sheet "1896 - VPP - THU CHI" › VPP Mới (chỉ đọc).
+// Bảng D1 (migration 0018): vpp_sp (danh mục, dm = tối đa/tháng), vpp_don, vpp_ct. Cài đặt kv vpp_cfg {tong: tối đa đồng/tháng, ncc, dt, nhan}. Danh mục nạp từ Sheet "1896 - VPP - THU CHI" › VPP Mới (chỉ đọc).
 import { Ctx, nowInfo_ } from './gas/core.js';
 import * as google from './google.js';
 import { tienT } from './quyst.js';
