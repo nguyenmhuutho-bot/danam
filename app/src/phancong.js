@@ -37,7 +37,7 @@ export function pcRoutes(H) {
   const { session, body, kvGet, kvSet, notify, staffNames, fail } = H;
 
   async function allStored(env, month) {
-    const r = (await env.DB.prepare("SELECT k,v FROM kv WHERE k LIKE 'pc:%'").all()).results || [];
+    const r = (await env.DB.prepare("SELECT k,v FROM kv WHERE k>='pc:' AND k<'pc;'").all()).results || [];
     const out = {};
     r.forEach(x => { const wk = x.k.slice(3); if (month && monthOfWeek(wk) !== month) return; try { out[wk] = JSON.parse(x.v); } catch (e) {} });
     return out;

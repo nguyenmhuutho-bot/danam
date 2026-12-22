@@ -98,7 +98,7 @@ export function b4Routes(H) {
         });
       });
     }
-    (await vpRows_(G)).filter(v => !v.deleted && v.date >= P.from && v.date <= P.to && S[v.staff]).forEach(v => { if (v.type === 'nhac') S[v.staff].nhac++; else S[v.staff].vp++; });
+    (await vpRows_(G, { from: P.from, to: P.to })).filter(v => !v.deleted && v.date >= P.from && v.date <= P.to && S[v.staff]).forEach(v => { if (v.type === 'nhac') S[v.staff].nhac++; else S[v.staff].vp++; });
     const list = Object.values(S).filter(s => s.need || s.vp).map(s => Object.assign(s, { pct: s.need ? Math.round(s.ok / s.need * 100) : 100 }))
       .map(s => Object.assign(s, { score: Math.max(0, s.pct - 5 * s.vp) })).sort((a, b) => b.score - a.score || b.need - a.need || a.n.localeCompare(b.n, 'vi'));
     list.forEach((s, i) => { s.rank = i && list[i - 1].score === s.score ? list[i - 1].rank : i + 1; });

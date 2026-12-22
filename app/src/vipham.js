@@ -22,7 +22,7 @@ export function vpRoutes(H) {
       const s = await session(env, req), G = G0(env);
       let m = url.searchParams.get('m') || ''; if (!/^\d{4}-\d{2}$/.test(m)) m = nowInfo_().date.slice(0, 7);
       const admin = s.level >= 2, me = s.role === 'admin' ? '' : s.name;
-      const all = (await vpRows_(G)).filter(v => v.date.slice(0, 7) === m && (admin || v.staff === me));
+      const all = (await vpRows_(G, { from: m + '-01', to: m + '-31' })).filter(v => v.date.slice(0, 7) === m && (admin || v.staff === me));
       const kn = admin ? await kns(env, "st='cho' OR at>?", [now() - 40 * 864e5]) : await kns(env, 'name=?', [me]);
       const byV = {}; kn.forEach(k => { if (!byV[k.vid] || byV[k.vid].id < k.id) byV[k.vid] = k; });
       const rows = all.sort((a, b) => b.id - a.id).map(v => ({ id: v.id, date: v.date, time: v.time, type: v.type, label: v.label, staff: v.staff, content: v.content, by: v.by, files: v.files, deleted: v.deleted, kn: byV[v.id] || null }));
