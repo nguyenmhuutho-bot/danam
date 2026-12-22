@@ -348,20 +348,22 @@ html[data-theme=dark] .a3-seg.sl .pill{background:#48484A}
 .nt .act .a3-btn{flex:1}
 .nt.done{opacity:.0}
 .nt.done.shown{opacity:.72}
-/* đảo thông báo kiểu Dynamic Island */
-.isl{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));z-index:95;width:min(380px,calc(100% - 24px));transform:translate(-50%,-140%) scale(.6);border-radius:26px;background:#0B0B0F;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 20px 40px -14px rgba(0,0,0,.6);visibility:hidden;transition:transform .6s var(--a-spring),border-radius .4s,visibility 0s .6s;cursor:pointer}
-.isl.on{transform:translate(-50%,0) scale(1);visibility:visible;transition:transform .6s var(--a-spring),border-radius .4s,visibility 0s}
-.isl .ni{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:#1F6FEB;flex:none}
-.isl .ni .ic{width:20px;height:20px}
+/* 4.21: thẻ thông báo nổi, nền trắng (tối: navy đậm), icon màu theo loại tin, vuốt lên để tắt */
+.isl{--ib:#fff;--it:#0B1B3F;--is:#475569;--il:rgba(11,27,63,.12);position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));z-index:95;width:min(400px,calc(100% - 20px));transform:translate(-50%,-140%) scale(.9);border-radius:20px;background:var(--ib);color:var(--it);padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;box-shadow:0 0 0 1px var(--il),0 18px 40px -16px rgba(11,27,63,.38),0 3px 10px -4px rgba(11,27,63,.14);visibility:hidden;transition:transform .5s var(--a-spring),visibility 0s .5s;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+html[data-theme=dark] .isl{--ib:#14233F;--it:#F2F5FB;--is:#B6C2D9;--il:rgba(255,255,255,.14)}
+.isl.on{transform:translate(-50%,var(--dy,0px)) scale(1);visibility:visible;transition:transform .5s var(--a-spring),visibility 0s}
+.isl.drag{transition:none}
+.isl.uu{box-shadow:0 0 0 2px var(--a-red),0 18px 40px -16px rgba(225,29,72,.5)}
+.isl .ni{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--kb,#E8F0FE);color:var(--kc,#1F6FEB);flex:none}
+html[data-theme=dark] .isl .ni{background:color-mix(in srgb,var(--kc,#4C8DFF) 30%,transparent);color:color-mix(in srgb,var(--kc,#4C8DFF) 45%,#fff)}
+.isl .ni .ic{width:21px;height:21px}
 .isl .tx{flex:1;min-width:0}
-.isl b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.isl small{display:block;font-size:13px;opacity:.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.isl.big{border-radius:30px;flex-wrap:wrap}
-.isl.big small{white-space:normal;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical}
-.isl .ib{display:none;width:100%;gap:8px;margin-top:4px}
-.isl.big .ib{display:flex}
-.isl .ib button{flex:1;min-height:44px;border-radius:14px;font-weight:800;font-size:14px;background:#2C2C2E;color:#fff}
-.isl .ib button.ok{background:#16A34A}
+.isl b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14.5px;line-height:1.35;font-weight:700}
+.isl small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px;font-size:13px;line-height:1.4;color:var(--is)}
+.isl small:empty{display:none}
+.isl .ib{width:100%}
+.isl .ib button{width:100%;min-height:44px;border-radius:13px;font-weight:700;font-size:14px;background:#0B1B3F;color:#fff}
+html[data-theme=dark] .isl .ib button{background:#FFC400;color:#0B1B3F}
 /* tin khẩn */
 .urg{position:fixed;inset:0;z-index:99;display:grid;place-items:center;padding:20px;background:rgba(127,0,20,.35);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);opacity:0;transition:opacity .3s}
 .urg.on{opacity:1}
@@ -2112,9 +2114,10 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     rem: ['clock', '#D97706', '#FEF1D6'], nhac: ['clock', '#D97706', '#FEF1D6'], vp: ['alert', '#EA580C', '#FFEDD5'], gn: ['alert', '#EA580C', '#FFEDD5'],
     cvql: ['box', '#EA580C', '#FFEDD5'], quy: ['cash', '#16A34A', '#DCFCE7'], err: ['alert', '#E11D48', '#FFE4E6'], lich: ['ca', '#7C3AED', '#EEE8FD'],
     nghi: ['bed', '#475569', '#E2E8F0'], pgs: ['cart', '#DB2777', '#FCE4EF'], dk: ['clip', '#0E9F8E', '#DDF7F2'] };
+  const kcOf = x => x.urgent ? ['alert', '#E11D48', '#FFE4E6'] : KIC[x.kind] || (x.due ? ['clip', '#EA580C', '#FFEDD5'] : x.sender ? ['mega', '#0B1B3F', '#E6EAF2'] : ['tb', '#1F6FEB', '#E8F0FE']);
   function ntHtml(x, i) {
     const urg = x.urgent, due = !!x.due, done = isDone(x) && !x.mine;
-    const kc = urg ? ['alert', '#E11D48', '#FFE4E6'] : KIC[x.kind] || (due ? ['clip', '#EA580C', '#FFEDD5'] : x.sender ? ['mega', '#0B1B3F', '#E6EAF2'] : ['tb', '#1F6FEB', '#E8F0FE']);
+    const kc = kcOf(x);
     const icn = kc[0];
     const stat = x.stat && x.sender ? '<span class="stat" data-a3="nst" data-id="' + x.id + '">' + ic('check') + x.stat.done + '/' + x.stat.n + ' ' + ic('eye') + x.stat.seen + '/' + x.stat.n + '</span>' : '';
     const mineDone = x.done ? '<span class="tag g">✓ Hoàn tất ' + esc(when(x.done)) + '</span>' : '';
@@ -2227,21 +2230,46 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     if (x.urgent && !isAdmin()) return urgent(x);
     island(x);
   }
+  /** Mở tin: có link màn riêng thì mở màn đó, không thì về tab Thông báo và mở đúng tin */
+  function islOpen(x) {
+    markSeen(x);
+    if (/#\w/.test(x.url || '') && openHash(x.url)) return;
+    while (SHEETS.length) topSheet().close();
+    IN.seg = isAdmin() ? qlGrp(x) : isDone(x) ? 'done' : x.sender || ['msg', 'tb', 'dangbai'].indexOf(x.kind) >= 0 ? 'chung' : 'todo'; IN.open = x.id; setTab('tb');
+    requestAnimationFrame(() => { const el = document.querySelector('#tab-tb .nt[data-id="' + x.id + '"]'); if (el) el.scrollIntoView({ block: 'center' }); });
+  }
   function island(x) {
     let w = document.querySelector('.isl');
-    if (!w) { w = document.createElement('div'); w.className = 'isl'; document.body.appendChild(w); }
-    w.className = 'isl';
-    w.innerHTML = '<span class="ni">' + ic(x.urgent ? 'alert' : x.due ? 'clip' : 'tb') + '</span><div class="tx"><b></b><small></small></div><div class="ib"><button type="button" data-x="later">Để sau</button>' + (!isAdmin() ? '<button type="button" class="ok" data-x="done">✓ Hoàn tất</button>' : '<button type="button" class="ok" data-x="open">Mở</button>') + '</div>';
+    if (!w) { w = document.createElement('div'); w.setAttribute('role', 'status'); document.body.appendChild(w); }
+    const kc = kcOf(x), nv = !isAdmin() && !x.mineOnly && !x.done;
+    w.className = 'isl' + (x.urgent ? ' uu' : '');
+    w.style.setProperty('--kc', kc[1]); w.style.setProperty('--kb', kc[2]); w.style.setProperty('--dy', '0px');
+    w.innerHTML = '<span class="ni">' + ic(kc[0]) + '</span><div class="tx"><b></b><small></small></div>' +
+      (nv ? '<div class="ib"><button type="button" data-x="done">' + (x.need_img ? 'Chụp ảnh & Hoàn tất' : 'Hoàn tất') + '</button></div>' : '');
     w.querySelector('b').textContent = x.title; w.querySelector('small').textContent = x.body || '';
     requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add('on')));
     tone([[1318, 0.12, 0.15], [1760, 0.25, 0.12]]); buzz(20);
-    clearTimeout(islT); islT = setTimeout(() => w.classList.remove('on'), 5000);
+    const hide = () => { clearTimeout(islT); w.classList.remove('on', 'drag'); };
+    const arm = () => { clearTimeout(islT); islT = setTimeout(hide, 5000); };
+    arm();
+    let y0 = null, dy = 0, moved = false;
+    w.onpointerdown = e => { y0 = e.clientY; dy = 0; moved = false; clearTimeout(islT); };
+    w.onpointermove = e => {
+      if (y0 == null) return;
+      dy = e.clientY - y0;
+      if (!moved && Math.abs(dy) > 6) { moved = true; w.classList.add('drag'); try { w.setPointerCapture(e.pointerId); } catch (er) {} }
+      if (moved) w.style.setProperty('--dy', (dy < 0 ? dy : dy / 5) + 'px');
+    };
+    w.onpointerup = w.onpointercancel = () => {
+      if (y0 == null) return;
+      y0 = null; w.classList.remove('drag');
+      if (dy < -24) hide(); else { w.style.setProperty('--dy', '0px'); arm(); }
+    };
     w.onclick = e => {
-      const b = e.target.closest('[data-x]');
-      if (!b) { w.classList.add('big'); clearTimeout(islT); islT = setTimeout(() => w.classList.remove('on'), 12000); markSeen(x); return; }
-      w.classList.remove('on');
-      if (b.dataset.x === 'done') { if (x.need_img) { IN.open = x.id; setTab('tb'); } else J('/api/nstat', { id: x.id, seen: 1, done: 1 }).then(() => { x.done = Date.now(); ting(); badge(); if (S.main === 'tb') drawInbox(); }).catch(er => toast(er.message, 'err')); }
-      if (b.dataset.x === 'open') { IN.open = x.id; setTab('tb'); }
+      if (moved) { moved = false; return; }
+      hide();
+      if (!e.target.closest('[data-x=done]') || x.need_img) return islOpen(x);
+      J('/api/nstat', { id: x.id, seen: 1, done: 1 }).then(() => { x.done = Date.now(); ting(); badge(); if (S.main === 'tb') drawInbox(); }).catch(er => toast(er.message, 'err'));
     };
   }
   function urgent(x) {
