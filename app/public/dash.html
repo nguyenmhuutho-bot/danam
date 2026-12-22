@@ -653,7 +653,7 @@ body{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}
 --hero:linear-gradient(140deg,#16243D 0%,#0E1830 100%);--hero-line:#262A33}
 html,body{background:transparent!important}
 body{padding-block:4px 120px}
-.app{padding-left:2px;padding-right:2px}
+.app{padding-left:0;padding-right:0}
 /* Đầu trang: app đã có lời chào + ngày → chỉ giữ dòng "Cập nhật lần cuối" */
 header .hlogo,header .modesw,header .hmeta,#stName{display:none!important}
 header{padding:0 4px}
@@ -671,6 +671,9 @@ nav button.on::after{display:none}
 .sect,.hcard{border:0;border-radius:22px;box-shadow:var(--shadow)}
 .sect-h,.sect-h.grey,.sect-h.plum{background:transparent;color:var(--ink);font-size:13px;letter-spacing:.02em;padding:14px 16px 10px;border-bottom:1px solid var(--line)}
 .sect-h small{color:var(--mut);opacity:1}
+/* Ảnh báo cáo (4.22.1): không viền riêng, tràn sát mép thẻ cho chữ to hơn; thẻ .sect tự bo góc */
+.sect-b>.shot{width:calc(100% + 28px);max-width:none;margin-inline:-14px;border:0;border-radius:0}
+.sect-b>.shot:last-child{margin-bottom:-12px}
 .sect-h .cpi,.sect-h .botbtn{background:var(--surface2);color:var(--ink);border:1px solid var(--line)}
 .sect-h .cpi:hover{background:var(--blue-soft)}
 .sect-h .cpi.ok{background:#16A34A;color:#fff;border-color:#16A34A}
