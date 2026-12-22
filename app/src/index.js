@@ -23,7 +23,7 @@ import { eventRoutes } from './event.js';
 import { tuanRoutes } from './tuan.js';
 import { kkRoutes } from './kiemke.js';
 
-const VERSION = '4.28.2';
+const VERSION = '4.29.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';

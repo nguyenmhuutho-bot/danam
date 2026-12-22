@@ -5,6 +5,8 @@ import { nowInfo_ } from './gas/core.js';
 import { rosterRange } from './roster.js';
 
 const MAX_NHOM = 1500;
+const DON = 10;      // xác nhận từ 10 nhóm trong 10 phút → báo QL
+const SO_SOAT = 5;   // số nhóm bốc ngẫu nhiên để QL kiểm lại mỗi kỳ (kỳ nhỏ: 1/5 số nhóm)
 const now = () => Date.now();
 const clean = (s, n) => String(s == null ? '' : s).normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, n || 120);
 const vn = ms => new Date(ms + 7 * 3600e3).toISOString();
@@ -34,13 +36,24 @@ export function kkRoutes(H) {
     if (!isDay(d) || !m || +m[1] > 23 || +m[2] > 59) fail(400, 'Hạn chót chưa đúng.');
     return Date.parse(d + 'T' + m[1].padStart(2, '0') + ':' + m[2] + ':00+07:00');
   }
-  const rowsOf = (env, id) => all(env, 'SELECT ma,stt,nganh,ten,nv,xong,xn,ls FROM kk_chia WHERE ky=? ORDER BY stt', id);
+  const rowsOf = (env, id) => all(env, 'SELECT ma,stt,nganh,ten,nv,xong,xn,ls,soat FROM kk_chia WHERE ky=? ORDER BY stt', id);
   const view = k => ({ id: k.id, ngay: k.ngay, han: k.han, ghi: k.ghi || '', by: k.by_ || '', tao: k.tao, dong: !!k.dong });
   const log = (c, s) => (c.ls ? c.ls + '\n' : '') + gioY(now()) + ' ' + s;
   /** Tiến độ từng NV của 1 kỳ: [{n, t, x}] (t = số nhóm, x = đã xong) */
   function doi(rows) {
     const o = {}; rows.forEach(c => { if (!c.nv) return; const x = o[c.nv] = o[c.nv] || { n: c.nv, t: 0, x: 0 }; x.t++; if (c.xong) x.x++; });
     return Object.values(o).sort((a, b) => a.x / a.t - b.x / b.t || a.n.localeCompare(b.n, 'vi'));
+  }
+  /** Bốc nhóm kiểm lại (gọi khi có người hoàn tất, QL chỉ thấy khi nhóm đó đã xong, NV không thấy). Ưu tiên người chưa có nhóm nào được bốc. */
+  function bocSoat(R) {
+    const da = R.filter(c => c.soat), can = Math.min(SO_SOAT, Math.ceil(R.length / 5)) - da.length, dem = {}, out = [];
+    da.forEach(c => dem[c.nv] = (dem[c.nv] || 0) + 1);
+    const ung = R.filter(c => !c.soat && c.nv).map(c => ({ c, r: Math.random() })).sort((a, b) => a.r - b.r).map(x => x.c);
+    while (out.length < can && ung.length) {
+      const i = ung.reduce((m, c, j) => (dem[c.nv] || 0) < (dem[ung[m].nv] || 0) ? j : m, 0), c = ung.splice(i, 1)[0];
+      dem[c.nv] = (dem[c.nv] || 0) + 1; out.push(c);
+    }
+    return out;
   }
   const touch = (env, id) => env.DB.prepare('UPDATE kk_ky SET sua=? WHERE id=?').bind(now(), id);
 
@@ -59,9 +72,9 @@ export function kkRoutes(H) {
     const ks = await all(env, 'SELECT id,ngay,han FROM kk_ky WHERE dong=0 ORDER BY han');
     const out = [];
     for (const k of ks) {
-      const r = await one(env, "SELECT COUNT(*) t, SUM(xong>0) x, SUM(nv='') ch, SUM(nv=?) mt, SUM(nv=? AND xong>0) mx FROM kk_chia WHERE ky=?", n || '-', n || '-', k.id);
+      const r = await one(env, "SELECT COUNT(*) t, SUM(xong>0) x, SUM(nv='') ch, SUM(nv=?) mt, SUM(nv=? AND xong>0) mx, SUM(soat='1' AND xong>0) sl FROM kk_chia WHERE ky=?", n || '-', n || '-', k.id);
       if (!r || !r.t || (!ql && !r.mt)) continue;
-      out.push(Object.assign({ id: k.id, ngay: k.ngay, han: k.han, mt: r.mt || 0, mx: r.mx || 0 }, ql ? { t: r.t, x: r.x || 0, ch: r.ch || 0 } : {}));
+      out.push(Object.assign({ id: k.id, ngay: k.ngay, han: k.han, mt: r.mt || 0, mx: r.mx || 0 }, ql ? { t: r.t, x: r.x || 0, ch: r.ch || 0, sl: r.sl || 0 } : {}));
     }
     return out.length ? out : null;
   }
@@ -145,13 +158,17 @@ export function kkRoutes(H) {
       if (!n) fail(400, 'Tài khoản ADMIN không có nhóm kiểm kê.');
       if (b.ok !== true) fail(400, 'Phải xác nhận chịu trách nhiệm trước khi hoàn tất.');
       const k = await kyOf(env, b.ky, true), want = new Set([].concat(b.ma || []).map(String));
-      const mine = (await rowsOf(env, k.id)).filter(c => want.has(c.ma) && c.nv === n);
+      const R = await rowsOf(env, k.id), mine = R.filter(c => want.has(c.ma) && c.nv === n);
       if (!mine.length) fail(400, 'Nhóm này không còn được chia cho bạn, tải lại trang.');
       const at = now(), tre = at > k.han, xn = n + ' xác nhận đã kiểm kỹ, đúng trạng thái, đúng thực tế và chịu trách nhiệm · ' + gioY(at) + (tre ? ' · TRỄ HẠN' : '');
       const todo = mine.filter(c => !c.xong);
-      await batch(env, todo.map(c => env.DB.prepare('UPDATE kk_chia SET xong=?,xn=? WHERE ky=? AND ma=? AND nv=? AND xong=0').bind(at, xn, k.id, c.ma, n)));
-      const r = await one(env, 'SELECT COUNT(*) t, SUM(xong=0) c FROM kk_chia WHERE ky=?', k.id);
-      if (todo.length && r && !r.c) await toQL(env, { title: 'Kiểm kê đã xong cả ' + r.t + ' nhóm', body: 'Kỳ ' + k.ngay.slice(8) + '/' + k.ngay.slice(5, 7) + ', người xác nhận cuối: ' + short(n) + '. Vào app đóng kỳ.', url: '/#kk' });
+      await batch(env, todo.map(c => env.DB.prepare('UPDATE kk_chia SET xong=?,xn=? WHERE ky=? AND ma=? AND nv=? AND xong=0').bind(at, xn, k.id, c.ma, n))
+        .concat(todo.length ? bocSoat(R).map(c => env.DB.prepare("UPDATE kk_chia SET soat='1' WHERE ky=? AND ma=? AND soat=''").bind(k.id, c.ma)) : []));
+      // xác nhận dồn: đếm trong 10 phút để chia nhỏ lần bấm vẫn thấy, chỉ báo lúc vừa chạm mốc
+      const gan = R.filter(c => c.nv === n && c.xong > at - 10 * 60000).length, don = gan + todo.length;
+      if (gan < DON && don >= DON) await toQL(env, { title: short(n) + ' xác nhận ' + don + ' nhóm cùng lúc', body: 'Kiểm kê kỳ ' + k.ngay.slice(8) + '/' + k.ngay.slice(5, 7) + '. Nên kiểm lại vài nhóm trước khi đóng kỳ.', url: '/#kk' });
+      const r = await one(env, "SELECT COUNT(*) t, SUM(xong=0) c, SUM(soat='1') sl FROM kk_chia WHERE ky=?", k.id);
+      if (todo.length && r && !r.c) await toQL(env, { title: 'Kiểm kê đã xong cả ' + r.t + ' nhóm', body: 'Kỳ ' + k.ngay.slice(8) + '/' + k.ngay.slice(5, 7) + ', người xác nhận cuối: ' + short(n) + (r.sl ? '. Còn ' + r.sl + ' nhóm app chọn để kiểm lại.' : '. Vào app đóng kỳ.'), url: '/#kk' });
       return { n: todo.length, tre, at };
     },
 
@@ -193,11 +210,30 @@ export function kkRoutes(H) {
       if (st.length) await batch(env, st.concat(touch(env, k.id)));
       return { n: free.length };
     },
+    /** Chuyển hết nhóm CHƯA XONG của 1 người cho người khác {ky, tu, den:[tên]}, chia sao cho người nhận gần bằng nhau */
+    'POST /api/kk/chuyen': async (env, req) => {
+      const s = await session(env, req, 2), b = await body(req), k = await kyOf(env, b.ky, true), have = await staffNames(env), tu = String(b.tu || '');
+      const den = [].concat(b.den || []).map(x => clean(x, 60)).filter((x, i, a) => x !== tu && have.indexOf(x) >= 0 && a.indexOf(x) === i);
+      if (!den.length) fail(400, 'Chọn ít nhất 1 người nhận.');
+      const R = await rowsOf(env, k.id), free = tu ? R.filter(c => !c.xong && c.nv === tu) : [];
+      if (!free.length) fail(400, (tu ? short(tu) : 'Người này') + ' không còn nhóm nào chưa xong.');
+      const plan = chiaDeu(R, free, den);
+      await batch(env, free.map(c => env.DB.prepare("UPDATE kk_chia SET nv=?,bao='',ls=? WHERE ky=? AND ma=? AND nv=? AND xong=0").bind(plan[c.ma], log(c, byOf(s) + ' chuyển từ ' + tu + ' sang ' + plan[c.ma]), k.id, c.ma, tu)).concat(touch(env, k.id)));
+      return { n: free.length };
+    },
+    /** QL kiểm lại nhóm được bốc, thấy đúng (thấy sai thì dùng /mo) */
+    'POST /api/kk/soat': async (env, req) => {
+      const s = await session(env, req, 2), b = await body(req), k = await kyOf(env, b.ky, true), c = (await rowsOf(env, k.id)).find(x => x.ma === String(b.ma));
+      if (!c || c.soat !== '1' || !c.xong) fail(400, 'Nhóm này không chờ kiểm lại.');
+      if (c.nv === me(s)) fail(400, 'Nhóm của chính bạn, nhờ quản lý khác kiểm lại.');
+      await env.DB.prepare("UPDATE kk_chia SET soat=?,ls=? WHERE ky=? AND ma=? AND soat='1'").bind('ok|' + byOf(s) + '|' + now(), log(c, byOf(s) + ' kiểm lại: đúng'), k.id, c.ma).run();
+      return { ok: true };
+    },
     /** Mở lại nhóm đã hoàn tất, NV phải kiểm và xác nhận lại */
     'POST /api/kk/mo': async (env, req) => {
       const s = await session(env, req, 2), b = await body(req), k = await kyOf(env, b.ky, true), c = (await rowsOf(env, k.id)).find(x => x.ma === String(b.ma));
       if (!c || !c.xong) fail(400, 'Nhóm này chưa hoàn tất.');
-      await env.DB.prepare("UPDATE kk_chia SET xong=0,xn='',ls=? WHERE ky=? AND ma=?").bind(log(c, byOf(s) + ' mở lại (trước đó: ' + c.xn + ')'), k.id, c.ma).run();
+      await env.DB.prepare("UPDATE kk_chia SET xong=0,xn='',soat=CASE WHEN soat!='' THEN '1' ELSE '' END,ls=? WHERE ky=? AND ma=?").bind(log(c, byOf(s) + ' mở lại (trước đó: ' + c.xn + ')'), k.id, c.ma).run();
       if (c.nv) await notify(env, { kind: 'kk', title: 'Kiểm lại nhóm ' + c.ten, body: 'Quản lý đã mở lại nhóm này. Kiểm lại rồi xác nhận trong app, hạn ' + gio(k.han) + '.', url: '/#kk', admin: false, staff: [c.nv], force: true });
       return { ok: true };
     },

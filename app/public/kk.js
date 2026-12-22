@@ -28,6 +28,7 @@
     '.kk-bar{position:sticky;bottom:calc(-30px - env(safe-area-inset-bottom));padding:14px 0 calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--a-bg) 24%);z-index:2}' +
     '.kk-sel{flex:0 0 132px;width:132px;min-height:44px;border:1px solid var(--a-line);border-radius:12px;background:var(--a-card);color:var(--a-ink);font:inherit;font-size:16px;font-weight:700;padding:0 8px}.kk-sel.kk-no{border-color:var(--a-red);color:var(--a-red)}' +
     '.kk-pb{flex:0 0 64px;height:7px;border-radius:5px;background:var(--a-line);overflow:hidden}.kk-pb i{display:block;height:100%;background:#0B1B3F;border-radius:5px}html[data-theme=dark] .kk-pb i{background:#F5C330}.kk-pb i.g{background:var(--a-green)}.kk-pb i.r{background:var(--a-red)}.kk-v{flex:0 0 44px;text-align:right;font:800 18px/1 "Big Shoulders",sans-serif}' +
+    '.kk-bs{flex:none;display:flex;gap:6px}.kk-bs .a3-btn{width:auto;min-height:44px;padding:0 12px;font-size:14px;margin:0}@media(max-width:480px){.kk-s{flex-wrap:wrap;padding-bottom:12px}.kk-s .kk-t{flex:1 1 100%}.kk-s .kk-bs{flex:1 1 100%}.kk-s .kk-bs .a3-btn{flex:1}}' +
     '.kk-2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.kk-2 .a3-btn{padding:0 8px;font-size:14px}.kk-2 label{display:block;min-width:0}.kk-2 .a3-in{min-width:0;-webkit-appearance:none;appearance:none}' +
     '.kk-cm{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:14px;margin:12px 0;border-radius:16px;background:var(--a-card);color:var(--a-ink);box-shadow:inset 0 0 0 2px var(--a-line);font-weight:700;font-size:14.5px;line-height:1.45}.kk-cm.kk-on{box-shadow:inset 0 0 0 2px var(--a-green)}.kk-cm.kk-on .kk-ck{background:var(--a-green);color:#fff}' +
     '.kk-dai{max-height:190px;overflow-y:auto}.kk-ul{margin:0;padding:0 0 0 18px;font-size:14px;line-height:1.6}.kk-sm{font-size:13px;color:var(--a-mut);line-height:1.5;margin:0 4px 12px}.kk-ft{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;margin-top:6px}' +
@@ -72,7 +73,7 @@
     return L.map(([k, l]) => {
       const todo = l.filter(c => !c.xong), done = l.filter(c => c.xong), n = todo.filter(c => sel.has(k.id + '|' + c.ma)).length;
       let h = hero(k, done.length, l.length, 'nhóm của bạn');
-      if (todo.length) h += '<div class="kk-h"><h3>Cần kiểm · ' + todo.length + ' nhóm</h3><button type="button" data-kk="all" data-k="' + k.id + '">' + (n === todo.length ? 'Bỏ chọn' : 'Chọn hết') + '</button></div><div class="kk-c">' +
+      if (todo.length) h += '<div class="kk-h"><h3>Cần kiểm · ' + todo.length + ' nhóm</h3></div><p class="kk-sm">Kiểm xong nhóm nào thì chọn nhóm đó rồi bấm Hoàn tất.</p><div class="kk-c">' +
         byNg(todo).map(g => '<div class="kk-sub">' + esc(g.n || 'Khác') + '</div>' + g.l.map(c => { const on = sel.has(k.id + '|' + c.ma); return '<button type="button" class="kk-g' + (on ? ' kk-on' : '') + '" data-kk="tick" data-k="' + k.id + '|' + esc(c.ma) + '" aria-pressed="' + on + '"><span class="kk-ck">' + ic('check') + '</span><span class="kk-t"><b>' + esc(c.ten) + '</b><small>Mã ' + esc(c.ma) + '</small></span>' + pill(c, k) + '</button>'; }).join('')).join('') + '</div>' +
         '<div class="kk-bar"><button type="button" class="a3-btn" data-kk="done" data-k="' + k.id + '"' + (n ? '' : ' disabled') + '>' + (n ? ic('check') + 'Hoàn tất ' + n + ' nhóm đã chọn' : 'Chọn nhóm đã kiểm xong') + '</button></div>';
       if (done.length) h += '<div class="kk-h"><h3>Đã xong · ' + done.length + ' nhóm</h3></div><div class="kk-c">' + done.map(c => '<div class="kk-g kk-ok"><span class="kk-ck">' + ic('check') + '</span><span class="kk-t"><b>' + esc(c.ten) + '</b><small>Mã ' + esc(c.ma) + '</small></span>' + pill(c, k) + '</div>').join('') + '</div>';
@@ -94,7 +95,6 @@
       if (a === 'tick') { sel.has(b.dataset.k) ? sel.delete(b.dataset.k) : sel.add(b.dataset.k); return draw(); }
       const k = D.d.ky.find(x => x.id === b.dataset.k); if (!k) return;
       const l = k.chia.filter(c => c.nv === D.d.me && !c.xong), on = l.filter(c => sel.has(k.id + '|' + c.ma));
-      if (a === 'all') { const all = on.length === l.length; l.forEach(c => all ? sel.delete(k.id + '|' + c.ma) : sel.add(k.id + '|' + c.ma)); return draw(); }
       if (a === 'done' && on.length) return confirmDone(k, on, () => { on.forEach(c => sel.delete(k.id + '|' + c.ma)); return get(); });
     });
     get().catch(e => err(s.body, e));
@@ -121,6 +121,17 @@
   const Q = { gas: '', seg: 'run', cat: null, tao: null, dmq: '' };
   const SEG = [['run', 'Đang chạy'], ['tao', 'Tạo kỳ'], ['dm', 'Danh mục'], ['cu', 'Lịch sử']];
   async function getCat(f) { if (!Q.cat || f) Q.cat = await J('/api/kk/dm'); return Q.cat; }
+  const soatOk = c => { const m = /^ok\|(.*)\|(\d+)$/.exec(c.soat || ''); return m ? { by: m[1], at: +m[2] } : null; };
+  /** Nhóm app bốc ngẫu nhiên để QL kiểm lại, chỉ hiện khi NV đã xong nhóm đó */
+  function soatHtml(k) {
+    const all = k.chia.filter(c => c.soat), ra = all.filter(c => c.xong), ok = ra.filter(soatOk).length, cho = all.length - ra.length;
+    if (!all.length) return '';
+    return '<div class="kk-h"><h3>Kiểm lại ngẫu nhiên · ' + ok + '/' + all.length + '</h3></div><p class="kk-sm">App tự chọn, nhân viên không biết nhóm nào.' + (cho ? ' Còn ' + cho + ' nhóm sẽ hiện khi nhân viên kiểm xong.' : '') + '</p>' +
+      (ra.length ? '<div class="kk-c">' + ra.map(c => { const o = soatOk(c), id = ' data-k="' + k.id + '" data-ma="' + esc(c.ma) + '"';
+        return '<div class="kk-g' + (o || c.nv === D.d.me ? '' : ' kk-s') + '"><span class="kk-t"><b>' + esc(c.ten) + '</b><small>Mã ' + esc(c.ma) + ' · ' + esc(c.nv) + ' xong ' + at(c.xong) + '</small></span>' + (o ? '<span class="kk-p g">Đúng · ' + esc(short(o.by)) + '</span>' : c.nv === D.d.me ? '<span class="kk-p y">Nhờ người khác</span>' :
+          '<span class="kk-bs"><button type="button" class="a3-btn sec" data-kk="soatmo"' + id + '>Mở lại</button><button type="button" class="a3-btn" data-kk="soatok"' + id + '>Đúng</button></span>') + '</div>'; }).join('') + '</div>' : '');
+  }
+  const conSoat = k => { const n = k.chia.filter(c => c.soat && c.xong && !soatOk(c)).length; return n ? 'Còn ' + n + ' nhóm chưa kiểm lại. ' : ''; };
   function runHtml() {
     const d = D.d;
     if (!d.ky.length) return '<div class="a3-empty">' + ic('clip') + 'Chưa có kỳ kiểm kê nào đang chạy.</div><button type="button" class="a3-btn" data-kk="seg" data-s="tao">' + ic('plus') + 'Tạo kỳ mới</button>';
@@ -130,7 +141,7 @@
         (ch ? '<div class="kk-c"><div class="kk-g"><span class="kk-t"><b style="color:var(--a-red)">' + ch + ' nhóm chưa chia</b><small>Chia xong khoảng 5 phút, app tự báo từng người.</small></span></div></div>' : '') +
         '<div class="kk-2"><button type="button" class="a3-btn' + (ch ? '' : ' sec') + '" data-kk="auto"' + id + '>Tự chia đều</button><button type="button" class="a3-btn sec" data-kk="nhom"' + id + '>Xem · chia tay</button>' +
         (con && con > ch ? '<button type="button" class="a3-btn sec" data-kk="nhac"' + id + '>' + ic('bellR') + 'Nhắc chưa xong</button>' : '') + '<button type="button" class="a3-btn sec" data-kk="sua"' + id + '>' + ic('gear') + 'Sửa kỳ</button></div>' +
-        (k.doi.length ? '<div class="kk-h"><h3>Theo nhân viên</h3></div><div data-kyid="' + k.id + '">' + doiHtml(k, 1) + '</div>' : '') +
+        soatHtml(k) + (k.doi.length ? '<div class="kk-h"><h3>Theo nhân viên</h3></div><div data-kyid="' + k.id + '">' + doiHtml(k, 1) + '</div>' : '') +
         (con ? '' : '<button type="button" class="a3-btn" data-kk="dong"' + id + ' style="margin-bottom:18px">' + ic('check') + 'Đóng kỳ ' + dm(k.ngay) + '</button>');
     }).join('');
   }
@@ -195,11 +206,13 @@
       if (a === 'dmt') return dmEdit(null, redoCat); if (a === 'dms') return dmEdit(Q.cat.find(c => c.ma === b.dataset.ma), redoCat); if (a === 'dmn') return dmNhap(redoCat);
       if (!k) return;
       if (a === 'auto') return autoSheet(k, redo);
+      if (a === 'soatok') return run(b, async () => { await J('/api/kk/soat', { ky: k.id, ma: b.dataset.ma }); await get(); toast('Đã ghi: kiểm lại đúng'); });
+      if (a === 'soatmo') { const c = k.chia.find(x => x.ma === b.dataset.ma); if (await askMo(c)) run(b, async () => { await J('/api/kk/mo', { ky: k.id, ma: c.ma }); await get(); toast('Đã mở lại, báo ' + short(c.nv)); }); return; }
       if (a === 'nhom') return nhomSheet(k, k.chia.some(c => !c.nv && !c.xong) ? 'chua' : '', redo);
       if (a === 'nguoi') return nhomSheet(k, '@' + b.dataset.n, redo);
       if (a === 'sua') return suaSheet(k, redo);
       if (a === 'nhac') { const n = k.doi.filter(x => x.x < x.t).length; if (await window.ask({ icon: '🔔', t: 'Nhắc ' + n + ' người chưa kiểm xong?', d: k.doi.filter(x => x.x < x.t).map(x => x.n + ' (còn ' + (x.t - x.x) + ')').join(', '), ok: 'Gửi nhắc' })) run(b, async () => { const r = await J('/api/kk/nhac', { ky: k.id }); toast('Đã nhắc ' + r.n + ' người'); }); return; }
-      if (a === 'dong') { if (await window.ask({ icon: '✅', t: 'Đóng kỳ ' + dm(k.ngay) + '?', d: 'Kỳ chuyển sang Lịch sử, mở lại được khi cần.', ok: 'Đóng kỳ' })) run(b, async () => { await J('/api/kk/ky', { ky: k.id, dong: true }); await get(); toast('Đã đóng kỳ'); }); }
+      if (a === 'dong') { if (await window.ask({ icon: '✅', t: 'Đóng kỳ ' + dm(k.ngay) + '?', d: conSoat(k) + 'Kỳ chuyển sang Lịch sử, mở lại được khi cần.', ok: 'Đóng kỳ' })) run(b, async () => { await J('/api/kk/ky', { ky: k.id, dong: true }); await get(); toast('Đã đóng kỳ'); }); }
     });
     const redoCat = () => { const cu = new Set((Q.cat || []).filter(c => c.dung).map(c => c.ma)); return getCat(1).then(() => { const T = Q.tao; if (T) Q.cat.forEach(c => { if (!c.dung) T.sel.delete(c.ma); else if (!cu.has(c.ma)) T.sel.add(c.ma); }); return draw(); }).catch(e => toast(e.message, 'err')); };
     get().catch(e => err(s.body, e));
@@ -219,7 +232,7 @@
       const l = k.chia.filter(ok), y = s.body.scrollTop, ed = !k.dong, one = loc[0] === '@' && k.doi.find(x => x.n === loc.slice(1));
       const chip = (v, t) => '<button type="button" class="a3-chip' + (loc === v ? ' on' : '') + '" data-kk="loc" data-v="' + esc(v) + '">' + esc(t) + '</button>';
       s.body.innerHTML = '<div class="a3-chips" style="margin:2px 2px 12px">' + chip('', 'Tất cả ' + k.t) + (k.chia.some(c => !c.nv) ? chip('chua', 'Chưa chia ' + k.chia.filter(c => !c.nv).length) : '') + chip('con', 'Chưa xong ' + (k.t - k.x)) + chip('xong', 'Đã xong ' + k.x) + (one ? chip(loc, one.n + ' ' + one.x + '/' + one.t) : '') + '</div>' +
-        (one && one.x < one.t && ed ? '<button type="button" class="a3-btn sec" data-kk="nhac1" style="margin-bottom:12px">' + ic('bellR') + 'Nhắc ' + esc(one.n) + '</button>' : '') +
+        (one && one.x < one.t && ed ? '<div class="kk-2"><button type="button" class="a3-btn sec" data-kk="nhac1">' + ic('bellR') + 'Nhắc ' + esc(short(one.n)) + '</button><button type="button" class="a3-btn" data-kk="chuyen">Chuyển ' + (one.t - one.x) + ' nhóm</button></div>' : '') +
         (k.dong ? '<button type="button" class="a3-btn sec" data-kk="molai" style="margin-bottom:12px">Mở lại kỳ này</button>' : '') +
         (l.length ? '<div class="kk-c">' + byNg(l).map(g => '<div class="kk-sub"><span>' + esc(g.n || 'Khác') + ' · ' + g.l.length + '</span></div>' + g.l.map(c => '<div class="kk-g"><button type="button" class="kk-t" style="text-align:left;color:inherit" data-kk="ls" data-ma="' + esc(c.ma) + '"><b>' + esc(c.ten) + '</b><small>Mã ' + esc(c.ma) + (c.xong || !ed ? ' · ' + esc(c.nv || 'chưa chia') : '') + '</small></button>' +
           (c.xong || !ed ? pill(c, k) || '<span class="kk-p r">Chưa xong</span>' : '<select class="kk-sel' + (c.nv ? '' : ' kk-no') + '" data-ma="' + esc(c.ma) + '" aria-label="Người kiểm ' + esc(c.ten) + '"><option value="">Chưa chia</option>' + names.map(x => '<option value="' + esc(x.n) + '"' + (x.n === c.nv ? ' selected' : '') + '>' + esc(x.n + (x.off ? ' · nghỉ' : '')) + '</option>').join('') + (c.nv && !names.some(x => x.n === c.nv) ? '<option selected value="' + esc(c.nv) + '">' + esc(c.nv) + '</option>' : '') + '</select>') + '</div>').join('')).join('') + '</div>' : '<div class="a3-empty">Không có nhóm nào.</div>');
@@ -234,40 +247,43 @@
     s.body.addEventListener('click', async e => {
       const b = e.target.closest('[data-kk]'); if (!b) return; const a = b.dataset.kk;
       if (a === 'loc') { loc = b.dataset.v; s.body.scrollTop = 0; if (ch) return again().catch(er => toast(er.message, 'err')); return draw(); }
+      if (a === 'chuyen') { const tu = loc.slice(1); return autoSheet(k, async () => { await again(); if (!k.doi.some(x => x.n === tu)) { loc = ''; draw(); } }, tu); }
       if (a === 'nhac1') return run(b, async () => { await J('/api/kk/nhac', { ky: k.id, nv: loc.slice(1) }); toast('Đã nhắc ' + loc.slice(1)); });
       if (a === 'molai') return run(b, async () => { await J('/api/kk/ky', { ky: k.id, dong: false }); Q.seg = 'run'; ch = 1; s.close(); toast('Đã mở lại kỳ'); });
       if (a === 'ls') { const c = k.chia.find(x => x.ma === b.dataset.ma); return lsSheet(k, c, again); }
     });
     (k.dong ? Promise.resolve([]) : J('/api/kk/nv?ky=' + encodeURIComponent(k.id))).then(r => { names = r; draw(); }).catch(e => err(s.body, e));
   }
+  const askMo = c => window.ask({ icon: '↩️', t: 'Mở lại "' + c.ten + '"?', d: c.nv + ' sẽ nhận tin và phải kiểm, xác nhận lại.', ok: 'Mở lại' });
   function lsSheet(k, c, after) {
     const s = A().sheet({ title: c.ten, full: false, html: '<div class="a3c"><b>' + esc(c.nv || 'Chưa chia') + '</b><p class="a3-mu" style="margin:4px 0 0">' + (c.xong ? esc(c.xn) : 'Chưa hoàn tất · hạn ' + hanT(k.han)) + '</p></div>' +
       (c.ls ? '<div class="kk-h"><h3>Lịch sử</h3></div><div class="a3c a3-mu" style="white-space:pre-line;line-height:1.6">' + esc(c.ls) + '</div>' : '') +
       (k.dong ? '' : c.xong ? '<button type="button" class="a3-btn sec" data-x="mo">Mở lại để kiểm lại</button>' : '<button type="button" class="a3-btn sec" data-x="bo">Bỏ nhóm này khỏi kỳ</button>') });
     s.body.addEventListener('click', async e => {
       const b = e.target.closest('[data-x]'); if (!b) return; const mo = b.dataset.x === 'mo';
-      if (!(await window.ask(mo ? { icon: '↩️', t: 'Mở lại "' + c.ten + '"?', d: c.nv + ' sẽ nhận tin và phải kiểm, xác nhận lại.', ok: 'Mở lại' } : { icon: '🗑', t: 'Bỏ "' + c.ten + '" khỏi kỳ?', ok: 'Bỏ nhóm', danger: true }))) return;
+      if (!(await (mo ? askMo(c) : window.ask({ icon: '🗑', t: 'Bỏ "' + c.ten + '" khỏi kỳ?', ok: 'Bỏ nhóm', danger: true })))) return;
       run(b, async () => { await J(mo ? '/api/kk/mo' : '/api/kk/ky', mo ? { ky: k.id, ma: c.ma } : { ky: k.id, bo: [c.ma] }); s.close(); await after(); toast(mo ? 'Đã mở lại' : 'Đã bỏ nhóm'); });
     });
   }
-  function autoSheet(k, after) {
-    const s = A().sheet({ title: 'Tự chia đều', full: false, html: '<div class="sk" style="height:160px"></div>' }), sel = new Set(k.doi.map(x => x.n)); let L = [], reset = false;
+  /** Tự chia đều · tu = tên người cần chuyển hết nhóm chưa xong sang người khác */
+  function autoSheet(k, after, tu) {
+    const s = A().sheet({ title: tu ? 'Chuyển nhóm của ' + short(tu) : 'Tự chia đều', full: false, html: '<div class="sk" style="height:160px"></div>' }), sel = new Set(tu ? [] : k.doi.map(x => x.n)); let L = [], reset = false;
     const draw = () => {
-      const free = k.chia.filter(c => !c.xong && (reset || !c.nv)).length, chip = x => '<button type="button" class="a3-chip' + (sel.has(x.n) ? ' on' : '') + '" data-n="' + esc(x.n) + '" aria-pressed="' + sel.has(x.n) + '">' + esc(x.n) + (x.off ? ' · nghỉ' : '') + '</button>';
-      const nv = L.filter(x => !x.pg), pg = L.filter(x => x.pg), da = k.chia.some(c => c.nv && !c.xong);
-      s.body.innerHTML = '<p class="kk-sm">Chọn người tham gia. App chia số nhóm gần bằng nhau, nhóm cùng ngành đi liền cho 1 người.</p><div class="kk-h"><h3>Nhân viên · đã chọn ' + sel.size + '</h3><button type="button" data-all="1">' + (nv.every(x => x.off || sel.has(x.n)) ? 'Bỏ chọn' : 'Chọn hết NV') + '</button></div><div class="a3-chips">' + nv.map(chip).join('') + '</div>' +
+      const free = k.chia.filter(c => !c.xong && (tu ? c.nv === tu : reset || !c.nv)).length, chip = x => '<button type="button" class="a3-chip' + (sel.has(x.n) ? ' on' : '') + '" data-n="' + esc(x.n) + '" aria-pressed="' + sel.has(x.n) + '">' + esc(x.n) + (x.off ? ' · nghỉ' : '') + '</button>';
+      const nv = L.filter(x => !x.pg), pg = L.filter(x => x.pg), da = !tu && k.chia.some(c => c.nv && !c.xong);
+      s.body.innerHTML = '<p class="kk-sm">' + (tu ? 'Chọn người nhận. Nhóm ' + esc(short(tu)) + ' đã xong giữ nguyên, ai đang ít nhóm sẽ nhận nhiều hơn.' : 'Chọn người tham gia. App chia số nhóm gần bằng nhau, nhóm cùng ngành đi liền cho 1 người.') + '</p><div class="kk-h"><h3>Nhân viên · đã chọn ' + sel.size + '</h3><button type="button" data-all="1">' + (nv.every(x => x.off || sel.has(x.n)) ? 'Bỏ chọn' : 'Chọn hết NV') + '</button></div><div class="a3-chips">' + nv.map(chip).join('') + '</div>' +
         (pg.length ? '<div class="kk-h"><h3>PG</h3></div><div class="a3-chips">' + pg.map(chip).join('') + '</div>' : '') +
         (da ? '<button type="button" class="kk-cm' + (reset ? ' kk-on' : '') + '" data-rs="1" aria-pressed="' + reset + '"><span class="kk-ck">' + ic('check') + '</span><span>Chia lại cả nhóm đã chia (trừ nhóm đã hoàn tất)</span></button>' : '') +
-        '<button type="button" class="a3-btn" data-kkgo="1" style="margin-top:14px"' + (sel.size && free ? '' : ' disabled') + '>' + (free ? 'Chia ' + free + ' nhóm cho ' + sel.size + ' người' : 'Không còn nhóm chưa chia') + '</button>';
+        '<button type="button" class="a3-btn" data-kkgo="1" style="margin-top:14px"' + (sel.size && free ? '' : ' disabled') + '>' + (!free ? 'Không còn nhóm chưa ' + (tu ? 'xong' : 'chia') : tu && !sel.size ? 'Chọn người nhận' : (tu ? 'Chuyển ' : 'Chia ') + free + ' nhóm cho ' + sel.size + ' người') + '</button>';
     };
     s.body.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.n) { sel.has(b.dataset.n) ? sel.delete(b.dataset.n) : sel.add(b.dataset.n); return draw(); }
       if (b.dataset.all) { const nv = L.filter(x => !x.pg && !x.off), a = nv.every(x => sel.has(x.n)); if (a) sel.clear(); else nv.forEach(x => sel.add(x.n)); return draw(); }
       if (b.dataset.rs) { reset = !reset; return draw(); }
-      if (b.dataset.kkgo) return run(b, async () => { const r = await J('/api/kk/auto', { ky: k.id, names: L.map(x => x.n).filter(n => sel.has(n)), reset }); s.close(); await after(); toast('Đã chia ' + r.n + ' nhóm'); });
+      if (b.dataset.kkgo) return run(b, async () => { const names = L.map(x => x.n).filter(n => sel.has(n)), r = await J(tu ? '/api/kk/chuyen' : '/api/kk/auto', tu ? { ky: k.id, tu, den: names } : { ky: k.id, names, reset }); s.close(); await after(); toast('Đã ' + (tu ? 'chuyển ' : 'chia ') + r.n + ' nhóm'); });
     });
-    J('/api/kk/nv?ky=' + encodeURIComponent(k.id)).then(r => { L = r; [...sel].forEach(n => { if (!r.some(x => x.n === n)) sel.delete(n); }); draw(); }).catch(e => err(s.body, e));
+    J('/api/kk/nv?ky=' + encodeURIComponent(k.id)).then(r => { L = r.filter(x => x.n !== tu); [...sel].forEach(n => { if (!r.some(x => x.n === n)) sel.delete(n); }); draw(); }).catch(e => err(s.body, e));
   }
   function suaSheet(k, after) {
     const s = A().sheet({ title: 'Sửa kỳ ' + dm(k.ngay), full: false, html: '<div class="a3c"><div class="kk-2" style="margin:0"><label><span class="a3-lb" style="margin-top:0">Hạn chót</span><input class="a3-in" type="date" id="ksD" value="' + vn(k.han).slice(0, 10) + '"></label><label><span class="a3-lb" style="margin-top:0">Giờ</span><input class="a3-in" type="time" id="ksT" value="' + vn(k.han).slice(11, 16) + '"></label></div>' +
@@ -278,7 +294,7 @@
       const b = e.target.closest('[data-x]'); if (!b) return; const x = b.dataset.x;
       if (x === 'luu') return run(b, async () => { await J('/api/kk/ky', { ky: k.id, hanNgay: v('#ksD'), hanGio: v('#ksT'), ghi: v('#ksG') }); s.close(); await after(); toast('Đã lưu'); });
       if (x === 'them') { s.close(); setTimeout(() => themSheet(k, after), 150); return; }   // chờ history.back của bảng vừa đóng, không thì bảng mới bị đóng theo
-      if (!(await window.ask(x === 'dong' ? { icon: '📦', t: 'Đóng kỳ ' + dm(k.ngay) + '?', d: k.x < k.t ? 'Còn ' + (k.t - k.x) + ' nhóm chưa xong. Đóng rồi nhân viên không xác nhận được nữa.' : 'Kỳ chuyển sang Lịch sử.', ok: 'Đóng kỳ' } : { icon: '🗑', t: 'Xoá hẳn kỳ ' + dm(k.ngay) + '?', d: 'Mất toàn bộ phần chia và xác nhận của ' + k.t + ' nhóm, không lấy lại được.', ok: 'Xoá kỳ', danger: true }))) return;
+      if (!(await window.ask(x === 'dong' ? { icon: '📦', t: 'Đóng kỳ ' + dm(k.ngay) + '?', d: conSoat(k) + (k.x < k.t ? 'Còn ' + (k.t - k.x) + ' nhóm chưa xong. Đóng rồi nhân viên không xác nhận được nữa.' : 'Kỳ chuyển sang Lịch sử.'), ok: 'Đóng kỳ' } : { icon: '🗑', t: 'Xoá hẳn kỳ ' + dm(k.ngay) + '?', d: 'Mất toàn bộ phần chia và xác nhận của ' + k.t + ' nhóm, không lấy lại được.', ok: 'Xoá kỳ', danger: true }))) return;
       run(b, async () => { await J('/api/kk/ky', x === 'dong' ? { ky: k.id, dong: true } : { ky: k.id, xoa: true }); s.close(); await after(); toast(x === 'dong' ? 'Đã đóng kỳ' : 'Đã xoá kỳ'); });
     });
   }
@@ -333,7 +349,7 @@
     css(); const ql = (window.ME || {}).level >= 2;
     return (l || []).map(k => {
       const x = ql ? k.x : k.mx, t = ql ? k.t : k.mt, het = x === t, c = cd(k.han, het);
-      return '<button type="button" class="kk-row" data-kk-open="1"><span class="w">' + ic('clip') + '</span><span class="kk-t"><b>Kiểm kê' + (ql ? ' · ' + x + '/' + t + ' nhóm xong' : het ? ' · đã xong ' + t + ' nhóm' : ' · còn ' + (t - x) + '/' + t + ' nhóm') + '</b><small>Hạn ' + hanT(k.han) + (ql && k.ch ? ' · ' + k.ch + ' nhóm chưa chia' : '') + '</small></span>' +
+      return '<button type="button" class="kk-row" data-kk-open="1"><span class="w">' + ic('clip') + '</span><span class="kk-t"><b>Kiểm kê' + (ql ? ' · ' + x + '/' + t + ' nhóm xong' : het ? ' · đã xong ' + t + ' nhóm' : ' · còn ' + (t - x) + '/' + t + ' nhóm') + '</b><small>Hạn ' + hanT(k.han) + (ql && k.ch ? ' · ' + k.ch + ' nhóm chưa chia' : '') + (ql && k.sl ? ' · ' + k.sl + ' nhóm chờ kiểm lại' : '') + '</small></span>' +
         '<span class="kk-p ' + ({ g: 'g', r: 'r', y: 'y' }[c[1]] || '') + '">' + (het ? 'Xong' : c[1] === 'r' ? c[0] : now() > k.han - 864e5 ? 'Sắp tới hạn' : 'Đang chạy') + '</span>' + ic('chev', 'ic chev') + '</button>';
     }).join('');
   }
