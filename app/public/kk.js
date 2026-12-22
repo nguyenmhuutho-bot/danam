@@ -138,13 +138,12 @@
     const l = D.d.cu;
     return (l.length ? '<div class="kk-c">' + l.map(k => '<button type="button" class="kk-g" data-kk="xemcu" data-k="' + k.id + '"><span class="kk-t"><b>Kỳ ' + dm(k.ngay) + '/' + k.ngay.slice(0, 4) + '</b><small>' + k.x + '/' + k.t + ' nhóm' + (k.ghi ? ' · ' + esc(k.ghi) : '') + '</small></span>' + (k.x < k.t ? '<span class="kk-p r">' + (k.t - k.x) + ' chưa xong</span>' : k.tre ? '<span class="kk-p y">' + k.tre + ' trễ</span>' : '<span class="kk-p g">Đúng hạn</span>') + '</button>').join('') + '</div>' : '<div class="a3-empty">' + ic('clip') + 'Chưa có kỳ nào đã đóng.</div>') + (Q.gas ? '<a class="a3-btn sec" href="' + esc(Q.gas) + '" target="_blank" rel="noopener" style="text-decoration:none">Xem kỳ cũ trên trang GAS</a>' : '');
   }
-  /** Danh sách tick nhóm theo ngành (Tạo kỳ, Thêm nhóm). bo = mã đã có, không hiện */
+  /** Danh sách tick nhóm ĐANG DÙNG theo ngành (Tạo kỳ, Thêm nhóm). bo = mã đã có, không hiện. Nhóm chưa dùng (~900 nhóm ERP) chỉ tìm ở Danh mục */
   function pickHtml(cat, sel, bo) {
-    const l = cat.filter(c => !bo || !bo.has(c.ma)), use = l.filter(c => c.dung), ex = l.filter(c => !c.dung);
-    const f = (l2, mo) => byNg(l2).map(g => { const n = g.l.filter(c => sel.has(c.ma)).length, nm = g.n || 'Chưa phân ngành';
+    const l = cat.filter(c => c.dung && !(bo && bo.has(c.ma)));
+    return mo => byNg(l).map(g => { const n = g.l.filter(c => sel.has(c.ma)).length, nm = g.n || 'Chưa phân ngành';
       return '<details class="kk-c"' + (mo && mo.has(nm) ? ' open' : '') + ' data-ng="' + esc(nm) + '"><summary class="kk-g" style="list-style:none;cursor:pointer"><span class="kk-t"><b>' + esc(nm) + '</b><small>' + n + '/' + g.l.length + ' nhóm</small></span><button type="button" class="kk-lk" data-kk="ng" data-ma="' + esc(g.l.map(c => c.ma).join(',')) + '">' + (n === g.l.length ? 'Bỏ hết' : 'Chọn hết') + '</button></summary>' +
         g.l.map(c => '<button type="button" class="kk-g' + (sel.has(c.ma) ? ' kk-on' : '') + '" data-kk="pk" data-ma="' + esc(c.ma) + '"><span class="kk-ck">' + ic('check') + '</span><span class="kk-t"><b>' + esc(c.ten) + '</b><small>Mã ' + esc(c.ma) + '</small></span></button>').join('') + '</details>'; }).join('');
-    return m => f(use, m) + (ex.length ? '<div class="kk-h"><h3>Nhóm khác trong ERP · ' + ex.length + '</h3></div>' + f(ex, m) : '');
   }
   const openNg = el => new Set([...el.querySelectorAll('details[open]')].map(x => x.dataset.ng));
   function pickClick(b, sel) {
@@ -158,14 +157,14 @@
     const n = Q.cat.filter(c => T.sel.has(c.ma)).length;
     return '<div class="a3c"><label class="a3-lb" for="kkN" style="margin-top:0">Ngày kiểm kê</label><input class="a3-in" type="date" id="kkN" data-f="ngay" value="' + T.ngay + '"><div class="kk-2" style="margin:0"><label><span class="a3-lb">Hạn chót</span><input class="a3-in" type="date" data-f="hn" value="' + T.hn + '"></label><label><span class="a3-lb">Giờ</span><input class="a3-in" type="time" data-f="hg" value="' + T.hg + '"></label></div>' +
       '<label class="a3-lb" for="kkG">Ghi chú (ai cũng thấy)</label><input class="a3-in" id="kkG" data-f="ghi" maxlength="300" placeholder="VD: Huy, Hạnh chốt số" value="' + esc(T.ghi) + '"></div>' +
-      '<div class="kk-h"><h3>Nhóm hàng · đã chọn ' + n + '</h3><button type="button" data-kk="bo">' + (n ? 'Bỏ chọn hết' : 'Chọn lại') + '</button></div>' + pickHtml(Q.cat, T.sel)(mo) +
+      '<div class="kk-h"><h3>Nhóm hàng · đã chọn ' + n + '</h3><button type="button" data-kk="bo">' + (n ? 'Bỏ chọn hết' : 'Chọn lại') + '</button></div>' + pickHtml(Q.cat, T.sel)(mo) + '<p class="kk-sm" style="text-align:center">Thiếu nhóm nào? Vào Danh mục gõ tìm rồi bật dùng.</p>' +
       '<div class="kk-bar"><button type="button" class="a3-btn" data-kk="tao"' + (n ? '' : ' disabled') + '>' + ic('plus') + 'Tạo kỳ · ' + n + ' nhóm</button></div>';
   }
   function dmRows() {
-    const q = key(Q.dmq), l = Q.cat.filter(c => !q || key(c.ma + ' ' + c.ten + ' ' + c.nganh + ' ' + c.erp).indexOf(q) >= 0);
-    return l.length ? '<div class="kk-c">' + byNg(l).map(g => '<div class="kk-sub">' + esc(g.n || 'Chưa phân ngành') + ' · ' + g.l.length + '</div>' + g.l.map(c => '<button type="button" class="kk-g" data-kk="dms" data-ma="' + esc(c.ma) + '"><span class="kk-t"><b>' + esc(c.ten) + '</b><small>Mã ' + esc(c.ma) + (c.erp ? ' · ' + esc(c.erp) : '') + '</small></span>' + (c.dung ? '<span class="kk-p g">Đang dùng</span>' : '<span class="kk-p">Chưa dùng</span>') + '</button>').join('')).join('') + '</div>' : '<div class="a3-empty">Không có nhóm nào khớp.</div>';
+    const q = key(Q.dmq).trim(), all = Q.cat.filter(c => q ? key(c.ma + ' ' + c.ten + ' ' + c.nganh + ' ' + c.erp).indexOf(q) >= 0 : c.dung).sort((a, b) => b.dung - a.dung), l = q ? all.slice(0, 80) : all;
+    return l.length ? '<div class="kk-c">' + byNg(l).map(g => '<div class="kk-sub">' + esc(g.n || 'Chưa phân ngành') + ' · ' + g.l.length + '</div>' + g.l.map(c => '<button type="button" class="kk-g" data-kk="dms" data-ma="' + esc(c.ma) + '"><span class="kk-t"><b>' + esc(c.ten) + '</b><small>Mã ' + esc(c.ma) + (c.erp ? ' · ' + esc(c.erp) : '') + '</small></span>' + (c.dung ? '<span class="kk-p g">Đang dùng</span>' : '<span class="kk-p">Bật dùng</span>') + '</button>').join('')).join('') + '</div>' + (all.length > l.length ? '<p class="kk-sm" style="text-align:center">Còn ' + (all.length - l.length) + ' nhóm khớp, gõ thêm chữ để thu hẹp.</p>' : '') : '<div class="a3-empty">Không có nhóm nào khớp.</div>';
   }
-  const dmHtml = () => '<div class="kk-2"><button type="button" class="a3-btn" data-kk="dmt">' + ic('plus') + 'Thêm nhóm</button><button type="button" class="a3-btn sec" data-kk="dmn">Nạp từ ERP</button></div><p class="kk-sm">' + Q.cat.filter(c => c.dung).length + ' nhóm đang dùng (tick sẵn khi tạo kỳ) · ' + Q.cat.filter(c => !c.dung).length + ' nhóm chưa dùng.</p>' +
+  const dmHtml = () => '<div class="kk-2"><button type="button" class="a3-btn" data-kk="dmt">' + ic('plus') + 'Thêm nhóm</button><button type="button" class="a3-btn sec" data-kk="dmn">Nạp từ ERP</button></div><p class="kk-sm">' + Q.cat.filter(c => c.dung).length + ' nhóm đang dùng, tick sẵn khi tạo kỳ.' + (n => n ? ' Còn ' + n + ' nhóm ERP chưa dùng, gõ tên hoặc mã để tìm.' : '')(Q.cat.filter(c => !c.dung).length) + '</p>' +
     '<input class="a3-in" id="kkQ" type="search" placeholder="Tìm mã, tên, ngành" value="' + esc(Q.dmq) + '" style="margin-bottom:12px"><div id="kkDm">' + dmRows() + '</div>';
 
   function qlSheet() {
@@ -202,7 +201,7 @@
       if (a === 'nhac') { const n = k.doi.filter(x => x.x < x.t).length; if (await window.ask({ icon: '🔔', t: 'Nhắc ' + n + ' người chưa kiểm xong?', d: k.doi.filter(x => x.x < x.t).map(x => x.n + ' (còn ' + (x.t - x.x) + ')').join(', '), ok: 'Gửi nhắc' })) run(b, async () => { const r = await J('/api/kk/nhac', { ky: k.id }); toast('Đã nhắc ' + r.n + ' người'); }); return; }
       if (a === 'dong') { if (await window.ask({ icon: '✅', t: 'Đóng kỳ ' + dm(k.ngay) + '?', d: 'Kỳ chuyển sang Lịch sử, mở lại được khi cần.', ok: 'Đóng kỳ' })) run(b, async () => { await J('/api/kk/ky', { ky: k.id, dong: true }); await get(); toast('Đã đóng kỳ'); }); }
     });
-    const redoCat = () => getCat(1).then(() => { Q.tao = null; return draw(); }).catch(e => toast(e.message, 'err'));
+    const redoCat = () => { const cu = new Set((Q.cat || []).filter(c => c.dung).map(c => c.ma)); return getCat(1).then(() => { const T = Q.tao; if (T) Q.cat.forEach(c => { if (!c.dung) T.sel.delete(c.ma); else if (!cu.has(c.ma)) T.sel.add(c.ma); }); return draw(); }).catch(e => toast(e.message, 'err')); };
     get().catch(e => err(s.body, e));
     J('/api/links').then(r => { Q.gas = r.kk || ''; }).catch(() => {});
     const tm = setInterval(() => { if (!document.hidden && Q.seg === 'run') load().then(draw).catch(() => {}); }, 60000);
@@ -285,7 +284,7 @@
   }
   function themSheet(k, after) {
     const s = A().sheet({ title: 'Thêm nhóm hàng', html: '<div class="sk" style="height:160px"></div>' }), sel = new Set(), bo = new Set(k.chia.map(c => c.ma));
-    const draw = () => { const mo = openNg(s.body), y = s.body.scrollTop, h = pickHtml(Q.cat, sel, bo)(mo); s.body.innerHTML = h ? h + '<div class="kk-bar"><button type="button" class="a3-btn" data-kkgo="1"' + (sel.size ? '' : ' disabled') + '>Thêm ' + (sel.size || '') + ' nhóm vào kỳ</button></div>' : '<div class="a3-empty">Kỳ này đã có đủ mọi nhóm trong danh mục.</div>'; s.body.scrollTop = y; };
+    const draw = () => { const mo = openNg(s.body), y = s.body.scrollTop, h = pickHtml(Q.cat, sel, bo)(mo); s.body.innerHTML = h ? h + '<div class="kk-bar"><button type="button" class="a3-btn" data-kkgo="1"' + (sel.size ? '' : ' disabled') + '>Thêm ' + (sel.size || '') + ' nhóm vào kỳ</button></div>' : '<div class="a3-empty">Kỳ này đã có đủ mọi nhóm đang dùng. Nhóm khác: vào Danh mục gõ tìm rồi bật dùng.</div>'; s.body.scrollTop = y; };
     s.body.addEventListener('click', e => {
       const g = e.target.closest('[data-kkgo]'); if (g) return run(g, async () => { await J('/api/kk/ky', { ky: k.id, them: [...sel] }); s.close(); await after(); toast('Đã thêm ' + sel.size + ' nhóm'); });
       const b = e.target.closest('[data-kk]'); if (b) { e.preventDefault(); if (pickClick(b, sel)) draw(); }
@@ -296,16 +295,16 @@
   /* ---------- danh mục ---------- */
   function dmEdit(c, after) {
     const ngs = [...new Set(Q.cat.map(x => x.nganh).filter(Boolean))];
-    const s = A().sheet({ title: c ? 'Sửa nhóm ' + c.ma : 'Thêm nhóm hàng', full: false, html: '<div class="a3c"><label class="a3-lb" for="kdM" style="margin-top:0">Mã nhóm (theo ERP)</label><input class="a3-in" id="kdM" inputmode="numeric" value="' + esc(c ? c.ma : '') + '"' + (c ? ' readonly' : '') + '><label class="a3-lb" for="kdT">Tên nhóm</label><input class="a3-in" id="kdT" value="' + esc(c ? c.ten : '') + '">' +
+    const s = A().sheet({ title: c ? (c.dung ? 'Sửa nhóm ' : 'Bật dùng nhóm ') + c.ma : 'Thêm nhóm hàng', full: false, html: '<div class="a3c"><label class="a3-lb" for="kdM" style="margin-top:0">Mã nhóm (theo ERP)</label><input class="a3-in" id="kdM" inputmode="numeric" value="' + esc(c ? c.ma : '') + '"' + (c ? ' readonly' : '') + '><label class="a3-lb" for="kdT">Tên nhóm</label><input class="a3-in" id="kdT" value="' + esc(c ? c.ten : '') + '">' +
       '<label class="a3-lb" for="kdN">Ngành</label><input class="a3-in" id="kdN" list="kdL" value="' + esc(c ? c.nganh : '') + '"><datalist id="kdL">' + ngs.map(n => '<option value="' + esc(n) + '">').join('') + '</datalist><div class="a3-chips" style="margin-top:8px">' + ngs.map(n => '<button type="button" class="a3-chip" data-ng="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div>' +
-      (c ? '<label class="a3-row" style="margin-top:14px;min-height:44px"><span class="f1"><b>Đang dùng</b><br><small class="a3-mu">Tick sẵn khi tạo kỳ mới</small></span><input type="checkbox" class="a3-sw" id="kdD"' + (c.dung ? ' checked' : '') + '></label>' : '') + '<button type="button" class="a3-btn" data-x="luu" style="margin-top:12px">Lưu</button></div>' +
+      (c && c.dung ? '<label class="a3-row" style="margin-top:14px;min-height:44px"><span class="f1"><b>Đang dùng</b><br><small class="a3-mu">Tick sẵn khi tạo kỳ mới</small></span><input type="checkbox" class="a3-sw" id="kdD" checked></label>' : '') + '<button type="button" class="a3-btn" data-x="luu" style="margin-top:12px">' + (c && !c.dung ? 'Bật dùng nhóm này' : 'Lưu') + '</button></div>' +
       (c ? '<button type="button" class="a3-btn sec" data-x="xoa">Xoá khỏi danh mục</button>' : '') });
     const v = i => s.body.querySelector(i).value;
     s.body.addEventListener('click', async e => {
       const g = e.target.closest('[data-ng]'); if (g) { s.body.querySelector('#kdN').value = g.dataset.ng; return; }
       const b = e.target.closest('[data-x]'); if (!b) return;
       if (b.dataset.x === 'xoa' && !(await window.ask({ icon: '🗑', t: 'Xoá "' + c.ten + '" khỏi danh mục?', d: 'Các kỳ đã tạo không bị ảnh hưởng.', ok: 'Xoá', danger: true }))) return;
-      run(b, async () => { const o = { ma: v('#kdM'), ten: v('#kdT'), nganh: v('#kdN') }; await J('/api/kk/dm', b.dataset.x === 'xoa' ? { xoa: c.ma } : c ? { sua: Object.assign(o, { dung: s.body.querySelector('#kdD').checked }) } : { them: o }); s.close(); await after(); toast('Đã lưu danh mục'); });
+      run(b, async () => { const o = { ma: v('#kdM'), ten: v('#kdT'), nganh: v('#kdN') }; await J('/api/kk/dm', b.dataset.x === 'xoa' ? { xoa: c.ma } : c ? { sua: Object.assign(o, { dung: c.dung ? s.body.querySelector('#kdD').checked : true }) } : { them: o }); s.close(); await after(); toast('Đã lưu danh mục'); });
     });
   }
   /** Kết quả copy từ script "ERP - Lấy nhóm hàng" → [{ma, ten, nganh, erp}] (tự tìm cột ngành nếu ERP có kèm) */
@@ -324,7 +323,7 @@
       const b = e.target.closest('[data-x]'); if (!b) return;
       run(b, async () => {
         const r0 = docErp(s.body.querySelector('#kdP').value, Q.cat), r = await J('/api/kk/dm', { nhap: r0.l }); await after();
-        s.body.innerHTML = '<div class="a3c"><b>Thêm ' + r.moi + ' nhóm mới' + (r.doiTen ? ', đổi tên ' + r.doiTen + ' nhóm' : '') + '</b><p class="a3-mu" style="margin:6px 0 0">ERP có ' + r0.l.length + ' nhóm.' + (r0.du ? '' : ' Lần dò này chưa đủ, nên dò lại.') + ' Mở nhóm mới để bật "Đang dùng".</p></div>' + (r0.du && r.thieu.length ? '<div class="a3c"><b>' + r.thieu.length + ' nhóm đang dùng không thấy trong ERP</b><p class="a3-mu" style="margin:6px 0 0">' + esc(r.thieu.join(', ')) + '</p></div>' : '');
+        s.body.innerHTML = '<div class="a3c"><b>Thêm ' + r.moi + ' nhóm mới' + (r.doiTen ? ', đổi tên ' + r.doiTen + ' nhóm' : '') + '</b><p class="a3-mu" style="margin:6px 0 0">ERP có ' + r0.l.length + ' nhóm.' + (r0.du ? '' : ' Lần dò này chưa đủ, nên dò lại.') + ' Gõ tìm nhóm cần kiểm rồi bật dùng.</p></div>' + (r0.du && r.thieu.length ? '<div class="a3c"><b>' + r.thieu.length + ' nhóm đang dùng không thấy trong ERP</b><p class="a3-mu" style="margin:6px 0 0">' + esc(r.thieu.join(', ')) + '</p></div>' : '');
       });
     });
   }
