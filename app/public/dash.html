@@ -371,6 +371,9 @@ button.sec{background:var(--surface2);color:var(--ink);border:1px solid var(--li
 .rpt .gt td.mn{font-size:15px;font-weight:600;line-height:1.25}.rpt .gt .rp{min-width:52px;padding:3px 7px}
 .rpt .gt.big td{font-size:17px;padding-top:13px;padding-bottom:13px}.rpt .gt.big td.mn{font-size:18px;font-weight:800}.rpt .gt.big th{font-size:12px}
 .rpt .pb{display:inline-block;width:160px;height:12px;border-radius:99px;background:#f6e3c6;overflow:hidden;vertical-align:middle}.rpt .pb i{display:block;height:100%;background:#e08a1e;border-radius:99px}.rpt .pn{margin-left:10px;font-size:19px;font-weight:800;color:#8f4f00;vertical-align:middle}.rpt .thieu{color:#c0283a}
+.rpt.rtl .rw-2 .rt-dt{background:linear-gradient(135deg,#0B1B3F,#1a3570)}.rpt.rtl .rt-dt.y em,.rpt.rtl .rt-dt.y .v{color:#F5C330}.rpt.rtl .rt-dt.y .bar i{background:#F5C330}.rpt.rtl .rt-dt.g em,.rpt.rtl .rt-dt.g .v{color:#34D399}.rpt.rtl .rt-dt.g .bar i{background:#34D399}.rpt.rtl .rt-dt.r em,.rpt.rtl .rt-dt.r .v{color:#FB7185}.rpt.rtl .rt-dt.r .bar i{background:#FB7185}.rpt.rtl .rt-dt .tgt{color:#fff}
+.rpt.rtn .g3.y{border-color:#F5B800}.rpt.rtn .g3.y .g3h{background:#F5B800;color:#0B1B3F}.rpt.rtn .g3.g .g3h{background:#e1f6ea;color:#0f6a3c}.rpt.rtn .g3.v .g3h{background:#23853f;color:#fff}.rpt.rtn .g3.r .g3h{background:#fde7ea;color:#a81f30}
+.rpt{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #rptHost{position:fixed;left:-20000px;top:0;width:800px;pointer-events:none}
 .rpt{width:800px;box-sizing:border-box;padding:22px 18px 26px;background:#eef2f9;color:#0f2540;font:15px/1.45 "Be Vietnam Pro",system-ui,sans-serif}
 .rpt *{box-sizing:border-box;min-width:0}
@@ -379,10 +382,8 @@ button.sec{background:var(--surface2);color:var(--ink);border:1px solid var(--li
 .rpt .r-title p{margin:6px 0 0;font-size:14.5px;color:#5a6d87}
 .rpt .r-card{background:#fff;border-radius:22px;margin-bottom:22px;overflow:hidden;box-shadow:0 4px 18px rgba(21,70,150,.08)}
 .rpt .r-bar{display:flex;justify-content:space-between;align-items:center;padding:15px 22px;color:#fff;font-size:17px;gap:16px}
-.rpt .r-bar span{font-size:13.5px;font-weight:600;opacity:.92;text-align:right}
-.rpt .r-bar.blue{background:linear-gradient(135deg,#1c5fcb,#2d78e0)}
-.rpt .r-bar.crim{background:linear-gradient(135deg,#a42647,#c63c5e)}
-.rpt .r-bar.slate{background:linear-gradient(135deg,#1c5fcb,#2d78e0)}
+.rpt .r-bar span{font-size:13.5px;font-weight:600;color:#F5C330;text-align:right}
+.rpt .r-bar.blue,.rpt .r-bar.crim,.rpt .r-bar.slate{background:#0B1B3F}
 .rpt .r-in{padding:18px 22px 20px}
 .rpt .r-k6{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:12px}
 .rpt .r-k4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
@@ -1953,7 +1954,8 @@ function rptRTP(kind){
   /* THI ĐUA (4.23.0): mỗi môn 1 nhóm theo % dự kiến THÁNG — Cần đẩy NG–99% · Đang tốt ≥ 100% / về số · Khó đạt < NG */
   const NG = 70, soMon = ct.length, soNgay = tg.tong - (+String(D.ngay).slice(0,2)) + (cuoi?0:1), nay = dayTg;   // Realtime: tính cả hôm nay · Cuối ngày: từ ngày mai
   const tot = ct.filter(c=>c.vs || c.dkT>=100), doi = ct.filter(c=>!c.vs && c.dkT<100 && c.dkT>=NG), kho = ct.filter(c=>!c.vs && c.dkT!=null && c.dkT<NG), chua = ct.filter(c=>!c.vs && c.dkT==null);   // chua = môn chưa có trong ảnh lũy kế
-  [tot,doi,kho].forEach(l=>l.sort((a,b)=>b.dkT-a.dkT || a.ten.localeCompare(b.ten,'vi')));
+  const ve = tot.filter(c=>c.vs), tot2 = tot.filter(c=>!c.vs);
+  [ve,tot2,doi,kho].forEach(l=>l.sort((a,b)=>b.dkT-a.dkT || a.ten.localeCompare(b.ten,'vi')));
   let stt = 0;
   const datNay = ct.filter(c=>c.pctHT>=100).length;
   const isSL = c => String(c.loai||'').toUpperCase()==='SL', so = (c,v) => isSL(c) ? RF(Math.ceil(v-1e-9),0)+' SL' : RF(v,1)+' tr';
@@ -1964,7 +1966,7 @@ function rptRTP(kind){
       return `<tr><td class="idx c">${++stt}</td><td class="l mn">${ten(c)}</td><td class="l"><div class="pb" style="background:linear-gradient(90deg,#e08a1e ${Math.min(100,c.dkT)}%,#f6e3c6 ${Math.min(100,c.dkT)}%)"></div><b class="pn">${pctSan(c.dkT)}</b></td><td>${RF(c.thucHien,1)} / ${t==null?'–':RF(t,1)}</td><td>${thieu==null?'–':thieu>0?`<b class="thieu">${so(c,thieu)}</b>`:'<span class="okm">✓ Đủ hôm nay</span>'}</td><td><b>${cn==null?'–':so(c,cn)}</b></td></tr>`; }).join('')}</tbody></table></div>`;
   const nho = (l,k,h,sub) => !l.length ? '' : `<div class="g3 ${k}"><div class="g3h"><b>${h} · ${l.length} MÔN</b><span>${sub}</span></div><table class="gt"><colgroup><col style="width:36px"><col><col style="width:104px"><col style="width:70px"><col style="width:88px"></colgroup><thead><tr><th class="c">#</th><th class="l">Môn</th><th>Hôm nay / target</th><th>% ngày</th><th>Dự kiến tháng</th></tr></thead><tbody>${l.map(c=>{ const t = nay(c); return `<tr><td class="idx c">${++stt}</td><td class="l mn">${ten(c)}</td><td>${RF(c.thucHien,1)} / ${t==null?'–':RF(t,t<1?2:1)}</td><td>${c.vs&&!(c.pctHT>=100)?'<span class="mu">–</span>':rpill(c.pctHT,80,pctSan(c.pctHT))}</td><td>${c.vs?'<span class="rp g">✓ Về số</span>':rpill(c.dkT,NG,pctSan(c.dkT))}</td></tr>`; }).join('')}</tbody></table></div>`;
   const the = !soMon ? '' : `<div class="r-card"><div class="r-bar crim"><b>3. THI ĐUA</b><span>Hôm nay đạt ${datNay}/${soMon} môn · ★ môn ưu tiên</span></div>
-   <div class="ct-in">${dayB}<div class="ct-2c"><div>${nho(tot,'g','ĐANG TỐT','từ 100% hoặc đã về số')}</div><div>${nho(kho,'r','KHÓ ĐẠT',`dưới ${NG}%`)}${nho(chua,'r','CHƯA CÓ DỰ KIẾN','chưa có trong ảnh lũy kế')}</div></div></div>
+   <div class="ct-in">${dayB}<div class="ct-2c"><div>${nho(tot2,'g','ĐANG TỐT','dự kiến từ 100%')}${nho(kho,'r','KHÓ ĐẠT',`dưới ${NG}%`)}${nho(chua,'r','CHƯA CÓ DỰ KIẾN','chưa có trong ảnh lũy kế')}</div><div>${nho(ve,'v','ĐÃ VỀ SỐ','đủ target tháng')}</div></div></div>
    <div class="foot">Mỗi môn chỉ nằm ở 1 nhóm, xếp theo dự kiến tháng (lũy kế tới hết ${esc(L.denHetNgay||'–')}) · ✓ Về số = đã đủ target tháng · SL = tính theo số lượng · Đơn vị DT: triệu đồng</div></div>`;
   /* REALTIME: gộp tất cả vào 1 ảnh khổ rộng — hàng 1: DT hiện tại | quỹ thời gian còn lại trong ngày; hàng 2: bảng 1 | bảng 2; hàng 3: thi đua 2 cột */
   if(!cuoi){
@@ -1990,7 +1992,7 @@ function rptRTP(kind){
      <div class="s">% HT ngày ${pDc==null?'–':RF(pDc,1)+'%'}${tgST&&tongDT<tgST?` · còn thiếu ${RF(tgST-tongDT,1)} tr`:''}</div></div>`;
   return {tieuDe, rong:true, phan:[`${dtCardC}<div class="rw-2">${kh1||'<div></div>'}${kh2||'<div></div>'}</div>${the}`]};
 }
-const rptRT = (kind,i) => { const r = rptRTP(kind), h = rptGhep(r.tieuDe, r.phan, i); return r.rong ? h.replace('<div class="rpt">','<div class="rpt rw rtn">') : h; };
+const rptRT = (kind,i) => { const r = rptRTP(kind), h = rptGhep(r.tieuDe, r.phan, i); return r.rong ? h.replace('<div class="rpt">',`<div class="rpt rw rtn${kind==='cuoiNgay'?'':' rtl'}">`) : h; };
 /* Giờ bán hàng của siêu thị (phút trong ngày) — dùng cho "Quỹ thời gian còn lại" ở ảnh Realtime */
 const GIO_MO = 7*60+30, GIO_DONG = 22*60;   // giờ mở cửa 7h30 – 22h00
 const fmtPhut = m => { if(m==null||isNaN(m)) return '–'; m = Math.round(m); const h = Math.floor(m/60), p = m%60; return h + 'h' + (p ? String(p).padStart(2,'0') : ''); };
@@ -2330,13 +2332,13 @@ function botCards(spec){
       .sort((a,b)=>((b.p??-1e9)-(a.p??-1e9)) || (b.v.dt-a.v.dt));
     const thap = rows.filter(r=>r.dk!=null && r.dk<80).sort((a,b)=>a.dk-b.dk).slice(0,8);
     return [
-      {id:'tong', title:'📊 LŨY KẾ SIÊU THỊ '+stMa(), sub, color:'#1c5fcb', rows:[
+      {id:'tong', title:'📊 LŨY KẾ SIÊU THỊ '+stMa(), sub, color:'#0B1B3F', rows:[
         dong('DT lũy kế', nInt(L.dtqdLuyKe)+' tr'), dong('Target tháng', nInt(L.targetThang)+' tr'), dong('% HT hiện tại', pctHT==null?'–':RF(pctHT,1)+'%'),
         {sep:true}, dong('Dự kiến tháng', nInt(L.duKienThang)+' tr'), dong('% DK hoàn thành', L.pctHTTarget==null?'–':RF(L.pctHTTarget,1)+'%', mauP(L.pctHTTarget,80)),
         dong('Cần đạt mỗi ngày', RT(canNgay)+' tr'), dong('Môn về đích', `${dat}/${L.monTong ?? rows.length}`)]},
-      {id:'nv', title:'👥 XẾP HẠNG NHÂN VIÊN', sub, color:'#1c5fcb', rows:[dauBang('Nhân viên','DT (tr)','% DK'),
+      {id:'nv', title:'👥 XẾP HẠNG NHÂN VIÊN', sub, color:'#0B1B3F', rows:[dauBang('Nhân viên','DT (tr)','% DK'),
         ...nvs.slice(0,12).map((o,i)=>dong3(`${i+1}. ${o.v.ten}`, nInt(o.v.dt), pc0(o.p), mauP(o.p,80)))]},
-      {id:'td', title:'🏆 THI ĐUA LŨY KẾ · '+rows.length+' MÔN', sub, color:'#a42647', rows:[...theDemMon(dat,gan,chua,'Gần đạt (80–100%)','Chưa đạt (< 80%)'), dong('Đã về số tháng', rows.filter(r=>veSo(r)).length+' môn', MAU.g),
+      {id:'td', title:'🏆 THI ĐUA LŨY KẾ · '+rows.length+' MÔN', sub, color:'#0B1B3F', rows:[...theDemMon(dat,gan,chua,'Gần đạt (80–100%)','Chưa đạt (< 80%)'), dong('Đã về số tháng', rows.filter(r=>veSo(r)).length+' môn', MAU.g),
         ...(thap.length?[{sep:true},{note:'Môn cần đẩy (DK thấp nhất):'}, ...thap.map(r=>dong(ganTen(r.ten), pc0(r.dk), MAU.r))]:[])]}
     ];
   }
@@ -2349,10 +2351,10 @@ function botCards(spec){
     const thap = mons.filter(m=>m.dk<70).sort((a,b)=>a.dk-b.dk).slice(0,8);
     const sub = `Mã ${ma} · đến hết ${L.denHetNgay||'–'} (${tg.ngay||'–'}/${tg.tong} ngày)`;
     return [
-      {id:'tong', title:'👤 '+String(v.ten).toUpperCase(), sub, color:'#1c5fcb', rows:[
+      {id:'tong', title:'👤 '+String(v.ten).toUpperCase(), sub, color:'#0B1B3F', rows:[
         dong('DT lũy kế', RF(v.dt,1)+' tr'), dong('Target tháng', RF(t,1)+' tr'), dong('DT dự kiến', nInt(dk)+' tr'), dong('% Dự kiến HT', pc0(p), mauP(p,80)),
         dong('Cần mỗi ngày', can==null?'–':RF(can,1)+' tr'), dong('Hạng DT', hDT==null?'–':`#${hDT}/${nvs.length}`)]},
-      {id:'td', title:'🏆 THI ĐUA · '+String(v.ten), sub, color:'#a42647', rows:[...theDemMon(g1,g2,g3,'Gần đạt (70–100%)','Chưa đạt (< 70%)'),
+      {id:'td', title:'🏆 THI ĐUA · '+String(v.ten), sub, color:'#0B1B3F', rows:[...theDemMon(g1,g2,g3,'Gần đạt (70–100%)','Chưa đạt (< 70%)'),
         ...(thap.length?[{sep:true},{note:'Môn cần đẩy:'}, ...thap.map(m=>dong(ganTen(m.ten), pc0(m.dk), MAU.r))]:[])]}
     ];
   }
@@ -2368,7 +2370,7 @@ function botCards(spec){
     const nh = c => c.vs || (c.pctHT!=null && c.pctHT>=100) ? 'g' : (c.pctHT!=null && c.pctHT>=80) ? 'y' : 'r';
     const khong = ct.filter(c=>nh(c)==='r').sort((a,b)=>(a.pctHT??-1)-(b.pctHT??-1)).slice(0,8);
     const gio = (D.gio||'').replace(':','h'), sub = `Ngày ${D.ngay||''}${cuoi?' · cả ngày':' · đến '+gio}`;
-    const mau = cuoi ? '#8a2a45' : '#1c5fcb';
+    const mau = '#0B1B3F';
     const qt = !cuoi ? quyGioNgay(D.gio) : null;
     return [
       {id:'tong', title:(cuoi?'🌙 CUỐI NGÀY ':'⏱ REALTIME ')+(cuoi?'':gio+' ')+'· ST '+stMa(), sub, color:mau, rows:[
@@ -2378,9 +2380,9 @@ function botCards(spec){
         ...tomTatNgay(dsNV, tgN, ct, nh, D)]},
       {id:'nv', title:'👥 DOANH THU NHÂN VIÊN', sub, color:mau, rows:[rtCardHead(cuoi),
         ...dsNV.slice(0,12).map((x,i)=>rtCardRow(`${i+1}. ${x.v.ten}`, rtNvSo(x.v, x.dt, qt, cuoi)))]},
-      {id:'td', title:'🏆 THI ĐUA TRONG NGÀY · '+ct.length+' MÔN', sub, color:'#a42647', rows:[...theDemMon(ct.filter(c=>nh(c)==='g').length, ct.filter(c=>nh(c)==='y').length, khong.length ? ct.filter(c=>nh(c)==='r').length : 0, 'Gần đạt (80–100%)','Không đạt (< 80%)'),
+      {id:'td', title:'🏆 THI ĐUA TRONG NGÀY · '+ct.length+' MÔN', sub, color:'#0B1B3F', rows:[...theDemMon(ct.filter(c=>nh(c)==='g').length, ct.filter(c=>nh(c)==='y').length, khong.length ? ct.filter(c=>nh(c)==='r').length : 0, 'Gần đạt (80–100%)','Không đạt (< 80%)'),
         ...(khong.length?[{sep:true},{note:'Môn chưa đạt:'}, ...khong.map(c=>dong(ganTen(c.ten), c.pctHT==null?'–':pc0(c.pctHT), MAU.r))]:[])]},
-      {id:'nganh', title:'🛒 NGÀNH HÀNG', sub, color:'#334a6e', rows:[dauBang('Ngành hàng','DT (tr)','Tỉ trọng'),
+      {id:'nganh', title:'🛒 NGÀNH HÀNG', sub, color:'#0B1B3F', rows:[dauBang('Ngành hàng','DT (tr)','Tỉ trọng'),
         ...[...(D.nganh||[])].sort((a,b)=>(b.dt||0)-(a.dt||0)).slice(0,10).map(x=>dong3(x.ten, RF(x.dt,1), x.tt!=null?RF(x.tt,1)+'%':'–'))]}
     ].filter(c=>c.id==='tong' || (c.id==='td' ? ct.length>0 : c.rows.length>1));
   }
@@ -2393,7 +2395,7 @@ function botCards(spec){
     const top = co.slice(0,3), cuoi = co.length>3 ? co.slice(-3).reverse() : [];
     const nsT = v => fmtNS(v).replace(/\s*tr$/,'');
     /* Thẻ 1: tổng quan */
-    const the1 = {id:'tong', title:'🏅 THI ĐUA NHÂN VIÊN · ST '+stMa(), sub, color:'#1c5fcb', rows:[
+    const the1 = {id:'tong', title:'🏅 THI ĐUA NHÂN VIÊN · ST '+stMa(), sub, color:'#0B1B3F', rows:[
       ...theDemMon(C.dem.dat, C.dem.gan, C.dem.chua, 'Gần đạt (80–99%)', 'Chưa đạt (< 80%)'),
       {sep:true},
       dong('NV đạt target DT (DK)', coTg.length ? `${datTg}/${coTg.length}` : '–', coTg.length && datTg===coTg.length ? MAU.g : undefined),
@@ -2402,7 +2404,7 @@ function botCards(spec){
       ...(cuoi.length ? [{sep:true},{note:'Cần cố gắng:'}, ...cuoi.map(x=>dong(x.ten, `${x.monDat}/${sm} môn`, MAU.r))] : []),
       ...(thieu.length ? [{sep:true},{note:'Chưa có ảnh cá nhân: '+thieu.map(x=>x.ten).join(', ')}] : [])]};
     /* Thẻ 2: xếp hạng đủ cột */
-    const the2 = {id:'nv', title:'👥 XẾP HẠNG NHÂN VIÊN', sub, color:'#1c5fcb', rows:[
+    const the2 = {id:'nv', title:'👥 XẾP HẠNG NHÂN VIÊN', sub, color:'#0B1B3F', rows:[
       dauBang('Nhân viên','Môn đạt','% Tg DT'),
       ...C.nv.slice(0,12).map(x=>dong3(`${x.hang||'–'}. ${x.ten}`, x.monDat==null?'–':`${x.monDat}/${sm}`, pc0(x.pTg), mauP(x.pTg,80))),
       {sep:true}, dauBang('Doanh thu & năng suất','DT (tr)','NS (tr)'),
@@ -2412,14 +2414,14 @@ function botCards(spec){
     const idx = C.mons.map((m,k)=>k).filter(k=>C.mons[k].dk!=null);
     const yeu = idx.filter(k=>C.mons[k].dk<100).sort((a,b)=>C.mons[a].dk-C.mons[b].dk).slice(0,10);
     const manh = idx.filter(k=>C.mons[k].dk>=100).sort((a,b)=>C.mons[b].dk-C.mons[a].dk).slice(0,3);
-    const the3 = {id:'td', title:'🏆 MÔN CẦN ĐẨY · SIÊU THỊ', sub, color:'#a42647', rows:[
+    const the3 = {id:'td', title:'🏆 MÔN CẦN ĐẨY · SIÊU THỊ', sub, color:'#0B1B3F', rows:[
       dauBang('Môn','NV đạt','% DK ST'),
       ...yeu.map(k=>dong3((C.mons[k].sao?'★ ':'')+ganTen(C.mons[k].ten), `${nvDatMon(k)}/${co.length}`, pc0(C.mons[k].dk), mauP(C.mons[k].dk,80))),
       ...(manh.length ? [{sep:true},{note:'Môn về đích tốt nhất:'}, ...manh.map(k=>dong3(ganTen(C.mons[k].ten), `${nvDatMon(k)}/${co.length}`, pc0(C.mons[k].dk), MAU.g))] : [])]};
     /* Thẻ từng NV: số chính + các môn DK thấp nhất (kết quả / target) */
     const theNV = co.slice(0,9).map(x=>{
       const ds = x.dk.map((d,k)=>({k,d})).filter(o=>o.d!=null && o.d<100).sort((a,b)=>a.d-b.d).slice(0,6);
-      return {id:'nv-'+String(x.ma).replace(/[^0-9a-zA-Z]/g,''), title:`👤 #${x.hang||'–'} ${String(x.ten).toUpperCase()}`, sub:`Mã ${x.ma} · ${x.pTD}% thi đua · đến ${C.denHetNgay||'–'}`, color:'#334a6e', rows:[
+      return {id:'nv-'+String(x.ma).replace(/[^0-9a-zA-Z]/g,''), title:`👤 #${x.hang||'–'} ${String(x.ten).toUpperCase()}`, sub:`Mã ${x.ma} · ${x.pTD}% thi đua · đến ${C.denHetNgay||'–'}`, color:'#0B1B3F', rows:[
         dong('Môn đạt (DK)', `${x.monDat}/${sm}`, mauP(sm ? x.monDat/sm*100 : null, 50)),
         dong('DT lũy kế', x.dt==null?'–':RF(x.dt,1)+' tr'),
         dong('% target DT (DK)', pc0(x.pTg), mauP(x.pTg,80)),
