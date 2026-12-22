@@ -52,10 +52,10 @@
   const HTS = (on, lb) => '<label class="a3-lb">' + (lb || 'Hình thức') + '</label><div class="a3-chips" data-hts><button type="button" class="a3-chip' + (on === 'ck' ? '' : ' on') + '" data-ht="tm">Tiền mặt</button><button type="button" class="a3-chip' + (on === 'ck' ? ' on' : '') + '" data-ht="ck">Chuyển khoản</button></div>';
   const htOf = el => { const b = el.querySelector('[data-hts] .on'); return b ? b.dataset.ht : 'tm'; };
   /** Khung chọn ảnh: tải lên ngay khi chọn. box.ids() → chờ tải xong, trả danh sách id */
-  function anhBox(host, max) {
-    const L = []; max = max || 6;
+  function anhBox(host, max, url) {
+    const L = []; max = max || 6; url = url || '/api/qst/up';
     const draw = () => { host.innerHTML = '<div class="qs-ph">' + L.map((x, i) => '<button type="button" data-i="' + i + '" class="' + (x.er ? 'qs-er' : x.id ? '' : 'qs-up') + '" aria-label="' + (x.er ? 'Tải lại ảnh' : 'Bỏ ảnh') + ' ' + (i + 1) + '"><img src="' + x.src + '" alt=""><em>' + (x.er ? 'Tải lại' : x.id ? 'Bỏ' : 'Đang tải') + '</em></button>').join('') + (L.length < max ? '<button type="button" class="qs-add" data-add>' + ic('cam') + (L.length ? 'Thêm' : 'Chọn ảnh') + '</button>' : '') + '</div>'; };
-    const up = x => { x.er = 0; x.p = J('/api/qst/up', { img: x.src }).then(r => { x.id = r.id; }).catch(e => { x.er = 1; toast(e.message, 'err'); }).then(draw); draw(); };
+    const up = x => { x.er = 0; x.p = J(url, { img: x.src }).then(r => { x.id = r.id; }).catch(e => { x.er = 1; toast(e.message, 'err'); }).then(draw); draw(); };
     host.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.i != null) { const x = L[+b.dataset.i]; if (x.er) return up(x); if (x.id) { L.splice(+b.dataset.i, 1); draw(); } return; }
@@ -68,12 +68,12 @@
   }
   /** Ảnh hoá đơn không công khai trên Drive: tải qua máy chủ app kèm phiên đăng nhập */
   const IMG = {};
-  function anhLoad(el, gd) {
+  function anhLoad(el, gd, url) {
     el.querySelectorAll('img[data-anh]').forEach(async im => {
       const k = im.dataset.anh;
       try {
         let t = ''; try { t = localStorage.getItem('tok') || ''; } catch (e) {}
-        IMG[k] = IMG[k] || fetch('/api/qst/anh?gd=' + encodeURIComponent(gd) + '&id=' + encodeURIComponent(k), { headers: { Authorization: 'Bearer ' + t } }).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => URL.createObjectURL(b));
+        IMG[k] = IMG[k] || fetch((url || '/api/qst/anh') + '?gd=' + encodeURIComponent(gd) + '&id=' + encodeURIComponent(k), { headers: { Authorization: 'Bearer ' + t } }).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => URL.createObjectURL(b));
         im.src = await IMG[k];
       } catch (e) { delete IMG[k]; im.closest('button').innerHTML = ic('img') + '<em>Lỗi tải</em>'; }
     });
@@ -391,5 +391,5 @@
   document.addEventListener('click', e => { const b = e.target.closest('[data-qs-open]'); if (b) open(b.dataset.qsOpen === '1' ? '' : b.dataset.qsOpen); });
   /** Từ đơn VPP: mở sẵn khoản chi điền số tiền */
   const chiVpp = async pre => { css(); await load(); chiSheet(false, null, pre); };
-  window.QST = { open, row, chiVpp, css };
+  window.QST = { open, row, chiVpp, css, run, moneyIn, num, anhBox, anhLoad, anhHtml };   // phần ảnh, ô tiền dùng chung với nhacviec.js
 })();
