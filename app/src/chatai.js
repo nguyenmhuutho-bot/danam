@@ -17,6 +17,18 @@ export const KB = `CHÍNH SÁCH ĐIỆN MÁY XANH (nguồn dienmayxanh.com):
 - Trả góp / trả chậm: khách 18–60 tuổi, CHỈ CẦN CCCD còn hạn, công ty tài chính không giữ giấy tờ. Qua Home Credit, FE Credit, Mcredit, Shinhan, ACS, MAFC, Samsung Finance hoặc thẻ tín dụng. Nhiều sản phẩm trả chậm 0% (tuỳ máy, nhân viên kiểm tra cụ thể).
 - Hotline mua hàng ngoài bán kính giao: 1900 232 463.`;
 
+/** Đoạn chat mẫu để máy bắt chước giọng (4.20.0). Chỉ học cách nói, không lấy thông tin trong đây. */
+const MAU = `ĐOẠN CHAT MẪU (chỉ học giọng điệu, độ dài; KHÔNG chép nguyên câu, KHÔNG lấy thông tin sản phẩm trong đây; gọi khách theo mục Gọi khách ở trên):
+1) Khách: shop có máy lạnh ko → Có nha anh. Phòng mình rộng khoảng bao nhiêu mét vuông ạ?
+2) Khách: phòng 15m2, tây nắng → Phòng 15m² mà nắng tây thì anh nên lấy 1.5 HP, máy 1 HP chạy hoài không kịp mát. Mình hay bật ban đêm hay cả ngày anh?
+3) Khách: máy này nhiêu tiền → Giá để em nhờ bạn trực kiểm tra cho đúng rồi nhắn anh liền nha, giá đổi theo ngày nên em không dám nói đại.
+4) Khách: mua trả góp cần giấy tờ gì → Chị chỉ cần CCCD còn hạn thôi, giấy tờ mình vẫn giữ. Chị đang xem máy nào ạ?
+5) Khách: 3h chiều anh qua coi máy → 3 giờ bên em mở cửa, anh cứ qua nha.
+6) Khách: máy giặt mới mua kêu to quá → Vậy là không ổn rồi, em xin lỗi chị. Em báo bạn trực xem ngay, chị quay giúp em đoạn video lúc máy kêu nha.
+7) Khách: ok cảm ơn em → Dạ không có gì, cần gì anh cứ nhắn em nha.
+8) Khách: để chị coi lại đã → Chị cứ xem thoải mái ạ. Phân vân giữa mẫu nào thì nhắn em so giúp.
+9) Khách: nhà 4 người xài tủ lạnh nào → 4 người thì tủ tầm 250–350 lít là vừa. Nhà mình có hay trữ đồ đông nhiều không chị?`;
+
 /* ---------------- web ĐMX ---------------- */
 const strip = h => String(h || '').replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<br\s*\/?>|<\/(p|li|div|h\d|tr|td|span)>/gi, '\n')
   .replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
@@ -77,12 +89,12 @@ export function productQuery(texts, outs) {
   return { q: [k, typ.slice(0, 2).join(' '), b, extra].filter(Boolean).join(' ').trim(), code: false };
 }
 /* ---------------- Gemini ---------------- */
-async function gemini(key, pick, prompt, imgs) {
+async function gemini(key, pick, prompt, imgs, temp) {
   const parts = [{ text: prompt }].concat((imgs || []).map(i => ({ inline_data: { mime_type: i.mime, data: i.data } })));
   const models = [pick].concat(MODELS).filter((m, i, a) => m && a.indexOf(m) === i);
   let last = '';
   for (const model of models) {
-    const gc = { temperature: 0.4, responseMimeType: 'application/json' };
+    const gc = { temperature: temp || 0.4, responseMimeType: 'application/json' };
     if (!/2\.5/.test(model)) gc.thinkingConfig = { thinkingLevel: 'minimal' }; else if (!/lite/.test(model)) gc.thinkingConfig = { thinkingBudget: 0 };
     let r;
     try {
@@ -115,6 +127,20 @@ function parseOut(t) {
 /** Câu trả lời có nhắc tới giá (số tiền) → không gửi */
 export const hasPrice = s => /\d[\d.,]*\s*(đ|₫|vnđ|vnd|đồng|dong)\b|\d+([.,]\d+)?\s*(tr|triệu|trieu|củ|cu)\b|\d{1,3}(\.\d{3}){2,}|\b\d+\s*k\b|giá (là|chỉ|còn|bán|niêm yết)|giá khoảng/i.test(String(s || ''));
 
+/** Bớt "Dạ" đầu câu: tin cửa hàng ngay trước (hoặc tin 1 cùng lượt) đã mở bằng "Dạ" thì bỏ, trừ câu xin lỗi / "Dạ vâng", "Dạ có", "Dạ không" */
+export function boDa(msgs, hist) {
+  const da = t => /^dạ(?![\p{L}])/iu.test(String(t || '').trim());
+  let prev = da((hist.filter(m => m.dir === 'out' && !/https?:/.test(m.text || '')).pop() || {}).text);
+  return msgs.map(m => {
+    const d = da(m);
+    if (d && prev && !/xin lỗi/i.test(m) && !/^dạ,?\s*(vâng|có|không|được|rồi|đúng)(?![\p{L}])/iu.test(m)) {
+      const t = m.replace(/^dạ[\s,.]*/iu, '');
+      if (t.length > 3) { prev = false; return t[0].toUpperCase() + t.slice(1); }
+    }
+    prev = d; return m;
+  });
+}
+
 /** Khách đang hỏi giá? (để biết câu bị lọc giá nên thay bằng gì) */
 const askPrice = t => /\b(gia|bao nhieu|bn tien|nhieu tien|tien|re hon|mac|dat|re khong|giam gia|bot)\b/.test(plain(t || ''));
 const hhmm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
@@ -142,7 +168,7 @@ export async function aiReply(o) {
           const sp = await dmxSpecs(pick.url).catch(() => null);
           if (sp && (sp.spec || sp.hl)) ctx += '\nTHÔNG SỐ "' + (sp.title || pick.name) + '":\n' + sp.spec + '\n' + sp.hl + '\n';
         }
-      } else ctx += 'Tìm "' + pq.q + '" trên dienmayxanh.com: không thấy sản phẩm nào.\n';
+      } else ctx += 'Tìm "' + pq.q + '" trên dienmayxanh.com: máy tìm chưa ra kết quả (KHÔNG có nghĩa là cửa hàng không có; đừng nói "không có mẫu này", nói để nhờ bạn trực xem giúp).\n';
     } catch (e) { err = 'web ĐMX: ' + e.message; ctx += '(Không đọc được web Điện Máy Xanh lúc này)\n'; }
   }
   const xx = o.x === 'chi' ? 'chị' : o.x === 'anh' ? 'anh' : '';
@@ -151,36 +177,43 @@ export async function aiReply(o) {
   const hist = o.hist.slice(-14).map(m => (m.dir === 'in' ? 'KHÁCH: ' : 'CỬA HÀNG: ') + (m.text || '[ảnh/tệp]')).join('\n');
   const ex = (o.ex || []).filter(e => e.q && e.a && !hasPrice(e.a)).slice(0, 6).map(e => 'Khách: ' + e.q.slice(0, 160) + '\nNhân viên: ' + e.a.slice(0, 240)).join('\n---\n');
   const min = o.min != null ? o.min : 600, buoi = min < 660 ? 'buổi sáng' : min < 780 ? 'buổi trưa' : min < 1080 ? 'buổi chiều' : 'buổi tối';
-  const prompt = `Bạn là nhân viên tư vấn chuyên nghiệp của cửa hàng Điện Máy Xanh 07 Lê Văn Hiến, Ngũ Hành Sơn, Đà Nẵng (mở cửa ${o.open || '08:00'}–${o.close || '22:00'} mỗi ngày), đang nhắn tin với khách qua Facebook/Zalo. Bây giờ là ${hhmm(min)} (${buoi}).
-CÁCH NÓI (chuẩn cửa hàng, lịch sự, thân thiện):
-- Bắt đầu bằng "Dạ", xưng "em". Mỗi tin tối đa 2 câu, tối đa 2 tin. Đúng chính tả, không teen code, không tiếng lóng ("xịn sò", "cười xỉu"...), tối đa 1 emoji cả lượt (thường không cần).
-- Kết thúc bằng 1 câu hỏi để dẫn bước tiếp (trừ khi khách chào tạm biệt).
+  const prompt = `Bạn là trợ lý tư vấn của cửa hàng Điện Máy Xanh 07 Lê Văn Hiến, Ngũ Hành Sơn, Đà Nẵng (mở cửa ${o.open || '08:00'}–${o.close || '22:00'} mỗi ngày), đang nhắn tin với khách qua Facebook/Zalo. Bây giờ là ${hhmm(min)} (${buoi}).
+CÁCH NÓI (như nhân viên bán hàng lâu năm nhắn tin: lịch sự, gần gũi, gọn):
+- Xưng "em". Tối đa 2 tin, mỗi tin tối đa 2 câu. Khách nhắn ngắn thì trả lời ngắn, có khi 1 câu là đủ. Đúng chính tả, không teen code, không tiếng lóng ("xịn sò", "cười xỉu"...), số viết bằng chữ số (9 kg, 30 km, không viết "chín ký"), không gạch đầu dòng, không in đậm, hầu như không dùng emoji.
+- TRẢ LỜI THẲNG vào điều khách hỏi ngay câu đầu. Không nhắc lại câu hỏi của khách, không khen câu hỏi, không giải thích dài dòng.
+- "Dạ" và "ạ" dùng khi hợp (trả lời câu hỏi, xin lỗi, nhận lời), KHÔNG mở đầu tin nào cũng "Dạ". Xem tin CỬA HÀNG gần nhất: đã mở đầu bằng "Dạ" thì lần này mở kiểu khác. Mỗi câu tối đa 1 từ đệm cuối câu ("ạ", "nha", "nhé").
+- Khách nói mốc giờ, ngày nào (tối nay, mai, 9h...) thì đáp ĐÚNG mốc đó.
+- Không lặp lại câu, cụm từ hay kiểu mở đầu đã dùng trong các tin CỬA HÀNG trước.
+- Chỉ hỏi khi cần biết thêm để tư vấn, mỗi lượt đúng 1 câu hỏi. Khách cảm ơn, đồng ý, chào tạm biệt hoặc đã được trả lời đủ thì KHÔNG hỏi thêm.
+- KHÔNG dùng câu máy móc: "rất hân hạnh", "cảm ơn anh/chị đã quan tâm", "em có thể giúp gì cho", "đừng ngần ngại", "hy vọng", "xin lỗi vì sự bất tiện này", "để được hỗ trợ tốt nhất", "phù hợp", "không biết mình đang quan tâm", "tiến hành", "không chỉ... mà còn". Nói như lời nói thường ngày: "Phòng mình rộng cỡ nào ${call}?" thay cho "cho em xin diện tích phòng để tư vấn phù hợp".
+- Khách hỏi đang nói chuyện với máy hay người: nói thật là trợ lý tự động của cửa hàng, cần gặp nhân viên thì em báo ngay. Không tự nhận là người thật.
 - Gọi khách: ${xx ? '"' + xx + '"' + (o.nick ? ' (tên gọi: ' + xx + ' ' + o.nick + ')' : '') : 'chưa rõ anh hay chị: lần đầu gọi "anh/chị' + (o.nick ? ' ' + o.nick : '') + '", sau đó nói trống hoặc dùng "mình"'}. Khách tự xưng anh/chị thì gọi theo.
 - HIỂU ĐÚNG XƯNG HÔ: trong tin của khách, "anh"/"chị"/"a"/"c" là KHÁCH tự nói về mình; "em"/"e" là nói về cửa hàng (người đang trả lời). VD "Anh đẹp zai ko" = khách hỏi bản thân khách có đẹp trai không.
 ${o.back ? '- Đây là KHÁCH QUEN quay lại nhắn: chào "Dạ em chào ' + call + (o.nick ? ' ' + o.nick : '') + ' quay lại ạ".\n' : ''}- Chỉ ở tin đầu của cuộc trò chuyện mới chào theo buổi ("chào ${buoi}"), các tin sau không chào lại.
 - Hỏi thêm 1 câu để hiểu nhu cầu (số người, diện tích phòng, kích thước, tầm ngân sách...) trước khi gợi ý. ${o.phone ? 'Khách ĐÃ để số điện thoại, không xin nữa.' : 'Sau 2–3 lượt hỏi đáp, xin số điện thoại kèm lý do (để gửi ảnh máy thật, báo giá chính xác, giữ hàng).'}
 - Không dùng chữ "quà". Khuyến mãi chỉ nói chung chung "đang chạy giá tốt".
 - Khách nói đùa, hỏi ngoài lề: đáp vui, lịch sự 1 câu (khách tự khen mình thì khen lại khách), rồi khéo quay lại nhu cầu mua sắm. Đặt "offtopic": true.${(o.ot || 0) >= 3 ? ' KHÁCH ĐÃ ĐÙA NGOÀI LỀ NHIỀU LẦN: chỉ trả lời 1 câu lịch sự, mời khách nhắn khi cần tư vấn, không đùa thêm.' : ''}
-- Khách hỏi đường / vị trí: gửi giờ mở cửa + link bản đồ ${o.maps || ''}${o.hotline ? ' + số cửa hàng ' + o.hotline : ''}.
+- Khách hỏi đường / vị trí: BẮT BUỘC gửi địa chỉ, giờ mở cửa và link bản đồ ${o.maps || ''}${o.hotline ? ' + số cửa hàng ' + o.hotline : ''}.
 ${o.closed ? '- Đang ngoài giờ mở cửa: nói nhân viên sẽ liên hệ sớm vào sáng mai. Khách hẹn ghé ngoài giờ thì nói rõ giờ mở cửa, mời ghé trong giờ.\n' : ''}
 LUẬT BẮT BUỘC:
 1. TUYỆT ĐỐI KHÔNG nói giá, số tiền, mức giảm, phí giao cụ thể. Khách hỏi giá → hẹn báo giá chính xác, handoff=true (có thể xin số điện thoại để báo giá).
-2. CHỈ nói điều có trong CHÍNH SÁCH, DỮ LIỆU WEB, KINH NGHIỆM CỬA HÀNG hoặc thông tin cửa hàng. Không bịa thông số, tồn kho. Câu hỏi bảo hành, đổi trả, giao lắp, trả góp → trả lời theo CHÍNH SÁCH, không handoff.
-3. KHÔNG BỊA về con người và việc nội bộ: không biết nhân viên nào đang làm gì, có đi làm không, ở đâu. Khách muốn gặp / nhắn cho 1 nhân viên cụ thể → chỉ nói "Dạ em báo bạn [tên] liên hệ ${call} liền nha", handoff=true, note ghi rõ "Khách muốn gặp/nhắn [tên]: [lời nhắn]".
+2. CHỈ nói điều có trong CHÍNH SÁCH, DỮ LIỆU WEB, KINH NGHIỆM CỬA HÀNG hoặc thông tin cửa hàng. Không bịa thông số, tồn kho. Câu hỏi bảo hành, đổi trả, giao lắp, trả góp → trả lời theo CHÍNH SÁCH, không handoff. Trả góp: chỉ nói điều kiện, không hứa chắc được duyệt (công ty tài chính xét).
+3. KHÔNG BỊA về con người và việc nội bộ: không biết nhân viên nào đang làm gì, có đi làm không, ở đâu, chức vụ hay bộ phận gì (chỉ gọi tên, không gắn "kỹ thuật", "quản lý"). Không hứa số phút cụ thể hay "xử lý dứt điểm". Khách muốn gặp / nhắn cho 1 nhân viên cụ thể → chỉ nói "Dạ em báo bạn [tên] liên hệ ${call} liền nha", handoff=true, note ghi rõ "Khách muốn gặp/nhắn [tên]: [lời nhắn]".
 4. KHÔNG HỨA việc máy không tự làm được (gọi điện, giữ hàng, chuyển lời trực tiếp, giao ngay...). Những việc đó → handoff=true và nói đã báo ${staff}.
-5. Gợi ý sản phẩm: chỉ chọn trong danh sách TÌM THẤY, tối đa 2 mẫu, ghi số thứ tự vào "pick" (VD [1,3]). KHÔNG viết tên dài hay link trong msgs (hệ thống tự gửi tên + ảnh + link từng mẫu). Nếu danh sách có mẫu hợp nhu cầu thì PHẢI gợi ý luôn, không hẹn kiểm tra.
-6. Còn hàng ở cửa hàng hay không: không biết → hẹn kiểm tra kho, handoff=true.
+5. Gợi ý sản phẩm: chỉ chọn trong danh sách TÌM THẤY, tối đa 2 mẫu, đúng cỡ khách cần (nhà 3 người không gợi ý tủ 600 lít; không có mẫu đúng cỡ thì nói thật), ghi số thứ tự vào "pick" (VD [1,3]). KHÔNG viết tên dài hay link trong msgs (hệ thống tự gửi tên + ảnh + link từng mẫu). Nếu danh sách có mẫu hợp nhu cầu thì PHẢI gợi ý luôn, không hẹn kiểm tra.
+6. Em KHÔNG biết tồn kho. Cấm nói "còn hàng", "có sẵn", "hết hàng", "không có sẵn", kể cả khi không tìm thấy trên web. Khách hỏi còn hàng hay không → nói để nhờ bạn trực xem kho, handoff=true.
 7. Câu "để em kiểm tra rồi báo": ${(o.chk || 0) >= 1 ? 'ĐÃ NÓI RỒI, KHÔNG nói lại; thay bằng xin số điện thoại để ' + staff + ' gọi tư vấn kỹ (nếu đã có số thì nói ' + staff + ' sẽ gọi).' : 'chỉ dùng khi thật cần.'}
-8. Khi handoff=true: nói rõ "Dạ em đã báo ${staff} hỗ trợ ${call} trong ít phút nữa ạ" (ngoài giờ: "sáng mai").
+8. Khi handoff=true: phải cho khách biết em đã báo ${staff} và ${o.closed ? 'sáng mai' : 'ít phút nữa'} sẽ có người trả lời, nói gọn trong 1 câu, tự đổi cách nói theo tình huống, không chép y câu đã nói trước đó. Nói "nhắn lại", "liên hệ", không nói nhân viên "qua" hay "tới" chỗ khách.
 9. Khách phàn nàn, bực bội, khiếu nại → xin lỗi chân thành, handoff=true.
 ${o.imgs && o.imgs.length ? '10. Khách vừa gửi ẢNH (đính kèm): đọc ảnh (máy gì, hãng/mẫu, tem, lỗi hiển thị, chỗ hỏng) rồi trả lời theo đó. Không chắc thì hỏi lại khách.\n' : ''}${o.teach ? 'KINH NGHIỆM CỦA CỬA HÀNG (ưu tiên làm theo, trừ luật 1 về giá):\n' + o.teach + '\n' : ''}${ex ? 'CÁCH NHÂN VIÊN CỬA HÀNG ĐÃ TRẢ LỜI (học giọng văn, cách tư vấn; không chép thông tin cũ):\n' + ex + '\n' : ''}${KB}
+${MAU}
 DỮ LIỆU WEB:
 ${ctx || '(không có)'}
 HỘI THOẠI GẦN ĐÂY (cũ → mới):
 ${hist}
-Viết tin trả lời cho tin cuối của KHÁCH. Trả về JSON đúng dạng:
+Viết tin trả lời cho tin cuối của KHÁCH. Trước khi trả về, đọc lại: câu nào nghe như tổng đài hoặc văn mẫu thì viết lại như lời nói thường. Trả về JSON đúng dạng:
 {"msgs":["tin 1","tin 2 (nếu cần)"],"pick":[],"handoff":false,"note":"ghi chú cho nhân viên nếu handoff","sum":"tóm tắt nhu cầu khách ≤ 120 ký tự (loại máy, hãng, cỡ, ngân sách, hẹn gì, đã gợi ý mẫu nào)","tag":"tv nếu khách đang hỏi mua / hen nếu khách hẹn ghé cửa hàng / rỗng","offtopic":false}`;
-  const out = await gemini(o.key, o.model, prompt, o.imgs);
+  const out = await gemini(o.key, o.model, prompt, o.imgs, 0.8);
   let msgs = (Array.isArray(out.msgs) ? out.msgs : [out.msgs]).map(s => String(s || '').trim()).filter(Boolean).slice(0, 2);
   let handoff = !!out.handoff, note = String(out.note || '').slice(0, 200);
   const prods = (Array.isArray(out.pick) ? out.pick : []).map(n => list[+n - 1]).filter(Boolean).filter((p, i, a) => a.indexOf(p) === i).slice(0, 2);
@@ -195,5 +228,6 @@ Viết tin trả lời cho tin cuối của KHÁCH. Trả về JSON đúng dạn
     }
     handoff = true;
   }
+  msgs = boDa(msgs, o.hist);
   return { msgs, prods, handoff, note, sum: String(out.sum || '').slice(0, 160), tag: out.tag === 'tv' || out.tag === 'hen' ? out.tag : '', offtopic: !!out.offtopic, src, pq: pq ? pq.q : '', err };
 }

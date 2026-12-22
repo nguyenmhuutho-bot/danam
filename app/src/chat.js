@@ -267,7 +267,7 @@ export function chatRoutes(H) {
         if (a.offtopic && st.ot > 4) { await run(env, 'UPDATE chat_conv SET bot=? WHERE id=?', JSON.stringify(st), c.id); return; }   // khách trêu mãi: thôi không đáp
         if (a.msgs.length) {
           st.ai = (st.ai || 0) + 1; st.k = st.k || 'ai'; st.step = Math.max(st.step || 0, 1);
-          if (a.msgs.some(m => /kiểm tra[^.?!]*(rồi|và|sẽ)?\s*báo/i.test(m))) st.chk = (st.chk || 0) + 1;
+          if (a.msgs.some(m => /kiểm tra[^.?!]*(báo|nhắn)/i.test(m))) st.chk = (st.chk || 0) + 1;
           let ho = a.handoff;
           if (ho) { st.stop = true; if (st.why === 'ai' && now() - (st.ho || 0) < 30 * 60000) ho = false; else { st.why = 'ai'; st.ho = now(); delete st.ho2; } }
           r = { st, msgs: a.msgs, prods: a.prods, handoff: ho, note: a.note, ai: true };
