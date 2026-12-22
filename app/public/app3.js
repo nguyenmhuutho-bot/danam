@@ -953,6 +953,13 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     });
     J('/api/cvql/quy').then(r => draw(r.tien)).catch(e => { s2.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; });
   }
+  /** 4.30.1: trang lưu trên máy có thể là bản cũ chưa có file của màn mới → tự nạp rồi mở (VPP5 dùng chung kiểu + ô tiền của QST) */
+  const MOD = { KK: '/kk.js', QST: '/quyst.js', VPP5: '/vpp.js' }, modP = {};
+  const modLoad = k => window[k] ? Promise.resolve() : modP[k] = modP[k] || new Promise((ok, no) => { const s = document.createElement('script'); s.src = MOD[k] + '?t=' + Date.now(); s.onload = ok; s.onerror = () => { delete modP[k]; s.remove(); no(new Error('Mạng yếu, chưa tải được. Thử lại nhé.')); }; document.head.appendChild(s); });
+  function modOpen(k, id) {
+    if (window[k] && (k !== 'VPP5' || window.QST)) return window[k].open(id);
+    (k === 'VPP5' ? modLoad('QST') : Promise.resolve()).then(() => modLoad(k)).then(() => window[k].open(id)).catch(e => toast(e.message, 'err'));
+  }
   /** '/#qst=ABC' → 'ABC' */
   const hashId = u => (/#(?:qst|vpp)=([\w-]+)/.exec(u) || [])[1] || '';
   /** Mở màn theo link của thông báo (/#quy, /#cvql…); trả true nếu mở được */
@@ -960,7 +967,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     u = String(u || '');
     if (window.B4 && B4.open(u)) return true;
     if (window.CHAT && CHAT.open(u)) return true;
-    const M = [[/#quy/, quySheet], [/#cvql/, cvqlSheet], [/#gopy/, gopy], [/#pwreq/, pwqSheet], [/#vp/, vpSheet], [/#bh/, pgSales], [/#kk/, () => window.KK && KK.open()], [/#qst/, () => window.QST && QST.open(hashId(u))], [/#vpp/, () => window.VPP5 && VPP5.open(hashId(u))], [/#lichcf/, lichCfgSheet], [/#lich/, lichSheet]];
+    const M = [[/#quy/, quySheet], [/#cvql/, cvqlSheet], [/#gopy/, gopy], [/#pwreq/, pwqSheet], [/#vp/, vpSheet], [/#bh/, pgSales], [/#kk/, () => modOpen('KK')], [/#qst/, () => modOpen('QST', hashId(u))], [/#vpp/, () => modOpen('VPP5', hashId(u))], [/#lichcf/, lichCfgSheet], [/#lich/, lichSheet]];
     for (const [re, f] of M) if (re.test(u)) { if (re.source === '#quy' || re.source === '#cvql' || re.source === '#lichcf') { if (lvl() < 2) return false; } f(); return true; }
     return false;
   }
@@ -1363,9 +1370,9 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     const B4 = window.B4, CH = window.CHAT;
     // 2 kỳ cuối trên GAS hạn 15:00 23/12/2026: trước giờ đó NV chưa có kỳ trong app thì vẫn mở trang GAS (sau đó bỏ dòng này)
     if (k === 'q_kk' && lvl() < 2 && Date.now() < 1798012800000 && !(B4 && B4.kk && B4.kk())) return gasOpen('kk');
-    if (k === 'q_kk') return window.KK ? KK.open() : toast('Đang tải, thử lại');
-    if (k === 'q_qst') return window.QST ? QST.open() : toast('Đang tải, thử lại');
-    if (k === 'q_vpp') return window.VPP5 ? VPP5.open() : toast('Đang tải, thử lại');
+    if (k === 'q_kk') return modOpen('KK');
+    if (k === 'q_qst') return modOpen('QST');
+    if (k === 'q_vpp') return modOpen('VPP5');
     if (k === 'q_pmh') return gasOpen('pmh');
     if (k === 'q_cong' || k === 'q_mc') return toast('Chức năng này sắp có');
     if (k === 'q_gh') return cvqlSheet();
@@ -2581,8 +2588,10 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
   async function verCheck() {
     try {
       const v = (await (await fetch('/api/boot', { cache: 'no-store' })).json()).version, old = localStorage.getItem('appv');
-      localStorage.setItem('appv', v);
-      if (old && old !== v && !SHEETS.length) { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); location.reload(); }
+      if (!v || old === v) return;
+      if (old && SHEETS.length) return;   // đang mở bảng: chưa ghi số bản, lần mở app / quay lại sau sẽ tải lại
+      if (old && window.caches) for (const k of await caches.keys()) await caches.delete(k);
+      localStorage.setItem('appv', v); if (old) location.reload();
     } catch (e) {}
   }
   setTimeout(verCheck, 1500);
@@ -2616,7 +2625,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     renderCv(); loadInbox(); gyBadge(); pwqLoad(); vpCount(); pcmLoad(); ovLoad();
     if (/#pwreq/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pwqSheet, 400); }
     if (/#(qst|vpp)/.test(location.hash)) { const u = location.hash; history.replaceState(null, '', '/'); setTimeout(() => openHash(u), 400); }
-    if (/#kk/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(() => window.KK && KK.open(), 400); }
+    if (/#kk/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(() => modOpen('KK'), 400); }
     if (/#bh/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pgSales, 400); }
     if (/#cvql/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(cvqlSheet, 400); }
     if (/#quy/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(quySheet, 400); }
