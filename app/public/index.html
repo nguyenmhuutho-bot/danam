@@ -5,8 +5,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<script>/* Màn đăng nhập (chưa có mã đăng nhập): thanh trạng thái iPhone trong suốt để nền navy phủ kín mép trên, không còn viền trắng */
-try { if (!localStorage.getItem('tok')) { document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]').content = 'black-translucent'; document.documentElement.style.background = '#0B1B3F'; } } catch (e) {}</script>
+<script>/* Màn đăng nhập: nền navy. KHÔNG đổi status-bar-style sang black-translucent: iPhone chốt kiểu này lúc Thêm vào MH chính (lúc đó Safari chưa đăng nhập) → iOS 26 phủ mờ trắng đầu trang mãi */
+try { if (!localStorage.getItem('tok')) document.documentElement.style.background = '#0B1B3F'; } catch (e) {}</script>
 <meta name="apple-mobile-web-app-title" content="58250 • ĐMX">
 <title>58250 • ĐMX</title>
 <meta name="theme-color" content="#F5F6F8">
