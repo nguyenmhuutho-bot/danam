@@ -38,6 +38,16 @@
 .tb .tbl td,.tb .tbl th{padding:5.5px 2.5px;border-bottom:1px solid var(--line);text-align:left}
 .tb .tbl th{font-size:11px;color:var(--muted);font-weight:600}
 .tb .tbl td.c,.tb .tbl th.c{text-align:center;width:52px}
+.tb.only-acc .tb-seg,.tb.only-acc #tbAdm>.tb-c:not(.acc-c),.tb.only-acc #tbSet>:not(#tbAdm){display:none!important}
+.tb .ac{display:flex;gap:8px;align-items:center;min-height:36px;border-bottom:1px solid var(--line);font-size:13.5px}
+.tb .ac:last-child{border-bottom:0}
+.tb .ac>b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb .ac>b small{font-weight:600;font-size:12px;color:var(--muted);margin-left:6px}
+.tb .ac .ql{font-style:normal;font-size:11px;font-weight:700;margin-left:6px;padding:2px 7px;border-radius:8px;background:#FEF1D6;color:#92600A}
+.tb .ac>span{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.tb .ac .x{min-width:32px;min-height:32px}
+.tb details.ms{border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
+.tb details.ms summary{cursor:pointer;font-size:13px;font-weight:700}
 .tb .sw{appearance:none;-webkit-appearance:none;width:42px;height:25px;border-radius:13px;background:#cbd5e1;position:relative;transition:.2s;vertical-align:middle;margin:0;flex:none}
 .tb .sw:checked{background:var(--blue)}
 .tb .sw::after{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:.2s}
@@ -88,12 +98,13 @@
       <table class="tbl"><thead><tr><th>Loại tin</th><th class="c">NV</th><th class="c">ADMIN</th></tr></thead><tbody id="tbKinds"></tbody></table>
       <button class="b" id="tbKindSave" style="margin-top:10px">Lưu</button>
     </div>
-    <div class="tb-c">
+    <div class="tb-c acc-c">
       <h2>👥 Tài khoản nhân viên</h2>
-      <p class="mu" style="margin:0 0 6px">Danh sách tên lấy từ ADMIN 2 › Nhân viên. Tích <b>Trưởng ca</b> để có quyền như ADMIN. Leader tự theo Phân công (trực MXH trong ngày + 2 bạn 8NTTT ngày đi làm). Mật khẩu mặc định = tên không dấu + 1896.</p>
-      <div class="st"><div style="flex:1"><b>🔓 Mật khẩu chung</b><div class="mu" id="tbMsState">Vào được MỌI tài khoản NV (kể cả đã đổi mật khẩu). Tắt khi test xong.</div></div></div>
-      <div class="row" style="margin:6px 0 8px"><input type="password" id="tbMsPw" placeholder="Mật khẩu chung" autocomplete="off"><button class="b sec" id="tbMsSave" style="flex:0 0 auto;width:auto">Lưu</button><button class="b red hide" id="tbMsOff" style="flex:0 0 auto;width:auto">Tắt</button></div>
+      <p class="mu" style="margin:0 0 4px">NV đăng nhập bằng mã, PG bằng tên. Bên phải là mật khẩu mặc định.</p>
       <div id="tbAcc"></div>
+      <details class="ms"><summary>Mật khẩu chung · <span id="tbMsOn">Tắt</span></summary><div class="mu" id="tbMsState" style="margin-top:6px"></div>
+      <div class="row" style="margin:6px 0 8px"><input type="password" id="tbMsPw" placeholder="Mật khẩu chung" autocomplete="off"><button class="b sec" id="tbMsSave" style="flex:0 0 auto;width:auto">Lưu</button><button class="b red hide" id="tbMsOff" style="flex:0 0 auto;width:auto">Tắt</button></div>
+      </details>
     </div>
     <div class="tb-c">
       <h2>⏰ Nhắc việc tự động</h2>
@@ -296,6 +307,7 @@
       <td class="c"><input type="checkbox" class="sw" data-r="admin" data-k="${k}" aria-label="ADMIN nhận ${esc(K[k].name)}" ${cfg.admin[k] ? 'checked' : ''}></td></tr>`).join('');
     renderAcc(); renderGoogle(); loadAuto();
     $('tbMsOff').classList.toggle('hide', !T.adm.master);
+    $('tbMsOn').textContent = T.adm.master ? 'Đang bật' : 'Tắt';
     $('tbMsState').innerHTML = T.adm.master ? '🟢 <b>Đang bật</b> · vào được mọi tài khoản NV. Tắt khi test xong.' : 'Đang tắt. Nhập để bật: vào được MỌI tài khoản NV (kể cả đã đổi mật khẩu).';
     const devs = T.adm.devices;
     $('tbDevs').innerHTML = devs.length ? devs.map(d => `<div class="st"><div style="flex:1"><b>${d.role === 'admin' ? '🔐 ADMIN' : esc(d.name || '?')}</b>
@@ -304,10 +316,9 @@
   }
   function devName(ua) { ua = ua || ''; return /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'Máy khác'; }
   function renderAcc() {
-    $('tbAcc').innerHTML = T.adm.accounts.map(a => `<div class="st" data-n="${esc(a.name)}"><div style="flex:1"><b>${esc(a.name)}</b>
-      <div class="mu">${a.custom ? 'Đã tự đặt mật khẩu' : 'Mật khẩu mặc định: ' + esc(a.def)}</div></div>
-      <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;white-space:nowrap">Trưởng ca<input type="checkbox" class="sw" data-role aria-label="Trưởng ca ${esc(a.name)}" ${a.role >= 2 ? 'checked' : ''}></label>
-      ${a.custom ? '<button class="x" data-reset title="Đặt lại mật khẩu" aria-label="Đặt lại mật khẩu">↺</button>' : ''}</div>`).join('') || '<p class="mu">Chưa có nhân viên.</p>';
+    const L = T.adm.accounts.slice().sort((x, y) => (y.ql ? 1 : 0) - (x.ql ? 1 : 0));
+    $('tbAcc').innerHTML = L.map(a => `<div class="ac" data-n="${esc(a.name)}"><b>${esc(a.name)}${a.ma ? '<small>' + esc(a.ma) + '</small>' : ''}${a.ql ? '<em class="ql">Trưởng ca</em>' : ''}</b>
+      <span>${a.custom ? 'Mật khẩu riêng' : esc(a.def)}</span>${a.custom ? '<button class="x" data-reset title="Đặt lại mật khẩu" aria-label="Đặt lại mật khẩu ' + esc(a.name) + '">↺</button>' : ''}</div>`).join('') || '<p class="mu">Chưa có nhân viên.</p>';
   }
   async function loadAuto() {
     try { renderAuto((await api('/api/admin/auto')).auto); } catch (e) { $('tbAuState').textContent = '⚠️ ' + e.message; }
@@ -413,14 +424,8 @@
       $('tbKinds').querySelectorAll('input').forEach(i => { o[i.dataset.r][i.dataset.k] = i.checked; });
       await api('/api/admin/kinds', o); toast('Đã lưu');
     });
-    $('tbAcc').onchange = async e => {
-      const r = e.target.closest('.st'); if (!r) return;
-      if (e.target.hasAttribute('data-media')) { try { await api('/api/admin/acct', { name: r.dataset.n, media: e.target.checked }); toast((e.target.checked ? 'Đã cho ' : 'Đã bỏ quyền ') + r.dataset.n + ' vào Truyền thông'); } catch (er) { toast(er.message, 'err'); loadAdmin(); } return; }
-      if (!e.target.hasAttribute('data-role')) return;
-      try { await api('/api/admin/acct', { name: r.dataset.n, role: e.target.checked ? 2 : 0 }); toast(e.target.checked ? r.dataset.n + ' là Trưởng ca (quyền như ADMIN)' : 'Đã bỏ Trưởng ca của ' + r.dataset.n); } catch (er) { toast(er.message, 'err'); loadAdmin(); }
-    };
     $('tbAcc').onclick = async e => {
-      const r = e.target.closest('.st'); if (!r || !e.target.hasAttribute('data-reset')) return;
+      const r = e.target.closest('.ac'); if (!r || !e.target.closest('[data-reset]')) return;
       if (!(await confirmAsk('Đặt lại mật khẩu của ' + r.dataset.n + ' về mặc định? Máy của người này sẽ bị đăng xuất.'))) return;
       try { await api('/api/admin/acct', { name: r.dataset.n, resetPw: true }); toast('Đã đặt lại'); loadAdmin(); } catch (er) { toast(er.message, 'err'); }
     };

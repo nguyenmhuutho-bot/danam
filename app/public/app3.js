@@ -765,6 +765,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
   const SCR = { home: 'Việc', summary: 'Tổng hợp chi tiết', llv: 'Lịch làm việc', vs: 'Sơ đồ vệ sinh', admin: 'Quản trị', bell: 'Tạo thông báo' };
   function screen(tab, title, full) {
     const el = $('tab-' + tab); if (!el) return;
+    el.classList.remove('only-acc');
     const S0 = hasS() ? S : null;
     sheet({
       title: title || SCR[tab] || '', node: el, full: full !== false,
@@ -1418,7 +1419,9 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     if (lvl() < 2) return toast('Chỉ ADMIN được vào Cài đặt hệ thống');
     if (hasS()) S.tbSub = 'set';
     screen('bell', typeof sec === 'string' ? (sec === 'Tài khoản nhân viên' ? 'Nhân viên' : sec === 'Kết nối Google' ? 'Kết nối' : 'Thông báo tự động') : 'Cài đặt hệ thống');
-    if (typeof sec !== 'string') return;
+    const tb = $('tab-bell'), one = sec === 'Tài khoản nhân viên';   // Nhân viên: chỉ hiện đúng khối tài khoản
+    if (tb) tb.classList.toggle('only-acc', one);
+    if (one || typeof sec !== 'string') return;
     let n = 0;
     const go = () => {
       const h = [].filter.call(document.querySelectorAll('#tbAdm h2'), x => x.textContent.indexOf(sec) >= 0)[0];
@@ -2075,7 +2078,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
   }
   const isDone = x => !!x.done || (x.id <= IN.readId && !x.urgent && !x.due) || autoDone(x) || !!x.mineOnly;
   const isLeaderMine = x => !isAdmin() && x.sender === (ME().name);
-  const isMine = x => x.sender && x.sender === (isAdmin() ? '@admin' : ME().name);
+  const isMine = x => x.sender && x.sender === (isAdmin() && !ME().ql ? '@admin' : ME().name);
   async function loadInbox() {
     try {
       const r = await J('/api/inbox');
@@ -2293,7 +2296,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     } catch (e) {}
   }
   function gopy() {
-    const s = sheet({ title: isAdmin() ? 'Góp ý của nhân viên' : 'Góp ý cho Quản lý', html: '<div class="sk" style="height:220px"></div>' });
+    const s = sheet({ title: isAdmin() && !ME().ql ? 'Góp ý của nhân viên' : 'Góp ý cho Quản lý', html: '<div class="sk" style="height:220px"></div>' });
     GY.sheet = s;
     J('/api/gopy').then(r => { GY.data = r; LS.set('gy_seen', Date.now()); const e = $('gyN'); if (e && !r.admin) e.hidden = true; gyDraw(); }).catch(er => { s.body.innerHTML = '<div class="a3-empty">' + esc(er.message) + '</div>'; });
   }

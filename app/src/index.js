@@ -22,7 +22,7 @@ import { chatRoutes } from './chat.js';
 import { eventRoutes } from './event.js';
 import { tuanRoutes } from './tuan.js';
 
-const VERSION = '4.18.0';
+const VERSION = '4.19.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -47,10 +47,15 @@ async function kvGet(env, k, def = null) {
 async function kvSet(env, k, v) {
   await env.DB.prepare('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind(k, JSON.stringify(v)).run();
 }
+/** Tài khoản quản lý ngoài danh sách STAFF (kv tk_ql: [{n, ma}]): đăng nhập bằng mã, quyền như ADMIN, không có việc hằng ngày / phân công. */
+/** Mọi tên đăng nhập được = STAFF + tài khoản quản lý. */
 async function staffNames(env) {
-  const r = await env.DB.prepare("SELECT v FROM props WHERE k='STAFF'").first();
-  try { const a = JSON.parse(r ? r.v : '[]'); return Array.isArray(a) ? a.map(String) : []; } catch { return []; }
+  const r = (await env.DB.prepare("SELECT 's' t, v FROM props WHERE k='STAFF' UNION ALL SELECT 'q', v FROM kv WHERE k='tk_ql'").all()).results || [];
+  const get = t => { try { const a = JSON.parse((r.find(x => x.t === t) || {}).v || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
+  const a = get('s').map(String);
+  return a.concat(get('q').map(x => String(x.n)).filter(n => a.indexOf(n) < 0));
 }
+const qlAcc = async (env, name) => ((await kvGet(env, 'tk_ql')) || []).find(x => x.n === name) || null;
 
 async function vapid(env) {
   let v = await kvGet(env, 'vapid');
@@ -117,6 +122,8 @@ async function resolveName(env, typed, login) {
   if (t.toLowerCase() === ADMIN_NAME.toLowerCase()) return ADMIN_NAME;
   const mm = await maMap(env, staffNames, kvGet);
   if (/^\d{3,10}$/.test(t)) {
+    const q = ((await kvGet(env, 'tk_ql')) || []).find(x => String(x.ma) === t);
+    if (q) return q.n;
     if (mm[t]) return mm[t];
     fail(400, 'Không tìm thấy mã NV ' + t + '. Nhờ ADMIN kiểm tra ở Dashboard › Target NV.');
   }
@@ -155,7 +162,7 @@ async function session(env, req, needLevel) {
     if ((await staffNames(env)).indexOf(s.name) < 0) fail(401, 'Tài khoản không còn trong danh sách nhân viên.');
     // Trưởng ca (acct.role 2) = như ADMIN · Leader (1) chỉ theo Phân công hôm nay (MXH + 8NTTT), không đặt tay
     const r = (await acct(env, s.name)).role || 0;
-    s.level = r >= 2 ? 2 : (await PC._leads(env)).indexOf(s.name) >= 0 ? 1 : 0;
+    s.level = r >= 2 || await qlAcc(env, s.name) ? 2 : (await PC._leads(env)).indexOf(s.name) >= 0 ? 1 : 0;
   }
   if (needLevel && s.level < needLevel) fail(403, needLevel >= 2 ? 'Chỉ ADMIN 2 được dùng chức năng này.' : 'Bạn chưa được cấp quyền ADMIN.');
   if (now() - s.last > 3600000) await env.DB.prepare('UPDATE sessions SET last=? WHERE token=?').bind(now(), s.token).run();
@@ -303,6 +310,7 @@ const routes = {
       role: s.role, name: s.name, show: s.role === 'admin' ? ADMIN_SHOW : s.name, level: s.level, defaultPw: !!(a && !a.pw),
       avatar: (await kvGet(env, 'av:' + s.name)) || '',
       media: s.role === 'admin' || ((await kvGet(env, 'media')) || []).includes(s.name),
+      ql: s.role === 'staff' && !!(await qlAcc(env, s.name)),
       pg: s.role === 'staff' && !!((await kvGet(env, 'pg_cfg')) || {})[s.name],
       unread: await unreadOf(env, s), endpoints: devs.map(d => d.endpoint), kinds: KINDS
     };
@@ -429,10 +437,12 @@ const routes = {
       'SELECT d.id,d.created,d.last_ok,d.fails,d.ua,s.role,s.name FROM devices d JOIN sessions s ON s.token=d.token ORDER BY s.role,s.name'
     ).all()).results || [];
     const names = await staffNames(env);
-    const accs = {};
+    const accs = {}, ql = (await kvGet(env, 'tk_ql')) || [], ma = {}, mm = await maMap(env, staffNames, kvGet);
+    Object.keys(mm).forEach(k => { ma[mm[k]] = k; });
+    ql.forEach(x => { ma[x.n] = String(x.ma); });
     ((await env.DB.prepare('SELECT name,pw,role FROM acct').all()).results || []).forEach(a => { accs[a.name] = a; });
     return {
-      accounts: names.map(n => ({ name: n, role: (accs[n] || {}).role || 0, custom: !!(accs[n] && accs[n].pw), def: defaultPw(n) })),
+      accounts: names.map(n => ({ name: n, ma: ma[n] || '', ql: ql.some(x => x.n === n) || (accs[n] || {}).role >= 2, custom: !!(accs[n] && accs[n].pw), def: defaultPw(n) })),
       devices: devs, kinds: KINDS, cfg: await kindCfg(env), version: VERSION, google: await google.googleInfo(env.DB),
       master: !!(await kvGet(env, 'master_pw')), media: (await kvGet(env, 'media')) || []
     };
@@ -442,10 +452,6 @@ const routes = {
     await session(env, req, 2);
     const b = await body(req), name = String(b.name || '');
     if ((await staffNames(env)).indexOf(name) < 0) fail(400, 'Không tìm thấy nhân viên.');
-    if (b.role !== undefined) {
-      const role = Number(b.role) >= 2 ? 2 : 0;   // chỉ còn NV / Trưởng ca
-      await env.DB.prepare('INSERT INTO acct(name,role) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET role=excluded.role').bind(name, role).run();
-    }
     if (b.media !== undefined) {   // quyền tab Truyền thông
       const m = ((await kvGet(env, 'media')) || []).filter(x => x !== name);
       if (b.media) m.push(name);

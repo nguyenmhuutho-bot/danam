@@ -416,7 +416,7 @@
     if (n) rows.push(T('t_ca', 'Lịch của tôi', 'ca', 'violet', { go: () => A().tileGo('ca') }),
       T('t_vp', 'Vi phạm của tôi', 'bellR', 'red', { go: () => A().tileGo('vp') }), T('t_gn', 'Ghi nhận · khắc phục', 'clip', 'amber', { go: gnSheet }));
     if (pg) rows.push(T('t_db', 'Số liệu', 'th', 'indigo', { go: () => A().setMain('db') }));
-    rows.push(T('t_gy', isQL() ? 'Góp ý của nhân viên' : 'Góp ý cho Quản lý', 'msg', 'indigo', { go: () => A().gopy() }), T('t_acc', 'Tài khoản · máy này', 'user', 'slate', { go: () => window.TB && TB.menu() }));
+    rows.push(T('t_gy', isQL() && !ME().ql ? 'Góp ý của nhân viên' : 'Góp ý cho Quản lý', 'msg', 'indigo', { go: () => A().gopy() }), T('t_acc', 'Tài khoản · máy này', 'user', 'slate', { go: () => window.TB && TB.menu() }));
     if (lvl() >= 2) ql.push(T('t_gnq', 'Ghi nhận nhân viên', 'clip', 'red', { sub: 'Tác phong, đồng phục…', go: gnSheet }), T('t_dk', 'Việc định kỳ', 'ca', 'teal', { sub: 'Tổng VS kính, kiểm kê…', go: dkSheet }),
       T('t_cf', 'Nhắc việc · Vi phạm · Báo cáo', 'tb', 'amber', { go: cfgSheet }));
     const s = A().sheet({ title: (ME().show || n || 'Tôi'), full: false, html: '<div class="ml">' + rows.map(A().rowHtml).join('') + '</div>' + (ql.length ? '<div class="b4h"><h2>Quản lý</h2></div><div class="ml">' + ql.map(A().rowHtml).join('') + '</div>' : '') });

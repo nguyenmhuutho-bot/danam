@@ -10,6 +10,8 @@
     del: k => { try { localStorage.removeItem(k); } catch (e) {} }
   };
   const TOKEN = LS.get('tok');
+  // Tài khoản quản lý (m.ql, 4.19.0): giao diện như ADMIN, không có việc hằng ngày; máy chủ vẫn giữ tên riêng
+  const meOf = m => ({ role: m.ql ? 'admin' : m.role, ql: !!m.ql, name: m.name, show: m.show || m.name, avatar: m.avatar || '', level: m.level, media: !!m.media, pg: !!m.pg, defaultPw: m.defaultPw });
   let me = null;
   try { me = JSON.parse(LS.get('me58') || 'null'); } catch (e) {}
   window.ME = TOKEN ? me : null;
@@ -58,7 +60,7 @@
       if (r.status === 401) return logout();
       return r.json().then(m => {
         const old = me;
-        me = { role: m.role, name: m.name, show: m.show || m.name, avatar: m.avatar || '', level: m.level, media: !!m.media, pg: !!m.pg, defaultPw: m.defaultPw };
+        me = meOf(m);
         LS.set('me58', JSON.stringify(me)); window.ME = me;
         if (!old || old.name !== me.name || old.level !== me.level || old.role !== me.role || !!old.media !== me.media || !!old.pg !== me.pg) location.reload();
         badge(m.unread);
@@ -394,19 +396,19 @@ html[data-theme=dark] .u062-bg::before{background-image:radial-gradient(rgba(255
         }
         LS.set('tok', j.token); LS.set('lastName58', j.name); LS.del('pwreq58');
         const m = await (await fetch('/api/me', { headers: { Authorization: 'Bearer ' + j.token } })).json();
-        LS.set('me58', JSON.stringify({ role: m.role, name: m.name, show: m.show || m.name, avatar: m.avatar || '', level: m.level, media: !!m.media, defaultPw: m.defaultPw }));
-        if (m.role === 'staff') LS.set('dd_me', m.name); else LS.del('dd_me');
+        LS.set('me58', JSON.stringify(meOf(m)));
+        if (m.role === 'staff' && !m.ql) LS.set('dd_me', m.name); else LS.del('dd_me');
         go.classList.remove('busy'); go.classList.add('ok'); go.setAttribute('aria-label', 'Đã đăng nhập');
         hi.querySelector('h3').textContent = 'Xin chào, ' + (m.show || m.name);
         hi.querySelector('.u062-wish2').textContent = w.querySelector('.u062-wish').textContent;
-        if (m.role === 'staff') {   // "Hôm nay N việc"
+        if (m.role === 'staff' && !m.ql) {   // "Hôm nay N việc"
           try {
             const st = (await (await fetch('/api/rpc', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + j.token }, body: JSON.stringify({ fn: 'getState', args: [] }) })).json()).r;
             const rec = (st && st.records[m.name]) || {};
             const left = rec.nghi ? 0 : ['sang', 'chieu', 'vesinh', 'tiktok'].filter(k => !rec[k]).length;
             hi.querySelector('.u062-n').textContent = rec.nghi ? 'Hôm nay bạn nghỉ' : left ? 'Hôm nay còn ' + left + ' việc' : 'Hôm nay đã xong hết việc 🎉';
           } catch (e2) {}
-        } else hi.querySelector('.u062-n').textContent = 'Chúc anh một ngày tốt lành';
+        } else hi.querySelector('.u062-n').textContent = m.ql ? 'Chúc bạn một ngày tốt lành' : 'Chúc anh một ngày tốt lành';
         const av = hi.querySelector('.u062-av');   // ảnh đại diện (mặc định logo)
         if (m.avatar) av.classList.add('has');
         av.style.cssText += ';background:center/' + (m.avatar ? 'cover' : 'contain') + ' no-repeat url("' + (m.avatar || '/logo-t.png?v=4161') + '")';

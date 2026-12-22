@@ -47,7 +47,8 @@ export function pcRoutes(H) {
   async function build(env, week, opts = {}) {
     const reshuffle = !!opts.reshuffle, ov = opts.override || null;
     const today = nowInfo_().date, cur = mondayOf(today);
-    const names = await staffNames(env), pgs = (await kvGet(env, 'pg_cfg')) || {};
+    const ql = ((await kvGet(env, 'tk_ql')) || []).map(x => x.n);   // tài khoản quản lý không nhận phân công
+    const names = (await staffNames(env)).filter(n => ql.indexOf(n) < 0), pgs = (await kvGet(env, 'pg_cfg')) || {};
     const ros = await rosterRange(env, week, addDays_(week, 6));
     const iso = [0, 1, 2, 3, 4, 5, 6].map(i => addDays_(week, i));
     // NV có lịch tuần này (không tính PG)

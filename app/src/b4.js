@@ -122,7 +122,7 @@ export function b4Routes(H) {
   async function dkDay(env, d, staff) {
     const ts = (await dkList(env)).filter(t => t.on && dkDue(t, d));
     if (!ts.length) return [];
-    staff = staff || await staffNames(env);
+    if (!staff) { const ql = ((await kvGet(env, 'tk_ql')) || []).map(x => x.n); staff = (await staffNames(env)).filter(n => ql.indexOf(n) < 0); }
     const day = await rosterDay(env, d), done = {};
     (await all(env, 'SELECT * FROM dk_do WHERE day=?', d)).forEach(r => { done[r.tid + '|' + r.name] = { at: r.at, note: r.note, files: JSON.parse(r.files || '[]') }; });
     return ts.map(t => {
