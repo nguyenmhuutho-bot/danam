@@ -21,8 +21,9 @@ import { b4Routes } from './b4.js';
 import { chatRoutes } from './chat.js';
 import { eventRoutes } from './event.js';
 import { tuanRoutes } from './tuan.js';
+import { kkRoutes } from './kiemke.js';
 
-const VERSION = '4.27.1';
+const VERSION = '4.28.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -552,7 +553,9 @@ const EV = eventRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail }
 Object.keys(EV).forEach(k => { if (k[0] !== '_') routes[k] = EV[k]; });
 const TUAN = tuanRoutes({ session, kvGet, kvSet, staffNames });
 Object.keys(TUAN).forEach(k => { if (k[0] !== '_') routes[k] = TUAN[k]; });
-const B4 = b4Routes({ session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV });
+const KK = kkRoutes({ session, body, kvGet, notify, staffNames, fail });
+Object.keys(KK).forEach(k => { if (k[0] !== '_') routes[k] = KK[k]; });
+const B4 = b4Routes({ session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK });
 Object.keys(B4).forEach(k => { if (k[0] !== '_') routes[k] = B4[k]; });
 const DASH = dashRoutes({ session, body, kvGet, kvSet, staffNames, fail });
 Object.keys(DASH).forEach(k => { routes[k] = DASH[k]; });
@@ -611,6 +614,7 @@ export default {
       try { await B4._cron(env); } catch (e) { console.error('b4', e); }
       try { await EV._cron(env); } catch (e) { console.error('ev', e); }
       try { await TUAN._cron(env); } catch (e) { console.error('tuan', e); }
+      try { await KK._cron(env); } catch (e) { console.error('kk', e); }
       return;
     }
     await env.DB.batch([

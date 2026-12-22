@@ -23,6 +23,7 @@ export const KINDS = {
   quy:     { name: 'Nộp tiền / kiểm quỹ',              icon: '💰', staff: true },
   dk:      { name: 'Việc định kỳ',                     icon: '🗓', staff: true },
   gn:      { name: 'Ghi nhận nhắc nhở / vi phạm',      icon: '⚠️', staff: true },
+  kk:      { name: 'Kiểm kê (chia nhóm, nhắc hạn)',     icon: '📦', staff: true },
   chat:    { name: 'Tin nhắn khách (Facebook, Zalo)',  icon: '💬', staff: true },
   doso:    { name: 'Nhắc đổ số cuối ngày (21:45)',     icon: '📊', staff: false },
   test:    { name: 'Tin thử',                          icon: '🔔', staff: false }
