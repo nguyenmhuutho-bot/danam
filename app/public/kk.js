@@ -294,9 +294,9 @@
 
   /* ---------- danh mục ---------- */
   function dmEdit(c, after) {
-    const ngs = [...new Set(Q.cat.map(x => x.nganh).filter(Boolean))];
+    const uniq = l => [...new Set(l.map(x => x.nganh).filter(Boolean))], ngs = uniq(Q.cat.filter(x => x.dung || x === c)), ngAll = uniq(Q.cat);
     const s = A().sheet({ title: c ? (c.dung ? 'Sửa nhóm ' : 'Bật dùng nhóm ') + c.ma : 'Thêm nhóm hàng', full: false, html: '<div class="a3c"><label class="a3-lb" for="kdM" style="margin-top:0">Mã nhóm (theo ERP)</label><input class="a3-in" id="kdM" inputmode="numeric" value="' + esc(c ? c.ma : '') + '"' + (c ? ' readonly' : '') + '><label class="a3-lb" for="kdT">Tên nhóm</label><input class="a3-in" id="kdT" value="' + esc(c ? c.ten : '') + '">' +
-      '<label class="a3-lb" for="kdN">Ngành</label><input class="a3-in" id="kdN" list="kdL" value="' + esc(c ? c.nganh : '') + '"><datalist id="kdL">' + ngs.map(n => '<option value="' + esc(n) + '">').join('') + '</datalist><div class="a3-chips" style="margin-top:8px">' + ngs.map(n => '<button type="button" class="a3-chip" data-ng="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div>' +
+      '<label class="a3-lb" for="kdN">Ngành</label><input class="a3-in" id="kdN" list="kdL" value="' + esc(c ? c.nganh : '') + '"><datalist id="kdL">' + ngAll.map(n => '<option value="' + esc(n) + '">').join('') + '</datalist><div class="a3-chips" style="margin-top:8px">' + ngs.map(n => '<button type="button" class="a3-chip" data-ng="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div>' +
       (c && c.dung ? '<label class="a3-row" style="margin-top:14px;min-height:44px"><span class="f1"><b>Đang dùng</b><br><small class="a3-mu">Tick sẵn khi tạo kỳ mới</small></span><input type="checkbox" class="a3-sw" id="kdD" checked></label>' : '') + '<button type="button" class="a3-btn" data-x="luu" style="margin-top:12px">' + (c && !c.dung ? 'Bật dùng nhóm này' : 'Lưu') + '</button></div>' +
       (c ? '<button type="button" class="a3-btn sec" data-x="xoa">Xoá khỏi danh mục</button>' : '') });
     const v = i => s.body.querySelector(i).value;
@@ -323,7 +323,7 @@
       const b = e.target.closest('[data-x]'); if (!b) return;
       run(b, async () => {
         const r0 = docErp(s.body.querySelector('#kdP').value, Q.cat), r = await J('/api/kk/dm', { nhap: r0.l }); await after();
-        s.body.innerHTML = '<div class="a3c"><b>Thêm ' + r.moi + ' nhóm mới' + (r.doiTen ? ', đổi tên ' + r.doiTen + ' nhóm' : '') + '</b><p class="a3-mu" style="margin:6px 0 0">ERP có ' + r0.l.length + ' nhóm.' + (r0.du ? '' : ' Lần dò này chưa đủ, nên dò lại.') + ' Gõ tìm nhóm cần kiểm rồi bật dùng.</p></div>' + (r0.du && r.thieu.length ? '<div class="a3c"><b>' + r.thieu.length + ' nhóm đang dùng không thấy trong ERP</b><p class="a3-mu" style="margin:6px 0 0">' + esc(r.thieu.join(', ')) + '</p></div>' : '');
+        s.body.innerHTML = '<div class="a3c"><b>Thêm ' + r.moi + ' nhóm mới' + (r.doiTen ? ', đổi tên ' + r.doiTen + ' nhóm' : '') + (r.off ? ', bỏ ' + r.off + ' nhóm OFF' : '') + '</b><p class="a3-mu" style="margin:6px 0 0">ERP có ' + r0.l.length + ' nhóm.' + (r0.du ? '' : ' Lần dò này chưa đủ, nên dò lại.') + ' Gõ tìm nhóm cần kiểm rồi bật dùng.</p></div>' + (r0.du && r.thieu.length ? '<div class="a3c"><b>' + r.thieu.length + ' nhóm đang dùng không thấy trong ERP</b><p class="a3-mu" style="margin:6px 0 0">' + esc(r.thieu.join(', ')) + '</p></div>' : '');
       });
     });
   }
