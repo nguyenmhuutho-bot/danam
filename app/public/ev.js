@@ -1,4 +1,4 @@
-/* Event (4.16.0; 4.18.0 thêm Hôm nay · Realtime): tab Số liệu › Event — thẻ navy dự kiến, cần mỗi ngày (thường / cuối tuần), biểu đồ theo ngày, bảng NV, Event cũ.
+/* Event (4.16.0; 4.18.0 thêm Hôm nay · Realtime; 4.22.0 copy ảnh từng bảng, NV + Thi đua 2 cột): tab Số liệu › Event — thẻ navy dự kiến, cần mỗi ngày (thường / cuối tuần), biểu đồ theo ngày, bảng NV, Event cũ.
    Máy chủ app/src/event.js (GET /api/ev, POST /api/ev/cfg, /api/ev/day). Dùng CSS b4kd/b4td/b4c/b4rk/b4f của b4.js. */
 (function () {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -21,36 +21,105 @@
     'html[data-theme=dark] .evp.g{background:rgba(22,163,74,.25);color:#86EFAC}html[data-theme=dark] .evp.y{background:rgba(245,183,10,.22);color:#FCD34D}html[data-theme=dark] .evp.r{background:rgba(225,29,72,.25);color:#FDA4AF}' +
     '.evrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--a-card);border-radius:18px;box-shadow:var(--a-sh);padding:12px 14px;margin:0 0 14px;color:var(--a-ink)}.evrow .w{flex:0 0 38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#FEF1D6;color:#B7791F;font:800 13px "Big Shoulders",sans-serif}' +
     '.evrow .t{flex:1;min-width:0}.evrow .t b{display:block;font-size:14.5px}.evrow .t small{display:block;font-size:12.5px;color:var(--a-mut);margin-top:1px}' +
+    '.evcp{flex:0 0 34px;width:34px;height:34px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;background:var(--a-card);color:var(--a-ink);box-shadow:var(--a-sh);position:relative}.evcp::after{content:"";position:absolute;inset:-5px}.evcp svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.evcp.bz{opacity:.45}' +
+    '.b4h:has(.evcp){align-items:center;gap:10px}.b4h:has(.evcp) h2{flex:1}.evk .r1 .evcp{position:absolute;right:-4px;top:-4px;width:36px;height:36px;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;box-shadow:none}.evk .r1 .evcp:has(+.gear){right:40px}.evk .r1 small{padding-right:80px}' +
+    '.ev2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start}.ev2 .b4c{border-radius:18px;padding:0 0 4px;overflow:hidden}.ev2h{padding:10px 10px 8px;font-size:13.5px;font-weight:800;border-bottom:1px solid var(--a-line)}.ev2h small{display:block;font-size:11.5px;font-weight:600;color:var(--a-mut);margin-top:1px}' +
+    '.ev2r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 4px;align-items:center;padding:8px 10px}.ev2r+.ev2r{border-top:1px solid var(--a-line)}.ev2r.me{background:var(--a-bsoft)}.ev2r b{grid-column:1/-1;font-size:13px;line-height:1.3;font-weight:700;overflow-wrap:anywhere}.ev2r span{font-size:12px;font-weight:600;color:var(--a-mut)}.ev2r .evp{font-style:normal;min-width:42px;padding:2px 6px;font-size:14px}.evp.n{background:var(--a-line);color:var(--a-mut)}.evs{font-style:normal;font-size:10.5px;font-weight:800;color:#15803D;white-space:nowrap}html[data-theme=dark] .evs{color:#86EFAC}' +
+    '.evhost{position:fixed;left:-9999px;top:0;z-index:-1}.evsh{--a-bg:#F2F4F8;--a-card:#fff;--a-ink:#0B1B3F;--a-mut:#4E586E;--a-line:#E3E6EC;--a-bsoft:#E8EFFD;--a-sh:none;box-sizing:border-box;padding:16px;background:#F2F4F8;color:#0B1B3F;font-family:"Be Vietnam Pro",sans-serif}.evsh *{animation:none!important;transition:none!important}.evsh .evcp,.evsh .gear{display:none}.evsh-h{margin:0 2px 12px}.evsh-h b{display:block;font-size:20px;font-weight:800;line-height:1.3}.evsh-h span{display:block;font-size:13px;font-weight:600;color:#4E586E;line-height:1.5}' +
+    '.evsh .b4kd,.evsh .b4c{margin-bottom:0;box-shadow:none}.evsh .evk .r1 small{padding-right:0}.evsh .evt div{box-shadow:none}.evsh .evt .we{box-shadow:none;border:1.5px solid #F5C330}.evsh .evch{overflow:visible;justify-content:space-between}.evsh .evch .fu i{box-shadow:none;border:1.5px dashed #C3CAD6;box-sizing:border-box}' +
+    '.evsh .ev2{grid-template-columns:320px minmax(0,1fr);gap:12px}.evsh .ev2h{font-size:16px;padding:12px 14px 10px}.evsh .ev2h small{font-size:13px}.evsh .ev2r{grid-template-columns:minmax(0,1fr) auto 58px;gap:8px;padding:7px 14px}.evsh .ev2r b{grid-column:auto;font-size:14.5px}.evsh .ev2r span{font-size:14px;color:#0B1B3F;white-space:nowrap}.evsh .ev2r .evp{font-size:16px}' +
     '@keyframes evbl{50%{opacity:.45}}.evk .r1 b.r{animation:evbl 1.6s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.evk .r1 b.r{animation:none}}' +
     '</style>';
   const css = () => { if (!document.getElementById('evcss')) document.head.insertAdjacentHTML('beforeend', CSS); };
   const GEAR = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
 
+  const n2 = n => n == null ? '–' : (+n).toLocaleString('vi-VN', { maximumFractionDigits: Math.abs(n) < 1 ? 2 : 1 });
+  const cpb = k => '<button type="button" class="evcp" data-ev="copy" data-k="' + k + '" aria-label="Copy ảnh"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/></svg></button>';
+
+  /* ---- Copy ảnh từng bảng để dán vào LINE (dựng nền sáng bằng html2canvas, như Dashboard) ---- */
+  let h2c = null;
+  const loadH2c = () => h2c = h2c || new Promise((ok, no) => {
+    if (window.html2canvas) return ok();
+    const e = document.createElement('script'); e.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+    e.onload = ok; e.onerror = () => { h2c = null; e.remove(); no(new Error('Không tải được bộ dựng ảnh, kiểm tra mạng')); };
+    document.head.appendChild(e);
+  });
+  function shotHtml(k, x) {
+    const r = x.rt || {}, gio = r.none || !r.gio ? '' : (r.cuoi ? 'cả ngày ' : 'đến ' + r.gio.replace(':', 'h') + ' · ') + dm(x.today && x.today.d);
+    const M = {
+      card: [460, 'Dự kiến Event', x.last ? 'số đến ' + dm(x.last) : '', () => card(x)],
+      rt: [460, 'Hôm nay · Realtime', gio, () => rtMain(r)],
+      nv: [800, 'Nhân viên · Thi đua hôm nay', gio, () => twoCol(r, true)],
+      day: [Math.max(460, x.days.length * 40 + 90), 'Theo ngày', x.last ? 'số đến ' + dm(x.last) : '', () => tiles(x) + chartBox(x)],
+      all: [500, 'Nhân viên cả Event', 'target mỗi người ' + vn(x.tgNV) + ' tr' + (x.last ? ' · số đến ' + dm(x.last) : ''), () => nvBox(x, true)]
+    }[k];
+    return '<div class="evsh ' + k + '" style="width:' + M[0] + 'px"><div class="evsh-h"><b>' + M[1] + '</b><span>Event ' + esc(x.cfg.name) + ' · ' + dm(x.cfg.from) + '–' + dm(x.cfg.to) + (M[2] ? '<br>' + esc(M[2]) : '') + '</span></div>' + M[3]() + '</div>';
+  }
+  async function shot(k, x) {
+    await loadH2c();
+    const host = document.createElement('div'); host.className = 'evhost'; host.innerHTML = shotHtml(k, x); document.body.appendChild(host);
+    try {
+      try { await Promise.all(['600 14px "Be Vietnam Pro"', '700 14px "Be Vietnam Pro"', '800 14px "Be Vietnam Pro"', '800 20px "Big Shoulders"'].map(f => document.fonts.load(f, 'Đạt 0123'))); } catch (e) {}
+      const el = host.firstElementChild, w = el.offsetWidth, h = el.offsetHeight;
+      const cv = await Promise.race([
+        window.html2canvas(el, { scale: Math.min(w < 600 ? 2.5 : 2, Math.sqrt(15e6 / (w * h))), backgroundColor: '#F2F4F8', logging: false, windowWidth: Math.max(w, 820),
+          ignoreElements: n => n.parentNode === document.body && n !== host && !/^(STYLE|LINK)$/.test(n.tagName),
+          onclone: d => d.documentElement.setAttribute('data-theme', 'light') }),
+        new Promise((_, no) => setTimeout(() => no(new Error('Dựng ảnh quá lâu, thử lại')), 60000))]);
+      const b = await new Promise(ok => cv.toBlob(ok, 'image/png')); if (!b) throw new Error('Không dựng được ảnh'); return b;
+    } finally { host.remove(); }
+  }
+  async function copy(k, x, btn) {
+    if (btn.disabled) return; btn.disabled = true; btn.classList.add('bz');
+    const p = shot(k, x); p.catch(() => {});
+    try {
+      if (!navigator.clipboard || typeof ClipboardItem === 'undefined') throw 0;
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': p })]);   // đưa promise vào để iPhone giữ được thao tác bấm
+      toast('Đã copy ảnh, mở LINE rồi Dán', 'ok');
+    } catch (e) {
+      try {
+        const url = URL.createObjectURL(await p), s = A().sheet({ title: 'Nhấn giữ ảnh để sao chép' });
+        s.body.innerHTML = '<img src="' + url + '" alt="Ảnh bảng Event" style="width:100%;border-radius:14px;display:block;-webkit-touch-callout:default">';
+      } catch (er) { toast(er.message || 'Không dựng được ảnh', 'err'); }
+    }
+    btn.disabled = false; btn.classList.remove('bz');
+  }
+
   function card(x) {
     const c = x.cfg, sc = Math.max(c.tg, c.mt || 0), fill = Math.min(100, x.done / sc * 100);
     return '<div class="b4kd evk"><div class="r1"><small>Event · ' + esc(c.name) + ' · ' + dm(c.from) + '–' + dm(c.to) + '</small>' +
       '<b class="' + x.c + '">' + (x.pDk != null ? x.pDk + '%' : '–') + '</b><i>dự kiến' + (x.last ? ' · số đến ' + dm(x.last) : ' · chưa có số') + '</i>' +
-      (x.admin ? '<button type="button" class="gear" data-ev="cfg" aria-label="Cài đặt Event">' + GEAR + '</button>' : '') + '</div>' +
+      cpb('card') + (x.admin ? '<button type="button" class="gear" data-ev="cfg" aria-label="Cài đặt Event">' + GEAR + '</button>' : '') + '</div>' +
       '<div class="b4bar"><i class="' + x.c + '" style="width:' + fill + '%"></i>' + (c.mt && c.mt > c.tg ? '<u style="left:' + (c.tg / sc * 100) + '%"></u>' : '') + '</div>' +
       '<div class="row"><span>DT <b>' + vn(x.done) + '</b> / ' + vn(c.tg) + ' tr (' + x.p + '%)</span><span>' + (x.het ? 'Đã kết thúc' : x.sap ? 'Bắt đầu ' + dm(x.sap) : 'Còn <b>' + x.conNgay + '</b> ngày') + '</span></div>' +
       '<div class="b4td"><span>Dự kiến<b>' + vn(x.dk) + ' tr</b></span>' + (c.mt ? '<span>Mục tiêu ' + vn(c.mt) + '<b>' + (x.pdkMt != null ? x.pdkMt + '%' : '–') + '</b></span>' : '') +
       '<span>Thời gian đã qua<b>' + x.tienDo + '%</b></span></div></div>';
   }
   /** Hôm nay (Realtime): số từ ảnh Realtime ở Doanh số, so với số Event cần hôm nay */
-  function rtCard(x) {
-    const r = x.rt; if (!r) return '';
-    const hd = s => '<div class="b4h"><h2>Hôm nay · Realtime</h2><span>' + s + '</span></div>';
-    if (r.none) return hd('Chưa có số') + '<div class="b4c"><div class="b4e">Hôm nay Event cần <b>' + vn(r.can) + ' tr</b>.<br>Tải ảnh Realtime ở Doanh số là số tự hiện ở đây.</div></div>';
+  function rtMain(r) {
     const h = Math.floor(r.con / 60), m = r.con % 60;
-    return hd(r.cuoi ? 'Cả ngày' : 'Đến ' + esc(r.gio.replace(':', 'h'))) +
-      '<div class="b4kd evk"><div class="r1"><small>DT hôm nay / Event cần ' + vn(r.can) + ' tr</small><b class="' + r.c + '">' + vn(r.st) + ' tr</b><i>đạt ' + r.p + '%' + (r.cuoi || r.pDk == null ? '' : ' · dự kiến cuối ngày ' + r.pDk + '%') + '</i></div>' +
+    return '<div class="b4kd evk"><div class="r1"><small>DT hôm nay / Event cần ' + vn(r.can) + ' tr</small><b class="' + r.c + '">' + vn(r.st) + ' tr</b><i>đạt ' + r.p + '%' + (r.cuoi || r.pDk == null ? '' : ' · dự kiến cuối ngày ' + r.pDk + '%') + '</i></div>' +
       '<div class="b4bar"><i class="' + r.c + '" style="width:' + Math.min(100, r.p) + '%"></i></div>' +
       '<div class="row"><span>' + (r.thieu > 0 ? 'Còn thiếu <b>' + vn(r.thieu) + '</b> tr' : 'Đã đủ số hôm nay') + '</span><span>' + (r.cuoi || r.con == null ? '' : 'Còn <b>' + h + 'h' + (m ? String(m).padStart(2, '0') : '') + '</b>') + '</span></div>' +
       '<div class="b4td">' + (r.gioCan != null ? '<span>Cần mỗi giờ<b>' + vn(r.gioCan) + ' tr</b></span>' : '') + (r.canMt != null ? '<span>Để đạt mục tiêu<b>' + vn(r.canMt) + ' tr</b></span>' : '') +
-      '<span>Event gồm hôm nay<b>' + vn(r.tong) + ' tr · ' + r.pTong + '%</b></span></div></div>' +
-      (r.nv.length ? '<div class="b4h"><h2>Nhân viên hôm nay</h2><span>Mỗi người cần ' + vn(r.canNV) + ' tr</span></div><div class="b4c">' + r.nv.map((v, i) =>
-        '<div class="b4rk' + (v.me ? ' me' : '') + '"><span class="n' + (i < 3 && v.dt > 0 ? ' g' + (i + 1) : '') + '">' + (i + 1) + '</span><span class="nm">' + esc(v.ten) + (v.me ? ' (bạn)' : '') +
-        '<small>DT ' + vn(v.dt) + ' tr' + (r.cuoi || v.pd == null ? '' : ' · dự kiến ' + v.pd + '%') + '</small></span><span class="evp ' + (v.c || 'r') + '">' + v.p + '%</span></div>').join('') + '</div>' : '');
+      '<span>Event gồm hôm nay<b>' + vn(r.tong) + ' tr · ' + r.pTong + '%</b></span></div></div>';
+  }
+  function rtCard(x) {
+    const r = x.rt; if (!r) return '';
+    const hd = (s, c) => '<div class="b4h"><h2>Hôm nay · Realtime</h2><span>' + s + '</span>' + (c ? cpb('rt') : '') + '</div>';
+    if (r.none) return hd('Chưa có số') + '<div class="b4c"><div class="b4e">Hôm nay Event cần <b>' + vn(r.can) + ' tr</b>.<br>Tải ảnh Realtime ở Doanh số là số tự hiện ở đây.</div></div>';
+    return hd(r.cuoi ? 'Cả ngày' : 'Đến ' + esc(r.gio.replace(':', 'h')), 1) +
+      rtMain(r) +
+      '<div class="b4h"><h2>Nhân viên · Thi đua hôm nay</h2>' + cpb('nv') + '</div>' + twoCol(r);
+  }
+  /** 2 cột: nhân viên / target Event · môn thi đua của siêu thị / target Event */
+  function twoCol(r, shot) {
+    const rw = (ten, so, p, c, me) => '<div class="ev2r' + (me ? ' me' : '') + '"><b>' + ten + '</b><span>' + so + '</span><em class="evp ' + (c || 'n') + '">' + (p == null ? '–' : p + '%') + '</em></div>';
+    const ct = r.ct || [], dat = ct.filter(m => m.c === 'g').length;
+    return '<div class="ev2"><div class="b4c"><div class="ev2h">Nhân viên<small>Target ' + vn(r.canNV) + ' tr/người</small></div>' +
+      (r.nv.length ? r.nv.map(v => rw(esc(v.ten) + (v.me && !shot ? ' (bạn)' : ''), vn(v.dt) + ' / ' + vn(r.canNV) + ' tr', v.p, v.c || 'r', v.me && !shot)).join('') : '<div class="b4e">Chưa có số nhân viên</div>') +
+      '</div><div class="b4c"><div class="ev2h">Thi đua siêu thị<small>' + (ct.length ? 'Đạt ' + dat + '/' + ct.length + ' · ' : '') + 'target ' + r.td + '%</small></div>' +
+      (ct.length ? ct.map(m => rw(esc(m.ten) + (m.vs ? ' <i class="evs">✓ Về số</i>' : ''), n2(m.th) + ' / ' + n2(m.tg) + (m.sl ? '' : ' tr'), m.p, m.c)).join('') : '<div class="b4e">Chưa có ảnh thi đua trong ngày</div>') + '</div></div>';
   }
   function tiles(x) {
     const n = x.tg; if (!n) return '';
@@ -60,8 +129,11 @@
       (x.mt ? '<div class="evmt">Để đạt mục tiêu ' + vn(x.cfg.mt) + ' tr: ngày thường <b>' + vn(x.mt.wd) + '</b> · cuối tuần <b>' + vn(x.mt.we) + '</b> · còn thiếu <b>' + vn(x.mt.thieu) + '</b> tr</div>' : '');
   }
   function chart(x) {
+    return '<div class="b4h"><h2>Theo ngày</h2>' + (x.admin ? '<span>Chạm cột để sửa số</span>' : '') + cpb('day') + '</div>' + chartBox(x);
+  }
+  function chartBox(x) {
     const mx = Math.max(1, ...x.days.map(d => Math.max(d.st || 0, d.need || 0)));
-    return '<div class="b4h"><h2>Theo ngày</h2>' + (x.admin ? '<span>Chạm cột để sửa số</span>' : '') + '</div><div class="b4c"><div class="evch">' + x.days.map(d => {
+    return '<div class="b4c"><div class="evch">' + x.days.map(d => {
       const v = d.st != null ? d.st : d.need, h = Math.max(4, v / mx * 100);
       return '<button type="button" class="' + (d.st != null ? d.c : 'fu') + (d.we ? ' we' : '') + (d.today ? ' td' : '') + '" data-ev="day" data-d="' + d.d + '" aria-label="' + dm(d.d) + ': ' + (d.st != null ? vn(d.st) + ' tr, ' + d.p + '%' : 'cần ' + vn(d.need) + ' tr') + '">' +
         '<em>' + (d.st != null ? d.p + '%' : '') + '</em><span class="bx"><i style="height:' + h + '%"></i>' + (d.st != null ? '<u style="bottom:' + (d.need / mx * 100) + '%"></u>' : '') + '</span><small>' + thu(d.d) + '<br>' + d.d.slice(8) + '</small></button>';
@@ -69,8 +141,11 @@
   }
   function nvList(x) {
     if (!x.nv.length) return '';
-    return '<div class="b4h"><h2>Nhân viên cả Event</h2><span>Target mỗi người ' + vn(x.tgNV) + ' tr</span></div><div class="b4c">' + x.nv.map(v =>
-      '<div class="b4rk' + (v.me ? ' me' : '') + '"><span class="n' + (v.rank <= 3 && v.dt > 0 ? ' g' + v.rank : '') + '">' + v.rank + '</span><span class="nm">' + esc(v.ten) + (v.me ? ' (bạn)' : '') +
+    return '<div class="b4h"><h2>Nhân viên cả Event</h2><span>Target mỗi người ' + vn(x.tgNV) + ' tr</span>' + cpb('all') + '</div>' + nvBox(x);
+  }
+  function nvBox(x, shot) {
+    return '<div class="b4c">' + x.nv.map(v =>
+      '<div class="b4rk' + (v.me && !shot ? ' me' : '') + '"><span class="n' + (v.rank <= 3 && v.dt > 0 ? ' g' + v.rank : '') + '">' + v.rank + '</span><span class="nm">' + esc(v.ten) + (v.me && !shot ? ' (bạn)' : '') +
       '<small>DT ' + vn(v.dt) + ' tr · ' + (v.p != null ? v.p : 0) + '% target' + (v.dk != null ? ' · dự kiến ' + vn(v.dk) + ' tr' : '') + '</small></span><span class="evp ' + (v.c || 'r') + '">' + (v.pd != null ? v.pd + '%' : '–') + '</span></div>').join('') + '</div>';
   }
   function oldList(o) {
@@ -84,13 +159,15 @@
 
   function cfgSheet(cur, done) {
     css();
-    const c = cur || { name: '', from: '', to: '', tg: '', mt: '', wk: 150, see: false };
+    const c = cur || { name: '', from: '', to: '', tg: '', mt: '', wk: 150, td: 120, see: false };
     const s = A().sheet({ title: cur ? 'Cài đặt Event' : 'Tạo Event' });
     s.body.innerHTML = '<div class="b4f"><label class="lb">Tên Event</label><input class="a3-in" id="evN" value="' + esc(c.name) + '" placeholder="VD: Sale 12.12">' +
       '<div class="a3-row" style="gap:8px"><div style="flex:1"><label class="lb">Từ ngày</label><input class="a3-in" type="date" id="evF" value="' + esc(c.from) + '"></div><div style="flex:1"><label class="lb">Đến ngày</label><input class="a3-in" type="date" id="evT" value="' + esc(c.to) + '"></div></div>' +
       '<div class="a3-row" style="gap:8px"><div style="flex:1"><label class="lb">Target (triệu)</label><input class="a3-in" id="evTg" inputmode="decimal" value="' + esc(c.tg) + '"></div><div style="flex:1"><label class="lb">Mục tiêu (triệu)</label><input class="a3-in" id="evMt" inputmode="decimal" value="' + esc(c.mt || '') + '" placeholder="Không bắt buộc"></div></div>' +
       '<label class="lb">Cuối tuần T6–T7–CN so với ngày thường (%)</label><input class="a3-in" id="evWk" inputmode="numeric" value="' + esc(c.wk || 100) + '">' +
       '<div class="b4mu" style="margin:-4px 0 8px">VD 150 = mỗi ngày cuối tuần cần gấp 1,5 lần ngày thường. Target NV = target chia đều cho NV.</div>' +
+      '<label class="lb">Target thi đua so với ngày thường (%)</label><input class="a3-in" id="evTd" inputmode="numeric" value="' + esc(c.td || 120) + '">' +
+      '<div class="b4mu" style="margin:-4px 0 8px">VD 120 = mỗi môn cần bán gấp 1,2 lần target ngày thường, áp dụng mọi ngày trong Event.</div>' +
       '<div class="b4sw"><span><b>Cho nhân viên xem</b><small>Tắt thì chỉ Quản lý thấy Event</small></span><input type="checkbox" id="evSee"' + (c.see ? ' checked' : '') + '></div>' +
       '<button type="button" class="a3-btn" id="evSave" style="width:100%;margin-top:12px">Lưu</button>' +
       (cur ? '<button type="button" class="a3-btn sec" id="evEnd" style="width:100%;margin-top:10px">Kết thúc Event, lưu vào Event đã qua</button>' : '') +
@@ -99,7 +176,7 @@
     s.body.querySelector('#evSave').onclick = async e => {
       const b = e.currentTarget; b.disabled = true;
       try {
-        await J('/api/ev/cfg', { name: v('evN'), from: v('evF'), to: v('evT'), tg: v('evTg'), mt: v('evMt'), wk: v('evWk'), see: s.body.querySelector('#evSee').checked });
+        await J('/api/ev/cfg', { name: v('evN'), from: v('evF'), to: v('evT'), tg: v('evTg'), mt: v('evMt'), wk: v('evWk'), td: v('evTd'), see: s.body.querySelector('#evSee').checked });
         toast('Đã lưu Event', 'ok'); s.close(); done();
       } catch (er) { toast(er.message, 'err'); b.disabled = false; }
     };
@@ -124,7 +201,7 @@
 
   /** Vẽ cả màn Event vào el */
   function block(el) {
-    css();
+    css(); loadH2c().catch(() => {});
     let X = null;
     const draw = async () => {
       if (!el.innerHTML) el.innerHTML = '<div class="sk" style="height:180px;border-radius:20px"></div>';
@@ -140,6 +217,7 @@
     el.onclick = e => {
       const b = e.target.closest('[data-ev]'); if (!b) return;
       const k = b.dataset.ev;
+      if (k === 'copy') { if (X) copy(b.dataset.k, X, b); return; }
       if (k === 'cfg') return cfgSheet(X && X.cfg, draw);
       if (k === 'new') return cfgSheet(null, draw);
       if (k === 'day' && X && X.admin) return daySheet(X, b.dataset.d, draw);
