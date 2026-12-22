@@ -349,8 +349,8 @@ html[data-theme=dark] .a3-seg.sl .pill{background:#48484A}
 .nt.done{opacity:.0}
 .nt.done.shown{opacity:.72}
 /* đảo thông báo kiểu Dynamic Island */
-.isl{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));z-index:95;width:min(380px,calc(100% - 24px));transform:translate(-50%,-140%) scale(.6);border-radius:26px;background:#0B0B0F;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 20px 40px -14px rgba(0,0,0,.6);transition:transform .6s var(--a-spring),border-radius .4s;cursor:pointer}
-.isl.on{transform:translate(-50%,0) scale(1)}
+.isl{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));z-index:95;width:min(380px,calc(100% - 24px));transform:translate(-50%,-140%) scale(.6);border-radius:26px;background:#0B0B0F;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 20px 40px -14px rgba(0,0,0,.6);visibility:hidden;transition:transform .6s var(--a-spring),border-radius .4s,visibility 0s .6s;cursor:pointer}
+.isl.on{transform:translate(-50%,0) scale(1);visibility:visible;transition:transform .6s var(--a-spring),border-radius .4s,visibility 0s}
 .isl .ni{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:#1F6FEB;flex:none}
 .isl .ni .ic{width:20px;height:20px}
 .isl .tx{flex:1;min-width:0}
@@ -397,8 +397,8 @@ html[data-theme=dark] .sk::after{background:linear-gradient(90deg,transparent,rg
 .ptr.spin img{animation:a3-spin .8s linear infinite}
 @keyframes a3-spin{to{transform:rotate(360deg)}}
 /* mất mạng */
-.off-b{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));z-index:96;transform:translate(-50%,-160%);background:#1C1C1E;color:#fff;border-radius:20px;padding:10px 16px;font-weight:700;font-size:13.5px;box-shadow:0 10px 30px -10px rgba(0,0,0,.5);transition:transform .5s var(--a-spring);white-space:nowrap}
-.off-b.on{transform:translate(-50%,0)}
+.off-b{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));z-index:96;transform:translate(-50%,-160%);background:#1C1C1E;color:#fff;border-radius:20px;padding:10px 16px;font-weight:700;font-size:13.5px;box-shadow:0 10px 30px -10px rgba(0,0,0,.5);visibility:hidden;transition:transform .5s var(--a-spring),visibility 0s .5s;white-space:nowrap}
+.off-b.on{transform:translate(-50%,0);visibility:visible;transition:transform .5s var(--a-spring),visibility 0s}
 .off-b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#FF5470;margin-right:8px;vertical-align:1px;animation:a3-blink 1s infinite}
 /* hướng dẫn lần đầu */
 .co{position:fixed;inset:0;z-index:98}

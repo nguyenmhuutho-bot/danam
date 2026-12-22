@@ -28,7 +28,7 @@
     '.b4xr .t{flex:1;min-width:0}.b4xr .t b{display:block;font-size:14.5px;font-weight:700}.b4xr .t small{display:block;font-size:12.5px;color:var(--a-mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}' +
     '.b4xr .v{font:800 24px/1 "Big Shoulders","Be Vietnam Pro",sans-serif;color:var(--a-red);min-width:28px;text-align:right}.b4x.sum .b4xr .v{color:#D97706}.b4xr .v.n{color:var(--a-ink)}.b4xr .chev{width:16px;height:16px;opacity:.4}' +
     'html[data-theme=dark] .b4xr .w{background:color-mix(in srgb,var(--tc,#FF5470) 24%,transparent);color:color-mix(in srgb,var(--tc,#FF5470) 55%,#fff)}' +
-    '.b4x.st .b4xr{animation:none}' +
+    '.b4x.b4same .b4xr{animation:none}' +
     '.b4xr+.b4xr{border-top:1px solid var(--a-line)}.b4x .pad{height:6px}' +
     '.b4xsum{display:flex;gap:8px;padding:2px 14px 8px}.b4xsum div{flex:1;background:var(--a-bsoft);border-radius:14px;padding:8px;text-align:center}.b4xsum b{display:block;font:800 22px/1.05 "Big Shoulders",sans-serif}.b4xsum small{font-size:11.5px;font-weight:700;color:var(--a-mut)}' +
     '.b4nl{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--a-line)}.b4nl:first-child{border-top:0}.b4nl span{flex:1;font-weight:700}.b4nl small{display:block;font-weight:600;color:var(--a-mut);font-size:12.5px}' +
@@ -192,7 +192,7 @@
     if (pos === 'top') {   // dòng chỉ lướt vào khi nội dung đổi (không chớp mỗi lần làm mới)
       if (lvl() < 2) return '';
       const h = xlHtml(d), same = h === B.lx; B.lx = h;
-      return same ? h.replace(/^<div class="b4x/, '<div class="b4x st') : h;
+      return same ? h.replace(/^<div class="b4x/, '<div class="b4x b4same') : h;
     }
     if (pos === 'mid') {
       let h = d.ev && window.EV ? EV.row(d.ev) : '';
