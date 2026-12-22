@@ -496,7 +496,8 @@
     const sec = (has, id, ph) => '<input class="a3-in" id="' + id + '" type="password" autocomplete="off" placeholder="' + (has ? 'Đã lưu · nhập để đổi' : ph) + '">';
     const draw = () => {
       const f = D.fb, z = D.zl, c = D.cfg;
-      const sub = f.sub ? (f.sub.app === 'ok' && f.sub.page === 'ok' ? '<span class="ok">Đang nhận tin' + (f.sub.feed === 'ok' ? ' + bình luận' : '') + '</span>' + (f.sub.feed && f.sub.feed !== 'ok' ? '<br><span class="bad">Chưa nhận bình luận: ' + esc(f.sub.feed) + '</span>' : '') : '<span class="bad">Đăng ký nhận tin lỗi: ' + esc(f.sub.app !== 'ok' ? f.sub.app : f.sub.page) + '</span>') : '';
+      const cp = f.cpoll || {}, cpTxt = cp.err ? '<br><span class="bad">Chưa đọc được bình luận: thiếu quyền pages_read_user_content (thêm quyền rồi bấm Kết nối Fanpage lại)</span>' : cp.at ? '<br><span class="ok">Đọc bình luận mỗi 2 phút</span>' : '';
+      const sub = (f.sub ? (f.sub.app === 'ok' && f.sub.page === 'ok' ? '<span class="ok">Đang nhận tin (đọc hộp thư mỗi phút)</span>' : '<span class="bad">Đăng ký nhận tin lỗi: ' + esc(f.sub.app !== 'ok' ? f.sub.app : f.sub.page) + '</span>') : '') + cpTxt;
       const zexp = z.exp ? Math.round((z.exp - Date.now()) / 3600e3) : 0;
       const q = k => '<button type="button" class="chQ" data-h="' + k + '" aria-label="Hướng dẫn">?</button>';
       const sw = (id, on, t, k) => '<label class="chS1"><span>' + t + '</span>' + (k ? q(k) : '') + '<input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '></label>';

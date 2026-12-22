@@ -845,6 +845,41 @@ export function chatRoutes(H) {
     st.lock = 0; await kvSet(env, POLL, st);
   }
 
+  /* 4.16.0: đọc bình luận Fanpage mỗi 2 phút (webhook feed cũng chỉ gửi bình luận của người có vai trò trong app).
+     Cần quyền pages_read_user_content trong mã Fanpage; thiếu quyền thì ghi lỗi, 30 phút thử lại. kv chat_cpoll {t, at, err} */
+  const CPOLL = 'chat_cpoll';
+  async function fbCmtPoll(env, s) {
+    if (!fbOn(s) || !s.fb.pageToken) return;
+    const st = (await kvGet(env, CPOLL)) || {};
+    const tk = hex(await sha256(s.fb.pageToken)).slice(0, 10);   // kết nối lại Fanpage (mã mới) → thử ngay, không chờ 30 phút
+    if (st.at && st.tk === tk && now() - st.at < (st.err ? 30 * 60000 : 110000)) return;
+    st.at = now(); st.tk = tk; await kvSet(env, CPOLL, st);
+    const since = (st.t || now() - 3 * 3600e3) - 180000, tok = encodeURIComponent(s.fb.pageToken);
+    try {
+      const j = await fbJ(GV + '/' + s.fb.pageId + '/posts?fields=id,permalink_url,comments.order(reverse_chronological).limit(15){id,from,message,created_time,attachment}&limit=15&access_token=' + tok);
+      const list = [];
+      for (const p of j.data || []) for (const c of ((p.comments || {}).data || [])) {
+        const at = Date.parse(c.created_time);
+        if (at < since || !c.from || String(c.from.id) === String(s.fb.pageId)) continue;
+        list.push({ p, c, at });
+      }
+      list.sort((a, b) => a.at - b.at);
+      let maxT = st.t || 0;
+      for (const { p, c, at } of list) {
+        maxT = Math.max(maxT, at);
+        if (await first(env, 'SELECT id FROM chat_msg WHERE mid=?', 'c:' + c.id)) continue;
+        const img = c.attachment && c.attachment.media && c.attachment.media.image && c.attachment.media.image.src;
+        try {
+          const r = await ingest(env, { src: 'fb', uid: String(c.from.id), mid: 'c:' + c.id, dir: 'in', text: c.message || '', name: c.from.name || '', cmt: c.id,
+            att: [{ t: 'comment', url: p.permalink_url || '' }].concat(img ? [{ t: 'image', url: img }] : []), at });
+          if (r && now() - at < 600000) await onInbound(env, r);
+        } catch (e) { console.error('fb cmt ingest', e && e.message); }
+      }
+      st.t = Math.max(maxT, now() - 120000); st.err = ''; st.n = (st.n || 0) + list.length;
+    } catch (e) { st.err = String(e.message || e).slice(0, 200); }
+    await kvSet(env, CPOLL, st);
+  }
+
   /* ---------------- cron mỗi phút ---------------- */
   async function cron(env) {
     const s = await secOf(env);
@@ -855,6 +890,7 @@ export function chatRoutes(H) {
     }
     try { await impStep(env); } catch (e) { console.error('chat imp', e.message); }
     try { await fbPoll(env, s); } catch (e) { console.error('fb poll', e && e.message); }
+    try { await fbCmtPoll(env, s); } catch (e) { console.error('fb cmt poll', e && e.message); }
     const cfg = await cfgOf(env), t = nowInfo_();
     if (!openNow(cfg, t)) return;
     await cols(env);
@@ -1157,7 +1193,7 @@ export function chatRoutes(H) {
       return {
         cfg, staff: await staffNames(env), duty: { auto, ov: ov.date === t.date ? ov.n || '' : '' },
         privacy: o + '/privacy.html',
-        fb: { appId: s.fb.appId || '', hasSecret: !!s.fb.appSecret, cfgId: s.fb.cfgId || '', page: s.fb.pageId ? { id: s.fb.pageId, name: s.fb.pageName } : null, sub: s.fb.sub || null,
+        fb: { appId: s.fb.appId || '', hasSecret: !!s.fb.appSecret, cfgId: s.fb.cfgId || '', page: s.fb.pageId ? { id: s.fb.pageId, name: s.fb.pageName } : null, sub: s.fb.sub || null, cpoll: await (async () => { const c = (await kvGet(env, CPOLL)) || {}; return { err: c.err || '', at: c.at || 0 }; })(),
           pages: (s.fb.pages || []).map(p => ({ id: p.id, name: p.name })), hook: o + '/api/fb/hook', verify: s.fb.verify, cb: o + '/api/chat/fb/cb' },
         zl: { appId: s.zl.appId || '', hasSecret: !!s.zl.appSecret, hasOa: !!s.zl.oaSecret, oa: s.zl.access ? { id: s.zl.oaId || '', name: s.zl.oaName || '' } : null, exp: s.zl.exp || 0, err: s.zl.err || '',
           hook: o + '/api/zalo/hook', cb: o + '/api/chat/zalo/cb', domain: o, verifyFile: zv.code ? 'zalo_verifier' + zv.code + '.html' : '' }
@@ -1215,7 +1251,7 @@ export function chatRoutes(H) {
       if (!s.fb.appId || !s.fb.appSecret) fail(400, 'Nhập App ID và App Secret trước.');
       const v = rndStr(16); s.fbState = { v, t: now() }; await saveSec(env, s);
       const q = { client_id: s.fb.appId, redirect_uri: url.origin + '/api/chat/fb/cb', state: v, response_type: 'code' };
-      if (s.fb.cfgId) q.config_id = s.fb.cfgId; else q.scope = 'pages_show_list,pages_messaging,pages_manage_metadata,pages_read_engagement';
+      if (s.fb.cfgId) q.config_id = s.fb.cfgId; else q.scope = 'pages_show_list,pages_messaging,pages_manage_metadata,pages_read_engagement,pages_read_user_content';
       return { url: 'https://www.facebook.com/v23.0/dialog/oauth?' + new URLSearchParams(q) };
     },
     /** Cách dự phòng: dán mã truy cập lấy ở Graph API Explorer */
