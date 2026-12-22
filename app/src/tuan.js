@@ -115,6 +115,13 @@ export function tuanRoutes(H) {
       const s = await session(env, req);
       let d = String(url.searchParams.get('d') || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) d = nowInfo_().date;
       return view(env, s, weekAt(d));
+    },
+    /** Số thi đua từng ngày trong tháng (Dashboard cộng vào lũy kế để biết môn đã về số): {d:{'YYYY-MM-DD':{môn: thực hiện}}} */
+    'GET /api/tuan/ct': async (env, req) => {
+      await session(env, req);
+      const ym = nowInfo_().date.slice(0, 7), D = await days(env, { from: ym + '-01', to: ym + '-31' }), d = {};
+      Object.keys(D).forEach(k => { const c = D[k].ct; if (!c) return; d[k] = {}; Object.keys(c).forEach(t => { d[k][t] = c[t].th || 0; }); });
+      return { d };
     }
   };
 }

@@ -2,6 +2,7 @@
 // Số mỗi ngày lấy từ bản "Cuối ngày" của Dashboard (dash_doc meta/baoCaoNgay.cuoiNgay: tongDT + nv[{ma,ten,dt}], đơn vị triệu),
 // cộng dồn vào kv ev_days (bản Cuối ngày bị ghi đè mỗi ngày nên phải chép ra). Target NV = target ÷ số NV (chia đều).
 // kv: ev_cfg {id,name,from,to,tg,mt,wk,see} · ev_days {id, d:{'YYYY-MM-DD':{st,nv:{ma:{dt,ten}},gio,tay}}} · ev_old [tóm tắt Event cũ]
+// Realtime hôm nay (4.18.0): rt = bản Realtime (sau 20:00: Cuối ngày) của Dashboard, so với số Event cần hôm nay; không ghi vào ev_days.
 // Cron 21:45 mỗi ngày: chưa có số Cuối ngày hôm nay → nhắc ADMIN + Trưởng ca đổ số (loại `doso`).
 import { nowInfo_, addDays_ } from './gas/core.js';
 import { maMap } from './dash.js';
@@ -80,6 +81,31 @@ export function eventRoutes(H) {
     };
   }
 
+  /** Số Event hôm nay theo bản Realtime mới nhất của Dashboard. null = hôm nay ngoài Event / chưa có ảnh hôm nay. */
+  async function realtime(env, c, D, x) {
+    const t = nowInfo_(); if (t.date < c.from || t.date > c.to) return null;
+    const B = (await docOf(env, 'meta/baoCaoNgay')) || {}, ok = R => R && dmy2iso(R.ngay) === t.date && R.tongDT != null;
+    const cuoi = ok(B.cuoiNgay), R = cuoi ? B.cuoiNgay : ok(B.realtime) ? B.realtime : null;
+    const wk = (c.wk || 100) / 100, w = d => isWe(d) ? wk : 1;
+    let truoc = 0, W = 0;   // đã đạt trước hôm nay · trọng số từ hôm nay tới hết Event
+    for (let d = c.from; d <= c.to; d = addDays_(d, 1)) { if (d < t.date) truoc += (D.d[d] && D.d[d].st) || 0; else W += w(d); }
+    const canOf = g => g ? r1(Math.max(0, g - truoc) / W * w(t.date)) : null;
+    const can = canOf(c.tg), out = { can, canMt: canOf(c.mt), we: isWe(t.date), cuoi };
+    if (!R) return Object.assign(out, { none: true });
+    const MO = 450, DONG = 1320, g = /^(\d{1,2}):(\d{2})/.exec(R.gio || '');   // giờ bán 7h30–22h (giống ảnh Realtime)
+    const qua = cuoi ? DONG - MO : g ? Math.min(DONG - MO, Math.max(0, +g[1] * 60 + +g[2] - MO)) : null, con = qua == null ? null : DONG - MO - qua;
+    const pc = (v, n) => n ? Math.round(v / n * 100) : v > 0 || n === 0 ? 100 : null;
+    const st = r1(+R.tongDT), dk = qua ? r1(st / qua * (DONG - MO)) : null, thieu = r1(Math.max(0, can - st));
+    const canNV = r1(can / x.nN), info = {}; x.nv.forEach(v => { info[v.ma] = v; });
+    const nv = (R.nv || []).filter(v => v && info[String(v.ma)] && num(v.dt) != null).map(v => {
+      const i = info[String(v.ma)], dt = r1(+v.dt), dkN = qua ? dt / qua * (DONG - MO) : null, pd = dkN == null ? null : pc(dkN, canNV);
+      return { ma: i.ma, ten: i.ten, me: i.me, dt, p: pc(dt, canNV), pd, c: cls(pd) };
+    }).sort((a, b) => b.dt - a.dt);
+    const pDk = dk == null ? null : pc(dk, can), tong = r1(truoc + st);
+    return Object.assign(out, { gio: R.gio || '', st, p: pc(st, can), dk, pDk, c: cls(pDk), thieu, con, gioCan: con > 0 && thieu > 0 ? r1(thieu / (con / 60)) : null,
+      tong, pTong: Math.round(tong / c.tg * 100), canNV, nv });
+  }
+
   async function myMa(env, s) {
     if (s.level >= 2 && s.role === 'admin') return '';
     const m = await maMap(env, staffNames, kvGet).catch(() => ({}));
@@ -125,7 +151,8 @@ export function eventRoutes(H) {
       const old = s.level >= 2 || (c && c.see) ? ((await kvGet(env, 'ev_old')) || []) : [];
       if (!c || !canSee(s, c)) return { admin: s.level >= 2, none: true, old };
       await capture(env).catch(() => {});
-      const x = await compute(env, c, await daysOf(env, c), await myMa(env, s));
+      const D = await daysOf(env, c), x = await compute(env, c, D, await myMa(env, s));
+      x.rt = await realtime(env, c, D, x).catch(e => { console.warn('ev rt', e && e.message); return null; });
       return Object.assign(x, { admin: s.level >= 2, old });
     },
     /** Cài đặt Event (ADMIN). {name, from, to, tg, mt, wk, see} · {end:true} = kết thúc + lưu vào Event cũ */

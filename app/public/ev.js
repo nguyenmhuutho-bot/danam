@@ -1,4 +1,4 @@
-/* Event (4.16.0): tab Số liệu › Event — thẻ navy dự kiến, cần mỗi ngày (thường / cuối tuần), biểu đồ theo ngày, bảng NV, Event cũ.
+/* Event (4.16.0; 4.18.0 thêm Hôm nay · Realtime): tab Số liệu › Event — thẻ navy dự kiến, cần mỗi ngày (thường / cuối tuần), biểu đồ theo ngày, bảng NV, Event cũ.
    Máy chủ app/src/event.js (GET /api/ev, POST /api/ev/cfg, /api/ev/day). Dùng CSS b4kd/b4td/b4c/b4rk/b4f của b4.js. */
 (function () {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -36,6 +36,22 @@
       '<div class="b4td"><span>Dự kiến<b>' + vn(x.dk) + ' tr</b></span>' + (c.mt ? '<span>Mục tiêu ' + vn(c.mt) + '<b>' + (x.pdkMt != null ? x.pdkMt + '%' : '–') + '</b></span>' : '') +
       '<span>Thời gian đã qua<b>' + x.tienDo + '%</b></span></div></div>';
   }
+  /** Hôm nay (Realtime): số từ ảnh Realtime ở Doanh số, so với số Event cần hôm nay */
+  function rtCard(x) {
+    const r = x.rt; if (!r) return '';
+    const hd = s => '<div class="b4h"><h2>Hôm nay · Realtime</h2><span>' + s + '</span></div>';
+    if (r.none) return hd('Chưa có số') + '<div class="b4c"><div class="b4e">Hôm nay Event cần <b>' + vn(r.can) + ' tr</b>.<br>Tải ảnh Realtime ở Doanh số là số tự hiện ở đây.</div></div>';
+    const h = Math.floor(r.con / 60), m = r.con % 60;
+    return hd(r.cuoi ? 'Cả ngày' : 'Đến ' + esc(r.gio.replace(':', 'h'))) +
+      '<div class="b4kd evk"><div class="r1"><small>DT hôm nay / Event cần ' + vn(r.can) + ' tr</small><b class="' + r.c + '">' + vn(r.st) + ' tr</b><i>đạt ' + r.p + '%' + (r.cuoi || r.pDk == null ? '' : ' · dự kiến cuối ngày ' + r.pDk + '%') + '</i></div>' +
+      '<div class="b4bar"><i class="' + r.c + '" style="width:' + Math.min(100, r.p) + '%"></i></div>' +
+      '<div class="row"><span>' + (r.thieu > 0 ? 'Còn thiếu <b>' + vn(r.thieu) + '</b> tr' : 'Đã đủ số hôm nay') + '</span><span>' + (r.cuoi || r.con == null ? '' : 'Còn <b>' + h + 'h' + (m ? String(m).padStart(2, '0') : '') + '</b>') + '</span></div>' +
+      '<div class="b4td">' + (r.gioCan != null ? '<span>Cần mỗi giờ<b>' + vn(r.gioCan) + ' tr</b></span>' : '') + (r.canMt != null ? '<span>Để đạt mục tiêu<b>' + vn(r.canMt) + ' tr</b></span>' : '') +
+      '<span>Event gồm hôm nay<b>' + vn(r.tong) + ' tr · ' + r.pTong + '%</b></span></div></div>' +
+      (r.nv.length ? '<div class="b4h"><h2>Nhân viên hôm nay</h2><span>Mỗi người cần ' + vn(r.canNV) + ' tr</span></div><div class="b4c">' + r.nv.map((v, i) =>
+        '<div class="b4rk' + (v.me ? ' me' : '') + '"><span class="n' + (i < 3 && v.dt > 0 ? ' g' + (i + 1) : '') + '">' + (i + 1) + '</span><span class="nm">' + esc(v.ten) + (v.me ? ' (bạn)' : '') +
+        '<small>DT ' + vn(v.dt) + ' tr' + (r.cuoi || v.pd == null ? '' : ' · dự kiến ' + v.pd + '%') + '</small></span><span class="evp ' + (v.c || 'r') + '">' + v.p + '%</span></div>').join('') + '</div>' : '');
+  }
   function tiles(x) {
     const n = x.tg; if (!n) return '';
     const wk = x.cfg.wk || 100;
@@ -53,7 +69,7 @@
   }
   function nvList(x) {
     if (!x.nv.length) return '';
-    return '<div class="b4h"><h2>Nhân viên</h2><span>Target mỗi người ' + vn(x.tgNV) + ' tr</span></div><div class="b4c">' + x.nv.map(v =>
+    return '<div class="b4h"><h2>Nhân viên cả Event</h2><span>Target mỗi người ' + vn(x.tgNV) + ' tr</span></div><div class="b4c">' + x.nv.map(v =>
       '<div class="b4rk' + (v.me ? ' me' : '') + '"><span class="n' + (v.rank <= 3 && v.dt > 0 ? ' g' + v.rank : '') + '">' + v.rank + '</span><span class="nm">' + esc(v.ten) + (v.me ? ' (bạn)' : '') +
       '<small>DT ' + vn(v.dt) + ' tr · ' + (v.p != null ? v.p : 0) + '% target' + (v.dk != null ? ' · dự kiến ' + vn(v.dk) + ' tr' : '') + '</small></span><span class="evp ' + (v.c || 'r') + '">' + (v.pd != null ? v.pd + '%' : '–') + '</span></div>').join('') + '</div>';
   }
@@ -117,7 +133,7 @@
         el.innerHTML = '<div class="b4c"><div class="b4e">Chưa có Event nào đang chạy.' + (X.admin ? '<br><button type="button" class="a3-btn" data-ev="new" style="margin-top:12px">Tạo Event</button>' : '') + '</div></div>' + oldList(X.old);
         return;
       }
-      el.innerHTML = card(X) + tiles(X) + chart(X) + nvList(X) + oldList(X.old);
+      el.innerHTML = card(X) + rtCard(X) + tiles(X) + chart(X) + nvList(X) + oldList(X.old);
       const ch = el.querySelector('.evch .td') || el.querySelector('.evch .fu');
       if (ch) ch.scrollIntoView({ block: 'nearest', inline: 'center' });
     };
