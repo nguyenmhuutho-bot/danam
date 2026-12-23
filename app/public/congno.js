@@ -1,4 +1,4 @@
-/* Công nợ (4.40.0): đơn đã xuất mà chưa thu đủ tiền, app tự đọc từ sheet công nợ hệ thống; NV thu xong phải nộp ảnh bill. Máy chủ app/src/congno.js (/api/cn*).
+/* Công nợ (4.41.0): đơn đã xuất mà chưa thu đủ tiền, app tự đọc từ sheet công nợ hệ thống; NV thu xong phải nộp ảnh bill. Máy chủ app/src/congno.js (/api/cn*).
    Dùng lại CSS qs- + ô ảnh của quyst.js (window.QST); CSS riêng bắt đầu bằng cn5-. */
 (function () {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

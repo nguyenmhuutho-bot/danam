@@ -1055,7 +1055,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     const x = window.B4 && B4.snv && B4.snv(), d = x && x.ca;
     return T('q_snv', 'Sổ nhắc việc', 'clock', 'amber', !d ? { sub: 'Nợ khuyến mãi, bao giá, khách hẹn' } : { sub: d.mo ? [d.mo + ' đang mở', d.hn ? d.hn + ' hôm nay' : ''].filter(Boolean).join(' · ') : 'Chưa có việc nào', v: d.tre ? d.tre + ' quá hạn' : '', bad: d.tre > 0 });
   }
-  /** 4.40: Công nợ đơn hàng: số đơn còn nợ, đỏ khi có đơn quá 24 giờ */
+  /** 4.41: Công nợ đơn hàng: số đơn còn nợ, đỏ khi có đơn quá 24 giờ */
   const cnV = () => { const x = window.B4 && B4.cn && B4.cn(), d = x && x.ca; return !d ? {} : d.qua ? { v: d.qua, u: 'quá 24 giờ', bad: true } : d.n ? { v: d.n, u: 'đơn nợ' } : d.bill ? { v: d.bill, u: 'thiếu bill' } : {}; };
   /** 4.26: Tất cả công cụ của QL, gom 4 nhóm; mỗi công cụ chỉ có 1 chỗ (trang Hôm nay chỉ giữ 6 ô hay dùng) */
   function toolsSheet() {

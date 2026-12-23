@@ -1,4 +1,4 @@
-// Công nợ (23/12, app 4.40.0): đơn đã xuất hàng mà chưa thu đủ tiền, tự đọc từ Google Sheet công nợ hệ thống (chỉ đọc).
+// Công nợ (23/12, app 4.41.0): đơn đã xuất hàng mà chưa thu đủ tiền, tự đọc từ Google Sheet công nợ hệ thống (chỉ đọc).
 // Bảng D1 (migration 0021): cn_don, cn_anh. kv: cn_cfg {id, gid} link sheet · cn_st lần đọc gần nhất · cn_ngay tin đã gửi trong ngày.
 // Sheet có tên khách của toàn hệ thống: KHÔNG ghi link sheet vào code (repo công khai), quản lý dán link trong app.
 // Hoàn tất = NV nộp ảnh bill + đơn hết trong sheet. Quá 24 giờ từ lúc xuất = báo động khẩn NV + quản lý. Không tự ghi vi phạm.
