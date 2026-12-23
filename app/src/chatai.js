@@ -146,11 +146,12 @@ export async function moTrang(p, cache) {
       while (n < 700000 && L.length < 6) {
         const { done, value } = await rd.read(); if (done) break;
         n += value.length; const h = duoi + td.decode(value, { stream: true }); duoi = h.slice(-400);
-        for (const m of h.matchAll(/https:\/\/cdn[a-z0-9]*\.tgdd\.vn\/[^"'\s?]{0,80}Products\/Images\/\d+\/\d+\/[^"'\s?/]+\.(?:jpe?g|png)/gi)) if (m[0].toLowerCase().includes(ma) && !/icon|logo|frame|khung|sticker|video|kich-thuoc|note/i.test(m[0]) && !L.includes(m[0])) L.push(m[0]);
-        if (L.some(u => /-2(-\d{6,})?\.\w+$/.test(u))) break;
+        for (const m of h.matchAll(/https:\/\/cdn[a-z0-9]*\.tgdd\.vn\/[^"'\s?]{0,80}(?:Products\/Images\/\d+\/\d+|pim\/cdn\/images\/\d+)\/[^"'\s?/]+\.(?:jpe?g|png|webp)/gi)) if (m[0].toLowerCase().includes(ma) && !/icon|logo|frame|khung|sticker|video|kich-thuoc|note/i.test(m[0]) && !L.includes(m[0])) L.push(m[0]);
+        if (L.some(u => /-0?2(-?\d{6,})?\.\w+$/.test(u))) break;
       }
       rd.cancel().catch(() => {});
-      img = L.find(u => /-2(-\d{6,})?\.\w+$/.test(u)) || L[0] || '';   // ảnh 2 thường là máy trên nền trắng, ảnh 1 là ảnh đặt trong nhà
+      const jpg = u => /\.webp$/i.test(u) ? 'https://img.tgdd.vn/imgt/ecom/f_jpg%2Cfit_outside%2Cquality_100%2Cs_600x600/' + u : u;   // Facebook, Zalo không nhận webp
+      img = L.find(u => /-0?2(-?\d{6,})?\.\w+$/.test(u)) || L[0] || ''; img = img && jpg(img);   // ảnh 2 thường là máy trên nền trắng, ảnh 1 là ảnh đặt trong nhà
     }
     try { if (cache) await cache.set(k, { at: Date.now(), img }); } catch (e) {}
   } catch (e) { img = sach(p.img); }   // web chậm: link lấy thẳng từ web nên vẫn dùng
@@ -289,7 +290,7 @@ Khách hay viết tắt, sai chính tả, gõ Telex lỗi:
 ${o.posts && o.posts.length ? 'BÀI CỬA HÀNG ĐANG ĐĂNG TRÊN FANPAGE (khách có thể nói "mẫu trong bài", "sản phẩm này"):\n' + postTxt(o) + '\n' : ''}${o.ad ? 'KHÁCH BẤM VÀO TỪ QUẢNG CÁO: ' + stripPrice(o.ad).slice(0, 300) + '\n' : ''}${o.imgs && o.imgs.length ? 'Khách vừa gửi ảnh (đính kèm): nhìn ảnh để biết máy gì, hãng, mã.\n' : ''}ĐOẠN CHAT (cũ → mới):
 ${chat(o)}
 Trả về JSON:
-{"hieu":"1 câu ngắn: khách đang cần gì","sp":"loại hàng khách đang nói tới, tên đầy đủ có dấu (máy sấy quần áo, tivi, tủ lạnh...); chưa rõ thì rỗng","hang":"hãng, viết đúng tên","ma":"mã máy nếu khách nêu","co":"cỡ khách cần (55 inch, 9 kg, 1.5 HP, 4 người...)","tim":"từ khoá tìm trên dienmayxanh.com, tối đa 7 chữ: loại hàng + hãng + cỡ hoặc mã máy, KHÔNG kèm giá; chưa rõ món thì rỗng","gia":true/false (tin cuối, hoặc tin trước chưa ai trả lời, có hỏi giá / hỏi giảm bao nhiêu / xin báo giá),"nsach":"tầm giá khách nói, không có thì rỗng","kho":true/false (hỏi còn hàng không),"mau":true/false (khách muốn xem mẫu, xin hình, hỏi có những loại nào),"sl":số mẫu khách xin xem (VD "gửi 5 mẫu" → 5; không nói thì 0),"ts":true/false (hỏi thông số, tính năng, so sánh),"khongso":true/false (khách nói không muốn cho số điện thoại / không cần gọi),"nv":true/false (khách đòi gặp người, nhân viên),"xong":true/false (tin cuối chỉ là cảm ơn, ok, chào, không cần đáp thêm thông tin)}`;
+{"hieu":"1 câu ngắn: khách đang cần gì","sp":"loại hàng khách đang nói tới, tên đầy đủ có dấu (máy sấy quần áo, tivi, tủ lạnh...); chưa rõ thì rỗng","hang":"hãng, viết đúng tên","ma":"mã máy nếu khách nêu","co":"cỡ khách cần (55 inch, 9 kg, 1.5 HP, 4 người...)","tim":"từ khoá tìm trên dienmayxanh.com, tối đa 7 chữ: loại hàng + hãng + cỡ hoặc mã máy, KHÔNG kèm giá; chưa rõ món thì rỗng","gia":true/false (tin cuối, hoặc tin trước chưa ai trả lời, có hỏi giá / hỏi giảm bao nhiêu / xin báo giá),"nsach":"tầm giá khách nói, không có thì rỗng","kho":true/false (hỏi còn hàng không),"mau":true/false (khách muốn xem mẫu, xin hình, hỏi có những loại nào, có mẫu nào khác, hoặc vừa nêu hãng muốn xem),"sl":số mẫu khách xin xem (VD "gửi 5 mẫu" → 5; không nói thì 0),"ts":true/false (hỏi thông số, tính năng, so sánh),"khongso":true/false (khách nói không muốn cho số điện thoại / không cần gọi),"nv":true/false (khách đòi gặp người, nhân viên),"xong":true/false (tin cuối chỉ là cảm ơn, ok, chào, không cần đáp thêm thông tin)}`;
   const g = await gemini(o.key, '', prompt, o.imgs, { temp: 0.1, think: 'low', models: ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview'], ms: 9000 });
   const x = g.out || {}, t = (k, n) => String(x[k] == null || x[k] === 'rỗng' ? '' : x[k]).trim().slice(0, n);
   return { hieu: t('hieu', 200), sp: t('sp', 50), hang: t('hang', 30), ma: t('ma', 30), co: t('co', 40), tim: t('tim', 70), nsach: t('nsach', 40),
@@ -398,7 +399,7 @@ export async function aiReply(o) {
     }
     list = list.filter(p => !shown.has(p.url));
     if (list.length) {
-      ctx += 'SẢN PHẨM TÌM THẤY TRÊN DIENMAYXANH.COM với từ khoá "' + tim + '" (số thứ tự dùng cho trường "pick"):\n' + list.map((p, i) => (i + 1) + '. ' + p.name).join('\n') + '\n';
+      ctx += 'SẢN PHẨM TÌM THẤY TRÊN DIENMAYXANH.COM với từ khoá "' + tim + '" (số thứ tự dùng cho trường "pick"):\n' + list.map((p, i) => (i + 1) + '. ' + p.name).join('\n') + '\n' + (N.mau || o.more ? 'Khách muốn xem mẫu mà ĐÃ CÓ mẫu ở trên: gửi luôn bằng "pick", KHÔNG nói nhờ nhân viên tìm.\n' : '');
       const code = N.ma, want = code || N.ts || /thong so|co (inverter|say|lam da|wifi)|tiet kiem dien|kich thuoc|cong suat|ngang|cao|rong|so sanh|khac (gi|nhau)/.test(plain(lastIn));
       if (want) {
         const sp = await dmxSpecs(list[0].url).catch(() => null);
@@ -479,6 +480,9 @@ ${hieu ? 'EM ĐÃ HIỂU: ' + hieu + '.\n' : ''}Viết tin trả lời cho tin c
     const thu = prods.concat(list.filter(p => !prods.includes(p))); prods = [];
     for (let i = 0; i < thu.length && prods.length < can && i < can + 3;) { const lo = thu.slice(i, i + can - prods.length); i += lo.length; prods.push(...(await Promise.all(lo.map(p => moTrang(p, o.cache)))).filter(Boolean)); }
     prods = prods.map(p => slug(N.sp) && p.url.includes('.com/' + slug(N.sp) + '/') && !slug(p.name).includes(slug(N.sp)) ? Object.assign(p, { name: N.sp[0].toUpperCase() + N.sp.slice(1) + ' ' + p.name }) : p);   // web ghi "Hitachi Inverter 529 lít…" → thêm "Tủ lạnh"
+  }
+  if (prods.length && N.mau && !gia && !N.nsach && !N.nv && !N.kho && daBao()) {   // đã có mẫu thật để gửi thì không hẹn nhân viên tìm giúp nữa
+    msgs = msgs.map(m => cau(m).filter(s => !/nhân viên/i.test(s)).join(' ')).filter(s => s.length > 3); handoff = false; note = '';
   }
   if (!prods.length) {
     msgs = boCau(msgs, soat(msgs, Object.assign({}, cx, { mau: false })).filter(x => x.k === 'hua'));

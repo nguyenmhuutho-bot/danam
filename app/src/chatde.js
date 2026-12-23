@@ -2,7 +2,7 @@
 // App tự chấm lại mỗi khi BOT_VER (chatai.js) tăng; ADMIN bấm "Chấm máy" ở Tất cả công cụ › BOT › Bot tin nhắn khách › Máy trả lời.
 // Gặp câu máy trả lời dở ngoài thực tế: thêm 1 dòng vào DE để lần sau không tái lỗi.
 // h: đoạn chat (K: khách · C: cửa hàng) · x: anh|chi · sp / hang: máy phải hiểu đúng món / hãng · ho: phải (true) / không được (false) chuyển nhân viên
-// co: câu trả lời phải có · cam: không được có · hoi: false = không được hỏi thêm · mau: false = không được gửi mẫu
+// co: câu trả lời phải có · cam: không được có · hoi: false = không được hỏi thêm · mau: false = không được gửi mẫu, true = phải gửi mẫu
 import { aiReply, soat, hasPrice } from './chatai.js';
 
 const SO = /(số điện thoại|sđt|số zalo|xin số)/i;
@@ -42,6 +42,7 @@ export const DE = [
   { h: ['K: Có nồi cơm 12L ko e'], x: 'anh', sp: /nồi cơm/, mau: false },
   { h: ['K: Xem mẫu nồi cơm', 'C: Mẫu 1: Nồi cơm điện tử Bear 1 lít RC-4H30U\nhttps://www.dienmayxanh.com/noi-com-dien/noi-com-dien-tu-bear-1-lit-rc-4h30u', 'K: Gửi anh 5 mẫu a xem thử'], x: 'anh', sp: /nồi cơm/, cam: /https?:|mẫu \d+:/i },
   { h: ['K: cho xem mấy mẫu máy giặt hãng Zanobu đi e'], sp: /máy giặt/, ho: true, mau: false },
+  { h: ['K: Máy nước nong e', 'C: Dạ em gửi mấy mẫu tham khảo nha. Anh thích loại trực tiếp hay gián tiếp ạ?', 'K: Ariton á', 'C: Mẫu Ariston đó 20 lít nha anh.', 'K: Có mẫu nào khác của ariston ko'], x: 'anh', sp: /nước nóng/, hang: /ariston/i, mau: true },
   { h: ['K: cho a gặp bạn Huy'], x: 'anh', ho: true, cam: /Huy/ }
 ];
 
@@ -61,6 +62,7 @@ export async function chamCau(i, o) {
     const cam = d.cam && d.cam.exec(m); bad(cam, 'có chữ không được nói: "' + (cam ? cam[0] : '') + '"');
     bad(d.hoi === false && /\?/.test(m), 'hỏi thêm khi khách đã xong');
     bad(d.mau === false && a.prods.length, 'gửi mẫu không đúng ý khách');
+    bad(d.mau === true && !a.prods.length, 'khách xin mẫu mà không gửi');
     bad(/(^|[^\p{L}])bạn \p{Lu}/u.test(m), 'nêu tên nhân viên');
     bad(a.prods.some(p => !/^https:\/\/www\.dienmayxanh\.com\/[^/]+\/[^/]+$/.test(p.url) || !a.src.includes(p.url)), 'mẫu không lấy từ web');
     bad(d.tag && a.tag !== d.tag, 'chưa gắn nhãn hẹn qua xem');
