@@ -546,7 +546,7 @@
           lb('Dạy máy', 'teach') + '<textarea class="a3-ta" id="cfTeach" rows="4" placeholder="Nồi cơm 4 người → 1.2–1.8 lít">' + esc(c.teach || '') + '</textarea>' +
           lb('Thử hỏi máy') + '<textarea class="a3-ta" id="aiQ" rows="2" placeholder="Mỗi dòng 1 tin của khách. Dòng của cửa hàng thì gõ C: ở đầu"></textarea>' +
           '<div class="a3-row" style="gap:8px;margin-top:6px"><button class="a3-btn sec sm" data-c="aiT" style="flex:1">Thử</button><button class="a3-btn sec sm" data-c="aiLog" style="flex:1">Nhật ký máy</button></div><div id="aiR" class="a3-mu" style="margin-top:6px;white-space:pre-wrap"></div>' +
-          lb('Kiểm tra máy', 'de') + '<button class="a3-btn sec sm" data-c="de" style="width:100%">Chấm 30 câu</button><div id="deR" class="a3-mu" style="margin-top:6px"></div>') +
+          lb('Kiểm tra máy', 'de') + '<button class="a3-btn sec sm" data-c="de" style="width:100%">Chấm máy</button><div id="deR" class="a3-mu" style="margin-top:6px"></div>') +
         box('Thông tin cửa hàng', '',
           lb('Link bản đồ', 'maps') + '<input class="a3-in" id="cfMap" value="' + esc(c.maps || '') + '">' +
           lb('SĐT cửa hàng') + '<input class="a3-in" id="cfHot" inputmode="tel" value="' + esc(c.hotline || '') + '" placeholder="Tuỳ chọn">' +
@@ -574,7 +574,7 @@
       bot: ['Trả lời tự động', 'Máy tự trả lời khách. Nhân viên trả lời (trong app, trên Fanpage hoặc Zalo OA) là máy dừng với khách đó.'],
       ai: ['AI + web ĐMX', 'AI đọc cả đoạn chat để hiểu khách cần gì, tìm mẫu và thông số trên dienmayxanh.com, trả lời rồi tự soát lại.<br><br><b>Khách hỏi giá hoặc nêu tầm giá: luôn chuyển người trực</b>, máy không nói giá.<br><br>AI lỗi thì dùng kịch bản có sẵn.'],
       fu: ['Nhắn lại khi khách im', 'Khách im 3 giờ sau câu hỏi hoặc mẫu máy gửi thì máy nhắn lại 1 lần, trong giờ mở cửa. Khách đang chờ báo giá, đã hẹn ghé, hoặc nhân viên đã vào thì máy không nhắn.'],
-      de: ['Kiểm tra máy', '30 câu khách hay hỏi (viết tắt, sai chính tả) để thử máy, không gửi cho ai. App tự chấm mỗi khi máy được nâng cấp. Chấm xong mất khoảng 2–3 phút, dùng chung lượt Gemini miễn phí trong ngày.'],
+      de: ['Kiểm tra máy', 'Các câu khách hay hỏi (viết tắt, sai chính tả) để thử máy, không gửi cho ai. App tự chấm mỗi khi máy được nâng cấp. Chấm xong mất khoảng 2–3 phút, dùng chung lượt Gemini miễn phí trong ngày.'],
       draft: ['Máy soạn, người gửi', 'Trong giờ mở cửa máy chỉ soạn sẵn, nhân viên bấm Sửa rồi gửi / Gửi ngay / Bỏ. Quá số phút đặt bên dưới chưa ai trả lời thì máy tự gửi. Ngoài giờ máy gửi luôn.'],
       care: ['Hỏi thăm sau mua', 'Khách Đã chốt: 3 ngày sau máy nhắn hỏi thăm (Zalo, hoặc Facebook còn trong 24 giờ); không nhắn được thì báo người trực gọi. Khách Hẹn qua xem: hôm sau nhắc người trực gọi lại.'],
       teach: ['Dạy máy', 'Mỗi dòng 1 kinh nghiệm bán hàng, máy ưu tiên làm theo (trừ nói giá). VD: Máy lạnh phòng dưới 15m² → 1 HP. Bấm chê dưới tin máy rồi gõ câu đúng cũng tự thêm vào đây.'],
@@ -645,7 +645,7 @@
       } catch (e) { say('<span class="bad">' + esc(e.message) + '</span>'); toast(e.message, 'err'); }
       zlrOn = false;
     };
-    /* bộ đề 30 câu: đang chấm thì màn này gọi làm tiếp từng 3 câu; đóng màn thì cron làm tiếp */
+    /* bộ đề: đang chấm thì màn này gọi làm tiếp từng 3 câu; đóng màn thì cron làm tiếp */
     let deOn = false;
     const deDraw = r => {
       const el = s.body.querySelector('#deR'); if (!el) return;

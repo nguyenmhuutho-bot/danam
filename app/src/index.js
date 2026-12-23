@@ -27,7 +27,7 @@ import { vppRoutes } from './vpp.js';
 import { snvRoutes } from './nhacviec.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.36.0';
+const VERSION = '4.37.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -637,6 +637,7 @@ export default {
       env.DB.prepare('DELETE FROM chat_msg WHERE at<?').bind(now() - 365 * DAY),
       env.DB.prepare('DELETE FROM chat_conv WHERE last_at<?').bind(now() - 365 * DAY),
       env.DB.prepare("DELETE FROM kv WHERE k LIKE 'fail:%'"),
+      env.DB.prepare("DELETE FROM kv WHERE k>='dmx:' AND k<'dmx;' AND json_extract(v,'$.at')<?").bind(now() - 7 * DAY),
       env.DB.prepare('DELETE FROM sessions WHERE last<? AND token NOT IN (SELECT token FROM devices)').bind(now() - 180 * DAY)
     ]);
     try { await LINE._clean(env); } catch (e) { console.error('lineclean', e); }

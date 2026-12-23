@@ -1,5 +1,5 @@
-// BỘ ĐỀ KIỂM TRA MÁY TRẢ LỜI KHÁCH (4.36.0): 30 câu khách hay hỏi (viết tắt, sai chính tả như thật, không có thông tin khách).
-// App tự chấm lại mỗi khi BOT_VER (chatai.js) tăng; ADMIN bấm "Chấm 30 câu" ở Tất cả công cụ › BOT › Bot tin nhắn khách › Máy trả lời.
+// BỘ ĐỀ KIỂM TRA MÁY TRẢ LỜI KHÁCH (4.36.0): các câu khách hay hỏi (viết tắt, sai chính tả như thật, không có thông tin khách).
+// App tự chấm lại mỗi khi BOT_VER (chatai.js) tăng; ADMIN bấm "Chấm máy" ở Tất cả công cụ › BOT › Bot tin nhắn khách › Máy trả lời.
 // Gặp câu máy trả lời dở ngoài thực tế: thêm 1 dòng vào DE để lần sau không tái lỗi.
 // h: đoạn chat (K: khách · C: cửa hàng) · x: anh|chi · sp / hang: máy phải hiểu đúng món / hãng · ho: phải (true) / không được (false) chuyển nhân viên
 // co: câu trả lời phải có · cam: không được có · hoi: false = không được hỏi thêm · mau: false = không được gửi mẫu
@@ -37,7 +37,12 @@ export const DE = [
   { h: ['K: nồi chiên k dầu còn k shop'], sp: /nồi chiên/, ho: true },
   { h: ['K: c cần quạt điều hoà cho phòng khách'], x: 'chi', sp: /quạt/, cam: /ti ?vi|tủ lạnh/i },
   { h: ['K: gửi mẫu tủ đông cho e xem với'], src: 'zl', sp: /tủ đông/, cam: /qua zalo/i },
-  { h: ['K: đừng gọi, nhắn ở đây thôi nha. tủ lạnh 300 lít có mẫu nào'], sp: /tủ lạnh/, cam: SO }
+  { h: ['K: đừng gọi, nhắn ở đây thôi nha. tủ lạnh 300 lít có mẫu nào'], sp: /tủ lạnh/, cam: SO },
+  // 23/12: máy bịa tên + link nồi cơm khi web ĐMX treo, đưa nồi 1–1.8 lít cho khách hỏi 12 lít
+  { h: ['K: Có nồi cơm 12L ko e'], x: 'anh', sp: /nồi cơm/, mau: false },
+  { h: ['K: Xem mẫu nồi cơm', 'C: Mẫu 1: Nồi cơm điện tử Bear 1 lít RC-4H30U\nhttps://www.dienmayxanh.com/noi-com-dien/noi-com-dien-tu-bear-1-lit-rc-4h30u', 'K: Gửi anh 5 mẫu a xem thử'], x: 'anh', sp: /nồi cơm/, cam: /https?:|mẫu \d+:/i },
+  { h: ['K: cho xem mấy mẫu máy giặt hãng Zanobu đi e'], sp: /máy giặt/, ho: true, mau: false },
+  { h: ['K: cho a gặp bạn Huy'], x: 'anh', ho: true, cam: /Huy/ }
 ];
 
 /** Chấm câu i → { i, ok, why[], q, m, sp, ho, md, err } */
@@ -45,7 +50,7 @@ export async function chamCau(i, o) {
   const d = DE[i], hist = d.h.map(t => ({ dir: t[0] === 'K' ? 'in' : 'out', text: t.slice(3) })), q = hist[hist.length - 1].text;
   const why = [], bad = (c, t) => { if (c) why.push(t); };
   try {
-    const a = await aiReply(Object.assign({ hist, x: d.x || '', nick: '', phone: false, src: d.src || 'fb', open: '08:00', close: '22:00', closed: false, min: 600, staff: 'trực', maps: 'https://maps.app.goo.gl/cuahang', posts: d.bai ? BAI : [] }, o));
+    const a = await aiReply(Object.assign({ hist, x: d.x || '', nick: '', phone: false, src: d.src || 'fb', open: '08:00', close: '22:00', closed: false, min: 600, staff: 'Huy', maps: 'https://maps.app.goo.gl/cuahang', posts: d.bai ? BAI : [] }, o));
     const m = a.msgs.join(' / ');
     bad(!a.msgs.length, 'không trả lời');
     bad(d.sp && !d.sp.test(a.need.sp), 'hiểu sai món: "' + (a.need.sp || 'trống') + '"');
@@ -55,10 +60,12 @@ export async function chamCau(i, o) {
     bad(d.co && !d.co.test(m), 'thiếu ý cần trả lời');
     const cam = d.cam && d.cam.exec(m); bad(cam, 'có chữ không được nói: "' + (cam ? cam[0] : '') + '"');
     bad(d.hoi === false && /\?/.test(m), 'hỏi thêm khi khách đã xong');
-    bad(d.mau === false && a.prods.length, 'gửi mẫu khi chưa biết giá');
+    bad(d.mau === false && a.prods.length, 'gửi mẫu không đúng ý khách');
+    bad(/(^|[^\p{L}])bạn \p{Lu}/u.test(m), 'nêu tên nhân viên');
+    bad(a.prods.some(p => !/^https:\/\/www\.dienmayxanh\.com\/[^/]+\/[^/]+$/.test(p.url) || !a.src.includes(p.url)), 'mẫu không lấy từ web');
     bad(d.tag && a.tag !== d.tag, 'chưa gắn nhãn hẹn qua xem');
     bad(hasPrice(m), 'có nói giá');
-    soat(a.msgs, { sp: a.need.sp, said: hist.map(x => x.text).join(' . '), src: d.src || 'fb', phone: false, np: a.np }).forEach(x => bad(x.k !== 'gia', x.e));
-    return { i, ok: !why.length, why, q, m: m.slice(0, 400), sp: a.need.sp, tim: a.pq, n: a.src.length, ho: a.handoff ? 1 : 0, pr: a.prods.map(p => p.name.slice(0, 60)), img: a.prods.filter(p => p.img).length, raw: (a.prods.find(p => !p.img) || {}).raw, fix: a.fix.join(','), md: a.model, hm: a.need.model || '', err: a.err };
+    soat(a.msgs, { sp: a.need.sp, said: hist.map(x => x.text).join(' . '), src: d.src || 'fb', phone: false, np: a.np, maps: 'https://maps.app.goo.gl/cuahang', mau: a.prods.length ? undefined : false }).forEach(x => bad(x.k !== 'gia', x.e));
+    return { i, ok: !why.length, why, q, m: m.slice(0, 400), sp: a.need.sp, tim: a.pq, n: a.src.length, ho: a.handoff ? 1 : 0, pr: a.prods.map(p => p.name.slice(0, 60)), img: a.prods.filter(p => p.img).length, im: a.prods.map(p => p.img || ''), raw: (a.prods.find(p => !p.img) || {}).raw, fix: a.fix.join(','), md: a.model, hm: a.need.model || '', err: a.err };
   } catch (e) { return { i, ok: false, why: ['lỗi: ' + String(e && e.message || e).slice(0, 160)], q, m: '', loi: 1 }; }
 }

@@ -271,7 +271,7 @@ export function chatRoutes(H) {
     const o = { x: c.xung || '', nick: c.nick || guessName(c.name).nick, phone: !!findPhone(text), known: !!c.phone, closed, open: cfg.open, close: cfg.close };
     let r = null, t0 = now();
     const trc = short(c.assignee || await duty(env));
-    if (st.why !== 'staff') r = bam(st, text, o, trc, closed);   // khách bấm nút dưới thẻ sản phẩm (Báo giá mẫu 1, Gặp nhân viên)
+    if (st.why !== 'staff') r = bam(st, text, o, closed);   // khách bấm nút dưới thẻ sản phẩm (Báo giá mẫu 1, Gặp nhân viên)
     const key = r ? '' : cfg.aiOn !== false ? await kvGet(env, 'gemini_key') : '';
     // 4.9.0 AI trước; lỗi / tắt / khiếu nại → kịch bản cũ. Chỉ dừng khi nhân viên đã vào.
     if (key && st.why !== 'staff' && (st.ai || 0) < 25 && detectFlow(text) !== 'khieunai') {
@@ -285,7 +285,7 @@ export function chatRoutes(H) {
         const imgs = await inImgs(curIn);
         const a = await aiReply({ key, model: await kvGet(env, 'gemini_model'), hist, x: o.x, nick: o.nick, phone: o.known || o.phone, open: cfg.open, close: cfg.close, closed,
           teach: cfg.teach || '', ex: await staffEx(env), min: tI.min, back, ot: st.ot || 0, chk: st.chk || 0, staff: trc, maps: cfg.maps, hotline: cfg.hotline, imgs,
-          src: c.src, np: !!st.np && !o.known, posts: await postsOf(env), ad: st.ad || '', shown: st.shown || [], more: /^xem mẫu khác$/i.test(text.trim()) });
+          src: c.src, np: !!st.np && !o.known, posts: await postsOf(env), ad: st.ad || '', shown: st.shown || [], cache: dmxC(env), more: /^xem mẫu khác$/i.test(text.trim()) });
         await aiLog(env, { c: c.id, q: text.slice(0, 80), hieu: a.need.hieu || '', pq: a.pq || '', n: a.src.length, err: a.err || '', ho: a.handoff ? 1 : 0, img: imgs.length, fix: a.fix.join(','), m: a.model || '' });
         if (a.np) st.np = 1;
         if (a.need.sp) st.sp = a.need.sp;
@@ -299,7 +299,7 @@ export function chatRoutes(H) {
           if (a.msgs.some(m => /kiểm tra[^.?!]*(báo|nhắn)/i.test(m))) st.chk = (st.chk || 0) + 1;
           let ho = a.handoff;
           if (ho) { st.stop = true; if (st.why === 'ai' && now() - (st.ho || 0) < 30 * 60000) ho = false; else { st.why = 'ai'; st.ho = now(); delete st.ho2; } }
-          if (a.prods.length) { st.cards = a.prods.map(p => p.name.slice(0, 90)); st.shown = (st.shown || []).concat(a.prods.map(p => p.url)).slice(-12); }
+          if (a.prods.length) { st.cards = a.prods.map(p => p.name.slice(0, 90)); st.shown = (st.shown || []).concat(a.prods.map(p => p.url)).slice(-20); }
           r = { st, msgs: a.msgs, prods: a.prods, handoff: ho, note: a.note, ai: true };
           if (a.sum) await run(env, 'UPDATE chat_conv SET sum=? WHERE id=?', clip(a.sum, 200), c.id);
           if (a.tag && (!c.tag || (c.tag === 'tv' && a.tag === 'hen'))) await run(env, 'UPDATE chat_conv SET tag=?, tag_at=?, care=NULL WHERE id=?', a.tag, now(), c.id);
@@ -347,7 +347,7 @@ export function chatRoutes(H) {
       await sendOut(env, c, { text: p.name.replace(/\s+/g, ' ').slice(0, 90) + '\n' + p.url, by: 'Tự động', auto: true });
     }
   }
-  /** Thẻ sản phẩm Messenger (generic template, tối đa 3 mẫu) + nút bấm dưới thẻ. Nút = quick reply: khách bấm là gửi chữ, đọc hộp thư cũng thấy (không cần webhook) */
+  /** Thẻ sản phẩm Messenger (generic template, 3 mẫu, khách xin thêm thì tối đa 5) + nút bấm dưới thẻ. Nút = quick reply: khách bấm là gửi chữ, đọc hộp thư cũng thấy (không cần webhook) */
   async function fbCards(env, c, prods) {
     const s = await secOf(env); if (!fbOn(s)) fail(400, 'Chưa kết nối Fanpage.');
     if (now() - (c.last_in || 0) > H24) fail(400, 'Quá 24 giờ.');
@@ -363,10 +363,10 @@ export function chatRoutes(H) {
     await run(env, "UPDATE chat_conv SET last_at=?, last_text=?, last_dir='out' WHERE id=?", t, clip(text, 200), c.id);
   }
   /** Khách bấm nút dưới thẻ sản phẩm → trả lời ngay, không cần AI ("Xem mẫu khác" thì để AI tìm mẫu mới) */
-  function bam(st, text, o, trc, closed) {
+  function bam(st, text, o, closed) {
     const t = text.trim(), gia = /^báo giá mẫu (này|\d)$/i.exec(t), nv = /^gặp nhân viên$/i.test(t);
     if (!gia && !nv) return null;
-    const ten = gia ? (st.cards || [])[gia[1] === 'này' ? 0 : +gia[1] - 1] || '' : '', ai = trc ? 'bạn ' + trc : 'nhân viên', khi = closed ? 'sáng mai' : 'ít phút nữa';
+    const ten = gia ? (st.cards || [])[gia[1] === 'này' ? 0 : +gia[1] - 1] || '' : '', ai = 'nhân viên bán hàng', khi = closed ? 'sáng mai' : 'ít phút nữa';
     st.stop = true; st.why = 'ai'; st.ho = now(); delete st.ho2; st.k = st.k || 'ai';
     if (gia) { st.hp = (st.hp || 0) + 1; st.hpAt = now(); }
     return { st, msgs: [fill(gia ? 'Dạ em báo ' + ai + ' nhắn giá mẫu này cho {x} ' + khi + ' nha.' : 'Dạ em báo ' + ai + ' nhắn {x} ' + khi + ' nha.', o.x, o.nick)], handoff: true, note: gia ? 'Khách hỏi giá' + (ten ? ': ' + ten : '') : 'Khách muốn gặp nhân viên' };
@@ -457,6 +457,8 @@ export function chatRoutes(H) {
       await fetch(GV + '/me/messages?access_token=' + encodeURIComponent(s.fb.pageToken), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ recipient: { id: c.uid }, sender_action: act }) });
     } catch (e) {}
   }
+  /** bản lưu kết quả tìm web ĐMX (kv dmx:<từ khoá>, dmx:p:<sản phẩm>): web treo thì vẫn có mẫu thật để gửi; dọn sau 7 ngày (cron 03:00) */
+  const dmxC = env => ({ get: k => kvGet(env, 'dmx:' + k), set: (k, v) => kvSet(env, 'dmx:' + k, v) });
   /** nhật ký AI gần nhất (kv chat_ailog, 30 dòng) để kiểm tra máy có tra được web ĐMX không */
   async function aiLog(env, x) {
     try { const l = (await kvGet(env, 'chat_ailog')) || []; l.unshift(Object.assign({ at: now() }, x)); await kvSet(env, 'chat_ailog', l.slice(0, 30)); } catch (e) {}
@@ -1169,7 +1171,7 @@ export function chatRoutes(H) {
     if (!st || st.st !== 'run' || (st.lock && now() - st.lock < 60000)) return st;
     const key = await kvGet(env, 'gemini_key'); if (!key) return st;
     st.lock = now(); await kvSet(env, 'chat_de', st);
-    const o = { key, model: await kvGet(env, 'gemini_model'), teach: (await cfgOf(env)).teach || '', ex: await staffEx(env) };
+    const o = { key, model: await kvGet(env, 'gemini_model'), teach: (await cfgOf(env)).teach || '', ex: await staffEx(env), cache: dmxC(env) };
     const L = []; for (let k = st.i; k < Math.min(st.i + n, DE.length); k++) L.push(k);
     const R = await Promise.all(L.map(k => chamCau(k, o)));
     st.res.push(...R); st.i += L.length; st.lock = 0; st.at = now();
@@ -1223,7 +1225,7 @@ export function chatRoutes(H) {
       const hist = String(b.q || '').split('\n').map(x => x.trim()).filter(Boolean).slice(-8).map(t => /^(C|CH|Cửa hàng):/i.test(t) ? { dir: 'out', text: clip(t.replace(/^[^:]+:\s*/, ''), 500) } : { dir: 'in', text: clip(t.replace(/^(K|Khách):\s*/i, ''), 500) });
       if (!hist.length) fail(400, 'Nhập câu khách hỏi.');
       const t0 = now();
-      const a = await aiReply({ key, model: await kvGet(env, 'gemini_model'), hist, x: b.x === 'chi' || b.x === 'anh' ? b.x : '', nick: '', phone: false, open: cfg.open, close: cfg.close, closed: !openNow(cfg), teach: b.teach !== undefined ? clip(b.teach, 4000) : (cfg.teach || ''), ex: await staffEx(env), min: nowInfo_().min, staff: short(await duty(env)), maps: cfg.maps, hotline: cfg.hotline, src: 'fb', posts: await postsOf(env) });
+      const a = await aiReply({ key, model: await kvGet(env, 'gemini_model'), hist, x: b.x === 'chi' || b.x === 'anh' ? b.x : '', nick: '', phone: false, open: cfg.open, close: cfg.close, closed: !openNow(cfg), teach: b.teach !== undefined ? clip(b.teach, 4000) : (cfg.teach || ''), ex: await staffEx(env), min: nowInfo_().min, staff: short(await duty(env)), maps: cfg.maps, hotline: cfg.hotline, src: 'fb', posts: await postsOf(env), cache: dmxC(env) });
       return Object.assign(a, { ms: now() - t0 });
     },
     /** Chấm bộ đề: GET = kết quả gần nhất · POST {a:'start'} chấm lại từ đầu · {a:'step'} làm tiếp 3 câu (khi màn cài đặt đang mở) */
