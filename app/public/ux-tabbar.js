@@ -5,7 +5,7 @@
    2. icon tab vừa chọn bật lên; Thông báo lắc chuông (#074 u074-ring .9s)
    3. số đỏ nảy khi tăng (#074: scale 1 → 1.5 → 1, 450ms); tin khẩn chưa đọc → chuông lắc mỗi 6 giây
    4. rung nhẹ khi đổi tab (Android: vibrate; iPhone iOS 18+: công tắc ẩn)
-   Từ 4.45.0 thanh dán sát đáy, luôn hiện: bỏ kiểu cuộn xuống thì ẩn. Chỉ ẩn khi khung Số liệu mở lớp phủ (UXTB.hide).
+   Từ 4.45.1 thanh dán sát đáy, luôn hiện: bỏ kiểu cuộn xuống thì ẩn. Chỉ ẩn khi khung Số liệu mở lớp phủ (UXTB.hide).
    Không sửa code đổi tab cũ: chỉ theo dõi lớp .on trên các nút. Giảm chuyển động → tắt hết. */
 (function () {
   const RM = matchMedia('(prefers-reduced-motion: reduce)');
