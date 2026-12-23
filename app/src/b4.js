@@ -428,7 +428,7 @@ export function b4Routes(H) {
   /* ---------- routes ---------- */
   const me = s => s.role === 'admin' ? '' : s.name;
   return {
-    _cron: cron, _toQL: toQL, _cc: cc, _nv: nvMonth, _kpi: kpi,
+    _cron: cron, _toQL: toQL, _cc: cc, _nv: nvMonth, _kpi: kpi, _dk: dkDay,
     /** Trang chủ bản 4: QL = việc sai + KPI + chuyên cần; NV = số tháng + việc định kỳ + ghi nhận cần khắc phục */
     'GET /api/b4/home': async (env, req) => {
       const s = await session(env, req), t = nowInfo_(), n = me(s);

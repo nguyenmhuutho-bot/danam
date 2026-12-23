@@ -77,6 +77,8 @@
     trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5a3 3 0 0 0 3.6 4M16 6h3.5a3 3 0 0 1-3.6 4M12 13v4M8 20h8M9.5 17h5"/>',
     bot: '<rect x="4" y="7" width="16" height="12" rx="3.5"/><path d="M12 3v4M9 12.5h.01M15 12.5h.01M9.5 16h5"/>',
     print: '<path d="M7 8V3.5h10V8M7 17H4.5A1.5 1.5 0 0 1 3 15.5v-6A1.5 1.5 0 0 1 4.5 8h15A1.5 1.5 0 0 1 21 9.5v6a1.5 1.5 0 0 1-1.5 1.5H17"/><path d="M7 14h10v6.5H7zM17 11h.01"/>',
+    tim: '<circle cx="10.8" cy="10.8" r="6.8"/><path d="m20 20-4.4-4.4"/>',
+    tel: '<path d="M6.2 3.5h3l1.6 4.2-2 1.5a12.5 12.5 0 0 0 6 6l1.5-2 4.2 1.6v3a2 2 0 0 1-2.2 2A16.6 16.6 0 0 1 4.2 5.7a2 2 0 0 1 2-2.2z"/>',
     sum: '<path d="M4 4h16v16H4z"/><path d="M8 15l3-3 2 2 4-5"/>'
   };
   const TT_PATH = '<path fill="currentColor" stroke="none" d="M12.53.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/>';
@@ -982,7 +984,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     J('/api/cvql/quy').then(r => draw(r.tien)).catch(e => { s2.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; });
   }
   /** 4.31.1: trang lưu trên máy có thể là bản cũ chưa có file của màn mới → tự nạp rồi mở (VPP5, SNV, POP5, CNO, BGO dùng chung kiểu + ô ảnh, ô tiền của QST) */
-  const MOD = { KK: '/kk.js', QST: '/quyst.js', VPP5: '/vpp.js', SNV: '/nhacviec.js', CNO: '/congno.js', LNB: '/line.js', POP5: '/popup.js', BGO: '/baogia.js' }, modP = {};
+  const MOD = { KK: '/kk.js', QST: '/quyst.js', VPP5: '/vpp.js', SNV: '/nhacviec.js', CNO: '/congno.js', LNB: '/line.js', POP5: '/popup.js', BGO: '/baogia.js', TIM5: '/tim.js' }, modP = {};
   const modOk = k => !!window[k] && (k !== 'QST' || !!QST.anhBox);   // quyst.js bản cũ chưa cho dùng chung ô ảnh → nạp lại
   const modLoad = k => modOk(k) ? Promise.resolve() : modP[k] = modP[k] || new Promise((ok, no) => { const s = document.createElement('script'); s.src = MOD[k] + '?t=' + Date.now(); const loi = () => { delete modP[k]; s.remove(); no(new Error('Mạng yếu, chưa tải được. Thử lại nhé.')); }; s.onload = () => modOk(k) ? ok() : loi(); s.onerror = loi; document.head.appendChild(s); });
   function modOpen(k, id) {
@@ -1152,6 +1154,14 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     } catch (e) {}
     MNU.run = false;
   }
+  /** 4.48: mọi ô của người đang đăng nhập cho ô tìm: [{k, t, i, c, bg, go, dong}]; dong = đóng ô tìm trước khi mở (đổi tab chính) */
+  function fnList() {
+    const tab = (k, t, i, c, go) => T(k, t, i, c, { go, dong: true }), D = () => window.setTab && setTab('db');
+    const L = isAdmin() ? [].concat.apply([], mnGroups().map(g => g[1])).concat([T('q_bot', 'BOT', 'bot', 'blue'), T('mncf', 'Cài đặt', 'gear', 'slate')], mnCfg().reduce((a, g) => a.concat(g[0] === 'Từng mục' ? g[1].map(t => Object.assign({}, t, { t: 'Cài đặt ' + t.t })) : g[1]), []), [T('acc', 'Tài khoản', 'user', 'slate', { go: () => $('meChip').click() })])
+      : [].concat.apply([], tiles().sec.map(g => g[2])).concat(ME().pg ? [] : [T('q_cn', 'Công nợ', 'bill', 'red')], [T('toi', 'Tôi', 'user', 'violet'), T('vp', 'Vi phạm của tôi', 'alert', 'red')]);
+    L.push(tab('db', 'Số liệu', 'chart', 'indigo', D), T('gopy', 'Góp ý', 'msg', 'sky', { go: gopy }));
+    return L.filter((t, i, a) => t && !t.soon && a.findIndex(x => x.k === t.k) === i).map(t => Object.assign({}, t, { go: t.go || (() => tileGo(t.k)) }));
+  }
   function mnTop(all) {
     const day = new Date().toDateString(), c = mnJ('mn_top'), can = all.filter(t => MN_HOME.indexOf(t.k) < 0).map(t => t.k);
     let l = c.d === day && c.l ? c.l.filter(k => can.indexOf(k) >= 0) : [];
@@ -1167,18 +1177,19 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     const G = mnGroups(), all = [].concat.apply([], G.map(g => g[1])), gy = $('gyN'), n = gy && !gy.hidden ? gy.textContent : '', hreq = (OV.d || {}).hreq || '';
     const sx = t => '<div class="sx"><h2>' + t + '</h2></div>';
     // đầu trang đã có ảnh + tên nên ở đây chỉ còn 2 nút (không lặp lại tên)
-    const h = '<div class="mn-me"><button type="button" data-act="menu">' + ic('user') + 'Tài khoản</button><button type="button" data-a3="gopy">' + ic('msg') + 'Góp ý' + (n ? '<em class="a3-bd">' + esc(n) + '</em>' : '') + '</button></div>' +
+    const h = '<button type="button" class="tm5-bar" data-a3="tim">' + ic('tim') + '<span>Tìm mã đơn, SĐT, nhân viên…</span></button><div class="mn-me"><button type="button" data-act="menu">' + ic('user') + 'Tài khoản</button><button type="button" data-a3="gopy">' + ic('msg') + 'Góp ý' + (n ? '<em class="a3-bd">' + esc(n) + '</em>' : '') + '</button></div>' +
       sx('Hay dùng') + g4Html(mnTop(all)) + G.map(g => sx(g[0]) + g4Html(g[1])).join('') +
       '<div class="ml">' + (isAdmin() ? '' : rowHtml(T('toi', 'Của tôi', 'user', 'violet', { sub: 'Lịch, vi phạm, ghi nhận' }))) + rowHtml(T('q_bot', 'BOT', 'bot', 'blue', { sub: 'Tin nhắn khách, LINE' })) + rowHtml(T('mncf', 'Cài đặt', 'gear', 'slate', { sub: '11 mục, gom 1 chỗ', badge: hreq })) + '</div>';
     if (el._h !== h) { el._h = h; el.innerHTML = h; }
   }
   /** Cài đặt: gom mọi cài đặt chung của app (cài đặt riêng của Quỹ ST, Báo giá, VPP… vẫn ở bánh răng trong màn đó) */
+  function mnCfg() {
+    return [['Nhắc việc · Thông báo', [T('qtb', 'Loại tin ai được nhận', 'tb', 'amber'), T('b4cf', 'Nhắc việc, vi phạm, báo cáo', 'clock', 'slate')]],
+      ['Từng mục', [T('lichcf', 'Lịch làm việc', 'ca', 'violet', { badge: (OV.d || {}).hreq || '' }), T('vsed', 'Sơ đồ vệ sinh', 'vs', 'teal'), T('qtr', 'Tờ rơi', 'map', 'green')]],
+      ['Kết nối', [T('qkn', 'Google, LINE, Telegram', 'gear', 'slate'), T('qfz', 'Facebook, Zalo', 'chat', 'blue'), T('qgm', 'Gemini AI', 'bot', 'indigo'), T('cvqlcf', 'CVQL, Tampermonkey', 'clip', 'ink'), T('qlk', 'Link Phiếu mua hàng', 'cart', 'pink'), T('set', 'Hệ thống khác', 'gear', 'slate')]]];
+  }
   function mnCfgSheet() {
-    const R = L => '<div class="ml">' + L.map(rowHtml).join('') + '</div>', H = t => '<div class="sx"><h2>' + t + '</h2></div>';
-    return sheet({ title: 'Cài đặt', full: false, html:
-      H('Nhắc việc · Thông báo') + R([T('qtb', 'Loại tin ai được nhận', 'tb', 'amber'), T('b4cf', 'Nhắc việc, vi phạm, báo cáo', 'clock', 'slate')]) +
-      H('Từng mục') + R([T('lichcf', 'Lịch làm việc', 'ca', 'violet', { badge: (OV.d || {}).hreq || '' }), T('vsed', 'Sơ đồ vệ sinh', 'vs', 'teal'), T('qtr', 'Tờ rơi', 'map', 'green')]) +
-      H('Kết nối') + R([T('qkn', 'Google, LINE, Telegram', 'gear', 'slate'), T('qfz', 'Facebook, Zalo', 'chat', 'blue'), T('qgm', 'Gemini AI', 'bot', 'indigo'), T('cvqlcf', 'CVQL, Tampermonkey', 'clip', 'ink'), T('qlk', 'Link Phiếu mua hàng', 'cart', 'pink'), T('set', 'Hệ thống khác', 'gear', 'slate')]) });
+    return sheet({ title: 'Cài đặt', full: false, html: mnCfg().map(g => '<div class="sx"><h2>' + g[0] + '</h2></div><div class="ml">' + g[1].map(rowHtml).join('') + '</div>').join('') });
   }
   const tienTr = v => { v = +v || 0; return v >= 1e6 ? (v / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + 'tr' : Math.round(v / 1e3) + 'k'; };
   /** Dòng tổng quan: icon · tên + dòng phụ · số bên phải */
@@ -1283,7 +1294,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       if (lastDone !== null && d > lastDone && d === xs.length && xs.length) setTimeout(() => { confetti(true); tone([[784, .15], [1046, .15], [1318, .15], [1568, .5, .22]]); }, 450);
       lastDone = d;
     }
-    navPg(); navQl(); navMn();
+    navPg(); navQl(); navMn(); navTim();
     const TS = tiles(), first = TS.sec[0][2];
     const left = isAdmin() || !S.me ? '' : first.reduce((n2, t) => n2 + (t.n ? t.n - t.d : 0), 0);
     let ix = 0;
@@ -2160,8 +2171,9 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     sheet({ title: 'Nhắc NV chưa làm', html: h, full: false });
   }
   const G = { to: 'all', pick: [], need: false, urgent: false, img: '', at: '' };
-  function giaoSheet() {
-    G.to = 'all'; G.pick = []; G.need = false; G.img = '';
+  function giaoSheet(ten) {
+    ten = typeof ten === 'string' ? ten : '';   // giao thẳng cho 1 người (từ Hồ sơ nhân viên)
+    G.to = ten ? 'pick' : 'all'; G.pick = []; G.need = false; G.img = '';
     const staff = (S.state && S.state.staff) || [];
     const s = sheet({
       title: 'Giao việc nhanh', html:
@@ -2178,6 +2190,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     const b = s.body;
     let NG = null;
     const who = () => { const g = NG && NG.groups[G.to]; b.querySelector('#gvWho').textContent = G.to === 'pick' || !g ? '' : g.length ? g.length + ' người: ' + g.join(', ') : 'Không có ai trong nhóm này lúc này.'; };
+    if (ten) { b.querySelectorAll('#gvTo .a3-chip').forEach(x => x.classList.toggle('on', x.dataset.to === 'pick')); b.querySelector('#gvPick').hidden = false; b.querySelectorAll('#gvPick [data-n]').forEach(x => x.classList.toggle('on', x.dataset.n === ten)); }
     J('/api/ngroups').then(r => { NG = r; b.querySelectorAll('#gvTo [data-to], #gvCa [data-to]').forEach(c => { const g = r.groups[c.dataset.to]; if (g) c.textContent = c.dataset.l + ' · ' + g.length; }); who(); }).catch(() => {});
     const pick = e => { const c = e.target.closest('[data-to]'); if (!c) return; G.to = c.dataset.to; b.querySelectorAll('#gvTo .a3-chip, #gvCa .a3-chip').forEach(x => x.classList.toggle('on', x === c)); b.querySelector('#gvPick').hidden = G.to !== 'pick'; who(); };
     b.querySelector('#gvTo').onclick = pick; b.querySelector('#gvCa').onclick = pick;
@@ -2528,6 +2541,12 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     }
     if (em) b.appendChild(em);
   }
+  /** 4.48: NV, PG: kính lúp ở đầu trang (quản lý có ô tìm trong Menu) */
+  function navTim() {
+    let b = $('tmTop'); const th = $('thB'); if (!th) return;
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'tmTop'; b.className = 'th-b'; b.dataset.a3 = 'tim'; b.setAttribute('aria-label', 'Tìm trong app'); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + P.tim + '</svg>'; th.before(b); }
+    b.hidden = lvl() >= 2;
+  }
   /* ---------------- Dashboard ---------------- */
   function drawDb() {
     // Dashboard 1896 (/dash = dash.html trong khung, tự đặt chiều cao = nội dung, cả trang cuộn 1 lần): ADMIN thấy hết, NV thấy tổng siêu thị + số của mình
@@ -2648,6 +2667,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     const a = e.target.closest('[data-a3]'); if (!a) return;
     const A = a.dataset.a3;
     if (A === 'gopy') return gopy();
+    if (A === 'tim') return modOpen('TIM5');
     if (A === 'toi') return window.B4 ? B4.toiSheet() : gopy();
     if (A === 'bh') return pgSales();
     if (A === 'gtb') return tileGo('gtb');
@@ -2730,7 +2750,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   /* ---------------- API cho index.html ---------------- */
   window.APP3 = {
     screen, sheet, gopy, ting, qtSheet, sysSet, share: () => shareSheet(),
-    J, ic, T, rowHtml, tileGo, ovTodo: () => ovTodo().filter(t => t.k !== 'ov_ok'), ovRow: t => ovRow(t),
+    J, ic, T, rowHtml, tileGo, lvl, fns: fnList, hit: mnHit, hash: openHash, giao: giaoSheet, team: teamTask, tname: k => TNAME[k], staff: () => (hasS() && S.state && S.state.staff) || [], leads: () => tileGo('kh'), ovTodo: () => ovTodo().filter(t => t.k !== 'ov_ok'), ovRow: t => ovRow(t),
     dayStat() { const st = hasS() && S.state; if (!st) return null; let d = 0, n = 0; TK.forEach(k => { const x = teamTask(k); d += x.done; n += x.need; }); const late = {}; (st.alerts.late || []).forEach(l => l.names.forEach(x => { late[x.name] = 1; })); return { d, n, late: Object.keys(late).length, staff: st.staff.length }; }, viewer: (t, s2, ids, i) => viewer(t, s2, ids, i || 0), setMain: t => window.setTab && setTab(t),
     main(tab) {
       if (tab === 'cv') renderCv();
