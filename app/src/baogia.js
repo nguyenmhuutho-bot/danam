@@ -13,7 +13,7 @@ const tienT = v => String(Math.round(+v || 0)).replace(/\B(?=(\d{3})+$)/g, '.') 
 const dm = d => d.slice(8) + '/' + d.slice(5, 7);
 const sdtOf = s => String(s || '').replace(/\D/g, '').replace(/^84(?=\d{9}$)/, '0'), SDT = /^0\d{9,10}$/;
 const mstOf = s => String(s || '').replace(/[^\d-]/g, '').replace(/^(\d{10})(\d{3})$/, '$1-$2'), MST = /^(\d{10}(-\d{3})?|\d{12})$/;
-const CFG = { cty: 'Công ty Cổ phần Đầu tư Điện Máy Xanh', mst: '0303217354', dc: '07 Lê Văn Hiến, Phường Ngũ Hành Sơn, TP\u00a0Đà\u00a0Nẵng', bin: '', nh: '', cn: '', stk: '', chu: '', giao: 'Miễn phí giao hàng trong vòng 50\u00a0km.' };
+const CFG = { cty: 'Công ty Cổ phần Đầu tư Điện Máy Xanh', mst: '0303217354', dc: '07 Lê Văn Hiến, Phường Ngũ Hành Sơn, TP\u00a0Đà\u00a0Nẵng', bin: '', nh: '', cn: '', stk: '', chu: '', giao: 'Miễn phí giao hàng toàn quốc.' };
 const NHAC = 3;   // nhắc gọi lại tối đa 3 ngày làm
 
 /** Danh sách món gửi lên → sạch + tổng tiền; sai thì trả câu báo lỗi */
