@@ -2,11 +2,16 @@
 // + thông tin lấy từ web dienmayxanh.com (chính sách, tìm sản phẩm, thông số máy).
 // Luật anh chốt 20/12: KHÔNG nói giá; chỉ nói điều có căn cứ (chính sách bên dưới / thông số lấy từ web ĐMX / thông tin cửa hàng);
 // không chắc hoặc khách hỏi giá → "để em kiểm tra rồi báo" + báo nhân viên trực. Khuyến mãi chỉ nói chung chung "đang chạy giá tốt".
-import { plain } from './chatbot.js';
+// 4.36.0 (anh chốt 23/12): bước 1 AI đọc cả đoạn chat hiểu khách cần gì (aiNeed) → bước 2 tìm web theo ý đó → bước 3 AI trả lời → bước 4 tự soát (soat),
+// lỗi thì viết lại 1 lần, vẫn lỗi thì bỏ câu sai. HỎI GIÁ = LUÔN chuyển nhân viên (giá web khác giá siêu thị, không được báo).
+import { plain, toks, hasKw, boTv } from './chatbot.js';
 
 const DMX = 'https://www.dienmayxanh.com';
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
-const MODELS = ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3-flash-preview', 'gemini-3.1-flash-lite'];
+/** Tăng số này mỗi khi sửa cách trả lời (file này, chatbot.js, chatde.js) → app tự chấm lại bộ đề (chatde.js) */
+export const BOT_VER = 1;
+// Lượt miễn phí tính riêng từng model: gemini-flash-latest chỉ 20 lượt/ngày và Dashboard cần để đọc ảnh → chat dùng bản lite trước, flash để cuối (23/12)
+const MODELS = ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview', 'gemini-flash-latest'];
 
 /** Chính sách ĐMX (đọc từ dienmayxanh.com ngày 20/12/2026). Chỉ ghi điều chắc chắn, không ghi phí giao (để nhân viên báo). */
 export const KB = `CHÍNH SÁCH ĐIỆN MÁY XANH (nguồn dienmayxanh.com):
@@ -21,7 +26,7 @@ export const KB = `CHÍNH SÁCH ĐIỆN MÁY XANH (nguồn dienmayxanh.com):
 const MAU = `ĐOẠN CHAT MẪU (chỉ học giọng điệu, độ dài; KHÔNG chép nguyên câu, KHÔNG lấy thông tin sản phẩm trong đây; gọi khách theo mục Gọi khách ở trên):
 1) Khách: shop có máy lạnh ko → Có nha anh. Phòng mình rộng khoảng bao nhiêu mét vuông ạ?
 2) Khách: phòng 15m2, tây nắng → Phòng 15m² mà nắng tây thì anh nên lấy 1.5 HP, máy 1 HP chạy hoài không kịp mát. Mình hay bật ban đêm hay cả ngày anh?
-3) Khách: máy này nhiêu tiền → Giá để em nhờ bạn trực kiểm tra cho đúng rồi nhắn anh liền nha, giá đổi theo ngày nên em không dám nói đại.
+3) Khách: máy này nhiêu tiền → Em báo bạn trực nhắn giá cho anh liền nha.
 4) Khách: mua trả góp cần giấy tờ gì → Chị chỉ cần CCCD còn hạn thôi, giấy tờ mình vẫn giữ. Chị đang xem máy nào ạ?
 5) Khách: 3h chiều anh qua coi máy → 3 giờ bên em mở cửa, anh cứ qua nha.
 6) Khách: máy giặt mới mua kêu to quá → Vậy là không ổn rồi, em xin lỗi chị. Em báo bạn trực xem ngay, chị quay giúp em đoạn video lúc máy kêu nha.
@@ -39,6 +44,16 @@ async function get(url, ms) {
   if (!r.ok) throw new Error('ĐMX ' + r.status);
   return r.text();
 }
+/** Ảnh sản phẩm: ĐMX bọc link dạng img.tgdd.vn/…f_webp…/https://cdn.tgdd.vn/….jpg → lấy link gốc jpg/png (Facebook không nhận webp) */
+export function rawImg(html) {
+  for (const m of String(html || '').matchAll(/(?:data-src|data-original|src|srcset)="([^"]+)"/gi)) {
+    let u = m[1].split(/\s/)[0]; try { u = decodeURIComponent(u); } catch (e) {}
+    u = u.slice(Math.max(u.lastIndexOf('https://'), u.lastIndexOf('http://'), 0));
+    if (u.startsWith('//')) u = 'https:' + u;
+    if (/^https:\/\/[^/]*(tgdd|dienmayxanh)[^?]*\.(jpg|jpeg|png)(\?.*)?$/i.test(u) && !/icon|logo|label|frame|khung|sticker/i.test(u)) return u;
+  }
+  return '';
+}
 /** Tìm sản phẩm trên web ĐMX → [{ name, url }] (tối đa n) – không lấy giá */
 export async function dmxSearch(q, n) {
   const h = await get(DMX + '/tim-kiem?key=' + encodeURIComponent(q), 9000);
@@ -51,8 +66,8 @@ export async function dmxSearch(q, n) {
     const t = /<h3[^>]*>([\s\S]*?)<\/h3>/i.exec(inner) || /title="([^"]{8,160})"/i.exec(m[0]);
     const name = strip(t ? t[1] : '').replace(/\s+/g, ' ').trim();
     if (!name || name.length < 8 || /\d[\d.]*\s*₫|\d[\d.]{4,}đ/.test(name)) continue;
-    const im = /(?:data-src|src)="(https:\/\/[^"]*(?:tgdd|dienmayxanh)[^"]*\.(?:jpg|jpeg|png|webp))"/i.exec(inner);
-    seen.add(href); out.push({ name, url: DMX + href, img: im ? im[1] : '' });
+    const img = rawImg(inner);
+    seen.add(href); out.push(img ? { name, url: DMX + href, img } : { name, url: DMX + href, img, raw: (inner.match(/<img\b[^>]*>/gi) || []).join(' ').slice(0, 500) || inner.slice(0, 300) });
   }
   return out;
 }
@@ -66,62 +81,84 @@ export async function dmxSpecs(url) {
   return { title, spec: noPrice(spec).slice(0, 2000), hl: noPrice(hl).slice(0, 700), url };
 }
 
-/** Từ khoá tìm sản phẩm trong tin khách: mã máy (VD RT20HAR8DBU) hoặc câu có tên loại hàng/hãng */
-const BRANDS = ['samsung', 'lg', 'sony', 'toshiba', 'panasonic', 'daikin', 'casper', 'aqua', 'sharp', 'electrolux', 'hitachi', 'mitsubishi', 'tcl', 'xiaomi', 'apple', 'iphone', 'oppo', 'vivo', 'realme', 'karofi', 'kangaroo', 'sunhouse', 'philips', 'gree', 'midea', 'beko', 'funiki', 'nagakawa', 'ariston', 'ferroli', 'asanzo', 'coex', 'hisense', 'comfee', 'galaxy', 'macbook', 'ipad', 'asus', 'acer', 'dell', 'hp', 'lenovo', 'msi'];
-const KINDS = ['tu lanh', 'may lanh', 'dieu hoa', 'may giat', 'may say', 'tivi', 'tv', 'loa', 'may nuoc nong', 'may loc nuoc', 'noi com', 'noi chien', 'lo vi song', 'bep tu', 'bep ga', 'quat', 'may hut bui', 'robot hut bui', 'dien thoai', 'laptop', 'may tinh bang', 'dong ho', 'tai nghe', 'tu dong', 'tu mat', 'may rua chen', 'may hut mui', 'may say toc', 'binh nuoc nong', 'may xay'];
+/* ---------------- từ khoá dự phòng (khi AI bước 1 lỗi) ----------------
+   4.36.0: so có dấu (hasKw), "tv giúp c" = tư vấn, "1-4tr" = tầm giá chứ không phải mã máy, bỏ qua "số điện thoại", "bao quát". */
+const BRANDS = ['samsung', 'lg', 'sony', 'toshiba', 'panasonic', 'daikin', 'casper', 'aqua', 'sharp', 'electrolux', 'hitachi', 'mitsubishi', 'tcl', 'xiaomi', 'apple', 'iphone', 'oppo', 'vivo', 'realme', 'karofi', 'kangaroo', 'sunhouse', 'philips', 'gree', 'midea', 'beko', 'funiki', 'nagakawa', 'ariston', 'ferroli', 'asanzo', 'coex', 'hisense', 'comfee', 'galaxy', 'macbook', 'ipad', 'asus', 'acer', 'dell', 'hp', 'lenovo', 'msi',
+  'hoà phát', 'imou', 'ezviz', 'tefal', 'bluestone', 'hawonkoo', 'mutosi', 'whirlpool', 'candy', 'bosch', 'nokia', 'honor', 'tecno', 'canon', 'jbl'];
+const BR2 = { ss: 'samsung', 'sam sung': 'samsung', media: 'midea', ip: 'iphone', tosiba: 'toshiba', pana: 'panasonic', sunhause: 'sunhouse' };
+/** [tên tìm, từ khoá có dấu…] – loại cụ thể đứng trước loại chung */
+const KINDS = [
+  ['máy sấy tóc', 'sấy tóc'], ['máy giặt sấy', 'giặt sấy'], ['máy sấy quần áo', 'sấy quần áo', 'sấy đồ', 'máy sấy'], ['máy giặt', 'mg'],
+  ['tủ đông'], ['tủ mát'], ['tủ lạnh', 'tl'], ['máy nước nóng', 'nước nóng', 'bình nóng lạnh'], ['máy lạnh', 'điều hoà', 'ml'], ['máy lọc không khí', 'lọc không khí'], ['máy lọc nước', 'lọc nước'],
+  ['tivi', 'ti vi', 'tv'], ['nồi cơm điện', 'nồi cơm'], ['nồi áp suất'], ['nồi chiên không dầu', 'nồi chiên'], ['lò vi sóng', 'lò viba'], ['lò nướng'], ['bếp từ'], ['bếp hồng ngoại'], ['bếp gas', 'bếp ga'],
+  ['quạt điều hoà', 'quạt hơi nước'], ['quạt'], ['robot hút bụi', 'robot lau nhà'], ['máy hút bụi'], ['máy hút mùi', 'hút mùi'], ['máy hút ẩm'], ['máy rửa chén', 'máy rửa bát'], ['máy xay'], ['máy ép'], ['ấm siêu tốc'], ['bàn ủi', 'bàn là'],
+  ['camera'], ['loa'], ['tai nghe'], ['đồng hồ thông minh', 'đồng hồ'], ['laptop', 'lap top'], ['máy tính bảng', 'ipad', 'tablet'], ['máy in'], ['điện thoại', 'smartphone', 'đt']
+];
 /** kiểu máy giữ lại khi tìm (âm trần, tủ đứng, inverter...) */
-const TYPES = ['am tran', 'tu dung', 'treo tuong', 'multi', 'inverter', '2 chieu', 'side by side', 'ngan da duoi', 'ngan da tren', 'cua tren', 'cua ngang', 'long dung', 'long ngang', 'say', 'nong lanh', 'nong nguoi lanh', 'ro', 'cao tan', 'nap gai', 'dien tu', 'ap suat', 'google tv', 'oled', 'qled', 'mini led'];
-const ALIAS = [[/\bdieu hoa\b/, 'may lanh'], [/\bnoi (thuong|nap gai|co|dien)\b|\bnoi com\b/, 'noi com'], [/\bnoi ap suat\b/, 'noi ap suat'], [/\bloc nuoc\b/, 'may loc nuoc'], [/\bnuoc nong\b/, 'may nuoc nong'], [/\bti vi\b|\btivi\b|\btv\b/, 'tivi']];
-const kindOf = p => { for (const [re, k] of ALIAS) if (re.test(p)) return k; return KINDS.find(x => p.includes(' ' + x + ' ')) || ''; };
-/** texts: tin khách (cũ → mới); outs: tin cửa hàng (để biết đang nói loại hàng gì). Gộp loại + hãng + dung tích từ nhiều tin. */
+const TYPES = ['âm trần', 'tủ đứng', 'treo tường', 'inverter', '2 chiều', 'side by side', 'ngăn đá dưới', 'ngăn đá trên', 'cửa trên', 'cửa ngang', 'nóng lạnh', 'nóng nguội lạnh', 'cao tần', 'nắp gài', 'google tv', 'oled', 'qled', 'mini led'];
+const NOISE = /số điện thoại|so dien thoai|số đt|sđt|gọi điện thoại|goi dien thoai|bao quat/gi;
+const clean = t => boTv(String(t || '')).replace(NOISE, ' ').replace(/https?:\S+/g, ' ');
+/** các loại hàng nhắc trong 1 câu */
+export const kindsIn = t => { let T = toks(clean(t)); return KINDS.filter(k => { const h = (k.length > 1 ? k.slice(1).concat(k[0]) : k).some(w => hasKw(T, w)); return h; }).map(k => k[0]); };
+const kindOf = t => kindsIn(t)[0] || '';
+const brandOf = t => { const T = toks(t); const b = BRANDS.find(x => hasKw(T, x)); if (b) return b; const a = Object.keys(BR2).find(x => hasKw(T, x)); return a ? BR2[a] : ''; };
+/** mã máy thật (RT20HAR8DBU, SJ-FX420VG-BK, 43UR8050): ≥ 2 chữ + ≥ 2 số, không phải tầm giá / cỡ / giờ / địa chỉ */
+export function modelCode(t) {
+  for (const w of String(t || '').match(/[A-Za-z0-9][A-Za-z0-9/-]{4,24}/g) || []) {
+    if ((w.match(/[A-Za-z]/g) || []).length < 2 || (w.match(/\d/g) || []).length < 2) continue;
+    if (/^\d+([.,/-]\d+)*(k|tr|trieu|cu|m2|m|kg|l|lit|inch|inh|in|hp|w|btu|h|p|mp|gb|tb)?(\d+)?$/i.test(w) || /^ip\d/i.test(w)) continue;
+    return w;
+  }
+  return '';
+}
+/** texts: tin khách (cũ → mới); outs: tin cửa hàng (để biết đang nói loại hàng gì). Gộp loại + hãng + cỡ từ nhiều tin. */
 export function productQuery(texts, outs) {
   let k = '', b = '', extra = ''; const typ = [];
-  for (const t of [...texts].reverse()) {
-    const code = /\b(?=[A-Za-z0-9/-]*\d)(?=[A-Za-z0-9/-]*[A-Za-z])[A-Za-z0-9][A-Za-z0-9/-]{4,24}\b/.exec(t);
-    if (!k && !b && code && !/^\d+([.,]\d+)?(k|tr|m2|m|kg|l|lit|inch|in|hp|w|btu)?$/i.test(code[0]) && !/^\d{1,2}[hg:]\d{0,2}$/i.test(code[0]) && !/^0\d{9}$/.test(code[0])) return { q: code[0], code: true };
-    const p = ' ' + plain(t).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ') + ' ';
-    k = k || kindOf(p); b = b || BRANDS.find(x => p.includes(' ' + x + ' ')) || '';
-    extra = extra || (/(\d{2,3})\s*(inch|in|lit|lít|l)\b|\b(\d(?:[.,]\d)?)\s*(hp|ngựa|ngua|kg)\b|\b\d{4,5}\s*btu\b/i.exec(t) || [])[0] || '';
-    for (const x of TYPES) if (p.includes(' ' + x + ' ') && !typ.includes(x)) typ.push(x);
+  for (const t0 of [...texts].reverse()) {
+    const t = clean(t0), code = modelCode(t);
+    if (!k && !b && code) return { q: code, code: true };
+    if (!k) k = kindOf(t);
+    b = b || brandOf(t);
+    extra = extra || (/\b(\d{2,3})\s*(inch|inh|in|lit|lít|l)\b|\b(\d(?:[.,]\d)?)\s*(hp|ngựa|ngua|kg)\b|\b\d{4,5}\s*btu\b/i.exec(t) || [])[0] || '';
+    const T = toks(t); for (const x of TYPES) if (hasKw(T, x) && !typ.includes(x)) typ.push(x);
   }
-  if (!k) for (const t of [...(outs || [])].reverse()) { k = kindOf(' ' + plain(t).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ') + ' '); if (k) break; }
+  if (!k) for (const t of [...(outs || [])].reverse()) { const L = kindsIn(t); if (L.length === 1) { k = L[0]; break; } }
   if (!k && !b) return null;
-  return { q: [k, typ.slice(0, 2).join(' '), b, extra].filter(Boolean).join(' ').trim(), code: false };
+  return { q: [k, typ.slice(0, 2).join(' '), b, extra.replace(/\binh\b/i, 'inch')].filter(Boolean).join(' ').trim(), code: false, k };
 }
 /* ---------------- Gemini ---------------- */
-async function gemini(key, pick, prompt, imgs, temp) {
+/** o: { temp, think: 'minimal'|'low', models, ms } → { out, model } */
+async function gemini(key, pick, prompt, imgs, o) {
+  o = o || {};
   const parts = [{ text: prompt }].concat((imgs || []).map(i => ({ inline_data: { mime_type: i.mime, data: i.data } })));
-  const models = [pick].concat(MODELS).filter((m, i, a) => m && a.indexOf(m) === i);
-  let last = '';
+  const models = (o.models || MODELS).concat(pick).filter((m, i, a) => m && a.indexOf(m) === i);
+  const call = (model, gc) => fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: gc }), signal: AbortSignal.timeout(o.ms || 15000)
+  });
+  const errs = [];
   for (const model of models) {
-    const gc = { temperature: temp || 0.4, responseMimeType: 'application/json' };
-    if (!/2\.5/.test(model)) gc.thinkingConfig = { thinkingLevel: 'minimal' }; else if (!/lite/.test(model)) gc.thinkingConfig = { thinkingBudget: 0 };
-    let r;
+    const gc = { temperature: o.temp || 0.4, responseMimeType: 'application/json' };
+    if (!/2\.5/.test(model)) gc.thinkingConfig = { thinkingLevel: o.think || 'minimal' }; else if (!/lite/.test(model)) gc.thinkingConfig = { thinkingBudget: o.think ? 512 : 0 };
+    let r, t;
     try {
-      r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: gc }), signal: AbortSignal.timeout(15000)
-      });
-    } catch (e) { last = model + ' chậm'; continue; }
-    const t = await r.text();
-    if (r.status === 400 && /thinking/i.test(t)) {   // model không nhận cài đặt suy nghĩ → gọi lại không kèm
-      delete gc.thinkingConfig;
-      r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: gc }), signal: AbortSignal.timeout(15000) }).catch(() => null);
-      if (!r) continue;
-      const t2 = await r.text(); if (!r.ok) { last = model + ' ' + r.status; continue; }
-      try { return parseOut(t2); } catch (e) { last = 'JSON lỗi'; continue; }
+      r = await call(model, gc); t = await r.text();
+      if (r.status === 400 && /thinking/i.test(t)) { delete gc.thinkingConfig; r = await call(model, gc); t = await r.text(); }   // model không nhận cài đặt suy nghĩ → gọi lại không kèm
+    } catch (e) { errs.push(model + ' chậm'); continue; }
+    if (!r.ok) {
+      if (/API key|API_KEY/i.test(t)) throw new Error('Gemini API key sai');
+      const q = /"quotaValue"\s*:\s*"(\d+)"/.exec(t), per = /PerDay/.test(t) ? '/ngày' : '/phút';
+      errs.push(model + ' ' + r.status + (q ? ' (hết lượt ' + q[1] + per + ')' : '')); continue;
     }
-    if (!r.ok) { last = model + ' ' + r.status; if (/API key|API_KEY/i.test(t)) throw new Error('Gemini API key sai'); continue; }
-    try { return parseOut(t); } catch (e) { last = 'JSON lỗi'; }
+    try { return { out: parseOut(t), model, errs }; } catch (e) { errs.push(model + ' JSON lỗi'); }
   }
-  throw new Error('Gemini không trả lời: ' + last);
+  throw new Error('Gemini không trả lời: ' + errs.join(', '));
 }
 function parseOut(t) {
   const j = JSON.parse(t), ps = (((j.candidates || [])[0] || {}).content || {}).parts || [];
   const s = ps.filter(p => p.text && !p.thought).map(p => p.text).join('').replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '').trim();
-  return JSON.parse(s);
+  const o = JSON.parse(s);
+  return Array.isArray(o) ? o[0] || {} : o;
 }
 
 /** Câu trả lời có nhắc tới giá (số tiền) → không gửi */
@@ -141,93 +178,178 @@ export function boDa(msgs, hist) {
   });
 }
 
-/** Khách đang hỏi giá? (để biết câu bị lọc giá nên thay bằng gì) */
-const askPrice = t => /\b(gia|bao nhieu|bn tien|nhieu tien|tien|re hon|mac|dat|re khong|giam gia|bot)\b/.test(plain(t || ''));
+/** Khách hỏi giá? (dự phòng khi AI bước 1 lỗi; "giá treo", "giá đỡ", "gia đình", "bao nhiêu lít" không tính) */
+export const askPrice = t => {
+  const raw = ' ' + String(t || '').toLowerCase().normalize('NFC') + ' ', p = ' ' + plain(t).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ') + ' ';
+  return /[^\p{L}]giá(?! (treo|đỡ|phơi|trị|để|sách))(?=[^\p{L}])/u.test(raw) || / (xin|bao|hoi|cho|xem) gia | gia (bao nhieu|bn|bnh|nhiu|sao|ca|re|nhieu|may) | (nhieu|bao|bn|nhiu) tien (?!dien)| (bnh|bnhieu) |giam bao nhieu/.test(p);
+};
+/** Khách không muốn cho số điện thoại */
+export const tuChoiSo = t => / (khong|k|ko|kh|hok|dung|khoi|thoi) (can|muon|cho|tien|thich|xin)?( ?(lay|gui|de lai))? ?(so|sdt|dt|goi|dien thoai|zalo) /.test(' ' + plain(t).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ') + ' ')
+  || /(nhắn|trao đổi|nói|tư vấn|gửi) (ở |tại |trên |qua )?(đây|này|luôn) (đi|được|dc|luôn|cũng)/i.test(String(t || ''));
 const hhmm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+const stripPrice = t => String(t || '').replace(/(chỉ (từ|còn)|còn|giá|từ|giảm|sale)?[ :]*\d[\d.,]*\s*(tr(iệu)?|k|đ|₫|vnđ|đồng|%)(\d+)?(?![\p{L}\p{N}])/giu, ' ').replace(/\s+/g, ' ').trim();
+const chat = o => o.hist.slice(-14).map(m => (m.dir === 'in' ? 'KHÁCH: ' : 'CỬA HÀNG: ') + (m.text || '[ảnh/tệp]')).join('\n');
+const postTxt = o => (o.posts || []).slice(0, 8).map((p, i) => 'Bài ' + (i + 1) + ' (' + (p.d || '') + '): ' + stripPrice(p.t).slice(0, 220)).join('\n');
+
+/** BƯỚC 1: đọc cả đoạn chat → khách cần gì. Chỉ hiểu, không trả lời. */
+export async function aiNeed(o) {
+  const prompt = `Đọc đoạn chat giữa KHÁCH và CỬA HÀNG điện máy (Điện Máy Xanh, Đà Nẵng). Việc của bạn: hiểu khách đang cần gì ở tin CUỐI, xét cả các tin trước. Không trả lời khách.
+Khách hay viết tắt, sai chính tả, gõ Telex lỗi:
+- "tv" = TƯ VẤN khi đi với giúp/cho/em/chị ("tv giúp c", "tv e với"); = tivi khi nói về hàng ("mua tv 55in"). Khách đã nói món hàng ở tin trước mà nhắn "tv giúp c" thì là tư vấn món đó.
+- a/c/e = anh/chị/em, k/ko/hok/kh/hong = không, dc/đc = được, r = rồi, b/shop = cửa hàng.
+- bn, bnh, bnhiu, nhiu, "gi", "ib" = hỏi giá. "15-20tr", "1-4tr", "tầm 7 củ" = TẦM GIÁ khách muốn, không phải mã máy.
+- ss = Samsung, ip = iPhone, media = Midea, đt = điện thoại, ml = máy lạnh, tl = tủ lạnh, mg = máy giặt, đều hoa = điều hoà, lap/laptop hong sốp = "không shop", in/inh = inch.
+${o.posts && o.posts.length ? 'BÀI CỬA HÀNG ĐANG ĐĂNG TRÊN FANPAGE (khách có thể nói "mẫu trong bài", "sản phẩm này"):\n' + postTxt(o) + '\n' : ''}${o.ad ? 'KHÁCH BẤM VÀO TỪ QUẢNG CÁO: ' + stripPrice(o.ad).slice(0, 300) + '\n' : ''}${o.imgs && o.imgs.length ? 'Khách vừa gửi ảnh (đính kèm): nhìn ảnh để biết máy gì, hãng, mã.\n' : ''}ĐOẠN CHAT (cũ → mới):
+${chat(o)}
+Trả về JSON:
+{"hieu":"1 câu ngắn: khách đang cần gì","sp":"loại hàng khách đang nói tới, tên đầy đủ có dấu (máy sấy quần áo, tivi, tủ lạnh...); chưa rõ thì rỗng","hang":"hãng, viết đúng tên","ma":"mã máy nếu khách nêu","co":"cỡ khách cần (55 inch, 9 kg, 1.5 HP, 4 người...)","tim":"từ khoá tìm trên dienmayxanh.com, tối đa 7 chữ: loại hàng + hãng + cỡ hoặc mã máy, KHÔNG kèm giá; chưa rõ món thì rỗng","gia":true/false (tin cuối, hoặc tin trước chưa ai trả lời, có hỏi giá / hỏi giảm bao nhiêu / xin báo giá),"nsach":"tầm giá khách nói, không có thì rỗng","kho":true/false (hỏi còn hàng không),"ts":true/false (hỏi thông số, tính năng, so sánh),"khongso":true/false (khách nói không muốn cho số điện thoại / không cần gọi),"nv":true/false (khách đòi gặp người, nhân viên),"xong":true/false (tin cuối chỉ là cảm ơn, ok, chào, không cần đáp thêm thông tin)}`;
+  const g = await gemini(o.key, '', prompt, o.imgs, { temp: 0.1, think: 'low', models: ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview'], ms: 9000 });
+  const x = g.out || {}, t = (k, n) => String(x[k] == null || x[k] === 'rỗng' ? '' : x[k]).trim().slice(0, n);
+  return { hieu: t('hieu', 200), sp: t('sp', 50), hang: t('hang', 30), ma: t('ma', 30), co: t('co', 40), tim: t('tim', 70), nsach: t('nsach', 40),
+    gia: x.gia === true, kho: x.kho === true, ts: x.ts === true, khongso: x.khongso === true, nv: x.nv === true, xong: x.xong === true, model: g.model, errs: g.errs };
+}
+
+/** câu xin số điện thoại */
+const askNo = s => /(xin|cho em|gửi|để lại|nhắn)[^.?!]{0,40}(số điện thoại|sđt|số zalo|số đt|số máy)|(số điện thoại|sđt|số zalo)[^.?!]{0,30}(để|giúp|nha|nhé|ạ)/i.test(s);
+const cau = m => String(m || '').split(/(?<=[.!?…])\s+/).filter(Boolean);
+/** BƯỚC 4: soát câu trả lời. → [{ k, e: lý do, re: hàm báo câu nào sai }] (rỗng = đạt)
+ * c: { sp, said (chữ khách + cửa hàng đã nói), src:'fb'|'zl', phone, np (khách không cho số), nomau } */
+export function soat(msgs, c) {
+  const L = [], all = msgs.join(' '), add = (k, e, f) => { if (msgs.some(m => cau(m).some(f))) L.push({ k, e, f }); };
+  add('gia', 'có nói giá / số tiền', s => hasPrice(s));
+  if (c.np || c.phone) add('so', c.phone ? 'khách đã để số rồi mà còn xin số' : 'khách không muốn cho số mà vẫn xin số', askNo);
+  if (!c.phone && !msgs.some(m => cau(m).some(askNo))) add('zalo', 'nói gửi qua Zalo trong khi chưa có số Zalo của khách', s => /(qua|bằng|lên) zalo|zalo cho/i.test(s));
+  if (c.src === 'zl') add('zalo2', 'khách đang nhắn trên Zalo rồi, đừng nói gửi qua Zalo', s => /(gửi|nhắn)[^.?!]{0,25}qua zalo/i.test(s));
+  add('kho', 'khẳng định còn / hết hàng hoặc nói không có mẫu (em không biết kho, tìm web không ra không có nghĩa là không có)',
+    s => !/\?|xem kho|kiểm tra|xem giúp/i.test(s) && /(còn hàng|có sẵn|sẵn hàng|hết hàng|(chưa|không|ko) (có|kinh doanh|bán) (sẵn |các |những |dòng |loại )*(mẫu|máy|hàng|sản phẩm|dòng|loại)|(bên em|cửa hàng)[^.?!]{0,20}(chưa|không) có|(mẫu|máy|món) (này|đó|đấy)[^.?!]{0,20}có (bán|kinh doanh|hàng|nha|ạ))/i.test(s));
+  add('khen', 'tự khen máy / hãng khi không có căn cứ', s => /(bền|mượt|êm|tốt|xịn|mát|sạch|chất lượng) (mà )?(lắm|cực|vô cùng|nhất)|rất (bền|mượt|tốt|êm)|mượt mà|siêu bền|dùng bền/i.test(s) && !/giá tốt/i.test(s));
+  if (c.sp) {   // nói sang loại hàng khác (lỗi "Tv giúp c" 23/12)
+    const ok = new Set(kindsIn(c.sp).concat(kindsIn(c.said || '')));
+    if (ok.size) add('sai', 'khách đang hỏi ' + c.sp + ' mà lại nói sang loại hàng khác', s => kindsIn(s).some(k => !ok.has(k) && ![...ok].some(o => o.includes(k) || k.includes(o))));
+  }
+  if (!all.trim()) L.push({ k: 'trong', e: 'không có nội dung', f: () => false });
+  return L;
+}
+/** Bỏ các câu sai còn lại sau khi đã cho viết lại */
+export const boCau = (msgs, L) => msgs.map(m => cau(m).filter(s => !L.some(x => x.f(s))).join(' ')).filter(s => s.replace(/^dạ[\s,.]*/i, '').length > 3);
+
+/** Chọn câu nhân viên đã trả lời gần giống tình huống này nhất */
+export function exFor(ex, need, lastIn) {
+  const W = new Set(toks([need && need.sp, need && need.hang, lastIn].filter(Boolean).join(' ')).map(t => t.p).filter(w => w.length > 2));
+  return (ex || []).filter(e => e.q && e.a && !hasPrice(e.a) && !/\d{8,}|https?:/.test(e.a.replace(/[\s.-]/g, '')))
+    .map((e, i) => ({ e, s: toks(e.q + ' ' + e.a).filter(t => W.has(t.p)).length * 10 - i })).sort((a, b) => b.s - a.s).slice(0, 6).map(x => x.e);
+}
+
 /**
  * Câu trả lời AI cho khách.
- * o: { key, model, hist:[{dir,text,by}], x:'anh'|'chi'|'', nick, phone (đã có SĐT), open, close, closed, teach, ex:[{q,a}] câu nhân viên đã trả lời,
+ * o: { key, model, src:'fb'|'zl', hist:[{dir,text,by}], x:'anh'|'chi'|'', nick, phone (đã có SĐT), np (khách không muốn cho số), open, close, closed, teach,
+ *      ex:[{q,a}] câu nhân viên đã trả lời, posts:[{t,d}] bài Fanpage gần đây, ad: quảng cáo khách bấm vào, shown:[url] mẫu đã gửi, more: khách bấm "Xem mẫu khác",
  *      min (phút trong ngày), back (khách quen quay lại, tin đầu phiên), ot (số câu ngoài lề liên tiếp), chk (số lần đã hẹn "kiểm tra rồi báo"),
  *      staff (tên người trực), maps, hotline, imgs:[{mime,data}] ảnh khách vừa gửi }
- * → { msgs:[..], prods:[{name,url,img}], handoff, note, sum, tag, offtopic, src, pq, err }
+ * → { msgs:[..], prods:[{name,url,img}], handoff, note, sum, tag, offtopic, src, pq, err, need, gia, np, fix, model }
  */
 export async function aiReply(o) {
   const ins = o.hist.filter(m => m.dir === 'in').map(m => m.text || '').filter(Boolean).slice(-6);
   const lastIn = ins[ins.length - 1] || '';
-  const pq = productQuery(ins, o.hist.filter(m => m.dir === 'out').map(m => m.text || '').slice(-4));
-  let ctx = '', src = [], list = [], err = '';
-  if (pq) {
+  const outs = o.hist.filter(m => m.dir === 'out').map(m => m.text || '');
+  const pq = productQuery(ins, outs.slice(-4));
+  const errL = [];
+  let need = null;
+  try { need = await aiNeed(o); if (need.errs.length) errL.push(...need.errs); } catch (e) { errL.push('hiểu ý: ' + e.message); }
+  const N = need || { hieu: '', sp: (pq && pq.k) || '', hang: '', ma: pq && pq.code ? pq.q : '', co: '', tim: '', nsach: '', gia: false, kho: false, ts: false, khongso: false, nv: false, xong: false };
+  const tim = N.tim || N.ma || [N.sp, N.hang].filter(Boolean).join(' ') || (need ? '' : pq ? pq.q : '');
+  const gia = N.gia || askPrice(lastIn), np = !!(o.np || N.khongso || tuChoiSo(lastIn) || (askNo(outs[outs.length - 1] || '') && /^(khong|k|ko|kh|hok|khoi|thoi)( can| dau| a| em)?( |$)/.test(plain(lastIn).replace(/[^a-z0-9 ]/g, ' ').trim())));
+  let ctx = '', src = [], list = [];
+  if (tim && !N.xong) {
     try {
-      list = await dmxSearch(pq.q, 5);
+      const seen = new Set(o.shown || []);
+      for (const q of [tim, [N.sp, N.hang].filter(Boolean).join(' '), plain(tim)].filter((q, i, a) => q && a.indexOf(q) === i)) { list = await dmxSearch(q, o.more ? 12 : 6); if (list.length) break; }
+      if (o.more) list = list.filter(p => !seen.has(p.url)).slice(0, 6);
       if (list.length) {
-        ctx += 'SẢN PHẨM TÌM THẤY TRÊN DIENMAYXANH.COM với từ khoá "' + pq.q + '" (đang bán; số thứ tự dùng cho trường "pick"):\n' + list.map((p, i) => (i + 1) + '. ' + p.name).join('\n') + '\n';
+        ctx += 'SẢN PHẨM TÌM THẤY TRÊN DIENMAYXANH.COM với từ khoá "' + tim + '" (số thứ tự dùng cho trường "pick"):\n' + list.map((p, i) => (i + 1) + '. ' + p.name + (seen.has(p.url) ? ' (đã gửi khách rồi)' : '')).join('\n') + '\n';
         src = list.map(p => p.url);
-        const want = pq.code || /thong so|bao nhieu (lit|kg|inch|w)|co (inverter|say|lam da|wifi)|tiet kiem dien|kich thuoc|cong suat|ngang|cao|rong|so sanh|khac (gi|nhau)/.test(plain(ins.join(' ')));
+        const code = N.ma || (pq && pq.code ? pq.q : ''), want = code || N.ts || /thong so|co (inverter|say|lam da|wifi)|tiet kiem dien|kich thuoc|cong suat|ngang|cao|rong|so sanh|khac (gi|nhau)/.test(plain(lastIn));
         if (want) {
-          const pick = pq.code ? (list.find(p => plain(p.name).replace(/[^a-z0-9]/g, '').includes(plain(pq.q).replace(/[^a-z0-9]/g, ''))) || list[0]) : list[0];
+          const nz = s => plain(s).replace(/[^a-z0-9]/g, ''), pick = code ? (list.find(p => nz(p.name).includes(nz(code))) || list[0]) : list[0];
           const sp = await dmxSpecs(pick.url).catch(() => null);
           if (sp && (sp.spec || sp.hl)) ctx += '\nTHÔNG SỐ "' + (sp.title || pick.name) + '":\n' + sp.spec + '\n' + sp.hl + '\n';
         }
-      } else ctx += 'Tìm "' + pq.q + '" trên dienmayxanh.com: máy tìm chưa ra kết quả (KHÔNG có nghĩa là cửa hàng không có; đừng nói "không có mẫu này", nói để nhờ bạn trực xem giúp).\n';
-    } catch (e) { err = 'web ĐMX: ' + e.message; ctx += '(Không đọc được web Điện Máy Xanh lúc này)\n'; }
+      } else ctx += 'Tìm "' + tim + '" trên dienmayxanh.com: máy tìm chưa ra. KHÔNG có nghĩa là cửa hàng không có; cấm nói "chưa có mẫu", "không có"; nói em nhờ bạn trực xem mẫu giúp.\n';
+    } catch (e) { errL.push('web ĐMX: ' + e.message); ctx += '(Không đọc được web Điện Máy Xanh lúc này)\n'; }
   }
   const xx = o.x === 'chi' ? 'chị' : o.x === 'anh' ? 'anh' : '';
   const call = xx || 'mình';
-  const staff = o.staff ? 'bạn ' + o.staff : 'nhân viên';
-  const hist = o.hist.slice(-14).map(m => (m.dir === 'in' ? 'KHÁCH: ' : 'CỬA HÀNG: ') + (m.text || '[ảnh/tệp]')).join('\n');
-  const ex = (o.ex || []).filter(e => e.q && e.a && !hasPrice(e.a)).slice(0, 6).map(e => 'Khách: ' + e.q.slice(0, 160) + '\nNhân viên: ' + e.a.slice(0, 240)).join('\n---\n');
+  const staff = o.staff ? 'bạn ' + o.staff : 'nhân viên', khi = o.closed ? 'sáng mai' : 'ít phút nữa';
+  const ex = exFor(o.ex, N, lastIn).map(e => 'Khách: ' + e.q.slice(0, 160) + '\nNhân viên: ' + e.a.slice(0, 240)).join('\n---\n');
   const min = o.min != null ? o.min : 600, buoi = min < 660 ? 'buổi sáng' : min < 780 ? 'buổi trưa' : min < 1080 ? 'buổi chiều' : 'buổi tối';
-  const prompt = `Bạn là trợ lý tư vấn của cửa hàng Điện Máy Xanh 07 Lê Văn Hiến, Ngũ Hành Sơn, Đà Nẵng (mở cửa ${o.open || '08:00'}–${o.close || '22:00'} mỗi ngày), đang nhắn tin với khách qua Facebook/Zalo. Bây giờ là ${hhmm(min)} (${buoi}).
+  const hieu = [N.hieu && 'Khách đang cần: ' + N.hieu, N.sp && 'Món hàng: ' + N.sp, N.hang && 'Hãng: ' + N.hang, N.ma && 'Mã: ' + N.ma, N.co && 'Cỡ: ' + N.co, N.nsach && 'Tầm giá khách muốn: ' + N.nsach,
+    gia && 'KHÁCH HỎI GIÁ', N.kho && 'Khách hỏi còn hàng', np && 'Khách KHÔNG muốn cho số điện thoại', N.nv && 'Khách muốn gặp nhân viên', o.more && 'Khách bấm "Xem mẫu khác": gợi ý mẫu chưa gửi'].filter(Boolean).join('. ');
+  const prompt = `Bạn là trợ lý tư vấn của cửa hàng Điện Máy Xanh 07 Lê Văn Hiến, Ngũ Hành Sơn, Đà Nẵng (mở cửa ${o.open || '08:00'}–${o.close || '22:00'} mỗi ngày), đang nhắn tin với khách qua ${o.src === 'zl' ? 'ZALO' : 'FACEBOOK MESSENGER'}. Bây giờ là ${hhmm(min)} (${buoi}).
 CÁCH NÓI (như nhân viên bán hàng lâu năm nhắn tin: lịch sự, gần gũi, gọn):
 - Xưng "em". Tối đa 2 tin, mỗi tin tối đa 2 câu. Khách nhắn ngắn thì trả lời ngắn, có khi 1 câu là đủ. Đúng chính tả, không teen code, không tiếng lóng ("xịn sò", "cười xỉu"...), số viết bằng chữ số (9 kg, 30 km, không viết "chín ký"), không gạch đầu dòng, không in đậm, hầu như không dùng emoji.
 - TRẢ LỜI THẲNG vào điều khách hỏi ngay câu đầu. Không nhắc lại câu hỏi của khách, không khen câu hỏi, không giải thích dài dòng.
 - "Dạ" và "ạ" dùng khi hợp (trả lời câu hỏi, xin lỗi, nhận lời), KHÔNG mở đầu tin nào cũng "Dạ". Xem tin CỬA HÀNG gần nhất: đã mở đầu bằng "Dạ" thì lần này mở kiểu khác. Mỗi câu tối đa 1 từ đệm cuối câu ("ạ", "nha", "nhé").
 - Khách nói mốc giờ, ngày nào (tối nay, mai, 9h...) thì đáp ĐÚNG mốc đó.
-- Không lặp lại câu, cụm từ hay kiểu mở đầu đã dùng trong các tin CỬA HÀNG trước.
+- Không lặp lại câu, cụm từ hay kiểu mở đầu đã dùng trong các tin CỬA HÀNG trước. Không hỏi lại điều khách đã nói.
 - Chỉ hỏi khi cần biết thêm để tư vấn, mỗi lượt đúng 1 câu hỏi. Khách cảm ơn, đồng ý, chào tạm biệt hoặc đã được trả lời đủ thì KHÔNG hỏi thêm.
 - KHÔNG dùng câu máy móc: "rất hân hạnh", "cảm ơn anh/chị đã quan tâm", "em có thể giúp gì cho", "đừng ngần ngại", "hy vọng", "xin lỗi vì sự bất tiện này", "để được hỗ trợ tốt nhất", "phù hợp", "không biết mình đang quan tâm", "tiến hành", "không chỉ... mà còn". Nói như lời nói thường ngày: "Phòng mình rộng cỡ nào ${call}?" thay cho "cho em xin diện tích phòng để tư vấn phù hợp".
 - Khách hỏi đang nói chuyện với máy hay người: nói thật là trợ lý tự động của cửa hàng, cần gặp nhân viên thì em báo ngay. Không tự nhận là người thật.
 - Gọi khách: ${xx ? '"' + xx + '"' + (o.nick ? ' (tên gọi: ' + xx + ' ' + o.nick + ')' : '') : 'chưa rõ anh hay chị: lần đầu gọi "anh/chị' + (o.nick ? ' ' + o.nick : '') + '", sau đó nói trống hoặc dùng "mình"'}. Khách tự xưng anh/chị thì gọi theo.
 - HIỂU ĐÚNG XƯNG HÔ: trong tin của khách, "anh"/"chị"/"a"/"c" là KHÁCH tự nói về mình; "em"/"e" là nói về cửa hàng (người đang trả lời). VD "Anh đẹp zai ko" = khách hỏi bản thân khách có đẹp trai không.
 ${o.back ? '- Đây là KHÁCH QUEN quay lại nhắn: chào "Dạ em chào ' + call + (o.nick ? ' ' + o.nick : '') + ' quay lại ạ".\n' : ''}- Chỉ ở tin đầu của cuộc trò chuyện mới chào theo buổi ("chào ${buoi}"), các tin sau không chào lại.
-- Hỏi thêm 1 câu để hiểu nhu cầu (số người, diện tích phòng, kích thước, tầm ngân sách...) trước khi gợi ý. ${o.phone ? 'Khách ĐÃ để số điện thoại, không xin nữa.' : 'Sau 2–3 lượt hỏi đáp, xin số điện thoại kèm lý do (để gửi ảnh máy thật, báo giá chính xác, giữ hàng).'}
-- Không dùng chữ "quà". Khuyến mãi chỉ nói chung chung "đang chạy giá tốt".
+- Chưa rõ nhu cầu thì hỏi 1 câu sát món khách cần (máy lạnh: phòng bao nhiêu m²; tủ lạnh, máy giặt, máy sấy: nhà mấy người; tivi: phòng nào, mấy inch). ${o.phone ? 'Khách ĐÃ để số điện thoại, không xin nữa.' : np ? 'Khách KHÔNG muốn cho số điện thoại: tuyệt đối không xin số, không đòi gọi; tư vấn tiếp ngay tại đây.' : 'Sau 2–3 lượt hỏi đáp mới xin số điện thoại, kèm lý do (nhân viên gọi tư vấn kỹ, giữ lịch giao). Khách chưa cho số thì KHÔNG nói "gửi qua Zalo".'}
+- Không dùng chữ "quà". Khuyến mãi chỉ nói chung chung "đang chạy giá tốt". Không khen máy hay hãng (bền, mượt, tốt lắm...) khi THÔNG SỐ không ghi.
 - Khách nói đùa, hỏi ngoài lề: đáp vui, lịch sự 1 câu (khách tự khen mình thì khen lại khách), rồi khéo quay lại nhu cầu mua sắm. Đặt "offtopic": true.${(o.ot || 0) >= 3 ? ' KHÁCH ĐÃ ĐÙA NGOÀI LỀ NHIỀU LẦN: chỉ trả lời 1 câu lịch sự, mời khách nhắn khi cần tư vấn, không đùa thêm.' : ''}
 - Khách hỏi đường / vị trí: BẮT BUỘC gửi địa chỉ, giờ mở cửa và link bản đồ ${o.maps || ''}${o.hotline ? ' + số cửa hàng ' + o.hotline : ''}.
 ${o.closed ? '- Đang ngoài giờ mở cửa: nói nhân viên sẽ liên hệ sớm vào sáng mai. Khách hẹn ghé ngoài giờ thì nói rõ giờ mở cửa, mời ghé trong giờ.\n' : ''}
 LUẬT BẮT BUỘC:
-1. TUYỆT ĐỐI KHÔNG nói giá, số tiền, mức giảm, phí giao cụ thể. Khách hỏi giá → hẹn báo giá chính xác, handoff=true (có thể xin số điện thoại để báo giá).
+1. TUYỆT ĐỐI KHÔNG nói giá, số tiền, mức giảm, phí giao cụ thể. Khách hỏi giá → handoff=true, nói gọn 1 câu là ${staff} sẽ nhắn giá cho ${call} ${khi}. Chưa rõ mẫu / cỡ thì hỏi thêm đúng 1 câu để nhân viên báo cho đúng. Không giải thích vì sao em không nói giá.
 2. CHỈ nói điều có trong CHÍNH SÁCH, DỮ LIỆU WEB, KINH NGHIỆM CỬA HÀNG hoặc thông tin cửa hàng. Không bịa thông số, tồn kho. Câu hỏi bảo hành, đổi trả, giao lắp, trả góp → trả lời theo CHÍNH SÁCH, không handoff. Trả góp: chỉ nói điều kiện, không hứa chắc được duyệt (công ty tài chính xét).
 3. KHÔNG BỊA về con người và việc nội bộ: không biết nhân viên nào đang làm gì, có đi làm không, ở đâu, chức vụ hay bộ phận gì (chỉ gọi tên, không gắn "kỹ thuật", "quản lý"). Không hứa số phút cụ thể hay "xử lý dứt điểm". Khách muốn gặp / nhắn cho 1 nhân viên cụ thể → chỉ nói "Dạ em báo bạn [tên] liên hệ ${call} liền nha", handoff=true, note ghi rõ "Khách muốn gặp/nhắn [tên]: [lời nhắn]".
 4. KHÔNG HỨA việc máy không tự làm được (gọi điện, giữ hàng, chuyển lời trực tiếp, giao ngay...). Những việc đó → handoff=true và nói đã báo ${staff}.
-5. Gợi ý sản phẩm: chỉ chọn trong danh sách TÌM THẤY, tối đa 2 mẫu, đúng cỡ khách cần (nhà 3 người không gợi ý tủ 600 lít; không có mẫu đúng cỡ thì nói thật), ghi số thứ tự vào "pick" (VD [1,3]). KHÔNG viết tên dài hay link trong msgs (hệ thống tự gửi tên + ảnh + link từng mẫu). Nếu danh sách có mẫu hợp nhu cầu thì PHẢI gợi ý luôn, không hẹn kiểm tra.
-6. Em KHÔNG biết tồn kho. Cấm nói "còn hàng", "có sẵn", "hết hàng", "không có sẵn", kể cả khi không tìm thấy trên web. Khách hỏi còn hàng hay không → nói để nhờ bạn trực xem kho, handoff=true.
-7. Câu "để em kiểm tra rồi báo": ${(o.chk || 0) >= 1 ? 'ĐÃ NÓI RỒI, KHÔNG nói lại; thay bằng xin số điện thoại để ' + staff + ' gọi tư vấn kỹ (nếu đã có số thì nói ' + staff + ' sẽ gọi).' : 'chỉ dùng khi thật cần.'}
-8. Khi handoff=true: phải cho khách biết em đã báo ${staff} và ${o.closed ? 'sáng mai' : 'ít phút nữa'} sẽ có người trả lời, nói gọn trong 1 câu, tự đổi cách nói theo tình huống, không chép y câu đã nói trước đó. Nói "nhắn lại", "liên hệ", không nói nhân viên "qua" hay "tới" chỗ khách.
+5. Gợi ý sản phẩm: chỉ chọn trong danh sách TÌM THẤY, đúng loại hàng và đúng cỡ khách cần, tối đa ${o.src === 'fb' ? 3 : 2} mẫu chưa gửi, ghi số thứ tự vào "pick" (VD [1,3]). KHÔNG viết tên dài hay link trong msgs (hệ thống tự gửi hình + tên + link từng mẫu ngay sau tin của em). Đã rõ loại và cỡ mà danh sách có mẫu hợp thì gợi ý luôn. Khách nói tầm giá → em không biết giá từng mẫu: KHÔNG pick, handoff=true, nói ${staff} lọc mẫu đúng tầm giá rồi gửi.
+6. Em KHÔNG biết tồn kho. Cấm nói "còn hàng", "có sẵn", "hết hàng", "chưa có mẫu", "bên em không có", kể cả khi không tìm thấy trên web. Khách hỏi còn hàng hay không, có bán mẫu này không → nói để nhờ bạn trực xem kho, handoff=true.
+7. Câu "để em kiểm tra rồi báo": ${(o.chk || 0) >= 1 ? 'ĐÃ NÓI RỒI, KHÔNG nói lại.' : 'chỉ dùng khi thật cần.'}
+8. Khi handoff=true: phải cho khách biết em đã báo ${staff} và ${khi} sẽ có người trả lời, nói gọn trong 1 câu, tự đổi cách nói theo tình huống, không chép y câu đã nói trước đó. Nói "nhắn lại", "liên hệ", không nói nhân viên "qua" hay "tới" chỗ khách.
 9. Khách phàn nàn, bực bội, khiếu nại → xin lỗi chân thành, handoff=true.
-${o.imgs && o.imgs.length ? '10. Khách vừa gửi ẢNH (đính kèm): đọc ảnh (máy gì, hãng/mẫu, tem, lỗi hiển thị, chỗ hỏng) rồi trả lời theo đó. Không chắc thì hỏi lại khách.\n' : ''}${o.teach ? 'KINH NGHIỆM CỦA CỬA HÀNG (ưu tiên làm theo, trừ luật 1 về giá):\n' + o.teach + '\n' : ''}${ex ? 'CÁCH NHÂN VIÊN CỬA HÀNG ĐÃ TRẢ LỜI (học giọng văn, cách tư vấn; không chép thông tin cũ):\n' + ex + '\n' : ''}${KB}
+${o.imgs && o.imgs.length ? '10. Khách vừa gửi ẢNH (đính kèm): đọc ảnh (máy gì, hãng/mẫu, tem, lỗi hiển thị, chỗ hỏng) rồi trả lời theo đó. Không chắc thì hỏi lại khách.\n' : ''}${o.teach ? 'KINH NGHIỆM CỦA CỬA HÀNG (ưu tiên làm theo, trừ luật 1 về giá):\n' + o.teach + '\n' : ''}${ex ? 'CÁCH NHÂN VIÊN CỬA HÀNG ĐÃ TRẢ LỜI (chỉ học cách tư vấn và giọng nói; KHÔNG chép giá, hàng hoá, lời hứa, KHÔNG học viết tắt):\n' + ex + '\n' : ''}${KB}
 ${MAU}
-DỮ LIỆU WEB:
+${o.posts && o.posts.length ? 'BÀI CỬA HÀNG ĐANG ĐĂNG TRÊN FANPAGE (đã bỏ giá; khách hỏi trống không "sản phẩm này giảm bao nhiêu" thì hỏi khách xem mẫu nào, kể 2–3 món đang chạy trong các bài này):\n' + postTxt(o) + '\n' : ''}${o.ad ? 'KHÁCH BẤM VÀO TỪ QUẢNG CÁO: ' + stripPrice(o.ad).slice(0, 300) + '\n' : ''}DỮ LIỆU WEB:
 ${ctx || '(không có)'}
 HỘI THOẠI GẦN ĐÂY (cũ → mới):
-${hist}
-Viết tin trả lời cho tin cuối của KHÁCH. Trước khi trả về, đọc lại: câu nào nghe như tổng đài hoặc văn mẫu thì viết lại như lời nói thường. Trả về JSON đúng dạng:
-{"msgs":["tin 1","tin 2 (nếu cần)"],"pick":[],"handoff":false,"note":"ghi chú cho nhân viên nếu handoff","sum":"tóm tắt nhu cầu khách ≤ 120 ký tự (loại máy, hãng, cỡ, ngân sách, hẹn gì, đã gợi ý mẫu nào)","tag":"tv nếu khách đang hỏi mua / hen nếu khách hẹn ghé cửa hàng / rỗng","offtopic":false}`;
-  const out = await gemini(o.key, o.model, prompt, o.imgs, 0.8);
-  let msgs = (Array.isArray(out.msgs) ? out.msgs : [out.msgs]).map(s => String(s || '').trim()).filter(Boolean).slice(0, 2);
-  let handoff = !!out.handoff, note = String(out.note || '').slice(0, 200);
-  const prods = (Array.isArray(out.pick) ? out.pick : []).map(n => list[+n - 1]).filter(Boolean).filter((p, i, a) => a.indexOf(p) === i).slice(0, 2);
-  if (msgs.some(hasPrice)) {   // lọt giá
-    if (askPrice(lastIn)) {
-      msgs = ['Dạ ' + (xx ? xx + ' ' : '') + 'đợi em xíu, em báo ' + staff + ' kiểm tra giá chính xác rồi báo ' + call + ' liền nha.'];
-      note = note || 'Khách hỏi giá';
-    } else {
-      msgs = msgs.filter(m => !hasPrice(m));
-      if (!msgs.length) msgs = ['Dạ em ghi nhận rồi ạ, em đã báo ' + staff + ' hỗ trợ ' + call + ' trong ít phút nữa nha.'];
-      note = note || 'Máy chưa chắc câu trả lời';
-    }
-    handoff = true;
+${chat(o)}
+${hieu ? 'EM ĐÃ HIỂU: ' + hieu + '.\n' : ''}Viết tin trả lời cho tin cuối của KHÁCH. Trước khi trả về, tự soát: đúng món khách cần chưa, có lỡ nói giá / còn hàng / khen không căn cứ không, câu nào nghe như tổng đài thì viết lại như lời nói thường. Trả về JSON đúng dạng:
+{"y":"khách cần gì và em sẽ đáp gì, tối đa 25 chữ","msgs":["tin 1","tin 2 (nếu cần)"],"pick":[],"handoff":false,"note":"ghi chú cho nhân viên nếu handoff","sum":"tóm tắt nhu cầu khách ≤ 120 ký tự (loại máy, hãng, cỡ, ngân sách, hẹn gì, đã gợi ý mẫu nào)","tag":"tv nếu khách đang hỏi mua / hen nếu khách hẹn ghé cửa hàng / rỗng","offtopic":false}`;
+  const lay = g => (Array.isArray(g.out.msgs) ? g.out.msgs : [g.out.msgs]).map(s => String(s || '').trim()).filter(Boolean).slice(0, 2);
+  const cx = { sp: N.sp, said: o.hist.slice(-14).map(m => m.text || '').join(' . '), src: o.src, phone: !!o.phone, np };
+  let g = await gemini(o.key, o.model, prompt, o.imgs, { temp: 0.8, think: 'medium', ms: 20000 });
+  errL.push(...g.errs);
+  let msgs = lay(g), bad = soat(msgs, cx), fix = bad.map(b => b.k);
+  if (bad.length) {   // soát thấy lỗi → cho viết lại 1 lần, vẫn lỗi thì bỏ câu sai
+    try {
+      const g2 = await gemini(o.key, o.model, prompt + '\n\nBẢN VỪA VIẾT BỊ LỖI: ' + JSON.stringify(msgs) + '\nLỗi: ' + bad.map(b => b.e).join('; ') + '. Viết lại cho đúng, vẫn trả về JSON như trên.', o.imgs, { temp: 0.5, think: 'low' });
+      const m2 = lay(g2), b2 = soat(m2, cx);
+      if (m2.length && b2.length <= bad.length) { g = g2; msgs = m2; bad = b2; }
+    } catch (e) { errL.push('viết lại: ' + e.message); }
+    if (bad.length) msgs = boCau(msgs, bad);
   }
+  const out = g.out;
+  let handoff = !!out.handoff, note = String(out.note || '').slice(0, 200);
+  const mon = [N.ma || [N.sp, N.hang, N.co].filter(Boolean).join(' '), N.nsach && 'tầm ' + N.nsach].filter(Boolean).join(', ');
+  const daBao = () => msgs.some(m => /(báo|nhờ|nhắn|chuyển|nhắc)[^.?!]{0,30}(bạn|nhân viên)|(bạn|nhân viên) [^.?!]{0,25}(nhắn|gọi|báo|gửi|liên hệ|trả lời)/i.test(m));
+  if (gia || N.nsach) {   // anh chốt 23/12: cứ giá là chuyển nhân viên
+    handoff = true;
+    note = (gia ? 'Khách hỏi giá' : 'Khách cần mẫu đúng tầm giá') + (mon ? ': ' + mon : '');
+    if (!daBao()) msgs = msgs.slice(0, 1).concat('Em báo ' + staff + ' ' + (gia ? 'nhắn giá' : 'lọc mẫu đúng tầm giá gửi') + ' cho ' + call + ' ' + khi + ' nha.');
+  } else if (N.nv || N.kho) { handoff = true; note = note || (N.nv ? 'Khách muốn gặp nhân viên' : 'Khách hỏi còn hàng' + (mon ? ': ' + mon : '')); if (!daBao()) msgs = msgs.slice(0, 1).concat('Em báo ' + staff + ' ' + (N.nv ? 'nhắn lại' : 'xem kho rồi nhắn') + ' ' + call + ' ' + khi + ' nha.'); }
+  if (!msgs.length) {   // bỏ hết câu sai mà không còn gì
+    msgs = ['Dạ em báo ' + staff + ' nhắn lại ' + call + ' ' + khi + ' nha.'];
+    handoff = true; note = note || 'Máy chưa chắc câu trả lời' + (mon ? ' (' + mon + ')' : '');
+  }
+  const shown = new Set(o.shown || []);
+  let prods = (Array.isArray(out.pick) ? out.pick : []).map(n => list[+n - 1]).filter(Boolean).filter((p, i, a) => a.indexOf(p) === i && !shown.has(p.url)).slice(0, o.src === 'fb' ? 3 : 2);
+  if (N.nsach) prods = [];   // chưa biết giá từng mẫu
   msgs = boDa(msgs, o.hist);
-  return { msgs, prods, handoff, note, sum: String(out.sum || '').slice(0, 160), tag: out.tag === 'tv' || out.tag === 'hen' ? out.tag : '', offtopic: !!out.offtopic, src, pq: pq ? pq.q : '', err };
+  return { msgs, prods, handoff, note, sum: String(out.sum || '').slice(0, 160), tag: out.tag === 'tv' || out.tag === 'hen' ? out.tag : '', offtopic: !!out.offtopic, src, pq: tim, err: errL.join(' · ').slice(0, 300),
+    need: N, gia, np, fix, model: g.model };
 }
