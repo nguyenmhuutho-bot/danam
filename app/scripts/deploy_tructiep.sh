@@ -5,6 +5,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 D1="${1:?Thiếu D1 database_id}"
+# Nhiều phiên cùng sửa app: code đang có phải chứa đủ main mới nhất, không thì app thật bị lùi bản (đã xảy ra 23/12).
+git fetch -q origin main
+if ! git merge-base --is-ancestor origin/main HEAD; then
+  echo "DỪNG: main đã có bản mới hơn. Chạy: git merge origin/main, tăng VERSION, rồi triển khai lại." >&2
+  exit 1
+fi
 OUT="${2:-$(mktemp -d)}"
 rm -rf "$OUT" && mkdir -p "$OUT"
 cp ../pg/gas/Index.html public/pgs-page.html
