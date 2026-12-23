@@ -107,7 +107,7 @@
   function boot(info) {
     say('Đang mở Tờ rơi…');
     // NV chưa ghép được với danh sách tờ rơi: không cho chọn tên, báo ADMIN
-    if (!info.admin && !info.me) { say('Tài khoản "' + (info.meName || '') + '" chưa có trong danh sách nhân viên Tờ rơi. Nhờ ADMIN thêm tên ở Quản trị › Tờ rơi · Nhân viên (đặt đúng tên như trên app).'); return; }
+    if (!info.admin && !info.me) { say('Tài khoản "' + (info.meName || '') + '" chưa có trong danh sách nhân viên Tờ rơi. Nhờ ADMIN thêm tên ở Menu › Cài đặt › Tờ rơi › Nhân viên (đặt đúng tên như trên app).'); return; }
     LSs('dmx-tok', info.admin ? 'app' : '');
     LSs('dmx-adm', info.admin ? '1' : '0');      // ADMIN luôn xem tổng hợp, NV luôn xem của mình
     LSs('dmx-theme', appTheme());

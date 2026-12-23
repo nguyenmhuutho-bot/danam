@@ -82,7 +82,7 @@
         setTimeout(function () { try { dongSheet(); chuyenTab('tk'); } catch (e) {} }, 400);
         var m = document.getElementById('adMain'); if (m) m.classList.remove('hidden');
         var hint = document.createElement('div'); hint.className = 'hint';
-        hint.textContent = 'PG và NV bán hàng lấy theo danh sách tài khoản của app (đánh dấu PG ở Quản trị › Lịch làm việc · Cài đặt). Ở đây chỉ sửa chỉ tiêu.';
+        hint.textContent = 'PG và NV bán hàng lấy theo danh sách tài khoản của app (đánh dấu PG ở Menu › Cài đặt › Lịch làm việc). Ở đây chỉ sửa chỉ tiêu.';
         var nv = document.getElementById('adNV'); if (nv) nv.insertBefore(hint, nv.firstChild);
       }
     } catch (e) {}
@@ -111,7 +111,7 @@
   getPage().catch(function () {});   // tải giao diện song song với hỏi máy chủ
   rpc('appLayDanhSach', []).then(function (d) {
     var info = { admin: d.admin, me: d.me }; DS = d;
-    if (!d.admin && !d.pg.length) { say('Tài khoản này chưa được đánh dấu là PG. Nhờ quản lý bật ở Quản trị › Lịch làm việc · Cài đặt.'); return; }
+    if (!d.admin && !d.pg.length) { say('Tài khoản này chưa được đánh dấu là PG. Nhờ quản lý bật ở Menu › Cài đặt › Lịch làm việc.'); return; }
     if (d.admin && !d.coDon) return rpc('appAdminHeThong', []).then(function (h) { if (!h.n) importUi(info); else start(info); }, function () { start(info); });
     start(info);
   }, function (e) { say('⚠️ ' + e.message); });

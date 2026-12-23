@@ -285,7 +285,7 @@ export function lichRoutes(H) {
       if (kind === 'pg') for (const [i, at] of [[1, lk - 12 * 3600e3], [2, lk - 2 * 3600e3]]) {
         await once('lichrem:' + kind + ':' + week + ':' + i, at, async () => {
           const ms = await missing(week);
-          if (ms.length) await notify(env, { kind: 'lich', title: '📅 Nhắc ' + what, body: 'Bạn chưa ' + what + ' ' + lab + '. Hạn chót ' + hh + '. Vào Công việc › Ca làm việc › Đăng ký lịch.', staff: ms, admin: false, force: true, url: '/#lich' });
+          if (ms.length) await notify(env, { kind: 'lich', title: '📅 Nhắc ' + what, body: 'Bạn chưa ' + what + ' ' + lab + '. Hạn chót ' + hh + '. Vào Hôm nay › Lịch làm việc › Đăng ký lịch.', staff: ms, admin: false, force: true, url: '/#lich' });
         });
       }
       if (kind === 'pg') await once('lichsnap:' + prev, lockFn(prev) + 60e3, () => snapWeek(env, prev));
@@ -371,7 +371,7 @@ export function lichRoutes(H) {
         const v = { hS: hClip(b.hS), hC: hClip(b.hC), hG: hClip(b.hG), at: now() };
         if (!v.hS && !v.hC && !v.hG) fail(400, 'Nhập giờ muốn đổi.');
         q[s.name] = v;
-        await notify(env, { kind: 'lich', title: '🕘 ' + s.name + ' xin đổi giờ ca', body: [v.hS && 'Sáng ' + v.hS, v.hC && 'Chiều ' + v.hC, v.hG && 'Gãy ' + v.hG].filter(Boolean).join(' · ') + '. Duyệt ở Quản trị › Lịch làm việc · Cài đặt.', admin: true, staff: [], url: '/#lichcf' });
+        await notify(env, { kind: 'lich', title: '🕘 ' + s.name + ' xin đổi giờ ca', body: [v.hS && 'Sáng ' + v.hS, v.hC && 'Chiều ' + v.hC, v.hG && 'Gãy ' + v.hG].filter(Boolean).join(' · ') + '. Duyệt ở Menu › Cài đặt › Lịch làm việc.', admin: true, staff: [], url: '/#lichcf' });
       }
       await kvSet(env, 'pg_hreq', q); await bump(env);
       return { ok: true };
@@ -400,7 +400,7 @@ export function lichRoutes(H) {
     },
     _userscript: async (env, req, url) => {
       const m = /^\/api\/lich\/s\/([0-9a-f]{20,})\/mwg\.user\.js$/.exec(url.pathname);
-      if (!m || m[1] !== (await kvGet(env, 'lich_key'))) return new Response('Link cài đặt đã hết hạn. Vào app › Quản trị › Lịch làm việc lấy link mới.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      if (!m || m[1] !== (await kvGet(env, 'lich_key'))) return new Response('Link cài đặt đã hết hạn. Vào app › Menu › Cài đặt › Lịch làm việc lấy link mới.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       return new Response(userscript(url.origin, m[1]), { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' } });
     },
     /** Nhận bảng ca từ nút Tampermonkey (mã X-Lich-Key) */
@@ -429,7 +429,7 @@ export function lichRoutes(H) {
       const users = {}; ppl.forEach(p => { users[p.user] = p.short; });
       const unmatched = Object.keys(users).filter(u => !appNameOf(names, u, users[u])).map(u => users[u] + ' (' + u + ')');
       const range = dm(days[0]) + '–' + dm(days[days.length - 1]);
-      await notify(env, { kind: 'lich', title: '📅 Đã có lịch làm việc ' + range, body: 'Xem ca của bạn ở Công việc › Ca làm việc › Ca của tôi.', staff: true, admin: true, force: true, url: '/#lich' });
+      await notify(env, { kind: 'lich', title: '📅 Đã có lịch làm việc ' + range, body: 'Xem ca của bạn ở Hôm nay › Lịch làm việc › Ca của tôi.', staff: true, admin: true, force: true, url: '/#lich' });
       return { ok: true, people: Object.keys(users).length, days: days.length, range, unmatched };
     },
     _weekView: weekView,

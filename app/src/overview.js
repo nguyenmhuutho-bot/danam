@@ -29,13 +29,26 @@ export function overviewRoutes(H) {
       const vp = vps ? vps.length : null, vpd = vps ? vps.filter(v => v.date === t.date).length : null;
       return { date: t.date, pw, kn, gy, hreq, pc, pg, tr, vp, vpd, don, tien };
     },
-    /** 4.12: link GAS Kiểm kê + Phiếu mua hàng (không commit link /exec; ADMIN dán ở Quản lý › Hệ thống) */
+    /** 4.12: link GAS Kiểm kê + Phiếu mua hàng (không commit link /exec; ADMIN dán ở Menu › Cài đặt) */
     'GET /api/links': async (env, req) => { await session(env, req); return (await kvGet(env, 'gas_links')) || {}; },
     'POST /api/links': async (env, req) => {
       await session(env, req, 2);
       const b = await req.json().catch(() => ({})), o = {};
       for (const k of ['kk', 'pmh']) { const u = String(b[k] || '').trim(); if (u && !/^https:\/\/script\.google\.com\/[\w\/.-]+(\?[\w=&.-]*)?$/.test(u)) fail(400, 'Link phải là link GAS dạng https://script.google.com/…/exec'); if (u) o[k] = u; }
       await kvSet(env, 'gas_links', o); return o;
+    },
+    /** 4.47: đếm lượt bấm từng ô menu của từng người. kv mn:<tên> = {n: tổng lượt, s: điểm giảm một nửa sau 14 ngày, t}. Trả điểm để xếp hàng "Hay dùng". */
+    'POST /api/menu': async (env, req) => {
+      const u = await session(env, req), b = await req.json().catch(() => ({})), a = b.a && typeof b.a === 'object' ? b.a : {};
+      const hit = Object.keys(a).filter(k => /^[a-z0-9_]{2,10}$/.test(k) && +a[k] > 0).slice(0, 40), key = 'mn:' + u.name;
+      const x = (await kvGet(env, key)) || { n: {}, s: {}, t: Date.now() };
+      if (!hit.length) return { s: x.s };
+      const g = Math.pow(0.5, (Date.now() - x.t) / (14 * 864e5));
+      Object.keys(x.s).forEach(k => { x.s[k] = +(x.s[k] * g).toFixed(3); if (x.s[k] < 0.05) delete x.s[k]; });
+      hit.forEach(k => { const c = Math.min(200, Math.floor(+a[k])); x.n[k] = (x.n[k] || 0) + c; x.s[k] = (x.s[k] || 0) + c; });
+      x.t = Date.now();
+      if (Object.keys(x.n).length <= 80) await kvSet(env, key, x);
+      return { s: x.s };
     }
   };
 }

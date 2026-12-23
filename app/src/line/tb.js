@@ -165,7 +165,7 @@ export function ttCard(S, label, chatName, day) {
 export async function tuongtac(X, args) {
   const P = period(args, X.now.date, 'homnay'); if (!P) return X.say('⚠️ VD: #tuongtac · #tuongtac homqua · #tuongtac tuan · #tuongtac thang 1 · #tuongtac 3/1');
   const g = /^[CR]/.test(X.chat) ? X.chats[X.chat] : null;
-  if (g && !g.tt) return X.say('Nhóm này chưa bật đếm tương tác. Bật ở app › Tất cả công cụ › BOT › Bot LINE.');
+  if (g && !g.tt) return X.say('Nhóm này chưa bật đếm tương tác. Bật ở app › Menu › BOT › Bot LINE.');
   return X.reply([flexMsg([ttCard(await ttStats(X, g ? X.chat : null, P.from, P.to), P.label, g ? X.chatName() : 'Mọi nhóm có đếm', P.day)])]);
 }
 

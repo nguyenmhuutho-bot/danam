@@ -21,9 +21,9 @@ try { if (!localStorage.getItem('tok')) { document.documentElement.classList.add
 <script src="/ux-btn.js"></script>
 <script src="/ux-upload.js"></script>
 <script src="/tb.js?v=4.28.0"></script>
-<script src="/app3.js?v=4.46.0"></script>
+<script src="/app3.js?v=4.47.0"></script>
 <script src="/vs-edit.js"></script>
-<script src="/b4.js?v=4.45.0"></script>
+<script src="/b4.js?v=4.47.0"></script>
 <script src="/ev.js?v=4.28.0"></script>
 <script src="/tuan.js?v=4.28.0"></script>
 <script src="/kk.js?v=4.37.5"></script>
@@ -34,7 +34,7 @@ try { if (!localStorage.getItem('tok')) { document.documentElement.classList.add
 <script src="/baogia.js?v=4.45.3"></script>
 <script src="/line.js?v=4.32.0"></script>
 <script src="/popup.js?v=4.44.1"></script>
-<script src="/chat.js?v=4.46.0"></script>
+<script src="/chat.js?v=4.47.0"></script>
 <script src="/ux-tabbar.js?v=4.46.0"></script>
 <base target="_top">
 <meta charset="utf-8">
@@ -904,7 +904,7 @@ function renderHeader() {   // góc trái: ảnh đại diện (mặc định lo
   $('appTitle').textContent = nm ? 'Chào, ' + nm : '1896 Công việc';
   $('brandImg').src = (window.ME && ME.avatar) || '/icon-192.png?v=4161';
 }
-const MAIN_TABS = ['cv', 'tb', 'db'];
+const MAIN_TABS = ['cv', 'tb', 'db'];   // quản lý có thêm 'mn' (Menu): app3.js navMn() tự thêm tab + nút
 /** 3 tab chính ở thanh dưới; các màn khác (home=việc, summary, llv, vs, admin, bell) mở trong bảng trượt (app3.js) */
 function setTab(tab) {
   if (MAIN_TABS.indexOf(tab) < 0) { if (window.APP3) APP3.screen(tab); return; }

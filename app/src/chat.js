@@ -1341,7 +1341,7 @@ export function chatRoutes(H) {
     'POST /api/chat/de': async (env, req) => {
       await session(env, req, 2);
       const b = await body(req);
-      if (!(await kvGet(env, 'gemini_key'))) fail(400, 'Chưa có Gemini API key (Hệ thống › Gemini AI).');
+      if (!(await kvGet(env, 'gemini_key'))) fail(400, 'Chưa có Gemini API key (Menu › Cài đặt › Gemini AI).');
       if (b.a === 'start') await kvSet(env, 'chat_de', newDe(false));
       return deOut(await deStep(env, 3));
     },
@@ -1484,7 +1484,7 @@ export function chatRoutes(H) {
     'POST /api/chat/hoc': async (env, req) => {
       await session(env, req, 2);
       const b = await body(req);
-      if (b.a === 'gom') { if (!(await kvGet(env, 'gemini_key'))) fail(400, 'Chưa có Gemini API key (Hệ thống › Gemini AI).'); return hocOut(await gomTuan(env, false)); }
+      if (b.a === 'gom') { if (!(await kvGet(env, 'gemini_key'))) fail(400, 'Chưa có Gemini API key (Menu › Cài đặt › Gemini AI).'); return hocOut(await gomTuan(env, false)); }
       const h = (await kvGet(env, 'chat_hoc')) || {}, x = (h.items || []).find(i => i.id === b.id && !i.st);
       if (!x) fail(404, 'Câu này đã xử lý rồi.');
       if (b.a === 'ok') {

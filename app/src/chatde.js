@@ -1,5 +1,5 @@
 // BỘ ĐỀ KIỂM TRA MÁY TRẢ LỜI KHÁCH (4.36.0): các câu khách hay hỏi (viết tắt, sai chính tả như thật, không có thông tin khách).
-// App tự chấm lại mỗi khi BOT_VER (chatai.js) tăng; ADMIN bấm "Chấm máy" ở Tất cả công cụ › BOT › Bot tin nhắn khách › Máy trả lời.
+// App tự chấm lại mỗi khi BOT_VER (chatai.js) tăng; ADMIN bấm "Chấm máy" ở Menu › BOT › Bot tin nhắn khách › Máy trả lời.
 // Gặp câu máy trả lời dở ngoài thực tế: thêm 1 dòng vào DE để lần sau không tái lỗi.
 // h: đoạn chat (K: khách · C: cửa hàng) · x: anh|chi · sp / hang: máy phải hiểu đúng món / hãng · ho: phải (true) / không được (false) chuyển nhân viên
 // co: câu trả lời phải có · cam: không được có · hoi: false = không được hỏi thêm · mau: false = không được gửi mẫu, true = phải gửi mẫu

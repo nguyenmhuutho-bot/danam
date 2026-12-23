@@ -238,7 +238,7 @@ export function pgsRoute(H) {
     const P = await people(env), L = await lich(env, t.date, t.date);
     const co = new Set(((await env.DB.prepare('SELECT DISTINCT pg FROM pg_don WHERE day=?').bind(t.date).all()).results || []).map(x => x.pg));
     const ds = P.pgs.filter(n => !co.has(n) && caOf(L, t.date, n).tt === 'lam');
-    if (ds.length) await notify(env, { kind: 'pgs', title: '🛒 Bạn chưa có đơn hôm nay', body: 'Đã ' + h + ':00 mà bạn chưa nhập đơn nào. Có đơn thì vào Công việc › Bán hàng để nhập nhé.', staff: ds, admin: false, force: true, url: '/#bh' });
+    if (ds.length) await notify(env, { kind: 'pgs', title: '🛒 Bạn chưa có đơn hôm nay', body: 'Đã ' + h + ':00 mà bạn chưa nhập đơn nào. Có đơn thì bấm Bán hàng ở thanh dưới để nhập nhé.', staff: ds, admin: false, force: true, url: '/#bh' });
   }
 
   async function route(env, req) {

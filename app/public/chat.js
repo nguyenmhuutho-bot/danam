@@ -613,7 +613,7 @@
       if (conn) { s.body.innerHTML = '<div class="chCf">' + cn + '</div>'; return; }
       const fzOk = !!(f.page || z.oa);
       s.body.innerHTML = '<div class="chCf">' +
-        '<div class="a3-mu" style="margin:0 2px 10px;font-size:13px">Kết nối Facebook · Zalo: ' + (fzOk ? okS([f.page && 'Facebook', z.oa && 'Zalo'].filter(Boolean).join(' + ')) : badS('chưa kết nối')) + '. Sửa ở Tất cả công cụ › Hệ thống.</div>' +
+        '<div class="a3-mu" style="margin:0 2px 10px;font-size:13px">Kết nối Facebook · Zalo: ' + (fzOk ? okS([f.page && 'Facebook', z.oa && 'Zalo'].filter(Boolean).join(' + ')) : badS('chưa kết nối')) + '. Sửa ở Menu › Cài đặt.</div>' +
         box('Người trực hôm nay', esc(short(D.duty.ov || D.duty.auto) || 'Chưa có'),
           lb('Người trực', 'duty') + '<select class="a3-sel" id="cfDuty"><option value="">Theo Phân công' + (D.duty.auto ? ' (' + esc(short(D.duty.auto)) + ')' : '') + '</option>' + D.staff.map(n => '<option' + (D.duty.ov === n ? ' selected' : '') + ' value="' + esc(n) + '">' + esc(n) + '</option>').join('') + '</select>' +
           '<button class="a3-btn sec sm" data-c="duty" style="margin-top:8px">Lưu</button>') +

@@ -30,7 +30,7 @@ export function cvqlRoutes(H) {
   }
   async function script(env, req) {
     const k = req.headers.get('X-Cvql-Key') || '';
-    if (!k || k !== (await kvGet(env, 'cvql_key'))) fail(403, 'Mã CVQL không đúng. Vào app › Cài đặt & quản trị › CVQL lấy link mới rồi dán vào script.');
+    if (!k || k !== (await kvGet(env, 'cvql_key'))) fail(403, 'Mã CVQL không đúng. Vào app › Menu › Cài đặt › CVQL lấy link mới rồi dán vào script.');
     await kvSet(env, 'cvql_seen', now());
     return body(req);
   }
