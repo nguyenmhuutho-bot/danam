@@ -1,10 +1,11 @@
 // Đặt VPP (23/12, app 4.30.0): cả siêu thị gom chung 1 đơn văn phòng phẩm, quản lý / thủ quỹ chốt → xuất Excel gửi nhà cung cấp (public/vpp.js), nhận hàng → nhập chi vào Quỹ ST.
-// Bảng D1 (migration 0018): vpp_sp (danh mục, dm = tối đa/tháng), vpp_don, vpp_ct. Cài đặt kv vpp_cfg {tong: tối đa đồng/tháng, ncc, dt, nhan}. Danh mục nạp từ Sheet "1896 - VPP - THU CHI" › VPP Mới (chỉ đọc).
+// Bảng D1 (migration 0018): vpp_sp (danh mục, dm = tối đa/tháng), vpp_don, vpp_ct; vpp_anh (0022, 4.42.0: hình từng món). Cài đặt kv vpp_cfg {tong: tối đa đồng/tháng, ncc, dt, nhan}. Danh mục nạp từ Sheet "1896 - VPP - THU CHI" › VPP Mới (chỉ đọc).
 import { Ctx, nowInfo_ } from './gas/core.js';
 import * as google from './google.js';
 import { tienT } from './quyst.js';
 
 const FILE = '1896 - VPP - THU CHI', TAB = 'VPP Mới';
+const ANH = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/;
 const now = () => Date.now();
 const clean = (s, n) => String(s == null ? '' : s).normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, n || 120);
 const key = s => clean(s, 200).toLowerCase();
@@ -61,7 +62,7 @@ export function vppRoutes(H) {
     const ky = nowInfo_().date.slice(0, 7), g = await gom(env), l = await ctGom(env, g.id);
     return {
       ky, me: P.me, ql: P.ql, chot: P.chot, cfg: await cfgOf(env), don: { id: g.id, ct: l.map(c => ({ sp: c.sp, sl: c.sl, by: c.by_, at: c.at })) }, dung: await dung(env, ky),
-      sp: await all(env, 'SELECT id,nhom,ten,dvt,gia,dm,an FROM vpp_sp ORDER BY tt,id'), cu: (await all(env, "SELECT * FROM vpp_don WHERE st!='gom' ORDER BY dat DESC LIMIT 18")).map(donV)
+      sp: await all(env, 'SELECT s.id,s.nhom,s.ten,s.dvt,s.gia,s.dm,s.an,a.k anh FROM vpp_sp s LEFT JOIN vpp_anh a ON a.sp=s.id ORDER BY s.tt,s.id'), cu: (await all(env, "SELECT * FROM vpp_don WHERE st!='gom' ORDER BY dat DESC LIMIT 18")).map(donV)
     };
   }
 
@@ -72,7 +73,7 @@ export function vppRoutes(H) {
     'GET /api/vpp': async (env, req) => state(env, await ctx(env, req)),
     'GET /api/vpp/don': async (env, req, url) => {
       const P = await ctx(env, req), d = await one(env, 'SELECT * FROM vpp_don WHERE id=?', url.searchParams.get('id') || ''); if (!d || d.st === 'gom') fail(404, 'Không thấy đơn này.');
-      return Object.assign(donV(d), { chot: P.chot, cfg: await cfgOf(env), ls: d.ls.split('\n').filter(Boolean), ct: await all(env, 'SELECT sp,ten,dvt,gia,nhom,sl,nhan,by_ FROM vpp_ct WHERE don=? AND sl>0 ORDER BY tt,sp', d.id) });
+      return Object.assign(donV(d), { chot: P.chot, cfg: await cfgOf(env), ls: d.ls.split('\n').filter(Boolean), ct: await all(env, 'SELECT c.sp,c.ten,c.dvt,c.gia,c.nhom,c.sl,c.nhan,c.by_,a.k anh FROM vpp_ct c LEFT JOIN vpp_anh a ON a.sp=c.sp WHERE c.don=? AND c.sl>0 ORDER BY c.tt,c.sp', d.id) });
     },
     /** Đặt số lượng 1 món trong đơn đang gom: {sp, sl, cu} (cu = số đang thấy trên máy; người khác vừa đổi thì báo lại). Vượt định mức thì chặn */
     'POST /api/vpp/sl': async (env, req) => {
@@ -138,6 +139,23 @@ export function vppRoutes(H) {
       if (id) { await env.DB.prepare('UPDATE vpp_sp SET nhom=?,ten=?,dvt=?,gia=?,dm=?,an=? WHERE id=?').bind(nhom, ten, clean(b.dvt, 20), gia, dm, b.an ? 1 : 0, id).run(); return { id }; }
       const tt = ((await one(env, 'SELECT MAX(tt) m FROM vpp_sp WHERE nhom=?', nhom)) || {}).m || ((await one(env, 'SELECT MAX(tt) m FROM vpp_sp')) || {}).m || 0;
       return { id: (await env.DB.prepare('INSERT INTO vpp_sp(nhom,ten,dvt,gia,dm,tt) VALUES(?,?,?,?,?,?)').bind(nhom, ten, clean(b.dvt, 20), gia, dm, tt).run()).meta.last_row_id };
+    },
+    /** Hình 1 món (thẻ img không gửi được phiên đăng nhập → đường dẫn theo mã ngẫu nhiên): ?k=<mã> · &l=1 hình lớn */
+    'GET /api/vpp/anh': async (env, req, url) => {
+      const l = url.searchParams.get('l') ? 'lon' : 'nho', r = await one(env, 'SELECT ' + l + ' d FROM vpp_anh WHERE k=?', url.searchParams.get('k') || ''), m = r && ANH.exec(r.d);
+      if (!m) return new Response('', { status: 404, headers: { 'cache-control': 'no-store' } });
+      return new Response(Uint8Array.from(atob(m[2]), c => c.charCodeAt(0)), { headers: { 'content-type': m[1], 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' } });
+    },
+    /** Đổi hình 1 món: {sp, nho, lon} (data URL) · bỏ hình: {sp, xoa:1} */
+    'POST /api/vpp/anh': async (env, req) => {
+      const P = await ctx(env, req, 'ql'), b = await body(req), sp = +b.sp || 0;
+      if (!(await one(env, 'SELECT id FROM vpp_sp WHERE id=?', sp))) fail(404, 'Món này không còn trong danh mục.');
+      if (b.xoa) { await env.DB.prepare('DELETE FROM vpp_anh WHERE sp=?').bind(sp).run(); return { sp, anh: null }; }
+      const nho = String(b.nho || ''), lon = String(b.lon || '');
+      if (!ANH.test(nho) || !ANH.test(lon)) fail(400, 'File không phải ảnh hợp lệ.'); if (nho.length > 120000 || lon.length > 900000) fail(400, 'Ảnh quá lớn.');
+      const k = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+      await env.DB.prepare('INSERT INTO vpp_anh(sp,k,nho,lon,at,by_) VALUES(?,?,?,?,?,?) ON CONFLICT(sp) DO UPDATE SET k=excluded.k, nho=excluded.nho, lon=excluded.lon, at=excluded.at, by_=excluded.by_').bind(sp, k, nho, lon, now(), P.me).run();
+      return { sp, anh: k };
     },
     /** Nạp / cập nhật danh mục + giá từ Sheet (giữ nguyên định mức và món tự thêm) */
     'POST /api/vpp/nap': async (env, req) => {

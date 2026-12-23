@@ -1,4 +1,4 @@
-/* Đặt VPP (4.30.0): cả siêu thị gom chung 1 đơn, có định mức tối đa (từng món / tổng tiền tháng), chốt đơn → file Excel gửi nhà cung cấp.
+/* Đặt VPP (4.30.0; 4.42.0: danh sách kiểu menu bán hàng, mỗi nhóm 1 màu, mỗi món 1 hình): cả siêu thị gom chung 1 đơn, có định mức tối đa (từng món / tổng tiền tháng), chốt đơn → file Excel gửi nhà cung cấp.
    Máy chủ app/src/vpp.js (/api/vpp*). Lớp CSS bắt đầu bằng vp5- + dùng chung lớp qs- của quyst.js. */
 (function () {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -7,13 +7,22 @@
   const dot = v => String(Math.abs(Math.round(+v || 0))).replace(/\B(?=(\d{3})+$)/g, '.'), tien = v => (v < 0 ? '−' : '') + dot(v) + 'đ', num = s => +String(s || '').replace(/\D/g, '') || 0;
   const key = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
   const kyT = k => 'T' + (+k.slice(5)) + '/' + k.slice(0, 4);
-  const D = { d: null, seg: 'dat', q: '', mo: new Set(), cho: 0 };
+  const D = { d: null, seg: 'dat', q: '', cho: 0 };
   const CSS = '<style data-keep id="vp5css">' +
-    '.vp5-bar{height:9px;border-radius:5px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:4px}.vp5-bar i{display:block;height:100%;border-radius:5px;background:#F5C330;transition:width .3s}.vp5-bar i.r{background:#FF9DAE}' +
-    '.vp5-s{flex:none;display:flex;align-items:center;border-radius:14px;background:var(--a-bsoft)}.vp5-s button{width:44px;height:44px;display:grid;place-items:center;color:var(--a-ink);font-size:22px;font-weight:700;line-height:1}.vp5-s button:disabled{opacity:.25}.vp5-s input{width:40px;height:44px;border:0;background:transparent;text-align:center;font:800 19px/1 "Big Shoulders","Be Vietnam Pro",sans-serif;color:var(--a-ink);padding:0;border-radius:0}.vp5-on .vp5-s{background:var(--a-blue)}.vp5-on .vp5-s button,.vp5-on .vp5-s input{color:#fff}html[data-theme=dark] .vp5-on .vp5-s button,html[data-theme=dark] .vp5-on .vp5-s input{color:#111}' +
+    '.vp5-g{--k:var(--c);--s:var(--t)}html[data-theme=dark] .vp5-g{--k:var(--d);--s:var(--u)}' +
+    '.vp5-hr{border-radius:20px;padding:13px 16px;margin-bottom:10px;color:#fff;background:linear-gradient(140deg,#0B1B3F,#163172)}html[data-theme=dark] .vp5-hr{background:linear-gradient(140deg,#121722,#1B2233);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}.vp5-hr p{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0}.vp5-hr small{font-size:13px;font-weight:600;opacity:.88;line-height:1.35;min-width:0}.vp5-hr b{flex:none;font:800 30px/1.1 "Big Shoulders","Be Vietnam Pro",sans-serif;color:#F5C330}.vp5-hr button{flex:none;min-height:44px;margin:-6px -4px -8px 0;padding:0 4px;color:#fff;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px}' +
+    '.vp5-bar{height:8px;border-radius:5px;background:rgba(255,255,255,.18);overflow:hidden;margin:8px 0 6px}.vp5-bar i{display:block;height:100%;border-radius:5px;background:#F5C330;transition:width .3s}.vp5-bar i.r{background:#FF9DAE}' +
+    '.vp5-top{position:sticky;top:-4px;z-index:4;background:var(--a-bg);margin:0 -14px 10px;padding:6px 14px 0;box-shadow:0 -10px 0 var(--a-bg),0 10px 12px -12px rgba(15,23,42,.35)}.vp5-top .a3-in{margin:0}' +
+    '.vp5-st{display:flex;gap:4px;overflow-x:auto;margin:8px -14px 0;padding:0 14px;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}.vp5-st::-webkit-scrollbar{display:none}.vp5-st[hidden]{display:none}.vp5-st button{flex:none;width:70px;padding:2px 0 7px;border-bottom:3px solid transparent;color:var(--a-ink2,var(--a-mut));font-size:12px;font-weight:600;line-height:1.25;text-align:center}.vp5-st i{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 5px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2.5px var(--c);overflow:hidden;color:var(--c)}.vp5-st img{width:44px;height:44px;border-radius:50%;object-fit:cover}.vp5-st i .ic{width:22px;height:22px}.vp5-st button.on{color:var(--k);font-weight:800;border-color:var(--k)}' +
+    '.vp5-c{background:var(--a-card);border-radius:18px;box-shadow:var(--a-sh);overflow:hidden;margin-bottom:12px;color:var(--a-ink)}.vp5-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:11px 14px;background:var(--c);color:#fff;font:800 15.5px/1.3 "Be Vietnam Pro",sans-serif}.vp5-h em{flex:none;font-style:normal;font-size:12.5px;font-weight:700;background:rgba(255,255,255,.22);border-radius:20px;padding:3px 10px;white-space:nowrap}' +
+    '.vp5-r{display:flex;align-items:center;gap:11px;min-height:74px;padding:8px 10px;color:var(--a-ink);transition:background-color .2s}.vp5-r+.vp5-r{border-top:1px solid var(--a-line)}.vp5-r.vp5-on{background:var(--s)}.vp5-r .qs-t b{font-size:14.5px}.vp5-r .qs-t small{font-size:13px}.vp5-r .qs-t em{font-style:normal;font-weight:700;color:var(--a-ink)}' +
+    '.vp5-i{flex:none;display:grid;place-items:center;width:58px;height:58px;padding:0;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px var(--a-line);overflow:hidden;color:var(--a-mut)}.vp5-i img{display:block;width:100%;height:100%;object-fit:cover}.vp5-i.no{background:var(--s,var(--a-bsoft));box-shadow:none;color:var(--k,var(--a-mut))}.vp5-i .ic{width:24px;height:24px}html[data-theme=dark] .vp5-i{box-shadow:none}' +
+    '.vp5-s{flex:none;display:flex;align-items:center;border-radius:14px;background:var(--s);color:var(--k)}.vp5-s button{width:44px;height:44px;display:grid;place-items:center;color:inherit;font-size:23px;font-weight:700;line-height:1}.vp5-s button:disabled{opacity:.3}.vp5-s input{width:34px;height:44px;border:0;background:transparent;text-align:center;font:800 19px/1 "Big Shoulders","Be Vietnam Pro",sans-serif;color:inherit;padding:0;border-radius:0}.vp5-r:not(.vp5-on) .vp5-s [data-n="-1"],.vp5-r:not(.vp5-on) .vp5-s input{display:none}.vp5-on .vp5-s{background:var(--c);color:#fff}html[data-theme=dark] .vp5-on .vp5-s{background:var(--d);color:#111}' +
+    '.vp5-bt{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom)/2);z-index:4;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:4px;padding:9px 9px 9px 16px;border-radius:18px;background:#0B1B3F;color:#fff;box-shadow:0 12px 28px -8px rgba(11,27,63,.6)}.vp5-bt[hidden]{display:none}html[data-theme=dark] .vp5-bt{background:#1B2233;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 12px 28px -8px #000}.vp5-bt small{display:block;font-size:12.5px;opacity:.88}.vp5-bt b{display:block;font:800 23px/1.1 "Big Shoulders","Be Vietnam Pro",sans-serif;color:#F5C330}.vp5-bt button{flex:none;min-height:46px;padding:0 18px;border-radius:13px;background:#F5C330;color:#111;font-size:15px;font-weight:800}' +
+    '.vp5-l{display:block;width:100%;aspect-ratio:1;max-height:56vh;object-fit:contain;border-radius:18px;background:#fff center/contain no-repeat;box-shadow:inset 0 0 0 1px var(--a-line)}' +
     '.vp5-d summary{list-style:none;cursor:pointer}.vp5-d summary::-webkit-details-marker{display:none}.vp5-d summary .ic{width:18px;height:18px;opacity:.5;transition:transform .2s}.vp5-d[open] summary .ic{transform:rotate(90deg)}.vp5-d .qs-g{gap:8px;padding-right:10px}' +
     '.vp5-q{position:sticky;top:0;z-index:2;padding:2px 0 10px;background:var(--a-bg)}.vp5-dm{flex:0 0 74px;width:74px;min-height:44px;text-align:center;padding:0 4px;font-weight:800}' +
-    '.vp5-ft{position:sticky;bottom:calc(-30px - env(safe-area-inset-bottom));padding:14px 0 calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--a-bg) 24%);z-index:2}</style>';
+    '.vp5-ft{position:sticky;bottom:calc(-30px - env(safe-area-inset-bottom));padding:14px 0 calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--a-bg) 24%);z-index:2}@media (prefers-reduced-motion:reduce){.vp5-bar i,.vp5-r{transition:none}}</style>';
   const css = () => { if (window.QST) QST.css(); if (!document.getElementById('vp5css')) document.head.insertAdjacentHTML('beforeend', CSS); };
   const err = (el, e) => { el.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; };
   const fresh = () => window.B4 && B4.load && B4.load();
@@ -84,27 +93,76 @@
   const spOf = id => D.d.sp.find(x => x.id === id);
   const tong = () => D.d.don.ct.reduce((a, c) => { const s = spOf(c.sp); return a + (s ? s.gia * c.sl : 0); }, 0);
   const conDm = s => s.dm ? Math.max(0, s.dm - (D.d.dung.sp[s.id] || 0)) : 0;
+  /* Mỗi nhóm 1 màu theo thứ tự trong danh mục: [màu chính, màu chữ trên nền tối] */
+  const MAU = [['#C2410C', '#FDBA74'], ['#6D28D9', '#C4B5FD'], ['#A16207', '#FCD34D'], ['#0369A1', '#7DD3FC'], ['#4338CA', '#A5B4FC'], ['#047857', '#6EE7B7'], ['#BE185D', '#F9A8D4'], ['#4D7C0F', '#BEF264'], ['#0E7490', '#67E8F9'], ['#86198F', '#F0ABFC'], ['#475569', '#CBD5E1']];
+  /* Hàng nhóm hình tròn: [nhận tên nhóm, tên ngắn, món làm hình đại diện]; nhóm lạ thì lấy phần đầu tên + món đầu tiên có hình */
+  const NGAN = [[/dao/, 'Dao, kéo', /^keo cat/], [/ghim/, 'Kim, kẹp', /^kep buom/], [/tay rua/, 'Tẩy rửa', /rua kinh/], [/bia cong|bao thu/, 'Bìa hồ sơ', /^bia cong/], [/bang keo/, 'Băng keo', /^bang keo trong/], [/giay/, 'Giấy', /a4 plus/], [/but/, 'Bút', /^but long kim/], [/ve sinh/, 'Dụng cụ VS', /^xo nhua/], [/mang/, 'Màng quấn', /khong hop/], [/bao/, 'Bao, túi', /zipper/], [/khac/, 'VPP khác', /^gom/]];
+  const nhoms = () => [...new Set(D.d.sp.map(s => s.nhom))];
+  const mau = nh => { const m = MAU[Math.max(0, nhoms().indexOf(nh)) % MAU.length]; return '--c:' + m[0] + ';--t:' + m[0] + '1C;--d:' + m[1] + ';--u:' + m[1] + '26'; };
+  const anhU = (k, l) => '/api/vpp/anh?k=' + encodeURIComponent(k) + (l ? '&l=1' : '');
+  const anhI = (k, eager) => k ? '<img alt="" decoding="async"' + (eager ? '' : ' loading="lazy"') + ' src="' + anhU(k) + '">' : ic('cam');
+  /** Ô hình nhỏ: có hình thì chạm để xem lớn; chưa có thì quản lý chạm để chụp */
+  const oHinh = (id, k, ten, sua) => { const a = ' class="vp5-i' + (k ? '' : ' no') + '" data-hinh="' + id + '" data-k="' + esc(k || '') + '" data-ten="' + esc(ten) + '"'; return k || sua ? '<button type="button"' + a + ' aria-label="' + (k ? 'Xem hình ' : 'Thêm hình ') + esc(ten) + '">' + anhI(k) + '</button>' : '<span' + a + '>' + anhI() + '</span>'; };
+  document.addEventListener('error', e => { const i = e.target, p = i && i.tagName === 'IMG' && i.closest('.vp5-i,.vp5-st i'); if (p) { p.classList.add('no'); p.innerHTML = ic('cam'); } }, true);
+  /** Đổi hình ở mọi chỗ đang hiện món này */
+  function hinhUp(id, k) {
+    const s = D.d && spOf(id); if (s) s.anh = k;
+    document.querySelectorAll('.vp5-i[data-hinh="' + id + '"]').forEach(x => { const w = document.createElement('div'); w.innerHTML = oHinh(id, k, x.dataset.ten, D.d && D.d.ql); x.replaceWith(w.firstChild); });
+    const st = MAIN && MAIN.body.querySelector('#vpS'); if (st) { const y = st.scrollLeft; st.innerHTML = stripHtml(); st.scrollLeft = y; spy(); }
+  }
+  function chonHinh(id, after) {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.style.display = 'none'; document.body.appendChild(i);
+    i.onchange = async () => {
+      const f = i.files[0]; i.remove(); if (!f) return; toast('Đang lưu hình');
+      try { const r = await J('/api/vpp/anh', { sp: id, nho: await window.compress(f, 240, .78), lon: await window.compress(f, 800, .8) }); hinhUp(id, r.anh); toast('Đã lưu hình'); if (after) after(r.anh); } catch (e) { toast(e && e.message || 'Không đọc được ảnh này.', 'err'); }
+    };
+    i.click();
+  }
+  function hinhSheet(id, k, ten) {
+    const ql = !!(D.d && D.d.ql && spOf(id)), s = A().sheet({ title: ten, full: false, html: '<img class="vp5-l" alt="' + esc(ten) + '"><p class="qs-sm" style="text-align:center;margin:10px 0 0">Hình minh hoạ, hàng giao có thể khác hãng hoặc khác màu.</p>' + (ql ? '<div class="qs-2" style="margin:14px 0 0"><button type="button" class="a3-btn" data-x="doi">' + ic('cam') + 'Đổi hình</button><button type="button" class="a3-btn sec" data-x="bo">Bỏ hình</button></div>' : '') });
+    const im = s.body.querySelector('img'), ve = q => { im.style.backgroundImage = 'url("' + anhU(q) + '")'; im.src = anhU(q, 1); }; ve(k);
+    s.body.addEventListener('click', async e => {
+      const b = e.target.closest('[data-x]'); if (!b) return;
+      if (b.dataset.x === 'doi') return chonHinh(id, ve);
+      if (await window.ask({ t: 'Bỏ hình của món này?', d: ten + ' sẽ hiện biểu tượng máy ảnh đến khi có hình mới.', ok: 'Bỏ hình' })) run(b, async () => { await J('/api/vpp/anh', { sp: id, xoa: 1 }); hinhUp(id, null); s.close(); toast('Đã bỏ hình'); });
+    });
+  }
+  /** Bấm vào ô hình ở bất kỳ bảng nào; trả true nếu đã xử lý */
+  const bamHinh = e => { const x = e.target.closest('button.vp5-i'); if (!x) return false; const id = +x.dataset.hinh; x.dataset.k ? hinhSheet(id, x.dataset.k, x.dataset.ten) : chonHinh(id); return true; };
+  const chuaDm = () => D.d.ql && !D.d.cfg.tong && !D.d.sp.some(s => s.dm);   // quản lý chưa đặt định mức nào → dòng nhắc vàng
   function heroHtml() {
     const d = D.d, t = tong(), da = d.dung.tien, mx = d.cfg.tong, p = mx ? Math.min(100, (t + da) / mx * 100) : 0;
-    return '<div class="qs-k" style="margin-bottom:12px"><small>Đơn VPP đang gom · ' + kyT(d.ky) + '</small><span class="qs-du" style="margin-bottom:6px">' + tien(t) + '</span>' + (mx ? '<div class="vp5-bar"><i class="' + (t + da >= mx ? 'r' : '') + '" style="width:' + p + '%"></i></div>' : '') +
-      '<small style="margin-top:8px">' + (mx ? 'Định mức tháng ' + tien(mx) + ' · còn ' + tien(Math.max(0, mx - t - da)) : 'Chưa đặt định mức tiền tháng') + (da ? '. Đã đặt trong tháng ' + tien(da) : '') + '</small></div>';
+    const x = (mx ? 'Còn ' + tien(Math.max(0, mx - t - da)) + ' trong ' + tien(mx) + '/tháng' : da ? 'Chưa đặt định mức tháng' : '') + (da ? (mx ? ', đã' : '. Đã') + ' đặt ' + tien(da) : '');
+    return '<div class="vp5-hr"><p><small>Đơn đang gom · ' + kyT(d.ky) + '</small><b>' + tien(t) + '</b></p>' + (mx ? '<div class="vp5-bar"><i class="' + (t + da >= mx ? 'r' : '') + '" style="width:' + p + '%"></i></div>' : '') +
+      (x || d.ql && !chuaDm() ? '<p><small>' + (x || 'Chưa đặt định mức tháng') + '</small>' + (d.ql ? '<button type="button" data-vp="dm">Danh mục, định mức</button>' : '') + '</p>' : '') + '</div>';
   }
+  const giaHtml = s => { const n = slOf(s.id), da = D.d.dung.sp[s.id] || 0, c = D.d.don.ct.find(x => x.sp === s.id); return '<em>' + tien(s.gia) + '</em>/' + esc(s.dvt.toLowerCase()) + (s.dm ? ' · tối đa ' + s.dm + '/tháng' + (da ? ', đã đặt ' + da : '') : da ? ' · tháng này đã đặt ' + da : '') + (n && c && c.by && c.by !== D.d.me ? ' · ' + esc(c.by) + ' ghi' : ''); };
+  const hetDm = s => !!(s.dm && slOf(s.id) >= conDm(s) || s.an);
   function stepHtml(s) {
-    const n = slOf(s.id), da = D.d.dung.sp[s.id] || 0, c = D.d.don.ct.find(x => x.sp === s.id);
-    return '<div class="qs-g' + (n ? ' vp5-on' : '') + '" data-sp="' + s.id + '"><span class="qs-t"><b>' + esc(s.ten) + '</b><small>' + tien(s.gia) + '/' + esc(s.dvt.toLowerCase()) + (s.dm ? ' · tối đa ' + s.dm + '/tháng' + (da ? ', đã đặt ' + da : '') : da ? ' · tháng này đã đặt ' + da : '') + (n && c && c.by && c.by !== D.d.me ? ' · ' + esc(c.by) + ' ghi' : '') + '</small></span>' +
-      '<span class="vp5-s"><button type="button" data-n="-1" aria-label="Bớt ' + esc(s.ten) + '"' + (n ? '' : ' disabled') + '>−</button><input inputmode="numeric" autocomplete="off" aria-label="Số lượng ' + esc(s.ten) + '" value="' + n + '"><button type="button" data-n="1" aria-label="Thêm ' + esc(s.ten) + '"' + (s.dm && n >= conDm(s) || s.an ? ' disabled' : '') + '>+</button></span></div>';
+    const n = slOf(s.id);
+    return '<div class="vp5-r vp5-g' + (n ? ' vp5-on' : '') + '" style="' + mau(s.nhom) + '" data-sp="' + s.id + '">' + oHinh(s.id, s.anh, s.ten, D.d.ql) + '<span class="qs-t"><b>' + esc(s.ten) + '</b><small>' + giaHtml(s) + '</small></span>' +
+      '<span class="vp5-s"><button type="button" data-n="-1" aria-label="Bớt ' + esc(s.ten) + '">−</button><input inputmode="numeric" autocomplete="off" aria-label="Số lượng ' + esc(s.ten) + '" value="' + n + '"><button type="button" data-n="1" aria-label="Thêm ' + esc(s.ten) + '"' + (hetDm(s) ? ' disabled' : '') + '>+</button></span></div>';
   }
   const byNhom = l => { const g = []; l.forEach(s => { let y = g.find(z => z.n === s.nhom); if (!y) g.push(y = { n: s.nhom, l: [] }); y.l.push(s); }); return g; };
-  function dsHtml() {
-    const q = key(D.q).trim(), l = D.d.sp.filter(s => !s.an && (!q || q.split(/\s+/).every(w => key(s.ten).indexOf(w) >= 0)));
-    if (!l.length) return '<div class="a3-empty">' + ic('box') + 'Không có món nào khớp.</div>';
-    if (q) return '<div class="qs-c">' + l.map(stepHtml).join('') + '</div>';
-    return byNhom(l).map(g => { const n = g.l.filter(s => slOf(s.id)).length; return '<details class="qs-c vp5-d" data-nh="' + esc(g.n) + '"' + (D.mo.has(g.n) ? ' open' : '') + '><summary class="qs-g"><span class="qs-t"><b>' + esc(g.n || 'Khác') + '</b><small>' + g.l.length + ' món</small></span>' + '<span class="qs-p g" data-dem' + (n ? '' : ' hidden') + '>Đang đặt ' + n + '</span>' + ic('chev') + '</summary>' + g.l.map(stepHtml).join('') + '</details>'; }).join('');
+  const demT = g => { const n = g.l.filter(s => slOf(s.id)).length; return n ? 'Đang đặt ' + n : g.l.length + ' món'; };
+  const nhomHtml = g => '<div class="vp5-c vp5-g" style="' + mau(g.n) + '" data-nh="' + esc(g.n) + '"><h3 class="vp5-h"><span>' + esc(g.n || 'Khác') + '</span><em>' + demT(g) + '</em></h3>' + g.l.map(stepHtml).join('') + '</div>';
+  const spMo = () => D.d.sp.filter(s => !s.an);
+  function stripHtml() {
+    return byNhom(spMo()).map(g => {
+      const k = key(g.n), N = NGAN.find(x => x[0].test(k)), co = g.l.filter(s => s.anh), dd = N && co.find(s => N[2].test(key(s.ten))) || co[0];
+      return '<button type="button" class="vp5-g" style="' + mau(g.n) + '" data-nhay="' + esc(g.n) + '"><i>' + anhI(dd && dd.anh, 1) + '</i>' + esc(N ? N[1] : (g.n || 'Khác').split(/[,\-–]/)[0].trim()) + '</button>';
+    }).join('');
   }
+  function dsHtml() {
+    const q = key(D.q).trim(), l = spMo().filter(s => !q || q.split(/\s+/).every(w => key(s.ten).indexOf(w) >= 0));
+    if (!l.length) return '<div class="a3-empty">' + ic('box') + 'Không có món nào khớp.</div>';
+    return q ? '<div class="vp5-c">' + l.map(stepHtml).join('') + '</div>' : byNhom(l).map(nhomHtml).join('');
+  }
+  const barHtml = () => { const n = D.d.don.ct.filter(c => c.sl).length; return '<span><small>' + n + ' món trong đơn</small><b>' + tien(tong()) + '</b></span><button type="button" data-vp="seg" data-s="don">Xem đơn</button>'; };
   function donHtml() {
     const d = D.d, l = d.sp.filter(s => slOf(s.id));
     if (!l.length) return '<div class="a3-empty">' + ic('box') + 'Đơn chưa có món nào.<br>Sang mục Chọn món để thêm.</div>';
-    return byNhom(l).map(g => '<div class="qs-c"><div class="qs-sub">' + esc(g.n || 'Khác') + '</div>' + g.l.map(stepHtml).join('') + '</div>').join('') +
+    return byNhom(l).map(nhomHtml).join('') +
       (d.chot ? '<label class="a3-lb">Ghi chú cho nhà cung cấp (không bắt buộc)</label><input class="a3-in" id="vpG" maxlength="200" autocomplete="off" placeholder="VD: Giao trước 10 giờ"><div class="vp5-ft"><button type="button" class="a3-btn" data-vp="chot">' + ic('check') + 'Chốt đơn, xuất Excel</button></div>' : '<p class="qs-sm">Quản lý' + ' hoặc thủ quỹ chốt đơn khi đủ món.</p>');
   }
   const ST = { dat: ['Chờ giao', 'y'], xong: ['Đã nhận', 'g'], huy: ['Đã huỷ', ''] };
@@ -114,13 +172,27 @@
     const d = D.d;
     if (!d.sp.length) return '<div class="a3-empty">' + ic('box') + 'Chưa có danh mục VPP.</div>' + (d.ql ? '<button type="button" class="a3-btn" data-vp="nap">Nạp từ Sheet VPP Mới</button>' : '');
     const n = d.don.ct.filter(c => c.sl).length, w = d.cu.filter(o => o.st === 'dat').length;
-    return '<div id="vpH">' + heroHtml() + '</div>' + (d.ql && !d.cfg.tong && !d.sp.some(s => s.dm) ? '<button type="button" class="qs-al" data-vp="dm">' + ic('alert') + '<span>Chưa đặt định mức tối đa. Đặt ở đây.</span>' + ic('chev') + '</button>' : '') +
+    return '<div id="vpH">' + heroHtml() + '</div>' + (chuaDm() ? '<button type="button" class="qs-al" data-vp="dm">' + ic('alert') + '<span>Chưa đặt định mức tối đa. Đặt ở đây.</span>' + ic('chev') + '</button>' : '') +
       '<div class="a3-seg" style="position:static">' + [['dat', 'Chọn món'], ['don', 'Trong đơn' + (n ? ' (' + n + ')' : '')], ['cu', 'Đã đặt' + (w ? '<em>' + w + '</em>' : '')]].map(s => '<button type="button" data-vp="seg" data-s="' + s[0] + '" class="' + (D.seg === s[0] ? 'on' : '') + '">' + s[1] + '</button>').join('') + '</div>' +
-      (D.seg === 'dat' ? '<div class="vp5-q"><input class="a3-in" id="vpQ" type="search" autocomplete="off" placeholder="Tìm: bút, giấy A4, băng keo…" value="' + esc(D.q) + '"></div><div id="vpL">' + dsHtml() + '</div>' : D.seg === 'don' ? '<div id="vpL">' + donHtml() + '</div>' : cuHtml()) +
-      (d.ql ? '<div style="text-align:center;margin-top:14px"><button type="button" class="qs-lk" data-vp="dm">Danh mục, định mức</button></div>' : '');
+      (D.seg === 'dat' ? '<div class="vp5-top"><input class="a3-in" id="vpQ" type="search" autocomplete="off" placeholder="Tìm: bút, giấy A4, băng keo…" value="' + esc(D.q) + '"><div class="vp5-st" id="vpS"' + (D.q.trim() ? ' hidden' : '') + '>' + stripHtml() + '</div></div><div id="vpL">' + dsHtml() + '</div><div class="vp5-bt" id="vpB"' + (n ? '' : ' hidden') + '>' + barHtml() + '</div>' : D.seg === 'don' ? '<div id="vpL">' + donHtml() + '</div>' : cuHtml());
   }
   const load = async () => D.d = await J('/api/vpp');
-  const draw = () => { if (!MAIN) return; const y = MAIN.body.scrollTop, g = MAIN.body.querySelector('#vpG'), v = g && g.value; MAIN.body.innerHTML = mainHtml(); MAIN.body.scrollTop = y; if (v) { const x = MAIN.body.querySelector('#vpG'); if (x) x.value = v; } };
+  const draw = () => { if (!MAIN) return; const B = MAIN.body, y = B.scrollTop, st = B.querySelector('#vpS'), x0 = st ? st.scrollLeft : 0, g = B.querySelector('#vpG'), v = g && g.value; B.innerHTML = mainHtml(); B.scrollTop = y; const st2 = B.querySelector('#vpS'); if (st2) st2.scrollLeft = x0; spy(); if (v) { const x = MAIN.body.querySelector('#vpG'); if (x) x.value = v; } };
+  /* Cuộn tới nhóm nào thì hình tròn nhóm đó sáng lên; chạm hình tròn thì nhảy tới nhóm */
+  const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches; let khoa = 0;
+  const duoi = () => { const t = MAIN.body.querySelector('.vp5-top'); return t ? t.offsetHeight + 6 : 0; };
+  function sang(st, b, em) { if (!b || b.classList.contains('on')) return; st.querySelectorAll('.on').forEach(x => x.classList.remove('on')); b.classList.add('on'); const l = b.offsetLeft - st.offsetLeft - (st.clientWidth - b.offsetWidth) / 2; st.scrollTo({ left: Math.max(0, l), behavior: em && !RM() ? 'smooth' : 'auto' }); }
+  function spy(em) {
+    const st = MAIN && MAIN.body.querySelector('#vpS'); if (!st || st.hidden || Date.now() < khoa) return;
+    const y = MAIN.body.getBoundingClientRect().top + duoi() + 60, L = [...MAIN.body.querySelectorAll('#vpL [data-nh]')]; let i = 0; L.forEach((g, j) => { if (g.getBoundingClientRect().top <= y) i = j; });
+    if (MAIN.body.scrollTop > 40 && MAIN.body.scrollTop + MAIN.body.clientHeight >= MAIN.body.scrollHeight - 4) i = L.length - 1;
+    sang(st, st.children[i], em);
+  }
+  function nhay(b) {
+    const B = MAIN.body, g = [...B.querySelectorAll('#vpL [data-nh]')].find(x => x.dataset.nh === b.dataset.nhay); if (!g) return;
+    const y = B.scrollTop + g.getBoundingClientRect().top - B.getBoundingClientRect().top - duoi(), xa = Math.abs(y - B.scrollTop) > 2400;
+    khoa = Date.now() + (xa || RM() ? 120 : 700); sang(b.parentNode, b, 1); B.scrollTo({ top: y, behavior: xa || RM() ? 'auto' : 'smooth' });
+  }
   const reload = () => load().then(draw).catch(e => toast(e.message, 'err'));
   /** Đổi số lượng: hiện ngay, gom các lần bấm liền nhau rồi mới gửi (mỗi món 1 lượt gửi) */
   const PD = {};
@@ -138,28 +210,34 @@
     D.cho--; p.bz = 0; if (p.lai || slOf(id) !== p.cu) { p.lai = 0; return send(id); } delete PD[id];
   }
   const guiHet = async () => { for (const id of Object.keys(PD)) { clearTimeout(PD[id].t); await send(+id); } for (let i = 0; i < 40 && Object.keys(PD).length; i++) await new Promise(r => setTimeout(r, 100)); };
+  /** Cập nhật tại chỗ (không vẽ lại cả dòng để hình khỏi nháy) */
   function paint(id) {
-    if (!MAIN) return; const h = MAIN.body.querySelector('#vpH'); if (h) h.innerHTML = heroHtml();
-    MAIN.body.querySelectorAll('[data-sp="' + id + '"]').forEach(r => { const f = r.contains(document.activeElement) && document.activeElement.tagName === 'INPUT'; if (f) { r.classList.toggle('vp5-on', !!slOf(id)); return; } const w = document.createElement('div'); w.innerHTML = stepHtml(spOf(id)); r.replaceWith(w.firstChild); });
-    MAIN.body.querySelectorAll('[data-nh]').forEach(g => { const k = D.d.sp.filter(s => s.nhom === g.dataset.nh && !s.an && slOf(s.id)).length, p = g.querySelector('[data-dem]'); p.hidden = !k; p.textContent = 'Đang đặt ' + k; });
-    const n = D.d.don.ct.filter(c => c.sl).length, b = MAIN.body.querySelector('[data-s="don"]'); if (b) b.textContent = 'Trong đơn' + (n ? ' (' + n + ')' : '');
+    if (!MAIN) return; const B = MAIN.body, h = B.querySelector('#vpH'), s = spOf(id), sl = slOf(id); if (h) h.innerHTML = heroHtml();
+    B.querySelectorAll('[data-sp="' + id + '"]').forEach(r => { const i = r.querySelector('input'); r.classList.toggle('vp5-on', !!sl); if (i !== document.activeElement) i.value = sl; r.querySelector('[data-n="1"]').disabled = hetDm(s); r.querySelector('.qs-t small').innerHTML = giaHtml(s); });
+    B.querySelectorAll('[data-nh]').forEach(g => { if (g.dataset.nh === s.nhom) g.querySelector('.vp5-h em').textContent = demT({ l: D.seg === 'don' ? [...g.querySelectorAll('[data-sp]')].map(r => spOf(+r.dataset.sp)) : spMo().filter(x => x.nhom === s.nhom) }); });
+    const n = D.d.don.ct.filter(c => c.sl).length, b = B.querySelector('.a3-seg [data-s="don"]'), t = B.querySelector('#vpB'); if (b) b.textContent = 'Trong đơn' + (n ? ' (' + n + ')' : ''); if (t) { t.hidden = !n; t.innerHTML = barHtml(); }
   }
   async function open(id) {
     css();
     if (MAIN && MAIN.el.isConnected && MAIN.el.classList.contains('on')) { await reload(); if (id) donSheet(id); return; }
-    D.seg = 'dat'; D.q = ''; D.mo = new Set();
+    D.seg = 'dat'; D.q = '';
     const s = A().sheet({ title: 'Đặt VPP', html: '<div class="sk" style="height:130px"></div>', onClose: () => { clearInterval(tm); guiHet(); if (MAIN === s) MAIN = null; fresh(); } });
     MAIN = s;
-    s.body.addEventListener('toggle', e => { const n = e.target.dataset && e.target.dataset.nh; if (n != null) e.target.open ? D.mo.add(n) : D.mo.delete(n); }, true);
-    s.body.addEventListener('input', e => { if (e.target.id === 'vpQ') { D.q = e.target.value; s.body.querySelector('#vpL').innerHTML = dsHtml(); } });
+    s.body.addEventListener('input', e => {
+      if (e.target.id !== 'vpQ') return; D.q = e.target.value; const B = s.body, t = B.querySelector('.vp5-top'), seg = B.querySelector('.a3-seg'); B.querySelector('#vpL').innerHTML = dsHtml(); B.querySelector('#vpS').hidden = !!D.q.trim();
+      const y = B.scrollTop + seg.getBoundingClientRect().bottom - B.getBoundingClientRect().top + 8; if (t && B.scrollTop > y) B.scrollTop = y; spy();
+    });
+    let ra = 0; s.body.addEventListener('scroll', () => { if (!ra) ra = requestAnimationFrame(() => { ra = 0; spy(1); }); }, { passive: true });
+    s.body.addEventListener('touchstart', e => { if (e.target.closest('.vp5-st')) e.stopPropagation(); }, { capture: true, passive: true });   // vuốt ngang hàng nhóm không kéo bảng xuống
     s.body.addEventListener('focusin', e => { if (e.target.closest('.vp5-s') && e.target.tagName === 'INPUT') e.target.select(); });
     s.body.addEventListener('change', e => { const r = e.target.closest('[data-sp]'); if (r && e.target.tagName === 'INPUT') { const el = e.target; el.blur(); dat(+r.dataset.sp, num(el.value)); } });
     s.body.addEventListener('click', click);
-    const tm = setInterval(() => { if (!document.hidden && !Object.keys(PD).length && !(document.activeElement && s.body.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) load().then(draw).catch(() => {}); }, 30000);
+    const tm = setInterval(() => { if (!document.hidden && !Object.keys(PD).length && !(document.activeElement && s.body.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) { const o = JSON.stringify(D.d); load().then(d => { if (JSON.stringify(d) !== o) draw(); }).catch(() => {}); } }, 30000);
     if (id) donSheet(id);
     try { await load(); draw(); } catch (e) { err(s.body, e); }
   }
   function click(e) {
+    if (bamHinh(e)) return; const nb = e.target.closest('[data-nhay]'); if (nb) return nhay(nb);
     const st = e.target.closest('.vp5-s [data-n]'); if (st) { const id = +st.closest('[data-sp]').dataset.sp; return dat(id, slOf(id) + +st.dataset.n); }
     const b = e.target.closest('[data-vp]'); if (!b) return; const a = b.dataset.vp;
     if (a === 'seg') { D.seg = b.dataset.s; draw(); MAIN.body.scrollTop = 0; return; }
@@ -183,13 +261,13 @@
       s.body.innerHTML = '<div class="qs-big"><b>' + tien(o.nhan != null ? o.nhan : o.tong) + '</b><span class="qs-p ' + ST[o.st][1] + '">' + ST[o.st][0] + (lech.length ? ' · lệch ' + lech.length + ' món' : '') + '</span></div>' +
         (o.st !== 'huy' ? '<button type="button" class="a3-btn" data-x="gui">' + ic('send') + (phone() ? 'Gửi file Excel' : 'Tải file Excel') + '</button>' : '') + (o.st === 'dat' ? '<button type="button" class="a3-btn sec" data-x="nhan" style="margin-top:8px">' + ic('box') + 'Đã nhận hàng</button>' : '') +
         (o.st === 'xong' && o.chot && window.QST ? '<button type="button" class="a3-btn sec" data-x="chi" style="margin-top:8px">' + ic('cash') + 'Nhập khoản chi vào Quỹ ST</button>' : '') +
-        '<div class="qs-h"><h3>' + o.ct.length + ' món</h3></div><div class="qs-c">' + o.ct.map(c => '<div class="qs-g"><span class="qs-t"><b>' + esc(c.ten) + '</b><small>' + tien(c.gia) + '/' + esc(c.dvt.toLowerCase()) + (c.by_ ? ' · ' + esc(c.by_) + ' ghi' : '') + '</small></span><span class="qs-r"><span class="qs-v' + (o.st === 'xong' && c.nhan !== c.sl ? ' r' : '') + '">' + (o.st === 'xong' && c.nhan !== c.sl ? c.nhan + '/' + c.sl : c.sl) + '</span><small style="font-size:12.5px;color:var(--a-mut)">' + tien((o.st === 'xong' ? c.nhan : c.sl) * c.gia) + '</small></span></div>').join('') + '</div>' +
+        '<div class="qs-h"><h3>' + o.ct.length + ' món</h3></div><div class="qs-c">' + o.ct.map(c => '<div class="qs-g">' + oHinh(c.sp, c.anh, c.ten) + '<span class="qs-t"><b>' + esc(c.ten) + '</b><small>' + tien(c.gia) + '/' + esc(c.dvt.toLowerCase()) + (c.by_ ? ' · ' + esc(c.by_) + ' ghi' : '') + '</small></span><span class="qs-r"><span class="qs-v' + (o.st === 'xong' && c.nhan !== c.sl ? ' r' : '') + '">' + (o.st === 'xong' && c.nhan !== c.sl ? c.nhan + '/' + c.sl : c.sl) + '</span><small style="font-size:12.5px;color:var(--a-mut)">' + tien((o.st === 'xong' ? c.nhan : c.sl) * c.gia) + '</small></span></div>').join('') + '</div>' +
         (o.ghi ? '<p class="qs-sm">Ghi chú: ' + esc(o.ghi) + '</p>' : '') + (o.st === 'dat' && o.chot ? '<div class="a3-chips" style="margin-bottom:12px"><button type="button" class="a3-chip" data-x="molai" style="min-height:44px">Mở lại để sửa</button><button type="button" class="a3-chip" data-x="huy" style="min-height:44px;color:var(--a-red)">Huỷ đơn</button></div>' : '') +
         '<ul class="qs-ls">' + o.ls.map(l => '<li>' + esc(l) + '</li>').join('') + '</ul>';
     };
     const get = async () => { o = await J('/api/vpp/don?id=' + encodeURIComponent(id)); show(); };
     s.body.addEventListener('click', async e => {
-      const b = e.target.closest('[data-x]'); if (!b) return; const a = b.dataset.x;
+      if (bamHinh(e)) return; const b = e.target.closest('[data-x]'); if (!b) return; const a = b.dataset.x;
       if (a === 'gui') return gui(o);
       if (a === 'nhan') return nhanSheet(o, async () => { doi = true; await get(); });
       if (a === 'chi') { s.close(); return setTimeout(() => QST.chiVpp({ muc: 'Văn phòng phẩm', nd: 'Đơn VPP ' + kyT(o.ky), tien: o.nhan }).catch(er => toast(er.message, 'err')), 250); }
@@ -199,23 +277,24 @@
     get().then(() => { if (moi) gui(o); }).catch(e => err(s.body, e));
   }
   function nhanSheet(o, after) {
-    const s = A().sheet({ title: 'Nhận hàng', html: '<p class="qs-sm">Đếm từng món. Món nào thiếu thì sửa lại số thực nhận.</p><div class="qs-c">' + o.ct.map(c => '<div class="qs-g"><span class="qs-t"><b>' + esc(c.ten) + '</b><small>Đặt ' + c.sl + ' ' + esc(c.dvt.toLowerCase()) + '</small></span><input class="a3-in vp5-dm" inputmode="numeric" data-n="' + c.sp + '" value="' + c.sl + '" aria-label="Số nhận ' + esc(c.ten) + '"></div>').join('') + '</div><label class="a3-lb">Ghi chú (không bắt buộc)</label><input class="a3-in" id="vnG" maxlength="200" autocomplete="off"><div class="vp5-ft"><button type="button" class="a3-btn" data-x>' + ic('check') + 'Xác nhận đã nhận</button></div>' });
+    const s = A().sheet({ title: 'Nhận hàng', html: '<p class="qs-sm">Đếm từng món. Món nào thiếu thì sửa lại số thực nhận.</p><div class="qs-c">' + o.ct.map(c => '<div class="qs-g">' + oHinh(c.sp, c.anh, c.ten) + '<span class="qs-t"><b>' + esc(c.ten) + '</b><small>Đặt ' + c.sl + ' ' + esc(c.dvt.toLowerCase()) + '</small></span><input class="a3-in vp5-dm" inputmode="numeric" data-n="' + c.sp + '" value="' + c.sl + '" aria-label="Số nhận ' + esc(c.ten) + '"></div>').join('') + '</div><label class="a3-lb">Ghi chú (không bắt buộc)</label><input class="a3-in" id="vnG" maxlength="200" autocomplete="off"><div class="vp5-ft"><button type="button" class="a3-btn" data-x>' + ic('check') + 'Xác nhận đã nhận</button></div>' });
+    s.body.addEventListener('click', bamHinh);
     s.body.querySelector('[data-x]').onclick = e => run(e.currentTarget, async () => { await J('/api/vpp/act', { id: o.id, a: 'nhan', ct: [...s.body.querySelectorAll('[data-n]')].map(i => ({ sp: +i.dataset.n, nhan: num(i.value) })), ghi: s.body.querySelector('#vnG').value }); s.close(); if (window.UXFX) UXFX.ok('Đã nhận hàng'); await after(); });
   }
 
   /* ================= Danh mục + định mức (quản lý) ================= */
   function dmSheet() {
     const s = A().sheet({ title: 'Danh mục, định mức', html: '', onClose: reload }), C = D.d.cfg; let q = '';
-    const ds = () => { const k = key(q).trim(); return byNhom(D.d.sp.filter(x => !k || k.split(/\s+/).every(w => key(x.ten).indexOf(w) >= 0))).map(g => '<div class="qs-c"><div class="qs-sub">' + esc(g.n || 'Khác') + '</div>' + g.l.map(x => '<div class="qs-g"><button type="button" class="qs-t" data-sua="' + x.id + '" style="text-align:left;color:inherit;min-height:44px"><b>' + esc(x.ten) + (x.an ? ' (ẩn)' : '') + '</b><small>' + tien(x.gia) + '/' + esc(x.dvt.toLowerCase()) + '</small></button><input class="a3-in vp5-dm" inputmode="numeric" autocomplete="off" data-dm="' + x.id + '" placeholder="–" value="' + (x.dm || '') + '" aria-label="Tối đa ' + esc(x.ten) + '"></div>').join('') + '</div>').join('') || '<div class="a3-empty">Không có món nào khớp.</div>'; };
+    const ds = () => { const k = key(q).trim(); return byNhom(D.d.sp.filter(x => !k || k.split(/\s+/).every(w => key(x.ten).indexOf(w) >= 0))).map(g => '<div class="vp5-c vp5-g" style="' + mau(g.n) + '"><h3 class="vp5-h"><span>' + esc(g.n || 'Khác') + '</span></h3>' + g.l.map(x => '<div class="qs-g">' + oHinh(x.id, x.anh, x.ten, 1) + '<button type="button" class="qs-t" data-sua="' + x.id + '" style="text-align:left;color:inherit;min-height:44px"><b>' + esc(x.ten) + (x.an ? ' (ẩn)' : '') + '</b><small>' + tien(x.gia) + '/' + esc(x.dvt.toLowerCase()) + '</small></button><input class="a3-in vp5-dm" inputmode="numeric" autocomplete="off" data-dm="' + x.id + '" placeholder="–" value="' + (x.dm || '') + '" aria-label="Tối đa ' + esc(x.ten) + '"></div>').join('') + '</div>').join('') || '<div class="a3-empty">Không có món nào khớp.</div>'; };
     const show = () => {
       s.body.innerHTML = '<div class="a3c"><h4>Tối đa mỗi tháng</h4><p class="a3-mu" style="margin:0 0 8px">Tổng tiền VPP cả siêu thị. Để trống là không giới hạn.</p><input class="a3-in" data-tien id="vcT" inputmode="numeric" autocomplete="off" placeholder="VD: 1.200.000" value="' + (C.tong ? dot(C.tong) : '') + '" style="font-weight:800;font-size:18px"><details class="vp5-d" style="margin-top:6px"><summary class="qs-g" style="padding:0;min-height:44px"><span class="qs-t"><b style="font-size:14px">Thông tin in trên file Excel</b></span>' + ic('chev') + '</summary><label class="a3-lb">Địa chỉ nhà cung cấp</label><input class="a3-in" id="vcN" value="' + esc(C.ncc) + '"><label class="a3-lb">Điện thoại nhà cung cấp</label><input class="a3-in" id="vcD" value="' + esc(C.dt) + '"><label class="a3-lb">Địa chỉ nhận hàng</label><input class="a3-in" id="vcA" value="' + esc(C.nhan) + '"></details><button type="button" class="a3-btn" data-x="cfg" style="margin-top:12px">Lưu</button></div>' +
         '<div class="qs-2"><button type="button" class="a3-btn sec" data-x="them">' + ic('plus') + 'Thêm món</button><button type="button" class="a3-btn sec" data-x="nap">Cập nhật giá từ Sheet</button></div>' +
-        '<div class="qs-h"><h3>Tối đa từng món / tháng</h3></div><p class="qs-sm">Gõ số vào ô bên phải, tự lưu. Trống là không giới hạn. Chạm tên để sửa giá hoặc ẩn món.</p><div class="vp5-q"><input class="a3-in" id="vcQ" type="search" autocomplete="off" placeholder="Tìm món" value="' + esc(q) + '"></div><div id="vcL">' + ds() + '</div>';
+        '<div class="qs-h"><h3>Tối đa từng món / tháng</h3></div><p class="qs-sm">Gõ số vào ô bên phải, tự lưu. Trống là không giới hạn. Chạm tên để sửa giá hoặc ẩn món, chạm hình để đổi hình.</p><div class="vp5-q"><input class="a3-in" id="vcQ" type="search" autocomplete="off" placeholder="Tìm món" value="' + esc(q) + '"></div><div id="vcL">' + ds() + '</div>';
     };
     s.body.addEventListener('input', e => { if (e.target.id === 'vcQ') { q = e.target.value; s.body.querySelector('#vcL').innerHTML = ds(); } });
     s.body.addEventListener('change', async e => { const i = e.target; if (!i.dataset.dm) return; const x = spOf(+i.dataset.dm); try { x.dm = (await J('/api/vpp/sp', { id: x.id, dm: num(i.value) })).dm; i.value = x.dm || ''; toast('Đã lưu ' + x.ten + (x.dm ? ': tối đa ' + x.dm : ': không giới hạn')); } catch (er) { i.value = x.dm || ''; toast(er.message, 'err'); } });
     s.body.addEventListener('click', e => {
-      const v = i => s.body.querySelector(i).value, su = e.target.closest('[data-sua]'); if (su) return spSheet(spOf(+su.dataset.sua), again); const b = e.target.closest('[data-x]'); if (!b) return;
+      if (bamHinh(e)) return; const v = i => s.body.querySelector(i).value, su = e.target.closest('[data-sua]'); if (su) return spSheet(spOf(+su.dataset.sua), again); const b = e.target.closest('[data-x]'); if (!b) return;
       if (b.dataset.x === 'cfg') return run(b, async () => { const o = { tong: num(v('#vcT')), ncc: v('#vcN'), dt: v('#vcD'), nhan: v('#vcA') }; await J('/api/vpp/cfg', o); Object.assign(C, o); toast('Đã lưu'); });
       if (b.dataset.x === 'them') return spSheet(null, again);
       if (b.dataset.x === 'nap') return nap(b, again);
