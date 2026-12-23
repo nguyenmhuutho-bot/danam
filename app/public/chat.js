@@ -31,6 +31,8 @@
     menu: SV('<path d="M4 7h16M4 12h16M4 17h16"/>'),
     img: SV('<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>'),
     send: SV('<path d="M3.4 20.4 21 12 3.4 3.6 3.3 10l12.6 2-12.6 2z" fill="currentColor" stroke="none"/>'),
+    tag: SV('<path d="M12.6 3H20a1 1 0 0 1 1 1v7.4a2 2 0 0 1-.6 1.4l-7.6 7.6a2 2 0 0 1-2.8 0l-6.4-6.4a2 2 0 0 1 0-2.8l7.6-7.6a2 2 0 0 1 1.4-.6z"/><path d="M16.5 7.5h.01"/>'),
+    pen: SV('<path d="M4 20h4L19 9l-4-4L4 16z"/>'),
     zap: SV('<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/>'),
     check: SV('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
     user: SV('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
@@ -94,6 +96,15 @@
     '.chB.im{padding:3px;background:transparent!important;box-shadow:none}.chB img{display:block;max-width:100%;max-height:300px;border-radius:13px}.chB a{color:inherit}' +
     '.chRt{display:flex;gap:2px;margin:-4px 0 -8px;justify-content:flex-end}.chRt button{width:44px;height:44px;border:0;background:none;color:var(--a-mut);display:flex;align-items:center;justify-content:center;border-radius:8px}.chRt button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}.chRt button.on{color:var(--a-ink);background:var(--a-line)}' +
     '.chDf{flex:0 0 auto;padding:8px 12px;background:var(--a-card);border-top:1px solid var(--a-line);font-size:13px}.chDf[hidden]{display:none}.chDf .t{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--a-mut);font-size:12px}.chDf .t svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}.chDf .x{margin:4px 0 6px;white-space:pre-wrap;max-height:90px;overflow:auto}.chDf .a3-row{gap:6px}.chDf .a3-chip{min-height:32px}' +
+    /* 4.38.0 báo giá 1 chạm + dòng máy nhớ (tên lớp riêng bg5-*, vì .pv .ft .hd đã có ở màn khác) */
+    '.chBg{flex:0 0 auto;max-height:62vh;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px 12px;background:var(--a-card);border-top:2px solid #E3B341}.chBg[hidden]{display:none}.bg5-h{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;color:var(--a-ink)}.bg5-h svg{flex:0 0 18px;width:18px;height:18px;fill:none;stroke:#B7791F;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}html[data-theme=dark] .bg5-h svg{stroke:#F5C330}.bg5-h span{flex:1;min-width:0}' +
+    '.bg5-h button{min-height:44px;margin:-10px -6px -10px 0;padding:0 8px;font-size:13px;font-weight:700;color:var(--a-mut)}' +
+    '.bg5-m{display:grid;grid-template-columns:minmax(0,1fr) 132px;gap:0 10px;align-items:center;margin-top:8px}.bg5-n{display:flex;align-items:center;gap:6px;min-height:46px;padding:0;text-align:left;font-size:14px;font-weight:600;line-height:1.3;color:var(--a-ink)}.bg5-n svg{flex:0 0 15px;width:15px;height:15px;fill:none;stroke:var(--a-mut);stroke-width:2;stroke-linejoin:round}.bg5-n i{font-style:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
+    '.chBg .a3-in{min-height:46px;margin:0;min-width:0}.chBg .bg5-g{font-weight:800;text-align:right;font-size:17px;padding-left:8px;padding-right:12px}.bg5-g::placeholder{font-weight:500;font-size:16px;opacity:.6}.bg5-c{grid-column:1/-1;justify-self:end;min-height:36px;padding:0 2px;font-size:12.5px;font-weight:600;color:var(--a-mut);text-align:right}.bg5-c b{color:var(--z-acc);text-decoration:underline;text-underline-offset:3px}' +
+    '.bg5-p{margin-top:8px;padding:9px 12px;border-radius:12px;background:var(--z-out);color:var(--z-out-i);font-size:14px;line-height:1.4;white-space:pre-wrap}.bg5-p.bad{background:var(--a-rsoft);color:#BE123C;font-weight:700}html[data-theme=dark] .bg5-p.bad{color:#FDA4AF}.bg5-p:empty{display:none}.bg5-f{display:flex;gap:8px;margin-top:10px}.bg5-f .a3-btn{min-height:46px}.bg5-f .a3-btn:disabled{opacity:.4}.bg5-f .a3-btn.sec{flex:0 0 auto;width:auto;padding:0 14px;font-size:14px}.chBg .bg5-i{margin-top:8px}' +
+    '.chZC.bg5-on .chZP,.chZC.bg5-on .chZW,.chZC.bg5-on .chZF{display:none}.chZC.bg5-on .chBg{max-height:none;padding-bottom:12px}' +
+    '.chZP .mm{flex:1 1 100%;padding:0;text-align:left;font-size:12.5px;line-height:1.45;color:var(--a-mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.chZP .mm.mo{display:block}.chZP .mm b{color:var(--a-ink)}.chZP .mm i{font-style:normal;display:block;margin-top:2px}' +
+    '.chHc{margin-bottom:10px}.chHc .a3-ta{margin-top:6px}.hc5-q{font-size:15px;font-weight:800;line-height:1.35;margin-top:2px}.hc5-n{margin:8px 0 0;font-size:13px;line-height:1.45;color:var(--a-mut)}.hc5-f{display:flex;gap:8px;margin-top:10px}.hc5-f .a3-btn{min-height:44px}.hc5-f .a3-btn.sec{flex:0 0 34%}' +
     '.chSec{background:var(--a-card);border:1px solid var(--a-line);border-radius:14px;margin:0 0 8px}.chSec>summary{display:flex;align-items:center;gap:8px;padding:13px 14px;cursor:pointer;list-style:none}.chSec>summary::-webkit-details-marker{display:none}.chSec>summary b{flex:1;font-size:15px}.chSec>summary span{font-size:12.5px;color:var(--a-mut);max-width:50%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chSec>summary span i{font-style:normal}.chSec>summary:after{content:"";width:8px;height:8px;border-right:2px solid var(--a-mut);border-bottom:2px solid var(--a-mut);transform:rotate(-45deg);transition:transform .2s}.chSec[open]>summary:after{transform:rotate(45deg)}.chSec .bd{padding:0 14px 14px}' +
     '.chL{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;margin:10px 0 4px}.chQ{flex:0 0 20px;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--a-mut);background:none;color:var(--a-mut);font-size:12px;font-weight:800;line-height:1;padding:0;display:inline-flex;align-items:center;justify-content:center}' +
     '.chS1{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--a-line);font-size:14px;font-weight:600}.chS1>span{flex:1}.chS1 input[type=checkbox]{width:22px;height:22px;accent-color:#0B1B3F}.chSub{margin-top:10px}.chSub>summary{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--a-mut);cursor:pointer}.chSv{position:sticky;bottom:8px;margin-top:6px;width:100%}.chHp ol{padding-left:18px;margin:0}.chHp li{margin:0 0 6px}' +
@@ -190,7 +201,7 @@
           '<button type="button" class="dn" data-a="' + (c.st === 'done' ? 'open' : 'done') + '">' + I.check + (c.st === 'done' ? 'Mở lại' : 'Xong') + '</button></div>' +
           '<button type="button" class="chZI' + (c.unread ? ' un' : '') + '">' + avHtml(c) + '<span class="tx"><span class="l1"><b>' + esc(nm(c)) + '</b><span>' + esc(when(c.at)) + '</span></span>' +
           '<span class="l2"><small>' + esc((c.dir === 'out' ? 'Bạn: ' : '') + (c.text || '')) + '</small>' +
-          (wt >= 0 ? '<span class="wt">Chờ ' + dur(wt) + '</span>' : c.tag ? tagHtml(c.tag) : c.st === 'done' ? '<span class="ok">Xong</span>' : c.who ? '<span class="who">' + esc(short(c.who)) + '</span>' : '') +
+          (wt >= 0 ? '<span class="wt">' + (c.bg ? 'Hỏi giá · ' : 'Chờ ') + dur(wt) + '</span>' : c.tag ? tagHtml(c.tag) : c.st === 'done' ? '<span class="ok">Xong</span>' : c.who ? '<span class="who">' + esc(short(c.who)) + '</span>' : '') +
           (c.unread ? '<em>' + (c.unread > 9 ? '9+' : c.unread) + '</em>' : '') + '</span></span></button></div>';
       }).join('');
       const ls = $('chLs');
@@ -276,7 +287,7 @@
       '<a id="cCall" hidden aria-label="Gọi" style="flex:0 0 40px;height:40px;display:flex;align-items:center;justify-content:center;color:#fff">' + I.phone + '</a>' +
       '<button type="button" data-k="menu" aria-label="Tuỳ chọn">' + I.menu + '</button></div>' +
       '<div class="chZP" id="cPin" hidden></div><div class="chZM" id="cMs"><div class="sk" style="height:160px"></div></div>' +
-      '<div class="chZW" id="cWin" hidden></div><div class="chZQ" id="cQ" hidden></div><div class="chDf" id="cDf" hidden></div><div class="chZIp" id="cIp" hidden></div>' +
+      '<div class="chZW" id="cWin" hidden></div><div class="chZQ" id="cQ" hidden></div><div class="chDf" id="cDf" hidden></div><div class="chBg" id="cBg" hidden></div><div class="chZIp" id="cIp" hidden></div>' +
       '<div class="chZF"><button type="button" data-k="tpl" aria-label="Mẫu trả lời nhanh">' + I.zap + '</button><textarea id="cTx" rows="1" placeholder="Tin nhắn"></textarea>' +
       '<button type="button" data-k="img" aria-label="Gửi ảnh" id="cImgB">' + I.img + '</button><button type="button" class="sd" data-k="send" aria-label="Gửi" id="cSend" hidden>' + I.send + '</button></div>';
     document.body.appendChild(el);
@@ -285,14 +296,15 @@
     const nowS = () => st.now + (Date.now() - st.at);
     const head = () => {
       const c = st.c; if (!c) return;
-      const hk = JSON.stringify([c.name, c.who, c.st, c.phone, c.note, c.sum, c.draft, c.lastIn, c.xung, c.nick, c.bot, c.tag, c.cmt, c.lead, st.fbTag, Math.floor(nowS() / 60000)]);
+      const hk = JSON.stringify([c.name, c.who, c.st, c.phone, c.note, c.sum, c.draft, c.lastIn, c.xung, c.nick, c.bot, c.tag, c.cmt, c.lead, c.hs, c.bg && c.bg.at, st.fbTag, Math.floor(nowS() / 60000)]);
       if (hk === st.hk) return; st.hk = hk;
       $('cN').textContent = nm(c);
       $('cS').textContent = SRC[c.src] + (c.xung ? ' · Gọi ' + (c.xung === 'chi' ? 'chị' : 'anh') + (c.nick ? ' ' + c.nick : '') : '') + (c.bot === 'on' ? ' · Máy đang trả lời' : '') + (c.who ? ' · ' + short(c.who) + ' đang nhận' : '') + (TAGS[c.tag] ? ' · ' + TAGS[c.tag] : c.st === 'done' ? ' · Đã xong' : '');
       const call = $('cCall'); call.hidden = !c.phone; if (c.phone) call.href = 'tel:' + c.phone.replace(/\s/g, '');
       const pin = $('cPin'), info = [c.phone, c.note].filter(Boolean).join(' · ');
-      pin.hidden = !info && !c.sum;
-      pin.innerHTML = (info ? I.pin + '<span>' + esc(info) + '</span>' : '') + (c.sum ? '<div style="flex:1 1 100%;font-size:12.5px;color:var(--a-mut);white-space:normal">Máy tóm tắt: ' + esc(c.sum) + '</div>' : '');
+      pin.hidden = !info && !c.sum && !c.hs;
+      pin.innerHTML = (info ? I.pin + '<span>' + esc(info) + '</span>' : '') + (c.sum || c.hs ? '<button type="button" class="mm' + (st.mo ? ' mo' : '') + '" data-k="mm">' + (c.hs ? '<b>Máy nhớ:</b> ' + esc(c.hs) : '<b>Máy tóm tắt:</b> ' + esc(c.sum)) + (c.hs && c.sum && st.mo ? '<i><b>Tóm tắt:</b> ' + esc(c.sum) + '</i>' : '') + '</button>' : '');
+      bgDraw();
       pin.style.flexWrap = 'wrap';
       const df = $('cDf'), d = c.draft;
       df.hidden = !d;
@@ -307,6 +319,66 @@
       w.className = 'chZW' + (left < 2 * 3600e3 ? ' bad' : '');
       w.textContent = left <= 0 ? 'Đã hết hạn trả lời (' + (c.src === 'fb' ? (st.fbTag ? '7 ngày' : '24 giờ') : '7 ngày') + ' từ tin cuối của khách). Gọi điện nếu có số.' : 'Còn ' + dur(Math.floor(left / 60000)) + ' để trả lời';
     };
+    /* báo giá 1 chạm: khách hỏi giá → gõ số, máy viết câu (máy chủ POST /api/chat/bg). Đang gõ dở thì không vẽ lại */
+    const B = $('cBg');
+    const bgDraw = () => {
+      const g = st.c && st.c.bg, k = g ? 'g' + g.at : st.bgM ? 'm' : '';
+      if (k === st.bgK || (k && st.bg && st.bg.some(i => i.gia))) return;
+      st.bgK = k; B.hidden = !k;
+      if (!k) { st.bg = null; B.innerHTML = ''; return; }
+      const ten = g ? g.m : (st.c.cards || []).slice(0, 3);
+      st.bg = (ten.length ? ten : ['']).map(t => ({ ten: t, gia: '', sua: !t })); st.bgG = ''; st.bgV = null; st.cu = {};
+      bgForm(); bgXem(true);
+    };
+    const bgForm = () => {
+      const g = st.c.bg;
+      B.innerHTML = '<div class="bg5-h">' + I.tag + '<span>' + (g ? (g.ns ? 'Khách cần mẫu tầm ' + esc(g.ns) : 'Khách hỏi giá') : 'Báo giá cho khách') + '</span><button type="button" data-k="bgX">' + (g ? 'Bỏ qua' : 'Đóng') + '</button></div>' +
+        st.bg.map((i, n) => '<div class="bg5-m">' + (i.sua ? '<input class="a3-in" data-bt="' + n + '" placeholder="Tên mẫu" value="' + esc(i.ten) + '">' : '<button type="button" class="bg5-n" data-k="bgS" data-n="' + n + '" aria-label="Sửa tên mẫu"><i>' + esc(i.ten) + '</i>' + I.pen + '</button>') +
+          '<input class="a3-in bg5-g" data-bg="' + n + '" inputmode="decimal" autocomplete="off" placeholder="5990" aria-label="Giá" value="' + esc(i.gia) + '">' +
+          (st.cu[i.ten] ? '<button type="button" class="bg5-c" data-k="bgC" data-n="' + n + '">' + (st.cu[i.ten].by ? esc(st.cu[i.ten].by) + ' báo ' : 'Đã báo ') + when(st.cu[i.ten].at).toLowerCase() + ': <b>' + esc(st.cu[i.ten].gia) + '</b></button>' : '') + '</div>').join('') +
+        '<input class="a3-in bg5-i" id="bgGh" placeholder="Ghi chú thêm (VD: đã gồm công lắp)" value="' + esc(st.bgG) + '"' + (st.bg.some(i => i.gia) ? '' : ' hidden') + '>' +
+        '<div class="bg5-p" id="bgPv"></div><div class="bg5-f">' + (st.bg.length < 5 ? '<button type="button" class="a3-btn sec" data-k="bgT">+ Mẫu</button>' : '') + '<button type="button" class="a3-btn" data-k="bgG" disabled>Gửi báo giá</button></div>';
+      bgPv();
+    };
+    const bgPv = () => {
+      const p = B.querySelector('#bgPv'), v = st.bgV; if (!p) return;
+      p.textContent = v ? v.sai || v.text : ''; p.classList.toggle('bad', !!(v && v.sai)); B.querySelector('[data-k=bgG]').disabled = !(v && v.text);
+    };
+    const bgXem = first => {
+      clearTimeout(st.bgT); const sq = st.bgQ = (st.bgQ || 0) + 1;
+      st.bgT = setTimeout(async () => {
+        if (!first && !st.bg.some(i => i.gia)) { st.bgV = null; return bgPv(); }
+        try {
+          const r = await J('/api/chat/bg', { id, xem: 1, cu: first ? 1 : undefined, ghi: st.bgG, items: st.bg.map(i => ({ ten: i.ten, gia: i.gia })) });
+          if (sq !== st.bgQ || !st.bg) return;
+          st.bgV = r.text || r.sai ? r : null;
+          if (first && r.cu && Object.keys(r.cu).length && !st.bg.some(i => i.gia)) { st.cu = r.cu; bgForm(); } else bgPv();
+        } catch (e) { if (sq === st.bgQ && !first) { st.bgV = { sai: e.message }; bgPv(); } }
+      }, first ? 0 : 300);
+    };
+    const bgSend = async b => {
+      b.disabled = true;
+      try {
+        const r = await J('/api/chat/bg', { id, ghi: st.bgG, items: st.bg.map(i => ({ ten: i.ten, gia: i.gia })) });
+        if (B.contains(document.activeElement)) document.activeElement.blur();
+        st.bg = null; st.bgM = false; if (r.id && r.id !== id) { closeChat(); return chat(r.id); }
+        clearTimeout(st.bgF); el.classList.remove('bg5-on'); vv(); st.c = r.conv; head(); st.pl = false; await poll(); toBottom(); setTimeout(toBottom, 60); toast('Đã gửi báo giá'); badge();
+      } catch (e) { toast(e.message, 'err'); b.disabled = false; }
+    };
+    B.addEventListener('input', e => {
+      const t = e.target; if (!st.bg) return;
+      if (t.dataset.bg) { st.bg[+t.dataset.bg].gia = t.value.trim(); B.querySelector('#bgGh').hidden = !st.bg.some(i => i.gia) && !st.bgG; } else if (t.dataset.bt) st.bg[+t.dataset.bt].ten = t.value.trim(); else if (t.id === 'bgGh') st.bgG = t.value.trim(); else return;
+      bgXem();
+    });
+    /* đang gõ trong ô báo giá: ẩn dòng ghim + ô chat, co khung theo phần màn hình còn thấy trên bàn phím iPhone */
+    const VV = window.visualViewport, vv = () => {
+      const on = el.classList.contains('bg5-on') && VV && VV.height < innerHeight - 100;
+      el.style.top = on ? VV.offsetTop + 'px' : ''; el.style.bottom = on ? 'auto' : ''; el.style.height = on ? VV.height + 'px' : '';
+    };
+    const bgOn = on => { clearTimeout(st.bgF); if (on) { el.classList.add('bg5-on'); vv(); toBottom(); } else st.bgF = setTimeout(() => { el.classList.remove('bg5-on'); vv(); toBottom(); }, 250); };
+    B.addEventListener('focusin', e => { if (e.target.matches('input')) bgOn(true); });
+    B.addEventListener('focusout', () => bgOn(false));
+    if (VV) { VV.addEventListener('resize', vv); VV.addEventListener('scroll', vv); }
     const draw = () => {
       let h = st.more ? '<button type="button" class="a3-chip" data-k="older" style="align-self:center;margin:4px 0">Xem tin cũ hơn</button>' : '', dd = '';
       const ms = st.msgs;
@@ -371,7 +443,7 @@
     };
     const menu = () => {
       const c = st.c; if (!c) return;
-      const rows = [[c.who ? 'free' : 'take', c.who ? 'Bỏ nhận khách (' + short(c.who) + ')' : 'Tôi nhận khách này'], [c.st === 'done' ? 'open' : 'done', c.st === 'done' ? 'Mở lại cuộc trò chuyện' : 'Đánh dấu đã xong'],
+      const rows = [['bg', 'Báo giá cho khách'], [c.who ? 'free' : 'take', c.who ? 'Bỏ nhận khách (' + short(c.who) + ')' : 'Tôi nhận khách này'], [c.st === 'done' ? 'open' : 'done', c.st === 'done' ? 'Mở lại cuộc trò chuyện' : 'Đánh dấu đã xong'],
         ['tagm', 'Gắn nhãn' + (TAGS[c.tag] ? ' (' + TAGS[c.tag] + ')' : '')], ['note', 'Tên gọi, anh/chị, SĐT & ghi chú']];
       rows.push(['lead', c.lead ? 'Đã chuyển sang Khách hàng (Tờ rơi)' : 'Chuyển sang Khách hàng (Tờ rơi)']);
       const s = A().sheet({ title: c.name || 'Khách', full: false, html: '<div class="ml">' + rows.map(r => '<button type="button" class="mr" data-m="' + r[0] + '"><b>' + esc(r[1]) + '</b></button>').join('') + '</div>' });
@@ -380,6 +452,7 @@
         if (tg) { s.close(); return act('tag', { tag: tg.dataset.t }); }
         const b = e.target.closest('[data-m]'); if (!b) return;
         const k = b.dataset.m;
+        if (k === 'bg') { s.close(); st.bgM = true; st.bgK = ''; st.bg = null; bgDraw(); return; }
         if (k === 'tagm') {
           s.body.innerHTML = '<div class="ml">' + Object.keys(TAGS).map(t => '<button type="button" class="mr" data-t="' + t + '"><b>' + (c.tag === t ? '✓ ' : '') + TAGS[t] + '</b>' + (t === 'chot' || t === 'ko' ? '<small>Tự chuyển vào Đã xong</small>' : '') + '</button>').join('') +
             (c.tag ? '<button type="button" class="mr" data-t=""><b>Bỏ nhãn</b></button>' : '') + '</div>';
@@ -393,7 +466,9 @@
           '<div class="a3-row" style="gap:8px;margin-top:8px"><select class="a3-sel" id="nX" style="flex:0 0 42%">' + xo('', 'Tự động' + (!c.xungM && c.xung ? ' (' + (c.xung === 'chi' ? 'chị' : 'anh') + ')' : '')) + xo('anh', 'Anh') + xo('chi', 'Chị') + '</select>' +
           '<input class="a3-in" id="nNk" placeholder="Tên gọi (VD: Thọ)" value="' + esc(c.nick) + '" style="flex:1"></div>' +
           '<input class="a3-in" id="nPh" inputmode="tel" placeholder="Số điện thoại khách" value="' + esc(c.phone) + '">' +
-          '<textarea class="a3-ta" id="nNo" rows="3" placeholder="VD: hỏi máy lạnh 1HP, hẹn chiều ghé">' + esc(c.note) + '</textarea><button class="a3-btn" id="nSv" style="margin-top:8px">Lưu</button></div>';
+          '<textarea class="a3-ta" id="nNo" rows="3" placeholder="VD: hỏi máy lạnh 1HP, hẹn chiều ghé">' + esc(c.note) + '</textarea><button class="a3-btn" id="nSv" style="margin-top:8px">Lưu</button>' +
+          (c.hs || c.sum ? '<div class="a3-mu" style="margin:14px 0 6px;font-size:13px;line-height:1.45">Máy nhớ: ' + esc(c.hs || c.sum) + '</div><button type="button" class="a3-btn sec sm" id="nQu">Máy nhớ sai, xoá đi</button>' : '') + '</div>';
+        if (s.body.querySelector('#nQu')) s.body.querySelector('#nQu').onclick = async () => { s.close(); if (await act('quen')) toast('Đã xoá điều máy nhớ'); };
         s.body.querySelector('#nSv').onclick = () => { act('note', { phone: s.body.querySelector('#nPh').value, note: s.body.querySelector('#nNo').value, xung: s.body.querySelector('#nX').value, nick: s.body.querySelector('#nNk').value }); s.close(); };
       });
     };
@@ -420,6 +495,12 @@
         return;
       }
       if (k === 'menu') return menu();
+      if (k === 'mm') { st.mo = !st.mo; st.hk = ''; return head(); }
+      if (k === 'bgX') { st.bg = null; st.bgM = false; if (st.c.bg) return act('bgx'); return bgDraw(); }
+      if (k === 'bgS') { st.bg[+b.dataset.n].sua = true; bgForm(); const t = B.querySelector('[data-bt="' + b.dataset.n + '"]'); t.focus(); return; }
+      if (k === 'bgT') { st.bg.push({ ten: '', gia: '', sua: true }); bgForm(); B.querySelector('[data-bt="' + (st.bg.length - 1) + '"]').focus(); return; }
+      if (k === 'bgC') { const i = st.bg[+b.dataset.n]; i.gia = st.cu[i.ten].gia.replace('đ', ''); bgForm(); return bgXem(); }
+      if (k === 'bgG') return bgSend(b);
       if (k === 'send') return send();
       if (k === 'tpl') {
         const Q = $('cQ'); Q.hidden = !Q.hidden; b.classList.toggle('on', !Q.hidden);
@@ -453,12 +534,12 @@
     J('/api/chat?f=all&q=').then(d => { st.tpl = d.tpl || []; st.fbTag = d.fbTag; st.dmin = d.dmin || 3; st.hk = ''; head(); }).catch(() => {});
     load().catch(e => { M.innerHTML = '<div class="chZE">' + esc(e.message) + '</div>'; });
     const tm = setInterval(() => { if (!document.hidden) poll(); }, 2000);
-    C.conv = id; C.cv = { el, tm, poll };
+    C.conv = id; C.cv = { el, tm, poll, off: () => { if (VV) { VV.removeEventListener('resize', vv); VV.removeEventListener('scroll', vv); } } };
     lock(true);
   }
   function closeChat() {
     const v = C.cv; if (!v) return;
-    clearInterval(v.tm); C.cv = null; C.conv = null;
+    clearInterval(v.tm); if (v.off) v.off(); C.cv = null; C.conv = null;
     v.el.classList.remove('on'); setTimeout(() => v.el.remove(), 320);
     if (!C.z || C.z.el.hidden) lock(false);
     if (C.z && !C.z.el.hidden) C.z.load();
@@ -478,6 +559,7 @@
         '<div class="a3c"><b>Nhân viên trả lời</b>' + (r.per.length ? r.per.map(x => '<div class="chPr"><b>' + esc(short(x.n)) + '</b><span>' + x.cnt + ' lượt · TB ' + x.avg + ' phút</span></div>').join('') : '<div class="a3-mu" style="margin-top:6px">Chưa có lượt trả lời.</div>') + '</div>' +
         '<div class="a3c" style="margin-top:10px"><b>Nhãn khách</b><div class="a3-mu" style="margin-top:6px;line-height:1.6">' + tg + '</div>' +
         (() => { const q = r.q || {}; if (!q.ai && !q.draft) return ''; return '<div class="chSt" style="margin-top:10px"><div><b>' + (q.ai || 0) + '</b><small>Lượt máy trả lời</small></div><div><b>' + (q.ai ? Math.round(100 * (q.ai - (q.ho || 0)) / q.ai) + '%' : '–') + '</b><small>Máy tự xử lý</small></div><div><b>' + (q.ho || 0) + '</b><small>Chuyển nhân viên</small></div>' +
+          '<div><b>' + (q.bg || 0) + '</b><small>Báo giá 1 chạm</small></div><div><b>' + ((q.fu || 0) + (q.fg || 0)) + '</b><small>Nhắn lại khách</small></div><div><b>' + (q.thay || 0) + '</b><small>Trực thay</small></div>' +
           '<div><b>' + (q.up || 0) + '</b><small>Được khen</small></div><div><b>' + (q.down || 0) + '</b><small>Bị chê</small></div><div><b>' + (q.draft || 0) + '</b><small>Bản soạn sẵn' + (q.draft ? ' (' + (q.dused || 0) + ' NV gửi, ' + (q.dsent || 0) + ' tự gửi)' : '') + '</small></div></div>'; })() +
         '<div class="a3-mu" style="margin-top:8px">Máy tự trả lời: ' + r.bot + ' khách. Thời gian trả lời tính từ tin đầu khách chờ (trong giờ mở cửa) đến tin đầu của nhân viên, không tính máy.</div></div>';
     }).catch(e => { s.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; });
@@ -543,6 +625,8 @@
           sw('cfDr', c.draft, 'Máy soạn, người gửi', 'draft') +
           '<div class="chS1"><span>Tự gửi bản soạn sau (phút)</span><input class="a3-in" id="cfDm" inputmode="numeric" value="' + (c.draftMin || 3) + '" style="width:64px;text-align:center"></div>' +
           sw('cfFu', c.fu !== false, 'Nhắn lại khi khách im', 'fu') + sw('cfCare', c.care !== false, 'Hỏi thăm sau mua', 'care') +
+          '<div class="chS1"><span>Trực thay khi nhân viên quên (giờ)</span>' + q('thay') + '<input class="a3-in" id="cfTh" inputmode="numeric" value="' + (c.thay == null ? 12 : c.thay) + '" style="width:64px;text-align:center"></div>' +
+          lb('Máy xin học', 'hoc') + '<button class="a3-btn sec sm" data-c="hoc" style="width:100%">Xem câu chờ duyệt</button>' +
           lb('Dạy máy', 'teach') + '<textarea class="a3-ta" id="cfTeach" rows="4" placeholder="Nồi cơm 4 người → 1.2–1.8 lít">' + esc(c.teach || '') + '</textarea>' +
           lb('Thử hỏi máy') + '<textarea class="a3-ta" id="aiQ" rows="2" placeholder="Mỗi dòng 1 tin của khách. Dòng của cửa hàng thì gõ C: ở đầu"></textarea>' +
           '<div class="a3-row" style="gap:8px;margin-top:6px"><button class="a3-btn sec sm" data-c="aiT" style="flex:1">Thử</button><button class="a3-btn sec sm" data-c="aiLog" style="flex:1">Nhật ký máy</button></div><div id="aiR" class="a3-mu" style="margin-top:6px;white-space:pre-wrap"></div>' +
@@ -573,7 +657,9 @@
       r2: ['Báo QL', 'Khách chờ quá số phút này thì báo ADMIN và Trưởng ca đang ca.'],
       bot: ['Trả lời tự động', 'Máy tự trả lời khách. Nhân viên trả lời (trong app, trên Fanpage hoặc Zalo OA) là máy dừng với khách đó.'],
       ai: ['AI + web ĐMX', 'AI đọc cả đoạn chat để hiểu khách cần gì, tìm mẫu và thông số trên dienmayxanh.com, trả lời rồi tự soát lại.<br><br><b>Khách hỏi giá hoặc nêu tầm giá: luôn chuyển người trực</b>, máy không nói giá.<br><br>AI lỗi thì dùng kịch bản có sẵn.'],
-      fu: ['Nhắn lại khi khách im', 'Khách im 3 giờ sau câu hỏi hoặc mẫu máy gửi thì máy nhắn lại 1 lần, trong giờ mở cửa. Khách đang chờ báo giá, đã hẹn ghé, hoặc nhân viên đã vào thì máy không nhắn.'],
+      fu: ['Nhắn lại khi khách im', 'Khách im 3 giờ sau câu hỏi hoặc mẫu máy gửi thì máy nhắn lại 1 lần, trong giờ mở cửa. Khách đang chờ báo giá, đã hẹn ghé, hoặc nhân viên đã vào thì máy không nhắn.<br><br><b>Sau khi báo giá:</b> khách xem giá rồi im thì 9 giờ sáng hôm sau máy hỏi lại 1 câu, mời ghé xem máy. Khách đã chốt, đã mua hoặc từ chối thì không hỏi.'],
+      thay: ['Trực thay', 'Nhân viên đã trả lời rồi mà khách nhắn tiếp, quá số giờ này không ai đáp thì máy trả lời thay. Để 0 là tắt. Khách phàn nàn thì máy không chen vào.'],
+      hoc: ['Máy xin học', '20 giờ tối Chủ nhật app gom các câu nhân viên đã trả lời hay và các câu máy chưa biết trong tuần. Anh sửa rồi bấm Duyệt thì mới vào ô Dạy máy. Câu có giá không được học.'],
       de: ['Kiểm tra máy', 'Các câu khách hay hỏi (viết tắt, sai chính tả) để thử máy, không gửi cho ai. App tự chấm mỗi khi máy được nâng cấp. Chấm xong mất khoảng 2–3 phút, dùng chung lượt Gemini miễn phí trong ngày.'],
       draft: ['Máy soạn, người gửi', 'Trong giờ mở cửa máy chỉ soạn sẵn, nhân viên bấm Sửa rồi gửi / Gửi ngay / Bỏ. Quá số phút đặt bên dưới chưa ai trả lời thì máy tự gửi. Ngoài giờ máy gửi luôn.'],
       care: ['Hỏi thăm sau mua', 'Khách Đã chốt: 3 ngày sau máy nhắn hỏi thăm (Zalo, hoặc Facebook còn trong 24 giờ); không nhắn được thì báo người trực gọi. Khách Hẹn qua xem: hôm sau nhắc người trực gọi lại.'],
@@ -683,6 +769,7 @@
         if (k === 'fboff') { if (!(await window.ask({ t: 'Ngắt kết nối Fanpage?', d: 'App sẽ không nhận và gửi tin Facebook nữa.', ok: 'Ngắt', danger: true }))) return; await J('/api/chat/fb/off', {}); return reload(); }
         if (k === 'zlr') return zlrRun();
         if (k === 'de') return deRun(true);
+        if (k === 'hoc') return hocSheet(reload);
         if (k === 'aiLog') {
           const R = s.body.querySelector('#aiR'); R.textContent = 'Đang tải…';
           try {
@@ -708,7 +795,7 @@
         if (k === 'zloff') { if (!(await window.ask({ t: 'Ngắt kết nối Zalo OA?', d: 'App sẽ không nhận và gửi tin Zalo nữa.', ok: 'Ngắt', danger: true }))) return; await J('/api/chat/zalo/off', {}); return reload(); }
         if (k === 'duty') { await J('/api/chat/cfg', { duty: v('cfDuty') }); toast('Đã lưu người trực hôm nay'); return reload(); }
         if (k === 'cfsave') {
-          const sv = await J('/api/chat/cfg', { open: v('cfO'), close: v('cfC'), r1: +v('cfR1'), r2: +v('cfR2'), awayOn: s.body.querySelector('#cfAw').checked, botOn: s.body.querySelector('#cfBot').checked, aiOn: s.body.querySelector('#cfAi').checked, teach: v('cfTeach'), draft: s.body.querySelector('#cfDr').checked, draftMin: +v('cfDm'), care: s.body.querySelector('#cfCare').checked, fu: s.body.querySelector('#cfFu').checked, maps: v('cfMap'), hotline: v('cfHot'), ice: v('cfIce').split('\n').map(x => x.trim()).filter(Boolean), away: v('cfAwT'),
+          const sv = await J('/api/chat/cfg', { open: v('cfO'), close: v('cfC'), r1: +v('cfR1'), r2: +v('cfR2'), awayOn: s.body.querySelector('#cfAw').checked, botOn: s.body.querySelector('#cfBot').checked, aiOn: s.body.querySelector('#cfAi').checked, teach: v('cfTeach'), draft: s.body.querySelector('#cfDr').checked, draftMin: +v('cfDm'), care: s.body.querySelector('#cfCare').checked, fu: s.body.querySelector('#cfFu').checked, thay: v('cfTh'), maps: v('cfMap'), hotline: v('cfHot'), ice: v('cfIce').split('\n').map(x => x.trim()).filter(Boolean), away: v('cfAwT'),
             fbTag: s.body.querySelector('#cfTag').checked, tpl: v('cfTpl').split('\n').map(x => x.trim()).filter(Boolean) });
           toast(sv && sv.iceR && sv.iceR !== 'ok' ? 'Đã lưu. Nút gợi ý Messenger lỗi: ' + sv.iceR : 'Đã lưu', sv && sv.iceR && sv.iceR !== 'ok' ? 'err' : undefined); return reload();
         }
@@ -718,12 +805,39 @@
   }
 
 
+  /* ---------------- máy xin học (4.38.0): duyệt câu máy gom mỗi tuần ---------------- */
+  function hocSheet(onDone) {
+    css();
+    const s = A().sheet({ title: 'Máy xin học', html: '<div class="sk" style="height:220px"></div>', onClose: () => { if (onDone) onDone(); } });
+    const draw = r => {
+      s.body.innerHTML = (r.items.length ? '<div class="a3-mu" style="margin:0 2px 10px;font-size:13.5px;line-height:1.45">Sửa lại cho đúng rồi bấm Duyệt. Chỉ câu đã duyệt máy mới dùng để trả lời khách.</div>' : '') +
+        r.items.map(x => '<div class="a3c chHc" data-id="' + esc(x.id) + '"><div class="a3-mu" style="font-size:12.5px;font-weight:700">' + (x.a ? 'Học từ nhân viên' : 'Máy chưa biết trả lời' + (x.n > 1 ? ' · ' + x.n + ' khách hỏi' : '')) + '</div><div class="hc5-q">' + esc(x.q) + '</div>' +
+          '<textarea class="a3-ta" rows="3" placeholder="Gõ câu trả lời đúng">' + esc(x.a) + '</textarea>' +
+          ((x.src || []).length ? '<div class="hc5-n">Nhân viên đã trả lời: ' + x.src.map(p => '"' + esc(p.a) + '"').join(' · ') + '</div>' : '') +
+          '<div class="hc5-f"><button type="button" class="a3-btn sec sm" data-h="bo">Bỏ</button><button type="button" class="a3-btn sm" data-h="ok" style="flex:1">Duyệt</button></div></div>').join('') +
+        (r.items.length ? '' : '<div class="a3-empty">Không có câu nào chờ duyệt.' + (r.at ? '<br><small>Gom lần cuối ' + when(r.at) + (r.n ? ' · xem ' + r.n.cap + ' câu nhân viên trả lời, ' + r.n.bi + ' câu máy bí' : '') + '</small>' : '') + '</div>') +
+        (r.err ? '<div class="a3-mu" style="color:var(--a-red);margin-bottom:8px">Lần gom cuối lỗi: ' + esc(r.err) + '</div>' : '') +
+        '<button type="button" class="a3-btn sec" data-h="gom">Gom ngay</button>';
+    };
+    s.body.addEventListener('click', async e => {
+      const b = e.target.closest('[data-h]'); if (!b) return;
+      const k = b.dataset.h, c = b.closest('.chHc'), o = { a: k };
+      if (c) { o.id = c.dataset.id; o.q = c.querySelector('.hc5-q').textContent; o.tl = c.querySelector('textarea').value.trim(); }
+      const giu = {}; s.body.querySelectorAll('.chHc').forEach(x => { giu[x.dataset.id] = x.querySelector('textarea').value; });   // giữ câu đang sửa dở ở thẻ khác
+      b.disabled = true; if (k === 'gom') b.textContent = 'Đang gom, chờ khoảng 10 giây…';
+      try { const r = await J('/api/chat/hoc', o); r.items.forEach(x => { if (giu[x.id] !== undefined) x.a2 = giu[x.id]; }); draw(r); r.items.forEach(x => { if (x.a2 !== undefined) s.body.querySelector('.chHc[data-id="' + x.id + '"] textarea').value = x.a2; }); if (k !== 'gom') toast(k === 'ok' ? 'Máy đã học' : 'Đã bỏ'); }
+      catch (er) { toast(er.message, 'err'); b.disabled = false; if (k === 'gom') b.textContent = 'Gom ngay'; }
+    });
+    J('/api/chat/hoc').then(draw).catch(e => { s.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; });
+  }
+
   /* ---------------- mở theo link / thông báo ---------------- */
   function open(u) {
     u = String(u || '');
-    const m = /#chat(cf|=([^&\s]+))?/.exec(u);
+    const m = /#chat(cf|hoc|=([^&\s]+))?/.exec(u);
     if (!m) return false;
     if (m[1] === 'cf') { cfgSheet(); return true; }
+    if (m[1] === 'hoc') { hocSheet(); return true; }
     if (m[2]) { const id = decodeURIComponent(m[2]); if (C.conv === id) { C.cv.poll(); return true; } list(); chat(id); return true; }
     list(); return true;
   }

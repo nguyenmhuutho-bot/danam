@@ -17,6 +17,7 @@ const { chatRoutes, isAuto } = await import('../src/chat.js');
 const AI = await import('../src/chatai.js');
 const CB = await import('../src/chatbot.js');
 const { DE } = await import('../src/chatde.js');
+const NV = await import('../src/chatnv.js');
 
 function d1() {
   const db = new DatabaseSync(':memory:');
@@ -79,7 +80,7 @@ function world() {
   W.texts = uid => W.sent.filter(s => s.uid === uid).map(s => s.text || '[thẻ]');
   return W;
 }
-const need = o => Object.assign({ mau: false, sl: 0, hieu: '', sp: '', hang: '', ma: '', co: '', tim: '', gia: false, nsach: '', kho: false, ts: false, khongso: false, nv: false, xong: false }, o);
+const need = o => Object.assign({ nho: [], hen: '', mau: false, sl: 0, hieu: '', sp: '', hang: '', ma: '', co: '', tim: '', gia: false, nsach: '', kho: false, ts: false, khongso: false, nv: false, xong: false }, o);
 const rep = (msgs, o) => Object.assign({ msgs, pick: [], handoff: false, note: '', sum: 's', tag: 'tv', offtopic: false }, o || {});
 const SAY = ['Máy sấy thông hơi Casper 7.2 Kg TD-72VWD', 'Máy sấy bơm nhiệt LG 9 Kg RH90V9PV8N', 'Máy sấy Aqua 8 Kg AQH-V800H', 'Máy sấy Toshiba 7 Kg TD-H80SEV'];
 
@@ -205,6 +206,100 @@ const SAY = ['Máy sấy thông hơi Casper 7.2 Kg TD-72VWD', 'Máy sấy bơm n
   ok(B('Nồi Sharp 1.8 lít hợp nhà 4 người nha.') === '' && B('Dạ shop ở 07 Lê Văn Hiến, Ngũ Hành Sơn, bản đồ https://maps.app.goo.gl/x nha.') === '' && B('Trả góp qua Home Credit, FE Credit, chỉ cần CCCD ạ.', AI.KB) === '', 'soát: câu thật không bị bắt', [B('Nồi Sharp 1.8 lít hợp nhà 4 người nha.'), B('Trả góp qua Home Credit, FE Credit, chỉ cần CCCD ạ.', AI.KB)]);
   ok(AI.boTen('Dạ em báo bạn Thọ nhắn anh nha.') === 'Dạ em báo nhân viên bán hàng nhắn anh nha.' && AI.boTen('Em báo nhân viên kiểm tra nha, nhân viên giao hàng sẽ gọi.') === 'Em báo nhân viên bán hàng kiểm tra nha, nhân viên giao hàng sẽ gọi.' && AI.boTen('Bạn trực sẽ nhắn ạ.') === 'Nhân viên bán hàng sẽ nhắn ạ.' && AI.boTen('Em nhờ Huy xem kho nha.', 'Huy') === 'Em nhờ nhân viên bán hàng xem kho nha.' && AI.boTen('Anh ghé trực tiếp xem máy nha.') === 'Anh ghé trực tiếp xem máy nha.' && AI.boTen('Em báo nhân viên bán hàng Thọ nha.') === 'Em báo nhân viên bán hàng nha.', 'không nêu tên nhân viên', AI.boTen('Em báo nhân viên bán hàng Thọ nha.'));
   ok(AI.boXung('Dạ anh Oanh tham khảo mẫu này nha.', 'Oanh') === 'Dạ mình tham khảo mẫu này nha.', 'bỏ "mình Oanh"', AI.boXung('Dạ anh Oanh tham khảo mẫu này nha.', 'Oanh'));
+}
+/* 10. số tiền nhân viên gõ, câu báo giá, giờ hỏi lại (4.38.0) */
+{
+  const G = { '5990': 5990000, '5.990': 5990000, '5.990.000': 5990000, '5990000': 5990000, '5tr99': 5990000, '5tr9': 5900000, '5,99': 5990000, '5.99tr': 5990000, '12tr': 12000000, '12': 12000000, '12.5': 12500000, '990k': 990000, '990': 990000, '1.290k': 1290000, '5.990.000đ': 5990000, 'abc': 0, '5..9': 0, '': 0 };
+  for (const k in G) ok(NV.docGia(k) === G[k], 'đọc giá ' + k, NV.docGia(k));
+  ok(NV.giaTxt(5990000) === '5.990.000đ', 'viết giá');
+  for (const t of ['Dạ 990k ạ', 'máy này 5.990.000 chị ơi', '5tr9 anh nha', 'giảm còn 7.490 thôi ạ']) ok(NV.coSoTien(t), 'có số tiền: ' + t);
+  for (const t of ['Dạ đang chạy giá tốt ạ', 'máy 9 kg nha chị', 'gọi em 0905 123 456 nha', 'Phòng 20m2 lấy 1.5 HP ạ', 'nhà 4 người ạ', 'https://www.dienmayxanh.com/may-lanh/abc-12.345']) ok(!NV.coSoTien(t), 'không phải tiền: ' + t);
+  const c1 = NV.cauGia({ items: [{ ten: 'Máy sấy LG 9 Kg RH90V9', gia: 9990000 }], ghi: 'đã gồm công lắp', x: 'chi', nick: 'Lan', v: 0 });
+  ok(c1 === 'Dạ máy sấy LG 9 Kg RH90V9 bên em đang chạy giá tốt 9.990.000đ nha chị. Đã gồm công lắp. Chị ưng thì nhắn em, hoặc ghé 07 Lê Văn Hiến xem máy trực tiếp nha.', 'câu 1 mẫu', c1);
+  const c2 = NV.cauGia({ items: [{ ten: 'Máy sấy A', gia: 5e6 }, { ten: 'Máy sấy B', gia: 6e6 }], x: '', v: 1 }); ok(/:\nMáy sấy A: 5\.000\.000đ\nMáy sấy B: 6\.000\.000đ\nMình ưng mẫu nào/.test(c2) && !/quà|\{/.test(c2), 'câu nhiều mẫu', c2);
+  const T = (a, l, s) => { const g = NV.gioHoi({ at: RD.parse('2026-12-28T' + a + ':00+07:00'), lastIn: RD.parse('2026-12-28T' + l + ':00+07:00'), src: s || 'fb', open: 480, close: 1320 }); return g ? new RD(g + 7 * 36e5).toISOString().slice(8, 16) : 0; };
+  ok(T('10:10', '10:00') === '29T09:00' && T('20:40', '20:30') === '29T09:00' && T('08:10', '08:05') === '28T19:00' && T('08:10', '08:05', 'zl') === '29T09:00' && T('21:50', '08:20') === 0, 'giờ hỏi lại', [T('10:10', '10:00'), T('08:10', '08:05'), T('21:50', '08:20')]);
+  ok(NV.thoiHoi(['ok chốt nhé em']) && NV.thoiHoi(['chị mua rồi em']) && NV.thoiHoi(['thôi ko mua nữa']) && !NV.thoiHoi(['để chị suy nghĩ', 'chị xem đã', 'mẫu này có inverter ko']), 'khách đã chốt / từ chối');
+  ok(['ok em', 'Dạ cảm ơn shop', '[Nhãn dán]', '', '👍'].every(NV.khoiDap) && !['ok giao mấy giờ', '[Ảnh]', 'còn hàng k'].some(NV.khoiDap), 'tin không cần đáp', [NV.khoiDap('[Ảnh]'), NV.khoiDap('[Nhãn dán]')]);
+  ok(['Dạ, nhân viên trực đã liên hệ rồi ak', 'nv bên em vừa gọi chị rồi', 'có bạn mới nhắn zalo rồi'].every(NV.daLienHe) && !['nhân viên đã gọi chưa em', 'sao chưa ai liên hệ', 'chị gọi rồi mà không ai nghe', 'mẫu này còn không'].some(NV.daLienHe), 'nhân viên đã liên hệ rồi', ['Dạ, nhân viên trực đã liên hệ rồi ak', 'nv bên em vừa gọi chị rồi', 'có bạn mới nhắn zalo rồi', 'nhân viên đã gọi chưa em', 'sao chưa ai liên hệ', 'chị gọi rồi mà không ai nghe'].map(NV.daLienHe));
+  ok(NV.docHen('2026-12-29 17:00', clock).t === '17:00' && NV.docHen('2026-12-01', clock) === null && NV.docHen('mai', clock) === null && NV.henTxt({ d: '2026-12-29', t: '17:00' }) === '17:00 thứ Ba 29/12', 'lịch hẹn');
+  ok(AI.soat(['Bên em có mẫu lấy nước ngoài đó chị.'], { src: 'fb', mau: false }).some(x => x.k === 'hua') && AI.soat(['Bên em có hỗ trợ trả góp nha, chị cần CCCD thôi.'], { src: 'fb', mau: false }).length === 0 && !AI.soat(['Bên em có nhiều mẫu lắm, nhà mình mấy người ạ?'], { src: 'fb', mau: false }).some(x => x.k === 'hua'), 'soát: khoe có mẫu mà không gửi');
+  const st = { cards: ['Máy sấy Casper 7 kg', 'Máy sấy LG 9 kg', 'Máy sấy Aqua 8 kg'] };
+  ok(NV.mauHoi(st, { sp: 'máy sấy quần áo', text: 'mẫu 2 giá sao em' }).join() === 'Máy sấy LG 9 kg' && NV.mauHoi(st, { sp: 'máy sấy quần áo', hang: 'Aqua', text: 'aqua nhiêu' }).join() === 'Máy sấy Aqua 8 kg' && NV.mauHoi(st, { sp: 'máy sấy quần áo', text: 'giá sao' }).length === 3 && NV.mauHoi(st, { sp: 'tivi', hang: 'LG', co: '55 inch' }).join() === 'Tivi LG 55 inch', 'mẫu khách đang hỏi giá', NV.mauHoi(st, { sp: 'tivi', hang: 'LG', co: '55 inch' }));
+}
+const vnT = s => RD.parse(s + ':00+07:00');
+/* 11. báo giá 1 chạm: ô chờ giá → nhân viên gõ số → gửi, máy tư vấn tiếp; hôm sau hỏi lại đúng 1 lần */
+{
+  clock = vnT('2026-12-29T10:00');
+  const W = world(); await W.init(); W.html = q => /sấy/.test(q) ? SAY : [];
+  const conv = async id => (await W.R['GET /api/chat/m'](W.env, null, new URL('http://x/?id=fb:' + id))).conv;
+  W.need = [need({ sp: 'máy sấy quần áo', tim: 'máy sấy quần áo', nho: ['nhà 4 người'] })]; W.reply = [rep(['Chị xem mấy mẫu này nha.'], { pick: [1, 2] })];
+  W.say('A', 'nhà c 4 người cần máy sấy'); await W.cron(); clock += 60000; W.say('A', 'Báo giá mẫu 2'); await W.cron();
+  let c = await conv('A'); ok(c.bg && c.bg.m.length === 1 && /LG 9 Kg/.test(c.bg.m[0]) && c.bot === 'off', 'ô chờ báo giá đúng mẫu', c.bg); ok(/máy sấy quần áo · nhà 4 người · đã xem 2 mẫu/.test(c.hs), 'hồ sơ khách', c.hs);
+  const P = (b, k) => W.R['POST /api/chat/' + (k || 'bg')](W.env, Object.assign({ id: 'fb:A' }, b));
+  let x = await P({ items: [{ ten: c.bg.m[0], gia: '9990' }], xem: 1, cu: 1 }); ok(/9\.990\.000đ/.test(x.text) && !Object.keys(x.cu).length, 'xem trước', x);
+  x = await P({ items: [{ ten: c.bg.m[0], gia: '99x' }], xem: 1 }); ok(!x.text && /chưa đúng/.test(x.sai), 'giá gõ sai', x);
+  let er = ''; try { await P({ items: [{ ten: c.bg.m[0], gia: '' }] }); } catch (e) { er = e.message; } ok(/Nhập giá/.test(er) && !W.texts('A').some(t => /9\.990/.test(t)), 'chưa có giá thì không gửi', er);
+  clock += 60000; await P({ items: [{ ten: c.bg.m[0], gia: '9990' }], ghi: 'đã gồm công lắp' });
+  c = await conv('A'); ok(/9\.990\.000đ/.test(W.texts('A').pop()) && !c.bg && c.bot === 'on' && !c.wait && c.who === 'QL', 'gửi giá, máy tư vấn tiếp', [W.texts('A').pop(), c]);
+  x = await P({ items: [{ ten: 'Máy sấy bơm nhiệt LG 9 Kg RH90V9PV8N' }], xem: 1, cu: 1 }); ok(Object.values(x.cu)[0] && Object.values(x.cu)[0].gia === '9.990.000đ', 'nhớ giá đã báo', x.cu);
+  W.prompts = []; W.need = [need({ sp: 'máy sấy quần áo' })]; W.reply = [rep(['Dạ chị cứ xem thêm nha.'])]; clock += 60000; W.say('A', 'để c suy nghĩ đã'); await W.cron();
+  ok(W.texts('A').pop() === 'Chị cứ xem thêm nha.' && W.prompts.every(p => /HỒ SƠ KHÁCH/.test(p) && /nhà 4 người/.test(p) && /Nhân viên đã báo giá: Máy sấy bơm nhiệt LG/.test(p)), 'máy đọc hồ sơ', W.texts('A'));
+  // khách B: nhân viên tự gõ giá trong khung chat · khách C: đã chốt · khách D: nhân viên gõ giá trên Fanpage
+  W.say('B', 'máy sấy giá sao'); W.say('C', 'máy sấy giá sao'); W.say('D', 'máy sấy giá sao'); W.need = [need({ sp: 'máy sấy quần áo', gia: true })]; W.reply = [rep(['Em báo nhân viên bán hàng nhắn giá nha.'])]; await W.cron();
+  ok((await conv('B')).bg, 'hỏi giá bằng chữ cũng có ô báo giá'); await P({ id: 'fb:B', text: 'Dạ 5tr9 anh nha' }, 'send'); await P({ id: 'fb:C', text: 'Dạ 5tr9 anh nha' }, 'send'); await P({ id: 'fb:C', text: 'Dạ đợi em xíu' }, 'send');
+  ok(!(await conv('B')).bg && W.bot('B').qt && W.bot('B').why === 'staff', 'nhân viên tự gõ giá', W.bot('B')); clock += 120000; W.say('C', 'ok chốt nhé'); W.say('D', '5tr9 anh ơi', 'NV', 8000); await W.cron(); await P({ id: 'fb:C', text: 'Dạ em lên đơn nha' }, 'send');
+  ok(W.bot('D').qt && !W.bot('D').bg, 'giá gõ trên Fanpage cũng tính', W.bot('D'));
+  const n = {}; for (const k of 'ABCD') n[k] = W.texts(k).length;
+  for (const h of ['12:00', '14:00', '18:00', '21:00']) { clock = vnT('2026-12-29T' + h); await W.cron(); } ok([...'ABCD'].every(k => W.texts(k).length === n[k]), 'cùng ngày chưa hỏi lại', [...'ABCD'].map(k => W.texts(k).slice(n[k])));
+  clock = vnT('2026-12-30T08:30'); await W.kvSet(0, 'chat_care', '2026-12-30'); await W.cron(); ok(W.texts('A').length === n.A, 'chưa tới 9 giờ');
+  for (const h of ['09:00', '09:05', '12:00', '18:00']) { clock = vnT('2026-12-30T' + h); await W.cron(); }
+  ok(['A', 'B', 'D'].every(k => W.texts(k).length === n[k] + 1 && /07 Lê Văn Hiến/.test(W.texts(k).pop()) && /hôm qua/.test(W.texts(k).pop())), 'hôm sau hỏi lại đúng 1 lần', ['A', 'B', 'D'].map(k => W.texts(k).slice(n[k]))); ok(W.texts('C').length === n.C, 'khách đã chốt thì không hỏi', W.texts('C').slice(n.C));
+}
+/* 12. trực thay: nhân viên đã vào rồi quên */
+{
+  clock = vnT('2026-12-28T20:00');
+  const W = world(); await W.init(); W.html = () => SAY; W.need = [need({ sp: 'máy sấy quần áo', tim: 'máy sấy' })]; W.reply = [rep(['Em xin lỗi để chị chờ. Máy 9 kg hợp nhà 5 người nha.'])];
+  for (const [k, a, b] of [['A', 'máy sấy nào hợp nhà 5 người', 'máy 9kg đủ ko e'], ['B', 'máy sấy nào tốt', 'ok cảm ơn em'], ['C', 'máy sấy', 'làm ăn kiểu gì vậy, bực mình quá']]) { W.say(k, a); await W.cron(); W.say(k, 'Dạ chị đợi em xem', 'NV'); clock += 60000; await W.cron(); W.say(k, b); await W.cron(); }
+  const n = {}; for (const k of 'ABC') n[k] = W.texts(k).length; ok(W.bot('A').why === 'staff', 'nhân viên đang giữ khách');
+  clock = vnT('2026-12-29T08:01'); await W.kvSet(0, 'chat_care', '2026-12-29'); await W.kvSet(0, 'chat_poll', { t: clock - 60000 }); await W.cron(); ok(W.texts('A').length === n.A, 'chưa đủ 12 giờ', W.texts('A').slice(n.A));
+  W.prompts = []; clock = vnT('2026-12-29T08:30'); await W.cron();
+  ok(W.texts('A').length === n.A + 1 && W.bot('A').why !== 'staff' && W.prompts.some(p => /KHÁCH ĐÃ CHỜ LÂU/.test(p)), 'máy trả lời thay', [W.texts('A').slice(n.A), W.bot('A')]);
+  ok(W.texts('B').length === n.B && W.texts('C').length === n.C && W.bot('C').why === 'staff', 'cảm ơn / phàn nàn: máy không chen', [W.texts('B').slice(n.B), W.texts('C').slice(n.C)]);
+  clock += 60000; await W.cron(); ok(W.texts('A').length === n.A + 1, 'chỉ trả lời 1 lần'); clock += 60000; W.say('A', 'nhà 5 người thì sao'); await W.cron(); ok(W.texts('A').length === n.A + 2, 'khách nhắn tiếp thì máy tư vấn tiếp', W.texts('A').slice(n.A));
+  {
+    const Z = world(); clock = vnT('2026-12-28T20:00'); await Z.init(); Z.need = W.need; Z.reply = W.reply; Z.html = () => SAY; for (const [k, b] of [['A', 'nhân viên trực đã liên hệ rồi ak'], ['B', 'FPT rẻ hơn e']]) { Z.say(k, 'máy sấy'); await Z.cron(); Z.say(k, 'đợi em', 'NV'); clock += 60000; await Z.cron(); Z.say(k, b); await Z.cron(); }
+    await Z.env.DB.raw.exec("UPDATE chat_conv SET src='zl'"); const q = ['A', 'B'].map(k => Z.texts(k).length); clock = vnT('2026-12-30T08:30'); await Z.kvSet(0, 'chat_care', '2026-12-30'); await Z.kvSet(0, 'chat_poll', { t: clock - 60000 }); await Z.cron();
+    ok(['A', 'B'].every((k, i) => Z.texts(k).length === q[i]) && Z.bot('B').why === 'staff', 'đã liên hệ rồi / chờ quá 36 giờ: máy không nhắn');
+  }
+  const V = world(); clock = vnT('2026-12-28T20:00'); await V.init({ thay: 0 }); V.need = W.need; V.reply = W.reply; V.html = () => SAY; V.say('A', 'máy sấy'); await V.cron(); V.say('A', 'đợi em', 'NV'); clock += 60000; await V.cron(); V.say('A', '9kg đủ ko'); await V.cron(); const m = V.texts('A').length;
+  clock = vnT('2026-12-29T09:30'); await V.cron(); ok(V.texts('A').length === m, 'đặt 0 giờ = tắt trực thay');
+}
+/* 13. nhớ khách: đổi món, lịch hẹn, xoá trí nhớ */
+{
+  clock = vnT('2026-12-28T10:00'); const t = clock; let m = NV.nhoKhach(null, need({ sp: 'máy lạnh', hang: 'Daikin', co: '1.5 HP', nho: ['phòng 20 m2', 'giá 5 triệu'], hen: '2026-12-29 17:00' }), [{ name: 'Máy lạnh Daikin 1.5 HP FTKB35' }], t);
+  m = NV.nhoKhach(m, need({ sp: 'máy lạnh', nho: ['Phòng 20 m2'] }), [], t); ok(m.co === '1.5 HP' && m.ct.length === 1 && m.xem.length === 1, 'giữ điều đã biết, không nhớ giá', m);
+  const h1 = NV.hoSo({ mem: m }, null, t, true); ok(h1 === 'tìm máy lạnh Daikin 1.5 HP · phòng 20 m2 · hẹn 17:00 thứ Ba 29/12 · đã xem 1 mẫu', 'dòng ghim', h1);
+  m = NV.nhoKhach(m, need({ sp: 'tủ lạnh' }), [], t); ok(m.sp === 'tủ lạnh' && !m.co && !m.xem.length && /Daikin 1\.5 HP/.test(m.cu[0]) && !/hẹn/.test(NV.hoSo({ mem: m }, null, t + 3 * 864e5, true)), 'đổi món; hẹn đã qua thì bỏ', m);
+  const W = world(); await W.init(); W.html = () => SAY; W.need = [need({ sp: 'máy sấy quần áo', hen: '2026-12-31 15:00' })]; W.reply = [rep(['Dạ em chờ chị 15 giờ thứ Năm nha.'], { tag: 'tv' })]; W.say('A', '3h chiều thứ 5 c qua xem máy sấy'); await W.cron();
+  const row = () => W.env.DB.raw.prepare("SELECT tag, bot FROM chat_conv WHERE id='fb:A'").get(); ok(row().tag === 'hen' && /15:00/.test(JSON.stringify(W.bot('A').mem.hen)), 'có lịch hẹn thì gắn nhãn hẹn', row());
+  W.notes = []; for (const d of ['29', '30', '31']) { clock = vnT('2026-12-' + d + 'T09:40'); await W.kvSet(0, 'chat_poll', { t: clock - 60000 }); await W.cron(); } ok(!W.notes.some(n => /hẹn qua xem/.test(n.title)), 'chưa tới ngày hẹn thì không nhắc gọi lại', W.notes.map(n => n.title));
+  clock = vnT('2027-01-01T09:40'); await W.cron(); ok(W.notes.some(n => /hẹn qua xem/.test(n.title)), 'hôm sau ngày hẹn mới nhắc', W.notes.map(n => n.title));
+  await W.R['POST /api/chat/act'](W.env, { id: 'fb:A', a: 'quen' }); ok(!W.bot('A').mem, 'xoá điều máy nhớ');
+}
+/* 14. tự học tối Chủ nhật: gom, kiểm, duyệt mới vào Dạy máy */
+{
+  clock = vnT('2027-01-02T15:00'); const W = world(); await W.init({ teach: 'Máy lạnh phòng 15m² → 1.5 HP' }); W.html = () => SAY; W.need = [need({ sp: 'máy lạnh' })]; W.reply = [rep(['Em nhờ nhân viên bán hàng trả lời chị nha.'], { handoff: true, note: 'Khách hỏi vật tư ống đồng' })];
+  W.say('A', 'lắp máy lạnh có kèm ống đồng ko e'); await W.cron(); await W.R['POST /api/chat/send'](W.env, { id: 'fb:A', text: 'Dạ bên em kèm sẵn 3 mét ống đồng khi lắp máy lạnh nha chị' });
+  W.say('B', 'có nhận lắp máy cũ ko'); await W.cron(); W.say('C', 'máy lạnh giá sao'); await W.cron(); await W.R['POST /api/chat/send'](W.env, { id: 'fb:C', text: 'Dạ máy này 7.990.000đ nha chị, giá đang tốt lắm ạ' });
+  ok((await W.kvGet(0, 'chat_bi')).length === 2, 'ghi câu máy bí, câu hỏi giá thì không', await W.kvGet(0, 'chat_bi'));
+  const of = globalThis.fetch; let hp = ''; globalThis.fetch = async (u, o) => { const p = o && o.body && String(u).includes('generativelanguage') ? JSON.parse(o.body).contents[0].parts[0].text : ''; if (!p.startsWith('Bạn giúp cửa hàng')) return of(u, o); hp = p;
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ hoc: [{ q: 'Lắp máy lạnh có kèm ống đồng không', a: 'Dạ bên em kèm sẵn 3 mét ống đồng nha.', tu: [1] }, { q: 'Bảo hành mấy năm', a: 'Dạ bảo hành 5 năm nha.', tu: [1] }, { q: 'Giá máy', a: 'Dạ 7.990.000đ nha.', tu: [1] }], bi: [{ q: 'Có nhận lắp máy cũ không', n: 1 }] }) }] } }] })); };
+  W.notes = []; clock = vnT('2027-01-03T19:59'); await W.kvSet(0, 'chat_poll', { t: clock - 60000 }); await W.kvSet(0, 'chat_care', '2027-01-03'); await W.cron(); ok(!hp, 'chưa tới 20 giờ'); clock = vnT('2027-01-03T20:01'); await W.cron();
+  ok(hp && /ống đồng/.test(hp) && !/7\.990/.test(hp) && /lắp máy cũ/.test(hp), 'không đưa câu có giá đi học', hp.slice(120, 600)); const g = await W.R['GET /api/chat/hoc'](W.env); ok(g.items.length === 2 && g.items[0].a && !g.items[1].a, 'bỏ câu có giá, câu có số lạ', g.items);
+  ok(W.notes.filter(n => /xin học 2 câu/.test(n.title) && n.url === '/#chathoc').length === 1, 'báo ADMIN'); hp = ''; clock += 60000; await W.cron(); ok(!hp, 'mỗi tuần 1 lần');
+  const H = b => W.R['POST /api/chat/hoc'](W.env, b); let er = ''; try { await H({ a: 'ok', id: g.items[1].id, q: g.items[1].q, tl: '' }); } catch (e) { er = e.message; } ok(/Nhập câu/.test(er), 'chưa có câu trả lời thì không duyệt', er);
+  await H({ a: 'ok', id: g.items[0].id, q: g.items[0].q, tl: g.items[0].a }); const L = await H({ a: 'bo', id: g.items[1].id }); const tc = (await W.kvGet(0, 'chat_cfg')).teach; ok(!L.items.length && tc.split('\n').length === 2 && /ống đồng không" → Dạ bên em kèm sẵn 3 mét/.test(tc), 'duyệt mới vào Dạy máy', tc); globalThis.fetch = of;
 }
 /* 8. bộ đề tự chạy khi đổi bản máy */
 {

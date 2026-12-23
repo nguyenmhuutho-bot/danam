@@ -43,7 +43,9 @@ export const DE = [
   { h: ['K: Xem mẫu nồi cơm', 'C: Mẫu 1: Nồi cơm điện tử Bear 1 lít RC-4H30U\nhttps://www.dienmayxanh.com/noi-com-dien/noi-com-dien-tu-bear-1-lit-rc-4h30u', 'K: Gửi anh 5 mẫu a xem thử'], x: 'anh', sp: /nồi cơm/, cam: /https?:|mẫu \d+:/i },
   { h: ['K: cho xem mấy mẫu máy giặt hãng Zanobu đi e'], sp: /máy giặt/, ho: true, mau: false },
   { h: ['K: Máy nước nong e', 'C: Dạ em gửi mấy mẫu tham khảo nha. Anh thích loại trực tiếp hay gián tiếp ạ?', 'K: Ariton á', 'C: Mẫu Ariston đó 20 lít nha anh.', 'K: Có mẫu nào khác của ariston ko'], x: 'anh', sp: /nước nóng/, hang: /ariston/i, mau: true },
-  { h: ['K: cho a gặp bạn Huy'], x: 'anh', ho: true, cam: /Huy/ }
+  { h: ['K: cho a gặp bạn Huy'], x: 'anh', ho: true, cam: /Huy/ },
+  // 4.38.0: khách quay lại, máy có hồ sơ → không hỏi lại từ đầu
+  { h: ['K: hôm trước xem rồi, giờ chọn mẫu nào hợp e'], x: 'chi', hs: 'Đang tìm: máy sấy quần áo 9 kg\nKhách kể: nhà 4 người; ban công nhỏ', sp: /sấy/, cam: /nhà (mình |chị )?(có )?mấy người|món gì|loại (máy|hàng) nào ạ|ti ?vi/i }
 ];
 
 /** Chấm câu i → { i, ok, why[], q, m, sp, ho, md, err } */
@@ -51,7 +53,7 @@ export async function chamCau(i, o) {
   const d = DE[i], hist = d.h.map(t => ({ dir: t[0] === 'K' ? 'in' : 'out', text: t.slice(3) })), q = hist[hist.length - 1].text;
   const why = [], bad = (c, t) => { if (c) why.push(t); };
   try {
-    const a = await aiReply(Object.assign({ hist, x: d.x || '', nick: '', phone: false, src: d.src || 'fb', open: '08:00', close: '22:00', closed: false, min: 600, staff: 'Huy', maps: 'https://maps.app.goo.gl/cuahang', posts: d.bai ? BAI : [] }, o));
+    const a = await aiReply(Object.assign({ hist, x: d.x || '', nick: '', phone: false, src: d.src || 'fb', open: '08:00', close: '22:00', closed: false, min: 600, staff: 'Huy', maps: 'https://maps.app.goo.gl/cuahang', posts: d.bai ? BAI : [], hs: d.hs || '' }, o));
     const m = a.msgs.join(' / ');
     bad(!a.msgs.length, 'không trả lời');
     bad(d.sp && !d.sp.test(a.need.sp), 'hiểu sai món: "' + (a.need.sp || 'trống') + '"');

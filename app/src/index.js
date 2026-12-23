@@ -27,7 +27,7 @@ import { vppRoutes } from './vpp.js';
 import { snvRoutes } from './nhacviec.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.37.6';
+const VERSION = '4.38.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
