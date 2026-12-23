@@ -1124,7 +1124,7 @@ export function chatRoutes(H) {
       if (!st.ho || st.ho2 || now() - st.ho < 10 * 60000 || now() - st.ho > 3 * 3600e3) continue;
       st.ho2 = now(); await run(env, 'UPDATE chat_conv SET bot=? WHERE id=?', JSON.stringify(st), c.id);
       const x = c.xung === 'chi' ? 'chị' : c.xung === 'anh' ? 'anh' : 'mình';
-      try { await sendOut(env, c, { text: 'Dạ em xin lỗi đã để ' + x + ' chờ lâu ạ. Em đã nhắc lại nhân viên nhắn ' + x + ' ngay, ' + x + ' đợi em thêm chút nha.', by: 'Tự động', auto: true }); } catch (e) {}
+      try { await sendOut(env, c, { text: 'Dạ em xin lỗi đã để ' + x + ' chờ lâu ạ. Em đã nhắc lại nhân viên bán hàng nhắn ' + x + ' ngay, ' + x + ' đợi em thêm chút nha.', by: 'Tự động', auto: true }); } catch (e) {}
       await notify(env, { kind: 'chat', title: (c.name || 'Khách') + ' chờ nhân viên đã 10 phút', body: c.sum || c.last_text || '', url: '/#chat=' + c.id,
         staff: [...new Set([c.assignee || await duty(env)].concat(await tcIn(env)).filter(Boolean))], force: true });
     }

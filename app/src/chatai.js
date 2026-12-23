@@ -61,18 +61,21 @@ export async function dmxSearch(q, n, url) {
   const h = await get(url || DMX + '/tim-kiem?key=' + encodeURIComponent(q), 5000);
   const out = [], seen = new Set(), imgs = {};
   const re = /<a\b[^>]*href="(\/[a-z0-9-]+\/[a-z0-9-]+)[^"]*"[^>]*>([\s\S]*?)<\/a>/gi;
+  // 23/12: đầu trang tìm kiếm là lưới khuyến mãi đủ mọi hãng, kết quả thật nằm dưới chữ "Danh sách sản phẩm" → đọc hết trang, xếp phần dưới lên trước
+  const moc = h.search(/>\s*Danh sách sản phẩm/i), tren = [], max = n || 5;
   let m, prev = 0;
-  while ((m = re.exec(h)) && out.length < (n || 5)) {
+  while ((m = re.exec(h)) && out.length < (moc < 0 ? max : 40)) {
     const href = m[1], inner = m[2];
     if (!imgs[href]) imgs[href] = rawImg(inner);   // 23/12: ảnh nằm ở 1 thẻ a riêng (cùng link) đứng trước thẻ a có tên
     if (seen.has(href) || /^\/(kinh-nghiem-hay|tin-tuc|khuyen-mai|tra-gop|bao-hanh|lich-su-mua-hang|he-thong|tim-kiem|sim-so)/.test(href)) continue;
     const t = /<h3[^>]*>([\s\S]*?)<\/h3>/i.exec(inner) || /title="([^"]{8,160})"/i.exec(m[0]);
-    const name = strip(t ? t[1] : '').replace(/\s+/g, ' ').trim();
+    const name = strip(t ? t[1] : '').replace(/\s+/g, ' ').replace(/\s*Mẫu mới$/i, '').trim(), ban = /\d{1,3}(\.\d{3})+\s*(₫|đ|&#8363;)/.test(inner);
     if (!name || name.length < 8 || /\d[\d.]*\s*₫|\d[\d.]{4,}đ/.test(name)) continue;
     const seg = h.slice(Math.max(prev, m.index - 6000), m.index), img = imgs[href] || rawImg(seg, true); prev = re.lastIndex;
-    seen.add(href); out.push(img ? { name, url: DMX + href, img } : { name, url: DMX + href, img: '', raw: (seg.match(/<img\b[^>]*>/gi) || []).join(' ').slice(-600) || seg.slice(-400) });
+    seen.add(href); (moc >= 0 && m.index < moc ? tren : out).push(img ? { name, url: DMX + href, img, ban } : { name, url: DMX + href, img: '', ban, raw: (seg.match(/<img\b[^>]*>/gi) || []).join(' ').slice(-600) || seg.slice(-400) });
   }
-  return out;
+  const L = out.concat(tren), coGia = L.filter(p => p.ban);   // thẻ không có giá = web ngừng bán → bỏ (giá chỉ dùng để lọc, không đưa cho AI)
+  return (coGia.length ? coGia : L).slice(0, 40);
 }
 const slug = s => plain(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const GIO = 3600e3;
@@ -82,14 +85,14 @@ async function timMau(qs, sp, cache) {
   const t0 = Date.now(), doc = async k => { try { return cache ? await cache.get(k) : null; } catch (e) { return null; } };
   const luu = async (k, l) => { try { if (cache) await cache.set(k, { at: Date.now(), l: l.map(p => ({ name: p.name, url: p.url, img: p.img })) }); } catch (e) {} };
   let loi = '', cu = [];
-  for (const q of qs) {
-    const c = await doc('q:' + slug(q));
-    if (c && c.l && c.l.length) { if (Date.now() - c.at < 6 * GIO) return { list: c.l, loi: '' }; if (!cu.length) cu = c.l; }
+  for (const [i, q] of qs.entries()) {
+    const c = await doc('s:' + slug(q));
+    if (c && c.l && c.l.length) { if (Date.now() - c.at < 6 * GIO) return { list: c.l, loi: '', i }; if (!cu.length) cu = c.l; }
     if (Date.now() - t0 > 9000) break;
-    try { const l = await dmxSearch(q, 12); loi = ''; if (l.length) { await luu('q:' + slug(q), l); return { list: l, loi }; } } catch (e) { loi = q + ': ' + e.message; }
+    try { const l = await dmxSearch(q, 12); loi = ''; if (l.length) { await luu('s:' + slug(q), l); return { list: l, loi, i }; } } catch (e) { loi = q + ': ' + e.message; }
   }
-  if (loi && sp && Date.now() - t0 < 11000) { try { const l = await dmxSearch('', 12, DMX + '/' + slug(sp)); if (l.length) { await luu('q:' + slug(sp), l); return { list: l, loi: '' }; } } catch (e) {} }
-  return { list: cu, loi };
+  if (loi && sp && Date.now() - t0 < 11000) { try { const l = await dmxSearch('', 12, DMX + '/' + slug(sp)); if (l.length) { await luu('s:' + slug(sp), l); return { list: l, loi: '', i: 9 }; } } catch (e) {} }
+  return { list: cu, loi, i: 9 };
 }
 
 /** Cỡ máy trong 1 câu / tên máy → { u, lo, hi } */
@@ -114,7 +117,7 @@ export function locMau(list, N) {
   }
   const co = docCo(N.co) || docCo(N.tim);
   if (co && L.length) {
-    const S = L.map(p => ({ p, c: docCo(p.name, co.u) })).filter(x => x.c);
+    const S = L.map(p => ({ p, c: docCo(p.name, co.u) || (co.u === 'inch' ? docCo(p.url.replace(/-/g, ' '), 'inch') : null) })).filter(x => x.c);
     if (S.length) {
       const h = S.filter(x => x.c.hi >= co.lo * (1 - co.e) && x.c.lo <= co.hi * (1 + co.e)).map(x => x.p);
       if (h.length) L = h;
@@ -354,6 +357,7 @@ export const boTen = (m, ten) => {
   let t = String(m || '').replace(/(^|[^\p{L}])(?:các )?[Bb]ạn (?:nhân viên|trực(?! tiếp))(?: bán hàng| trực| tư vấn)?(?: \p{Lu}\p{Ll}+)*(?!\p{L})/gu, NV).replace(/(^|[^\p{L}])[Bb]ạn(?: \p{Lu}\p{L}*)+/gu, NV)
     .replace(/(^|[^\p{L}])nhân viên(?: bán hàng| trực| tư vấn)?(?: \p{Lu}\p{Ll}+)+/gu, NV);
   if (ten && /^\p{L}{2,}$/u.test(ten)) t = t.replace(new RegExp('(báo|nhờ|nhắn|chuyển|gặp|nhắc) (?:cho )?(?:anh |chị |em )?' + ten + '(?!\\p{L}| \\p{Lu})', 'gu'), '$1 nhân viên bán hàng');
+  t = t.replace(/([Nn]hân viên)(?: tư vấn| trực)?(?! (?:bán hàng|giao|lắp|kỹ thuật|bảo hành|thu ngân))(?!\p{L})/gu, '$1 bán hàng');
   return t.replace(/(^|[.!?…]\s+)nhân viên/gu, '$1Nhân viên');
 };
 
@@ -387,9 +391,13 @@ export async function aiReply(o) {
   const xx = o.x === 'chi' ? 'chị' : o.x === 'anh' ? 'anh' : '', call = xx || 'mình', shown = new Set(o.shown || []);
   if (!N.ma && pq && pq.code && ins.length && lastIn.includes(pq.q)) N.ma = pq.q;
   if (tim && !N.xong) {
-    const t = await timMau([tim, [N.sp, N.hang].filter(Boolean).join(' '), N.sp].filter((q, i, a) => q && a.findIndex(x => x.toLowerCase() === q.toLowerCase()) === i), N.sp, o.cache);
+    if (/^(may )?dieu hoa/.test(plain(N.sp))) N.sp = 'máy lạnh';   // web xếp vào ngành máy lạnh
+    const qs = [tim, [N.sp, N.hang].filter(Boolean).join(' '), N.sp].filter((q, i, a) => q && a.findIndex(x => x && x.toLowerCase() === q.toLowerCase()) === i);
+    const t = await timMau(qs, N.sp, o.cache);
     if (t.loi) errL.push('web ĐMX: ' + t.loi);
-    loc = locMau(t.list, N); list = loc.list; src = list.map(p => p.url);
+    loc = locMau(t.list, N);
+    if (!loc.list.length && t.list.length && t.i < qs.length - 1) { const t2 = await timMau(qs.slice(t.i + 1), '', o.cache), l2 = locMau(t2.list, N); if (l2.list.length) loc = l2; }   // từ khoá đủ mà không khớp → thử từ khoá rộng hơn
+    list = loc.list; src = list.map(p => p.url);
     if (loc.vi) errL.push('lọc: ' + loc.vi);
     // 23/12 "nồi cơm 12L": web chỉ có 1–2.8 lít → hỏi lại cho chắc 12 hay 1.2, không gửi mẫu sai cỡ, không tự đoán
     const L = loc.lech;
@@ -397,7 +405,7 @@ export async function aiReply(o) {
       const cau1 = 'Dạ ' + call + ' cần ' + (N.sp || 'máy') + ' cỡ ' + L.v + ' ' + L.u + ' hay ' + L.alt + ' ' + L.u + ' ạ? Em hỏi cho chắc để tìm đúng mẫu.';
       return { msgs: boDa([cau1], o.hist), prods: [], handoff: false, note: '', sum: (N.hieu || '').slice(0, 160), tag: 'tv', offtopic: false, src, pq: tim, err: errL.join(' · ').slice(0, 300), need: N, gia, np, fix: ['co'], model: '' };
     }
-    list = list.filter(p => !shown.has(p.url));
+    list = list.filter(p => !shown.has(p.url)).slice(0, 12);
     if (list.length) {
       ctx += 'SẢN PHẨM TÌM THẤY TRÊN DIENMAYXANH.COM với từ khoá "' + tim + '" (số thứ tự dùng cho trường "pick"):\n' + list.map((p, i) => (i + 1) + '. ' + p.name).join('\n') + '\n' + (N.mau || o.more ? 'Khách muốn xem mẫu mà ĐÃ CÓ mẫu ở trên: gửi luôn bằng "pick", KHÔNG nói nhờ nhân viên tìm.\n' : '');
       const code = N.ma, want = code || N.ts || /thong so|co (inverter|say|lam da|wifi)|tiet kiem dien|kich thuoc|cong suat|ngang|cao|rong|so sanh|khac (gi|nhau)/.test(plain(lastIn));
