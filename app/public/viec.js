@@ -1,6 +1,6 @@
-/* Trang Hôm nay của nhân viên: 1 danh sách việc xếp theo giờ hạn (4.50.0) — window.VIEC.
+/* Trang Hôm nay của nhân viên: 1 danh sách việc xếp theo giờ hạn (4.51.0) — window.VIEC.
    Gom mọi nguồn việc của đúng người đang đăng nhập: việc hằng ngày, phân công, việc định kỳ, khắc phục, việc được giao, công nợ, sổ nhắc việc,
-   quỹ, kiểm kê, báo giá, bảo hành, tờ rơi, roadshow, đơn PG. Quá hạn trên cùng → hôm nay theo giờ → sắp tới → đã xong (gấp gọn).
+   quỹ, kiểm kê, báo giá, bảo hành, chốt ca, tờ rơi, roadshow, đơn PG. Quá hạn trên cùng → hôm nay theo giờ → sắp tới → đã xong (gấp gọn).
    Nguồn mới: thêm 1 khối trong gom(). Mỗi việc mở bằng đúng thuộc tính data-* của màn cũ nên không viết lại màn nào. Lớp CSS vi5-. */
 (function () {
   'use strict';
@@ -64,6 +64,7 @@ html[data-theme=dark] .vi5-cta{background:#F5C330;color:#0B1B3F}html[data-theme=
       add({ k: 'nt' + x.id, t: x.title, s: join('Việc được giao', x.sender && x.sender !== '@admin' ? x.sender : ''), ms, tre: ms < now, xong: x.done ? gio(x.done) : '', a: 'data-vi-nt="' + x.id + '"', b: 'data-a3="ndone" data-id="' + x.id + '"', i: x.need_img ? 'cam' : 'check', l: x.need_img ? 'Chụp ảnh, hoàn tất' : 'Hoàn tất' });
     });
     ((d.cn || {}).ds || []).forEach(x => { const a = 'data-cn-open="' + esc(x.mdh) + '"'; add({ k: 'cn' + x.mdh, t: x.het ? 'Nộp ảnh bill' : 'Công nợ ' + tien(x.no), s: join(x.khach, 'đơn ' + x.mdh.slice(-6)), ms: x.het ? luc(nay) : x.han, ca: !!x.het, tre: !x.het && x.han < now, a, b: a, i: 'cam', l: 'Nộp bill' }); });
+    ((d.cca || {}).bang || []).forEach(b => { const c = d.cca, ms = luc(c.d, c.han), ok = b.gui && !b.lai; if (ok && c.d !== nay) return; add({ k: 'cca' + b.bp, t: 'Chốt ca ' + b.t, s: b.lai ? b.lai + ' việc phải chụp lại ảnh' : 'Cả tổ tick chung, xong ' + b.x + '/' + b.n + ' việc', ms, tre: !!(b.tre || b.lai && b.gui), xong: ok ? gio(b.gui) : '', a: 'data-cca-open= + b.bp + ', l: b.lai ? 'Chụp lại ảnh' : 'Mở bảng chốt ca' }); });
     ((d.snv || {}).ds || []).forEach(x => add({ k: 'sn' + x.id, t: (SNV[x.loai] || SNV.khac) + ': ' + x.ten, s: x.nd, ms: luc(x.ngay), ca: true, tre: x.ngay < nay, a: 'data-sn-open="' + esc(x.id) + '"', l: 'Mở việc này' }));
     ((d.qst || {}).ds || []).forEach(x => { const a = 'data-qs-open="' + esc(x.id) + '"'; add({ k: 'qs' + x.id, t: x.viec + ' ' + tien(x.tien), s: join(x.muc, 'Quỹ ST'), ms: x.han ? x.han - 1 : luc(nay), ca: true, tre: x.tre, a, l: 'Mở khoản này' }); });
     (d.kk || []).forEach(x => { const c = x.mt - x.mx; if (!c && ngay(x.han) < nay) return; add({ k: 'kk' + x.id, t: c ? 'Kiểm kê, còn ' + c + ' nhóm' : 'Kiểm kê', s: 'Đã xong ' + x.mx + '/' + x.mt + ' nhóm', ms: x.han, tre: x.han < now, xong: c ? '' : 'xong', a: 'data-kk-open="1"', l: 'Mở kiểm kê' }); });

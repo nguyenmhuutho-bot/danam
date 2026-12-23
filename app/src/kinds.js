@@ -27,6 +27,7 @@ export const KINDS = {
   kk:      { name: 'Kiểm kê (chia nhóm, nhắc hạn)',     icon: '📦', staff: true },
   qst:     { name: 'Quỹ ST, đặt VPP',                   icon: '💵', staff: true },
   cn:      { name: 'Công nợ đơn hàng (nộp bill)',       icon: '💰', staff: true },
+  cca:     { name: 'Chốt ca Kho, Thu ngân',            icon: '📋', staff: true },
   bg:      { name: 'Báo giá (nhắc gọi lại khách)',      icon: '📄', staff: true },
   pbh:     { name: 'Bảo hành (nhắc hỏi thăm khách)',    icon: '🛡', staff: true },
   snv:     { name: 'Sổ nhắc việc NV tự tạo',            icon: '⏰', staff: true },

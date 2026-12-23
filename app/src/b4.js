@@ -15,7 +15,7 @@ const LOI = ['Tác phong', 'Đồng phục', 'Điện thoại', 'Thái độ v�
 const tr = v => (Math.round(v / 1e5) / 10).toLocaleString('vi-VN') + ' tr';
 const short = n => String(n || '').replace(/\s*\(.*\)$/, '');
 
-/** 4.50: trang Hôm nay gọi ~15 mục, nhiều mục đọc lại cùng 1 câu (kv, nhân viên, lịch): trong 1 lần gọi, câu SELECT giống hệt chỉ hỏi D1 1 lần.
+/** 4.51: trang Hôm nay gọi ~15 mục, nhiều mục đọc lại cùng 1 câu (kv, nhân viên, lịch): trong 1 lần gọi, câu SELECT giống hệt chỉ hỏi D1 1 lần.
     Chỉ dùng cho đường chỉ đọc; mỗi nơi nhận bản sao riêng nên sửa kết quả không ảnh hưởng nơi khác. */
 function docGop(env) {
   const M = new Map(), D = env.DB;
@@ -27,7 +27,7 @@ function docGop(env) {
   return Object.assign({}, env, { goc: env.goc || env, DB: { prepare: sql => st(sql, []), batch: l => D.batch(l.map(x => x.__s || x)) } });
 }
 export function b4Routes(H) {
-  const { session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP, SNV, CN, BG, PBH } = H;
+  const { session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP, SNV, CN, BG, PBH, CCA } = H;
   const cfgOf = async env => Object.assign({}, CFG_DEF, (await kvGet(env, 'b4_cfg')) || {});
   const all = async (env, sql, ...a) => (await env.DB.prepare(sql).bind(...a).all()).results || [];
   const tc = async env => (await all(env, 'SELECT name FROM acct WHERE role>=2')).map(x => x.name);
@@ -167,7 +167,7 @@ export function b4Routes(H) {
     const st = {}; (await all(env, "SELECT id,d FROM tr_doc WHERE col='staff'").catch(() => [])).forEach(r => { try { st[r.id] = JSON.parse(r.d).name || ''; } catch (e) {} });
     return (await all(env, "SELECT id,d FROM tr_doc WHERE col='roadshow'").catch(() => [])).map(r => { try { const x = JSON.parse(r.d); return { id: r.id, date: x.date || '', time: x.time || '', done: x.status === 'xong', names: (x.staffIds || []).map(i => st[i]).filter(Boolean) }; } catch (e) { return null; } }).filter(x => x && x.date);
   }
-  /** 4.50: tuyến / điểm phát tờ rơi chưa xong, có ngày phát. Gom sẵn cho cả nhóm vào kv 10 phút 1 lần (đọc track nhiều dòng, không đọc theo từng người) */
+  /** 4.51: tuyến / điểm phát tờ rơi chưa xong, có ngày phát. Gom sẵn cho cả nhóm vào kv 10 phút 1 lần (đọc track nhiều dòng, không đọc theo từng người) */
   async function trViec(env, day) {
     const c = await kvGet(env, 'tr_viec'); if (c && c.day === day && now() - c.at < 600e3) return c.ds;
     const doc = async (sql, ...a) => (await all(env, sql, ...a).catch(() => [])).map(r => { try { return Object.assign({ id: r.id }, JSON.parse(r.d)); } catch (e) { return null; } }).filter(Boolean);
@@ -266,6 +266,7 @@ export function b4Routes(H) {
     if (qq.length) out.push({ k: 'qst', t: 'Quỹ ST: trễ nộp', v: qq.length, sub: qq.map(x => short(x.nv) + (x.st === 'ung' ? ' (hoá đơn)' : '')).filter((x, i, a) => a.indexOf(x) === i).join(', '), go: 'q_qst' });
     const cq = CN ? await CN._sai(env).catch(() => []) : [];
     if (cq.length) out.unshift({ k: 'cn', t: 'Công nợ quá 24 giờ', v: cq.length, sub: cq.map(x => (x.nv ? short(x.nv) : x.nvt || 'Chưa rõ NV') + ' ' + tr(x.no)).join(', '), go: 'q_cn' });
+    if (CCA) out.push(...await CCA._sai(env).catch(e => { console.warn('cca sai', e && e.message); return []; }));
     if (gq.length) out.push({ k: 'gn', t: 'Chưa khắc phục lỗi', v: gq.length, sub: gq.map(x => short(x.name)).join(', '), go: 'gn' });
     return out;
   }
@@ -404,6 +405,7 @@ export function b4Routes(H) {
     if (off.length) L.push('OFF: ' + off.map(short).join(', '));
     const dk = await dkDay(env, t.date, cfg.staff);
     dk.forEach(x => L.push(x.name + ' (hạn ' + x.dl + '): ' + x.people.map(p => short(p.n)).join(', ')));
+    try { if (CCA) L.push(...await CCA._bc(env, addDays_(t.date, -1))); } catch (e) { console.warn('bc cca', e && e.message); }
     await toQL(env, { title: 'Sáng ' + t.date.slice(8) + '/' + t.date.slice(5, 7) + (K ? ': cần ' + K.can + ' tr/ngày' : ''), body: L.join('\n'), url: '/' });
   }
   async function bcToi(env, t, cfg, dk) {
@@ -467,7 +469,7 @@ export function b4Routes(H) {
       env = docGop(env);
       const s = await session(env, req), t = nowInfo_(), n = me(s);
       const out = { date: t.date, kpi: await kpi(env).catch(() => null), ev: EV ? await EV._mini(env, s).catch(() => null) : null, kk: KK ? await KK._mini(env, s).catch(() => null) : null,
-        qst: QST ? await QST._mini(env, s).catch(() => null) : null, vpp: VPP ? await VPP._mini(env).catch(() => null) : null, snv: SNV ? await SNV._mini(env, s).catch(() => null) : null, cn: CN ? await CN._mini(env, s).catch(() => null) : null, bg: BG ? await BG._mini(env, s).catch(() => null) : null, pbh: PBH ? await PBH._mini(env, s).catch(() => null) : null };
+        cca: CCA ? await CCA._mini(env, s).catch(e => { console.warn('cca mini', e && e.message); return null; }) : null, qst: QST ? await QST._mini(env, s).catch(() => null) : null, vpp: VPP ? await VPP._mini(env).catch(() => null) : null, snv: SNV ? await SNV._mini(env, s).catch(() => null) : null, cn: CN ? await CN._mini(env, s).catch(() => null) : null, bg: BG ? await BG._mini(env, s).catch(() => null) : null, pbh: PBH ? await PBH._mini(env, s).catch(() => null) : null };
       if (s.level >= 2) { out.sai = await viecSai(env).catch(e => (console.warn(e), [])); const w = await cc(env, 'm', 0).catch(() => null); if (w) out.cc = { label: w.label, top: w.list.slice(0, 3), bot: w.list.slice(-3).reverse() }; }
       if (n) {
         out.mon = await nvMonth(env, n).catch(() => null);
@@ -477,7 +479,7 @@ export function b4Routes(H) {
         out.rs = (await rsDocs(env)).filter(x => (x.date === t.date || x.date === addDays_(t.date, 1)) && x.names.some(m => sameName(n, m))).map(x => ({ date: x.date, time: x.time, done: x.done, today: x.date === t.date }));
         out.gn = (await all(env, "SELECT * FROM gn WHERE name=? AND (st='' OR st='qua') AND due!='' ORDER BY id DESC LIMIT 10", n));
         out.mai = await maiOf(env, n, addDays_(t.date, 1)).catch(() => null);
-        if (s.level < 2) {   // 4.50: danh sách việc theo giờ hạn (public/viec.js)
+        if (s.level < 2) {   // 4.51: danh sách việc theo giờ hạn (public/viec.js)
           out.tr = await trCua(env, n, t.date).catch(e => (console.warn('trCua', e && e.message), null));
           if ((await kvGet(env, 'pg_cfg') || {})[n]) out.pgd = await PGS.overview(env).then(o => o.co.indexOf(n) < 0 ? null : { don: o.chua.indexOf(n) < 0 }).catch(() => null);
         }
