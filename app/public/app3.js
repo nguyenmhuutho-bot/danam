@@ -1068,7 +1068,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
       ['Kinh doanh', [
         W('db'),
         T('bshare', 'Bài share Fanpage', 'fb', 'blue'),
-        T('q_bot', 'BOT tin nhắn', 'bot', 'blue')]],
+        T('q_bot', 'BOT', 'bot', 'blue')]],
       ['Nhân sự', [
         T('q_ns', 'Nhân sự', 'users', 'violet', PWQ.n || d.hreq ? { v: (PWQ.n || 0) + (d.hreq || 0), u: 'chờ duyệt', bad: true } : {}),
         W('vp')]],
@@ -1403,7 +1403,9 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
       T('nh', 'Nhắc người chưa làm', 'bellR', 'red', { go: nhacSheet }),
       T('qtb', 'Thông báo tự động', 'tb', 'amber', { sub: 'Loại tin ai được nhận', go: () => sysSet('Loại tin ai được nhận') }),
       T('b4cf', 'Nhắc việc · Vi phạm · Báo cáo', 'clock', 'slate', { go: () => B4 && B4.cfgSheet() })]);
-    if (k === 'q_bot') return CH ? CH.cfgSheet(null, 'bot') : toast('Chưa tải xong tin nhắn');
+    if (k === 'q_bot') return groupSheet('BOT', [
+      T('qbk', 'Bot tin nhắn khách', 'chat', 'blue', { sub: 'Trả lời Facebook, Zalo', go: () => CH ? CH.cfgSheet(null, 'bot') : toast('Chưa tải xong tin nhắn') }),
+      T('qln', 'Bot LINE', 'bot', 'green', { sub: 'Nhận lệnh trong nhóm', go: () => modOpen('LNB') })]);
     if (k === 'q_kd') return groupSheet('Kinh doanh', [
       T('bh', 'Bán hàng PG', 'cart', 'orange', { go: pgSales }),
       T('qtr', 'Cài đặt Tờ rơi', 'map', 'green', { go: () => tileGo('qtr') }),
@@ -1411,7 +1413,6 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
       T('bshare', 'Bài share Fanpage', 'fb', 'blue', { go: shareSheet })]);
     if (k === 'q_ht') return groupSheet('Hệ thống · Kết nối', [
       T('qkn', 'Google · LINE · Telegram', 'gear', 'slate', { go: () => sysSet('Kết nối Google', true) }),
-      T('qln', 'Bot LINE', 'chat', 'green', { go: () => modOpen('LNB') }),
       T('qfz', 'Facebook · Zalo', 'chat', 'blue', { go: () => CH && CH.cfgSheet(null, 'conn') }),
       T('qgm', 'Gemini AI', 'bot', 'indigo', { go: geminiSheet }),
       T('cvqlcf', 'CVQL · Tampermonkey', 'clip', 'ink', { go: cvqlCfgSheet }),

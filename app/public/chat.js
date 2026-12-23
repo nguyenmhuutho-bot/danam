@@ -490,13 +490,13 @@
   function cfgSheet(onDone, mode) {
     css();
     const conn = mode === 'conn';
-    const s = A().sheet({ title: conn ? 'Kết nối Facebook · Zalo' : 'BOT tin nhắn', html: '<div class="sk" style="height:220px"></div>', onClose: () => { badge(); if (onDone) onDone(); } });
+    const s = A().sheet({ title: conn ? 'Kết nối Facebook · Zalo' : 'Bot tin nhắn khách', html: '<div class="sk" style="height:220px"></div>', onClose: () => { badge(); if (onDone) onDone(); } });
     let D = null;
     const cp = (v, idk) => '<div class="chCp2"><input class="a3-in" readonly value="' + esc(v) + '" id="' + idk + '"><button class="a3-btn sec sm" data-cp="' + idk + '">Chép</button></div>';
     const sec = (has, id, ph) => '<input class="a3-in" id="' + id + '" type="password" autocomplete="off" placeholder="' + (has ? 'Đã lưu · nhập để đổi' : ph) + '">';
     const draw = () => {
       const f = D.fb, z = D.zl, c = D.cfg;
-      const cp = f.cpoll || {}, cpTxt = cp.err ? '<br><span class="bad">Chưa đọc được bình luận: thiếu quyền pages_read_user_content (thêm quyền rồi bấm Kết nối Fanpage lại)</span>' : cp.at ? '<br><span class="ok">Đọc bình luận mỗi 2 phút</span>' : '';
+      const po = f.cpoll || {}, cpTxt = po.err ? '<br><span class="bad">Chưa đọc được bình luận: thiếu quyền pages_read_user_content (thêm quyền rồi bấm Kết nối Fanpage lại)</span>' : po.at ? '<br><span class="ok">Đọc bình luận mỗi 2 phút</span>' : '';
       const sub = (f.sub ? (f.sub.app === 'ok' && f.sub.page === 'ok' ? '<span class="ok">Đang nhận tin (đọc hộp thư mỗi phút)</span>' : '<span class="bad">Đăng ký nhận tin lỗi: ' + esc(f.sub.app !== 'ok' ? f.sub.app : f.sub.page) + '</span>') : '') + cpTxt;
       const zexp = z.exp ? Math.round((z.exp - Date.now()) / 3600e3) : 0;
       const q = k => '<button type="button" class="chQ" data-h="' + k + '" aria-label="Hướng dẫn">?</button>';
@@ -528,7 +528,7 @@
       if (conn) { s.body.innerHTML = '<div class="chCf">' + cn + '</div>'; return; }
       const fzOk = !!(f.page || z.oa);
       s.body.innerHTML = '<div class="chCf">' +
-        '<div class="a3-mu" style="margin:0 2px 10px;font-size:13px">Kết nối Facebook · Zalo: ' + (fzOk ? okS([f.page && 'Facebook', z.oa && 'Zalo'].filter(Boolean).join(' + ')) : badS('chưa kết nối')) + ' — sửa ở Quản lý › Hệ thống.</div>' +
+        '<div class="a3-mu" style="margin:0 2px 10px;font-size:13px">Kết nối Facebook · Zalo: ' + (fzOk ? okS([f.page && 'Facebook', z.oa && 'Zalo'].filter(Boolean).join(' + ')) : badS('chưa kết nối')) + '. Sửa ở Tất cả công cụ › Hệ thống.</div>' +
         box('Người trực hôm nay', esc(short(D.duty.ov || D.duty.auto) || 'Chưa có'),
           lb('Người trực', 'duty') + '<select class="a3-sel" id="cfDuty"><option value="">Theo Phân công' + (D.duty.auto ? ' (' + esc(short(D.duty.auto)) + ')' : '') + '</option>' + D.staff.map(n => '<option' + (D.duty.ov === n ? ' selected' : '') + ' value="' + esc(n) + '">' + esc(n) + '</option>').join('') + '</select>' +
           '<button class="a3-btn sec sm" data-c="duty" style="margin-top:8px">Lưu</button>') +
