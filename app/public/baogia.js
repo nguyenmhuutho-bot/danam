@@ -7,6 +7,7 @@
   const dm = d => d ? d.slice(8, 10) + '/' + d.slice(5, 7) : '', short = n => String(n || '').replace(/\s*\(.*\)$/, '');
   const sdtT = s => String(s || '').replace(/^(\d{4})(\d{3})(\d{3})$/, '$1 $2 $3'), kd = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
   const phone = () => /iPhone|iPad|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+  const gioT = ms => new Date(ms).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
   const wait = ms => new Promise(r => setTimeout(r, ms)), fresh = () => window.B4 && B4.load && B4.load();
   const KM = ['Miễn phí giao hàng', 'Miễn phí công lắp đặt', 'Bảo hành 12 tháng', 'Bảo hành 24 tháng', 'Bảo hành 36 tháng', 'Lỗi 1 đổi 1 trong tháng đầu'], KM0 = [KM[0]];
   const NH = [['970422', 'MB Bank'], ['970436', 'Vietcombank'], ['970415', 'VietinBank'], ['970418', 'BIDV'], ['970405', 'Agribank'], ['970407', 'Techcombank'], ['970416', 'ACB'], ['970432', 'VPBank'], ['970423', 'TPBank'], ['970403', 'Sacombank'], ['970437', 'HDBank'], ['970441', 'VIB'], ['970443', 'SHB'], ['970448', 'OCB'], ['970426', 'MSB']];
@@ -38,7 +39,7 @@
   const err = (el, e) => { el.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; };
   const box = l => '<div class="qs-c">' + l.join('') + '</div>', H3 = (t, b) => '<div class="qs-h"><h3>' + t + '</h3>' + (b || '') + '</div>';
   let PJ = null;
-  const pdfJs = () => window.BGPDF ? BGPDF.nap() : PJ = PJ || new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/bgpdf.js?v=4.45.3'; s.onload = ok; s.onerror = () => { PJ = null; s.remove(); no(new Error('Mạng yếu, chưa tải được mẫu báo giá. Thử lại nhé.')); }; document.head.appendChild(s); }).then(() => BGPDF.nap()).catch(e => { PJ = null; throw e; });
+  const pdfJs = () => window.BGPDF && BGPDF._t.IMG ? BGPDF.nap() : PJ = PJ || new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/bgpdf.js?v=4.48.0'; s.onload = ok; s.onerror = () => { PJ = null; s.remove(); no(new Error('Mạng yếu, chưa tải được mẫu báo giá. Thử lại nhé.')); }; document.head.appendChild(s); }).then(() => BGPDF.nap()).catch(e => { PJ = null; throw e; });
   /** Dữ liệu báo giá → các trang để vẽ */
   const veTrang = v => BGPDF.trang(Object.assign({}, v, { vt: (v.vt || []).map(x => ({ t: x.t, vat: x.vat, gc: x.gc, d: x.d.map(r => ({ n: r.n, gc: r.gc, g: dot(r.g) + ' đ' + (r.dv ? '/' + r.dv : '') })) })) }));
 
@@ -71,7 +72,7 @@
       (seg === 'ca' ? '<div class="qs-k"><div class="bg4-3"><div><b>' + t.n + '</b><span>Báo giá T' + (+d.nay.slice(5, 7)) + '</span></div><div><b>' + t.c + '</b><span>Đã chốt</span></div><div class="y"><b>' + tien(t.t) + '</b><span>Tiền đã chốt</span></div></div></div>' : '') +
       (l.length ? '<input class="a3-in" type="search" id="bg4Q" autocomplete="off" placeholder="Tìm tên, SĐT, số báo giá, tên máy" aria-label="Tìm báo giá"><div id="bg4R"></div>' : '') +
       '<div id="bg4T">' + (l.length ? nhom(l, d.nay, seg === 'ca') : '<div class="a3-empty">' + ic('bill') + 'Chưa có báo giá nào.<br>Nhập khách và sản phẩm, app ra file PDF để gửi Zalo hoặc mail.</div>') + '</div>' +
-      '<div class="bg4-lk"><button type="button" class="qs-lk" data-bg="toi">Tên, SĐT của tôi</button>' + (d.ql ? '<button type="button" class="qs-lk" data-bg="cfg">Cài đặt báo giá</button>' : '') + '</div>';
+      '<div class="bg4-lk"><button type="button" class="qs-lk" data-bg="vt">Bảng giá vật tư</button><button type="button" class="qs-lk" data-bg="toi">Tên, SĐT của tôi</button>' + (d.ql ? '<button type="button" class="qs-lk" data-bg="cfg">Cài đặt báo giá</button>' : '') + '</div>';
   }
   let TT = 0;
   function tim(e) {
@@ -81,7 +82,7 @@
   function click(e) {
     const b = e.target.closest('[data-bg]'); if (!b) return; const a = b.dataset.bg;
     if (a === 'moi') return lapSheet(null, g => { reload(); xemSheet(g.id, reload, g); }); if (a === 'xem') return xemSheet(b.dataset.id, reload);
-    if (a === 'seg') { SEG = b.dataset.s; MAIN.body.scrollTop = 0; return MAIN.draw(); } if (a === 'toi') return toiSheet(); if (a === 'cfg') return cfgSheet();
+    if (a === 'seg') { SEG = b.dataset.s; MAIN.body.scrollTop = 0; return MAIN.draw(); } if (a === 'toi') return toiSheet(); if (a === 'vt') return bangSheet(); if (a === 'cfg') return cfgSheet();
   }
 
   /* ================= Nhập báo giá ================= */
@@ -171,7 +172,7 @@
     const draw = (v, giu) => {
       const y = s.body.scrollTop; g = v; s.title(v.so); const cho = v.st === 'cho', kv = (k, x) => x ? '<div class="qs-kv"><span>' + k + '</span><b>' + x + '</b></div>' : '', pv = giu && q('.bg4-pv');
       s.body.innerHTML = '<div class="bg4-hd"><span>' + esc(short(v.chu)) + ' · ' + dm(v.ngay) + (v.lan ? ' · sửa lần ' + v.lan : '') + '</span>' + pill(v, v.nay) + '</div><div class="bg4-pv"><div class="sk" style="height:420px"></div></div>' +
-        '<div class="a3-chips" style="margin-bottom:12px">' + [['sua', 'Sửa báo giá'], ['chep', 'Dùng lại cho khách khác']].concat(cho ? [['chot', 'Khách chốt'], ['khong', 'Khách không mua'], v.gui ? ['hen', 'Hẹn gọi lại'] : 0] : [['mo', 'Mở lại']]).filter(Boolean).map(x => '<button type="button" class="a3-chip" data-a="' + x[0] + '" style="min-height:44px">' + x[1] + '</button>').join('') + '</div>' +
+        '<div class="a3-chips" style="margin-bottom:12px">' + (v.st === 'chot' ? [['bh', 'Gửi thông tin bảo hành']] : []).concat([['sua', 'Sửa báo giá'], ['chep', 'Dùng lại cho khách khác']].concat(cho ? [['chot', 'Khách chốt'], ['khong', 'Khách không mua'], v.gui ? ['hen', 'Hẹn gọi lại'] : 0] : [['mo', 'Mở lại']])).filter(Boolean).map(x => '<button type="button" class="a3-chip" data-a="' + x[0] + '" style="min-height:44px">' + x[1] + '</button>').join('') + '</div>' +
         '<div class="a3c">' + kv('Khách', esc(v.kh.ten)) + kv('Điện thoại', '<a class="bg4-ck" href="tel:' + esc(v.kh.sdt) + '">' + esc(sdtT(v.kh.sdt)) + '</a>') + kv('Zalo', '<a class="bg4-ck" href="https://zalo.me/' + esc(v.kh.sdt) + '" target="_blank" rel="noopener" data-zl="' + esc(v.kh.sdt) + '">Mở Zalo khách</a>') + '<p class="qs-sm bg4-zl" style="margin:8px 0 4px" hidden></p>' + kv('Tổng tiền', tien(v.tong)) + kv('Gọi lại', cho && v.gui && v.goi ? dm(v.goi) : '') + '</div>' +
         (v.ban.length ? H3('Các bản đã gửi trước') + box(v.ban.map(b => '<button type="button" class="qs-g" data-ban="' + b.lan + '"><span class="qs-t"><b>' + (b.lan ? 'Bản sửa lần ' + b.lan : 'Bản đầu') + '</b><small>' + dm(b.ngay) + ' · ' + b.n + ' món</small></span><span class="qs-v">' + tien(b.tong) + '</span></button>')) : '') +
         H3('Lịch sử') + '<ul class="qs-ls">' + v.ls.map(l => '<li>' + esc(l) + '</li>').join('') + '</ul>' +
@@ -180,10 +181,7 @@
     };
     const act = async (a, o) => { const r = await J('/api/bg/act', Object.assign({ id: g.id, a }, o)); doi = true; draw(r, 1); if (a === 'chot' && window.UXFX) UXFX.ok('Khách đã chốt'); else toast({ chot: 'Khách đã chốt', khong: 'Đã lưu', hen: 'Sẽ nhắc bạn gọi ngày ' + dm(r.goi), mo: 'Đã mở lại' }[a]); };
     async function gui(l) {
-      let xg = false;
-      if (phone() && navigator.canShare && navigator.canShare({ files: l })) { try { await navigator.share({ files: l }); xg = true; } catch (e) { if (e && e.name === 'NotAllowedError') return toast('File đã xong, bấm lại nút vừa rồi để gửi'); if (e && e.name === 'AbortError') return; throw e; } }
-      else for (const f of l) { const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60e3); xg = true; await wait(250); }
-      if (xg && !g.gui) { await J('/api/bg/gui', { id: g.id, lan: g.lan }); doi = true; draw(await J('/api/bg/xem?id=' + encodeURIComponent(g.id)), 1); toast('Đã lưu, mai app nhắc bạn gọi lại khách'); }
+      if (await guiFile(l) && !g.gui) { await J('/api/bg/gui', { id: g.id, lan: g.lan }); doi = true; draw(await J('/api/bg/xem?id=' + encodeURIComponent(g.id)), 1); toast('Đã lưu, mai app nhắc bạn gọi lại khách'); }
     }
     /** Link tự mở app Zalo; chép sẵn số + ghi cách xử lý để người bán thấy khi quay lại (Zalo chỉ hiện trang lỗi, không nói lý do) */
     const moZalo = async so => {
@@ -194,6 +192,7 @@
       const z = e.target.closest('[data-zoom]'); if (z) return phongTo(T, +z.dataset.zoom); const o = e.target.closest('[data-ban]'); if (o) return banSheet(g, +o.dataset.ban);
       const zl = e.target.closest('[data-zl]'); if (zl) return moZalo(zl.dataset.zl);
       const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+      if (a === 'bh') return A().mod('PBH', 'bg-' + g.id);
       if (a === 'pdf') return Q().run(b, () => gui([F])); if (a === 'anh') return Q().run(b, () => gui(H));
       if (a === 'sua') return can(() => lapSheet(g, r => { doi = true; draw(r); if (r.lan > g.lan || !r.gui) toast(r.lan ? 'Đã ra bản sửa lần ' + r.lan + ', gửi lại cho khách nhé' : 'Đã lưu'); }));
       if (a === 'chep') return can(async () => { const sp = g.sp; s.close(); await wait(200); lapSheet(null, r => { if (after) after(); xemSheet(r.id, after, r); }, sp); });
@@ -216,6 +215,30 @@
     s.body.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b) Q().run(b, async () => { await fn({ n: +b.dataset.n }); s.close(); }); });
   }
 
+  /** Bảng giá vật tư gửi khách (thay bảng làm tay): giá theo trang ĐMX, chọn nhóm rồi gửi ảnh / PDF */
+  function bangSheet() {
+    const L = D.vt.ds.filter(v => v.d.length); let chon = ['ml'].filter(k => L.some(v => v.k === k)), T = null, F = null, H = null, luot = 0; if (!chon.length && L[0]) chon = [L[0].k];
+    const s = sheet('Bảng giá vật tư', '<div class="bg4-km" style="margin-bottom:12px">' + L.map(v => '<button type="button" class="a3-chip" data-n="' + v.k + '">' + esc(v.t) + '</button>').join('') + '</div><div class="bg4-pv"><div class="sk" style="height:420px"></div></div><p class="qs-sm">' + (D.vt.sua ? 'Quản lý đã sửa tay ngày ' + esc(D.vt.ngay) : 'Giá theo trang dienmayxanh.com, trang ghi ngày ' + esc(D.vt.ngay) + (D.vt.web.at ? '. App kiểm lại lúc ' + gioT(D.vt.web.at) : '')) + '.</p><div class="bg4-gf"><button type="button" class="a3-btn" data-a="anh" disabled>' + ic('img') + (phone() ? 'Gửi ảnh' : 'Tải ảnh') + '</button><button type="button" class="a3-btn sec" data-a="pdf" disabled>' + ic('send') + (phone() ? 'Gửi PDF' : 'Tải PDF') + '</button></div>', { full: true }), q = x => s.body.querySelector(x);
+    const nut = () => { q('[data-a=anh]').disabled = !H; q('[data-a=pdf]').disabled = !F; };
+    const dung = async () => {
+      const t = ++luot; F = H = null; nut(); s.body.querySelectorAll('[data-n]').forEach(b => { const o = chon.indexOf(b.dataset.n) >= 0; b.classList.toggle('on', o); b.setAttribute('aria-pressed', o); });
+      try {
+        await pdfJs(); if (t !== luot) return; const V = L.filter(v => chon.indexOf(v.k) >= 0); T = veTrang({ bang: 1, cfg: D.cfg, sp: [], ngay: D.vt.ngay, sua: D.vt.sua, vt: V }); veHinh(q('.bg4-pv'), T); await wait(30);
+        const ten = 'Gia-vat-tu-' + V.map(v => kd(v.t).replace(/\s+/g, '-')).join('-').slice(0, 60), f = [new File([await BGPDF.pdf(T, 'Bảng giá vật tư ' + D.vt.ngay)], ten + '.pdf', { type: 'application/pdf' })]; if (t !== luot) return; F = f; nut();
+        const h = []; for (let i = 0; i < T.length; i++) { const c = BGPDF.hinh(T[i], 1654), b = await new Promise(r => c.toBlob(r, 'image/jpeg', .92)); c.width = c.height = 0; h.push(new File([b], ten + (T.length > 1 ? '-trang-' + (i + 1) : '') + '.jpg', { type: 'image/jpeg' })); } if (t !== luot) return; H = h; nut();
+      } catch (e) { if (t === luot) q('.bg4-pv').innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; }
+    };
+    s.body.addEventListener('click', e => {
+      const n = e.target.closest('[data-n]'); if (n) { const k = n.dataset.n; if (chon.indexOf(k) >= 0) { if (chon.length === 1) return; chon = chon.filter(x => x !== k); } else chon.push(k); return dung(); }
+      const z = e.target.closest('[data-zoom]'); if (z) return phongTo(T, +z.dataset.zoom); const b = e.target.closest('[data-a]'); if (b) Q().run(b, () => guiFile(b.dataset.a === 'pdf' ? F : H));
+    }); dung();
+  }
+  /** Điện thoại: bảng chia sẻ · máy tính: tải về. Trả về true khi đã gửi / tải xong */
+  async function guiFile(l) {
+    if (phone() && navigator.canShare && navigator.canShare({ files: l })) { try { await navigator.share({ files: l }); return true; } catch (e) { if (e && e.name === 'NotAllowedError') { toast('File đã xong, bấm lại nút vừa rồi để gửi'); return false; } if (e && e.name === 'AbortError') return false; throw e; } }
+    for (const f of l) { const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60e3); await wait(250); } return true;
+  }
+
   /* ================= Tên của tôi, cài đặt ================= */
   function toiSheet() {
     const t = D.toi || { ten: short(D.me), sdt: '' }, s = sheet('Tên, SĐT của tôi', '<p class="qs-sm">In ở phần "Người báo giá" của các báo giá lập từ bây giờ.</p><label class="a3-lb" for="bg4-t1">Tên</label><input class="a3-in" id="bg4-t1" maxlength="60" autocomplete="off" value="' + esc(t.ten) + '"><label class="a3-lb" for="bg4-t2">Số điện thoại, Zalo</label><input class="a3-in" id="bg4-t2" maxlength="15" inputmode="tel" autocomplete="off" value="' + esc(t.sdt) + '"><button type="button" class="a3-btn" data-x style="margin-top:14px">Lưu</button>');
@@ -226,12 +249,17 @@
     const s = sheet('Cài đặt báo giá', '', { full: true }), draw = () => {
       const c = D.cfg, v = D.vt;
       s.body.innerHTML = H3('Thông tin in trên báo giá') + '<div class="bg4-sp">' + O.map(([k, t], i) => '<label class="a3-lb" for="bg4-c' + k + '"' + (i ? '' : ' style="margin-top:0"') + '>' + t + '</label>' + (k === 'bin' ? '<select class="a3-in" id="bg4-cbin" data-c="bin"><option value="">Chọn ngân hàng</option>' + NH.map(n => '<option value="' + n[0] + '"' + (n[0] === c.bin ? ' selected' : '') + '>' + n[1] + '</option>').join('') + '</select>' : '<input class="a3-in" id="bg4-c' + k + '" data-c="' + k + '" maxlength="200" autocomplete="off" value="' + esc(c[k]) + '">')).join('') + '<button type="button" class="a3-btn" data-x style="margin-top:14px">Lưu</button></div>' +
-        H3('Giá vật tư lắp đặt') + '<p class="qs-sm">' + (v.sua ? 'Bảng đã sửa ngày ' : 'Theo trang dienmayxanh.com, giá trang ghi ngày ') + esc(v.ngay) + '. Trang đổi giá thì bấm vào nhóm để sửa.</p>' + box(v.ds.map(x => '<button type="button" class="qs-g" data-vt="' + x.k + '"><span class="qs-t"><b>' + esc(x.t) + '</b><small>' + x.d.length + ' dòng giá</small></span>' + ic('chev', 'ic') + '</button>')) +
-        '<div class="bg4-lk"><a class="qs-lk" style="display:inline-flex;align-items:center" href="' + esc(D.web) + '" target="_blank" rel="noopener">Mở trang giá của ĐMX</a>' + (v.sua ? '<button type="button" class="qs-lk" data-goc>Lấy lại bảng ban đầu</button>' : '') + '</div>';
+        H3('Giá vật tư lắp đặt') + '<p class="qs-sm">' + (v.sua ? '<b>Đang dùng bảng quản lý sửa tay ngày ' + esc(v.ngay) + '.</b> Bấm "Dùng lại giá theo web" để app tự cập nhật.' : 'App tự lấy giá trên dienmayxanh.com mỗi sáng, trang ghi giá ngày ' + esc(v.ngay) + '. ' + (v.web.at ? 'Lần lấy gần nhất ' + gioT(v.web.at) + '.' : 'Chưa lấy lần nào.')) + '</p>' +
+        (v.web.loi ? '<p class="bg4-er" style="margin-bottom:10px">Lần gần nhất chưa đọc được trang: ' + esc(v.web.loi) + '. App tự thử lại sau 1 giờ, bảng giá cũ vẫn giữ.</p>' : '') + '<button type="button" class="bg4-add" data-web>Lấy giá mới ngay</button>' + box(v.ds.map(x => '<button type="button" class="qs-g" data-vt="' + x.k + '"><span class="qs-t"><b>' + esc(x.t) + '</b><small>' + x.d.length + ' dòng giá</small></span>' + ic('chev', 'ic') + '</button>')) +
+        (v.web.them.length ? H3('Trang có, bảng chưa có · ' + v.web.them.length) + box(v.web.them.map((x, i) => '<button type="button" class="qs-g" data-tm="' + i + '"><span class="qs-t"><b>' + esc(x.n) + '</b><small>' + esc((v.ds.find(y => y.k === x.k) || {}).t || '') + ' · bấm để thêm</small></span><span class="qs-v">' + tien(x.g) + '</span></button>')) : '') +
+        (v.web.giu.length || v.web.hong.length ? H3('Giữ giá cũ, cần xem lại · ' + (v.web.giu.length + v.web.hong.length)) + box(v.web.hong.map(t => ({ n: 'Cả nhóm ' + t, vi: 'chưa đọc được bảng này trên trang' })).concat(v.web.giu).map(x => '<div class="qs-g"><span class="qs-t"><b>' + esc(x.n) + '</b><small>' + esc(x.vi) + '</small></span></div>')) : '') +
+        '<div class="bg4-lk"><a class="qs-lk" style="display:inline-flex;align-items:center" href="' + esc(D.web) + '" target="_blank" rel="noopener">Mở trang giá của ĐMX</a>' + (v.sua ? '<button type="button" class="qs-lk" data-goc>Dùng lại giá theo web</button>' : '') + '</div>';
     };
-    const luu = async o => { const r = await J('/api/bg/cfg', o); D.cfg = r.cfg; D.vt = r.vt; draw(); if (MAIN) MAIN.draw(); };
+    const luu = async o => { const r = await J('/api/bg/cfg', o); D.cfg = r.cfg; D.vt = r.vt; draw(); if (MAIN) MAIN.draw(); return r; };
     s.body.addEventListener('click', e => {
-      const v = e.target.closest('[data-vt]'); if (v) return vtSheet(v.dataset.vt, luu); const g = e.target.closest('[data-goc]'); if (g) return Q().run(g, async () => { if (await window.ask({ t: 'Lấy lại bảng ban đầu?', d: 'Các giá vật tư đã sửa sẽ mất.', ok: 'Lấy lại' })) { await luu({ vtGoc: 1 }); toast('Đã lấy lại'); } });
+      const w = e.target.closest('[data-web]'); if (w) return Q().run(w, async () => { const r = await luu({ vtWeb: 1 }); if (r.dong && r.dong.loi) throw new Error('Chưa đọc được trang ĐMX: ' + r.dong.loi); toast(r.dong && r.dong.doi.length ? 'Đã đổi giá ' + r.dong.doi.length + ' dòng' : 'Giá trên web không đổi'); });
+      const m = e.target.closest('[data-tm]'); if (m) return Q().run(m, async () => { const x = D.vt.web.them[+m.dataset.tm]; if (!(await window.ask({ t: 'Thêm vào bảng giá?', d: x.n + ': ' + tien(x.g), ok: 'Thêm' }))) return; await luu({ vtThem: x }); toast('Đã thêm'); });
+      const v = e.target.closest('[data-vt]'); if (v) return vtSheet(v.dataset.vt, luu); const g = e.target.closest('[data-goc]'); if (g) return Q().run(g, async () => { if (await window.ask({ t: 'Dùng lại giá theo web?', d: 'Các giá vật tư đã sửa tay sẽ mất, từ nay app tự cập nhật theo dienmayxanh.com.', ok: 'Dùng giá web' })) { await luu({ vtGoc: 1 }); toast('Đã dùng giá theo web'); } });
       const b = e.target.closest('[data-x]'); if (b) Q().run(b, async () => { const c = {}; s.body.querySelectorAll('[data-c]').forEach(i => c[i.dataset.c] = i.value.trim()); const n = NH.find(x => x[0] === c.bin); c.nh = n ? n[1] : ''; await luu({ cfg: c }); toast('Đã lưu'); });
     }); draw();
   }
@@ -239,7 +267,7 @@
     const G = D.vt.ds.find(x => x.k === k), L = G.d.map(r => Object.assign({}, r)), s = sheet('Vật tư ' + G.t.toLowerCase(), '<div id="bg4-vl"></div><button type="button" class="bg4-add" data-them>' + ic('plus') + 'Thêm dòng</button><button type="button" class="a3-btn" data-x>Lưu</button>', { full: true });
     const draw = () => { s.body.querySelector('#bg4-vl').innerHTML = L.length ? box(L.map((r, i) => '<div class="bg4-vt" data-i="' + i + '"><input class="a3-in" data-f="n" maxlength="120" autocomplete="off" aria-label="Tên vật tư" placeholder="Tên vật tư" value="' + esc(r.n) + '"><div><input class="a3-in" data-f="g" data-tien inputmode="numeric" autocomplete="off" aria-label="Đơn giá" placeholder="Đơn giá" value="' + (r.g ? dot(r.g) : '') + '" style="font-weight:800"><input class="a3-in" data-f="dv" maxlength="12" autocomplete="off" aria-label="Đơn vị" placeholder="Đơn vị" value="' + esc(r.dv) + '"><button type="button" data-bo aria-label="Bỏ dòng">' + ic('x') + '</button></div></div>')) : '<div class="a3-empty">Nhóm này chưa có giá, báo giá sẽ không kèm vật tư.</div>'; }; draw();
     s.body.addEventListener('input', e => { const f = e.target.dataset.f; if (f) L[+e.target.closest('[data-i]').dataset.i][f] = f === 'g' ? +so(e.target.value) || 0 : e.target.value; });
-    s.body.addEventListener('click', e => { const o = e.target.closest('[data-bo]'); if (o) { L.splice(+o.closest('[data-i]').dataset.i, 1); return draw(); } if (e.target.closest('[data-them]')) { L.push({ n: '', g: 0, dv: 'cái', gc: '' }); draw(); const l = s.body.querySelectorAll('[data-f=n]'); return l[l.length - 1].focus(); } const b = e.target.closest('[data-x]'); if (b) Q().run(b, async () => { await luu({ vt: D.vt.ds.map(x => ({ k: x.k, d: x.k === k ? L : x.d })) }); toast('Đã lưu giá vật tư'); s.close(); }); });
+    s.body.addEventListener('click', e => { const o = e.target.closest('[data-bo]'); if (o) { L.splice(+o.closest('[data-i]').dataset.i, 1); return draw(); } if (e.target.closest('[data-them]')) { L.push({ n: '', g: 0, dv: 'cái', gc: '' }); draw(); const l = s.body.querySelectorAll('[data-f=n]'); return l[l.length - 1].focus(); } const b = e.target.closest('[data-x]'); if (b) Q().run(b, async () => { await luu({ vt: D.vt.ds.map(x => ({ k: x.k, d: x.k === k ? L : x.d })) }); toast('Đã lưu, từ giờ dùng bảng sửa tay'); s.close(); }); });
   }
 
   /* ---------- trang Hôm nay: chỉ hiện khi có khách cần gọi lại ---------- */
@@ -248,5 +276,5 @@
     return '<button type="button" class="qs-row" data-bg-open="' + (m ? esc(g.id) : '1') + '"><span class="bg4-i">' + ic('bill') + '</span><span class="qs-t"><b>' + (m ? 'Gọi lại ' + esc(g.ten) : 'Gọi lại ' + x.n + ' khách báo giá') + '</b><small>' + (m ? 'Báo giá ' + tien(g.tong) + ', khách chưa chốt' : 'Khách chưa chốt') + '</small></span>' + ic('chev', 'ic chev') + '</button>';
   }
   document.addEventListener('click', e => { const b = e.target.closest('[data-bg-open]'); if (b) open(b.dataset.bgOpen === '1' ? '' : b.dataset.bgOpen); });
-  window.BGO = { open, row, _t: { vtCua } };
+  window.BGO = { open, row, css, _t: { vtCua } };
 })();

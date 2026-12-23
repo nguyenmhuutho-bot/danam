@@ -1,4 +1,5 @@
 /* Báo giá (4.45.0): dựng trang A4 báo giá ngay trên máy, không thư viện. Máy khác không cần cài gì.
+   BGPDF.trang({cfg,sp:[],vt,bang:1,ngay}) → chỉ bảng giá vật tư.
    BGPDF.trang(q) → các trang (danh sách nét vẽ, đơn vị mm) · .hinh(trang, rộng) → canvas xem thử / gửi ảnh · .pdf(trang, tên) → Blob PDF chữ thật (copy được số tài khoản, bấm gọi được).
    Chữ: Be Vietnam Pro cắt gọn (bvn400/600/700/800.ttf, giấy phép OFL). Mã QR: VietQR (EMVCo), tự mã hoá. */
 (function () {
@@ -107,12 +108,13 @@
     const C = q.cfg, sp = q.sp, giam = sp.some(s => s.giam), ts = sp.reduce((a, s) => a + s.gia * s.sl, 0), tt = sp.reduce((a, s) => a + (s.giam || s.gia) * s.sl, 0), VT = (q.vt || []).filter(v => v.d.length);
     moi();
     // đầu trang
-    const y0 = y, sub = [['Số '], [q.so, 600], [', ngày ' + ngayT(q.ngay)]], wS = sub.reduce((a, r) => a + rong(sach(r[0]), r[1] || 400, 10.4), 0), hd = q.lan ? 25.6 : 18.4;
-    chuV(R, y0 + 7.6, 'BÁO GIÁ', 25, 800, DAM, 'r'); { let x = R - wS; sub.forEach(r => { chuV(x, y0 + 14.6, r[0], 10.4, r[1] || 400); x += rong(sach(r[0]), r[1] || 400, 10.4); }); }
+    const y0 = y, sub = q.bang ? [[(q.sua ? 'Giá ngày ' : 'Theo dienmayxanh.com, giá ngày ')], [q.ngay, 600]] : [['Số '], [q.so, 600], [', ngày ' + ngayT(q.ngay)]], wS = sub.reduce((a, r) => a + rong(sach(r[0]), r[1] || 400, 10.4), 0), hd = q.lan ? 25.6 : 18.4;
+    chuV(R, y0 + 7.6, q.bang ? 'GIÁ VẬT TƯ' : 'BÁO GIÁ', q.bang ? 22 : 25, 800, DAM, 'r'); { let x = R - wS; sub.forEach(r => { chuV(x, y0 + 14.6, r[0], 10.4, r[1] || 400); x += rong(sach(r[0]), r[1] || 400, 10.4); }); }
     if (q.lan) { const s = 'Bản sửa lần ' + q.lan + ', thay cho bản trước', w = rong(s, 600, 10.4) + 4; o4(R - w, y0 + 17.2, w, 5.8, '#FFE45C', 1); chuV(R - w + 2, y0 + 21.4, s, 10.4, 600); }
     ['dmx', 'tgdd'].forEach((n, i) => O.push({ k: 'i', n, x: L + i * 46.4, y: y0 + (hd - 10.6) / 2 - 1.2, w: 44, h: 10.6 }));
     o4(L, y0 + hd, 182, 1.1, XANH); y = y0 + hd + 6;
-    // khách | người báo giá
+    // khách | người báo giá (q.bang = chỉ in bảng giá vật tư, bỏ qua phần này)
+    if (!q.bang) {
     const K = q.kh, yK = y; doan(L, [['Kính gửi']], 90, 10.6, { w: 700, c: LAM, lh: 1.7 }); doan(L, [[K.ten]], 92, 12.6, { w: 700, lh: 1.4 }); doan(L, [['Điện thoại: ' + sdtT(K.sdt)]], 92, 10.6);
     if (K.cty) { y += .8; doan(L, [[K.cty]], 92, 10.6, { w: 600 }); } if (K.mst) doan(L, [['Mã số thuế: ' + K.mst]], 92, 10.6); if (K.dc) doan(L, [[K.dc]], 92, 10.6);
     const yA = y, xN = 114.4; y = yK; doan(xN, [['Người báo giá']], 80, 10.6, { w: 700, c: LAM, lh: 1.7 }); doan(xN, [[q.nv.ten]], 81, 12.6, { w: 700, lh: 1.4 });
@@ -145,9 +147,10 @@
       doan(xc, D1[0], 39, 16, { w: 800, c: DAM, lh: 1.25 }); [1, 2, 3].forEach(i => { if (i === 3) y += .8; if (D1[i][0][0]) doan(xc, D1[i], 38, 9.6, { lh: 1.42 }); }); y = yB + 39.2; doan(x, [['Quét mã rồi nhập số tiền và nội dung.']], 79, 9.6, { c: MO });
     }
     y = Math.max(y, yN) + 5;
+    }
     // vật tư lắp đặt: trang riêng, chỉ khi báo giá có món liên quan
     VT.forEach((v, vi) => {
-      if (!vi) moi(); else y += 6;
+      if (vi) y += 6; else if (!q.bang) moi();
       const xG = R - 3, dau = tiep => { doan(L, [['Vật tư, công lắp đặt ' + v.t.toLowerCase() + (tiep ? ' (tiếp theo)' : '')]], 182, 14, { w: 800, c: DAM, lh: 1.5 }); if (!tiep) doan(L, [['Chỉ tính khi có phát sinh, theo số lượng dùng thực tế.' + (v.vat ? ' Giá đã gồm VAT.' : '')]], 182, 10.2, { c: MO }); y += 2; o4(L, y, 182, 8.6, '#E3F4FC'); chuV(L + 3, y + 5.6, 'Danh mục', 10, 600, DAM); chuV(xG, y + 5.6, 'Đơn giá', 10, 600, DAM, 'r'); y += 8.6; };
       if (y + 40 > DAY) moi(); dau();
       v.d.forEach(d => {
@@ -159,7 +162,7 @@
       if (v.gc && v.gc.length) { y += 2.4; v.gc.forEach(g => { const h = cao([[g]], 182, 9.8, 1.5); if (y + h > DAY) moi(); doan(L, [[g]], 182, 9.8, { c: MO }); y += .6; }); }
     });
     // chân trang
-    TR.forEach((o, i) => { O = o; chuV(L, 289.5, 'Cảm ơn Quý khách đã chọn Thế Giới Di Động và Điện Máy XANH.', 9.6, 400, MO); if (TR.length > 1) chuV(R, 289.5, q.so + ' · Trang ' + (i + 1) + '/' + TR.length, 9.6, 400, MO, 'r'); });
+    TR.forEach((o, i) => { O = o; chuV(L, 289.5, 'Cảm ơn Quý khách đã chọn Thế Giới Di Động và Điện Máy XANH.', 9.6, 400, MO); if (TR.length > 1) chuV(R, 289.5, (q.so ? q.so + ' · ' : '') + 'Trang ' + (i + 1) + '/' + TR.length, 9.6, 400, MO, 'r'); });
     return TR;
   }
 
@@ -210,5 +213,5 @@
     obj(cay, '<</Type/Pages/Count ' + kids.length + '/Kids[' + kids.join(' ') + ']>>'); obj(goc, '<</Type/Catalog/Pages ' + cay + ' 0 R/Lang(vi-VN)/ViewerPreferences<</DisplayDocTitle true>>>>'); obj(tin, '<</Title ' + utf16(ten) + '>>');
     const x = len; them('xref\n0 ' + (n + 1) + '\n0000000000 65535 f \n' + off.slice(1).map(v => String(v).padStart(10, '0') + ' 00000 n \n').join('') + 'trailer<</Size ' + (n + 1) + '/Root ' + goc + ' 0 R/Info ' + tin + ' 0 R>>\nstartxref\n' + x + '\n%%EOF'); return new Blob(P, { type: 'application/pdf' });
   }
-  window.BGPDF = { nap, trang, hinh, pdf, chu, _t: { qr, vietqr, rong, F } };
+  window.BGPDF = { nap, trang, hinh, pdf, chu, _t: { qr, vietqr, rong, F, IMG, sach } };
 })();
