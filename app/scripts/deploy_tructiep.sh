@@ -21,7 +21,7 @@ cp public/* "$OUT/src/static/"
 node - "$OUT" <<'EOF'
 const fs = require('fs'), path = require('path');
 const out = process.argv[2], dir = path.join(out, 'src/static');
-const types = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', webmanifest: 'application/manifest+json', json: 'application/json', png: 'image/png', webp: 'image/webp', ico: 'image/x-icon', svg: 'image/svg+xml', css: 'text/css' };
+const types = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', webmanifest: 'application/manifest+json', json: 'application/json', png: 'image/png', webp: 'image/webp', ico: 'image/x-icon', svg: 'image/svg+xml', css: 'text/css', ttf: 'font/ttf' };
 const files = fs.readdirSync(dir);
 let imp = '', map = '';
 files.forEach((f, i) => {
@@ -38,7 +38,7 @@ const ASSETS = {
     let p = u.pathname === '/' ? '/index.html' : u.pathname;
     let f = FILES[p] || (FILES[p + '.html']);
     if (!f) f = FILES['/index.html'];
-    const cache = /\\.(png|webp|ico)$/.test(p) ? 'public, max-age=86400' : 'no-cache';
+    const cache = /\\.(png|webp|ico|ttf)$/.test(p) ? 'public, max-age=86400' : 'no-cache';
     return new Response(f[0], { headers: { 'content-type': f[1], 'cache-control': cache } });
   }
 };
@@ -61,7 +61,7 @@ fallthrough = true
 
 [[rules]]
 type = "Data"
-globs = ["**/*.png", "**/*.webp", "**/*.ico"]
+globs = ["**/*.png", "**/*.webp", "**/*.ico", "**/*.ttf"]
 fallthrough = true
 EOF
 cd "$OUT" && ${WRANGLER:-npx wrangler} deploy

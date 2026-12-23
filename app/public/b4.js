@@ -196,7 +196,7 @@
       return same ? h.replace(/^<div class="b4x/, '<div class="b4x b4same') : h;
     }
     if (pos === 'mid') {
-      let h = (d.ev && window.EV ? EV.row(d.ev) : '') + (d.kk && window.KK ? KK.row(d.kk) : '') + (d.qst && window.QST && !isQL() ? QST.row(d.qst) : '') + (d.cn && window.CNO ? CNO.row(d.cn) : '') + (d.snv && window.SNV ? SNV.row(d.snv) : '');
+      let h = (d.ev && window.EV ? EV.row(d.ev) : '') + (d.kk && window.KK ? KK.row(d.kk) : '') + (d.qst && window.QST && !isQL() ? QST.row(d.qst) : '') + (d.cn && window.CNO ? CNO.row(d.cn) : '') + (d.snv && window.SNV ? SNV.row(d.snv) : '') + (d.bg && window.BGO ? BGO.row(d.bg) : '');
       if (!isQL() && me()) {
         h += monHtml(d);
         if (ME().pg) h += '<button type="button" class="a3-btn" data-b4="bh" style="margin:-6px 0 18px">' + ic('plus') + 'Nhập đơn bán hàng</button>';
@@ -472,6 +472,6 @@
     const m = [[/#dk/, dkSheet], [/#gn/, gnSheet], [/#cc/, ccSheet]].find(x => x[0].test(h));
     if (m) { history.replaceState(null, '', '/'); setTimeout(m[1], 500); }
   }
-  window.B4 = { home, load, kpi: () => B.d && B.d.kpi, kk: () => B.d && B.d.kk, qst: () => B.d && B.d.qst, vpp: () => B.d && B.d.vpp, snv: () => B.d && B.d.snv, cn: () => B.d && B.d.cn, dkSheet, gnSheet, ccSheet, cfgSheet, toiSheet, dbTop, open: u => { if (/#(db|ev)\b/.test(u)) { /#ev/.test(u) ? evOpen() : A().setMain('db'); return true; } const m = [[/#dk/, dkSheet], [/#gn/, gnSheet], [/#cc/, ccSheet]].find(x => x[0].test(u)); if (m) { m[1](); return true; } return false; } };
+  window.B4 = { home, load, kpi: () => B.d && B.d.kpi, kk: () => B.d && B.d.kk, qst: () => B.d && B.d.qst, vpp: () => B.d && B.d.vpp, snv: () => B.d && B.d.snv, cn: () => B.d && B.d.cn, bg: () => B.d && B.d.bg, dkSheet, gnSheet, ccSheet, cfgSheet, toiSheet, dbTop, open: u => { if (/#(db|ev)\b/.test(u)) { /#ev/.test(u) ? evOpen() : A().setMain('db'); return true; } const m = [[/#dk/, dkSheet], [/#gn/, gnSheet], [/#cc/, ccSheet]].find(x => x[0].test(u)); if (m) { m[1](); return true; } return false; } };
   document.addEventListener('DOMContentLoaded', () => { if (!localStorage.getItem('tok')) return; css(); load(); hash(); setInterval(() => { if (document.visibilityState === 'visible') load(); }, 180000); });
 })();
