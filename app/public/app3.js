@@ -67,6 +67,7 @@
     img: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
     chat: '<path d="M12 3C7 3 3 6.7 3 11.3c0 2.6 1.3 4.9 3.3 6.4V21l3-1.7c.9.3 1.8.4 2.7.4 5 0 9-3.7 9-8.4S17 3 12 3z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/>',
     chart: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+    bill: '<path d="M6 3h12v18l-2.4-1.6L13.2 21l-1.2-.9-1.2.9-2.4-1.6L6 21z"/><path d="M9 8h6M9 12h6"/>',
     cash: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/>',
     box: '<path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>',
     share: '<circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/>',
@@ -954,23 +955,23 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     });
     J('/api/cvql/quy').then(r => draw(r.tien)).catch(e => { s2.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; });
   }
-  /** 4.31.1: trang lưu trên máy có thể là bản cũ chưa có file của màn mới → tự nạp rồi mở (VPP5, SNV, POP5 dùng chung kiểu + ô ảnh, ô tiền của QST) */
-  const MOD = { KK: '/kk.js', QST: '/quyst.js', VPP5: '/vpp.js', SNV: '/nhacviec.js', LNB: '/line.js', POP5: '/popup.js' }, modP = {};
+  /** 4.31.1: trang lưu trên máy có thể là bản cũ chưa có file của màn mới → tự nạp rồi mở (VPP5, SNV, POP5, CNO dùng chung kiểu + ô ảnh, ô tiền của QST) */
+  const MOD = { KK: '/kk.js', QST: '/quyst.js', VPP5: '/vpp.js', SNV: '/nhacviec.js', CNO: '/congno.js', LNB: '/line.js', POP5: '/popup.js' }, modP = {};
   const modOk = k => !!window[k] && (k !== 'QST' || !!QST.anhBox);   // quyst.js bản cũ chưa cho dùng chung ô ảnh → nạp lại
   const modLoad = k => modOk(k) ? Promise.resolve() : modP[k] = modP[k] || new Promise((ok, no) => { const s = document.createElement('script'); s.src = MOD[k] + '?t=' + Date.now(); const loi = () => { delete modP[k]; s.remove(); no(new Error('Mạng yếu, chưa tải được. Thử lại nhé.')); }; s.onload = () => modOk(k) ? ok() : loi(); s.onerror = loi; document.head.appendChild(s); });
   function modOpen(k, id) {
-    const q = k === 'VPP5' || k === 'SNV' || k === 'POP5';
+    const q = k === 'VPP5' || k === 'SNV' || k === 'POP5' || k === 'CNO';
     if (modOk(k) && (!q || modOk('QST'))) return window[k].open(id);
     (q ? modLoad('QST') : Promise.resolve()).then(() => modLoad(k)).then(() => window[k].open(id)).catch(e => toast(e.message, 'err'));
   }
   /** '/#qst=ABC' → 'ABC' */
-  const hashId = u => (/#(?:qst|vpp|snv)=([\w-]+)/.exec(u) || [])[1] || '';
+  const hashId = u => (/#(?:qst|vpp|snv|cn)=([\w-]+)/.exec(u) || [])[1] || '';
   /** Mở màn theo link của thông báo (/#quy, /#cvql…); trả true nếu mở được */
   function openHash(u) {
     u = String(u || '');
     if (window.B4 && B4.open(u)) return true;
     if (window.CHAT && CHAT.open(u)) return true;
-    const M = [[/#quy/, quySheet], [/#cvql/, cvqlSheet], [/#gopy/, gopy], [/#pwreq/, pwqSheet], [/#vp/, vpSheet], [/#bh/, pgSales], [/#kk/, () => modOpen('KK')], [/#qst/, () => modOpen('QST', hashId(u))], [/#vpp/, () => modOpen('VPP5', hashId(u))], [/#snv/, () => modOpen('SNV', hashId(u))], [/#lichcf/, lichCfgSheet], [/#lich/, lichSheet], [/#line/, () => modOpen('LNB')]];
+    const M = [[/#quy/, quySheet], [/#cvql/, cvqlSheet], [/#gopy/, gopy], [/#pwreq/, pwqSheet], [/#vp/, vpSheet], [/#bh/, pgSales], [/#kk/, () => modOpen('KK')], [/#qst/, () => modOpen('QST', hashId(u))], [/#vpp/, () => modOpen('VPP5', hashId(u))], [/#snv/, () => modOpen('SNV', hashId(u))], [/#cn\b/, () => modOpen('CNO', hashId(u))], [/#lichcf/, lichCfgSheet], [/#lich/, lichSheet], [/#line/, () => modOpen('LNB')]];
     for (const [re, f] of M) if (re.test(u)) { if (re.source === '#quy' || re.source === '#cvql' || re.source === '#lichcf' || re.source === '#line') { if (lvl() < 2) return false; } f(); return true; }
     return false;
   }
@@ -1054,6 +1055,8 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     const x = window.B4 && B4.snv && B4.snv(), d = x && x.ca;
     return T('q_snv', 'Sổ nhắc việc', 'clock', 'amber', !d ? { sub: 'Nợ khuyến mãi, bao giá, khách hẹn' } : { sub: d.mo ? [d.mo + ' đang mở', d.hn ? d.hn + ' hôm nay' : ''].filter(Boolean).join(' · ') : 'Chưa có việc nào', v: d.tre ? d.tre + ' quá hạn' : '', bad: d.tre > 0 });
   }
+  /** 4.40: Công nợ đơn hàng: số đơn còn nợ, đỏ khi có đơn quá 24 giờ */
+  const cnV = () => { const x = window.B4 && B4.cn && B4.cn(), d = x && x.ca; return !d ? {} : d.qua ? { v: d.qua, u: 'quá 24 giờ', bad: true } : d.n ? { v: d.n, u: 'đơn nợ' } : d.bill ? { v: d.bill, u: 'thiếu bill' } : {}; };
   /** 4.26: Tất cả công cụ của QL, gom 4 nhóm; mỗi công cụ chỉ có 1 chỗ (trang Hôm nay chỉ giữ 6 ô hay dùng) */
   function toolsSheet() {
     const d = OV.d || {}, tien = d.tien || {}, w = ovWatch(), W = k => w.find(t => t.k === k);
@@ -1061,6 +1064,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
       ['Vận hành', [
         T('q_gh', 'Giao hàng', 'send', 'orange', d.don ? { v: d.don, u: 'chưa gán', bad: true } : {}),
         T('q_quy', 'Kiểm quỹ', 'cash', 'green', tien.n ? { v: tienTr(tien.total), u: tien.n + ' NV', bad: true } : {}),
+        T('q_cn', 'Công nợ', 'bill', 'red', cnV()),
         T('q_kk', 'Kiểm kê', 'clip', 'teal', (l => l ? { v: l.reduce((a, k) => a + k.x, 0) + '/' + l.reduce((a, k) => a + k.t, 0), u: 'nhóm' } : {})(window.B4 && B4.kk && B4.kk())),
         T('q_qst', 'Quỹ ST', 'cash', 'green', qstN() ? { v: qstN(), u: 'chờ bạn', bad: true } : {}),
         T('q_vpp', 'Đặt VPP', 'box', 'indigo', vppV()),
@@ -1385,6 +1389,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     if (k === 'q_qst') return modOpen('QST');
     if (k === 'q_vpp') return modOpen('VPP5');
     if (k === 'q_snv') return modOpen('SNV');
+    if (k === 'q_cn') return modOpen('CNO');
     if (k === 'q_pop') return modOpen('POP5');
     if (k === 'q_pmh') return gasOpen('pmh');
     if (k === 'q_cong' || k === 'q_mc') return toast('Chức năng này sắp có');
@@ -2141,7 +2146,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
   function qlGrp(x) {
     const hot = (x.urgent && !x.closed && Date.now() - x.at < 864e5) || ((x.kind === 'err' || x.kind === 'nghi') && Date.now() - x.at < 864e5);
     const chung = x.sender || x.kind === 'msg' || x.kind === 'tb' || x.kind === 'dangbai';
-    return hot ? 'khan' : x.kind === 'cvql' || x.kind === 'quy' ? 'tien'
+    return hot ? 'khan' : x.kind === 'cvql' || x.kind === 'quy' || x.kind === 'cn' ? 'tien'
       : ['chat', 'vp', 'gn', 'bc', 'lich', 'kk', 'qst', 'snv', 'bot'].indexOf(x.kind) >= 0 || /#(pwreq|vp|gn|gopy|lich|chat)/.test(x.url || '') ? 'xl' : chung ? 'chung' : 'bc';
   }
   function badge() {   // 4.12: QL chỉ đếm tin Khẩn + Cần làm chưa đọc
@@ -2158,7 +2163,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     summary: ['chart', '#7C3AED', '#EEE8FD'], bc4: ['chart', '#7C3AED', '#EEE8FD'], tt: ['chart', '#7C3AED', '#EEE8FD'], watch: ['chart', '#7C3AED', '#EEE8FD'], bc: ['clip', '#4F46E5', '#E8E7FD'],
     rem: ['clock', '#D97706', '#FEF1D6'], nhac: ['clock', '#D97706', '#FEF1D6'], vp: ['alert', '#EA580C', '#FFEDD5'], gn: ['alert', '#EA580C', '#FFEDD5'],
     cvql: ['box', '#EA580C', '#FFEDD5'], quy: ['cash', '#16A34A', '#DCFCE7'], err: ['alert', '#E11D48', '#FFE4E6'], lich: ['ca', '#7C3AED', '#EEE8FD'],
-    nghi: ['bed', '#475569', '#E2E8F0'], pgs: ['cart', '#DB2777', '#FCE4EF'], dk: ['clip', '#0E9F8E', '#DDF7F2'], kk: ['clip', '#0E9F8E', '#DDF7F2'], qst: ['cash', '#16A34A', '#DCFCE7'], snv: ['clock', '#D97706', '#FEF1D6'], bot: ['clip', '#16A34A', '#DCFCE7'] };
+    nghi: ['bed', '#475569', '#E2E8F0'], pgs: ['cart', '#DB2777', '#FCE4EF'], dk: ['clip', '#0E9F8E', '#DDF7F2'], kk: ['clip', '#0E9F8E', '#DDF7F2'], qst: ['cash', '#16A34A', '#DCFCE7'], snv: ['clock', '#D97706', '#FEF1D6'], cn: ['bill', '#DC2626', '#FEE2E2'], bot: ['clip', '#16A34A', '#DCFCE7'] };
   const kcOf = x => x.urgent ? ['alert', '#E11D48', '#FFE4E6'] : KIC[x.kind] || (x.due ? ['clip', '#EA580C', '#FFEDD5'] : x.sender ? ['mega', '#0B1B3F', '#E6EAF2'] : ['tb', '#1F6FEB', '#E8F0FE']);
   function ntHtml(x, i) {
     const urg = x.urgent, due = !!x.due, done = isDone(x) && !x.mine;
@@ -2172,7 +2177,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
       '<div class="nm"><span>' + esc(when(x.at)) + '</span>' + (x.sender && x.sender !== '@admin' ? '<span>· ' + esc(x.sender) + '</span>' : '') +
       (urg ? '<span class="tag u">KHẨN</span>' : '') + (due ? '<span class="tag d">Hạn ' + esc(x.due) + '</span>' : '') + (x.need_img ? '<span class="tag d">Cần ảnh</span>' : '') + (x.img && IN.open !== x.id ? '<span>' + ic('img', 'ic') + '</span>' : '') + mineDone + stat + '</div>' +
       (IN.open === x.id && !isAdmin() && !x.mineOnly ? '<div class="act">' + (x.done ? '<button class="a3-btn sec sm" data-a3="nundo" data-id="' + x.id + '">Bỏ hoàn tất</button>'
-        : '<button class="a3-btn" data-a3="ndone" data-id="' + x.id + '">' + ic(x.need_img ? 'cam' : 'check') + (x.need_img ? 'Chụp ảnh & Hoàn tất' : 'Hoàn tất') + '</button>') + '</div>' : '') +
+        : '<button class="a3-btn" data-a3="ndone" data-id="' + x.id + '">' + (x.kind === 'cn' ? ic('cam') + 'Mở đơn, nộp bill' : ic(x.need_img ? 'cam' : 'check') + (x.need_img ? 'Chụp ảnh & Hoàn tất' : 'Hoàn tất')) + '</button>') + '</div>' : '') +
       (IN.open === x.id && isAdmin() && urg && !x.closed ? '<div class="act"><button class="a3-btn red sm" data-a3="nclose" data-id="' + x.id + '">Kết thúc tin khẩn</button></div>' : '') + '</div>';
   }
   let a3grp = () => '';
@@ -2224,7 +2229,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     return out;
   }
   /** NV vuốt trái 1 tin (UXFX #071): hoàn tất ngay, thanh Hoàn tác 5 giây gọi /api/nstat undo */
-  const canSwipe = x => !x.done && !x.need_img && !x.mineOnly && IN.open !== x.id;
+  const canSwipe = x => !x.done && x.kind !== 'cn' && !x.need_img && !x.mineOnly && IN.open !== x.id;
   async function swipeDone(x) {
     try { await J('/api/nstat', { id: x.id, seen: 1, done: 1 }); }
     catch (er) { toast(er.message, 'err'); return false; }
@@ -2246,6 +2251,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     });
   }
   async function doneItem(x, btn) {
+    if (x.kind === 'cn') { markSeen(x); openHash(x.url); return; }   // công nợ: phải nộp bill trong màn Công nợ
     let img = '';
     if (x.need_img) {
       const f = await pickPhoto(); if (!f) return;
@@ -2286,7 +2292,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
   function island(x) {
     let w = document.querySelector('.isl');
     if (!w) { w = document.createElement('div'); w.setAttribute('role', 'status'); document.body.appendChild(w); }
-    const kc = kcOf(x), nv = !isAdmin() && !x.mineOnly && !x.done;
+    const kc = kcOf(x), nv = !isAdmin() && !x.mineOnly && !x.done && x.kind !== 'cn';
     w.className = 'isl' + (x.urgent ? ' uu' : '');
     w.style.setProperty('--kc', kc[1]); w.style.setProperty('--kb', kc[2]); w.style.setProperty('--dy', '0px');
     w.innerHTML = '<span class="ni">' + ic(kc[0]) + '</span><div class="tx"><b></b><small></small></div>' +
@@ -2326,7 +2332,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     w.innerHTML = '<div class="urg-b"><div class="urg-ic">' + ic('alert') + '</div><small>TIN KHẨN</small><h3></h3>' +
       '<div class="um">' + (who ? '<span>' + esc(who) + '</span><span>·</span>' : '') + '<span>' + hm + '</span>' + (x.due ? '<span>·</span><span>Hạn ' + esc(x.due) + ' <b data-cd></b></span>' : '') + '</div>' +
       (x.body ? '<p class="ub"></p>' : '') + (x.img ? '<img alt="Ảnh kèm" data-x="zoom" src="' + esc(thumb(x.img, 1200)) + '">' : '') +
-      '<div class="row"><button class="a3-btn sec" data-x="ok">Đã đọc</button><button class="a3-btn red" data-x="done">' + ic(x.need_img ? 'cam' : 'check') + (x.need_img ? 'Chụp ảnh nộp' : 'Xong việc') + '</button></div></div>';
+      '<div class="row"><button class="a3-btn sec" data-x="ok">Đã đọc</button><button class="a3-btn red" data-x="done">' + ic(x.need_img || x.kind === 'cn' ? 'cam' : 'check') + (x.kind === 'cn' ? 'Nộp bill' : x.need_img ? 'Chụp ảnh nộp' : 'Xong việc') + '</button></div></div>';
     w.querySelector('h3').textContent = x.title; if (x.body) w.querySelector('p').textContent = x.body;
     document.body.appendChild(w);
     const cd = w.querySelector('[data-cd]');
@@ -2347,6 +2353,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
       const b = e.target.closest('[data-x]'); if (!b) return;
       if (b.dataset.x === 'zoom') { const z = document.createElement('div'); z.className = 'urg-z'; z.innerHTML = '<img alt="Ảnh kèm" src="' + esc(thumb(x.img, 2000)) + '">'; z.onclick = () => z.remove(); document.body.appendChild(z); return; }
       if (b.dataset.x === 'ok') { buzz(15); return close(); }
+      if (x.kind === 'cn') { close(); openHash(x.url); return; }
       try { await doneItem(x, b); if (!x.done) return; close(); if (window.UXFX) UXFX.ok('Đã xong'); } catch (er) { toast(er.message, 'err'); }
     };
   }
@@ -2639,7 +2646,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     headerShrink(); if (window.UXFX) UXFX.ptr(() => !SHEETS.length && !document.querySelector('.fd,.pv,.urg,.co'), () => Promise.all([window.loadState ? window.loadState(true) : 0, loadInbox(), gyBadge(), window.B4 && B4.load ? B4.load() : 0]).then(() => { STK = null; AV = null; renderCv(); })); else ptr(); offline();
     renderCv(); loadInbox(); gyBadge(); pwqLoad(); vpCount(); pcmLoad(); ovLoad();
     if (/#pwreq/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pwqSheet, 400); }
-    if (/#(qst|vpp|snv|line)/.test(location.hash)) { const u = location.hash; history.replaceState(null, '', '/'); setTimeout(() => openHash(u), 400); }
+    if (/#(qst|vpp|snv|line|cn\b)/.test(location.hash)) { const u = location.hash; history.replaceState(null, '', '/'); setTimeout(() => openHash(u), 400); }
     if (/#kk/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(() => modOpen('KK'), 400); }
     if (/#bh/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pgSales, 400); }
     if (/#cvql/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(cvqlSheet, 400); }

@@ -16,7 +16,7 @@ const tr = v => (Math.round(v / 1e5) / 10).toLocaleString('vi-VN') + ' tr';
 const short = n => String(n || '').replace(/\s*\(.*\)$/, '');
 
 export function b4Routes(H) {
-  const { session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP, SNV } = H;
+  const { session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP, SNV, CN } = H;
   const cfgOf = async env => Object.assign({}, CFG_DEF, (await kvGet(env, 'b4_cfg')) || {});
   const all = async (env, sql, ...a) => (await env.DB.prepare(sql).bind(...a).all()).results || [];
   const tc = async env => (await all(env, 'SELECT name FROM acct WHERE role>=2')).map(x => x.name);
@@ -231,6 +231,8 @@ export function b4Routes(H) {
     if (kq.length) out.push({ k: 'kk', t: 'Kiểm kê quá hạn', v: kq.reduce((a, x) => a + x.n, 0), sub: kq.map(x => (x.nv ? short(x.nv) : 'Chưa chia') + ' ' + x.n).join(', '), go: 'q_kk' });
     const qq = QST ? await QST._qua(env).catch(() => []) : [];
     if (qq.length) out.push({ k: 'qst', t: 'Quỹ ST: trễ nộp', v: qq.length, sub: qq.map(x => short(x.nv) + (x.st === 'ung' ? ' (hoá đơn)' : '')).filter((x, i, a) => a.indexOf(x) === i).join(', '), go: 'q_qst' });
+    const cq = CN ? await CN._sai(env).catch(() => []) : [];
+    if (cq.length) out.unshift({ k: 'cn', t: 'Công nợ quá 24 giờ', v: cq.length, sub: cq.map(x => (x.nv ? short(x.nv) : x.nvt || 'Chưa rõ NV') + ' ' + tr(x.no)).join(', '), go: 'q_cn' });
     if (gq.length) out.push({ k: 'gn', t: 'Chưa khắc phục lỗi', v: gq.length, sub: gq.map(x => short(x.name)).join(', '), go: 'gn' });
     return out;
   }
@@ -381,6 +383,7 @@ export function b4Routes(H) {
     dk.forEach(x => { const m = x.people.filter(p => !p.done); if (m.length) L.push(x.name + ' chưa xong: ' + m.map(p => short(p.n)).join(', ')); });
     try { const pg = await PGS.overview(env); L.push('PG: ' + pg.don + ' đơn' + (pg.chua.length ? ' · chưa đơn: ' + pg.chua.map(short).join(', ') : '')); } catch (e) {}
     try { const nv = SNV ? await SNV._bc(env) : ''; if (nv) L.push(nv); } catch (e) { console.warn('bc snv', e && e.message); }
+    try { const cn = CN ? await CN._bc(env) : ''; if (cn) L.push(cn); } catch (e) { console.warn('bc cn', e && e.message); }
     const tien = await kvGet(env, 'cvql_tien');
     if (tien && now() - tien.at < 3 * 36e5) L.push('Tiền NV đang giữ: ' + tr(tien.holders.reduce((a, h) => a + (+h.amt || 0), 0)) + ' (' + tien.holders.length + ' NV)');
     const don = await kvGet(env, 'cvql_don');
@@ -425,12 +428,12 @@ export function b4Routes(H) {
   /* ---------- routes ---------- */
   const me = s => s.role === 'admin' ? '' : s.name;
   return {
-    _cron: cron, _cc: cc, _nv: nvMonth, _kpi: kpi,
+    _cron: cron, _toQL: toQL, _cc: cc, _nv: nvMonth, _kpi: kpi,
     /** Trang chủ bản 4: QL = việc sai + KPI + chuyên cần; NV = số tháng + việc định kỳ + ghi nhận cần khắc phục */
     'GET /api/b4/home': async (env, req) => {
       const s = await session(env, req), t = nowInfo_(), n = me(s);
       const out = { date: t.date, kpi: await kpi(env).catch(() => null), ev: EV ? await EV._mini(env, s).catch(() => null) : null, kk: KK ? await KK._mini(env, s).catch(() => null) : null,
-        qst: QST ? await QST._mini(env, s).catch(() => null) : null, vpp: VPP ? await VPP._mini(env).catch(() => null) : null, snv: SNV ? await SNV._mini(env, s).catch(() => null) : null };
+        qst: QST ? await QST._mini(env, s).catch(() => null) : null, vpp: VPP ? await VPP._mini(env).catch(() => null) : null, snv: SNV ? await SNV._mini(env, s).catch(() => null) : null, cn: CN ? await CN._mini(env, s).catch(() => null) : null };
       if (s.level >= 2) { out.sai = await viecSai(env).catch(e => (console.warn(e), [])); const w = await cc(env, 'm', 0).catch(() => null); if (w) out.cc = { label: w.label, top: w.list.slice(0, 3), bot: w.list.slice(-3).reverse() }; }
       if (n) {
         out.mon = await nvMonth(env, n).catch(() => null);

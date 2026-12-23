@@ -203,11 +203,12 @@ export function v3Routes(H) {
     /** {id, seen?:1, done?:1, undo?:1, img?:dataURL} */
     'POST /api/nstat': async (env, req) => {
       const s = await session(env, req), b = await body(req), who = whoOf(s), id = Number(b.id) || 0;
-      const n = await env.DB.prepare('SELECT id,need_img FROM notifs WHERE id=?').bind(id).first();
+      const n = await env.DB.prepare('SELECT id,need_img,kind FROM notifs WHERE id=?').bind(id).first();
       if (!n) fail(404, 'Tin đã bị xoá.');
       let files = null;
       if (b.done && b.img) files = JSON.stringify([await saveImg(env, b.img, 'viec_' + id + '_' + noAccent(who).replace(/\W+/g, ''))]);
       if (b.done && n.need_img && !files && s.role !== 'admin') fail(400, 'Việc này cần kèm ảnh.');
+      if (b.done && n.kind === 'cn' && s.role !== 'admin' && await env.DB.prepare("SELECT 1 FROM cn_don WHERE nv=? AND st='mo'").bind(s.name).first()) fail(400, 'Đơn còn nợ: bấm vào tin để mở Công nợ, nộp ảnh bill mới hoàn tất được.');
       const t = now();
       await env.DB.prepare('INSERT INTO nstat(nid,who,seen,done,files) VALUES(?,?,?,?,?) ON CONFLICT(nid,who) DO UPDATE SET ' +
         'seen=COALESCE(nstat.seen,excluded.seen), done=CASE WHEN ? THEN NULL WHEN excluded.done IS NOT NULL THEN excluded.done ELSE nstat.done END, files=COALESCE(excluded.files,nstat.files)')
@@ -386,7 +387,8 @@ export function v3Routes(H) {
         await env.DB.prepare('DELETE FROM sched WHERE id=?').bind(x.id).run();
         try { await sendNow(env, JSON.parse(x.payload)); } catch (e) { console.error('sched', e); }
       }
-      const urg = (await env.DB.prepare('SELECT * FROM notifs WHERE urgent=1 AND closed=0 AND at>?').bind(now() - DAY).all()).results || [];
+      // tin khẩn công nợ (cn) do congno.js tự nhắc: chỉ khi NV đang trong ca, không nhắc đêm
+      const urg = (await env.DB.prepare('SELECT * FROM notifs WHERE urgent=1 AND closed=0 AND kind!=\'cn\' AND at>?').bind(now() - DAY).all()).results || [];
       for (const n of urg) {
         const last = (await kvGet(env, 'urg:' + n.id)) || n.at;
         if (now() - last < URGENT_EVERY - 30000) continue;
