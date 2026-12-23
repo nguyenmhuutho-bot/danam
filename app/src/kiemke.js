@@ -4,7 +4,6 @@
 import { nowInfo_ } from './gas/core.js';
 import { rosterRange } from './roster.js';
 
-const MAX_NHOM = 1500;
 const DON = 10;      // xác nhận từ 10 nhóm trong 10 phút → báo QL
 const SO_SOAT = 5;   // số nhóm bốc ngẫu nhiên để QL kiểm lại mỗi kỳ (kỳ nhỏ: 1/5 số nhóm)
 const now = () => Date.now();
@@ -269,24 +268,11 @@ export function kkRoutes(H) {
 
     /* ---------- danh mục ngành / nhóm hàng ---------- */
     'GET /api/kk/dm': async (env, req) => { await session(env, req, 2); return catalog(env); },
-    /** {nhap:[{ma,ten,nganh?,erp?}]} thêm nhóm mới từ ERP (nhóm đã có: chỉ cập nhật tên) · {sua:{ma,ten,nganh,dung}} · {them:{…}} · {dung:{ma:0|1}} · {xoa:ma} */
+    /** {sua:{ma,ten,nganh,dung}} · {them:{…}} · {dung:{ma:0|1}} · {xoa:ma} */
     'POST /api/kk/dm': async (env, req) => {
       await session(env, req, 2);
       const b = await body(req), D = env.DB, cat = await catalog(env), co = new Map(cat.map(x => [x.ma, x]));
       const one1 = x => { const o = { ma: clean(x.ma, 15), ten: clean(x.ten), nganh: clean(x.nganh, 40), erp: clean(x.erp, 80) }; if (!isMa(o.ma)) fail(400, 'Mã nhóm chưa đúng' + (o.ma ? ': ' + o.ma : '') + '.'); if (!o.ten) fail(400, 'Chưa có tên nhóm ' + o.ma + '.'); return o; };
-      if (Array.isArray(b.nhap)) {
-        if (!b.nhap.length || b.nhap.length > MAX_NHOM) fail(400, 'Danh mục trống hoặc quá dài.');
-        const st = [], thay = new Set(); let moi = 0, doiTen = 0, off = 0;
-        b.nhap.map(one1).forEach(x => {
-          if (thay.has(x.ma)) return; thay.add(x.ma);
-          const c = co.get(x.ma);
-          if (!c && /\boff\b/i.test(x.ten)) { off++; return; }   // nhóm ERP đã ngưng (anh dặn bỏ)
-          if (!c) { moi++; st.push(D.prepare('INSERT INTO kk_nhom(ma,ten,nganh,erp,dung) VALUES(?,?,?,?,0)').bind(x.ma, x.ten, x.nganh, x.erp)); }
-          else if (c.ten !== x.ten) { doiTen++; st.push(D.prepare('UPDATE kk_nhom SET ten=? WHERE ma=?').bind(x.ten, x.ma)); }
-        });
-        await batch(env, st);
-        return { moi, doiTen, off, thieu: cat.filter(x => x.dung && !thay.has(x.ma)).map(x => x.ma + ' - ' + x.ten) };
-      }
       if (b.them) { const x = one1(b.them); if (co.has(x.ma)) fail(400, 'Mã ' + x.ma + ' đã có: ' + co.get(x.ma).ten + '.'); await D.prepare('INSERT INTO kk_nhom(ma,ten,nganh,erp,dung) VALUES(?,?,?,?,1)').bind(x.ma, x.ten, x.nganh, x.erp).run(); return { ok: true }; }
       if (b.sua) { const x = one1(b.sua); if (!co.has(x.ma)) fail(404, 'Không thấy nhóm.'); await D.prepare('UPDATE kk_nhom SET ten=?,nganh=?,dung=? WHERE ma=?').bind(x.ten, x.nganh, b.sua.dung ? 1 : 0, x.ma).run(); return { ok: true }; }
       if (b.xoa) { await D.prepare('DELETE FROM kk_nhom WHERE ma=?').bind(String(b.xoa)).run(); return { ok: true }; }
