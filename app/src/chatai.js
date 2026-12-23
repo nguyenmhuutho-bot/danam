@@ -45,29 +45,31 @@ async function get(url, ms) {
   return r.text();
 }
 /** Ảnh sản phẩm: ĐMX bọc link dạng img.tgdd.vn/…f_webp…/https://cdn.tgdd.vn/….jpg → lấy link gốc jpg/png (Facebook không nhận webp) */
-export function rawImg(html) {
-  for (const m of String(html || '').matchAll(/(?:data-src|data-original|src|srcset)="([^"]+)"/gi)) {
-    let u = m[1].split(/\s/)[0]; try { u = decodeURIComponent(u); } catch (e) {}
+export function rawImg(html, last) {
+  let out = '';
+  for (const m of String(html || '').matchAll(/(?:data-src|data-original|srcset|src)="([^"]+)"/gi)) {
+    let u = m[1].replace(/&amp;/g, '&').split(/\s/)[0]; try { u = decodeURIComponent(u); } catch (e) {}
     u = u.slice(Math.max(u.lastIndexOf('https://'), u.lastIndexOf('http://'), 0));
     if (u.startsWith('//')) u = 'https:' + u;
-    if (/^https:\/\/[^/]*(tgdd|dienmayxanh)[^?]*\.(jpg|jpeg|png)(\?.*)?$/i.test(u) && !/icon|logo|label|frame|khung|sticker/i.test(u)) return u;
+    if (/^https:\/\/[^/]*(tgdd|dienmayxanh)[^?]*\.(jpg|jpeg|png)(\?.*)?$/i.test(u) && !/icon|logo|label|frame|khung|sticker/i.test(u)) { out = u; if (!last) return u; }
   }
-  return '';
+  return out;
 }
 /** Tìm sản phẩm trên web ĐMX → [{ name, url }] (tối đa n) – không lấy giá */
 export async function dmxSearch(q, n) {
-  const h = await get(DMX + '/tim-kiem?key=' + encodeURIComponent(q), 9000);
-  const out = [], seen = new Set();
-  const re = /<a\b[^>]*href="(\/[a-z0-9-]+\/[a-z0-9-]+)"[^>]*>([\s\S]*?)<\/a>/gi;
-  let m;
+  const h = await get(DMX + '/tim-kiem?key=' + encodeURIComponent(q), 6000);
+  const out = [], seen = new Set(), imgs = {};
+  const re = /<a\b[^>]*href="(\/[a-z0-9-]+\/[a-z0-9-]+)[^"]*"[^>]*>([\s\S]*?)<\/a>/gi;
+  let m, prev = 0;
   while ((m = re.exec(h)) && out.length < (n || 5)) {
     const href = m[1], inner = m[2];
+    if (!imgs[href]) imgs[href] = rawImg(inner);   // 23/12: ảnh nằm ở 1 thẻ a riêng (cùng link) đứng trước thẻ a có tên
     if (seen.has(href) || /^\/(kinh-nghiem-hay|tin-tuc|khuyen-mai|tra-gop|bao-hanh|lich-su-mua-hang|he-thong|tim-kiem|sim-so)/.test(href)) continue;
     const t = /<h3[^>]*>([\s\S]*?)<\/h3>/i.exec(inner) || /title="([^"]{8,160})"/i.exec(m[0]);
     const name = strip(t ? t[1] : '').replace(/\s+/g, ' ').trim();
     if (!name || name.length < 8 || /\d[\d.]*\s*₫|\d[\d.]{4,}đ/.test(name)) continue;
-    const img = rawImg(inner);
-    seen.add(href); out.push(img ? { name, url: DMX + href, img } : { name, url: DMX + href, img, raw: (inner.match(/<img\b[^>]*>/gi) || []).join(' ').slice(0, 500) || inner.slice(0, 300) });
+    const seg = h.slice(Math.max(prev, m.index - 6000), m.index), img = imgs[href] || rawImg(seg, true); prev = re.lastIndex;
+    seen.add(href); out.push(img ? { name, url: DMX + href, img } : { name, url: DMX + href, img: '', raw: (seg.match(/<img\b[^>]*>/gi) || []).join(' ').slice(-600) || seg.slice(-400) });
   }
   return out;
 }
@@ -233,6 +235,12 @@ export function soat(msgs, c) {
 /** Bỏ các câu sai còn lại sau khi đã cho viết lại */
 export const boCau = (msgs, L) => msgs.map(m => cau(m).filter(s => !L.some(x => x.f(s))).join(' ')).filter(s => s.replace(/^dạ[\s,.]*/i, '').length > 3);
 
+/** Chưa biết khách là anh hay chị mà AI lỡ gọi 1 bên → nói trống / "mình" */
+export const boXung = m => m.replace(/(anh|chị)( chị| anh|\/chị|\/anh)(?!\p{L})/giu, x => x.replace(/n/gi, c => c + '\u0001').replace(/ị/gi, c => c + '\u0001'))
+  .replace(/(^|[^\p{L}/])(nha|nhé|nghen|ạ) (anh|chị)(?=\s*([.,!?…]|$))/giu, '$1$2')
+  .replace(/(không|chưa|thế|vậy|nào|gì) (anh|chị)(?=\s*\?)/giu, '$1 ạ')
+  .replace(/(^|[^\p{L}/])(anh|chị)(?![\p{L}\u0001])/giu, (x, a, b) => a + (/^[AC]/.test(b) ? 'Mình' : 'mình')).replace(/\u0001/g, '');
+
 /** Chọn câu nhân viên đã trả lời gần giống tình huống này nhất */
 export function exFor(ex, need, lastIn) {
   const W = new Set(toks([need && need.sp, need && need.hang, lastIn].filter(Boolean).join(' ')).map(t => t.p).filter(w => w.length > 2));
@@ -263,7 +271,9 @@ export async function aiReply(o) {
   if (tim && !N.xong) {
     try {
       const seen = new Set(o.shown || []);
-      for (const q of [tim, [N.sp, N.hang].filter(Boolean).join(' '), plain(tim)].filter((q, i, a) => q && a.indexOf(q) === i)) { list = await dmxSearch(q, o.more ? 12 : 6); if (list.length) break; }
+      let loi = '';   // web có lúc treo với từ khoá dài ("máy lạnh Daikin 1.5 HP") → thử từ khoá ngắn hơn
+      for (const q of [tim, [N.sp, N.hang].filter(Boolean).join(' '), N.sp].filter((q, i, a) => q && a.indexOf(q) === i)) { try { list = await dmxSearch(q, o.more ? 12 : 6); loi = ''; } catch (e) { loi = q + ': ' + e.message; } if (list.length) break; }
+      if (loi && !list.length) throw new Error(loi);
       if (o.more) list = list.filter(p => !seen.has(p.url)).slice(0, 6);
       if (list.length) {
         ctx += 'SẢN PHẨM TÌM THẤY TRÊN DIENMAYXANH.COM với từ khoá "' + tim + '" (số thứ tự dùng cho trường "pick"):\n' + list.map((p, i) => (i + 1) + '. ' + p.name + (seen.has(p.url) ? ' (đã gửi khách rồi)' : '')).join('\n') + '\n';
@@ -349,7 +359,7 @@ ${hieu ? 'EM ĐÃ HIỂU: ' + hieu + '.\n' : ''}Viết tin trả lời cho tin c
   const shown = new Set(o.shown || []);
   let prods = (Array.isArray(out.pick) ? out.pick : []).map(n => list[+n - 1]).filter(Boolean).filter((p, i, a) => a.indexOf(p) === i && !shown.has(p.url)).slice(0, o.src === 'fb' ? 3 : 2);
   if (N.nsach) prods = [];   // chưa biết giá từng mẫu
-  msgs = boDa(msgs, o.hist);
+  msgs = boDa(xx ? msgs : msgs.map(boXung), o.hist);
   return { msgs, prods, handoff, note, sum: String(out.sum || '').slice(0, 160), tag: out.tag === 'tv' || out.tag === 'hen' ? out.tag : '', offtopic: !!out.offtopic, src, pq: tim, err: errL.join(' · ').slice(0, 300),
     need: N, gia, np, fix, model: g.model };
 }
