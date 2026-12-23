@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Trạm in 58250</title>
+<link rel="icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{min-height:100%;background:#0B1B3F;color:#fff;font:500 15px/1.5 "Be Vietnam Pro",system-ui,sans-serif}
+body{display:flex;flex-direction:column;align-items:center;padding:28px 20px}
+main{width:100%;max-width:460px}
+h1{font-size:15px;font-weight:700;color:#F5C330;margin-bottom:20px}
+button{font:inherit;cursor:pointer;border:0;color:inherit;background:none}
+button:focus-visible{outline:3px solid #F5C330;outline-offset:2px}
+.tt{display:flex;align-items:center;gap:14px;font-size:28px;font-weight:800;line-height:1.2;letter-spacing:-.01em}
+.tt i{flex:none;width:16px;height:16px;border-radius:50%;background:#94A3B8}
+.tt.g i{background:#22C55E}.tt.v i{background:#F5C330;animation:n 1s infinite}.tt.r i{background:#F43F5E}
+@keyframes n{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.tt i{animation:none}}
+.mo{margin-top:8px;color:#C6CFE2}
+.ma{font-size:64px;font-weight:800;letter-spacing:.08em;line-height:1;margin:22px 0 14px;color:#F5C330;font-variant-numeric:tabular-nums}
+.b{display:flex;width:100%;min-height:52px;align-items:center;justify-content:center;border-radius:14px;background:#F5C330;color:#0B1B3F;font-weight:800;font-size:16px;margin-top:18px;padding:0 16px}
+.b.p{background:rgba(255,255,255,.12);color:#fff;margin-top:10px}
+ol{padding-left:22px;margin-top:16px;color:#E6EBF5}
+li+li{margin-top:8px}
+section{margin-top:30px;border-top:1px solid rgba(255,255,255,.16);padding-top:16px}
+h2{font-size:14px;font-weight:700;color:#C6CFE2;margin-bottom:8px}
+.l{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:14px}
+.l+.l{border-top:1px solid rgba(255,255,255,.08)}
+.l span:last-child{flex:none;color:#C6CFE2}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>Trạm in 58250 · Điện Máy Xanh 07 Lê Văn Hiến</h1>
+  <div class="tt" id="tt" role="status"><i></i><span>Đang mở</span></div>
+  <p class="mo" id="mo"></p>
+  <div id="nd"></div>
+  <section id="ls" hidden><h2>Đã in trên máy này</h2><div id="lsb"></div></section>
+</main>
+<script>
+/* Trạm in (4.42.0): mở trên máy tính nối máy in. ?td=1 = chạy từ file cài (Chrome --kiosk-printing), tự in không hỏi. Máy chủ: src/tramin.js */
+(function () {
+  const TD = /[?&]td=1/.test(location.search) ? 1 : 0, KH = 'tramKhoa', LS = 'tramLs', $ = i => document.getElementById(i), nghi = ms => new Promise(r => setTimeout(r, ms));
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  let khoa = localStorage.getItem(KH) || '', V = '', ten = '', dangMo = '';
+  async function J(p, d) {
+    const r = await fetch('/api/in/' + p, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Tram': khoa }, body: JSON.stringify(d || {}), signal: AbortSignal.timeout(50000) }), j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(j.error || 'Lỗi ' + r.status); e.status = r.status; throw e; } return j;
+  }
+  function man(k, cl, tt, mo, nd) { if (dangMo === k) return; dangMo = k; $('tt').className = 'tt ' + cl; $('tt').lastElementChild.textContent = tt; $('mo').textContent = mo || ''; $('nd').innerHTML = nd || ''; document.title = tt + ' · Trạm in'; }
+  const ls = () => { let a = []; try { a = JSON.parse(localStorage.getItem(LS)) || []; } catch (e) {} return a; };
+  function veLs() { const a = ls(); $('ls').hidden = !a.length; $('lsb').innerHTML = a.map(x => '<div class="l"><span>' + esc(x.t) + '</span><span>' + esc(x.h) + '</span></div>').join(''); }
+  function ghi(t) { const d = new Date(), h = d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + d.getDate() + '/' + (d.getMonth() + 1); localStorage.setItem(LS, JSON.stringify([{ t, h }].concat(ls()).slice(0, 8))); veLs(); }
+
+  /* File cài cho Windows: chạy Chrome riêng ở chế độ tự in, chép vào Startup để bật máy là chạy. Chỉ dùng chữ không dấu (cmd đọc sai dấu) */
+  function fileCai() {
+    const D = ['@echo off', 'rem Tram in 58250: mo Chrome che do tu in, tu chay khi bat may', 'set "U=' + location.origin + '/tram?td=1"', 'set "B="',
+      'if exist "%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe" set "B=%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe"',
+      'if not defined B if exist "%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe" set "B=%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe"',
+      'if not defined B if exist "%LocalAppData%\\Google\\Chrome\\Application\\chrome.exe" set "B=%LocalAppData%\\Google\\Chrome\\Application\\chrome.exe"',
+      'if not defined B if exist "%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe" set "B=%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe"',
+      'if not defined B if exist "%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe" set "B=%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe"',
+      'if not defined B goto thieu',
+      'set "S=%AppData%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\TramIn58250.bat"',
+      'if /i not "%~f0"=="%S%" copy /y "%~f0" "%S%" >nul 2>&1',
+      'start "" "%B%" --user-data-dir="%LocalAppData%\\TramIn58250" --no-first-run --no-default-browser-check --kiosk-printing --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --window-size=540,760 --app="%U%"',
+      'exit /b', ':thieu', 'echo Khong thay Chrome tren may nay. Cai Chrome roi mo lai file nay.', 'pause', ''];
+    return D.join('\r\n');
+  }
+  window._fileCai = fileCai;
+  function taiCai() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([fileCai()], { type: 'application/octet-stream' })); a.download = 'TramIn58250.bat'; document.body.appendChild(a); a.click(); a.remove(); }
+
+  /* ---------- in ---------- */
+  function napPop() { return window.POP5 ? Promise.resolve() : new Promise((r, x) => { const e = document.createElement('script'); e.src = '/popup.js?v=' + encodeURIComponent(V); e.onload = r; e.onerror = () => { e.remove(); x(new Error('Chưa tải được phần dựng popup')); }; document.head.appendChild(e); }); }
+  /** Mở lệnh in của trình duyệt trong khung ẩn. Khung cũ chỉ gỡ khi có lệnh mới: gỡ sớm thì mất tờ in */
+  function inPdf(f) {
+    return new Promise((r, x) => {
+      const cu = $('khung'); if (cu) { URL.revokeObjectURL(cu.src); cu.remove(); }
+      const g = document.createElement('iframe'), h = setTimeout(() => x(new Error('Chrome không mở được file in')), 20000); g.id = 'khung'; g.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';
+      g.onload = async () => { clearTimeout(h); await nghi(400); try { g.contentWindow.focus(); g.contentWindow.print(); r(); } catch (e) { x(e); } }; g.src = URL.createObjectURL(f); document.body.appendChild(g);
+    });
+  }
+  async function lam(id) {
+    const l = await J('nhan', { id }); if (!l.id) return; const tt = l.n + ' popup, ' + l.t + ' tờ', o = l.d.o; let nhip = 0;
+    try {
+      man('in' + id, 'v', 'Đang in ' + l.t + ' tờ', l.by + ' gửi · ' + tt + ' · giấy ' + o.giayIn.toUpperCase()); await napPop();
+      const [y, m, d] = String(l.d.ngay || '').split('-'), f = await window.POP5._t.dung(l.d.ds.flatMap(p => Array(p.n).fill(p)), Object.assign({}, o, d ? { ngay: d + '/' + m + '/' + y } : {}));
+      await inPdf(f);
+      if (TD) await nghi(3000 + l.t * 900);   // chờ Chrome đẩy hết trang sang máy in rồi mới nhận lệnh kế
+      else {
+        nhip = setInterval(() => J('cho', { td: TD, nhanh: 1 }).catch(() => {}), 40000);
+        man('hoi' + id, 'v', 'Bấm In trong hộp thoại', l.by + ' gửi · ' + tt + ' · giấy ' + o.giayIn.toUpperCase() + ', tỉ lệ 100%', '<button class="b" id="xg" type="button">Đã in xong</button><button class="b p" id="lai" type="button">Mở lại hộp thoại in</button>');
+        await new Promise(r => { $('xg').onclick = r; $('lai').onclick = () => inPdf(f).catch(() => {}); });
+      }
+      ghi(l.by + ': ' + tt); await J('bao', { id, ok: 1 });
+    } catch (e) { await J('bao', { id, ok: 0, err: e.message }).catch(() => {}); ghi(l.by + ': lỗi ' + e.message); } finally { clearInterval(nhip); }
+  }
+
+  /* ---------- vòng chờ lệnh ---------- */
+  async function xinMa() { const r = await J('ma', { td: TD }); khoa = r.khoa; localStorage.setItem(KH, khoa); }
+  function chuaCai() {
+    man('cai', '', 'Chưa kết nối', 'Cài 1 lần trên máy tính đang nối máy in.', '<ol><li>Đặt máy in này làm máy in mặc định của Windows, khổ giấy A4, in đen trắng.</li><li>Bấm nút dưới, rồi mở file vừa tải. Windows hỏi thì chọn Vẫn giữ, Vẫn chạy.</li><li>Cửa sổ Trạm in mở ra cùng mã 6 số. Nhập mã đó trong app 58250.</li></ol><button class="b" id="tai" type="button">Tải file cài</button><button class="b p" id="dung" type="button">Không cài, dùng luôn cửa sổ này</button><p class="mo">Dùng luôn cửa sổ này thì mỗi lần in phải có người bấm In ở máy tính.</p>');
+    $('tai').onclick = taiCai; $('dung').onclick = async () => { try { await xinMa(); vong(); } catch (e) { $('mo').textContent = e.message; } };
+  }
+  async function vong() {
+    let loi = 0;
+    for (;;) {
+      const t0 = Date.now();
+      try {
+        if (!khoa) { if (!TD) return chuaCai(); await xinMa(); }
+        const r = await J('cho', { td: TD, ten, nhanh: V ? 0 : 1 }); loi = 0; if (V && r.v !== V) return location.reload(); V = r.v;
+        ten = r.ten || ''; if (r.ma) man('ma' + r.ma, 'v', 'Chờ kết nối', 'Mở app 58250 trên điện thoại: In popup giá › Máy in › Kết nối máy in ở siêu thị, rồi nhập mã này.', '<div class="ma">' + r.ma.slice(0, 3) + ' ' + r.ma.slice(3) + '</div><p class="mo">Mã dùng được trong 15 phút, hết hạn thì tự đổi mã mới.</p>');
+        else { man('ok' + r.ten, 'g', 'Sẵn sàng in', r.ten + (TD ? ' · có lệnh là tự in' : ' · có lệnh thì hộp thoại in hiện ra') + '. Cứ để cửa sổ này mở, thu nhỏ được.', window.chrome ? '' : '<p class="mo">Trang này cần mở bằng Chrome hoặc Edge.</p>'); if (r.lenh) { await lam(r.lenh); dangMo = ''; continue; } }
+        if (Date.now() - t0 < 1000) await nghi(1000);
+      } catch (e) {
+        if (e.status === 401) { khoa = ''; localStorage.removeItem(KH); dangMo = ''; continue; }
+        loi++; man('mat', 'r', 'Mất kết nối', 'Đang thử lại. Kiểm tra mạng của máy tính. (' + e.message + ')'); await nghi(Math.min(30, loi * 3) * 1000);
+      }
+    }
+  }
+  /* Màn hình đang mở thì giữ máy khỏi ngủ */
+  const thuc = () => { if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request('screen').catch(() => {}); }; document.addEventListener('visibilitychange', thuc); thuc();
+  veLs(); vong();
+})();
+</script>
+</body>
+</html>

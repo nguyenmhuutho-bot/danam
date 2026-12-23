@@ -12,7 +12,7 @@ self.addEventListener('fetch', e => {
   if (r.method !== 'GET') return;
   const font = /fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);
   if (u.origin === location.origin) {
-    if (u.pathname.startsWith('/api/') || u.pathname === '/sw.js' || /^\/pgs(\.html)?$/.test(u.pathname) || u.search.includes('google=')) return;
+    if (u.pathname.startsWith('/api/') || u.pathname === '/sw.js' || /^\/(pgs|tram)(\.html)?$/.test(u.pathname) || u.search.includes('google=')) return;
   } else if (!font) return;
   const key = u.origin === location.origin && (u.pathname === '/' || u.pathname === '/index.html') ? '/' : r;
   e.respondWith((async () => {
