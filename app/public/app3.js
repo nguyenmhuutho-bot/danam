@@ -481,6 +481,9 @@ header.top.mini h1{font-size:21px}
 header.top small{color:var(--a-mut)}
 .th-b{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--a-card);color:var(--a-ink);box-shadow:var(--a-sh);flex:none;transition:transform .2s var(--a-spring)}
 .th-b:active{transform:scale(.9)}
+/* 4.46: QL/Trưởng ca: chuông nằm cạnh nút sáng/tối, chỗ cũ ở thanh dưới là nút Giao việc */
+.tb-top{position:relative}.tb-top[hidden]{display:none}.tb-top.on{background:var(--a-navy);color:#fff}html[data-theme=dark] .tb-top.on{color:#111}
+.tb-top em{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--a-red);color:#fff;font:800 11.5px/20px "Be Vietnam Pro",system-ui;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--a-bg)}.tb-top em[hidden]{display:none}
 .th-b svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .u041,.gy-fab{display:none!important}
 /* thẻ tiến độ */
@@ -1194,7 +1197,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       if (lastDone !== null && d > lastDone && d === xs.length && xs.length) setTimeout(() => { confetti(true); tone([[784, .15], [1046, .15], [1318, .15], [1568, .5, .22]]); }, 450);
       lastDone = d;
     }
-    navPg();
+    navPg(); navQl();
     const TS = tiles(), first = TS.sec[0][2];
     const left = isAdmin() || !S.me ? '' : first.reduce((n2, t) => n2 + (t.n ? t.n - t.d : 0), 0);
     let ix = 0;
@@ -1203,7 +1206,9 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       (g[1] === 'dg' ? '<div class="dg dg3">' + g[2].map(t => cardHtml(t, ix++)).join('') + '</div>' : g[1] === 'og' ? '<div class="dg dg3">' + g[2].map(t => ogHtml(t, ix++)).join('') + '</div>' : '<div class="ml">' + g[2].map(g[1] === 'ov' ? ovRow : rowHtml).join('') + '</div>')).join('') + (B4 ? B4.home('bot') : '');
     if (lvl() >= 2 && st && st.dateLabel) {   // 4.12: dòng dưới lời chào = ngày · số việc cần xử lý
       const m = el.querySelector('.b4x[data-n],.b4ok'), lb = $('todayLbl'), n = m ? +m.dataset.n || 0 : 0;
-      if (lb) lb.textContent = st.dateLabel.replace(/\/\d{4}$/, '') + (n ? ' · ' + n + ' việc cần xử lý' : m ? ' · Không có việc tồn' : '');
+      let ng = st.dateLabel.replace(/\/\d{4}$/, '');
+      if (innerWidth < 390) ng = ng.replace('Chủ nhật', 'CN').replace(/^Thứ ([^\s,]+)/, (x, t) => 'T' + ({ Hai: 2, Ba: 3, Tư: 4, Năm: 5, Sáu: 6, Bảy: 7 }[t] || t));   // máy hẹp: có thêm chuông nên rút gọn cho vừa 1 dòng
+      if (lb) lb.textContent = ng + (n ? ' · ' + n + ' việc cần xử lý' : m ? ' · Không có việc tồn' : '');
     }
     animIn(el);
     if (window.UXFX) { if (st && !CVSK) { CVSK = 1; UXFX.bloom(el); setTimeout(() => el.classList.add('fx-seen'), 900); } UXFX.odo(el); UXFX.flameMount(el); }
@@ -1286,9 +1291,9 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       T('bshare', 'Bài share Fanpage', 'fb', 'blue', { go: shareSheet }),
       T('cvqlcf', 'CVQL · Tampermonkey', 'clip', 'ink', { go: cvqlCfgSheet })]);
     if (k === 'hn') return groupSheet('Hôm nay', [T('th', 'Tổng hợp', 'th', 'amber', { go: sumSheet }), T('pct', 'Nhiệm vụ phân công', 'users', 'amber', { go: pcTeamSheet })].concat(sub(['sang', 'chieu', 'tiktok', 'vesinh']), [T('vsmap', 'Sơ đồ vệ sinh', 'map', 'green', { go: () => screen('vs') })]));
-    if (k === 'gtb') return groupSheet('Gửi thông báo · Giao việc', [
-      T('tbx', 'Gửi thông báo', 'tb', 'red', { sub: 'Khẩn, hẹn giờ, theo ca', go: () => screen('bell', 'Gửi thông báo') }),
-      T('gv', 'Giao việc', 'send', 'indigo', { sub: 'Có hạn chót, cần ảnh', go: () => giaoSheet() })]);
+    if (k === 'gtb') return groupSheet('Giao việc · Thông báo', [
+      T('gv', 'Giao việc', 'clip', 'indigo', { sub: 'Có hạn chót, cần ảnh', go: () => giaoSheet() }),
+      T('tbx', 'Tạo thông báo', 'mega', 'red', { sub: 'Khẩn, hẹn giờ, theo ca', go: () => screen('bell', 'Tạo thông báo') })]);
     if (k === 'nh') return nhacSheet();
     if (k === 'gv') return giaoSheet();
     if (k === 'qnv') return groupSheet('Nhân viên & mật khẩu', [
@@ -2427,6 +2432,21 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     if (pg) { b.removeAttribute('data-tab'); b.dataset.a3 = 'bh'; b.setAttribute('aria-label', 'Bán hàng'); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg>Bán hàng'; }
     else { b.removeAttribute('data-a3'); b.dataset.tab = 'db'; b.setAttribute('aria-label', 'Số liệu'); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/></svg>Số liệu'; }
   }
+  /* 4.46: QL/Trưởng ca: chuông Thông báo lên đầu trang (#tbTop), chỗ đó ở thanh dưới thành Giao việc (giao việc + tạo thông báo). NV, PG giữ như cũ.
+     Số đỏ #bell58n chỉ có 1, chuyển qua lại giữa 2 nút. */
+  function navQl() {
+    const top = $('tbTop'), em = $('bell58n'), b = document.querySelector('.tb4 [data-a3=gtb], .tb4 [data-tab=tb]'); if (!top || !em || !b) return;
+    const ql = isAdmin(); if (ql === (b.dataset.a3 === 'gtb')) return;
+    if (ql) {
+      top.appendChild(em); b.removeAttribute('data-tab'); b.dataset.a3 = 'gtb'; b.classList.remove('on'); b.setAttribute('aria-label', 'Giao việc, tạo thông báo'); b.setAttribute('aria-haspopup', 'dialog');
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M12 9.5v6M9 12.5h6"/></svg>Giao việc';
+    } else {
+      b.removeAttribute('data-a3'); b.removeAttribute('aria-haspopup'); b.dataset.tab = 'tb'; b.setAttribute('aria-label', 'Thông báo');
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5a2.2 2.2 0 0 0 4 0"/></svg>' + 'Thông báo'; b.appendChild(em);
+    }
+    top.hidden = !ql; badge();
+    if (window.ux041) ux041((hasS() && S.main) || 'cv');
+  }
   /* ---------------- Dashboard ---------------- */
   function drawDb() {
     // Dashboard 1896 (/dash = dash.html trong khung, tự đặt chiều cao = nội dung, cả trang cuộn 1 lần): ADMIN thấy hết, NV thấy tổng siêu thị + số của mình
@@ -2520,9 +2540,10 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     if (LS.get('coach3')) return;
     const steps = [
       ['.tb4 [data-tab=cv]', 'Hôm nay', 'Việc cần làm ngay, số tháng của bạn và mọi việc hằng ngày.'],
-      ['.tb4 [data-tab=tb]', 'Thông báo', 'Tin từ Quản lý. Đọc xong bấm “Hoàn tất” để Quản lý biết bạn đã làm.'],
+      isAdmin() ? ['.tb4 [data-a3=gtb]', 'Giao việc', 'Giao việc có hạn chót và tạo thông báo cho nhân viên.'] : ['.tb4 [data-tab=tb]', 'Thông báo', 'Tin từ Quản lý. Đọc xong bấm “Hoàn tất” để Quản lý biết bạn đã làm.'],
       ['.tb4 [data-a3=toi]', 'Tôi', 'Lịch, chuyên cần, vi phạm, góp ý và tài khoản của bạn.']
     ];
+    if (isAdmin()) steps.splice(2, 0, ['#tbTop', 'Thông báo', 'Chuông báo nằm ở đây. Số đỏ là tin khẩn và việc cần làm chưa đọc.']);
     let i = 0;
     const w = document.createElement('div'); w.className = 'co'; w.innerHTML = '<div class="co-h"></div><div class="co-t" role="dialog" aria-live="polite"><b></b><p></p><div class="row"><span></span><button class="a3-btn sec sm" data-x="skip">Bỏ qua</button><button class="a3-btn sm" data-x="next">Tiếp</button></div></div>';
     document.body.appendChild(w);
@@ -2532,7 +2553,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       Object.assign(hl.style, { left: r.left - 6 + 'px', top: r.top - 6 + 'px', width: r.width + 12 + 'px', height: r.height + 12 + 'px' });
       t.querySelector('b').textContent = s[1]; t.querySelector('p').textContent = s[2]; t.querySelector('span').textContent = (i + 1) + '/' + steps.length;
       t.querySelector('[data-x=next]').textContent = i === steps.length - 1 ? 'Bắt đầu' : 'Tiếp';
-      t.style.top = Math.max(20, r.top - t.offsetHeight - 24) + 'px';
+      t.style.top = (r.top < innerHeight / 2 ? r.bottom + 24 : Math.max(20, r.top - t.offsetHeight - 24)) + 'px';
     };
     const end = () => { LS.set('coach3', '1'); w.remove(); };
     w.onclick = e => { const b = e.target.closest('[data-x]'); if (!b) return; if (b.dataset.x === 'skip') return end(); if (++i >= steps.length) return end(); draw(); };
@@ -2548,6 +2569,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     if (A === 'gopy') return gopy();
     if (A === 'toi') return window.B4 ? B4.toiSheet() : gopy();
     if (A === 'bh') return pgSales();
+    if (A === 'gtb') return tileGo('gtb');
     if (A === 'cta') {
       e.stopPropagation(); const g = a.dataset.go;
       if (g === 'th') return sumSheet();
@@ -2598,7 +2620,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     const b = e.target.closest('.tb4 [data-tab]'); if (!b) return;
     if (window.setTab) setTab(b.dataset.tab);
   });
-  window.ux041 = tab => document.querySelectorAll('.tb4 [data-tab]').forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
+  window.ux041 = tab => document.querySelectorAll('.tb4 [data-tab], .tb-top').forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
   document.addEventListener('change', e => {
     if (e.target.matches('[data-a3=sumd]') && e.target.value) { SUM.date = e.target.value; if (SUM.sheet && SUM.sheet.reload) SUM.sheet.reload(); }
   });

@@ -266,7 +266,7 @@
   function lock(on) { document.body.style.overflow = on ? 'hidden' : ''; }
   function navOn(on) {
     const b = document.querySelector('.tb4 [data-chat=nav]');
-    if (on) { document.querySelectorAll('.tb4 button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-current', x === b ? 'page' : 'false'); }); }
+    if (on) { document.querySelectorAll('.tb4 button, .tb-top').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-current', x === b ? 'page' : 'false'); }); }
     else if (b) { b.classList.remove('on'); b.setAttribute('aria-current', 'false'); if (window.ux041) ux041((typeof S !== 'undefined' && S.main) || 'cv'); }
   }
   function closeList() { if (C.z && !C.z.el.hidden) { C.z.el.hidden = true; lock(false); navOn(false); badge(); } }
@@ -843,7 +843,7 @@
   }
   // bấm nút Tin nhắn ở thanh dưới; bấm nút khác thì đóng màn tin nhắn
   document.addEventListener('click', e => {
-    const b = e.target.closest('.tb4 button'); if (!b) return;
+    const b = e.target.closest('.tb4 button, .tb-top'); if (!b) return;
     if (b.dataset.chat === 'nav') { e.stopPropagation(); return list(); }
     closeChat(); closeList();
   }, true);

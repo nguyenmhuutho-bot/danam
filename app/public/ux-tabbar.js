@@ -5,6 +5,7 @@
    2. icon tab vừa chọn bật lên; Thông báo lắc chuông (#074 u074-ring .9s)
    3. số đỏ nảy khi tăng (#074: scale 1 → 1.5 → 1, 450ms); tin khẩn chưa đọc → chuông lắc mỗi 6 giây
    4. rung nhẹ khi đổi tab (Android: vibrate; iPhone iOS 18+: công tắc ẩn)
+   Từ 4.46.0 chuông của QL nằm ở đầu trang (#tbTop, app3 navQl): vẫn lắc / nảy số như khi ở thanh dưới.
    Từ 4.45.1 thanh dán sát đáy, luôn hiện: bỏ kiểu cuộn xuống thì ẩn. Chỉ ẩn khi khung Số liệu mở lớp phủ (UXTB.hide).
    Không sửa code đổi tab cũ: chỉ theo dõi lớp .on trên các nút. Giảm chuyển động → tắt hết. */
 (function () {
@@ -19,12 +20,12 @@
     '.tb4 button svg{transform-origin:50% 60%}' +
     '.tb4 button.tbx-pop svg{animation:tbxPop .5s cubic-bezier(.34,1.7,.5,1)}' +
     '@keyframes tbxPop{0%{transform:none}35%{transform:translateY(-5px) scale(1.14)}100%{transform:none}}' +
-    '.tb4 button.tbx-ring svg{transform-origin:50% 15%;animation:tbxRing .9s cubic-bezier(.2,.8,.2,1)}' +
+    '.tb4 button.tbx-ring svg,.tb-top.tbx-ring svg{transform-origin:50% 15%;animation:tbxRing .9s cubic-bezier(.2,.8,.2,1)}' +
     '@keyframes tbxRing{10%{transform:rotate(18deg)}25%{transform:rotate(-16deg)}40%{transform:rotate(12deg)}55%{transform:rotate(-8deg)}70%{transform:rotate(4deg)}}' +
     '.tb4.tbx-hh{visibility:hidden}' +
     '.tbx-hap{position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none}' +
     '@media (min-width:1024px){.tb4 .tbx-p{border-radius:14px}}' +
-    '@media (prefers-reduced-motion:reduce){.tb4 .tbx-p,.tb4 button{transition:none!important}.tb4 button svg{animation:none!important}}';
+    '@media (prefers-reduced-motion:reduce){.tb4 .tbx-p,.tb4 button{transition:none!important}.tb4 button svg,.tb-top svg{animation:none!important}}';
   document.head.appendChild(css);
 
   let nav, pill, lastOn = null, ready = false;
@@ -33,13 +34,14 @@
     if (!nav || !pill) return;
     const b = nav.querySelector('button.on');
     if (!b || b.offsetParent === null) { pill.classList.remove('on'); return; }
+    if (!pill.classList.contains('on')) animate = false;   // đang ẩn (vừa ở tab Thông báo của QL) thì hiện đúng chỗ, không trượt từ chỗ cũ
     if (!animate || RM.matches) pill.style.transition = 'none';
     pill.style.setProperty('--x', b.offsetLeft + 'px');
     pill.style.setProperty('--y', b.offsetTop + 'px');
     pill.style.setProperty('--w', b.offsetWidth + 'px');
     pill.style.setProperty('--h', b.offsetHeight + 'px');
-    pill.classList.add('on');
     if (!animate || RM.matches) { void pill.offsetWidth; pill.style.transition = ''; }
+    pill.classList.add('on');
   }
 
   function anim(b, cls) {
@@ -54,7 +56,8 @@
     const first = lastOn === null && !ready;
     lastOn = b;
     place(!first);
-    if (!first && b) { anim(b, isBell(b) ? 'tbx-ring' : 'tbx-pop'); haptic(); }
+    const t = b || document.querySelector('.tb-top.on');
+    if (!first && t) { anim(t, isBell(t) ? 'tbx-ring' : 'tbx-pop'); haptic(); }
     show();
   }
 
@@ -91,7 +94,7 @@
   /* Tin khẩn chưa đọc: chuông lắc mỗi 6 giây (app3 đặt data-urg lên nút Thông báo) */
   setInterval(() => {
     if (!nav || document.hidden) return;
-    const b = nav.querySelector('[data-tab=tb][data-urg]');
+    const b = document.querySelector('button[data-tab=tb][data-urg]');
     if (b) anim(b, 'tbx-ring');
   }, 6000);
 
@@ -114,7 +117,7 @@
       if (cls) onChange();
     }).observe(nav, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true });
     // nút đổi nội dung (PG: Số liệu ↔ Bán hàng) làm mất em cũ → theo dõi lại
-    nav.querySelectorAll('em').forEach(watchBadge);
+    document.querySelectorAll('.tb4 em, .tb-top em').forEach(watchBadge);
     onChange(); ready = true;
     addEventListener('resize', () => place(false));
     WIDE.addEventListener && WIDE.addEventListener('change', () => { show(); place(false); });
