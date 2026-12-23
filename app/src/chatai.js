@@ -10,16 +10,17 @@ import { plain, toks, hasKw, boTv } from './chatbot.js';
 const DMX = 'https://www.dienmayxanh.com';
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 /** Tăng số này mỗi khi sửa cách trả lời (file này, chatbot.js, chatde.js) → app tự chấm lại bộ đề (chatde.js) */
-export const BOT_VER = 4;
+export const BOT_VER = 5;
 // Lượt miễn phí tính riêng từng model: gemini-flash-latest chỉ 20 lượt/ngày và Dashboard cần để đọc ảnh → chat dùng bản lite trước, flash để cuối (23/12)
 const MODELS = ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview', 'gemini-flash-latest'];
 
 /** Chính sách ĐMX (đọc từ dienmayxanh.com ngày 20/12/2026). Chỉ ghi điều chắc chắn, không ghi phí giao (để nhân viên báo). */
 export const KB = `CHÍNH SÁCH ĐIỆN MÁY XANH (nguồn dienmayxanh.com):
-- Giao hàng: tính từ kho xuất hàng tới nhà khách. Dưới 30 km nhận trong 6 tiếng; 30–40 km trong 12 tiếng; 40–50 km trong 72 tiếng; 50–120 km trong 120 tiếng. Mốc nhận đơn giao trong ngày: máy lạnh 18h00, sản phẩm lắp đặt khác 22h00; đặt sau mốc (dưới 30 km) thì hẹn 14h00 hôm sau. Phí giao tuỳ giá trị đơn và khoảng cách: KHÔNG tự nói số tiền, nói "nhân viên báo cụ thể".
+- Giao hàng: tính từ kho xuất hàng tới nhà khách. Dưới 30 km nhận trong 6 tiếng; 30–40 km trong 12 tiếng; 40–50 km trong 72 tiếng; 50–120 km trong 120 tiếng. Mốc nhận đơn giao trong ngày: máy lạnh 18h00, sản phẩm lắp đặt khác 22h00; đặt sau mốc (dưới 30 km) thì hẹn 14h00 hôm sau. Phí giao: đơn từ 500 nghìn trở lên giao MIỄN PHÍ, đơn dưới 500 nghìn tính phí tuỳ xa gần, số tiền phí thì nhân viên báo.
 - Lắp đặt tận nhà: Tivi, dàn âm thanh, tủ lạnh, máy lạnh, máy giặt, máy nước nóng, bếp gas. Vật tư phát sinh (ống đồng, giá treo...) nhân viên báo cụ thể. Nhà chật cần thuê cẩu thì khách trả phí cẩu.
-- Bảo hành (đồ điện): khách chọn 1 trong 3 gói: Bảo hành có cam kết 12 tháng (sửa trong 15 ngày), Hư gì đổi nấy ngay và luôn, hoặc Hoàn tiền. Gia dụng/phụ kiện KHÔNG dùng điện: không bảo hành, không đổi trả tại ĐMX. Tổng đài bảo hành 1900 232 465 (8:00–21:00), tra cứu bằng số điện thoại.
-- Đổi trả (điện tử, điện lạnh, gia dụng có điện): lỗi nhà sản xuất trong 7 ngày đầu được hoàn tiền 100%; ngày 8–30 phí 10% (chỉ hàng lỗi); từ ngày 31 không đổi trả (chuyển bảo hành). Cần giữ nguyên hình dạng, đủ điều kiện bảo hành hãng.
+- Bảo hành, đổi trả HÀNG MỚI (đồ điện): 30 ngày đầu lỗi nhà sản xuất thì đổi mới 1-1. Bảo hành 2 năm, món nào DỮ LIỆU WEB ghi khác thì nói theo DỮ LIỆU WEB. Bảo hành theo số điện thoại mua hàng. Khách muốn đổi sau 30 ngày, trả hàng, hoàn tiền thì nhân viên báo cụ thể. Tổng đài bảo hành 1900 232 465 (8:00–21:00).
+- HÀNG TRƯNG BÀY, BỎ MẪU, ĐÃ QUA SỬ DỤNG (chỉ nói khi khách hỏi đúng loại hàng này, KHÔNG dùng cho hàng mới): lỗi nhà sản xuất trong 7 ngày đầu hoàn tiền 100%; ngày 8–30 trả hàng lỗi mất phí 10%; từ ngày 31 không đổi trả, chỉ bảo hành hãng.
+- Gia dụng, phụ kiện KHÔNG dùng điện: không bảo hành, không đổi trả tại ĐMX.
 - Trả góp / trả chậm: khách 18–60 tuổi, CHỈ CẦN CCCD còn hạn, công ty tài chính không giữ giấy tờ. Qua Home Credit, FE Credit, Mcredit, Shinhan, ACS, MAFC, Samsung Finance hoặc thẻ tín dụng. Nhiều sản phẩm trả chậm 0% (tuỳ máy, nhân viên kiểm tra cụ thể).
 - Hotline mua hàng ngoài bán kính giao: 1900 232 463.`;
 
@@ -250,8 +251,10 @@ function parseOut(t) {
   return Array.isArray(o) ? o[0] || {} : o;
 }
 
+/** Mốc phí giao "đơn từ / dưới 500k" không phải giá máy → bỏ ra trước khi soi giá (4.47.1) */
+export const boMocGiao = s => { const t = String(s || '').normalize('NFC'); return /đơn/i.test(t) && /giao|ship/i.test(t) ? t.replace(/(từ|dưới|trên|hơn) 500 ?(k|nghìn|ngàn|\.000 ?(đồng|vnđ|đ|₫)?)(?![\p{L}\d])/giu, '$1 mốc') : t; };
 /** Câu trả lời có nhắc tới giá (số tiền) → không gửi */
-export const hasPrice = s => /\d[\d.,]*\s*(đ|₫|vnđ|vnd|đồng|dong)\b|\d+([.,]\d+)?\s*(tr|triệu|trieu|củ|cu)\b|\d{1,3}(\.\d{3}){2,}|\b\d+\s*k\b|giá (là|chỉ|còn|bán|niêm yết)|giá khoảng/i.test(String(s || ''));
+export const hasPrice = s => /\d[\d.,]*\s*(đ|₫|vnđ|vnd|đồng|dong)\b|\d+([.,]\d+)?\s*(tr|triệu|trieu|củ|cu)\b|\d{1,3}(\.\d{3}){2,}|\b\d+\s*k\b|giá (là|chỉ|còn|bán|niêm yết)|giá khoảng/i.test(boMocGiao(s));
 
 /** Bớt "Dạ" đầu câu: tin cửa hàng ngay trước (hoặc tin 1 cùng lượt) đã mở bằng "Dạ" thì bỏ, trừ câu xin lỗi / "Dạ vâng", "Dạ có", "Dạ không" */
 export function boDa(msgs, hist) {
@@ -270,6 +273,7 @@ export function boDa(msgs, hist) {
 /** Khách hỏi giá? (dự phòng khi AI bước 1 lỗi; "giá treo", "giá đỡ", "gia đình", "bao nhiêu lít" không tính) */
 export const askPrice = t => {
   const raw = ' ' + String(t || '').toLowerCase().normalize('NFC') + ' ', p = ' ' + plain(t).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ') + ' ';
+  if (/ (phi|tien|cuoc) (ship|giao|van chuyen)| ship (bao nhieu|nhieu|bn|bnh|nhiu|bao nhiu) /.test(p) && !/[^\p{L}]giá(?=[^\p{L}])/u.test(raw)) return false;   // hỏi phí giao, không phải giá máy
   return /[^\p{L}]giá(?! (treo|đỡ|phơi|trị|để|sách))(?=[^\p{L}])/u.test(raw) || / (xin|bao|hoi|cho|xem) gia | gia (bao nhieu|bn|bnh|nhiu|sao|ca|re|nhieu|may) | (nhieu|bao|bn|nhiu) tien (?!dien)| (bnh|bnhieu) |giam bao nhieu/.test(p);
 };
 /** Khách không muốn cho số điện thoại */
@@ -293,7 +297,7 @@ Khách hay viết tắt, sai chính tả, gõ Telex lỗi:
 ${o.posts && o.posts.length ? 'BÀI CỬA HÀNG ĐANG ĐĂNG TRÊN FANPAGE (khách có thể nói "mẫu trong bài", "sản phẩm này"):\n' + postTxt(o) + '\n' : ''}${o.ad ? 'KHÁCH BẤM VÀO TỪ QUẢNG CÁO: ' + stripPrice(o.ad).slice(0, 300) + '\n' : ''}${o.hs ? 'HỒ SƠ KHÁCH (biết từ các lần trước; khách nhắn tiếp mà không nêu món thì hiểu theo đây, khách nói món khác thì theo tin mới):\n' + o.hs + '\n' : ''}${o.imgs && o.imgs.length ? 'Khách vừa gửi ảnh (đính kèm): nhìn ảnh để biết máy gì, hãng, mã.\n' : ''}ĐOẠN CHAT (cũ → mới):
 ${chat(o)}
 ${o.nay ? 'HÔM NAY: ' + o.nay + '\n' : ''}Trả về JSON:
-{"hieu":"1 câu ngắn: khách đang cần gì","sp":"loại hàng khách đang nói tới, tên đầy đủ có dấu (máy sấy quần áo, tivi, tủ lạnh...); chưa rõ thì rỗng","hang":"hãng, viết đúng tên","ma":"mã máy nếu khách nêu","co":"cỡ khách cần (55 inch, 9 kg, 1.5 HP, 4 người...)","tim":"từ khoá tìm trên dienmayxanh.com, tối đa 7 chữ: loại hàng + hãng + cỡ hoặc mã máy, KHÔNG kèm giá; chưa rõ món thì rỗng","gia":true/false (tin cuối, hoặc tin trước chưa ai trả lời, có hỏi giá / hỏi giảm bao nhiêu / xin báo giá),"nsach":"tầm giá khách nói, không có thì rỗng","kho":true/false (hỏi còn hàng không),"mau":true/false (khách muốn xem mẫu, xin hình, hỏi có những loại nào, có mẫu nào khác, hoặc vừa nêu hãng muốn xem),"sl":số mẫu khách xin xem (VD "gửi 5 mẫu" → 5; không nói thì 0),"ts":true/false (hỏi thông số, tính năng, so sánh),"khongso":true/false (khách nói không muốn cho số điện thoại / không cần gọi),"nv":true/false (khách đòi gặp người, nhân viên),"xong":true/false (tin cuối chỉ là cảm ơn, ok, chào, không cần đáp thêm thông tin),"nho":["điều khách KỂ về nhà cửa, nhu cầu, cần nhớ lâu, mỗi ý tối đa 8 chữ: nhà 4 người, phòng 20 m2, lầu 3 không thang máy, thích màu trắng; không ghi món hàng, hãng, giá, số điện thoại, địa chỉ; không có thì []"],"hen":"khách nói sẽ ghé cửa hàng hoặc hẹn nhận máy lúc nào thì ghi YYYY-MM-DD HH:MM (không rõ giờ thì chỉ ghi ngày), không có thì rỗng"}`;
+{"hieu":"1 câu ngắn: khách đang cần gì","sp":"loại hàng khách đang nói tới, tên đầy đủ có dấu (máy sấy quần áo, tivi, tủ lạnh...); chưa rõ thì rỗng","hang":"hãng, viết đúng tên","ma":"mã máy nếu khách nêu","co":"cỡ khách cần (55 inch, 9 kg, 1.5 HP, 4 người...)","tim":"từ khoá tìm trên dienmayxanh.com, tối đa 7 chữ: loại hàng + hãng + cỡ hoặc mã máy, KHÔNG kèm giá; chưa rõ món thì rỗng","gia":true/false (tin cuối, hoặc tin trước chưa ai trả lời, có hỏi giá máy / hỏi giảm bao nhiêu / xin báo giá; chỉ hỏi phí giao, phí ship thì false),"nsach":"tầm giá khách nói, không có thì rỗng","kho":true/false (hỏi còn hàng không),"mau":true/false (khách muốn xem mẫu, xin hình, hỏi có những loại nào, có mẫu nào khác, hoặc vừa nêu hãng muốn xem),"sl":số mẫu khách xin xem (VD "gửi 5 mẫu" → 5; không nói thì 0),"ts":true/false (hỏi thông số, tính năng, so sánh),"khongso":true/false (khách nói không muốn cho số điện thoại / không cần gọi),"nv":true/false (khách đòi gặp người, nhân viên),"xong":true/false (tin cuối chỉ là cảm ơn, ok, chào, không cần đáp thêm thông tin),"nho":["điều khách KỂ về nhà cửa, nhu cầu, cần nhớ lâu, mỗi ý tối đa 8 chữ: nhà 4 người, phòng 20 m2, lầu 3 không thang máy, thích màu trắng; không ghi món hàng, hãng, giá, số điện thoại, địa chỉ; không có thì []"],"hen":"khách nói sẽ ghé cửa hàng hoặc hẹn nhận máy lúc nào thì ghi YYYY-MM-DD HH:MM (không rõ giờ thì chỉ ghi ngày), không có thì rỗng"}`;
   const g = await gemini(o.key, '', prompt, o.imgs, { temp: 0.1, think: 'low', models: ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview'], ms: 9000 });
   const x = g.out || {}, t = (k, n) => String(x[k] == null || x[k] === 'rỗng' ? '' : x[k]).trim().slice(0, n);
   return { hieu: t('hieu', 200), sp: t('sp', 50), hang: t('hang', 30), ma: t('ma', 30), co: t('co', 40), tim: t('tim', 70), nsach: t('nsach', 40),
@@ -443,7 +447,7 @@ ${o.back ? '- Đây là KHÁCH QUEN quay lại nhắn: chào "Dạ em chào ' + 
 - Khách hỏi đường / vị trí: BẮT BUỘC gửi địa chỉ, giờ mở cửa và link bản đồ ${o.maps || ''}${o.hotline ? ' + số cửa hàng ' + o.hotline : ''}.
 ${o.closed ? '- Đang ngoài giờ mở cửa: nói nhân viên sẽ liên hệ sớm vào sáng mai. Khách hẹn ghé ngoài giờ thì nói rõ giờ mở cửa, mời ghé trong giờ.\n' : ''}
 LUẬT BẮT BUỘC:
-1. TUYỆT ĐỐI KHÔNG nói giá, số tiền, mức giảm, phí giao cụ thể. Khách hỏi giá → handoff=true, nói gọn 1 câu là ${staff} sẽ nhắn giá cho ${call} ${khi}. Chưa rõ mẫu / cỡ thì hỏi thêm đúng 1 câu để nhân viên báo cho đúng. Không giải thích vì sao em không nói giá.
+1. TUYỆT ĐỐI KHÔNG nói giá, số tiền, mức giảm, số tiền phí giao (chỉ được nói mốc: đơn từ 500 nghìn giao miễn phí, dưới 500 nghìn có tính phí). Khách hỏi giá → handoff=true, nói gọn 1 câu là ${staff} sẽ nhắn giá cho ${call} ${khi}. Chưa rõ mẫu / cỡ thì hỏi thêm đúng 1 câu để nhân viên báo cho đúng. Không giải thích vì sao em không nói giá.
 2. CẤM BỊA. CHỈ nói điều có trong CHÍNH SÁCH, DỮ LIỆU WEB, KINH NGHIỆM CỬA HÀNG hoặc thông tin cửa hàng. Tên máy, mã máy, hãng, dung tích, thông số nào KHÔNG có trong đó và khách cũng chưa nhắc thì KHÔNG được nêu, kể cả khi em nhớ là có. Không biết thì nói thật là em nhờ ${staff} trả lời, handoff=true. Câu hỏi bảo hành, đổi trả, giao lắp, trả góp → trả lời theo CHÍNH SÁCH, không handoff. Trả góp: chỉ nói điều kiện, không hứa chắc được duyệt (công ty tài chính xét).
 3. KHÔNG NÊU TÊN NHÂN VIÊN nào, kể cả khi thấy tên trong hội thoại hay khách nhắc tên: luôn gọi là "${staff}". Không biết nhân viên đang làm gì, có đi làm không, ở đâu, chức vụ gì. Không hứa số phút cụ thể hay "xử lý dứt điểm". Khách muốn gặp / nhắn cho 1 người cụ thể → chỉ nói "Dạ em báo ${staff} liên hệ ${call} liền nha", handoff=true, note ghi rõ "Khách muốn gặp/nhắn [tên]: [lời nhắn]".
 4. KHÔNG HỨA việc máy không tự làm được (gọi điện, giữ hàng, chuyển lời trực tiếp, giao ngay...). Những việc đó → handoff=true và nói đã báo ${staff}.

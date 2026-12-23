@@ -1,7 +1,7 @@
 // MÁY LÀM VIỆC NHƯ NHÂN VIÊN (4.38.0, anh duyệt 23/12): báo giá 1 chạm · hỏi lại sau báo giá · hồ sơ khách · tự học mỗi tuần.
 // File này chỉ có hàm tính toán, không đọc ghi dữ liệu; chat.js gọi vào. Thử: node app/tools/thu-bot.mjs
 import { plain, fill } from './chatbot.js';
-import { gemini, hasPrice, kindsIn, boTen } from './chatai.js';
+import { gemini, hasPrice, kindsIn, boTen, boMocGiao } from './chatai.js';
 
 const H = 3600e3;
 const VN = 7 * H;
@@ -34,7 +34,7 @@ export function docGia(s) {
 }
 export const giaTxt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ';
 /** Tin nhân viên gõ có số tiền thật ("990k", "5.990.000", "5tr9")? */
-export const coSoTien = t => /\d\s*(k|đ|₫|vnđ|vnd|tr|triệu|trieu|củ)(?![\p{L}])|\d\s*tr\s*\d|\d{1,3}([.,]\d{3}){2,}|(?<!\d)\d{1,3}[.,]\d{3}(?![\d.,])/iu.test(String(t || '').replace(/https?:\S+|(?:\+?84|0)[\d .-]{8,12}\d/g, ' '));
+export const coSoTien = t => /\d\s*(k|đ|₫|vnđ|vnd|tr|triệu|trieu|củ)(?![\p{L}])|\d\s*tr\s*\d|\d{1,3}([.,]\d{3}){2,}|(?<!\d)\d{1,3}[.,]\d{3}(?![\d.,])/iu.test(boMocGiao(t).replace(/https?:\S+|(?:\+?84|0)[\d .-]{8,12}\d/g, ' '));
 
 /** Khách đang hỏi giá mẫu nào → tên để điền sẵn. a: { ma, sp, hang, co, nsach, prods, text: tin khách } (kết quả AI) · st.cards = thẻ mẫu đã gửi */
 export function mauHoi(st, a) {

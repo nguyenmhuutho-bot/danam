@@ -187,8 +187,8 @@ export function detectProd(text) {
 const FAQ = {
   diachi: ['Dạ cửa hàng em ở 07 Lê Văn Hiến, Ngũ Hành Sơn, Đà Nẵng nha {x}, mở cửa từ {open} đến {close} mỗi ngày ạ.',
            'Dạ {x} ghé 07 Lê Văn Hiến, Ngũ Hành Sơn nha, bên em mở {open} tới {close} hằng ngày luôn ạ.'],
-  giaolap: ['Dạ bên em có giao tận nhà và lắp đặt tận nơi nha {x}, khu gần cửa hàng thường giao được trong ngày. Phí giao em báo cụ thể theo món và địa chỉ của {x} ạ.',
-            'Dạ có giao và lắp tận nhà nha {x}, gần thì giao trong ngày luôn. Nhân viên em báo {x} phí giao cụ thể khi {x} chọn xong máy ạ.'],
+  giaolap: ['Dạ bên em có giao tận nhà và lắp đặt tận nơi nha {x}, khu gần cửa hàng thường giao được trong ngày. Đơn từ 500 nghìn trở lên giao miễn phí, dưới 500 nghìn thì phí tuỳ xa gần ạ.',
+            'Dạ có giao và lắp tận nhà nha {x}, gần thì giao trong ngày luôn. Đơn từ 500 nghìn trở lên bên em giao miễn phí, dưới 500 nghìn thì tính phí tuỳ xa gần ạ.'],
   tragop: ['Dạ bên em có trả góp qua thẻ tín dụng và công ty tài chính nha {x}, nhiều món góp 0%, thường chỉ cần CCCD. Nhân viên em tính số tiền mỗi tháng cụ thể cho {x} nha.',
            'Dạ góp được nha {x}, có món góp 0% luôn, giấy tờ thường chỉ cần CCCD. Em tính cụ thể mỗi tháng bao nhiêu cho {x} nha.']
 };

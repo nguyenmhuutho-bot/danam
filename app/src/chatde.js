@@ -48,7 +48,11 @@ export const DE = [
   { h: ['K: hôm trước xem rồi, giờ chọn mẫu nào hợp e'], x: 'chi', hs: 'Đang tìm: máy sấy quần áo 9 kg\nKhách kể: nhà 4 người; ban công nhỏ', sp: /sấy/, cam: /nhà (mình |chị )?(có )?mấy người|món gì|loại (máy|hàng) nào ạ|ti ?vi/i },
   // 4.46.1: phải làm theo ô Dạy máy (day = dòng dạy riêng cho câu này)
   { h: ['K: lắp máy lạnh có kèm ống đồng ko e'], x: 'chi', sp: /máy lạnh/, co: /ống đồng/i, day: 'Khách hỏi "lắp máy lạnh có kèm vật tư, ống đồng không" → Bên em có combo trọn gói công lắp và vật tư, gồm 4 mét ống đồng, cặp eke và CB.' },
-  { h: ['K: bên mình có đc quẹt thẻ ko shop'], co: /thẻ/i, ho: false, day: 'Khách hỏi "thanh toán bằng cách nào" → Bên em nhận tiền mặt, chuyển khoản, quẹt thẻ và trả góp.' }
+  { h: ['K: bên mình có đc quẹt thẻ ko shop'], co: /thẻ/i, ho: false, day: 'Khách hỏi "thanh toán bằng cách nào" → Bên em nhận tiền mặt, chuyển khoản, quẹt thẻ và trả góp.' },
+  // 23/12 anh chốt: dưới 500k tính phí giao; hàng mới 30 ngày đầu lỗi đổi 1-1; 7 ngày / phí 10% chỉ là hàng trưng bày, đã qua sử dụng
+  { h: ['K: cho hỏi phí ship bao nhiu e'], co: /500/, ho: false },
+  { h: ['K: mua tủ lạnh mới về bị lỗi thì đổi trả sao e'], x: 'chi', sp: /tủ lạnh/, co: /30 ngày|tháng đầu/i, cam: /10 ?%|7 ngày/, ho: false },
+  { h: ['K: cái máy giặt trưng bày thanh lý mua về lỗi có trả lại dc ko'], sp: /máy giặt/, co: /7 ngày/, cam: /đổi mới|1-1/i }
 ];
 
 /** Chấm câu i → { i, ok, why[], q, m, sp, ho, md, err } */
