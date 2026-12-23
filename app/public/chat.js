@@ -496,7 +496,8 @@
     const sec = (has, id, ph) => '<input class="a3-in" id="' + id + '" type="password" autocomplete="off" placeholder="' + (has ? 'Đã lưu · nhập để đổi' : ph) + '">';
     const draw = () => {
       const f = D.fb, z = D.zl, c = D.cfg;
-      const po = f.cpoll || {}, cpTxt = po.err ? '<br><span class="bad">Chưa đọc được bình luận: thiếu quyền pages_read_user_content (thêm quyền rồi bấm Kết nối Fanpage lại)</span>' : po.at ? '<br><span class="ok">Đọc bình luận mỗi 2 phút</span>' : '';
+      const po = f.cpoll || {}, noP = !!(f.page && /#10\b|#200\b|permission/i.test(po.err || ''));
+      const cpTxt = noP ? '<br><span class="bad">Chưa đọc được bình luận: thiếu quyền</span>' : po.err ? '<br><span class="bad">Đọc bình luận lỗi: ' + esc(po.err) + '</span>' : po.nf ? '<br><span class="bad">Facebook đang giấu tên người bình luận (app Facebook chưa Live)</span>' : po.at ? '<br><span class="ok">Đọc bình luận mỗi 2 phút</span>' : '';
       const sub = (f.sub ? (f.sub.app === 'ok' && f.sub.page === 'ok' ? '<span class="ok">Đang nhận tin (đọc hộp thư mỗi phút)</span>' : '<span class="bad">Đăng ký nhận tin lỗi: ' + esc(f.sub.app !== 'ok' ? f.sub.app : f.sub.page) + '</span>') : '') + cpTxt;
       const zexp = z.exp ? Math.round((z.exp - Date.now()) / 3600e3) : 0;
       const q = k => '<button type="button" class="chQ" data-h="' + k + '" aria-label="Hướng dẫn">?</button>';
@@ -504,8 +505,9 @@
       const lb = (t, k) => '<div class="chL">' + t + (k ? q(k) : '') + '</div>';
       const box = (t, st, body, open) => '<details class="chSec"' + (open ? ' open' : '') + '><summary><b>' + t + '</b>' + (st ? '<span>' + st + '</span>' : '') + '</summary><div class="bd">' + body + '</div></details>';
       const okS = t => '<i class="ok">' + t + '</i>', badS = t => '<i class="bad">' + t + '</i>';
-      const cn = box('Fanpage Facebook', f.page ? (f.sub && (f.sub.app !== 'ok' || f.sub.page !== 'ok') ? badS('Lỗi nhận tin') : okS(esc(f.page.name))) : badS('Chưa kết nối'),
+      const cn = box('Fanpage Facebook', f.page ? (f.sub && (f.sub.app !== 'ok' || f.sub.page !== 'ok') ? badS('Lỗi nhận tin') : noP ? badS('Thiếu quyền bình luận') : okS(esc(f.page.name))) : badS('Chưa kết nối'),
           (sub ? '<div class="a3-mu">' + sub + '</div>' : '') +
+          (noP ? '<div class="a3-row" style="gap:8px;margin:8px 0 4px;align-items:center"><button class="a3-btn sm" data-c="fbcmt" style="flex:1">Cấp quyền đọc bình luận</button>' + q('fbcmt') + '</div>' : '') +
           (f.pages.length ? lb('Chọn Fanpage') + '<div class="a3-chips">' + f.pages.map(p => '<button type="button" class="a3-chip" data-pg="' + esc(p.id) + '">' + esc(p.name) + '</button>').join('') + '</div>' : '') +
           lb('App ID', 'fb') + '<input class="a3-in" id="fbId" inputmode="numeric" value="' + esc(f.appId) + '">' +
           lb('App Secret') + sec(f.hasSecret, 'fbSec', 'Chuỗi 32 ký tự') +
@@ -515,7 +517,7 @@
           lb('Link Callback') + cp(f.cb, 'cpFbCb') + lb('Link chính sách') + cp(D.privacy, 'cpPv') +
           '<details class="chSub"><summary>Cách khác: dán mã / webhook tay' + q('fbtok') + '</summary>' +
           '<textarea class="a3-ta" id="fbTok" rows="2" placeholder="EAA…"></textarea><button class="a3-btn sec sm" data-c="fbtok">Dùng mã này</button>' +
-          lb('Webhook + Verify token') + cp(f.hook, 'cpFbHook') + cp(f.verify, 'cpFbVer') + '</details>') +
+          lb('Webhook + Verify token') + cp(f.hook, 'cpFbHook') + cp(f.verify, 'cpFbVer') + '</details>', noP) +
         box('Zalo OA', z.oa ? (z.err || !z.hasOa ? badS(z.err ? 'Lỗi' : 'Thiếu OA Secret') : okS(esc(z.oa.name || z.oa.id))) : badS('Chưa kết nối'),
           (z.oa ? '<div class="a3-mu">' + (zexp > 0 ? 'Mã còn ' + zexp + ' giờ (tự làm mới)' : '') + (z.err ? '<br><span class="bad">' + esc(z.err) + '</span>' : '') + '</div>' : '') +
           lb('Tên file xác thực domain', 'zlver') + '<input class="a3-in" id="zlVer" value="' + esc(z.verifyFile) + '" placeholder="zalo_verifier….html">' +
@@ -559,6 +561,7 @@
     };
     const HELP = {
       fb: ['Kết nối Fanpage', '<ol><li><b>developers.facebook.com</b> › My Apps › app đang dùng › Add product: <b>Messenger</b> + <b>Facebook Login</b>.</li><li>App settings › Basic: chép <b>App ID</b>, <b>App Secret</b> vào app › Lưu khoá. Ô Privacy Policy URL dán <b>Link chính sách</b>.</li><li>Facebook Login › Settings › Valid OAuth Redirect URIs: dán <b>Link Callback</b>.</li><li>Bấm <b>Kết nối</b> › chọn Fanpage › Cho phép hết.</li><li>App ở chế độ Development chỉ nhận tin của người có vai trò trong app. Khách thật: App Review xin <b>pages_messaging</b> rồi chuyển Live.</li></ol>'],
+      fbcmt: ['Quyền đọc bình luận', '<ol><li>Bấm <b>Cấp quyền đọc bình luận</b> › đăng nhập Facebook quản lý Fanpage › chọn Fanpage cửa hàng › cho phép hết.</li><li>Xong Facebook tự quay về app. Không được thì kết nối cũ vẫn giữ nguyên, tin nhắn vẫn chạy.</li></ol><b>Nếu Facebook báo lỗi quyền (Invalid Scopes) hoặc app báo chưa được cấp:</b><ol><li>Mở <b>developers.facebook.com</b> › My Apps › app đang dùng.</li><li>Vào <b>Use cases</b> › mục Fanpage › Customize › thêm <b>pages_read_user_content</b>.</li><li>Vào <b>Facebook Login for Business</b> › <b>Configurations</b>: thêm quyền đó vào cấu hình đang dùng. Không sửa được thì tạo cấu hình mới có đủ pages_show_list, pages_messaging, pages_manage_metadata, pages_read_engagement, pages_read_user_content rồi dán <b>Configuration ID</b> mới vào app › Lưu khoá.</li><li>Quay lại bấm <b>Cấp quyền đọc bình luận</b>.</li></ol>'],
       fbcfg: ['Configuration ID', 'Chỉ cần khi app loại Business dùng Facebook Login for Business. Không có thì để trống.'],
       fbtok: ['Cách khác', 'Graph API Explorer › chọn app › thêm quyền pages_messaging, pages_manage_metadata, pages_read_engagement, pages_show_list › Generate Access Token › dán mã (EA…). Webhook tay: Messenger › Settings, chọn messages, message_echoes, messaging_postbacks.'],
       zl: ['Kết nối Zalo OA', '<ol><li><b>developers.zalo.me</b> › ứng dụng › Official Account › liên kết OA cửa hàng.</li><li>Official Account › Thiết lập chung: <b>Callback URL</b> = Link Callback; bật quyền gửi tin + đọc thông tin người dùng.</li><li>Webhook: URL = Link Webhook; bật sự kiện người dùng gửi tin (tất cả loại) + OA gửi tin. Chép <b>OA Secret Key</b>.</li><li>Thông tin ứng dụng: chép ID + Khoá bí mật › Lưu khoá › <b>Kết nối</b> › chọn OA › Cho phép.</li></ol>'],
@@ -652,6 +655,7 @@
       try {
         if (k === 'fbkeys') { await J('/api/chat/fb/keys', { appId: v('fbId'), appSecret: v('fbSec'), cfgId: v('fbCfg') }); toast('Đã lưu khoá Facebook'); return reload(); }
         if (k === 'fbgo') { if (v('fbId') !== D.fb.appId || v('fbSec')) await J('/api/chat/fb/keys', { appId: v('fbId'), appSecret: v('fbSec'), cfgId: v('fbCfg') }); location.href = (await J('/api/chat/fb/start', {})).url; return; }
+        if (k === 'fbcmt') { b.disabled = true; try { location.href = (await J('/api/chat/fb/start', { cmt: 1 })).url; } finally { setTimeout(() => { b.disabled = false; }, 4000); } return; }
         if (k === 'fbtok') { const r = await J('/api/chat/fb/token', { token: v('fbTok') }); toast(r.pick ? 'Chọn Fanpage cửa hàng ở trên' : subMsg(r)); return reload(); }
         if (k === 'fbcheck') { toast(subMsg(await J('/api/chat/fb/check', {}))); return reload(); }
         if (k === 'fboff') { if (!(await window.ask({ t: 'Ngắt kết nối Fanpage?', d: 'App sẽ không nhận và gửi tin Facebook nữa.', ok: 'Ngắt', danger: true }))) return; await J('/api/chat/fb/off', {}); return reload(); }
@@ -720,7 +724,7 @@
     const q = new URLSearchParams(location.search).get('chat');
     if (q !== null) {
       history.replaceState(null, '', '/');
-      const msg = q === 'fbok' ? 'Đã kết nối Fanpage, đang nhận tin' : q === 'zlok' ? 'Đã kết nối Zalo OA' : q === 'fbpick' ? 'Chọn Fanpage cửa hàng' : q;
+      const msg = q === 'fbok' ? 'Đã kết nối Fanpage, đang nhận tin' : q === 'fbcmtok' ? 'Đã có quyền, app đọc bình luận mỗi 2 phút' : q === 'zlok' ? 'Đã kết nối Zalo OA' : q === 'fbpick' ? 'Chọn Fanpage cửa hàng' : q;
       setTimeout(() => { toast(msg, /ok$|pick$/.test(q) ? undefined : 'err'); cfgSheet(null, 'conn'); }, 600);
     } else if (/#chat/.test(location.hash)) { const h = location.hash; history.replaceState(null, '', '/'); setTimeout(() => open(h), 500); }
   });

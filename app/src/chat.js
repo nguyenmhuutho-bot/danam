@@ -592,6 +592,20 @@ export function chatRoutes(H) {
     return (p.data || []).filter(x => x.access_token);
   }
   const back = (url, msg) => Response.redirect(url.origin + '/?chat=' + encodeURIComponent(msg), 302);
+  const FB_SCOPE = 'pages_show_list,pages_messaging,pages_manage_metadata,pages_read_engagement,pages_read_user_content';
+  /** 4.32.2: nút "Cấp quyền đọc bình luận": thử mã mới trước (đọc bình luận + hộp thư), đạt mới thay mã đang chạy; không đạt thì giữ nguyên */
+  async function fbCmtGrant(env, s, pages, url) {
+    const p = pages.find(x => String(x.id) === String(s.fb.pageId));
+    if (!p) return back(url, 'Chưa thấy Fanpage cửa hàng trong lần cho phép này. Kết nối cũ vẫn giữ nguyên, bấm lại và nhớ chọn Fanpage.');
+    const u = f => fbJ(GV + '/' + p.id + '/' + f + '&access_token=' + encodeURIComponent(p.access_token));
+    try { await u('posts?fields=id,comments.limit(1){id,from,message}&limit=3'); }
+    catch (e) { return back(url, 'Facebook chưa cấp quyền đọc bình luận, kết nối cũ vẫn giữ nguyên. Bấm dấu ? cạnh nút để xem cách thêm quyền. (' + String(e.message).slice(0, 90) + ')'); }
+    try { await u('conversations?fields=id&limit=1'); }
+    catch (e) { return back(url, 'Mã mới không đọc được tin nhắn nên app giữ kết nối cũ. Bấm lại và cho phép hết các quyền.'); }
+    const r = await fbConnect(env, s, p, url.origin);
+    const st = (await kvGet(env, CPOLL)) || {}; delete st.tk; st.err = ''; st.at = 0; await kvSet(env, CPOLL, st);   // cron phút tới đọc ngay
+    return back(url, r.app === 'ok' && r.page === 'ok' ? 'fbcmtok' : 'Đã có quyền bình luận nhưng đăng ký nhận tin lỗi: ' + (r.app !== 'ok' ? r.app : r.page));
+  }
 
   async function fbCallback(env, url) {
     const s = await secOf(env), st = s.fbState || {};
@@ -601,6 +615,7 @@ export function chatRoutes(H) {
       const j = await fbJ(GV + '/oauth/access_token?' + new URLSearchParams({ client_id: s.fb.appId, client_secret: s.fb.appSecret, redirect_uri: url.origin + '/api/chat/fb/cb', code: url.searchParams.get('code') || '' }));
       const pages = await fbPagesFromUser(s, j.access_token);
       s.fbState = null;
+      if (st.cmt && s.fb.pageId) { await saveSec(env, s); return await fbCmtGrant(env, s, pages, url); }
       if (!pages.length) { await saveSec(env, s); return back(url, 'Không thấy Fanpage nào. Khi cho phép nhớ chọn Fanpage cửa hàng.'); }
       if (pages.length === 1) { const r = await fbConnect(env, s, pages[0], url.origin); return back(url, r.app === 'ok' && r.page === 'ok' ? 'fbok' : 'Đã lưu Fanpage nhưng đăng ký nhận tin lỗi: ' + (r.app !== 'ok' ? r.app : r.page)); }
       s.fb.pages = pages; await saveSec(env, s);
@@ -857,9 +872,10 @@ export function chatRoutes(H) {
     const since = (st.t || now() - 3 * 3600e3) - 180000, tok = encodeURIComponent(s.fb.pageToken);
     try {
       const j = await fbJ(GV + '/' + s.fb.pageId + '/posts?fields=id,permalink_url,comments.order(reverse_chronological).limit(15){id,from,message,created_time,attachment}&limit=15&access_token=' + tok);
-      const list = [];
+      const list = []; let nf = 0;
       for (const p of j.data || []) for (const c of ((p.comments || {}).data || [])) {
         const at = Date.parse(c.created_time);
+        if (at >= since && !c.from) nf++;   // Facebook giấu tên người bình luận (app chưa Live)
         if (at < since || !c.from || String(c.from.id) === String(s.fb.pageId)) continue;
         list.push({ p, c, at });
       }
@@ -875,7 +891,7 @@ export function chatRoutes(H) {
           if (r && now() - at < 600000) await onInbound(env, r);
         } catch (e) { console.error('fb cmt ingest', e && e.message); }
       }
-      st.t = Math.max(maxT, now() - 120000); st.err = ''; st.n = (st.n || 0) + list.length;
+      st.t = Math.max(maxT, now() - 120000); st.err = ''; st.nf = nf; st.n = (st.n || 0) + list.length;
     } catch (e) { st.err = String(e.message || e).slice(0, 200); }
     await kvSet(env, CPOLL, st);
   }
@@ -1193,7 +1209,7 @@ export function chatRoutes(H) {
       return {
         cfg, staff: await staffNames(env), duty: { auto, ov: ov.date === t.date ? ov.n || '' : '' },
         privacy: o + '/privacy.html',
-        fb: { appId: s.fb.appId || '', hasSecret: !!s.fb.appSecret, cfgId: s.fb.cfgId || '', page: s.fb.pageId ? { id: s.fb.pageId, name: s.fb.pageName } : null, sub: s.fb.sub || null, cpoll: await (async () => { const c = (await kvGet(env, CPOLL)) || {}; return { err: c.err || '', at: c.at || 0 }; })(),
+        fb: { appId: s.fb.appId || '', hasSecret: !!s.fb.appSecret, cfgId: s.fb.cfgId || '', page: s.fb.pageId ? { id: s.fb.pageId, name: s.fb.pageName } : null, sub: s.fb.sub || null, cpoll: await (async () => { const c = (await kvGet(env, CPOLL)) || {}; return { err: c.err || '', at: c.at || 0, nf: c.nf || 0 }; })(),
           pages: (s.fb.pages || []).map(p => ({ id: p.id, name: p.name })), hook: o + '/api/fb/hook', verify: s.fb.verify, cb: o + '/api/chat/fb/cb' },
         zl: { appId: s.zl.appId || '', hasSecret: !!s.zl.appSecret, hasOa: !!s.zl.oaSecret, oa: s.zl.access ? { id: s.zl.oaId || '', name: s.zl.oaName || '' } : null, exp: s.zl.exp || 0, err: s.zl.err || '',
           hook: o + '/api/zalo/hook', cb: o + '/api/chat/zalo/cb', domain: o, verifyFile: zv.code ? 'zalo_verifier' + zv.code + '.html' : '' }
@@ -1249,9 +1265,12 @@ export function chatRoutes(H) {
       await session(env, req, 2);
       const s = await secOf(env);
       if (!s.fb.appId || !s.fb.appSecret) fail(400, 'Nhập App ID và App Secret trước.');
-      const v = rndStr(16); s.fbState = { v, t: now() }; await saveSec(env, s);
+      const cmt = !!(await body(req)).cmt;   // xin thêm quyền đọc bình luận cho Fanpage đang kết nối
+      const v = rndStr(16); s.fbState = { v, t: now(), cmt }; await saveSec(env, s);
       const q = { client_id: s.fb.appId, redirect_uri: url.origin + '/api/chat/fb/cb', state: v, response_type: 'code' };
-      if (s.fb.cfgId) q.config_id = s.fb.cfgId; else q.scope = 'pages_show_list,pages_messaging,pages_manage_metadata,pages_read_engagement,pages_read_user_content';
+      if (s.fb.cfgId) q.config_id = s.fb.cfgId;
+      if (!s.fb.cfgId || cmt) q.scope = FB_SCOPE;   // có Configuration vẫn gửi kèm scope được (tài liệu Facebook Login for Business)
+      if (cmt) q.auth_type = 'rerequest';
       return { url: 'https://www.facebook.com/v23.0/dialog/oauth?' + new URLSearchParams(q) };
     },
     /** Cách dự phòng: dán mã truy cập lấy ở Graph API Explorer */
