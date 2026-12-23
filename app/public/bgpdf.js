@@ -59,9 +59,9 @@
     return tot;
   }
   const tlv = (i, v) => i + String(v.length).padStart(2, '0') + v;
-  /** Chuỗi VietQR: mã BIN ngân hàng, số tài khoản, số tiền điền sẵn; không ghi nội dung chuyển khoản */
-  function vietqr(bin, stk, tien) {
-    const s = tlv('00', '01') + tlv('01', '12') + tlv('38', tlv('00', 'A000000727') + tlv('01', tlv('00', bin) + tlv('01', stk)) + tlv('02', 'QRIBFTTA')) + tlv('53', '704') + tlv('54', String(tien)) + tlv('58', 'VN') + '6304';
+  /** Chuỗi VietQR tĩnh: chỉ có mã BIN ngân hàng + số tài khoản; khách tự nhập số tiền và nội dung (anh chốt 4.45.3) */
+  function vietqr(bin, stk) {
+    const s = tlv('00', '01') + tlv('01', '11') + tlv('38', tlv('00', 'A000000727') + tlv('01', tlv('00', bin) + tlv('01', stk)) + tlv('02', 'QRIBFTTA')) + tlv('53', '704') + tlv('58', 'VN') + '6304';
     let c = 65535; for (const h of s) { c ^= h.charCodeAt(0) << 8; for (let i = 0; i < 8; i++) c = (c & 32768 ? c << 1 ^ 4129 : c << 1) & 65535; } return s + c.toString(16).toUpperCase().padStart(4, '0');
   }
 
@@ -140,9 +140,9 @@
     const wN = 89, ck = C.stk && C.bin, hN = 7 + note.reduce((a, n) => a + cao(n, wN - 5.2, 10, 1.55) + 1.1, 0), hC = ck ? 7 + 38 + 6 : 0; if (y + 4 + Math.max(hN, hC) > DAY) moi(); else y += 4;
     const yG = y; doan(L, [['Ghi chú']], wN, 10.6, { w: 700, c: LAM }); note.forEach((n, i) => { chuV(L + 3.8, y + 10 * PT * (1.55 * .5 + .35), i + 1 + '.', 10, 400, I, 'r'); doan(L + 5.2, n, wN - 5.2, 10, { lh: 1.55 }); y += 1.1; }); const yN = y;
     if (ck) {
-      y = yG; const x = 117; doan(x, [['Thông tin chuyển khoản']], 79, 10.6, { w: 700, c: LAM }); y += .6; const yB = y; o4(x, y, 79, 38, null, 2, '#B9CBD7', .3); O.push({ k: 'q', x: x + 3.4, y: y + 3.5, w: 31, m: qr(vietqr(C.bin, C.stk, tt)) });
+      y = yG; const x = 117; doan(x, [['Thông tin chuyển khoản']], 79, 10.6, { w: 700, c: LAM }); y += .6; const yB = y; o4(x, y, 79, 38, null, 2, '#B9CBD7', .3); O.push({ k: 'q', x: x + 3.4, y: y + 3.5, w: 31, m: qr(vietqr(C.bin, C.stk)) });
       const xc = x + 38.4, D1 = [[[C.stk]], [[C.nh]], [[C.cn]], [[C.chu || C.cty, 600]]], hh = 16 * PT * 1.25 + [1, 2, 3].reduce((a, i) => a + (D1[i][0][0] ? cao(D1[i], 38, 9.6, 1.42) : 0), 0) + .8; y = yB + Math.max(2, (38 - hh) / 2);
-      doan(xc, D1[0], 39, 16, { w: 800, c: DAM, lh: 1.25 }); [1, 2, 3].forEach(i => { if (i === 3) y += .8; if (D1[i][0][0]) doan(xc, D1[i], 38, 9.6, { lh: 1.42 }); }); y = yB + 39.2; doan(x, [['Mã QR đã điền sẵn ' + dot(tt) + ' đ.']], 79, 9.6, { c: MO });
+      doan(xc, D1[0], 39, 16, { w: 800, c: DAM, lh: 1.25 }); [1, 2, 3].forEach(i => { if (i === 3) y += .8; if (D1[i][0][0]) doan(xc, D1[i], 38, 9.6, { lh: 1.42 }); }); y = yB + 39.2; doan(x, [['Quét mã rồi nhập số tiền và nội dung.']], 79, 9.6, { c: MO });
     }
     y = Math.max(y, yN) + 5;
     // vật tư lắp đặt: trang riêng, chỉ khi báo giá có món liên quan
