@@ -211,7 +211,7 @@ export function cnRoutes(H) {
     const n = s.role === 'admin' ? '' : s.name, ql = s.level >= 2;
     const R = ql ? await all(env, "SELECT * FROM cn_don WHERE st='mo' ORDER BY han") : await all(env, "SELECT * FROM cn_don WHERE nv=? AND st='mo' ORDER BY han", n), L = R.filter(v => n && v.nv === n);
     if (!R.length) return null;
-    return Object.assign({ me: L.length ? Object.assign(dem(L), { g: { mdh: L[0].mdh, no: L[0].no, khach: L[0].khach, han: L[0].han, het: L[0].het } }) : null }, ql ? { ca: dem(R) } : {});
+    return Object.assign({ me: L.length ? Object.assign(dem(L), { g: { mdh: L[0].mdh, no: L[0].no, khach: L[0].khach, han: L[0].han, het: L[0].het } }) : null }, ql ? { ca: dem(R) } : { ds: L.slice(0, 6).map(v => ({ mdh: v.mdh, no: v.no, khach: v.khach, han: v.han, het: v.het })) });
   }
   const _sai = async env => (await all(env, "SELECT * FROM cn_don WHERE st='mo' AND het=0 AND han<=? ORDER BY no DESC", now())).map(v => ({ nv: v.nv, nvt: v.nvt, no: v.no }));
   async function bc(env) {

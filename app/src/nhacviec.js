@@ -133,7 +133,7 @@ export function snvRoutes(H) {
     if (!ql && await isPg(env, n)) return null;
     const R = ql ? await all(env, "SELECT id,loai,nv,mdh,ten,sdt,nd,ngay FROM snv WHERE st='mo' ORDER BY ngay") : await all(env, "SELECT id,loai,nv,mdh,ten,sdt,nd,ngay FROM snv WHERE nv=? AND st='mo' ORDER BY ngay", n);
     const L = R.filter(v => v.nv === n), can = L.filter(v => v.ngay <= nay);
-    return Object.assign({ me: dem(L, nay), g: can.slice(0, 1).map(v => ({ id: v.id, loai: v.loai, ngay: v.ngay, noi: noi(v) }))[0] || null }, ql ? { ca: dem(R, nay) } : {});
+    return Object.assign({ me: dem(L, nay), g: can.slice(0, 1).map(v => ({ id: v.id, loai: v.loai, ngay: v.ngay, noi: noi(v) }))[0] || null }, ql ? { ca: dem(R, nay) } : { ds: can.slice(0, 6).map(v => ({ id: v.id, loai: v.loai, ngay: v.ngay, ten: v.ten || v.mdh || v.sdt, nd: v.nd })) });
   }
   async function bc(env) {
     const nay = nowInfo_().date, R = await all(env, "SELECT nv,ngay FROM snv WHERE st='mo'"); if (!R.length) return '';

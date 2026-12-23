@@ -89,7 +89,7 @@ export function bgRoutes(H) {
   async function mini(env, s) {
     if (s.level < 2 && await isPg(env, s.name)) return null;
     const R = await all(env, "SELECT id,ten,tong FROM bg WHERE nv=? AND st='cho' AND sua>? AND gui>0 AND goi!='' AND goi<=? ORDER BY goi", meOf(s), now() - 30 * 864e5, nowInfo_().date);
-    return { n: R.length, g: R[0] || null };
+    return { n: R.length, g: R[0] || null, ds: s.level >= 2 ? undefined : R.slice(0, 6) };
   }
 
   return {

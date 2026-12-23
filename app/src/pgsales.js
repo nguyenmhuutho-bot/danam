@@ -260,7 +260,7 @@ export function pgsRoute(H) {
     const r = await env.DB.prepare('SELECT COUNT(DISTINCT ma) n, COALESCE(SUM(gia),0) g FROM pg_don WHERE day=?').bind(t.date).first();
     const co = new Set(((await env.DB.prepare('SELECT DISTINCT pg FROM pg_don WHERE day=?').bind(t.date).all()).results || []).map(x => x.pg));
     const ca = P.pgs.filter(n => caOf(L, t.date, n).tt === 'lam');
-    return { don: (r && r.n) || 0, tien: (r && r.g) || 0, ca: ca.length, chua: ca.filter(n => !co.has(n)) };
+    return { don: (r && r.n) || 0, tien: (r && r.g) || 0, ca: ca.length, co: ca, chua: ca.filter(n => !co.has(n)) };
   }
   return { route, cron, overview };
 }

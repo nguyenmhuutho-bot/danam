@@ -140,8 +140,8 @@ export function qstRoutes(H) {
   }
   async function mini(env, s) {
     const l = await need(env, s); if (!l.length) return null;
-    const c = {}; l.forEach(x => c[x.viec] = (c[x.viec] || 0) + 1);
-    return { n: l.length, tre: l.filter(x => x.tre).length, sub: Object.keys(c).map(k => k + (c[k] > 1 ? ' (' + c[k] + ')' : '')).join(' · '), g: l.length === 1 ? { id: l[0].id, viec: l[0].viec, tien: l[0].tien, muc: l[0].muc, han: l[0].han } : null };
+    const ung = l.some(x => x.st === 'ung') ? (await cfgOf(env)).ungNgay * DAY : 0, cfgUng = () => ung, c = {}; l.forEach(x => c[x.viec] = (c[x.viec] || 0) + 1);
+    return { n: l.length, tre: l.filter(x => x.tre).length, sub: Object.keys(c).map(k => k + (c[k] > 1 ? ' (' + c[k] + ')' : '')).join(' · '), g: l.length === 1 ? { id: l[0].id, viec: l[0].viec, tien: l[0].tien, muc: l[0].muc, han: l[0].han } : null, ds: s.level >= 2 ? undefined : l.slice(0, 6).map(x => ({ id: x.id, viec: x.viec, tien: x.tien, muc: x.muc, st: x.st, han: x.st === 'no' ? x.han : x.st === 'ung' ? x.sua + cfgUng(x) : 0, tre: x.tre })) };
   }
   /** Trễ nộp quỹ / trễ nộp hoá đơn → "Việc sai" của trang Hôm nay */
   async function qua(env) { const cfg = await cfgOf(env); return (await opens(env)).filter(g => treOf(cfg, g)).map(g => ({ nv: ten(g.nv), st: g.st, tien: g.tien })); }

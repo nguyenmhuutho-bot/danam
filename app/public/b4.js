@@ -469,6 +469,11 @@
     const m = [[/#dk/, dkSheet], [/#gn/, gnSheet], [/#cc/, ccSheet]].find(x => x[0].test(h));
     if (m) { history.replaceState(null, '', '/'); setTimeout(m[1], 500); }
   }
-  window.B4 = { home, load, kpi: () => B.d && B.d.kpi, kk: () => B.d && B.d.kk, qst: () => B.d && B.d.qst, vpp: () => B.d && B.d.vpp, snv: () => B.d && B.d.snv, cn: () => B.d && B.d.cn, bg: () => B.d && B.d.bg, pbh: () => B.d && B.d.pbh, dkSheet, gnSheet, ccSheet, cfgSheet, toiSheet, dbTop, open: u => { if (/#(db|ev)\b/.test(u)) { /#ev/.test(u) ? evOpen() : A().setMain('db'); return true; } const m = [[/#dk/, dkSheet], [/#gn/, gnSheet], [/#cc/, ccSheet]].find(x => x[0].test(u)); if (m) { m[1](); return true; } return false; } };
+  /** 4.50: các phần rời cho trang Hôm nay của NV (VIEC) */
+  function phan() {
+    css(); const d = B.d; if (!d) return {}; if (Date.now() - B.t > 120000) { B.t = Date.now(); load(); }
+    return { ev: d.ev && window.EV ? EV.row(d.ev) : '', mon: monHtml(d), mai: new Date().getHours() >= 15 ? d.mai : null };
+  }
+  window.B4 = { home, load, phan, data: () => B.d, kpi: () => B.d && B.d.kpi, kk: () => B.d && B.d.kk, qst: () => B.d && B.d.qst, vpp: () => B.d && B.d.vpp, snv: () => B.d && B.d.snv, cn: () => B.d && B.d.cn, bg: () => B.d && B.d.bg, pbh: () => B.d && B.d.pbh, dkSheet, gnSheet, ccSheet, cfgSheet, toiSheet, dbTop, open: u => { if (/#(db|ev)\b/.test(u)) { /#ev/.test(u) ? evOpen() : A().setMain('db'); return true; } const m = [[/#dk/, dkSheet], [/#gn/, gnSheet], [/#cc/, ccSheet]].find(x => x[0].test(u)); if (m) { m[1](); return true; } return false; } };
   document.addEventListener('DOMContentLoaded', () => { if (!localStorage.getItem('tok')) return; css(); load(); hash(); setInterval(() => { if (document.visibilityState === 'visible') load(); }, 180000); });
 })();

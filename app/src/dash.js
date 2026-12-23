@@ -17,8 +17,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const MWG = new WeakMap();   // danh sách mã + tên theo lịch MWG, nhớ 60 giây trong máy chủ (đỡ đọc cả bảng llv_mwg mỗi lần)
 export async function maMap(env, staffNames, kvGet) {
   const names = await staffNames(env), pg = (await kvGet(env, 'pg_cfg')) || {};
-  let c = MWG.get(env.DB);
-  if (!c || Date.now() - c.at > 60000) { c = { at: Date.now(), rows: (await env.DB.prepare('SELECT user, MAX(name) AS name FROM llv_mwg GROUP BY user').all()).results || [] }; MWG.set(env.DB, c); }
+  const goc = (env.goc || env).DB; let c = MWG.get(goc);   // env.goc: bản gộp câu hỏi của b4.js
+  if (!c || Date.now() - c.at > 60000) { c = { at: Date.now(), rows: (await env.DB.prepare('SELECT user, MAX(name) AS name FROM llv_mwg GROUP BY user').all()).results || [] }; MWG.set(goc, c); }
   const rows = c.rows;
   const m = {};
   rows.forEach(r => { const n = appNameOf(names, r.user, r.name); if (n && !pg[n]) m[String(r.user)] = n; });
