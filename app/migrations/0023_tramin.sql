@@ -1,4 +1,4 @@
--- Trạm in (4.42.0): máy tính nối máy in mở trang /tram, nhận lệnh in popup từ app.
+-- Trạm in (4.43.0): máy tính nối máy in mở trang /tram, nhận lệnh in popup từ app.
 -- khoa = SHA-256 của mã giữ trong máy trạm · ma = mã 6 số chờ ghép ('' = đã ghép) · td = 1 tự in, 0 phải bấm In ở máy tính
 CREATE TABLE IF NOT EXISTS in_tram (id INTEGER PRIMARY KEY AUTOINCREMENT, ten TEXT NOT NULL DEFAULT '', khoa TEXT NOT NULL UNIQUE, ma TEXT NOT NULL DEFAULT '', td INTEGER NOT NULL DEFAULT 0, by TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS i_in_tram_ma ON in_tram (ma);

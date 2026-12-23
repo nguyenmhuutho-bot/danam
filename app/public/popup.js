@@ -1,4 +1,4 @@
-/* In popup giá (4.39.0, 4.40.0 thêm khổ A4, 4.42.0 chọn máy in): nhập sản phẩm từ ảnh / Excel / gõ dán → popup ĐEN TRẮNG (anh in trên giấy vàng) khổ A4 A5 A6 A7 A8 xếp trên giấy A4 hoặc A5 → PDF 600 dpi.
+/* In popup giá (4.39.0, 4.40.0 thêm khổ A4, 4.43.0 chọn máy in): nhập sản phẩm từ ảnh / Excel / gõ dán → popup ĐEN TRẮNG (anh in trên giấy vàng) khổ A4 A5 A6 A7 A8 xếp trên giấy A4 hoặc A5 → PDF 600 dpi.
    Mọi người dùng được. Danh sách chỉ lưu trên máy (localStorage pop5). Máy chủ app/src/popup.js chỉ đọc ảnh, app/src/tramin.js chuyển lệnh in tới Trạm in (máy tính nối máy in mở trang /tram). Lớp CSS bắt đầu bằng pop5- + dùng chung lớp qs- của quyst.js. */
 (function () {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

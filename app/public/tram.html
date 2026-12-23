@@ -44,7 +44,7 @@ h2{font-size:14px;font-weight:700;color:#C6CFE2;margin-bottom:8px}
   <section id="ls" hidden><h2>Đã in trên máy này</h2><div id="lsb"></div></section>
 </main>
 <script>
-/* Trạm in (4.42.0): mở trên máy tính nối máy in. ?td=1 = chạy từ file cài (Chrome --kiosk-printing), tự in không hỏi. Máy chủ: src/tramin.js */
+/* Trạm in (4.43.0): mở trên máy tính nối máy in. ?td=1 = chạy từ file cài (Chrome --kiosk-printing), tự in không hỏi. Máy chủ: src/tramin.js */
 (function () {
   const TD = /[?&]td=1/.test(location.search) ? 1 : 0, KH = 'tramKhoa', LS = 'tramLs', $ = i => document.getElementById(i), nghi = ms => new Promise(r => setTimeout(r, ms));
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');

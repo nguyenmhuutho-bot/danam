@@ -1,4 +1,4 @@
-// Trạm in (app 4.42.0): máy tính ở siêu thị đang nối máy in mở trang /tram và nhận lệnh in popup từ điện thoại, máy tính khác.
+// Trạm in (app 4.43.0): máy tính ở siêu thị đang nối máy in mở trang /tram và nhận lệnh in popup từ điện thoại, máy tính khác.
 // Trạm giữ 1 mã bí mật trong máy (header X-Tram), ghép vào app bằng mã 6 số do cấp 2 nhập. Lệnh chỉ chứa danh sách + thiết lập, trạm tự dựng PDF bằng public/popup.js.
 // Trạm hỏi kiểu chờ dài (25 giây/lần, xem lại mỗi 3 giây): ít lượt gọi mà lệnh tới trong ~3 giây, không dùng hẹn giờ của trình duyệt nên thu nhỏ cửa sổ vẫn chạy.
 import { nowInfo_ } from './gas/core.js';
