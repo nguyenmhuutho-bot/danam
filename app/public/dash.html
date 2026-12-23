@@ -607,7 +607,7 @@ button.nvrow:active{background:var(--blue-soft)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 /* ===== app 58250 ===== */
 .modesw{display:none!important}
-body{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}
+body{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}
 .dcfg{margin-top:14px}.dcfg summary{cursor:pointer;font-weight:800;color:var(--blue-ink);min-height:42px;display:flex;align-items:center}
 .dcfg .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:8px 0}
 .dcfg input,.dcfg select{width:100%;font:inherit;font-size:14px;color:var(--ink);background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:42px}
@@ -1602,7 +1602,7 @@ if(KHUNG){
     if(h > cao) dat(h); else if(h < cao) hen = setTimeout(()=>dat(h), 300);   // thu lại chậm: vẽ lại trang (ảnh đang nạp) không làm giật chỗ đang xem
   };
   KHUNG.dataset.auto = '1';
-  /* khung lấn hết khoảng chừa cho thanh dưới của app (trang này đã tự chừa 120px) → lớp phủ kín tới đáy màn hình */
+  /* khung lấn hết khoảng chừa cho thanh dưới của app (trang này đã tự chừa 92px) → lớp phủ kín tới đáy màn hình */
   const chua = () => { const m = KHUNG.closest('main'); KHUNG.style.marginBottom = m ? '-'+parent.getComputedStyle(m).paddingBottom : ''; };
   chua();
   /* vỏ trang cũ cộng khoảng chừa đáy iPhone (34px) vào thẻ html, mà khung chỉ cao bằng body → khung hụt 34px; body đã tự chừa rồi */

@@ -605,8 +605,9 @@ html[data-theme=dark] :is(.a3-chip.on,.a3-btn:not(.sec):not(.red),.btn.primary,.
 .acc-role{display:inline-block;margin-top:5px;padding:2px 10px;border-radius:99px;font-size:11.5px;font-weight:800;letter-spacing:.05em;background:color-mix(in srgb,var(--a-goldt) 14%,transparent);color:var(--a-goldt)}
 .acc-pw{display:grid;gap:8px;padding:12px 14px 14px;border-top:1px solid var(--a-line)}
 .acc-ver{text-align:center;font-size:12px;color:var(--a-mut);margin:14px 0 0}
-/* thanh dưới 4 mục */
-.tb4{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 8px);max-width:520px;margin:0 auto;z-index:30;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:6px;border-radius:26px;background:var(--a-card);box-shadow:0 0 0 1px var(--a-line),0 12px 30px -12px rgba(11,27,63,.3)}
+/* thanh dưới 4 mục: dán sát đáy, rộng hết màn, luôn hiện (4.45.1). --tb-h = chiều cao thanh, phần chừa đáy của trang/thông báo nổi tính theo biến này */
+@media (max-width:1023px){html{--tb-h:calc(60px + max(6px,env(safe-area-inset-bottom) - 14px))}}
+.tb4{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:6px max(8px,calc(50% - 260px)) max(6px,calc(env(safe-area-inset-bottom) - 14px));background:var(--a-card);box-shadow:0 -1px 0 var(--a-line),0 -10px 24px -18px rgba(11,27,63,.35)}
 .tb4 button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:54px;border-radius:20px;color:var(--a-mut);font-size:12px;font-weight:700;transition:background-color .25s,color .25s,transform .2s var(--a-spring)}
 .tb4 button:active{transform:scale(.92)}
 .tb4 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -614,13 +615,13 @@ html[data-theme=dark] :is(.a3-chip.on,.a3-btn:not(.sec):not(.red),.btn.primary,.
 html[data-theme=dark] .tb4 button.on{color:#111}
 .tb4 em{position:absolute;top:4px;left:calc(50% + 5px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--a-red);color:#fff;font:800 11px/18px "Be Vietnam Pro",system-ui;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--a-card)}
 .tb4 em[hidden]{display:none}
-main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
+main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
 /* ----- Laptop / màn rộng (≥1024px): thanh bên trái, nội dung rộng, bảng mở giữa màn ----- */
 @media (min-width:1024px){
   html{--lp-x:max(24px,calc(50vw - 620px))}
   header.top .top-in{max-width:none!important;margin:0!important;padding-left:var(--lp-x)!important;padding-right:var(--lp-x)!important}
   main{max-width:none!important;margin:0!important;padding:14px var(--lp-x) 48px calc(var(--lp-x) + 244px)!important}
-  .tb4{left:var(--lp-x);right:auto;top:96px;bottom:auto;width:212px;max-width:none;margin:0;grid-template-columns:1fr;gap:4px;padding:10px;border-radius:22px}
+  .tb4{left:var(--lp-x);right:auto;top:96px;bottom:auto;width:212px;grid-template-columns:1fr;gap:4px;padding:10px;border-radius:22px;box-shadow:0 0 0 1px var(--a-line),0 12px 30px -12px rgba(11,27,63,.3)}
   .tb4 button{flex-direction:row;justify-content:flex-start;gap:12px;height:48px;padding:0 14px;border-radius:14px;font-size:14.5px;cursor:pointer}
   .tb4 button:not(.on):hover{background:var(--a-card);color:var(--a-ink)}
   .tb4 button:active{transform:scale(.97)}
@@ -2431,7 +2432,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     // Dashboard 1896 (/dash = dash.html trong khung, tự đặt chiều cao = nội dung, cả trang cuộn 1 lần): ADMIN thấy hết, NV thấy tổng siêu thị + số của mình
     const t = $('tab-db');
     if (!t.querySelector('#dbFr')) {
-      t.innerHTML = '<iframe id="dbFr" src="/dash?v=4.37.6" scrolling="no" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
+      t.innerHTML = '<iframe id="dbFr" src="/dash?v=4.45.1" scrolling="no" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
       addEventListener('resize', sizeDb);
       if (window.B4) B4.dbTop(t);
     }
