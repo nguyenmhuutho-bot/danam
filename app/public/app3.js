@@ -1133,13 +1133,17 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   const MN_HOME = ['tt', 'vs', 'bh', 'tr', 'ca', 'q_snv', 'gv', 'tbx', 'nh'], MN_DEF = ['q_bg', 'q_cn', 'q_qst', 'gnq'];
   const MNU = { t: 0, ok: false, run: false };
   const mnJ = k => { try { return JSON.parse(LS.get(k + ':' + ME().name) || '{}') || {}; } catch (e) { return {}; } }, mnW = (k, v) => LS.set(k + ':' + ME().name, JSON.stringify(v));
+  const MN_TU = Date.parse('2027-01-01T00:00:00+07:00');   // anh dặn: chỉ đếm từ 01/01/2027 (máy chủ cũng chặn, xem /api/menu)
   function mnHit(k) {
+    if (Date.now() < MN_TU) return;
     const q = mnJ('mn_q'); q[k] = (q[k] || 0) + 1; mnW('mn_q', q);
     clearTimeout(MNU.t); MNU.t = setTimeout(mnSync, 8000);
   }
   /** Gửi lượt bấm đang chờ, nhận lại điểm dùng của người này (máy mới vẫn có đúng ô hay dùng) */
   async function mnSync() {
-    if (MNU.run || !ME().name) return; MNU.run = true;
+    if (MNU.run || !ME().name) return;
+    if (Date.now() < MN_TU) { try { ['mn_q', 'mn_s', 'mn_top'].forEach(k => localStorage.removeItem(k + ':' + ME().name)); } catch (e) {} return; }   // xoá số đếm thử trước ngày chạy thật
+    MNU.run = true;
     const q = mnJ('mn_q');
     try {
       const r = await J('/api/menu', { a: q }), now = mnJ('mn_q');

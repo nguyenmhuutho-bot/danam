@@ -41,7 +41,9 @@ export function overviewRoutes(H) {
     'POST /api/menu': async (env, req) => {
       const u = await session(env, req), b = await req.json().catch(() => ({})), a = b.a && typeof b.a === 'object' ? b.a : {};
       const hit = Object.keys(a).filter(k => /^[a-z0-9_]{2,10}$/.test(k) && +a[k] > 0).slice(0, 40), key = 'mn:' + u.name;
-      const x = (await kvGet(env, key)) || { n: {}, s: {}, t: Date.now() };
+      const tu = Date.parse('2027-01-01T00:00:00+07:00');   // chỉ đếm từ 01/01/2027; bản ghi trước ngày này coi như trống
+      if (Date.now() < tu) return { s: {} };
+      let x = await kvGet(env, key); if (!x || x.t < tu) x = { n: {}, s: {}, t: Date.now() };
       if (!hit.length) return { s: x.s };
       const g = Math.pow(0.5, (Date.now() - x.t) / (14 * 864e5));
       Object.keys(x.s).forEach(k => { x.s[k] = +(x.s[k] * g).toFixed(3); if (x.s[k] < 0.05) delete x.s[k]; });
