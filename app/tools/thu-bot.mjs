@@ -222,6 +222,8 @@ const SAY = ['Máy sấy thông hơi Casper 7.2 Kg TD-72VWD', 'Máy sấy bơm n
   ok(NV.thoiHoi(['ok chốt nhé em']) && NV.thoiHoi(['chị mua rồi em']) && NV.thoiHoi(['thôi ko mua nữa']) && !NV.thoiHoi(['để chị suy nghĩ', 'chị xem đã', 'mẫu này có inverter ko']), 'khách đã chốt / từ chối');
   ok(['ok em', 'Dạ cảm ơn shop', '[Nhãn dán]', '', '👍'].every(NV.khoiDap) && !['ok giao mấy giờ', '[Ảnh]', 'còn hàng k'].some(NV.khoiDap), 'tin không cần đáp', [NV.khoiDap('[Ảnh]'), NV.khoiDap('[Nhãn dán]')]);
   ok(['Dạ, nhân viên trực đã liên hệ rồi ak', 'nv bên em vừa gọi chị rồi', 'có bạn mới nhắn zalo rồi'].every(NV.daLienHe) && !['nhân viên đã gọi chưa em', 'sao chưa ai liên hệ', 'chị gọi rồi mà không ai nghe', 'mẫu này còn không'].some(NV.daLienHe), 'nhân viên đã liên hệ rồi', ['Dạ, nhân viên trực đã liên hệ rồi ak', 'nv bên em vừa gọi chị rồi', 'có bạn mới nhắn zalo rồi', 'nhân viên đã gọi chưa em', 'sao chưa ai liên hệ', 'chị gọi rồi mà không ai nghe'].map(NV.daLienHe));
+  { const D = 'Vật tư → combo\nNoel → giá tốt (hết 27/12)\nBốc thăm → xếp hàng (hết 16h30 26/12)\nTết → mở cửa mùng 4 (hết 05/01)', n = t => NV.dayCon(D, RD.parse(t + ':00+07:00')).split('\n').map(l => l.split(' ')[0]).join();
+    ok(n('2026-12-23T18:00') === 'Vật,Noel,Bốc,Tết' && n('2026-12-26T16:29') === 'Vật,Noel,Bốc,Tết' && n('2026-12-26T16:31') === 'Vật,Noel,Tết' && n('2026-12-27T23:59') === 'Vật,Noel,Tết' && n('2026-12-28T00:01') === 'Vật,Tết' && n('2027-01-06T08:00') === 'Vật' && NV.dayCon('', clock) === '' && NV.dayCon(undefined, clock) === '', 'dòng dạy máy hết hạn thì bỏ', ['2026-12-23T18:00', '2026-12-26T16:31', '2026-12-28T00:01', '2027-01-06T08:00'].map(n)); }
   ok(NV.docHen('2026-12-29 17:00', clock).t === '17:00' && NV.docHen('2026-12-01', clock) === null && NV.docHen('mai', clock) === null && NV.henTxt({ d: '2026-12-29', t: '17:00' }) === '17:00 thứ Ba 29/12', 'lịch hẹn');
   ok(AI.soat(['Bên em có mẫu lấy nước ngoài đó chị.'], { src: 'fb', mau: false }).some(x => x.k === 'hua') && AI.soat(['Bên em có hỗ trợ trả góp nha, chị cần CCCD thôi.'], { src: 'fb', mau: false }).length === 0 && !AI.soat(['Bên em có nhiều mẫu lắm, nhà mình mấy người ạ?'], { src: 'fb', mau: false }).some(x => x.k === 'hua'), 'soát: khoe có mẫu mà không gửi');
   const st = { cards: ['Máy sấy Casper 7 kg', 'Máy sấy LG 9 kg', 'Máy sấy Aqua 8 kg'] };
@@ -304,7 +306,7 @@ const vnT = s => RD.parse(s + ':00+07:00');
 /* 8. bộ đề tự chạy khi đổi bản máy */
 {
   const W = world(); await W.init(); await W.kvSet(0, 'chat_de', { ver: AI.BOT_VER - 1, st: 'done', res: [] }); W.need = [need({ sp: 'tủ lạnh' })]; W.reply = [rep(['Nhà mình mấy người ạ?'])];
-  for (let i = 0; i < 12; i++) { clock += 60000; await W.cron(); }
+  for (let i = 0; i < 16; i++) { clock += 60000; await W.cron(); }
   const d = await W.R['GET /api/chat/de'](W.env); ok(d.st === 'done' && d.i === DE.length && d.res.length === DE.length, 'chấm đủ câu', [d.st, d.i]); ok(W.sent.length === 0, 'chấm không gửi cho ai'); ok(W.notes.filter(n => /Chấm máy/.test(n.title)).length === 1, 'báo kết quả 1 lần');
 }
 console.log((fails ? 'CÒN ' + fails + ' LỖI / ' : 'ĐẠT HẾT ') + cnt + ' mục');

@@ -11,7 +11,7 @@ import { b64u } from './push.js';
 import { guessName, selfXung, nextReply, PRODS, detectProd, fill, detectFlow } from './chatbot.js';
 import { aiReply, askPrice, BOT_VER } from './chatai.js';
 import { DE, chamCau } from './chatde.js';
-import { nayTxt, docGia, giaTxt, coSoTien, mauHoi, cauGia, khoaTen, gioHoi, thoiHoi, cauHoiLai, khoiDap, daLienHe, docHen, nhoKhach, hoSo, hocDuoc, gomHoc } from './chatnv.js';
+import { nayTxt, docGia, giaTxt, coSoTien, mauHoi, cauGia, khoaTen, gioHoi, thoiHoi, cauHoiLai, khoiDap, daLienHe, docHen, nhoKhach, hoSo, hocDuoc, gomHoc, dayCon } from './chatnv.js';
 
 /* nhãn khách (4.8.0) */
 export const TAGS = { tv: 'Đang tư vấn', hen: 'Hẹn qua xem', chot: 'Đã chốt', ko: 'Không mua' };
@@ -298,7 +298,7 @@ export function chatRoutes(H) {
         const imgs = await inImgs(curIn);
         const dai = back || thay, hist = rows.slice(dai ? -30 : -16).map(m => ({ dir: m.dir, text: m.text || '' }));   // khách quay lại / trực thay: đọc dài hơn
         const a = await aiReply({ key, model: await kvGet(env, 'gemini_model'), hist, x: o.x, nick: o.nick, phone: o.known || o.phone, open: cfg.open, close: cfg.close, closed,
-          teach: cfg.teach || '', ex: await staffEx(env), min: tI.min, back, ot: st.ot || 0, chk: st.chk || 0, staff: trc, maps: cfg.maps, hotline: cfg.hotline, imgs,
+          teach: dayCon(cfg.teach, now()), ex: await staffEx(env), min: tI.min, back, ot: st.ot || 0, chk: st.chk || 0, staff: trc, maps: cfg.maps, hotline: cfg.hotline, imgs,
           src: c.src, np: !!st.np && !o.known, posts: await postsOf(env), ad: st.ad || '', shown: st.shown || [], cache: dmxC(env), more: /^xem mẫu khác$/i.test(text.trim()),
           hs: hoSo(st, c, now()), nay: nayTxt(now()), dai, thay });
         await aiLog(env, { c: c.id, q: text.slice(0, 80), hieu: a.need.hieu || '', pq: a.pq || '', n: a.src.length, err: a.err || '', ho: a.handoff ? 1 : 0, img: imgs.length, fix: a.fix.join(','), m: a.model || '' });
@@ -1272,7 +1272,7 @@ export function chatRoutes(H) {
     if (!st || st.st !== 'run' || (st.lock && now() - st.lock < 60000)) return st;
     const key = await kvGet(env, 'gemini_key'); if (!key) return st;
     st.lock = now(); await kvSet(env, 'chat_de', st);
-    const o = { key, nay: nayTxt(now()), model: await kvGet(env, 'gemini_model'), teach: (await cfgOf(env)).teach || '', ex: await staffEx(env), cache: dmxC(env) };
+    const o = { key, nay: nayTxt(now()), model: await kvGet(env, 'gemini_model'), teach: dayCon((await cfgOf(env)).teach, now()), ex: await staffEx(env), cache: dmxC(env) };
     const L = []; for (let k = st.i; k < Math.min(st.i + n, DE.length); k++) L.push(k);
     const R = await Promise.all(L.map(k => chamCau(k, o)));
     st.res.push(...R); st.i += L.length; st.lock = 0; st.at = now();
@@ -1333,7 +1333,7 @@ export function chatRoutes(H) {
       const hist = String(b.q || '').split('\n').map(x => x.trim()).filter(Boolean).slice(-8).map(t => /^(C|CH|Cửa hàng):/i.test(t) ? { dir: 'out', text: clip(t.replace(/^[^:]+:\s*/, ''), 500) } : { dir: 'in', text: clip(t.replace(/^(K|Khách):\s*/i, ''), 500) });
       if (!hist.length) fail(400, 'Nhập câu khách hỏi.');
       const t0 = now();
-      const a = await aiReply({ key, model: await kvGet(env, 'gemini_model'), hist, x: b.x === 'chi' || b.x === 'anh' ? b.x : '', nick: '', phone: false, open: cfg.open, close: cfg.close, closed: !openNow(cfg), teach: b.teach !== undefined ? clip(b.teach, DAY_MAX) : (cfg.teach || ''), ex: await staffEx(env), min: nowInfo_().min, staff: short(await duty(env)), maps: cfg.maps, hotline: cfg.hotline, src: 'fb', posts: await postsOf(env), cache: dmxC(env), nay: nayTxt(now()) });
+      const a = await aiReply({ key, model: await kvGet(env, 'gemini_model'), hist, x: b.x === 'chi' || b.x === 'anh' ? b.x : '', nick: '', phone: false, open: cfg.open, close: cfg.close, closed: !openNow(cfg), teach: dayCon(b.teach !== undefined ? clip(b.teach, DAY_MAX) : cfg.teach, now()), ex: await staffEx(env), min: nowInfo_().min, staff: short(await duty(env)), maps: cfg.maps, hotline: cfg.hotline, src: 'fb', posts: await postsOf(env), cache: dmxC(env), nay: nayTxt(now()) });
       return Object.assign(a, { ms: now() - t0 });
     },
     /** Chấm bộ đề: GET = kết quả gần nhất · POST {a:'start'} chấm lại từ đầu · {a:'step'} làm tiếp 3 câu (khi màn cài đặt đang mở) */

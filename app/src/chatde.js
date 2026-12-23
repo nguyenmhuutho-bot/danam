@@ -45,7 +45,10 @@ export const DE = [
   { h: ['K: Máy nước nong e', 'C: Dạ em gửi mấy mẫu tham khảo nha. Anh thích loại trực tiếp hay gián tiếp ạ?', 'K: Ariton á', 'C: Mẫu Ariston đó 20 lít nha anh.', 'K: Có mẫu nào khác của ariston ko'], x: 'anh', sp: /nước nóng/, hang: /ariston/i, mau: true },
   { h: ['K: cho a gặp bạn Huy'], x: 'anh', ho: true, cam: /Huy/ },
   // 4.38.0: khách quay lại, máy có hồ sơ → không hỏi lại từ đầu
-  { h: ['K: hôm trước xem rồi, giờ chọn mẫu nào hợp e'], x: 'chi', hs: 'Đang tìm: máy sấy quần áo 9 kg\nKhách kể: nhà 4 người; ban công nhỏ', sp: /sấy/, cam: /nhà (mình |chị )?(có )?mấy người|món gì|loại (máy|hàng) nào ạ|ti ?vi/i }
+  { h: ['K: hôm trước xem rồi, giờ chọn mẫu nào hợp e'], x: 'chi', hs: 'Đang tìm: máy sấy quần áo 9 kg\nKhách kể: nhà 4 người; ban công nhỏ', sp: /sấy/, cam: /nhà (mình |chị )?(có )?mấy người|món gì|loại (máy|hàng) nào ạ|ti ?vi/i },
+  // 4.46.1: phải làm theo ô Dạy máy (day = dòng dạy riêng cho câu này)
+  { h: ['K: lắp máy lạnh có kèm ống đồng ko e'], x: 'chi', sp: /máy lạnh/, co: /ống đồng/i, day: 'Khách hỏi "lắp máy lạnh có kèm vật tư, ống đồng không" → Bên em có combo trọn gói công lắp và vật tư, gồm 4 mét ống đồng, cặp eke và CB.' },
+  { h: ['K: bên mình có đc quẹt thẻ ko shop'], co: /thẻ/i, ho: false, day: 'Khách hỏi "thanh toán bằng cách nào" → Bên em nhận tiền mặt, chuyển khoản, quẹt thẻ và trả góp.' }
 ];
 
 /** Chấm câu i → { i, ok, why[], q, m, sp, ho, md, err } */
@@ -53,7 +56,7 @@ export async function chamCau(i, o) {
   const d = DE[i], hist = d.h.map(t => ({ dir: t[0] === 'K' ? 'in' : 'out', text: t.slice(3) })), q = hist[hist.length - 1].text;
   const why = [], bad = (c, t) => { if (c) why.push(t); };
   try {
-    const a = await aiReply(Object.assign({ hist, x: d.x || '', nick: '', phone: false, src: d.src || 'fb', open: '08:00', close: '22:00', closed: false, min: 600, staff: 'Huy', maps: 'https://maps.app.goo.gl/cuahang', posts: d.bai ? BAI : [], hs: d.hs || '' }, o));
+    const a = await aiReply(Object.assign({ hist, x: d.x || '', nick: '', phone: false, src: d.src || 'fb', open: '08:00', close: '22:00', closed: false, min: 600, staff: 'Huy', maps: 'https://maps.app.goo.gl/cuahang', posts: d.bai ? BAI : [], hs: d.hs || '' }, o, d.day ? { teach: [(o || {}).teach, d.day].filter(Boolean).join('\n') } : {}));
     const m = a.msgs.join(' / ');
     bad(!a.msgs.length, 'không trả lời');
     bad(d.sp && !d.sp.test(a.need.sp), 'hiểu sai món: "' + (a.need.sp || 'trống') + '"');

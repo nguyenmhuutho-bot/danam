@@ -127,6 +127,16 @@ export function hoSo(st, c, t, ngan) {
   return L.join(ngan ? ' · ' : '\n');
 }
 
+/* ---------------- ô Dạy máy ---------------- */
+/** Bỏ dòng dạy máy đã hết hạn: "... (hết 27/12)", "... (hết 16h30 26/12)", "... (hết 05/01/2027)". Không ghi hạn = dùng mãi. Chỉ bỏ lúc đọc, không sửa ô của anh */
+export const dayCon = (teach, t) => String(teach || '').split('\n').filter(l => {
+  const m = /\((?:hết|tới|đến)(?: hết)?(?: ngày)? (?:(\d{1,2})[h:](\d{2})? )?(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\)/iu.exec(l.normalize('NFC')); if (!m) return true;
+  const han = y => Date.parse(y + '-' + pad(+m[4]) + '-' + pad(+m[3]) + 'T' + (m[1] ? pad(+m[1]) + ':' + (m[2] || '00') + ':00' : '23:59:59') + '+07:00');
+  let h = han(m[5] || vn(t).getUTCFullYear()); if (!h) return true;
+  if (!m[5]) { const y = vn(t).getUTCFullYear(), nua = 183 * 24 * H; if (h - t > nua) h = han(y - 1); else if (t - h > nua) h = han(y + 1); }   // quanh Tết dương lịch: lấy năm gần nhất
+  return t <= h;
+}).join('\n').trim();
+
 /* ---------------- tự học mỗi tuần ---------------- */
 const sach = t => clip(String(t || '').replace(/https?:\S+/g, ' ').replace(/(?:\+?84|0)(?:[ .-]?\d){8,10}/g, ' '), 260);
 /** Cặp câu hỏi – câu nhân viên dùng để học được? (bỏ giá, số điện thoại, câu quá ngắn, câu hẹn) */
