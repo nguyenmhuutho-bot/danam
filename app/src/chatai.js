@@ -10,7 +10,7 @@ import { plain, toks, hasKw, boTv } from './chatbot.js';
 const DMX = 'https://www.dienmayxanh.com';
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 /** Tăng số này mỗi khi sửa cách trả lời (file này, chatbot.js, chatde.js) → app tự chấm lại bộ đề (chatde.js) */
-export const BOT_VER = 3;
+export const BOT_VER = 4;
 // Lượt miễn phí tính riêng từng model: gemini-flash-latest chỉ 20 lượt/ngày và Dashboard cần để đọc ảnh → chat dùng bản lite trước, flash để cuối (23/12)
 const MODELS = ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview', 'gemini-flash-latest'];
 

@@ -663,7 +663,7 @@
       de: ['Kiểm tra máy', 'Các câu khách hay hỏi (viết tắt, sai chính tả) để thử máy, không gửi cho ai. App tự chấm mỗi khi máy được nâng cấp. Chấm xong mất khoảng 2–3 phút, dùng chung lượt Gemini miễn phí trong ngày.'],
       draft: ['Máy soạn, người gửi', 'Trong giờ mở cửa máy chỉ soạn sẵn, nhân viên bấm Sửa rồi gửi / Gửi ngay / Bỏ. Quá số phút đặt bên dưới chưa ai trả lời thì máy tự gửi. Ngoài giờ máy gửi luôn.'],
       care: ['Hỏi thăm sau mua', 'Khách Đã chốt: 3 ngày sau máy nhắn hỏi thăm (Zalo, hoặc Facebook còn trong 24 giờ); không nhắn được thì báo người trực gọi. Khách Hẹn qua xem: hôm sau nhắc người trực gọi lại.'],
-      teach: ['Dạy máy', 'Mỗi dòng 1 kinh nghiệm bán hàng, máy ưu tiên làm theo (trừ nói giá). VD: Máy lạnh phòng dưới 15m² → 1 HP. Bấm chê dưới tin máy rồi gõ câu đúng cũng tự thêm vào đây.'],
+      teach: ['Dạy máy', 'Mỗi dòng 1 kinh nghiệm bán hàng, máy ưu tiên làm theo (trừ nói giá). VD: Máy lạnh phòng dưới 15m² → 1 HP.<br><br><b>Dòng có hạn</b> thì ghi ngày ở cuối, VD: (hết 27/12). Qua ngày đó máy không dùng nữa.<br><br>Bấm chê dưới tin máy rồi gõ câu đúng cũng tự thêm vào đây.'],
       maps: ['Link bản đồ', 'Máy gửi link này kèm giờ mở cửa khi khách hỏi đường.'],
       ice: ['Nút gợi ý Messenger', 'Mỗi dòng 1 nút (tối đa 4), hiện khi khách mở Messenger với Fanpage lần đầu. Bấm Lưu cài đặt là cập nhật lên Facebook.'],
       tpl: ['Mẫu trả lời nhanh', 'Mỗi dòng 1 mẫu. Trong khung chat bấm tia sét để chèn.'],
