@@ -4,7 +4,7 @@
 const C = 'shell-v2';   // 4.30.1: đổi tên để mọi máy bỏ bản lưu cũ đang kẹt
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k !== C) await caches.delete(k);
+  for (const k of await caches.keys()) if (k !== C && !k.startsWith('doc-chu')) await caches.delete(k);   // doc-chu-*: bộ đọc chữ của Bảo hành khách (~3 MB)
   await self.clients.claim();
 })()));
 self.addEventListener('fetch', e => {

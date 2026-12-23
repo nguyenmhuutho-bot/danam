@@ -1,9 +1,11 @@
 // Báo giá gửi khách (4.45.0): NV + quản lý lập, PDF dựng ngay trên máy (public/baogia.js + bgpdf.js), sửa lại được khi khách cần thêm món, nhắc gọi lại khách.
-// Bảng D1 (migration 0024): bg, bg_ban (các bản đã gửi trước khi sửa). kv: bg_cfg (công ty, tài khoản nhận tiền), bg_vt (giá vật tư quản lý đã sửa), bg_nv (tên + SĐT in trên báo giá).
+// Bảng D1 (migration 0024): bg, bg_ban (các bản đã gửi trước khi sửa). kv: bg_cfg (công ty, tài khoản nhận tiền), bg_vt_web (giá vật tư tự đồng bộ theo trang ĐMX mỗi sáng), bg_vt (bảng quản lý sửa tay: có thì dùng thay bảng web), bg_nv (tên + SĐT in trên báo giá).
 // Giá do người lập nhập tay, máy không tự lấy giá. PG không dùng. Không cần duyệt.
 import { nowInfo_, addDays_ } from './gas/core.js';
 import { rosterRange } from './roster.js';
 import { VT_DEF, VT_WEB, VT_NGAY } from './vattu.js';
+import { dongBo } from './vattuweb.js';
+import { UA } from './chatai.js';
 
 const now = () => Date.now();
 const clean = (s, n) => String(s == null ? '' : s).normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, n || 120);
@@ -36,7 +38,17 @@ export function bgRoutes(H) {
   const one = (env, sql, ...a) => env.DB.prepare(sql).bind(...a).first();
   const isPg = async (env, n) => !!((await kvGet(env, 'pg_cfg')) || {})[n];
   const cfgOf = async env => Object.assign({}, CFG, (await kvGet(env, 'bg_cfg')) || {});
-  const vtOf = async env => (await kvGet(env, 'bg_vt')) || { ngay: VT_NGAY, ds: VT_DEF };
+  const webOf = async env => (await kvGet(env, 'bg_vt_web')) || { ngay: VT_NGAY, ds: VT_DEF, at: 0 };
+  const vtOf = async env => { const w = await webOf(env), t = await kvGet(env, 'bg_vt'); return Object.assign(t ? { ngay: t.ngay, ds: t.ds, sua: 1 } : { ngay: w.ngay, ds: w.ds }, { web: { at: w.at || 0, thu: w.thu || 0, ngay: w.ngay, giu: w.giu || [], them: w.them || [], hong: w.hong || [], loi: w.loi || '' } }); };
+  /** Đọc trang giá vật tư của ĐMX, chỉ đổi giá những dòng khớp chắc chắn; có đổi thì báo quản lý */
+  async function dongBoVt(env) {
+    const w = await webOf(env); let k = null, loi = '';
+    try { const r = await fetch(VT_WEB, { headers: { 'User-Agent': UA, 'Accept-Language': 'vi-VN,vi;q=0.9', Accept: 'text/html' }, signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error('trang trả lỗi ' + r.status); k = dongBo(w.ds, await r.text()); if (!k.khop) throw new Error('không thấy bảng giá nào trong trang'); } catch (e) { loi = clean(e.message, 160); }
+    if (loi) { await kvSet(env, 'bg_vt_web', Object.assign({}, w, { loi, thu: now() })); return { doi: [], loi }; }
+    await kvSet(env, 'bg_vt_web', { at: now(), thu: now(), ngay: k.ngay || w.ngay, ds: k.ds, giu: k.giu.slice(0, 40), them: k.them.slice(0, 40), hong: k.hong, khop: k.khop, tong: k.tong, loi: '' });
+    if (k.doi.length) await notify(env, { kind: 'bg', title: 'Giá vật tư ĐMX đổi ' + k.doi.length + ' dòng', body: k.doi.slice(0, 6).map(d => d.n + ': ' + tienT(d.cu) + ' → ' + tienT(d.moi)).join('\n') + (k.doi.length > 6 ? '\nvà ' + (k.doi.length - 6) + ' dòng nữa' : ''), url: '/#bg', admin: true, staff: [], force: true, replace: true });
+    return { doi: k.doi, loi: '' };
+  }
   const meOf = s => s.role === 'admin' ? ADMIN_SHOW : s.name;
   const COT = 'id,so,nv,nvt,ten,sdt,cty,sp,tong,lan,gui,st,goi,nhan,tao,sua,ngay';
 
@@ -60,7 +72,9 @@ export function bgRoutes(H) {
 
   /** 1 tin mỗi người mỗi ngày làm: các khách cần gọi lại hôm nay */
   async function cron(env) {
-    const t = nowInfo_(); if (t.min < 480 || t.min >= 1230) return;
+    const t = nowInfo_();
+    if (t.min >= 390 && t.min < 1320) { const w = await webOf(env); if (now() - (w.at || 0) > 20 * 3600e3 && now() - (w.thu || 0) > 3600e3) await dongBoVt(env); }   // mỗi sáng 1 lần, lỗi thì 1 giờ sau thử lại
+    if (t.min < 480 || t.min >= 1230) return;
     const R = await all(env, "SELECT id,nv,ten,sdt,tong FROM bg WHERE st='cho' AND sua>? AND gui>0 AND goi!='' AND goi<=? AND nhac<? AND nhan<? ORDER BY goi", now() - 30 * 864e5, t.date, t.date, NHAC); if (!R.length) return;
     const Q = (await rosterRange(env, t.date, t.date).catch(() => ({})))[t.date] || {}, M = {}, co = new Set((await staffNames(env)).concat(ADMIN_SHOW)); R.forEach(g => (M[g.nv] = M[g.nv] || []).push(g));
     for (const n of Object.keys(M)) {
@@ -161,7 +175,7 @@ export function bgRoutes(H) {
       const P = await ctx(env, req), b = await body(req), t = { ten: clean(b.ten, 60), sdt: sdtOf(b.sdt) }; if (t.ten.length < 2) fail(400, 'Nhập tên của bạn.'); if (!SDT.test(t.sdt)) fail(400, 'Số điện thoại chưa đúng.');
       const N = (await kvGet(env, 'bg_nv')) || {}; N[P.me] = t; await kvSet(env, 'bg_nv', N); return t;
     },
-    /** Quản lý: {cfg:{…}} thông tin công ty, tài khoản · {vt:[{k, d:[{n,g,dv,gc}]}]} giá vật tư · {vtGoc:1} lấy lại bảng theo trang ĐMX */
+    /** Quản lý: {cfg:{…}} thông tin công ty, tài khoản · {vt:[{k, d:[{n,g,dv,gc}]}]} giá vật tư · {vtGoc:1} bỏ bảng sửa tay, dùng lại giá theo web · {vtWeb:1} đồng bộ ngay · {vtThem:{k,n,g}} thêm dòng trang có mà app chưa có */
     'POST /api/bg/cfg': async (env, req) => {
       await ctx(env, req, 'ql'); const b = await body(req);
       if (b.cfg) {
@@ -169,12 +183,14 @@ export function bgRoutes(H) {
         if (!c.cty || !c.mst || !c.dc) fail(400, 'Tên công ty, mã số thuế và địa chỉ không được để trống.'); c.stk = c.stk.replace(/\s/g, ''); if (c.stk && !/^[A-Za-z0-9]{4,19}$/.test(c.stk)) fail(400, 'Số tài khoản chưa đúng.'); if (c.stk && !/^\d{6}$/.test(c.bin)) fail(400, 'Chọn ngân hàng để tạo mã QR.');
         await kvSet(env, 'bg_cfg', c);
       }
+      let web = null; if (b.vtWeb) web = await dongBoVt(env);
+      if (b.vtThem) { const w = await webOf(env), i = (w.them || []).findIndex(x => x.k === b.vtThem.k && x.n === b.vtThem.n && x.g === b.vtThem.g); if (i < 0) fail(409, 'Dòng này vừa đổi, mở lại giúp em.'); const x = w.them.splice(i, 1)[0], n = clean(b.vtThem.ten || x.n, 120), v = w.ds.find(y => y.k === x.k); v.d.push({ n, g: x.g, dv: clean(b.vtThem.dv, 12), gc: '' }); await kvSet(env, 'bg_vt_web', w); }
       if (b.vtGoc) await env.DB.prepare("DELETE FROM kv WHERE k='bg_vt'").run();
       else if (b.vt) {
         const ds = VT_DEF.map(v => { const x = [].concat(b.vt).find(y => y && y.k === v.k), cu = { k: v.k, t: v.t, vat: v.vat || 0, gc: v.gc }; if (!x) fail(400, 'Thiếu nhóm ' + v.t + '.'); return Object.assign(cu, { d: [].concat(x.d || []).slice(0, 60).map(r => { const o = { n: clean(r.n, 120), g: Math.round(+r.g || 0), dv: clean(r.dv, 12), gc: clean(r.gc, 200) }; if (!o.n || !(o.g > 0 && o.g < 1e9)) fail(400, v.t + ': dòng "' + (o.n || '(trống)') + '" chưa có giá.'); return o; }) }); });
         await kvSet(env, 'bg_vt', { ngay: vn(now()).slice(0, 10).split('-').reverse().join('/'), ds, sua: 1 });
       }
-      return { cfg: await cfgOf(env), vt: await vtOf(env) };
+      return { cfg: await cfgOf(env), vt: await vtOf(env), dong: web };
     }
   };
 }

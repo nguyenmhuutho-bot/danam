@@ -29,6 +29,7 @@ export const KINDS = {
   cn:      { name: 'Công nợ đơn hàng (nộp bill)',       icon: '💰', staff: true },
   cca:     { name: 'Chốt ca Kho, Thu ngân',            icon: '📋', staff: true },
   bg:      { name: 'Báo giá (nhắc gọi lại khách)',      icon: '📄', staff: true },
+  pbh:     { name: 'Bảo hành (nhắc hỏi thăm khách)',    icon: '🛡', staff: true },
   snv:     { name: 'Sổ nhắc việc NV tự tạo',            icon: '⏰', staff: true },
   chat:    { name: 'Tin nhắn khách (Facebook, Zalo)',  icon: '💬', staff: true },
   doso:    { name: 'Nhắc đổ số cuối ngày (21:45)',     icon: '📊', staff: false },

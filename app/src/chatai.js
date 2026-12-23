@@ -8,7 +8,7 @@
 import { plain, toks, hasKw, boTv } from './chatbot.js';
 
 const DMX = 'https://www.dienmayxanh.com';
-const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+export const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 /** Tăng số này mỗi khi sửa cách trả lời (file này, chatbot.js, chatde.js) → app tự chấm lại bộ đề (chatde.js) */
 export const BOT_VER = 5;
 // Lượt miễn phí tính riêng từng model: gemini-flash-latest chỉ 20 lượt/ngày và Dashboard cần để đọc ảnh → chat dùng bản lite trước, flash để cuối (23/12)
@@ -37,7 +37,7 @@ const MAU = `ĐOẠN CHAT MẪU (chỉ học giọng điệu, độ dài; KHÔNG
 9) Khách: nhà 4 người xài tủ lạnh nào → 4 người thì tủ tầm 250–350 lít là vừa. Nhà mình có hay trữ đồ đông nhiều không chị?`;
 
 /* ---------------- web ĐMX ---------------- */
-const strip = h => String(h || '').replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<br\s*\/?>|<\/(p|li|div|h\d|tr|td|span)>/gi, '\n')
+export const strip = h => String(h || '').replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<br\s*\/?>|<\/(p|li|div|h\d|tr|td|span)>/gi, '\n')
   .replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
   .replace(/[ \t\r]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
 const noPrice = s => String(s || '').split('\n').filter(l => !/\d[\d.,]*\s*(đ|₫|vnđ|vnd)\b|giá (tại|gốc|bán)|trả trước \d|%\s*$/i.test(l)).join('\n');
@@ -63,6 +63,15 @@ export async function dmxSearch(q, n, url) {
   const out = [], seen = new Set(), imgs = {};
   const re = /<a\b[^>]*href="(\/[a-z0-9-]+\/[a-z0-9-]+)[^"]*"[^>]*>([\s\S]*?)<\/a>/gi;
   // 23/12: đầu trang tìm kiếm là lưới khuyến mãi đủ mọi hãng, kết quả thật nằm dưới chữ "Danh sách sản phẩm" → đọc hết trang, xếp phần dưới lên trước
+  // 23/12 (4.49.0): tìm theo mã hoặc theo hãng thì ĐMX trả kiểu thẻ khác: <a href='…' data-name="…" data-price="…" class="main-contain">, tên ở <p class="product-title">. Có kiểu này thì đó chính là kết quả tìm
+  const the = [];
+  const giai = t => t.replace(/&#(x[0-9a-f]+|\d+);/gi, (_, c) => { const v = /^x/i.test(c) ? parseInt(c.slice(1), 16) : +c; return v > 0 && v < 0x110000 ? String.fromCodePoint(v) : ' '; });   // tên trong thẻ viết dạng M&#xE1;y
+  for (const x of h.matchAll(/<a\b([^>]*\bclass="main-contain[^>]*)>([\s\S]*?)<\/a>/gi)) {
+    const href = (/\bhref=['"](\/[a-z0-9-]+\/[a-z0-9-]+)/i.exec(x[1]) || [])[1], name = strip(giai((/\bdata-name="([^"]*)"/i.exec(x[1]) || /class="product-title[^>]*>([\s\S]*?)<\/p>/i.exec(x[2]) || [])[1] || '')).replace(/\s+/g, ' ').trim();
+    if (!href || name.length < 8 || seen.has(href) || /^\/may-doi-tra\//.test(href)) continue;
+    seen.add(href); the.push({ name, url: DMX + href, img: rawImg(x[2]), ban: +(/\bdata-price="([\d.]+)"/i.exec(x[1]) || [])[1] > 0 });
+  }
+  if (the.length) { const co = the.filter(p => p.ban); return (co.length ? co : the).slice(0, 40); }
   const moc = h.search(/>\s*Danh sách sản phẩm/i), tren = [], max = n || 5;
   let m, prev = 0;
   while ((m = re.exec(h)) && out.length < (moc < 0 ? max : 40)) {

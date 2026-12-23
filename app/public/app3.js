@@ -77,6 +77,8 @@
     trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5a3 3 0 0 0 3.6 4M16 6h3.5a3 3 0 0 1-3.6 4M12 13v4M8 20h8M9.5 17h5"/>',
     bot: '<rect x="4" y="7" width="16" height="12" rx="3.5"/><path d="M12 3v4M9 12.5h.01M15 12.5h.01M9.5 16h5"/>',
     print: '<path d="M7 8V3.5h10V8M7 17H4.5A1.5 1.5 0 0 1 3 15.5v-6A1.5 1.5 0 0 1 4.5 8h15A1.5 1.5 0 0 1 21 9.5v6a1.5 1.5 0 0 1-1.5 1.5H17"/><path d="M7 14h10v6.5H7zM17 11h.01"/>',
+    tim: '<circle cx="10.8" cy="10.8" r="6.8"/><path d="m20 20-4.4-4.4"/>',
+    tel: '<path d="M6.2 3.5h3l1.6 4.2-2 1.5a12.5 12.5 0 0 0 6 6l1.5-2 4.2 1.6v3a2 2 0 0 1-2.2 2A16.6 16.6 0 0 1 4.2 5.7a2 2 0 0 1 2-2.2z"/>',
     sum: '<path d="M4 4h16v16H4z"/><path d="M8 15l3-3 2 2 4-5"/>'
   };
   const TT_PATH = '<path fill="currentColor" stroke="none" d="M12.53.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/>';
@@ -982,22 +984,22 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     J('/api/cvql/quy').then(r => draw(r.tien)).catch(e => { s2.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; });
   }
   /** 4.31.1: trang lưu trên máy có thể là bản cũ chưa có file của màn mới → tự nạp rồi mở (VPP5, SNV, POP5, CNO, BGO dùng chung kiểu + ô ảnh, ô tiền của QST) */
-  const MOD = { KK: '/kk.js', QST: '/quyst.js', VPP5: '/vpp.js', SNV: '/nhacviec.js', CNO: '/congno.js', LNB: '/line.js', POP5: '/popup.js', BGO: '/baogia.js', CCA: '/chotca.js' }, modP = {};
-  const modOk = k => !!window[k] && (k !== 'QST' || !!QST.anhBox);   // quyst.js bản cũ chưa cho dùng chung ô ảnh → nạp lại
+  const MOD = { KK: '/kk.js', QST: '/quyst.js', VPP5: '/vpp.js', SNV: '/nhacviec.js', CNO: '/congno.js', LNB: '/line.js', POP5: '/popup.js', BGO: '/baogia.js', PBH: '/baohanh.js', CCA: '/chotca.js', TIM5: '/tim.js' }, modP = {};
+  const modOk = k => !!window[k] && (k !== 'QST' || !!QST.anhBox) && (k !== 'BGO' || !!BGO.css);   // quyst.js bản cũ chưa cho dùng chung ô ảnh → nạp lại
   const modLoad = k => modOk(k) ? Promise.resolve() : modP[k] = modP[k] || new Promise((ok, no) => { const s = document.createElement('script'); s.src = MOD[k] + '?t=' + Date.now(); const loi = () => { delete modP[k]; s.remove(); no(new Error('Mạng yếu, chưa tải được. Thử lại nhé.')); }; s.onload = () => modOk(k) ? ok() : loi(); s.onerror = loi; document.head.appendChild(s); });
   function modOpen(k, id) {
-    const q = k === 'VPP5' || k === 'SNV' || k === 'POP5' || k === 'CNO' || k === 'BGO' || k === 'CCA';
-    if (modOk(k) && (!q || modOk('QST'))) return window[k].open(id);
-    (q ? modLoad('QST') : Promise.resolve()).then(() => modLoad(k)).then(() => window[k].open(id)).catch(e => toast(e.message, 'err'));
+    const q = k === 'VPP5' || k === 'SNV' || k === 'POP5' || k === 'CNO' || k === 'BGO' || k === 'PBH' || k === 'CCA', g = k === 'PBH';   // PBH dùng thêm kiểu của BGO
+    if (modOk(k) && (!q || modOk('QST')) && (!g || modOk('BGO'))) return window[k].open(id);
+    (q ? modLoad('QST') : Promise.resolve()).then(() => g ? modLoad('BGO') : 0).then(() => modLoad(k)).then(() => window[k].open(id)).catch(e => toast(e.message, 'err'));
   }
   /** '/#qst=ABC' → 'ABC' */
-  const hashId = u => (/#(?:qst|vpp|snv|cn|bg|chotca)=([\w-]+)/.exec(u) || [])[1] || '';
+  const hashId = u => (/#(?:qst|vpp|snv|cn|bg|pbh|chotca)=([\w-]+)/.exec(u) || [])[1] || '';
   /** Mở màn theo link của thông báo (/#quy, /#cvql…); trả true nếu mở được */
   function openHash(u) {
     u = String(u || '');
     if (window.B4 && B4.open(u)) return true;
     if (window.CHAT && CHAT.open(u)) return true;
-    const M = [[/#quy/, quySheet], [/#cvql/, cvqlSheet], [/#gopy/, gopy], [/#pwreq/, pwqSheet], [/#vp/, vpSheet], [/#bh/, pgSales], [/#kk/, () => modOpen('KK')], [/#qst/, () => modOpen('QST', hashId(u))], [/#vpp/, () => modOpen('VPP5', hashId(u))], [/#snv/, () => modOpen('SNV', hashId(u))], [/#cn\b/, () => modOpen('CNO', hashId(u))], [/#bg\b/, () => modOpen('BGO', hashId(u))], [/#chotca/, () => modOpen('CCA', hashId(u))], [/#lichcf/, lichCfgSheet], [/#lich/, lichSheet], [/#line/, () => modOpen('LNB')]];
+    const M = [[/#quy/, quySheet], [/#cvql/, cvqlSheet], [/#gopy/, gopy], [/#pwreq/, pwqSheet], [/#vp/, vpSheet], [/#bh/, pgSales], [/#kk/, () => modOpen('KK')], [/#qst/, () => modOpen('QST', hashId(u))], [/#vpp/, () => modOpen('VPP5', hashId(u))], [/#snv/, () => modOpen('SNV', hashId(u))], [/#cn\b/, () => modOpen('CNO', hashId(u))], [/#bg\b/, () => modOpen('BGO', hashId(u))], [/#pbh\b/, () => modOpen('PBH', hashId(u))], [/#chotca/, () => modOpen('CCA', hashId(u))], [/#lichcf/, lichCfgSheet], [/#lich/, lichSheet], [/#line/, () => modOpen('LNB')]];
     for (const [re, f] of M) if (re.test(u)) { if (re.source === '#quy' || re.source === '#cvql' || re.source === '#lichcf' || re.source === '#line') { if (lvl() < 2) return false; } f(); return true; }
     return false;
   }
@@ -1076,7 +1078,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   const qstN = () => { const x = window.B4 && B4.qst && B4.qst(); return x ? x.n : 0; };
   const vppV = () => { const x = window.B4 && B4.vpp && B4.vpp(); return !x ? {} : x.g ? { v: x.g, u: 'đang gom' } : { v: x.c, u: 'chờ giao' }; };
   /** 4.31: Sổ nhắc việc. NV: số việc tới hạn + quá hạn của mình · QL: 1 dòng tổng của cả siêu thị */
-  /** 4.48: Chốt ca Kho, Thu ngân. QL: số ảnh cần xem · NV trong tổ: ô có tiến độ tối nay */
+  /** 4.50: Chốt ca Kho, Thu ngân. QL: số ảnh cần xem · NV trong tổ: ô có tiến độ tối nay */
   const ccaD = () => window.B4 && B4.cca && B4.cca();
   const ccaN = () => { const x = ccaD(); return x ? x.xem : 0; };
   const ccaT = () => { const x = ccaD(); if (!x) return []; const b = x.bang[0]; return [T('q_cca', 'Chốt ca', 'lock', 'ink', !b ? {} : { d: b.x, n: b.n, ok: !!b.gui && !b.lai, badge: b.lai || (b.tre ? '!' : ''), sub: b.lai ? 'Chụp lại' : b.tre ? 'Quá hạn' : '', subCls: b.lai || b.tre ? 'bad' : '' })]; };
@@ -1087,6 +1089,8 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   }
   /** 4.45: Báo giá: số khách mình cần gọi lại hôm nay */
   const bgN = () => { const x = window.B4 && B4.bg && B4.bg(); return x ? x.n : 0; };
+  /** 4.49: Bảo hành cho khách: số khách mình cần hỏi thăm trước khi hết 30 ngày đổi mới */
+  const pbhN = () => { const x = window.B4 && B4.pbh && B4.pbh(); return x ? x.n : 0; };
   /** 4.41: Công nợ đơn hàng: số đơn còn nợ, đỏ khi có đơn quá 24 giờ */
   const cnV = () => { const x = window.B4 && B4.cn && B4.cn(), d = x && x.ca; return !d ? {} : d.qua ? { v: d.qua, u: 'quá 24 giờ', bad: true } : d.n ? { v: d.n, u: 'đơn nợ' } : d.bill ? { v: d.bill, u: 'thiếu bill' } : {}; };
   /* ---------- 4.47: Menu quản lý (nút cuối thanh dưới, tab 'mn'): MỌI công cụ, mỗi công cụ 1 ô, 4 nhóm; dưới cùng BOT + Cài đặt.
@@ -1097,6 +1101,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     return [
       ['Bán hàng · Quảng cáo', [
         T('q_bg', 'Báo giá', 'tr', 'green', B(bgN())),
+        T('q_pbh', 'Bảo hành khách', 'qt', 'teal', B(pbhN())),
         T('q_pop', 'In popup giá', 'print', 'amber'),
         T('q_pmh', 'Phiếu mua hàng', 'cart', 'pink'),
         T('q_snv', 'Sổ nhắc việc', 'clock', 'violet', B(x && x.ca && x.ca.tre)),
@@ -1157,6 +1162,14 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     } catch (e) {}
     MNU.run = false;
   }
+  /** 4.48: mọi ô của người đang đăng nhập cho ô tìm: [{k, t, i, c, bg, go, dong}]; dong = đóng ô tìm trước khi mở (đổi tab chính) */
+  function fnList() {
+    const tab = (k, t, i, c, go) => T(k, t, i, c, { go, dong: true }), D = () => window.setTab && setTab('db');
+    const L = isAdmin() ? [].concat.apply([], mnGroups().map(g => g[1])).concat([T('q_bot', 'BOT', 'bot', 'blue'), T('mncf', 'Cài đặt', 'gear', 'slate')], mnCfg().reduce((a, g) => a.concat(g[0] === 'Từng mục' ? g[1].map(t => Object.assign({}, t, { t: 'Cài đặt ' + t.t })) : g[1]), []), [T('acc', 'Tài khoản', 'user', 'slate', { go: () => $('meChip').click() })])
+      : [].concat.apply([], tiles().sec.map(g => g[2])).concat(ME().pg ? [] : [T('q_cn', 'Công nợ', 'bill', 'red')], [T('toi', 'Tôi', 'user', 'violet'), T('vp', 'Vi phạm của tôi', 'alert', 'red')]);
+    L.push(tab('db', 'Số liệu', 'chart', 'indigo', D), T('gopy', 'Góp ý', 'msg', 'sky', { go: gopy }));
+    return L.filter((t, i, a) => t && !t.soon && a.findIndex(x => x.k === t.k) === i).map(t => Object.assign({}, t, { go: t.go || (() => tileGo(t.k)) }));
+  }
   function mnTop(all) {
     const day = new Date().toDateString(), c = mnJ('mn_top'), can = all.filter(t => MN_HOME.indexOf(t.k) < 0).map(t => t.k);
     let l = c.d === day && c.l ? c.l.filter(k => can.indexOf(k) >= 0) : [];
@@ -1172,18 +1185,19 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     const G = mnGroups(), all = [].concat.apply([], G.map(g => g[1])), gy = $('gyN'), n = gy && !gy.hidden ? gy.textContent : '', hreq = (OV.d || {}).hreq || '';
     const sx = t => '<div class="sx"><h2>' + t + '</h2></div>';
     // đầu trang đã có ảnh + tên nên ở đây chỉ còn 2 nút (không lặp lại tên)
-    const h = '<div class="mn-me"><button type="button" data-act="menu">' + ic('user') + 'Tài khoản</button><button type="button" data-a3="gopy">' + ic('msg') + 'Góp ý' + (n ? '<em class="a3-bd">' + esc(n) + '</em>' : '') + '</button></div>' +
+    const h = '<button type="button" class="tm5-bar" data-a3="tim">' + ic('tim') + '<span>Tìm mã đơn, SĐT, nhân viên…</span></button><div class="mn-me"><button type="button" data-act="menu">' + ic('user') + 'Tài khoản</button><button type="button" data-a3="gopy">' + ic('msg') + 'Góp ý' + (n ? '<em class="a3-bd">' + esc(n) + '</em>' : '') + '</button></div>' +
       sx('Hay dùng') + g4Html(mnTop(all)) + G.map(g => sx(g[0]) + g4Html(g[1])).join('') +
       '<div class="ml">' + (isAdmin() ? '' : rowHtml(T('toi', 'Của tôi', 'user', 'violet', { sub: 'Lịch, vi phạm, ghi nhận' }))) + rowHtml(T('q_bot', 'BOT', 'bot', 'blue', { sub: 'Tin nhắn khách, LINE' })) + rowHtml(T('mncf', 'Cài đặt', 'gear', 'slate', { sub: '11 mục, gom 1 chỗ', badge: hreq })) + '</div>';
     if (el._h !== h) { el._h = h; el.innerHTML = h; }
   }
   /** Cài đặt: gom mọi cài đặt chung của app (cài đặt riêng của Quỹ ST, Báo giá, VPP… vẫn ở bánh răng trong màn đó) */
+  function mnCfg() {
+    return [['Nhắc việc · Thông báo', [T('qtb', 'Loại tin ai được nhận', 'tb', 'amber'), T('b4cf', 'Nhắc việc, vi phạm, báo cáo', 'clock', 'slate')]],
+      ['Từng mục', [T('lichcf', 'Lịch làm việc', 'ca', 'violet', { badge: (OV.d || {}).hreq || '' }), T('vsed', 'Sơ đồ vệ sinh', 'vs', 'teal'), T('qtr', 'Tờ rơi', 'map', 'green')]],
+      ['Kết nối', [T('qkn', 'Google, LINE, Telegram', 'gear', 'slate'), T('qfz', 'Facebook, Zalo', 'chat', 'blue'), T('qgm', 'Gemini AI', 'bot', 'indigo'), T('cvqlcf', 'CVQL, Tampermonkey', 'clip', 'ink'), T('qlk', 'Link Phiếu mua hàng', 'cart', 'pink'), T('set', 'Hệ thống khác', 'gear', 'slate')]]];
+  }
   function mnCfgSheet() {
-    const R = L => '<div class="ml">' + L.map(rowHtml).join('') + '</div>', H = t => '<div class="sx"><h2>' + t + '</h2></div>';
-    return sheet({ title: 'Cài đặt', full: false, html:
-      H('Nhắc việc · Thông báo') + R([T('qtb', 'Loại tin ai được nhận', 'tb', 'amber'), T('b4cf', 'Nhắc việc, vi phạm, báo cáo', 'clock', 'slate')]) +
-      H('Từng mục') + R([T('lichcf', 'Lịch làm việc', 'ca', 'violet', { badge: (OV.d || {}).hreq || '' }), T('vsed', 'Sơ đồ vệ sinh', 'vs', 'teal'), T('qtr', 'Tờ rơi', 'map', 'green')]) +
-      H('Kết nối') + R([T('qkn', 'Google, LINE, Telegram', 'gear', 'slate'), T('qfz', 'Facebook, Zalo', 'chat', 'blue'), T('qgm', 'Gemini AI', 'bot', 'indigo'), T('cvqlcf', 'CVQL, Tampermonkey', 'clip', 'ink'), T('qlk', 'Link Phiếu mua hàng', 'cart', 'pink'), T('set', 'Hệ thống khác', 'gear', 'slate')]) });
+    return sheet({ title: 'Cài đặt', full: false, html: mnCfg().map(g => '<div class="sx"><h2>' + g[0] + '</h2></div><div class="ml">' + g[1].map(rowHtml).join('') + '</div>').join('') });
   }
   const tienTr = v => { v = +v || 0; return v >= 1e6 ? (v / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + 'tr' : Math.round(v / 1e3) + 'k'; };
   /** Dòng tổng quan: icon · tên + dòng phụ · số bên phải */
@@ -1222,7 +1236,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       ['Hằng ngày', 'g4', [
         T('tt', 'Truyền thông', 'share', 'blue', groupInfo(['sang', 'chieu', 'tiktok'])),
         T('vs', 'Vệ sinh', 'vs', 'teal', groupInfo(['vesinh']))].concat(pcmTile(), ccaT(), [T('ca', 'Lịch làm việc', 'ca', 'violet')])],
-      ['Bán hàng', 'g4', (pg ? [] : [T('q_bg', 'Báo giá', 'tr', 'green', { badge: bgN() || '' })]).concat([
+      ['Bán hàng', 'g4', (pg ? [] : [T('q_bg', 'Báo giá', 'tr', 'green', { badge: bgN() || '' }), T('q_pbh', 'Bảo hành khách', 'qt', 'teal', { badge: pbhN() || '' })]).concat([
         T('q_pop', 'In popup giá', 'print', 'amber'),
         T('q_pmh', 'Phiếu mua hàng', 'cart', 'pink')], pg ? [] : [T('q_snv', 'Sổ nhắc việc', 'clock', 'violet', { badge: snvN() || '' })])],
       ['Siêu thị', 'g4', [
@@ -1288,7 +1302,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       if (lastDone !== null && d > lastDone && d === xs.length && xs.length) setTimeout(() => { confetti(true); tone([[784, .15], [1046, .15], [1318, .15], [1568, .5, .22]]); }, 450);
       lastDone = d;
     }
-    navPg(); navQl(); navMn();
+    navPg(); navQl(); navMn(); navTim();
     const TS = tiles(), first = TS.sec[0][2];
     const left = isAdmin() || !S.me ? '' : first.reduce((n2, t) => n2 + (t.n ? t.n - t.d : 0), 0);
     let ix = 0;
@@ -1498,6 +1512,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     if (k === 'q_snv') return modOpen('SNV');
     if (k === 'q_cn') return modOpen('CNO');
     if (k === 'q_bg') return modOpen('BGO');
+    if (k === 'q_pbh') return modOpen('PBH');
     if (k === 'q_pop') return modOpen('POP5');
     if (k === 'q_pmh') return gasOpen('pmh');
     if (k === 'q_gh') return cvqlSheet();
@@ -2166,8 +2181,9 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     sheet({ title: 'Nhắc NV chưa làm', html: h, full: false });
   }
   const G = { to: 'all', pick: [], need: false, urgent: false, img: '', at: '' };
-  function giaoSheet() {
-    G.to = 'all'; G.pick = []; G.need = false; G.img = '';
+  function giaoSheet(ten) {
+    ten = typeof ten === 'string' ? ten : '';   // giao thẳng cho 1 người (từ Hồ sơ nhân viên)
+    G.to = ten ? 'pick' : 'all'; G.pick = []; G.need = false; G.img = '';
     const staff = (S.state && S.state.staff) || [];
     const s = sheet({
       title: 'Giao việc nhanh', html:
@@ -2184,6 +2200,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     const b = s.body;
     let NG = null;
     const who = () => { const g = NG && NG.groups[G.to]; b.querySelector('#gvWho').textContent = G.to === 'pick' || !g ? '' : g.length ? g.length + ' người: ' + g.join(', ') : 'Không có ai trong nhóm này lúc này.'; };
+    if (ten) { b.querySelectorAll('#gvTo .a3-chip').forEach(x => x.classList.toggle('on', x.dataset.to === 'pick')); b.querySelector('#gvPick').hidden = false; b.querySelectorAll('#gvPick [data-n]').forEach(x => x.classList.toggle('on', x.dataset.n === ten)); }
     J('/api/ngroups').then(r => { NG = r; b.querySelectorAll('#gvTo [data-to], #gvCa [data-to]').forEach(c => { const g = r.groups[c.dataset.to]; if (g) c.textContent = c.dataset.l + ' · ' + g.length; }); who(); }).catch(() => {});
     const pick = e => { const c = e.target.closest('[data-to]'); if (!c) return; G.to = c.dataset.to; b.querySelectorAll('#gvTo .a3-chip, #gvCa .a3-chip').forEach(x => x.classList.toggle('on', x === c)); b.querySelector('#gvPick').hidden = G.to !== 'pick'; who(); };
     b.querySelector('#gvTo').onclick = pick; b.querySelector('#gvCa').onclick = pick;
@@ -2226,7 +2243,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     const hot = (x.urgent && !x.closed && Date.now() - x.at < 864e5) || ((x.kind === 'err' || x.kind === 'nghi') && Date.now() - x.at < 864e5);
     const chung = x.sender || x.kind === 'msg' || x.kind === 'tb' || x.kind === 'dangbai';
     return hot ? 'khan' : x.kind === 'cvql' || x.kind === 'quy' || x.kind === 'cn' ? 'tien'
-      : ['chat', 'vp', 'gn', 'bc', 'lich', 'kk', 'qst', 'snv', 'bg', 'bot', 'cca'].indexOf(x.kind) >= 0 || /#(pwreq|vp|gn|gopy|lich|chat)/.test(x.url || '') ? 'xl' : chung ? 'chung' : 'bc';
+      : ['chat', 'vp', 'gn', 'bc', 'lich', 'kk', 'qst', 'snv', 'bg', 'pbh', 'bot', 'cca'].indexOf(x.kind) >= 0 || /#(pwreq|vp|gn|gopy|lich|chat)/.test(x.url || '') ? 'xl' : chung ? 'chung' : 'bc';
   }
   function badge() {   // 4.12: QL chỉ đếm tin Khẩn + Cần làm chưa đọc
     const n = isAdmin() ? IN.items.filter(x => !x.seen && !isMine(x) && (qlGrp(x) === 'khan' || qlGrp(x) === 'xl')).length : IN.items.filter(x => !isDone(x) && !isLeaderMine(x)).length;
@@ -2242,7 +2259,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     summary: ['chart', '#7C3AED', '#EEE8FD'], bc4: ['chart', '#7C3AED', '#EEE8FD'], tt: ['chart', '#7C3AED', '#EEE8FD'], watch: ['chart', '#7C3AED', '#EEE8FD'], bc: ['clip', '#4F46E5', '#E8E7FD'],
     rem: ['clock', '#D97706', '#FEF1D6'], nhac: ['clock', '#D97706', '#FEF1D6'], vp: ['alert', '#EA580C', '#FFEDD5'], gn: ['alert', '#EA580C', '#FFEDD5'],
     cvql: ['box', '#EA580C', '#FFEDD5'], quy: ['cash', '#16A34A', '#DCFCE7'], err: ['alert', '#E11D48', '#FFE4E6'], lich: ['ca', '#7C3AED', '#EEE8FD'],
-    nghi: ['bed', '#475569', '#E2E8F0'], pgs: ['cart', '#DB2777', '#FCE4EF'], dk: ['clip', '#0E9F8E', '#DDF7F2'], kk: ['clip', '#0E9F8E', '#DDF7F2'], qst: ['cash', '#16A34A', '#DCFCE7'], snv: ['clock', '#D97706', '#FEF1D6'], cn: ['bill', '#DC2626', '#FEE2E2'], bg: ['bill', '#16A34A', '#DCFCE7'], bot: ['clip', '#16A34A', '#DCFCE7'], cca: ['lock', '#0B1B3F', '#E6EAF2'] };
+    nghi: ['bed', '#475569', '#E2E8F0'], pgs: ['cart', '#DB2777', '#FCE4EF'], dk: ['clip', '#0E9F8E', '#DDF7F2'], kk: ['clip', '#0E9F8E', '#DDF7F2'], qst: ['cash', '#16A34A', '#DCFCE7'], snv: ['clock', '#D97706', '#FEF1D6'], cn: ['bill', '#DC2626', '#FEE2E2'], bg: ['bill', '#16A34A', '#DCFCE7'], pbh: ['qt', '#0E7490', '#CFFAFE'], bot: ['clip', '#16A34A', '#DCFCE7'], cca: ['lock', '#0B1B3F', '#E6EAF2'] };
   const kcOf = x => x.urgent ? ['alert', '#E11D48', '#FFE4E6'] : KIC[x.kind] || (x.due ? ['clip', '#EA580C', '#FFEDD5'] : x.sender ? ['mega', '#0B1B3F', '#E6EAF2'] : ['tb', '#1F6FEB', '#E8F0FE']);
   function ntHtml(x, i) {
     const urg = x.urgent, due = !!x.due, done = isDone(x) && !x.mine;
@@ -2534,6 +2551,12 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     }
     if (em) b.appendChild(em);
   }
+  /** 4.48: NV, PG: kính lúp ở đầu trang (quản lý có ô tìm trong Menu) */
+  function navTim() {
+    let b = $('tmTop'); const th = $('thB'); if (!th) return;
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'tmTop'; b.className = 'th-b'; b.dataset.a3 = 'tim'; b.setAttribute('aria-label', 'Tìm trong app'); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + P.tim + '</svg>'; th.before(b); }
+    b.hidden = lvl() >= 2;
+  }
   /* ---------------- Dashboard ---------------- */
   function drawDb() {
     // Dashboard 1896 (/dash = dash.html trong khung, tự đặt chiều cao = nội dung, cả trang cuộn 1 lần): ADMIN thấy hết, NV thấy tổng siêu thị + số của mình
@@ -2654,6 +2677,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     const a = e.target.closest('[data-a3]'); if (!a) return;
     const A = a.dataset.a3;
     if (A === 'gopy') return gopy();
+    if (A === 'tim') return modOpen('TIM5');
     if (A === 'toi') return window.B4 ? B4.toiSheet() : gopy();
     if (A === 'bh') return pgSales();
     if (A === 'gtb') return tileGo('gtb');
@@ -2735,8 +2759,8 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
 
   /* ---------------- API cho index.html ---------------- */
   window.APP3 = {
-    screen, sheet, gopy, ting, qtSheet, sysSet, share: () => shareSheet(),
-    J, ic, T, rowHtml, tileGo, ovTodo: () => ovTodo().filter(t => t.k !== 'ov_ok'), ovRow: t => ovRow(t),
+    screen, sheet, gopy, ting, mod: modOpen, qtSheet, sysSet, share: () => shareSheet(),
+    J, ic, T, rowHtml, tileGo, lvl, fns: fnList, hit: mnHit, hash: openHash, giao: giaoSheet, team: teamTask, tname: k => TNAME[k], staff: () => (hasS() && S.state && S.state.staff) || [], leads: () => tileGo('kh'), ovTodo: () => ovTodo().filter(t => t.k !== 'ov_ok'), ovRow: t => ovRow(t),
     dayStat() { const st = hasS() && S.state; if (!st) return null; let d = 0, n = 0; TK.forEach(k => { const x = teamTask(k); d += x.done; n += x.need; }); const late = {}; (st.alerts.late || []).forEach(l => l.names.forEach(x => { late[x.name] = 1; })); return { d, n, late: Object.keys(late).length, staff: st.staff.length }; }, viewer: (t, s2, ids, i) => viewer(t, s2, ids, i || 0), setMain: t => window.setTab && setTab(t),
     main(tab) {
       if (tab === 'cv') renderCv();
@@ -2761,7 +2785,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     headerShrink(); if (window.UXFX) UXFX.ptr(() => !SHEETS.length && !document.querySelector('.fd,.pv,.urg,.co'), () => Promise.all([window.loadState ? window.loadState(true) : 0, loadInbox(), gyBadge(), window.B4 && B4.load ? B4.load() : 0]).then(() => { STK = null; AV = null; renderCv(); })); else ptr(); offline();
     renderCv(); loadInbox(); gyBadge(); pwqLoad(); vpCount(); pcmLoad(); ovLoad();
     if (/#pwreq/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pwqSheet, 400); }
-    if (/#(qst|vpp|snv|line|chotca|cn\b|bg\b)/.test(location.hash)) { const u = location.hash; history.replaceState(null, '', '/'); setTimeout(() => openHash(u), 400); }
+    if (/#(qst|vpp|snv|line|chotca|cn\b|bg\b|pbh\b)/.test(location.hash)) { const u = location.hash; history.replaceState(null, '', '/'); setTimeout(() => openHash(u), 400); }
     if (/#kk/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(() => modOpen('KK'), 400); }
     if (/#bh/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pgSales, 400); }
     if (/#cvql/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(cvqlSheet, 400); }

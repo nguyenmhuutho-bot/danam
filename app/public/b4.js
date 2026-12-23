@@ -196,7 +196,7 @@
       return same ? h.replace(/^<div class="b4x/, '<div class="b4x b4same') : h;
     }
     if (pos === 'mid') {
-      let h = (d.ev && window.EV ? EV.row(d.ev) : '') + (d.cca && window.CCA ? CCA.row(d.cca) : '') + (d.kk && window.KK ? KK.row(d.kk) : '') + (d.qst && window.QST && !isQL() ? QST.row(d.qst) : '') + (d.cn && window.CNO ? CNO.row(d.cn) : '') + (d.snv && window.SNV ? SNV.row(d.snv) : '') + (d.bg && window.BGO ? BGO.row(d.bg) : '');
+      let h = (d.ev && window.EV ? EV.row(d.ev) : '') + (d.cca && window.CCA ? CCA.row(d.cca) : '') + (d.kk && window.KK ? KK.row(d.kk) : '') + (d.qst && window.QST && !isQL() ? QST.row(d.qst) : '') + (d.cn && window.CNO ? CNO.row(d.cn) : '') + (d.snv && window.SNV ? SNV.row(d.snv) : '') + (d.bg && window.BGO ? BGO.row(d.bg) : '') + (d.pbh && window.PBH ? PBH.row(d.pbh) : '');
       if (!isQL() && me()) {
         h += monHtml(d);
         if (ME().pg) h += '<button type="button" class="a3-btn" data-b4="bh" style="margin:-6px 0 18px">' + ic('plus') + 'Nhập đơn bán hàng</button>';
@@ -305,10 +305,10 @@
   }
 
   /* ---------- Ghi nhận NV ---------- */
-  function gnSheet() {
+  function gnSheet(ten) {
     css();
     const s = A().sheet({ title: lvl() >= 2 ? 'Ghi nhận nhân viên' : 'Ghi nhận của tôi', html: '<div class="sk" style="height:200px"></div>' });
-    let D = null; const F = { name: '', loi: '', muc: 'nhac', fix: false };
+    let D = null; const F = { name: typeof ten === 'string' ? ten : '', loi: '', muc: 'nhac', fix: false };
     const draw = () => {
       let h = '';
       if (lvl() >= 2) h += '<div class="a3c b4f"><b style="font-size:16px">Ghi nhận mới</b><label class="lb">Nhân viên</label><div class="a3-chips">' + D.staff.map(n => '<button type="button" class="a3-chip' + (F.name === n ? ' on' : '') + '" data-n="' + esc(n) + '">' + esc(short(n)) + '</button>').join('') + '</div>' +
@@ -469,6 +469,6 @@
     const m = [[/#dk/, dkSheet], [/#gn/, gnSheet], [/#cc/, ccSheet]].find(x => x[0].test(h));
     if (m) { history.replaceState(null, '', '/'); setTimeout(m[1], 500); }
   }
-  window.B4 = { home, load, kpi: () => B.d && B.d.kpi, kk: () => B.d && B.d.kk, qst: () => B.d && B.d.qst, vpp: () => B.d && B.d.vpp, snv: () => B.d && B.d.snv, cn: () => B.d && B.d.cn, cca: () => B.d && B.d.cca, bg: () => B.d && B.d.bg, dkSheet, gnSheet, ccSheet, cfgSheet, toiSheet, dbTop, open: u => { if (/#(db|ev)\b/.test(u)) { /#ev/.test(u) ? evOpen() : A().setMain('db'); return true; } const m = [[/#dk/, dkSheet], [/#gn/, gnSheet], [/#cc/, ccSheet]].find(x => x[0].test(u)); if (m) { m[1](); return true; } return false; } };
+  window.B4 = { home, load, kpi: () => B.d && B.d.kpi, kk: () => B.d && B.d.kk, qst: () => B.d && B.d.qst, vpp: () => B.d && B.d.vpp, snv: () => B.d && B.d.snv, cn: () => B.d && B.d.cn, cca: () => B.d && B.d.cca, bg: () => B.d && B.d.bg, pbh: () => B.d && B.d.pbh, dkSheet, gnSheet, ccSheet, cfgSheet, toiSheet, dbTop, open: u => { if (/#(db|ev)\b/.test(u)) { /#ev/.test(u) ? evOpen() : A().setMain('db'); return true; } const m = [[/#dk/, dkSheet], [/#gn/, gnSheet], [/#cc/, ccSheet]].find(x => x[0].test(u)); if (m) { m[1](); return true; } return false; } };
   document.addEventListener('DOMContentLoaded', () => { if (!localStorage.getItem('tok')) return; css(); load(); hash(); setInterval(() => { if (document.visibilityState === 'visible') load(); }, 180000); });
 })();

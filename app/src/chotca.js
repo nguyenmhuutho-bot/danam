@@ -1,5 +1,5 @@
-// Chốt ca Kho, Thu ngân (app 4.48.0, anh duyệt 23/12): thay 2 tab KHO / THU NGÂN - CUỐI NGÀY của Sheet LAYOUT.
-// Bảng D1 (migration 0025): cca_viec, cca_bang, cca_anh. Cài đặt + danh sách việc: kv cca_cfg (quản lý sửa trong app). Đã nhắc: kv cca_sent.
+// Chốt ca Kho, Thu ngân (app 4.50.0, anh duyệt 23/12): thay 2 tab KHO / THU NGÂN - CUỐI NGÀY của Sheet LAYOUT.
+// Bảng D1 (migration 0026): cca_viec, cca_bang, cca_anh. Cài đặt + danh sách việc: kv cca_cfg (quản lý sửa trong app). Đã nhắc: kv cca_sent.
 // Ai có tên trong Kho / Thu ngân và có Ca 6 (21–22h) hôm đó thì chịu trách nhiệm bảng của mình; cả tổ làm chung 1 bảng.
 // Việc "Chưa" tự chuyển sang hôm sau tới khi xong. KHÔNG tự ghi vi phạm.
 // Ảnh: chụp ngay bằng máy ảnh (public/chotca.js), chặn ảnh đã nộp, ảnh mờ / tối, máy đọc nội dung (Gemini, bật tắt ở cfg.ai), quản lý xem lại.

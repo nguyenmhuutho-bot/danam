@@ -1,4 +1,4 @@
-/* Chốt ca Kho, Thu ngân (4.48.0): bảng việc cuối ngày, cả tổ tick chung, việc cần ảnh thì chụp ngay trong app. Máy chủ app/src/chotca.js (/api/cca*).
+/* Chốt ca Kho, Thu ngân (4.50.0): bảng việc cuối ngày, cả tổ tick chung, việc cần ảnh thì chụp ngay trong app. Máy chủ app/src/chotca.js (/api/cca*).
    Dùng lại CSS qs- của quyst.js (window.QST); CSS riêng bắt đầu bằng cc5-. Link thông báo: /#chotca=<kho|tn>[_<ngày>] */
 (function () {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
