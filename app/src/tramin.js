@@ -11,11 +11,11 @@ const bam = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', 
 
 /** Làm sạch lệnh in: chỉ nhận đúng khổ, dạng đang có. Sai thì trả chuỗi lỗi */
 export function sachLenh(b) {
-  const o = (b && b.o) || {}, K = SO_TO[o.giayIn], m = K && K[o.kho]; if (!m || !['gach', 'pt', 'tc'].includes(o.dang)) return 'Thiết lập in chưa đúng, mở lại màn In popup rồi thử lại.';
-  const tc = o.dang === 'tc', ds = (Array.isArray(b.ds) ? b.ds : []).slice(0, 300).map(p => ({ ten: chu(p && p.ten, 120), cu: tien(p && p.cu), moi: tien(p && p.moi), gc: chu(p && p.gc, 80), tr: tien(p && p.tr), th: tien(p && p.th), ky: Math.min(99, tien(p && p.ky)), n: Math.max(1, Math.min(99, Math.round(+(p && p.n)) || 1)) }))
-    .filter(p => p.ten && p.moi && (tc ? p.ky && p.tr < p.moi : !p.cu || p.cu > p.moi));
+  const o = (b && b.o) || {}, ev = o.loai === 'ev', D = ev ? o.evDang : o.dang, K = SO_TO[o.giayIn], m = K && K[o.kho]; if (!m || !(ev ? ['gach', 'pt', 'soc'].includes(D) && ['a4', 'a5', 'a7'].includes(o.kho) : ['gach', 'pt', 'tc'].includes(D))) return 'Thiết lập in chưa đúng, mở lại màn In popup rồi thử lại.';
+  const tc = D === 'tc', ds = (Array.isArray(b.ds) ? b.ds : []).slice(0, 300).map(p => ({ ten: chu(p && p.ten, 120), cu: tien(p && p.cu), moi: tien(p && p.moi), gc: chu(p && p.gc, 80), tr: tien(p && p.tr), th: tien(p && p.th), ky: Math.min(99, tien(p && p.ky)), n: Math.max(1, Math.min(99, Math.round(+(p && p.n)) || 1)) }))
+    .filter(p => p.ten && p.moi && (tc ? p.ky && p.tr < p.moi : D === 'soc' || !p.cu || p.cu > p.moi));
   const n = ds.reduce((a, p) => a + p.n, 0), t = Math.ceil(n / m); if (!n) return 'Chưa có popup nào in được.'; if (t > TO_DA) return 'Mỗi lần tối đa ' + TO_DA + ' tờ, bớt số tờ nhé.';
-  return { n, t, ten: ds[0].ten + (ds.length > 1 ? ' + ' + (ds.length - 1) + ' món' : ''), d: { o: { td: chu(o.td, 40), dang: o.dang, kho: o.kho, giayIn: o.giayIn, dang2: o.dang2 === 'doc' ? 'doc' : 'ngang', gc: chu(o.gc, 80), tg: chu(o.tg, 40) }, ds } };
+  return { n, t, ten: ds[0].ten + (ds.length > 1 ? ' + ' + (ds.length - 1) + ' món' : ''), d: { o: { td: chu(o.td, 40), dang: ev ? 'gach' : D, kho: o.kho, giayIn: o.giayIn, dang2: o.dang2 === 'doc' ? 'doc' : 'ngang', gc: chu(o.gc, 80), tg: chu(o.tg, 40), ...(ev ? { loai: 'ev', evTd: chu(o.evTd, 40), evDang: D, kieu: o.kieu === 'tia' ? 'tia' : 'den' } : {}) }, ds } };
 }
 
 export function traminRoutes(H) {
