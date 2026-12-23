@@ -99,6 +99,8 @@ const SAY = ['Máy sấy thông hơi Casper 7.2 Kg TD-72VWD', 'Máy sấy bơm n
   ok(S('Em gửi mẫu qua Zalo cho mình dễ xem nha.') === 'zalo', 'soát: Zalo khi chưa có số');
   ok(S('Tầm đó bên em chưa có mẫu bếp từ đôi ạ.').includes('kho'), 'soát: chưa có mẫu'); ok(S('Máy hãng này dùng bền lắm ạ.') === 'khen', 'soát: khen');
   ok(S('Máy đó 5.990.000đ nha chị.') === 'gia', 'soát: giá'); ok(S('Anh cho em xin số điện thoại nha.', { np: true }) === 'so', 'soát: xin số');
+  ok(S('Em gui chi may mau quat dieu hoa cho phong khach nha.') === 'dau', 'soát: không dấu'); ok(S('Dạ 1 HP nha.') === '' && S('Ok anh. Samsung Inverter RT20HAR8DBU nha.') === '', 'soát: câu ngắn, tên máy không tính là không dấu');
+  ok(AI.boXung('Tầm bao nhiêu lít vậy mình?') === 'Tầm bao nhiêu lít vậy ạ?' && AI.boXung('Mời anh chị ghé, em gửi anh mẫu này nha anh.') === 'Mời anh chị ghé, em gửi mình mẫu này nha.', 'xưng hô khi chưa biết anh hay chị');
   for (const m of ['Dạ không có gì, cần gì chị cứ nhắn em nha.', 'Nhà mình mấy người để em chọn cỡ máy cho vừa ạ?', 'Mẫu này đang chạy giá tốt lắm chị.', 'Chị chỉ cần CCCD còn hạn thôi ạ.', 'Em báo bạn Hiền xem kho rồi nhắn chị nha.']) ok(S(m, { sp: 'máy sấy quần áo' }) === '', 'soát: câu tốt không bị bắt: ' + m, S(m, { sp: 'máy sấy quần áo' }));
 }
 /* 2. ca "Tv giúp c": hiểu đúng máy sấy, bản nháp sai (tivi) bị bắt viết lại, gửi thẻ có nút */

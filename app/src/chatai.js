@@ -229,6 +229,8 @@ export function soat(msgs, c) {
     const ok = new Set(kindsIn(c.sp).concat(kindsIn(c.said || '')));
     if (ok.size) add('sai', 'khách đang hỏi ' + c.sp + ' mà lại nói sang loại hàng khác', s => kindsIn(s).some(k => !ok.has(k) && ![...ok].some(o => o.includes(k) || k.includes(o))));
   }
+  // cả tin không có dấu tiếng Việt (gặp ở bộ đề 23/12) → bắt viết lại có dấu
+  add('dau', 'viết tiếng Việt KHÔNG DẤU, phải viết có dấu đầy đủ', s => { const t = s.replace(/https?:\S+/g, ''); return (t.match(/(?<![\p{L}\d])[a-z]{2,}(?![\p{L}\d])/gu) || []).length >= 5 && !/[À-ỹĐđ]/.test(t.normalize('NFC')); });
   if (!all.trim()) L.push({ k: 'trong', e: 'không có nội dung', f: () => false });
   return L;
 }
@@ -237,8 +239,8 @@ export const boCau = (msgs, L) => msgs.map(m => cau(m).filter(s => !L.some(x => 
 
 /** Chưa biết khách là anh hay chị mà AI lỡ gọi 1 bên → nói trống / "mình" */
 export const boXung = m => m.replace(/(anh|chị)( chị| anh|\/chị|\/anh)(?!\p{L})/giu, x => x.replace(/n/gi, c => c + '\u0001').replace(/ị/gi, c => c + '\u0001'))
-  .replace(/(^|[^\p{L}/])(nha|nhé|nghen|ạ) (anh|chị)(?=\s*([.,!?…]|$))/giu, '$1$2')
-  .replace(/(không|chưa|thế|vậy|nào|gì) (anh|chị)(?=\s*\?)/giu, '$1 ạ')
+  .replace(/(^|[^\p{L}/])(nha|nhé|nghen|ạ) (anh|chị|mình)(?=\s*([.,!?…]|$))/giu, '$1$2')
+  .replace(/(không|chưa|thế|vậy|nào|gì) (anh|chị|mình)(?=\s*\?)/giu, '$1 ạ')
   .replace(/(^|[^\p{L}/])(anh|chị)(?![\p{L}\u0001])/giu, (x, a, b) => a + (/^[AC]/.test(b) ? 'Mình' : 'mình')).replace(/\u0001/g, '');
 
 /** Chọn câu nhân viên đã trả lời gần giống tình huống này nhất */
