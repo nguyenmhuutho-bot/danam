@@ -1,0 +1,334 @@
+// 🤖 Bot LINE trong app (4.32.0, thay GAS 58250): đọc lệnh # trong nhóm, đếm tương tác, trả số liệu.
+// - Webhook /api/line/hook?k=<mã>: trả 200 ngay, xử lý ngầm. Có Channel secret thì kiểm thêm chữ ký.
+// - Trước ngày cfg.tu: mọi tin chuyển nguyên sang GAS cũ; chỉ nhóm thử + chat riêng của người có quyền do app trả lời (dữ liệu thử, xoá khi chạy thật).
+// - Từ ngày cfg.tu: app trả lời; nhóm lệnh đang tắt thì chuyển tiếp sang GAS (nếu GAS còn chạy).
+// - Trả lời bằng Reply (miễn phí). Push chỉ dùng cho báo cáo chưa nắm trong nhóm và nhắc người chưa bật thông báo app.
+// Mã LINE, secret, link GAS chỉ nằm trong kv line_sec, không trả xuống trình duyệt.
+import { Ctx, nowInfo_, toMin_ } from './gas/core.js';
+import { vpRows_ } from './gas/staff.js';
+
+import { norm, matchKey, normKey, splitKeys, parseStaff, textMsg, lineApi, sendMsgs, dueTxt, short } from './line/core.js';
+import * as VP from './line/vp.js';
+import * as TB from './line/tb.js';
+import * as SO from './line/so.js';
+
+export const NHOM = {
+  vp: 'Ghi nhận vi phạm (#loi, #nhacnho, #tre, #xlkl, #vipham, #xoaloi)', tt: 'Đếm tương tác (#tuongtac)', tb: 'Thông báo Đã nắm (#trienkhai, #danam, #1)', bc: 'Báo cáo công việc (#leadngay, #leadhinhanh, #cvkho, #cvtn)',
+  so: 'Đổ số (#doso, #realtime, #cuoingay, #ctnv)', lich: 'Lịch làm việc (#llv)', giao: 'Giao việc, biên bản (#giao, #xong, #bb, #viec)', hoi: 'Hỏi tự nhiên, hồ sơ (#hoi, #nv)', cv: 'CVQL (#cvql, #quy, #maycu, #chaycvql)',
+  viec: 'Tình hình việc (#baocao, #share, #vesinh, #tiktok, #trethang)', fb: 'Bài cần share (#FBsang, #FBchieu, #FB, #xoaFB)'
+};
+const CFG_DEF = { tu: '2027-01-01', nhom: { vp: 1, tt: 1, tb: 1, bc: 1, so: 1, lich: 1, giao: 1, hoi: 1, cv: 1, viec: 0, fb: 0 }, bbGio: '22:00', nhacLine: 1, liff: 0 };
+const TTL = 60000, UID = /^U[0-9a-f]{32}$/;
+const now = () => Date.now();
+const all = async (env, sql, ...a) => (await env.DB.prepare(sql).bind(...a).all()).results || [];
+let MEMO = null;   // danh bạ + nhóm, nhớ 60 giây
+
+export function lineRoutes(H) {
+  const { session, body, kvGet, kvSet, notify, staffNames, fail } = H;
+  const cfgOf = async env => { const c = (await kvGet(env, 'line_cfg')) || {}; return Object.assign({}, CFG_DEF, c, { nhom: Object.assign({}, CFG_DEF.nhom, c.nhom) }); };
+  const secOf = async env => (await kvGet(env, 'line_sec')) || {};
+  async function book(env, fresh) {
+    if (!fresh && MEMO && now() - MEMO.at < TTL) return MEMO;
+    const u = await all(env, 'SELECT uid,name,staff,perm,last FROM line_user'), c = await all(env, 'SELECT * FROM line_chat');
+    MEMO = { at: now(), users: Object.fromEntries(u.map(x => [x.uid, x])), chats: Object.fromEntries(c.map(x => [x.id, x])), seen: {} };
+    return MEMO;
+  }
+
+  /* ---------- nhớ tạm ---------- */
+  const tamSet = (env, k, v, sec) => env.DB.prepare('INSERT INTO line_tam(k,v,het) VALUES(?,?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, het=excluded.het').bind(k.slice(0, 300), JSON.stringify(v), now() + sec * 1000).run();
+  /** true = đã có trong `sec` giây qua */
+  async function once(env, k, sec) {
+    const t = now(), r = await env.DB.prepare('INSERT INTO line_tam(k,v,het) VALUES(?1,\'1\',?2) ON CONFLICT(k) DO UPDATE SET het=excluded.het WHERE line_tam.het<?3').bind(k.slice(0, 300), t + sec * 1000, t).run();
+    return !r.meta.changes;
+  }
+
+  /* ================== NGỮ CẢNH 1 TIN ================== */
+  async function mkCtx(env, base) {
+    const G = new Ctx(env), cfg = base.cfg, B = base.book, ql = ((await kvGet(env, 'tk_ql')) || []).map(x => x.n), nv = (await staffNames(env));
+    const uidOf = {}, names = {};
+    Object.values(B.users).forEach(u => { names[u.uid] = u.staff || u.name || 'Người lạ'; if (u.staff) uidOf[u.staff] = u.uid; else if (u.name && !(u.name in uidOf)) uidOf[u.name] = u.uid; });
+    const bc = (await G.jsonProp('BOT_CFG', {})) || {}, types = (Array.isArray(bc.types) && bc.types.length ? bc.types : VP.TYPES_DEF).filter(t => t.on !== false).map(t => Object.assign({}, t, { keys: splitKeys(t.keys) }));
+    const tb = Object.assign({}, TB.TB_DEF, (await G.jsonProp('TB_CFG', {})) || {}); tb.keys = Object.assign({}, TB.TB_DEF.keys, tb.keys);
+    const X = Object.assign(base, {
+      env, G, H, now: nowInfo_(), staff: nv.filter(n => ql.indexOf(n) < 0), map: uidOf, chats: B.chats, types, bot: bc, tb, doso: SO.dosoCfg(await G.jsonProp('DOSO_CFG', {})), VP: base.test ? 'ViPhamThu' : 'ViPham',
+      who: u => names[u] || 'Người lạ', staffOf: u => (B.users[u] || {}).staff || '', linked: u => !!(B.users[u] || {}).staff, chatName: () => (B.chats[base.chat] || {}).name || (/^U/.test(base.chat || '') ? 'Chat riêng' : 'Nhóm'),
+      tamSet: (k, v, s) => tamSet(env, k, v, s), once: (k, s) => once(env, k, s), tamDel: k => env.DB.prepare('DELETE FROM line_tam WHERE k=?').bind(k).run(),
+      tamGet: async k => { const r = await env.DB.prepare('SELECT v FROM line_tam WHERE k=? AND het>?').bind(k, now()).first(); return r ? JSON.parse(r.v) : null; },
+      tamList: async p => (await all(env, 'SELECT k,v FROM line_tam WHERE k>=? AND k<? AND het>? ORDER BY het', p, p + '~', now())).map(r => ({ k: r.k, v: JSON.parse(r.v) })),
+      notify: async o => base.test ? { id: 0, sent: 0 } : notify(env, o), caTxt: VP.caTxt, parse: a => parseStaff(a, base.tagged, X.staff), nv: (x, a) => VP.hoso(x, a)
+    });
+    X.vpRows = o => vpRows_({ rows: (s, q) => G.rows(X.VP, q) }, o);
+    X.reply = async (msgs, quick) => { if (X.sent) return { ok: false }; X.sent = 1; const r = await sendMsgs(X.token, 'reply', { replyToken: X.ev.replyToken }, msgs, quick); if (!r.ok) X.err = r.msg; return r; };
+    X.say = (t, quick) => X.reply([textMsg((base.test && !/^[⚠️🔎]/u.test(t) ? '[Thử] ' : '') + t, X.map)], quick);
+    return X;
+  }
+
+  /* ================== BẢNG LỆNH ================== */
+  function cmdList(X) {
+    const L = [], add = (g, keys, run, perm) => splitKeys(keys).forEach(k => L.push({ k, g, run, perm })), sys = X.bot.sys || {}, S = (k, d) => (Array.isArray(sys[k]) && sys[k].length ? sys[k] : d);
+    X.types.forEach(t => add('vp', t.keys, a => VP.record(X, t, a), 1));
+    add('vp', S('vipham', ['#vipham']), a => VP.vipham(X, a), 1); add('vp', S('xoaloi', ['#xoaloi']), a => VP.del(X, a), 1);
+    add('tt', X.tb.keys.tuongtac, a => TB.tuongtac(X, a), 1);
+    add('tb', X.tb.keys.thongbao, a => TB.post(X, a), 1); add('tb', X.tb.keys.danam, a => TB.danam(X, a), 1); add('tb', X.tb.keys.xoatb, a => TB.xoa(X, a), 1);
+    X.bct.forEach(t => add('bc', t.keys, a => TB.baocao(X, t, a))); if (X.bct.length) add('bc', X.bcXoa, a => TB.xoabc(X, a, X.bct));
+    Object.keys(X.doso).forEach(r => { if (X.doso[r].on) add('so', X.doso[r].keys, a => cool('doso:' + r, a, () => SO.doso(X, r, a))); });
+    add('lich', ['#llv', '#lich'], a => cool('llv', a, () => SO.lich(X, a)));
+    add('giao', ['#giao', '#giaoviec'], a => VP.giao(X, a), 1); add('giao', ['#xong'], a => VP.xong(X, a)); add('giao', ['#bb', '#bienban'], a => VP.xong(X, a, 'bb')); add('giao', ['#viec'], () => VP.viecList(X));
+    add('hoi', ['#hoi'], a => SO.hoi(X, a, askOf(X)), 1); add('hoi', ['#nv', '#hoso'], a => VP.hoso(X, a));
+    const cv = [['xem', '#cvql'], ['quy', '#quy'], ['quy', '#tienmat'], ['maycu', '#maycu'], ['cong', '#xncong'], ['chay', '#chaycvql']]; cv.forEach(c => add('cv', [c[1]], a => cool('cv:' + c[0], a, () => SO.cvql(X, c[0], a)), 1));
+    (Array.isArray(X.bot.cmds) && X.bot.cmds.length ? X.bot.cmds : SO.CMDS_DEF).filter(c => c.on !== false).forEach(c => add('viec', c.keys, a => cool('v:' + c.id, a, () => SO.viec(X, c))));
+    const fk = { fbsang: S('fbsang', ['#FBsang', '#fbs']), fbchieu: S('fbchieu', ['#FBchieu', '#fbc']), fb: S('fb', ['#FB']), xoafb: S('xoafb', ['#xoaFB']) };
+    add('fb', fk.fbsang, a => SO.fbAdd(X, 'sang', a, fk)); add('fb', fk.fbchieu, a => SO.fbAdd(X, 'chieu', a, fk)); add('fb', fk.fb, a => cool('fb', a, () => SO.fbList(X))); add('fb', fk.xoafb, a => SO.fbDel(X, a, fk));
+    add('', S('help', ['#help', '#lenh']), a => cool('help', a, () => help(X))); add('', S('toi', ['#toi']), () => toi(X));
+    /** 30 giây chỉ trả lời 1 lần cho cùng 1 lệnh trong cùng nhóm (người ra lệnh thì luôn trả lời) */
+    async function cool(id, a, f) { if (!X.me.perm && await X.once('cd:' + X.chat + ':' + id + ':' + norm(a), 30)) return; return f(); }
+    return L.sort((a, b) => normKey(b.k).length - normKey(a.k).length);
+  }
+  const help = X => {
+    const on = X.cfg.nhom, L = ['🤖 LỆNH BOT'], P = X.me.perm, k = a => splitKeys(a)[0] || '';
+    const sec = (t, a) => { if (a.length) L.push('', t, ...a); };
+    if (on.so) sec('📊 Doanh số', ['#doso · #realtime · #cuoingay · #ctnv', '#doso Tên: số của 1 người']);
+    sec('📅 Lịch, việc', [on.lich ? '#llv · #llv mai · #llv tuan · #llv Tên' : '', on.viec ? '#baocao · #share · #vesinh · #tiktok · #trethang' : '', on.fb ? '#FBsang / #FBchieu link tên bài · #FB · #xoaFB sang 2' : '', on.giao ? '#viec: việc đang chờ của bạn' : '', on.giao ? '#xong hoặc #bb rồi gửi ảnh: báo xong việc, nộp biên bản' : ''].filter(Boolean));
+    if (on.bc && X.bct.length) sec('📝 Báo cáo công việc', [X.bct.map(t => t.keys[0]).join(' · ') + ' + nội dung', X.bcXoa[0] + ': xoá báo cáo vừa gửi']);
+    if (P) {
+      if (on.vp) sec('🔒 Ghi nhận', X.types.map(t => t.keys.join(' · ') + ' Tên nội dung: ' + t.icon + ' ' + t.label).concat(['#vipham [Tên | tuan | thang 1] · #xoaloi mã số']));
+      if (on.giao) sec('📌 Giao việc', ['#giao Tên việc trước 18h', '#xong Tên: đóng việc giúp']);
+      if (on.tb) sec('📢 Thông báo', [k(X.tb.keys.thongbao) + ' nội dung hạn 17:00', '#1 · #danam · #danam thang · #xoatb 2']);
+      sec('🔎 Tra cứu', [on.hoi ? '#nv Tên: hồ sơ 1 người' : '', on.hoi ? '#hoi mai ai làm ca tối?' : '', on.tt ? '#tuongtac [homqua | tuan | thang 1]' : '', on.cv ? '#cvql · #quy · #maycu · #xncong · #chaycvql' : ''].filter(Boolean));
+    } else if (on.hoi) L.push('', '#nv: hồ sơ của bạn');
+    L.push('', '#toi: tài khoản LINE của bạn');
+    return X.reply([textMsg(L.join('\n'), X.map)]);
+  };
+  const toi = X => X.say('👤 ' + (X.me.name || 'Bạn') + '\nNhân viên: ' + (X.me.staff ? X.me.staff + ' ✅' : 'chưa ghép, nhờ quản lý ghép trong app') + '\nQuyền ra lệnh: ' + (X.me.perm ? 'có ✅' : 'không'));
+
+  /* ================== WEBHOOK ================== */
+  const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  async function sigOk(secret, raw, sig) {
+    const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), a = b64(await crypto.subtle.sign('HMAC', k, raw));
+    let d = a.length ^ String(sig || '').length; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ String(sig || '').charCodeAt(i); return !d;
+  }
+  async function hook(env, req, url, ctx) {
+    if (req.method !== 'POST') return new Response('ok');
+    const sec = await secOf(env); if (!sec.k || url.searchParams.get('k') !== sec.k) return new Response('sai mã', { status: 403 });
+    const raw = await req.arrayBuffer(); if (sec.secret && !(await sigOk(sec.secret, raw, req.headers.get('x-line-signature')))) return new Response('sai chữ ký', { status: 403 });
+    let B; try { B = JSON.parse(new TextDecoder().decode(raw)); } catch { return new Response('ok'); }
+    const p = handle(env, sec, B).catch(e => console.error('line', e && e.stack || e));
+    if (ctx && ctx.waitUntil) ctx.waitUntil(p); else await p;
+    return new Response('ok');
+  }
+  async function handle(env, sec, B) {
+    const evs = Array.isArray(B.events) ? B.events : []; if (!evs.length) return;
+    const cfg = await cfgOf(env), fw = [], today = nowInfo_().date; if (today >= cfg.tu) await batDau(env, today);
+    for (const ev of evs) {
+      if (ev.webhookEventId && await once(env, 'ev:' + ev.webhookEventId, 86400)) continue;   // LINE gửi lại
+      let mine = false; try { mine = await one(env, sec, cfg, ev); } catch (e) { mine = true; console.error('line ev', e && e.stack || e); if (ev.replyToken) await sendMsgs(sec.token, 'reply', { replyToken: ev.replyToken }, [{ type: 'text', text: '⚠️ Bot đang lỗi, thử lại sau ít phút.' }]).catch(() => {}); }
+      if (!mine) fw.push(ev);
+    }
+    if (fw.length && sec.gas) {
+      try { await fetch(sec.gas, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({}, B, { events: fw })), redirect: 'manual', signal: AbortSignal.timeout(25000) }); } catch (e) { console.warn('line gas', e && e.message); }
+    }
+  }
+  /** 1 sự kiện. true = app đã lo, false = chuyển sang GAS (nếu còn) */
+  async function one(env, sec, cfg, ev) {
+    const src = ev.source || {}, chat = src.groupId || src.roomId || src.userId || '', uid = src.userId || '', today = nowInfo_().date, live = today >= cfg.tu;
+    if (!chat || ev.mode === 'standby') return live;
+    const B = await book(env), me = B.users[uid] || {}, dm1 = chat === uid, G0 = B.chats[chat], test = !live && (dm1 ? !!me.perm : !!(G0 && G0.test));
+    // danh bạ + thành viên nhóm: ghi nhận cả lúc còn chạy thử
+    if (uid && UID.test(uid) || !dm1) await seen(env, sec, B, src, chat, uid).catch(e => console.warn('line seen', e && e.message));
+    if (ev.type === 'memberJoined' || ev.type === 'memberLeft') { const inn = ev.type === 'memberJoined' ? 1 : 0; for (const m of ((ev.joined || ev.left || {}).members || [])) if (UID.test(m.userId || '')) { await env.DB.prepare('INSERT INTO line_mem(chat,uid,inn,last) VALUES(?,?,?,?) ON CONFLICT(chat,uid) DO UPDATE SET inn=excluded.inn,last=excluded.last').bind(chat, m.userId, inn, now()).run(); if (inn) await seen(env, sec, B, Object.assign({}, src, { userId: m.userId }), chat, m.userId); } return live; }
+    if (!live && !test) return false;
+    if (G0 && G0.block) return true;
+    const base = { ev, cfg, token: sec.token, chat, uid, me: B.users[uid] || { uid, name: '', staff: '', perm: 0 }, book: B, test, tagged: [], tagUids: [] };
+    if (ev.type === 'postback') {
+      const m = /(?:^|&)dn=(\d+)/.exec((ev.postback || {}).data || ''); if (!m) return false;
+      const X = await mkCtx(env, base); return TB.onAck(X, +m[1]);
+    }
+    if (ev.type !== 'message') return live;
+    const m = ev.message || {}, tt = !dm1 && cfg.nhom.tt && (B.chats[chat] || {}).tt && uid;
+    if (m.type !== 'text') {
+      let used = false; if (m.type === 'image' && uid && (cfg.nhom.vp || cfg.nhom.giao)) used = await VP.image(await mkCtx(env, base));
+      if (tt && !used) await TB.ttAdd(env, today, chat, uid, m.type);
+      return true;
+    }
+    // bỏ phần @tag, nhớ người được tag
+    let text = String(m.text || ''), goi = false; ((m.mention && m.mention.mentionees) || []).slice().sort((a, b) => b.index - a.index).forEach(x => { if (x.isSelf) { goi = true; text = text.slice(0, x.index) + ' ' + text.slice(x.index + x.length); return; } if (x.userId) { base.tagUids.unshift(x.userId); const s = (B.users[x.userId] || {}).staff; if (s) base.tagged.unshift(s); } text = text.slice(0, x.index) + ' ' + text.slice(x.index + x.length); });
+    text = text.trim(); const isCmd = /^[#＃]/.test(text);
+    if (!isCmd && !((dm1 || goi) && base.me.perm && cfg.nhom.hoi && text.length > 3)) { if (tt) await TB.ttAdd(env, today, chat, uid, 'text'); return true; }
+    const X = await mkCtx(env, base), bc = (await X.G.jsonProp('BC_CFG', {})) || {};
+    X.bct = bc.on === false ? [] : (bc.types || []).filter(t => t.on !== false).map(t => Object.assign({}, t, { keys: splitKeys(t.keys) })).filter(t => t.keys.length); X.bcXoa = splitKeys(bc.xoa || ['#xoabc']); if (!X.bcXoa.length) X.bcXoa = ['#xoabc'];
+    if (!isCmd) { await SO.hoi(X, text, askOf(X)); return true; }
+    const L = cmdList(X); let hit = null, args = '';
+    for (const c of L) { const a = matchKey(text, c.k); if (a !== null) { hit = c; args = a; break; } }
+    if (!hit) {
+      const n = /^[#＃]\s*(\d{1,3})(?:\s+(.*))?$/.exec(text);
+      if (n && cfg.nhom.tb && !X.me.perm) { await X.say('⛔ Bạn chưa có quyền dùng lệnh này.'); return true; }
+      if (n && cfg.nhom.tb) { const r = await TB.one(X, +n[1], n[2] || ''); return r !== null || !sec.gas; }
+      return false;   // lệnh lạ: để GAS (nếu còn) xử lý
+    }
+    if (hit.g && !cfg.nhom[hit.g]) return false;
+    if (hit.perm && !X.me.perm) { await X.say('⛔ Bạn chưa có quyền dùng lệnh này.'); return true; }
+    await hit.run(args);
+    if (X.err) console.error('line reply ' + hit.k + ': ' + X.err);
+    return true;
+  }
+  /** Câu hỏi tự nhiên → chạy lệnh xem tương ứng (nhóm lệnh đang tắt thì báo) */
+  const askOf = X => (k, a) => {
+    const f = { lich: ['lich', () => SO.lich(X, a)], nv: ['hoi', () => VP.hoso(X, a)], doso: ['so', () => SO.doso(X, 'st', a)], realtime: ['so', () => SO.doso(X, 'rt', '')], cuoingay: ['so', () => SO.doso(X, 'cn', '')], vipham: ['vp', () => VP.vipham(X, a)], tuongtac: ['tt', () => TB.tuongtac(X, a)], viec: ['giao', () => VP.viecList(X)],
+      baocao: ['', () => SO.viec(X, { flex: 'summary' })], quy: ['cv', () => SO.cvql(X, 'quy', '')], cvql: ['cv', () => SO.cvql(X, 'xem', '')], danam: ['tb', () => TB.danam(X, a)] }[k];
+    X.tagged = []; return !f[0] || X.cfg.nhom[f[0]] ? f[1]() : X.say('Phần này đang tắt trong cài đặt Bot LINE.');
+  };
+
+  /** Người / nhóm mới: lấy tên từ LINE, nhớ là thành viên. Mỗi người 6 tiếng ghi 1 lần. */
+  async function seen(env, sec, B, src, chat, uid) {
+    const grp = chat !== uid, path = src.groupId ? 'group/' + src.groupId : src.roomId ? 'room/' + src.roomId : '';
+    if (grp && !B.chats[chat]) {
+      const r = src.groupId ? await lineApi(sec.token, 'GET', path + '/summary').catch(() => ({})) : {}; const c = { id: chat, type: src.groupId ? 'group' : 'room', name: (r.j && r.j.groupName) || '', last: now(), block: 0, test: 0, tt: 0, ttrep: 0, tbrep: 0 };
+      B.chats[chat] = c; await env.DB.prepare('INSERT OR IGNORE INTO line_chat(id,type,name,last) VALUES(?,?,?,?)').bind(chat, c.type, c.name, c.last).run();
+    }
+    const k = chat + uid; if (!uid || B.seen[k]) return; B.seen[k] = 1;
+    const t = now(), u = B.users[uid];
+    if (!u || t - u.last > 216e5) {
+      const r = await lineApi(sec.token, 'GET', grp && path ? path + '/member/' + uid : 'profile/' + uid).catch(() => ({ ok: false })), n = r.ok ? r.j.displayName || '' : '', pic = r.ok ? r.j.pictureUrl || '' : '';
+      await env.DB.prepare("INSERT INTO line_user(uid,name,pic,first,last) VALUES(?1,?2,?3,?4,?4) ON CONFLICT(uid) DO UPDATE SET name=CASE WHEN ?2<>'' THEN ?2 ELSE name END, pic=CASE WHEN ?3<>'' THEN ?3 ELSE pic END, last=?4").bind(uid, n, pic, t).run();
+      if (u) { u.last = t; if (n) u.name = n; } else B.users[uid] = { uid, name: n, staff: '', perm: 0, last: t };
+    }
+    if (grp) await env.DB.prepare('INSERT INTO line_mem(chat,uid,inn,last) VALUES(?1,?2,1,?3) ON CONFLICT(chat,uid) DO UPDATE SET inn=1,last=?3 WHERE line_mem.inn=0 OR line_mem.last<?3-216e5').bind(chat, uid, t).run();
+  }
+
+  /** Lần đầu chạy thật (tin đầu tiên hoặc cron, cái nào tới trước): xoá dữ liệu chạy thử */
+  let LIVE = false;
+  async function batDau(env, day) {
+    if (LIVE) return; if (await kvGet(env, 'line_live')) { LIVE = true; return; }
+    if (await once(env, 'line_live', 600)) return;
+    await env.DB.batch(['DELETE FROM line_tt', 'DELETE FROM line_tb', 'DELETE FROM line_dn', 'DELETE FROM line_bc', 'DELETE FROM line_viec', "DELETE FROM line_tam WHERE k NOT LIKE 'ev:%' AND k<>'line_live'", "DELETE FROM rows WHERE sheet='ViPhamThu'"].map(q => env.DB.prepare(q)));
+    await kvSet(env, 'line_live', { at: now(), day }); LIVE = true;
+  }
+
+  /* ================== CRON 5 PHÚT ================== */
+  async function cron(env) {
+    const sec = await secOf(env); if (!sec.token || !sec.on) return;
+    const cfg = await cfgOf(env), t = nowInfo_(); if (t.date < cfg.tu) return;
+    await batDau(env, t.date);
+    const st = t.date + ' ' + t.hm;
+    if (cfg.nhom.giao || cfg.nhom.vp) {
+      await VP.syncApp(env);
+      const L = t.min >= 420 && t.min < 1380 ? await all(env, 'SELECT * FROM line_viec WHERE done=0 AND nh<2') : [], ms = s => Date.parse(s.replace(' ', 'T') + ':00+07:00');
+      for (const v of L) {
+        const due = ms(v.due), left = (due - now()) / 6e4, lead = (due - v.at) / 6e4, bb = v.kind === 'bb';
+        if (left <= 0) {
+          await env.DB.prepare('UPDATE line_viec SET nh=2 WHERE id=?').bind(v.id).run();
+          await nhac(env, sec, cfg, v, (bb ? 'Chưa nộp biên bản' : 'Việc quá hạn') + ' (hạn ' + dueTxt(v.due, t.date) + ')');
+          await notify(env, { kind: 'bot', title: v.staff + (bb ? ' chưa nộp biên bản' : ' chưa xong việc được giao'), body: v.text + '\nHạn ' + dueTxt(v.due, t.date) + ' · giao bởi ' + v.by, url: '/#line', admin: true, staff: false });
+        } else if (!v.nh && left <= (lead >= 240 ? 120 : 30) && lead >= 60) { await env.DB.prepare('UPDATE line_viec SET nh=1 WHERE id=?').bind(v.id).run(); await nhac(env, sec, cfg, v, (bb ? 'Nhớ nộp biên bản' : 'Việc sắp tới hạn') + ' trước ' + dueTxt(v.due, t.date)); }
+      }
+    }
+    // Báo cáo cuối ngày: ai chưa nắm thông báo, ai im lặng
+    const tb = Object.assign({}, TB.TB_DEF, JSON.parse(((await env.DB.prepare("SELECT v FROM props WHERE k='TB_CFG'").first()) || {}).v || '{}')), at = toMin_(tb.report || '22:01');
+    if (t.min < at || t.min - at > 90) return;
+    let sent = (await kvGet(env, 'line_sent')) || {}; if (sent.date === t.date) return;
+    await kvSet(env, 'line_sent', { date: t.date });
+    const B = await book(env, true), X = await mkCtx(env, { ev: {}, cfg, token: sec.token, chat: '', uid: '', me: {}, book: B, test: false, tagged: [], tagUids: [] });
+    if (cfg.nhom.tb) for (const g of await TB.dueReport(X, t.date)) {
+      const c = B.chats[g.chat] || {};
+      if (c.tbrep) await sendMsgs(sec.token, 'push', { to: g.chat }, g.msgs);
+      await notify(env, { kind: 'tb', title: 'Chưa nắm thông báo · ' + (c.name || 'Nhóm'), body: g.text, url: '/#line', admin: true, staff: false });
+    }
+    if (cfg.nhom.tt) for (const c of Object.values(B.chats).filter(c => c.tt && c.ttrep)) {
+      const S = await TB.ttStats(X, c.id, t.date, t.date), im = S.people.filter(p => !p.total && p.lam), top = S.people.filter(p => p.total).slice(0, 3), tot = S.people.reduce((s, p) => s + p.total, 0);
+      await notify(env, { kind: 'tt', title: im.length ? im.length + ' người đi làm mà im lặng' : 'Cả ca đều có tương tác', body: (im.length ? im.map(p => p.name).join(', ') + '\n' : '') + (top.length ? 'Nhiều nhất: ' + top.map(p => p.name + ' ' + p.total).join(' · ') + '\n' : '') + tot + ' tin · ' + (c.name || 'Nhóm'), url: '/#line', admin: true, staff: false });
+    }
+  }
+  /** Nhắc 1 người: đẩy qua app; máy người đó chưa bật thông báo thì nhắn riêng LINE (tốn 1 tin hạn mức) */
+  async function nhac(env, sec, cfg, v, title) {
+    const r = await notify(env, { kind: 'bot', title, body: v.text, url: '/#tb', staff: [v.staff], admin: false, force: true, feed: false });
+    if (r.sent || !cfg.nhacLine) return;
+    const u = await env.DB.prepare('SELECT uid FROM line_user WHERE staff=?').bind(v.staff).first();
+    if (u) await sendMsgs(sec.token, 'push', { to: u.uid }, [{ type: 'text', text: '⏰ ' + title + '\n' + v.text + (v.kind === 'bb' ? '\nGõ #bb rồi gửi ảnh biên bản vào đây.' : '\nXong thì gõ #xong rồi gửi ảnh.') }]);
+  }
+
+  /* ================== CÀI ĐẶT TRONG APP ================== */
+  async function info(env, url) {
+    const sec = await secOf(env), cfg = await cfgOf(env), out = { cfg, nhom: NHOM, token: !!sec.token, secret: !!sec.secret, bot: sec.name || '', gas: !!sec.gas, on: !!sec.on, live: nowInfo_().date >= cfg.tu, staff: (await staffNames(env)) };
+    out.users = await all(env, 'SELECT uid,name,pic,staff,perm FROM line_user ORDER BY perm DESC, staff, name');
+    out.chats = await all(env, "SELECT c.*, (SELECT COUNT(*) FROM line_mem m WHERE m.chat=c.id AND m.inn=1) mem FROM line_chat c WHERE c.type<>'user' ORDER BY c.name");
+    out.types = (((await new Ctx(env).jsonProp('BOT_CFG', {})) || {}).types || VP.TYPES_DEF).map(t => ({ id: t.id, label: t.label }));
+    if (sec.token) {
+      const [h, q, c] = await Promise.all([lineApi(sec.token, 'GET', 'channel/webhook/endpoint'), lineApi(sec.token, 'GET', 'message/quota'), lineApi(sec.token, 'GET', 'message/quota/consumption')].map(p => p.catch(e => ({ ok: false, msg: e.message, j: {} }))));
+      out.hook = h.ok ? { app: String(h.j.endpoint || '').indexOf(url.origin + '/api/line/hook') === 0, active: !!h.j.active } : { err: h.code === 404 ? 'Bot chưa có webhook' : h.msg };
+      out.quota = q.ok ? { max: q.j.type === 'limited' ? q.j.value : 0, used: (c.j || {}).totalUsage || 0 } : null;
+    }
+    return out;
+  }
+  const cleanErr = m => String(m || '').replace(/k=[\w-]+/g, 'k=…').slice(0, 200);
+  return {
+    'GET /api/line': async (env, req, url) => { await session(env, req, 2); return info(env, url); },
+    'POST /api/line/token': async (env, req, url) => {
+      await session(env, req, 2); const b = await body(req), sec = await secOf(env), tok = String(b.token || '').replace(/\s+/g, '');
+      if (tok) { const r = await lineApi(tok, 'GET', 'info'); if (!r.ok) fail(400, r.code === 401 ? 'Mã LINE không đúng. Chép lại Channel access token.' : 'LINE: ' + cleanErr(r.msg)); if (sec.bot && sec.bot !== r.j.userId && sec.on) fail(400, 'Mã này của bot khác (' + r.j.displayName + '). Trả bot về GAS trước rồi mới đổi.'); sec.token = tok; sec.bot = r.j.userId; sec.name = r.j.displayName || ''; }
+      if (b.secret != null) { const s = String(b.secret).trim(); if (s && !/^[0-9a-f]{32}$/i.test(s)) fail(400, 'Channel secret gồm 32 ký tự.'); sec.secret = s; }
+      await kvSet(env, 'line_sec', sec); return info(env, url);
+    },
+    /** Chuyển webhook của bot: 'app' (nhớ lại link GAS cũ) | 'gas' */
+    'POST /api/line/switch': async (env, req, url) => {
+      await session(env, req, 2); const b = await body(req), sec = await secOf(env); if (!sec.token) fail(400, 'Dán Channel access token trước.');
+      const cur = await lineApi(sec.token, 'GET', 'channel/webhook/endpoint'); if (!cur.ok && cur.code !== 404) fail(400, 'LINE: ' + cleanErr(cur.msg));
+      const end = String((cur.j || {}).endpoint || '');
+      if (b.to === 'gas') {
+        if (!sec.gas) fail(400, 'Chưa có link GAS cũ để trả về.');
+        const r = await lineApi(sec.token, 'PUT', 'channel/webhook/endpoint', { endpoint: sec.gas }); if (!r.ok) fail(400, 'LINE: ' + cleanErr(r.msg)); sec.on = 0;
+      } else {
+        if (end && end.indexOf(url.origin + '/') !== 0) sec.gas = end;
+        if (!sec.k) sec.k = [...crypto.getRandomValues(new Uint8Array(18))].map(x => x.toString(16).padStart(2, '0')).join('');
+        await kvSet(env, 'line_sec', sec);
+        const r = await lineApi(sec.token, 'PUT', 'channel/webhook/endpoint', { endpoint: url.origin + '/api/line/hook?k=' + sec.k }); if (!r.ok) fail(400, 'LINE: ' + cleanErr(r.msg)); sec.on = 1;
+        const t = await lineApi(sec.token, 'POST', 'channel/webhook/test', { endpoint: url.origin + '/api/line/hook?k=' + sec.k }).catch(e => ({ ok: false, msg: e.message, j: {} }));
+        if (t.ok && t.j.success === false) { if (sec.gas) await lineApi(sec.token, 'PUT', 'channel/webhook/endpoint', { endpoint: sec.gas }); sec.on = 0; await kvSet(env, 'line_sec', sec); fail(400, 'LINE gọi thử app không được (' + (t.j.reason || t.j.statusCode) + '), đã trả bot về GAS. ' + (sec.secret ? 'Kiểm tra lại Channel secret.' : '')); }
+      }
+      await kvSet(env, 'line_sec', sec); return info(env, url);
+    },
+    'POST /api/line/cfg': async (env, req, url) => {
+      await session(env, req, 2); const b = await body(req), c = (await kvGet(env, 'line_cfg')) || {};
+      if (/^\d{4}-\d{2}-\d{2}$/.test(b.tu || '')) c.tu = b.tu; if (/^\d{1,2}:\d{2}$/.test(b.bbGio || '')) c.bbGio = b.bbGio.padStart(5, '0');
+      if (b.nhom) { c.nhom = c.nhom || {}; Object.keys(NHOM).forEach(k => { if (k in b.nhom) c.nhom[k] = b.nhom[k] ? 1 : 0; }); }
+      if (Array.isArray(b.bb)) c.bb = b.bb.map(String).slice(0, 10); ['nhacLine', 'liff'].forEach(k => { if (k in b) c[k] = b[k] ? 1 : 0; });
+      await kvSet(env, 'line_cfg', c); return info(env, url);
+    },
+    'POST /api/line/user': async (env, req) => {
+      await session(env, req, 2); const b = await body(req), uid = String(b.uid || ''); if (!UID.test(uid)) fail(400, 'Tài khoản không đúng.');
+      if (b.del) await env.DB.batch([env.DB.prepare('DELETE FROM line_user WHERE uid=?').bind(uid), env.DB.prepare('UPDATE line_mem SET inn=0 WHERE uid=?').bind(uid)]);
+      else {
+        const s = String(b.staff || ''); if (s && (await staffNames(env)).indexOf(s) < 0 && !(await env.DB.prepare('SELECT 1 FROM line_user WHERE uid=? AND staff=?').bind(uid, s).first())) fail(400, 'Không có nhân viên "' + s + '".');
+        const o = s && await env.DB.prepare('SELECT name FROM line_user WHERE staff=? AND uid<>?').bind(s, uid).first(); if (o) fail(400, s + ' đang ghép với tài khoản LINE "' + o.name + '".');
+        await env.DB.prepare('UPDATE line_user SET staff=?, perm=? WHERE uid=?').bind(s, b.perm ? 1 : 0, uid).run();
+      }
+      MEMO = null; return { ok: true };
+    },
+    'POST /api/line/chat': async (env, req) => {
+      await session(env, req, 2); const b = await body(req), id = String(b.id || ''), set = ['tt', 'ttrep', 'tbrep', 'test', 'block'].filter(k => k in b); if (!set.length) fail(400, 'Chưa chọn gì.');
+      await env.DB.prepare('UPDATE line_chat SET ' + set.map(k => k + '=?').join(',') + ' WHERE id=?').bind(...set.map(k => b[k] ? 1 : 0), id).run(); MEMO = null; return { ok: true };
+    },
+    'GET /api/line/mem': async (env, req, url) => { await session(env, req, 2); return { list: await all(env, 'SELECT m.uid,m.ex,u.name,u.staff,u.pic FROM line_mem m LEFT JOIN line_user u ON u.uid=m.uid WHERE m.chat=? AND m.inn=1 ORDER BY u.staff, u.name', url.searchParams.get('id') || '') }; },
+    'POST /api/line/mem': async (env, req) => { await session(env, req, 2); const b = await body(req); await env.DB.prepare('UPDATE line_mem SET ex=? WHERE chat=? AND uid=?').bind(b.ex ? 1 : 0, String(b.chat || ''), String(b.uid || '')).run(); return { ok: true }; },
+    /** Nhật ký 1 ngày: việc đang chờ, báo cáo công việc, thông báo */
+    'GET /api/line/nk': async (env, req, url) => {
+      await session(env, req, 2); const t = nowInfo_(), d = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get('d') || '') ? url.searchParams.get('d') : t.date; await VP.syncApp(env);
+      const tb = await all(env, "SELECT t.id,t.n,t.hm,t.by,t.text,t.due,t.need,t.byid,c.name chat,(SELECT COUNT(*) FROM line_dn d WHERE d.tb=t.id) dn FROM line_tb t LEFT JOIN line_chat c ON c.id=t.chat WHERE t.day=? AND t.del='' ORDER BY t.id DESC", d);
+      return { d, today: t.date, hm: t.hm, viec: await all(env, 'SELECT id,kind,staff,by,text,due,done,donet,files FROM line_viec WHERE done=0 OR (done=1 AND substr(donet,1,10)=?) ORDER BY done, due LIMIT 60', d), bc: await all(env, "SELECT id,hm,label,staff,line,text FROM line_bc WHERE day=? AND del='' ORDER BY id DESC", d), tb: tb.map(x => ({ id: x.id, n: x.n, hm: x.hm, by: x.by, text: x.text, due: x.due, chat: x.chat || '', need: JSON.parse(x.need || '[]').length, dn: x.dn })) };
+    },
+    'POST /api/line/viec': async (env, req) => { const s = await session(env, req, 2), b = await body(req), t = nowInfo_(); await env.DB.prepare('UPDATE line_viec SET done=?, donet=? WHERE id=? AND done=0').bind(b.huy ? 2 : 1, t.date + ' ' + t.hm, +b.id || 0).run(); return { ok: true, by: s.name }; },
+    /** Nút Đã nắm mở bằng LIFF (trang /liff.html): LINE xác nhận danh tính qua id_token */
+    'GET /api/line/liff': async env => { const c = (await new Ctx(env).jsonProp('TB_CFG', {})) || {}; return { id: c.liffId || '', dong: Number(c.liffClose == null ? 2 : c.liffClose) }; },
+    'POST /api/line/ack': async (env, req) => {
+      const b = await body(req), G = new Ctx(env), c = Object.assign({}, TB.TB_DEF, (await G.jsonProp('TB_CFG', {})) || {}); if (!c.loginId || !b.token) fail(400, 'Mở lại từ nút trong nhóm LINE.');
+      const r = await fetch('https://api.line.me/oauth2/v2.1/verify', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ id_token: String(b.token), client_id: String(c.loginId) }) }), j = await r.json().catch(() => ({}));
+      if (!r.ok || !UID.test(j.sub || '')) fail(401, 'LINE chưa xác nhận được bạn là ai. Đóng rồi bấm lại nút.');
+      const t = await TB.tbGet(env, +b.dn || 0); if (!t) fail(404, 'Không thấy thông báo này.');
+      const a = await TB.ack(env, t, j.sub, nowInfo_(), c.exSender); return Object.assign({ n: t.n, text: short(t.text, 120) }, a);
+    },
+    _hook: hook,
+    _cron: cron,
+    _clean: async env => { const d = new Date(now() + 252e5 - 400 * 864e5).toISOString().slice(0, 10); await env.DB.batch([env.DB.prepare('DELETE FROM line_tam WHERE het<?').bind(now()), env.DB.prepare('DELETE FROM line_tt WHERE day<?').bind(d), env.DB.prepare('DELETE FROM line_dn WHERE tb IN (SELECT id FROM line_tb WHERE day<?)').bind(d), env.DB.prepare('DELETE FROM line_tb WHERE day<?').bind(d), env.DB.prepare('DELETE FROM line_bc WHERE day<?').bind(d)]); },
+    _handle: handle
+  };
+}
+

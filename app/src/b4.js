@@ -10,13 +10,13 @@ const now = () => Date.now();
 const clip = (s, n) => String(s == null ? '' : s).trim().slice(0, n);
 const TNAME = { sang: 'Share sáng', chieu: 'Share chiều', tiktok: 'TikTok', vesinh: 'Vệ sinh' };
 const QUY_E = ['12:00', '15:00', '18:00', '21:00', '22:00'];
-const CFG_DEF = { nhac: true, autovp: true, quy: true, bc: true, silent: true, ql: '', bigCash: 20000000 };
+const CFG_DEF = { nhac: true, autovp: true, vpTu: '2027-01-01' /* anh chốt 23/12: tự ghi vi phạm tính từ năm sau */, quy: true, bc: true, silent: true, ql: '', bigCash: 20000000 };
 const LOI = ['Tác phong', 'Đồng phục', 'Điện thoại', 'Thái độ với khách', 'Vệ sinh khu', 'Đi trễ / về sớm', 'Khác'];
 const tr = v => (Math.round(v / 1e5) / 10).toLocaleString('vi-VN') + ' tr';
 const short = n => String(n || '').replace(/\s*\(.*\)$/, '');
 
 export function b4Routes(H) {
-  const { session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK } = H;
+  const { session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP, SNV } = H;
   const cfgOf = async env => Object.assign({}, CFG_DEF, (await kvGet(env, 'b4_cfg')) || {});
   const all = async (env, sql, ...a) => (await env.DB.prepare(sql).bind(...a).all()).results || [];
   const tc = async env => (await all(env, 'SELECT name FROM acct WHERE role>=2')).map(x => x.name);
@@ -229,6 +229,8 @@ export function b4Routes(H) {
     const gq = await all(env, "SELECT name,loi FROM gn WHERE st='' AND due!='' AND due<?", t.date + ' ' + t.hm);
     const kq = KK ? await KK._qua(env).catch(() => []) : [];
     if (kq.length) out.push({ k: 'kk', t: 'Kiểm kê quá hạn', v: kq.reduce((a, x) => a + x.n, 0), sub: kq.map(x => (x.nv ? short(x.nv) : 'Chưa chia') + ' ' + x.n).join(', '), go: 'q_kk' });
+    const qq = QST ? await QST._qua(env).catch(() => []) : [];
+    if (qq.length) out.push({ k: 'qst', t: 'Quỹ ST: trễ nộp', v: qq.length, sub: qq.map(x => short(x.nv) + (x.st === 'ung' ? ' (hoá đơn)' : '')).filter((x, i, a) => a.indexOf(x) === i).join(', '), go: 'q_qst' });
     if (gq.length) out.push({ k: 'gn', t: 'Chưa khắc phục lỗi', v: gq.length, sub: gq.map(x => short(x.name)).join(', '), go: 'gn' });
     return out;
   }
@@ -274,8 +276,11 @@ export function b4Routes(H) {
       for (const x of await dkDay(env, addDays_(t.date, 1), cfg.staff)) { const ns = x.people.filter(p => !p.off).map(p => p.n); if (ns.length) await notify(env, { kind: 'dk', title: 'Ngày mai: ' + x.name, body: 'Hạn ' + x.dl + (x.note ? '. ' + x.note : ''), url: '/#dk', admin: false, staff: ns, force: true }); }
     });
     // 2. Tự ghi vi phạm cuối ngày (23:00): việc hằng ngày + việc định kỳ chưa làm / trễ. OFF, báo nghỉ không tính.
-    if (c.autovp && t.min >= 23 * 60) await once('vp', async () => {
+    if (c.autovp && t.date >= c.vpTu && t.min >= 23 * 60) await once('vp', async () => {
       const r = await R();
+      // Chốt an toàn: cả ngày gần như không ai nộp trên app (app lỗi / đang nộp chỗ khác) thì không ghi hàng loạt, chỉ báo QL
+      const lam = cfg.staff.filter(n => !(r[n] && r[n].nghi)), nop = lam.filter(n => r[n] && ['sang', 'chieu', 'tiktok', 'vesinh'].some(k => r[n][k]));
+      if (lam.length >= 5 && nop.length < lam.length * 0.2) return toQL(env, { title: 'Hôm nay không tự ghi vi phạm', body: 'Chỉ ' + nop.length + '/' + lam.length + ' người nộp việc trên app nên app không ghi trễ hàng loạt. Kiểm tra lại giúp.', url: '/' });
       for (const l of computeAlerts_(cfg, r, 1440).late) for (const x of l.names)
         await addVp(G, { staff: x.name, type: 'tre', label: 'Trễ hạn', content: TNAME[l.key] + ' (hạn ' + l.deadline + '): ' + x.note });
       for (const x of dk) for (const p of x.people) {
@@ -375,6 +380,7 @@ export function b4Routes(H) {
     al.forEach(l => L.push(TNAME[l.key] + ' trễ: ' + l.names.map(x => short(x.name)).join(', ')));
     dk.forEach(x => { const m = x.people.filter(p => !p.done); if (m.length) L.push(x.name + ' chưa xong: ' + m.map(p => short(p.n)).join(', ')); });
     try { const pg = await PGS.overview(env); L.push('PG: ' + pg.don + ' đơn' + (pg.chua.length ? ' · chưa đơn: ' + pg.chua.map(short).join(', ') : '')); } catch (e) {}
+    try { const nv = SNV ? await SNV._bc(env) : ''; if (nv) L.push(nv); } catch (e) { console.warn('bc snv', e && e.message); }
     const tien = await kvGet(env, 'cvql_tien');
     if (tien && now() - tien.at < 3 * 36e5) L.push('Tiền NV đang giữ: ' + tr(tien.holders.reduce((a, h) => a + (+h.amt || 0), 0)) + ' (' + tien.holders.length + ' NV)');
     const don = await kvGet(env, 'cvql_don');
@@ -419,11 +425,12 @@ export function b4Routes(H) {
   /* ---------- routes ---------- */
   const me = s => s.role === 'admin' ? '' : s.name;
   return {
-    _cron: cron, _cc: cc,
+    _cron: cron, _cc: cc, _nv: nvMonth, _kpi: kpi,
     /** Trang chủ bản 4: QL = việc sai + KPI + chuyên cần; NV = số tháng + việc định kỳ + ghi nhận cần khắc phục */
     'GET /api/b4/home': async (env, req) => {
       const s = await session(env, req), t = nowInfo_(), n = me(s);
-      const out = { date: t.date, kpi: await kpi(env).catch(() => null), ev: EV ? await EV._mini(env, s).catch(() => null) : null, kk: KK ? await KK._mini(env, s).catch(() => null) : null };
+      const out = { date: t.date, kpi: await kpi(env).catch(() => null), ev: EV ? await EV._mini(env, s).catch(() => null) : null, kk: KK ? await KK._mini(env, s).catch(() => null) : null,
+        qst: QST ? await QST._mini(env, s).catch(() => null) : null, vpp: VPP ? await VPP._mini(env).catch(() => null) : null, snv: SNV ? await SNV._mini(env, s).catch(() => null) : null };
       if (s.level >= 2) { out.sai = await viecSai(env).catch(e => (console.warn(e), [])); const w = await cc(env, 'm', 0).catch(() => null); if (w) out.cc = { label: w.label, top: w.list.slice(0, 3), bot: w.list.slice(-3).reverse() }; }
       if (n) {
         out.mon = await nvMonth(env, n).catch(() => null);

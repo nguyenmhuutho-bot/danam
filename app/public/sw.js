@@ -1,7 +1,7 @@
 // Service worker: mở app tức thì (lưu khung app trên máy, tải bản mới ngầm), nhận thông báo đẩy, cập nhật số trên icon.
 // Khung app: dùng bản đã lưu ngay, đồng thời tải bản mới; có bản mới thì báo trang để lần mở sau dùng bản mới.
 // Dữ liệu (/api/*) luôn lấy từ máy chủ.
-const C = 'shell-v1';
+const C = 'shell-v2';   // 4.30.1: đổi tên để mọi máy bỏ bản lưu cũ đang kẹt
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== C) await caches.delete(k);
@@ -16,11 +16,11 @@ self.addEventListener('fetch', e => {
   } else if (!font) return;
   const key = u.origin === location.origin && (u.pathname === '/' || u.pathname === '/index.html') ? '/' : r;
   e.respondWith((async () => {
-    const c = await caches.open(C), hit = await c.match(key);
+    const c = await caches.open(C), hit = await c.match(key), cu = hit && key === '/' ? hit.clone() : null;   // chép TRƯỚC khi trả về: trả rồi thì hit đã bị đọc, clone lỗi, trang cũ kẹt mãi
     const net = (font ? fetch(r) : fetch(r.url, { cache: 'no-cache' })).then(async res => {
       if (res && (res.ok || res.type === 'opaque')) {
-        if (hit && key === '/') {
-          const [a, b] = await Promise.all([hit.clone().text(), res.clone().text()]);
+        if (cu) {
+          const [a, b] = await Promise.all([cu.text(), res.clone().text()]);
           if (a !== b) (await self.clients.matchAll({ type: 'window' })).forEach(cl => cl.postMessage({ t: 'upd' }));
         }
         await c.put(key, res.clone());

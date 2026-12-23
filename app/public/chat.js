@@ -490,13 +490,14 @@
   function cfgSheet(onDone, mode) {
     css();
     const conn = mode === 'conn';
-    const s = A().sheet({ title: conn ? 'Kết nối Facebook · Zalo' : 'BOT tin nhắn', html: '<div class="sk" style="height:220px"></div>', onClose: () => { badge(); if (onDone) onDone(); } });
+    const s = A().sheet({ title: conn ? 'Kết nối Facebook · Zalo' : 'Bot tin nhắn khách', html: '<div class="sk" style="height:220px"></div>', onClose: () => { badge(); if (onDone) onDone(); } });
     let D = null;
     const cp = (v, idk) => '<div class="chCp2"><input class="a3-in" readonly value="' + esc(v) + '" id="' + idk + '"><button class="a3-btn sec sm" data-cp="' + idk + '">Chép</button></div>';
     const sec = (has, id, ph) => '<input class="a3-in" id="' + id + '" type="password" autocomplete="off" placeholder="' + (has ? 'Đã lưu · nhập để đổi' : ph) + '">';
     const draw = () => {
       const f = D.fb, z = D.zl, c = D.cfg;
-      const cp = f.cpoll || {}, cpTxt = cp.err ? '<br><span class="bad">Chưa đọc được bình luận: thiếu quyền pages_read_user_content (thêm quyền rồi bấm Kết nối Fanpage lại)</span>' : cp.at ? '<br><span class="ok">Đọc bình luận mỗi 2 phút</span>' : '';
+      const po = f.cpoll || {}, noP = !!(f.page && /#10\b|#200\b|permission/i.test(po.err || ''));
+      const cpTxt = noP ? '<br><span class="bad">Chưa đọc được bình luận: thiếu quyền</span>' : po.err ? '<br><span class="bad">Đọc bình luận lỗi: ' + esc(po.err) + '</span>' : po.nf ? '<br><span class="bad">Facebook đang giấu tên người bình luận (app Facebook chưa Live)</span>' : po.at ? '<br><span class="ok">Đọc bình luận mỗi 2 phút</span>' : '';
       const sub = (f.sub ? (f.sub.app === 'ok' && f.sub.page === 'ok' ? '<span class="ok">Đang nhận tin (đọc hộp thư mỗi phút)</span>' : '<span class="bad">Đăng ký nhận tin lỗi: ' + esc(f.sub.app !== 'ok' ? f.sub.app : f.sub.page) + '</span>') : '') + cpTxt;
       const zexp = z.exp ? Math.round((z.exp - Date.now()) / 3600e3) : 0;
       const q = k => '<button type="button" class="chQ" data-h="' + k + '" aria-label="Hướng dẫn">?</button>';
@@ -504,8 +505,10 @@
       const lb = (t, k) => '<div class="chL">' + t + (k ? q(k) : '') + '</div>';
       const box = (t, st, body, open) => '<details class="chSec"' + (open ? ' open' : '') + '><summary><b>' + t + '</b>' + (st ? '<span>' + st + '</span>' : '') + '</summary><div class="bd">' + body + '</div></details>';
       const okS = t => '<i class="ok">' + t + '</i>', badS = t => '<i class="bad">' + t + '</i>';
-      const cn = box('Fanpage Facebook', f.page ? (f.sub && (f.sub.app !== 'ok' || f.sub.page !== 'ok') ? badS('Lỗi nhận tin') : okS(esc(f.page.name))) : badS('Chưa kết nối'),
+      const cn = box('Fanpage Facebook', f.page ? (f.sub && (f.sub.app !== 'ok' || f.sub.page !== 'ok') ? badS('Lỗi nhận tin') : noP ? badS('Thiếu quyền bình luận') : okS(esc(f.page.name))) : badS('Chưa kết nối'),
           (sub ? '<div class="a3-mu">' + sub + '</div>' : '') +
+          (noP ? '<div class="a3-row" style="gap:8px;margin:8px 0 4px;align-items:center"><button class="a3-btn sm" data-c="fbcmt" style="flex:1">Cấp quyền đọc bình luận</button>' + q('fbcmt') + '</div>' +
+            (po.gr ? '<div class="a3-mu" style="margin:6px 0 4px;overflow-wrap:anywhere">Lần thử ' + hm(po.gr.at) + ': ' + (po.gr.miss.length ? 'Facebook chưa cấp <b>' + esc(po.gr.miss.join(', ')) + '</b>' : esc(po.gr.err)) + '. Kết nối cũ vẫn giữ nguyên.' + (po.gr.miss.length && po.gr.err ? '<br><span style="font-size:12px">' + esc(po.gr.err) + '</span>' : '') + '</div>' : '') : '') +
           (f.pages.length ? lb('Chọn Fanpage') + '<div class="a3-chips">' + f.pages.map(p => '<button type="button" class="a3-chip" data-pg="' + esc(p.id) + '">' + esc(p.name) + '</button>').join('') + '</div>' : '') +
           lb('App ID', 'fb') + '<input class="a3-in" id="fbId" inputmode="numeric" value="' + esc(f.appId) + '">' +
           lb('App Secret') + sec(f.hasSecret, 'fbSec', 'Chuỗi 32 ký tự') +
@@ -515,7 +518,7 @@
           lb('Link Callback') + cp(f.cb, 'cpFbCb') + lb('Link chính sách') + cp(D.privacy, 'cpPv') +
           '<details class="chSub"><summary>Cách khác: dán mã / webhook tay' + q('fbtok') + '</summary>' +
           '<textarea class="a3-ta" id="fbTok" rows="2" placeholder="EAA…"></textarea><button class="a3-btn sec sm" data-c="fbtok">Dùng mã này</button>' +
-          lb('Webhook + Verify token') + cp(f.hook, 'cpFbHook') + cp(f.verify, 'cpFbVer') + '</details>') +
+          lb('Webhook + Verify token') + cp(f.hook, 'cpFbHook') + cp(f.verify, 'cpFbVer') + '</details>', noP) +
         box('Zalo OA', z.oa ? (z.err || !z.hasOa ? badS(z.err ? 'Lỗi' : 'Thiếu OA Secret') : okS(esc(z.oa.name || z.oa.id))) : badS('Chưa kết nối'),
           (z.oa ? '<div class="a3-mu">' + (zexp > 0 ? 'Mã còn ' + zexp + ' giờ (tự làm mới)' : '') + (z.err ? '<br><span class="bad">' + esc(z.err) + '</span>' : '') + '</div>' : '') +
           lb('Tên file xác thực domain', 'zlver') + '<input class="a3-in" id="zlVer" value="' + esc(z.verifyFile) + '" placeholder="zalo_verifier….html">' +
@@ -528,7 +531,7 @@
       if (conn) { s.body.innerHTML = '<div class="chCf">' + cn + '</div>'; return; }
       const fzOk = !!(f.page || z.oa);
       s.body.innerHTML = '<div class="chCf">' +
-        '<div class="a3-mu" style="margin:0 2px 10px;font-size:13px">Kết nối Facebook · Zalo: ' + (fzOk ? okS([f.page && 'Facebook', z.oa && 'Zalo'].filter(Boolean).join(' + ')) : badS('chưa kết nối')) + ' — sửa ở Quản lý › Hệ thống.</div>' +
+        '<div class="a3-mu" style="margin:0 2px 10px;font-size:13px">Kết nối Facebook · Zalo: ' + (fzOk ? okS([f.page && 'Facebook', z.oa && 'Zalo'].filter(Boolean).join(' + ')) : badS('chưa kết nối')) + '. Sửa ở Tất cả công cụ › Hệ thống.</div>' +
         box('Người trực hôm nay', esc(short(D.duty.ov || D.duty.auto) || 'Chưa có'),
           lb('Người trực', 'duty') + '<select class="a3-sel" id="cfDuty"><option value="">Theo Phân công' + (D.duty.auto ? ' (' + esc(short(D.duty.auto)) + ')' : '') + '</option>' + D.staff.map(n => '<option' + (D.duty.ov === n ? ' selected' : '') + ' value="' + esc(n) + '">' + esc(n) + '</option>').join('') + '</select>' +
           '<button class="a3-btn sec sm" data-c="duty" style="margin-top:8px">Lưu</button>') +
@@ -539,10 +542,11 @@
           sw('cfBot', c.botOn, 'Trả lời tự động', 'bot') + sw('cfAi', c.aiOn !== false, 'Dùng AI + web ĐMX', 'ai') +
           sw('cfDr', c.draft, 'Máy soạn, người gửi', 'draft') +
           '<div class="chS1"><span>Tự gửi bản soạn sau (phút)</span><input class="a3-in" id="cfDm" inputmode="numeric" value="' + (c.draftMin || 3) + '" style="width:64px;text-align:center"></div>' +
-          sw('cfCare', c.care !== false, 'Hỏi thăm sau mua', 'care') +
+          sw('cfFu', c.fu !== false, 'Nhắn lại khi khách im', 'fu') + sw('cfCare', c.care !== false, 'Hỏi thăm sau mua', 'care') +
           lb('Dạy máy', 'teach') + '<textarea class="a3-ta" id="cfTeach" rows="4" placeholder="Nồi cơm 4 người → 1.2–1.8 lít">' + esc(c.teach || '') + '</textarea>' +
-          lb('Thử hỏi máy') + '<textarea class="a3-ta" id="aiQ" rows="2" placeholder="VD: tủ lạnh samsung 2 cánh có inverter không em"></textarea>' +
-          '<div class="a3-row" style="gap:8px;margin-top:6px"><button class="a3-btn sec sm" data-c="aiT" style="flex:1">Thử</button><button class="a3-btn sec sm" data-c="aiLog" style="flex:1">Nhật ký máy</button></div><div id="aiR" class="a3-mu" style="margin-top:6px;white-space:pre-wrap"></div>') +
+          lb('Thử hỏi máy') + '<textarea class="a3-ta" id="aiQ" rows="2" placeholder="Mỗi dòng 1 tin của khách. Dòng của cửa hàng thì gõ C: ở đầu"></textarea>' +
+          '<div class="a3-row" style="gap:8px;margin-top:6px"><button class="a3-btn sec sm" data-c="aiT" style="flex:1">Thử</button><button class="a3-btn sec sm" data-c="aiLog" style="flex:1">Nhật ký máy</button></div><div id="aiR" class="a3-mu" style="margin-top:6px;white-space:pre-wrap"></div>' +
+          lb('Kiểm tra máy', 'de') + '<button class="a3-btn sec sm" data-c="de" style="width:100%">Chấm máy</button><div id="deR" class="a3-mu" style="margin-top:6px"></div>') +
         box('Thông tin cửa hàng', '',
           lb('Link bản đồ', 'maps') + '<input class="a3-in" id="cfMap" value="' + esc(c.maps || '') + '">' +
           lb('SĐT cửa hàng') + '<input class="a3-in" id="cfHot" inputmode="tel" value="' + esc(c.hotline || '') + '" placeholder="Tuỳ chọn">' +
@@ -559,6 +563,7 @@
     };
     const HELP = {
       fb: ['Kết nối Fanpage', '<ol><li><b>developers.facebook.com</b> › My Apps › app đang dùng › Add product: <b>Messenger</b> + <b>Facebook Login</b>.</li><li>App settings › Basic: chép <b>App ID</b>, <b>App Secret</b> vào app › Lưu khoá. Ô Privacy Policy URL dán <b>Link chính sách</b>.</li><li>Facebook Login › Settings › Valid OAuth Redirect URIs: dán <b>Link Callback</b>.</li><li>Bấm <b>Kết nối</b> › chọn Fanpage › Cho phép hết.</li><li>App ở chế độ Development chỉ nhận tin của người có vai trò trong app. Khách thật: App Review xin <b>pages_messaging</b> rồi chuyển Live.</li></ol>'],
+      fbcmt: ['Quyền đọc bình luận', '<ol><li>Bấm <b>Cấp quyền đọc bình luận</b> › đăng nhập Facebook quản lý Fanpage › chọn Fanpage cửa hàng › cho phép hết.</li><li>Xong Facebook tự quay về app. Không được thì kết nối cũ vẫn giữ nguyên, tin nhắn vẫn chạy.</li></ol><b>Nếu Facebook báo lỗi quyền (Invalid Scopes) hoặc app báo chưa được cấp:</b><ol><li>Mở <b>developers.facebook.com</b> › My Apps › app đang dùng.</li><li>Vào <b>Use cases</b> › mục Fanpage › Customize › thêm <b>pages_read_user_content</b> › quay lại bấm nút trên. Vẫn chưa được thì làm tiếp.</li><li>Vào <b>Facebook Login for Business</b> › <b>Configurations</b>: thêm quyền đó vào cấu hình đang dùng. Không sửa được thì tạo cấu hình mới có đủ pages_show_list, pages_messaging, pages_manage_metadata, pages_read_engagement, pages_read_user_content rồi dán <b>Configuration ID</b> mới vào app › Lưu khoá.</li><li>Bấm <b>Kết nối lại</b>.</li></ol>'],
       fbcfg: ['Configuration ID', 'Chỉ cần khi app loại Business dùng Facebook Login for Business. Không có thì để trống.'],
       fbtok: ['Cách khác', 'Graph API Explorer › chọn app › thêm quyền pages_messaging, pages_manage_metadata, pages_read_engagement, pages_show_list › Generate Access Token › dán mã (EA…). Webhook tay: Messenger › Settings, chọn messages, message_echoes, messaging_postbacks.'],
       zl: ['Kết nối Zalo OA', '<ol><li><b>developers.zalo.me</b> › ứng dụng › Official Account › liên kết OA cửa hàng.</li><li>Official Account › Thiết lập chung: <b>Callback URL</b> = Link Callback; bật quyền gửi tin + đọc thông tin người dùng.</li><li>Webhook: URL = Link Webhook; bật sự kiện người dùng gửi tin (tất cả loại) + OA gửi tin. Chép <b>OA Secret Key</b>.</li><li>Thông tin ứng dụng: chép ID + Khoá bí mật › Lưu khoá › <b>Kết nối</b> › chọn OA › Cho phép.</li></ol>'],
@@ -566,8 +571,10 @@
       duty: ['Người trực', 'Mặc định là người trực BCNB - MXH theo Phân công. Chọn tay chỉ có hiệu lực hôm nay. ADMIN và Trưởng ca luôn xem và trả lời được.'],
       r1: ['Nhắc người trực', 'Khách chờ quá số phút này chưa ai trả lời thì nhắc người trực (hoặc người đã nhận khách). Ngoài giờ mở cửa không nhắc.'],
       r2: ['Báo QL', 'Khách chờ quá số phút này thì báo ADMIN và Trưởng ca đang ca.'],
-      bot: ['Trả lời tự động', 'Máy trả lời khách ngay (1–2 giây). Nhân viên trả lời là máy dừng với khách đó.'],
-      ai: ['AI + web ĐMX', 'Gemini đọc câu khách, tra chính sách và thông số máy trên dienmayxanh.com rồi trả lời. Không nói giá, không bịa; không chắc thì báo người trực. AI lỗi thì dùng kịch bản có sẵn.'],
+      bot: ['Trả lời tự động', 'Máy tự trả lời khách. Nhân viên trả lời (trong app, trên Fanpage hoặc Zalo OA) là máy dừng với khách đó.'],
+      ai: ['AI + web ĐMX', 'AI đọc cả đoạn chat để hiểu khách cần gì, tìm mẫu và thông số trên dienmayxanh.com, trả lời rồi tự soát lại.<br><br><b>Khách hỏi giá hoặc nêu tầm giá: luôn chuyển người trực</b>, máy không nói giá.<br><br>AI lỗi thì dùng kịch bản có sẵn.'],
+      fu: ['Nhắn lại khi khách im', 'Khách im 3 giờ sau câu hỏi hoặc mẫu máy gửi thì máy nhắn lại 1 lần, trong giờ mở cửa. Khách đang chờ báo giá, đã hẹn ghé, hoặc nhân viên đã vào thì máy không nhắn.'],
+      de: ['Kiểm tra máy', 'Các câu khách hay hỏi (viết tắt, sai chính tả) để thử máy, không gửi cho ai. App tự chấm mỗi khi máy được nâng cấp. Chấm xong mất khoảng 2–3 phút, dùng chung lượt Gemini miễn phí trong ngày.'],
       draft: ['Máy soạn, người gửi', 'Trong giờ mở cửa máy chỉ soạn sẵn, nhân viên bấm Sửa rồi gửi / Gửi ngay / Bỏ. Quá số phút đặt bên dưới chưa ai trả lời thì máy tự gửi. Ngoài giờ máy gửi luôn.'],
       care: ['Hỏi thăm sau mua', 'Khách Đã chốt: 3 ngày sau máy nhắn hỏi thăm (Zalo, hoặc Facebook còn trong 24 giờ); không nhắn được thì báo người trực gọi. Khách Hẹn qua xem: hôm sau nhắc người trực gọi lại.'],
       teach: ['Dạy máy', 'Mỗi dòng 1 kinh nghiệm bán hàng, máy ưu tiên làm theo (trừ nói giá). VD: Máy lạnh phòng dưới 15m² → 1 HP. Bấm chê dưới tin máy rồi gõ câu đúng cũng tự thêm vào đây.'],
@@ -638,7 +645,25 @@
       } catch (e) { say('<span class="bad">' + esc(e.message) + '</span>'); toast(e.message, 'err'); }
       zlrOn = false;
     };
-    const reload = () => J('/api/chat/cfg').then(r => { D = r; draw(); impRun(); }).catch(e => { s.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; });
+    /* bộ đề: đang chấm thì màn này gọi làm tiếp từng 3 câu; đóng màn thì cron làm tiếp */
+    let deOn = false;
+    const deDraw = r => {
+      const el = s.body.querySelector('#deR'); if (!el) return;
+      if (!r.st) { el.textContent = 'Chưa chấm lần nào.'; return; }
+      const L = r.res.slice().sort((a, b) => a.ok - b.ok);
+      el.innerHTML = (r.st === 'run' ? 'Đang chấm ' + r.i + '/' + r.n + ' câu…' : '<b class="' + (r.ok === r.n ? 'ok' : 'bad') + '">Đạt ' + r.ok + '/' + r.n + '</b>' + (r.at ? ' · ' + hm(r.at) : '')) + (r.err ? '<br><b class="bad">' + esc(r.err) + '</b>' : '') +
+        (r.st === 'run' ? '' : L.map(x => '<div style="padding:8px 0;border-bottom:1px solid var(--a-line)"><b class="' + (x.ok ? 'ok' : 'bad') + '">' + (x.ok ? 'Đạt' : 'Chưa đạt') + '</b> ' + esc(x.q) + (x.m ? '<br><span style="color:var(--a-ink)">' + esc(x.m) + '</span>' : '') + (x.ho || x.why.length ? '<br><small>' + [x.ho ? 'chuyển NV' : '', x.why.length ? '<b class="bad">' + esc(x.why.join('; ')) + '</b>' : ''].filter(Boolean).join(' · ') + '</small>' : '') + '</div>').join(''));
+    };
+    const deRun = async start => {
+      if (deOn) return; deOn = true;
+      try {
+        let r = start ? (deDraw({ st: 'run', i: 0, n: 30, res: [] }), await J('/api/chat/de', { a: 'start' })) : await J('/api/chat/de');
+        deDraw(r);
+        while (r.st === 'run' && s.body.isConnected) { const i = r.i; r = await J('/api/chat/de', { a: 'step' }); deDraw(r); if (r.i === i) await new Promise(f => setTimeout(f, 5000)); }
+      } catch (e) { const el = s.body.querySelector('#deR'); if (el) el.innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }
+      deOn = false;
+    };
+    const reload = () => J('/api/chat/cfg').then(r => { D = r; draw(); impRun(); if (!conn) deRun(); }).catch(e => { s.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; });
     const subMsg = r => r && r.sub ? (r.sub.app === 'ok' && r.sub.page === 'ok' ? 'Đã kết nối Fanpage, đang nhận tin' : 'Đăng ký nhận tin lỗi: ' + (r.sub.app !== 'ok' ? r.sub.app : r.sub.page)) : '';
     s.body.addEventListener('click', async e => {
       const c = e.target.closest('[data-cp]');
@@ -652,15 +677,17 @@
       try {
         if (k === 'fbkeys') { await J('/api/chat/fb/keys', { appId: v('fbId'), appSecret: v('fbSec'), cfgId: v('fbCfg') }); toast('Đã lưu khoá Facebook'); return reload(); }
         if (k === 'fbgo') { if (v('fbId') !== D.fb.appId || v('fbSec')) await J('/api/chat/fb/keys', { appId: v('fbId'), appSecret: v('fbSec'), cfgId: v('fbCfg') }); location.href = (await J('/api/chat/fb/start', {})).url; return; }
+        if (k === 'fbcmt') { b.disabled = true; try { location.href = (await J('/api/chat/fb/start', { cmt: 1 })).url; } finally { setTimeout(() => { b.disabled = false; }, 4000); } return; }
         if (k === 'fbtok') { const r = await J('/api/chat/fb/token', { token: v('fbTok') }); toast(r.pick ? 'Chọn Fanpage cửa hàng ở trên' : subMsg(r)); return reload(); }
         if (k === 'fbcheck') { toast(subMsg(await J('/api/chat/fb/check', {}))); return reload(); }
         if (k === 'fboff') { if (!(await window.ask({ t: 'Ngắt kết nối Fanpage?', d: 'App sẽ không nhận và gửi tin Facebook nữa.', ok: 'Ngắt', danger: true }))) return; await J('/api/chat/fb/off', {}); return reload(); }
         if (k === 'zlr') return zlrRun();
+        if (k === 'de') return deRun(true);
         if (k === 'aiLog') {
           const R = s.body.querySelector('#aiR'); R.textContent = 'Đang tải…';
           try {
             const r = await J('/api/chat/ailog');
-            R.innerHTML = r.items.length ? r.items.slice(0, 15).map(x => '<div style="padding:6px 0;border-bottom:1px solid var(--a-line)"><b>' + hm(x.at) + '</b> ' + esc(x.q || '') + '<br><small>' + (x.pq ? 'tìm "' + esc(x.pq) + '": ' + (x.n || 0) + ' mẫu' : 'không tìm sản phẩm') + (x.img ? ' · đọc ' + x.img + ' ảnh' : '') + (x.ho ? ' · chuyển NV' : '') + (x.err ? ' · <b class="bad">' + esc(x.err) + '</b>' : '') + '</small></div>').join('') : 'Chưa có.';
+            R.innerHTML = r.items.length ? r.items.slice(0, 15).map(x => '<div style="padding:6px 0;border-bottom:1px solid var(--a-line)"><b>' + hm(x.at) + '</b> ' + esc(x.q || '') + '<br><small>' + (x.pq ? 'tìm "' + esc(x.pq) + '": ' + (x.n || 0) + ' mẫu' : 'không tìm sản phẩm') + (x.hieu ? ' · hiểu: ' + esc(x.hieu) : '') + (x.img ? ' · đọc ' + x.img + ' ảnh' : '') + (x.fix ? ' · tự sửa câu' : '') + (x.ho ? ' · chuyển NV' : '') + (x.err ? ' · <b class="bad">' + esc(x.err) + '</b>' : '') + '</small></div>').join('') : 'Chưa có.';
           } catch (er) { R.textContent = er.message; }
           return;
         }
@@ -681,7 +708,7 @@
         if (k === 'zloff') { if (!(await window.ask({ t: 'Ngắt kết nối Zalo OA?', d: 'App sẽ không nhận và gửi tin Zalo nữa.', ok: 'Ngắt', danger: true }))) return; await J('/api/chat/zalo/off', {}); return reload(); }
         if (k === 'duty') { await J('/api/chat/cfg', { duty: v('cfDuty') }); toast('Đã lưu người trực hôm nay'); return reload(); }
         if (k === 'cfsave') {
-          const sv = await J('/api/chat/cfg', { open: v('cfO'), close: v('cfC'), r1: +v('cfR1'), r2: +v('cfR2'), awayOn: s.body.querySelector('#cfAw').checked, botOn: s.body.querySelector('#cfBot').checked, aiOn: s.body.querySelector('#cfAi').checked, teach: v('cfTeach'), draft: s.body.querySelector('#cfDr').checked, draftMin: +v('cfDm'), care: s.body.querySelector('#cfCare').checked, maps: v('cfMap'), hotline: v('cfHot'), ice: v('cfIce').split('\n').map(x => x.trim()).filter(Boolean), away: v('cfAwT'),
+          const sv = await J('/api/chat/cfg', { open: v('cfO'), close: v('cfC'), r1: +v('cfR1'), r2: +v('cfR2'), awayOn: s.body.querySelector('#cfAw').checked, botOn: s.body.querySelector('#cfBot').checked, aiOn: s.body.querySelector('#cfAi').checked, teach: v('cfTeach'), draft: s.body.querySelector('#cfDr').checked, draftMin: +v('cfDm'), care: s.body.querySelector('#cfCare').checked, fu: s.body.querySelector('#cfFu').checked, maps: v('cfMap'), hotline: v('cfHot'), ice: v('cfIce').split('\n').map(x => x.trim()).filter(Boolean), away: v('cfAwT'),
             fbTag: s.body.querySelector('#cfTag').checked, tpl: v('cfTpl').split('\n').map(x => x.trim()).filter(Boolean) });
           toast(sv && sv.iceR && sv.iceR !== 'ok' ? 'Đã lưu. Nút gợi ý Messenger lỗi: ' + sv.iceR : 'Đã lưu', sv && sv.iceR && sv.iceR !== 'ok' ? 'err' : undefined); return reload();
         }
@@ -720,7 +747,7 @@
     const q = new URLSearchParams(location.search).get('chat');
     if (q !== null) {
       history.replaceState(null, '', '/');
-      const msg = q === 'fbok' ? 'Đã kết nối Fanpage, đang nhận tin' : q === 'zlok' ? 'Đã kết nối Zalo OA' : q === 'fbpick' ? 'Chọn Fanpage cửa hàng' : q;
+      const msg = q === 'fbok' ? 'Đã kết nối Fanpage, đang nhận tin' : q === 'fbcmtok' ? 'Đã có quyền, app đọc bình luận mỗi 2 phút' : q === 'zlok' ? 'Đã kết nối Zalo OA' : q === 'fbpick' ? 'Chọn Fanpage cửa hàng' : q === 'fbcmtno' ? 'Chưa đọc được bình luận, xem lý do dưới nút' : q;
       setTimeout(() => { toast(msg, /ok$|pick$/.test(q) ? undefined : 'err'); cfgSheet(null, 'conn'); }, 600);
     } else if (/#chat/.test(location.hash)) { const h = location.hash; history.replaceState(null, '', '/'); setTimeout(() => open(h), 500); }
   });

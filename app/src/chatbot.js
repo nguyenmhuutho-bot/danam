@@ -8,6 +8,23 @@ export function plain(s) {
   return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 }
 
+/* ---------- so từ khoá có dấu (4.36.0) ----------
+   Khách gõ có dấu thì phải khớp đúng dấu ("tự động" ≠ "tủ đông", "bao quát" ≠ "quạt"); gõ không dấu thì so không dấu. */
+const TONE = /[\u0300\u0301\u0303\u0309\u0323]/g;
+const keyOf = w => { const d = w.normalize('NFD'), t = (d.match(TONE) || []).join(''); return d.replace(TONE, '') + t; };   // "hoà" = "hòa"
+export const toks = t => (String(t || '').toLowerCase().normalize('NFC').match(/[\p{L}\p{N}]+/gu) || []).map(w => ({ w, k: keyOf(w), p: plain(w) }));
+/** T: toks(tin khách) · kw: từ khoá CÓ DẤU ("máy sấy quần áo") */
+export function hasKw(T, kw) {
+  const K = toks(kw), n = K.length;
+  for (let i = 0; n && i + n <= T.length; i++) if (K.every((k, j) => { const t = T[i + j]; return t.k === k.k || (t.w === t.p && t.p === k.p); })) return true;
+  return false;
+}
+/** "tv" là tư vấn hay tivi: "tv giúp c", "tv cho mình", "nhờ e tv" → "tư vấn"; "tv samsung", "mua tv", "tv cho phòng khách" → giữ nguyên */
+const NG = 'em|e|chị|chi|c|anh|a|mình|minh|mk|tôi|toi|t|bạn|ban|b|shop|với|voi|nha|nhé|nhe|đi|di|ạ|dùm|dum|giùm|gium|giúp|giup|hộ|ho|kỹ|ky|thêm|them';
+const TV1 = new RegExp('(^|[^\\p{L}\\p{N}])tv(?=\\s+(?:(?:cho|giúp|giup|giùm|gium|dùm|dum|hộ)\\s+(?:' + NG + ')|' + NG + ')(?:[^\\p{L}\\p{N}]|$))', 'giu');
+const TV2 = /(nhờ|nho|được|dc|đc|cần|can|xin|để)(\s+(?:em|e|shop|bạn|b|ad))\s+tv(?=[^\p{L}\p{N}]|$)/giu;
+export const boTv = t => String(t || '').normalize('NFC').replace(TV1, '$1tư vấn').replace(TV2, '$1$2 tư vấn');
+
 // tên gọi (chữ cuối / chữ có trong danh sách) → giới tính
 const NAM = 'thọ tho huy hùng hung dũng dung tuấn tuan nam long phong quân quan hải hai sơn son tùng tung đức duc khoa hiếu hieu thắng thang cường cuong vinh toàn toan trung phúc phuc lâm lam khang đạt dat tài tai lộc loc kiên kien hưng hung thịnh thinh hoàng hoang việt viet duy quang hào hao nhân nhan tín tin trí tri thành thanh tiến tien thiện thien vũ vu danh hậu hau lực luc mạnh manh nghĩa nghia phát phat quý quy sang thái thai thuận thuan tú tu tân tan tâm định dinh hiển hien khải khai khánh khanh khôi khoi luân luan nguyên nguyen nhật nhat phước phuoc quốc quoc sỹ sĩ si tấn tấn thông thong thuần thuan trọng trong trường truong tuấn tường tuong vĩnh vinh vương vuong bình binh chiến chien công cong cương đông dong dương duong giang hiệp hiep hòa hoa hùng kha khoa lợi loi lĩnh linh mẫn man nghị nghi ngọc phú phu quyết quyet thạch thach thanh thiên thien thuật tiệp toại tráng tráng tuệ tue văn van vỹ vy minh'.split(' ');
 const NU = 'lan hương huong hoa mai linh trang thảo thao ngọc ngoc hà ha huyền huyen nhung phương phuong thủy thuy thúy hằng hang hạnh hanh hiền hien yến yen vy vi nhi trinh uyên uyen quyên quyen diễm diem loan nga oanh tuyết tuyet vân van châu chau hồng hong liên lien ly my mỹ nhàn nhan thu trâm tram duyên duyen thơ tho nguyệt nguyet ngân ngan hiên dung diệp diep giao hằng hảo hao hoài hoai huệ hue khuê khue kiều kieu lệ le liễu lieu lụa lua mơ mo my na nương nuong phượng phuong quế que quỳnh quynh sen tâm thắm tham thanh thoa thơm thom thùy thuy tiên tien trà tra trúc truc tú tuyền tuyen vi xuân xuan yên ân an ánh anh bích bich cúc cuc đào dao điệp diep gấm gam hạ ha hiền hường huong khanh lam lụa my nhạn nhan nhiên nhien oanh thư thu thương thuong tố to trinh'.split(' ');
@@ -125,31 +142,34 @@ const BY_K = Object.fromEntries(FLOWS.map(f => [f.k, f]));
    Tình huống hỏi giá / tư vấn / khuyến mãi / chào chung: biết khách hỏi món gì thì hỏi đúng thứ cần cho món đó
    (tủ lạnh hỏi số người, máy lạnh hỏi m², máy giặt hỏi kg, tivi hỏi inch...). q = câu hỏi đầu, q2 = câu hỏi thêm. */
 export const PRODS = {
-  quat: { n: 'Quạt', kw: ['quat', 'quat dieu hoa', 'quat hoi nuoc'],
+  quat: { n: 'Quạt', kw: ['quạt'],
     q: ['{X} cần quạt đứng, quạt treo tường hay quạt điều hoà hơi nước vậy {x}?', 'Quạt này {x} để phòng nào vậy {x}, phòng có rộng không ạ?'],
     q2: ['{X} có cần loại có điều khiển, chạy êm cho phòng ngủ không {x}?', '{X} thích loại tiết kiệm điện (động cơ DC) không {x}?'] },
-  maylanh: { n: 'Máy lạnh', kw: ['may lanh', 'dieu hoa', 'maylanh', 'dieuhoa', 'ml'],
+  maylanh: { n: 'Máy lạnh', kw: ['máy lạnh', 'điều hoà', 'maylanh', 'dieuhoa', 'ml'],
     q: ['Phòng {x} định lắp rộng khoảng bao nhiêu m² vậy {x}? Phòng có bị nắng chiều không {x}?', 'Máy lạnh này {x} lắp cho phòng khoảng bao nhiêu m² vậy {x}, phòng ngủ hay phòng khách ạ?'],
     q2: ['{X} thích loại Inverter tiết kiệm điện hay loại thường cho đỡ chi phí ban đầu {x}?', 'Nhà mình có hay mở máy cả ngày không {x}? Mở nhiều thì em khuyên Inverter cho đỡ tiền điện nha.'] },
-  tulanh: { n: 'Tủ lạnh', kw: ['tu lanh', 'tulanh', 'tl', 'tu dong', 'tu mat'],
+  tulanh: { n: 'Tủ lạnh', kw: ['tủ lạnh', 'tulanh', 'tl', 'tủ đông', 'tủ mát'],
     q: ['Nhà mình khoảng mấy người dùng vậy {x}? {X} thích tủ ngăn đá trên hay loại 2 cánh mở ngang ạ?', 'Tủ này nhà mình mấy người dùng vậy {x}, có hay trữ đồ đông nhiều không {x}?'],
     q2: ['Chỗ đặt tủ ở nhà {x} rộng chừng bao nhiêu, ngang khoảng 60 hay 70cm vậy {x}?', '{X} có cần lấy nước ngoài hay làm đá tự động không {x}?'] },
-  maygiat: { n: 'Máy giặt', kw: ['may giat', 'maygiat', 'mg', 'may say', 'giat say'],
+  maygiat: { n: 'Máy giặt', kw: ['máy giặt', 'maygiat', 'mg', 'giặt sấy'],
     q: ['Nhà mình mấy người vậy {x}? {X} thích máy cửa trên hay cửa ngang ạ?', 'Nhà {x} khoảng mấy người, hay giặt chăn mền không {x}?'],
     q2: ['{X} có cần sấy luôn không, hay chỉ giặt thôi {x}?', 'Chỗ để máy nhà {x} có rộng không, để trong nhà hay ngoài ban công {x}?'] },
-  tivi: { n: 'Tivi', kw: ['tivi', 'tv', 'ti vi', 'smart tv', 'man hinh'],
+  maysay: { n: 'Máy sấy quần áo', kw: ['máy sấy quần áo', 'máy sấy đồ', 'sấy quần áo', 'sấy đồ', 'máy sấy'],
+    q: ['Nhà mình mấy người để em chọn đúng cỡ máy sấy cho {x} nha?', 'Máy sấy này nhà mấy người dùng vậy {x}, có hay sấy chăn mền không ạ?'],
+    q2: ['Chỗ đặt máy sấy có đường thoát hơi ra ngoài không {x}, hay để trong phòng kín ạ?', '{X} định để máy sấy riêng hay xếp chồng lên máy giặt vậy {x}?'] },
+  tivi: { n: 'Tivi', kw: ['tivi', 'tv', 'ti vi', 'smart tv'],
     q: ['{X} định để tivi ở phòng khách hay phòng ngủ, ngồi xem cách khoảng mấy mét vậy {x}?', 'Tivi này {x} để phòng nào vậy {x}, {x} muốn tầm bao nhiêu inch ạ?'],
     q2: ['{X} hay xem YouTube, Netflix hay chủ yếu xem truyền hình vậy {x}?', '{X} có cần loại khiển bằng giọng nói tiếng Việt không {x}?'] },
-  nuocnong: { n: 'Máy nước nóng', kw: ['nuoc nong', 'nong lanh', 'binh nong', 'may nuoc nong'],
+  nuocnong: { n: 'Máy nước nóng', kw: ['nước nóng', 'nóng lạnh', 'bình nóng'],
     q: ['Nhà {x} dùng cho mấy phòng tắm vậy {x}? {X} muốn loại có bình chứa hay làm nóng trực tiếp ạ?', 'Máy này {x} lắp cho phòng tắm nào, nhà mình mấy người tắm vậy {x}?'],
     q2: ['Nhà {x} có dùng năng lượng mặt trời chưa {x}, hay lắp mới hoàn toàn ạ?', '{X} có cần loại có bơm trợ lực cho nước mạnh không {x}?'] },
-  locnuoc: { n: 'Máy lọc nước', kw: ['loc nuoc', 'may loc', 'ro '],
+  locnuoc: { n: 'Máy lọc nước', kw: ['lọc nước'],
     q: ['Nhà mình mấy người dùng vậy {x}? Nước nhà {x} là nước máy hay nước giếng ạ?', 'Nguồn nước nhà {x} là nước máy hay giếng khoan vậy {x}, nhà mình mấy người uống ạ?'],
     q2: ['{X} có cần nước nóng lạnh luôn không {x}?', '{X} muốn đặt máy dưới bồn rửa hay để đứng riêng {x}?'] },
-  giadung: { n: 'Gia dụng', kw: ['noi com', 'noi chien', 'lo vi song', 'bep tu', 'bep ga', 'bep hong ngoai', 'am sieu toc', 'may xay', 'noi ap suat', 'may hut bui', 'robot hut', 'ban ui', 'may ep', 'lo nuong', 'hut mui'],
+  giadung: { n: 'Gia dụng', kw: ['nồi cơm', 'nồi chiên', 'lò vi sóng', 'bếp từ', 'bếp ga', 'bếp gas', 'bếp hồng ngoại', 'ấm siêu tốc', 'máy xay', 'nồi áp suất', 'máy hút bụi', 'robot hút', 'bàn ủi', 'máy ép', 'lò nướng', 'hút mùi'],
     q: ['Nhà mình khoảng mấy người ăn vậy {x}?', 'Món này {x} mua dùng cho nhà mấy người vậy {x}?'],
     q2: ['{X} thích loại cơ dễ dùng hay loại điện tử nhiều chế độ {x}?', '{X} mua dùng hay mua tặng vậy {x}?'] },
-  dienthoai: { n: 'Điện thoại, laptop', kw: ['dien thoai', 'iphone', 'ip', 'samsung', 'galaxy', 'oppo', 'xiaomi', 'vivo', 'realme', 'laptop', 'may tinh', 'macbook', 'ipad', 'tablet', 'may tinh bang', 'dong ho'],
+  dienthoai: { n: 'Điện thoại, laptop', kw: ['điện thoại', 'iphone', 'ip', 'galaxy', 'oppo', 'vivo', 'realme', 'laptop', 'máy tính', 'macbook', 'ipad', 'tablet', 'đồng hồ'],
     q: ['{X} dùng chủ yếu để làm gì vậy {x}, chơi game, chụp ảnh hay công việc ạ?', 'Máy này {x} mua cho mình dùng hay mua cho người nhà vậy {x}, dùng nhiều nhất việc gì ạ?'],
     q2: ['{X} thích iPhone hay Android, tầm giá khoảng bao nhiêu vậy {x}?', '{X} có máy cũ muốn thu cũ đổi mới không {x}? Bên em có trợ giá thu cũ nữa đó.'] }
 };
@@ -157,8 +177,9 @@ const ASK = new Set(['gia', 'tuvan', 'chung', 'khuyenmai']);
 const BUDGET = ['{X} dự tính tầm giá khoảng bao nhiêu để em chọn mẫu hợp với {x} nha?', '{X} muốn tầm giá khoảng bao nhiêu vậy {x}?'];
 /** loại hàng theo từ khoá (không dấu) → khoá PRODS | '' */
 export function detectProd(text) {
-  const t = ' ' + plain(text).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ') + ' ';
-  for (const k of Object.keys(PRODS)) if (PRODS[k].kw.some(w => t.includes(' ' + w.trim() + ' '))) return k;
+  const T = toks(boTv(text).replace(/số điện thoại|so dien thoai|gọi điện thoại/gi, ' '));
+  if (hasKw(T, 'sấy tóc')) return 'giadung';
+  for (const k of Object.keys(PRODS)) if (PRODS[k].kw.some(w => hasKw(T, w))) return k;
   return '';
 }
 

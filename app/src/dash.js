@@ -131,6 +131,7 @@ export function dashRoutes(H) {
   }
 
   return {
+    _gemini: gemini,
     /** Đồng bộ: ADMIN nhận mọi thay đổi sau mốc since; NV nhận trọn phần được xem (đã lọc + hạng của mình). */
     'GET /api/dash/sync': async (env, req, url) => {
       const s = await session(env, req);

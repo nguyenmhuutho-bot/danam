@@ -13,6 +13,7 @@ export const KINDS = {
   vp:      { name: 'Ghi nhận lỗi / nhắc nhở',          icon: '⚠️', staff: false },
   bc:      { name: 'Nhân viên gửi báo cáo công việc',  icon: '🤖', staff: false },
   cvql:    { name: 'CVQL',                             icon: '🗂', staff: false },
+  bot:     { name: 'Bot LINE (việc giao, biên bản)',    icon: '🤖', staff: true },
   err:     { name: 'Hệ thống lỗi',                     icon: '🚨', staff: false, admin: true },
   watch:   { name: 'Kiểm tra buổi sáng',               icon: '🩺', staff: false, admin: true },
   lich:    { name: 'Lịch làm việc (nhắc đăng ký, lịch mới)', icon: '📅', staff: true },
@@ -24,6 +25,8 @@ export const KINDS = {
   dk:      { name: 'Việc định kỳ',                     icon: '🗓', staff: true },
   gn:      { name: 'Ghi nhận nhắc nhở / vi phạm',      icon: '⚠️', staff: true },
   kk:      { name: 'Kiểm kê (chia nhóm, nhắc hạn)',     icon: '📦', staff: true },
+  qst:     { name: 'Quỹ ST, đặt VPP',                   icon: '💵', staff: true },
+  snv:     { name: 'Sổ nhắc việc NV tự tạo',            icon: '⏰', staff: true },
   chat:    { name: 'Tin nhắn khách (Facebook, Zalo)',  icon: '💬', staff: true },
   doso:    { name: 'Nhắc đổ số cuối ngày (21:45)',     icon: '📊', staff: false },
   test:    { name: 'Tin thử',                          icon: '🔔', staff: false }
