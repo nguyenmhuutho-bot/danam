@@ -2413,17 +2413,17 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
   }
   /* ---------------- Dashboard ---------------- */
   function drawDb() {
-    // Dashboard 1896 (/dash = dash.html trong khung, tự cuộn bên trong): ADMIN thấy hết, NV thấy tổng siêu thị + số của mình
+    // Dashboard 1896 (/dash = dash.html trong khung, tự đặt chiều cao = nội dung, cả trang cuộn 1 lần): ADMIN thấy hết, NV thấy tổng siêu thị + số của mình
     const t = $('tab-db');
     if (!t.querySelector('#dbFr')) {
-      t.innerHTML = '<iframe id="dbFr" src="/dash?v=4.24.0" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
+      t.innerHTML = '<iframe id="dbFr" src="/dash?v=4.33.0" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
       addEventListener('resize', sizeDb);
       if (window.B4) B4.dbTop(t);
     }
     requestAnimationFrame(() => { sizeDb(); const f = $('dbFr'); try { f && f.contentWindow && f.contentWindow.postMessage({ emoRe: 1 }, location.origin); } catch (e) {} });
   }
   function sizeDb() {
-    const f = $('dbFr'); if (!f || f.offsetParent === null) return;
+    const f = $('dbFr'); if (!f || f.offsetParent === null || f.dataset.auto) return;
     f.style.height = Math.max(320, innerHeight - Math.max(0, f.getBoundingClientRect().top)) + 'px';
   }
 
