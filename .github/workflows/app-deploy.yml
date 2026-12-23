@@ -1,8 +1,8 @@
 name: App 58250 - triển khai Cloudflare
+# 23/12: ĐÃ TẮT tự chạy khi push (mã Cloudflare trong GitHub hết hiệu lực, mỗi lần push gửi 1 mail lỗi).
+# Triển khai bằng app/scripts/deploy_tructiep.sh. Muốn bật lại: thay secret CLOUDFLARE_API_TOKEN,
+# sửa bước "Cập nhật bảng dữ liệu" (d1_migrations trên máy chủ không khớp), rồi thêm lại "push:".
 on:
-  push:
-    branches: [main]
-    paths: ['app/**', 'pg/gas/Index.html', '.github/workflows/app-deploy.yml']
   workflow_dispatch:
 concurrency: app-deploy
 jobs:
