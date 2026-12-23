@@ -1605,7 +1605,12 @@ if(KHUNG){
   /* khung lấn hết khoảng chừa cho thanh dưới của app (trang này đã tự chừa 120px) → lớp phủ kín tới đáy màn hình */
   const chua = () => { const m = KHUNG.closest('main'); KHUNG.style.marginBottom = m ? '-'+parent.getComputedStyle(m).paddingBottom : ''; };
   chua();
-  new ResizeObserver(do1).observe(document.body);
+  /* vỏ trang cũ cộng khoảng chừa đáy iPhone (34px) vào thẻ html, mà khung chỉ cao bằng body → khung hụt 34px; body đã tự chừa rồi */
+  document.documentElement.style.padding = '0';
+  new ResizeObserver(do1).observe(document.body, {box:'border-box'});
+  /* khung KHÔNG được tự cuộn: hụt vài px là iPhone giữ luôn cú vuốt trong khung, cả trang đứng yên */
+  document.documentElement.style.overflow = 'hidden';
+  addEventListener('scroll', ()=>{ if(scrollY) scrollTo(0,0); }, {passive:true});
   parent.addEventListener('resize', ()=>{ chua(); do1(); });
   /* mở lớp phủ: khoá cuộn trang + căn đúng phần đang thấy */
   const phu = () => {
