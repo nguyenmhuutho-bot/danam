@@ -405,6 +405,49 @@ button.nvrow:active{background:var(--blue-soft)}
 .tdp-p u{display:inline-block;min-width:62px;padding:4px 0;border-radius:99px;text-align:center;font-size:17px;line-height:1.3;font-weight:700;color:#6A7590;background:#EEF1F6}.tdp-p u.g{color:#0f7a45;background:#E2F5EA}.tdp-p u.y{color:#8a5a00;background:#FFF1CF}.tdp-p u.r{color:#c0283a;background:#FDE8EB}
 .tdp-r.st{height:56px;margin:8px -14px 0;padding:0 14px;border:0;border-radius:16px;background:#F1F4FA}
 .tdp-f{margin:14px 0 0;text-align:center;font-size:13px;color:#6A7590}
+/* Bảng 2 (tdc-), bảng 3 (tdm-), ảnh riêng 1 môn (tdo-) của Chi Tiết NV (4.35.0): luôn nền sáng vì là ảnh gửi LINE */
+#rptHost .rpt.tdc,#rptHost .rpt.tdm,#rptHost .rpt.tdo{padding:14px;background:#EDF0F6;color:#0B1B3F;font-size:15px;font-weight:500;line-height:1.3;font-variant-numeric:tabular-nums}
+#rptHost .rpt.tdm{width:760px}#rptHost .rpt.tdo{width:560px;padding:12px}
+.tdc i,.tdc u,.tdc em,.tdm i,.tdm u,.tdm em,.tdo i,.tdo u,.tdo em{font-style:normal;text-decoration:none}
+.tdc-t,.tdm-t{background:linear-gradient(170deg,#122a63 0%,#0B1B3F 80%);color:#fff;padding:22px 24px 16px}.tdc-t{border-radius:28px 28px 0 0}.tdm-t{border-radius:24px;margin-bottom:12px}
+.tdc-h{display:flex;justify-content:space-between;align-items:baseline}.tdc-h b{font-size:23px;font-weight:700}.tdc-h span{font-size:14.5px;color:#b9c4de}
+.tdc-t p,.tdm-t p{margin:10px 0 0;font-size:14.5px;line-height:1.5;color:#dbe3f5}.tdc-t p b,.tdm-t p b{color:#fff;font-weight:700}
+.tdc-lg{display:flex;justify-content:space-between;margin-top:11px}.tdc-lg i{font-size:12.5px;font-weight:600;padding:5px 12px;border-radius:99px}.tdc-lg .g{background:#DDF3E6;color:#0f7a45}.tdc-lg .y{background:#FFEBB8;color:#8a5a00}.tdc-lg .r{background:#fff;color:#c0283a}.tdc-lg .o{background:#D3263B;color:#fff}
+.tdc-l{position:relative;background:#fff;border-radius:0 0 28px 28px;padding:12px 14px 16px}
+.tdc-v{position:absolute;left:14px;right:14px;top:10px;bottom:12px;display:grid;gap:0 4px}.tdc-v u{border-radius:12px;background:#F5F7FB;border:1px solid #E3E8F2}.tdc-v u:nth-child(-n+3){background:none;border:0}
+.tdc-r{position:relative;display:grid;gap:0 4px;align-items:center;height:32px}.tdc-r>em{font:700 14px/1 var(--num);color:#8791A8;text-align:right;padding-right:5px}.tdc-r>span{font-size:13px;font-weight:600;white-space:nowrap}
+.tdc-r>span.dai,.tdc-r>span.hai{font-size:12.5px}.tdc-r>span.hai{font-size:11.5px;line-height:1.15;white-space:normal}
+.tdc-r>i{height:26px;line-height:26px;border-radius:7px;text-align:center;font-size:12px;font-weight:700;margin:0 2px}.tdc-r>i.be{font-size:10px}
+.tdc-r>i.g{color:#0f7a45;background:#D6F0E0}.tdc-r>i.y{color:#8a5a00;background:#FFE7AB}.tdc-r>i.r{color:#c0283a}.tdc-r>i.o{color:#fff;background:#D3263B}.tdc-r>i.n{color:#A3ACBF;font-weight:500}
+.tdc-r>i.s{margin:0 5px 0 0;border-radius:99px;color:#fff;background:#0f7a45}.tdc-r>i.s.y{background:#a36a00}.tdc-r>i.s.r,.tdc-r>i.s.o{background:#c0283a}.tdc-r>i.s.n{background:#8791A8}
+.tdc-r.hd{height:auto;align-items:end;padding-top:6px}.tdc-r.hd>span,.tdc-r.lt>span{grid-column:1/3;color:#6A7590;font-weight:500}
+.tdc-r.hd div{text-align:center;font-size:12px;font-weight:700;line-height:1.15;white-space:nowrap}.tdc-r.hd small{display:block;font-size:10.5px;color:#7a859d;font-weight:500}.tdc-r.hd div b{display:block;font:800 25px/1.1 var(--num);margin-top:3px;color:#A3ACBF}.tdc-r.hd div b.g{color:#0f7a45}.tdc-r.hd div b.y{color:#8a5a00}.tdc-r.hd div b.r{color:#c0283a}.tdc-r.hd u{font-size:11.5px;font-weight:500;color:#7a859d}
+.tdc-r.lt{height:30px;margin-top:5px}.tdc-r.lt>i{font:800 16px/22px var(--num);height:22px;color:#D3263B}.tdc-r.lt>i.n{color:#A3ACBF}
+.tdc-g{position:relative;font-size:13.5px;font-weight:700;padding:8px 10px;margin:8px 0 4px;background:#E9EDF6;border-radius:9px}.tdc-g em{font-weight:500;color:#5b6784}
+.tdm-b{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.tdm-c{background:#fff;border-radius:16px;overflow:hidden;padding-bottom:7px}
+.tdm-n{display:flex;align-items:center;gap:7px;height:44px;padding:0 12px 0 8px;background:#E9EDF6}.tdm-n.g{background:#D6F0E0}.tdm-n.y{background:#FFE7AB}.tdm-n.r,.tdm-n.o{background:#FADADE}
+.tdm-n i{font:800 19px/28px var(--num);width:28px;height:28px;border-radius:8px;text-align:center;color:#fff;flex:none;background:#8791A8}.tdm-n.g i,.tdm-v i{background:#0f7a45}.tdm-n.y i{background:#a36a00}.tdm-n.r i,.tdm-n.o i{background:#c0283a}
+.tdm-n b{flex:1;font-size:15px;font-weight:700;white-space:nowrap}.tdm-n b.dai{font-size:12.5px}.tdm-n b.hai{font-size:12px;line-height:1.15;white-space:normal}.tdm-n em{font:800 23px/1 var(--num);color:#6A7590}
+.tdm .g>em,.tdm u.g,.tdo u.g{color:#0f7a45}.tdm .y>em,.tdm u.y,.tdo u.y{color:#8a5a00}.tdm .r>em,.tdm .o>em,.tdm u.r,.tdo u.r{color:#c0283a}.tdm u.n,.tdo u.n{color:#A3ACBF}
+.tdm-s{font-size:12.5px;line-height:1.4;color:#6A7590;padding:6px 12px 5px;white-space:nowrap}.tdm-s b{color:#0B1B3F}
+.tdm-r{display:grid;grid-template-columns:1fr 46px 54px;align-items:center;height:25px;font-size:14px;margin:0 6px;padding:0 6px;border-top:1px solid #EEF1F6}.tdm-r>span:first-child{font-weight:600}.tdm-r small{color:#8791A8;font-size:12px;font-weight:500}.tdm-r>span+span,.tdm-r u{text-align:right}.tdm-r u{font-weight:700}
+.tdm-r.o,.tdo-r.o{background:#FDECEE;border-top-color:#fff}.tdm-r.o>span,.tdm-r.o small,.tdo-r.o>*,.tdo-r.o small{color:#B81F33}.tdm-r.o u,.tdo-r.o u{justify-self:end;background:#D3263B;color:#fff;border-radius:6px;padding:0 8px;line-height:19px;font-size:13px}
+.tdm-x{display:flex;flex-direction:column}.tdm-x .tdm-n{padding-left:14px}.tdm-v{flex:1;display:grid;grid-auto-rows:1fr;gap:0 18px;padding:2px 14px 0}.tdm-v>div{display:flex;align-items:center;gap:9px;min-height:34px;padding:4px 0;border-top:1px solid #EEF1F6}.tdm-v>div.d{border-top-color:#fff}
+.tdm-v i{font:800 16px/25px var(--num);width:25px;height:25px;border-radius:7px;text-align:center;color:#fff;flex:none}.tdm-v span{flex:1;font-size:14px;font-weight:600;line-height:1.25}.tdm-v small{display:block;font-size:12.5px;font-weight:500;color:#6A7590;margin-top:1px}.tdm-v u{font:800 19px/1 var(--num)}
+.tdo-b{background:#fff;border-radius:24px;overflow:hidden}
+.tdo-t{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;background:linear-gradient(170deg,#122a63 0%,#0B1B3F 80%);color:#fff;padding:20px 22px 18px}.tdo-t b{font-size:27px;font-weight:700;line-height:1.2}.tdo-t span{font-size:15px;color:#b9c4de}
+.tdo-t em{grid-row:1/3;grid-column:2;font:800 50px/1 var(--num);text-align:right}.tdo-t em small{display:block;font:500 12.5px/1.2 "Be Vietnam Pro",system-ui,sans-serif;color:#b9c4de;margin-top:3px}.tdo-t em.g{color:#5fdb9a}.tdo-t em.y{color:#ffc94d}.tdo-t em.r,.tdo-t em.o{color:#ff8b98}
+.tdo-s{display:grid;grid-template-columns:repeat(4,1fr);padding:13px 10px;border-bottom:1px solid #E6EAF2}.tdo-s div{text-align:center;font-size:13px;color:#6A7590}.tdo-s div+div{border-left:1px solid #E6EAF2}.tdo-s b{display:block;font:800 25px/1.15 var(--num);color:#0B1B3F}
+.tdo-r{display:grid;grid-template-columns:28px 1fr 86px 92px 84px;align-items:center;height:39px;font-size:17px;margin:0 10px;padding:0 10px;border-top:1px solid #EEF1F6}.tdo-r>i{font:700 16px/1 var(--num);color:#8791A8}.tdo-r b{font-weight:600}.tdo-r small{color:#8791A8;font-size:14px;font-weight:500}.tdo-r span,.tdo-r u{text-align:right}.tdo-r u{font-weight:700}.tdo-r .k{color:#6A7590}
+.tdo-r.hd{height:34px;font-size:13px;color:#6A7590;border:0}.tdo-r.hd span:nth-child(2){text-align:left}.tdo-r.hd u{font-weight:500}.tdo-r.o u{border-radius:7px;padding:0 10px;line-height:27px;font-size:17px}.tdo-e{height:8px}
+/* Bảng trượt chọn 1 môn để copy */
+.cm1{min-height:36px;padding:0 12px;border-radius:11px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font-size:13px;font-weight:700;white-space:nowrap}
+.ux-sh-c.cm-c{max-height:calc(100% - 20px);grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:6px}
+.cm-l{display:grid;grid-template-columns:1fr 1fr;gap:7px;overflow-y:auto;overscroll-behavior:contain;margin:4px -4px 0;padding:2px 4px 6px;align-content:start}
+.ux-sh-c .cm-l button{display:flex;align-items:center;justify-content:flex-start;gap:8px;min-height:44px;padding:4px 9px 4px 7px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);font-size:13.5px;font-weight:600;line-height:1.2;text-align:left}
+.cm-l i{font:800 15px/25px var(--num);width:25px;height:25px;border-radius:7px;color:#fff;text-align:center;flex:none;background:#8791A8}.cm-l i.g{background:#0f7a45}.cm-l i.y{background:#a36a00}.cm-l i.r,.cm-l i.o{background:#c0283a}
+.ux-sh-c .cm-l button.on{background:#0B1B3F;border-color:#0B1B3F;color:#fff}html[data-mode=dark] .ux-sh-c .cm-l button.on{background:#F5C330;border-color:#F5C330;color:#0B1B3F}
+.ux-sh-c .cm-ok{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:4px;border:0;background:#0B1B3F;color:#fff;font-weight:700;font-size:16px}html[data-mode=dark] .ux-sh-c .cm-ok{background:#F5C330;color:#0B1B3F}.ux-sh-c .cm-ok:disabled{opacity:.45}.cm-ok svg{width:20px;height:20px}.cm-ok svg+svg{display:none}
 .rpt{width:800px;box-sizing:border-box;padding:22px 18px 26px;background:#eef2f9;color:#0f2540;font:15px/1.45 "Be Vietnam Pro",system-ui,sans-serif}
 .rpt *{box-sizing:border-box;min-width:0}
 .rpt .r-title{text-align:center;padding:6px 0 20px}
@@ -528,56 +571,6 @@ button.nvrow:active{background:var(--blue-soft)}
 .rpt .cb3 span{display:block;font-size:15px;font-weight:800;letter-spacing:.6px;margin-top:2px}
 .rpt .cb3 small{display:block;font-size:12px;font-weight:600;opacity:.92}
 .rpt .cb3 .g{background:linear-gradient(135deg,#2e9e4f,#4cba62)}.rpt .cb3 .y{background:linear-gradient(135deg,#e08a1e,#f2b63a)}.rpt .cb3 .r{background:linear-gradient(135deg,#d93a3a,#ea6464)}
-.rpt .mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:start}
-.rpt .mt{background:#fff;border:1px solid #e3e9f3;border-radius:14px;overflow:hidden;box-shadow:0 3px 12px rgba(21,70,150,.07)}
-.rpt .mt h3{margin:0;min-height:46px;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px 8px;font-size:14.5px;font-weight:800;line-height:1.2;color:#0f2540}
-.rpt .mt table{table-layout:fixed;font-size:12.5px}
-.rpt .mt th{font-size:9.5px;letter-spacing:.2px;padding:6px 3px;white-space:nowrap}
-.rpt .mt td{padding:6px 3px}
-.rpt .mt td.nm{font-size:11.5px;font-weight:700;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rpt .mt td.idx{font-size:11.5px}
-.rpt .mt tr.tot td{background:#eef3fb;font-weight:800;border-top:0}
-.rpt .mt .rp,.rpt .mt .rp.sg,.rpt .mt .rp.sy,.rpt .mt .rp.sr,.rpt .mt .rp.sn{min-width:46px;padding:2px 5px;font-size:12px}
-/* Bảng tỉ lệ thi đua NV (Chi Tiết NV) */
-.rpt table.tht{table-layout:fixed;font-size:14px}
-.rpt .tht th{font-size:10.5px;letter-spacing:0;text-transform:none;white-space:normal;line-height:1.2;padding:8px 3px;vertical-align:bottom;text-align:center;color:#33415a}
-.rpt .tht th.l{text-align:left;padding-left:10px}
-.rpt .tht th.hs{background:#e3ecfb;color:#1c5fcb;font-weight:800;font-size:11.5px}
-.rpt .tht td{padding:9px 2px;font-weight:700;font-size:14px;text-align:center;border-left:1px solid #fff}
-.rpt .tht td.nm{font-size:13.5px;text-align:left;padding-left:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:0}
-.rpt .tht td.hc.g{background:#e1f6ea;color:#0f7a45}.rpt .tht td.hc.y{background:#fff1d0;color:#8f5b00}.rpt .tht td.hc.r{background:#fde7ea;color:#c0283a}.rpt .tht td.hc.n{color:#8a99b0}
-.rpt .tht td.sm{font-size:15px;font-weight:800}
-.rpt .tht tr.tot td{border-top:2px solid #9fb6dc;font-weight:800}
-.rpt .tht tr.tot td.nm{background:#e3ecfb;color:#1c5fcb}
-.rpt table.tht{border-collapse:collapse;border:1.5px solid #9fb6dc}
-.rpt .tht th{vertical-align:middle;text-align:center;height:64px;padding:6px 4px;border:1px solid #c9d6ea;background:#f3f6fb;font-weight:800}
-.rpt .tht th.l{text-align:center;padding-left:4px;font-size:12px}
-.rpt .tht td{border:1px solid #d5deeb;vertical-align:middle;height:42px}
-.rpt .tht td.nm{text-align:left;padding-left:10px;background:#f7f9fd;border-left:0;border-right:2px solid #9fb6dc;color:#0f2540}
-.rpt .tht td.nm.p{text-align:center;padding:0 4px;border-right:0;border-left:2px solid #9fb6dc}
-.rpt .tht th.l.p{border-left:2px solid #9fb6dc}
-.rpt .tht tr.alt td.nm{background:#e9eff9}
-.rpt .tht td.sp,.rpt .tht th.sp{border-right:2px solid #9fb6dc}
-.rpt .tht th:first-child{border-right:2px solid #9fb6dc}
-.rpt .tht tr.alt td.hc.n{background:#f3f6fb}
-/* tách hàng: khe trắng giữa các NV + vạch màu riêng ở ô tên */
-.rpt table.tht{border-collapse:separate;border-spacing:0 5px;border:0;margin:-5px 0 0}
-.rpt .tht th{border:0;border-left:1px solid #fff;background:#eaf0f8}
-.rpt .tht th:first-child{border-right:0;border-left:0}
-.rpt .tht td{border:0;border-left:1px solid #fff;border-top:1px solid #dfe6f1;border-bottom:1px solid #dfe6f1;background:#f8fafd}
-.rpt .tht td.nm{border-right:0;background:#fff;border-left:6px solid #9fb6dc;padding-left:9px}
-.rpt .tht tr.alt td.nm{background:#fff}
-.rpt .tht td.sp,.rpt .tht th.sp{border-right:2px solid #9fb6dc}
-.rpt .tht td.hc.n{background:#f3f6fb}
-.rpt .tht tr.tot td{border-top:2px solid #1c5fcb;border-bottom:2px solid #1c5fcb}
-.rpt .tht tr.tot td.nm{border-left:6px solid #1c5fcb;background:#e3ecfb}
-/* ô môn của NV: badge bo góc */
-.rpt .tht td.bc,.rpt .tht tr.alt td.bc{background:#fff;padding:6px 3px}
-.rpt .tht .bd{display:inline-block;min-width:48px;padding:4px 6px;border-radius:99px;font-size:13px;font-weight:800;line-height:1.25;border:1px solid transparent}
-.rpt .tht .bd.g{background:#d9f3e4;color:#0f7a45;border-color:#a6dcbc}
-.rpt .tht .bd.y{background:#fff0c8;color:#8f5b00;border-color:#efd27e}
-.rpt .tht .bd.r{background:#fde3e7;color:#c0283a;border-color:#f3b6c0}
-.rpt .tht .bd.n{color:#8a99b0;background:#f1f4f9}
 /* ===== Khổ ảnh LINE: rộng 800px, 1 cột, chữ to để đọc trên điện thoại (ghi đè các quy tắc .rpt phía trên) ===== */
 .rpt{font-size:16px}
 .rpt .r-title{padding:4px 0 16px}
@@ -598,23 +591,9 @@ button.nvrow:active{background:var(--blue-soft)}
 .rpt .tct.t5 td{font-size:15px}.rpt .tct.t5 td.mn{font-size:16px}
 .rpt .nv-head{flex-wrap:wrap;gap:14px;padding:18px 20px}
 .rpt .nv-head h1{font-size:28px}
-.rpt .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
-.rpt .mt h3{font-size:16px}
-.rpt .mt table{font-size:14px}
-.rpt .mt th{font-size:11px}
-.rpt .mt td.nm{font-size:13.5px}
-.rpt .mt td.idx{font-size:13px}
-.rpt .mt .rp,.rpt .mt .rp.sg,.rpt .mt .rp.sy,.rpt .mt .rp.sr,.rpt .mt .rp.sn{min-width:50px;font-size:13px}
 /* Ảnh Realtime gộp 1 hình: khổ rộng 1200px, 2 cột */
 .rpt.rw{width:1200px}
 /* Ảnh kết quả từng môn: rộng 1000px, 3 cột */
-.rpt.m3{width:1000px}
-.rpt.m3 .mgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.rpt.m3 .mt h3{font-size:15px}
-.rpt.m3 .mt table{font-size:13.5px}
-.rpt.m3 .mt td.nm{font-size:13px}.rpt.m3 .mt td.idx{font-size:12.5px}
-.rpt.m3 .mt th{font-size:10.5px}
-.rpt.m3 .mt .rp,.rpt.m3 .mt .rp.sg,.rpt.m3 .mt .rp.sy,.rpt.m3 .mt .rp.sr,.rpt.m3 .mt .rp.sn{min-width:52px;font-size:12.5px}
 .rpt.rw .rw-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start;margin-bottom:4px}
 .rpt.rw .rw-2.eq{align-items:stretch}.rpt.rw .rw-2>.rt-dt{margin-bottom:18px}
 .rpt.rw .rw-2>.r-card{margin-bottom:22px}
@@ -930,6 +909,7 @@ nav button.on::after{display:none}
   <div data-k="err"></div>
 </section>
 <div class="ux-sh" id="hgSh" hidden><div class="ux-sh-bg" data-hgx="1"></div><div class="ux-sh-c" role="dialog" aria-modal="true" aria-labelledby="hgT"><i class="ux-sh-gr" aria-hidden="true"></i><b id="hgT">Bảng xếp hạng team</b><div class="hg-seg" role="tablist"><button type="button" data-hgk="td">Thi đua</button><button type="button" data-hgk="dk">DT dự kiến</button></div><div class="hg-ls" id="hgLs"></div><button type="button" class="sec" data-hgx="1">Đóng</button></div></div>
+<div class="ux-sh" id="cmSh" hidden><div class="ux-sh-bg" data-cmx="1"></div><div class="ux-sh-c cm-c" role="dialog" aria-modal="true" aria-labelledby="cmT"><i class="ux-sh-gr" aria-hidden="true"></i><b id="cmT">Copy 1 môn</b><p>Chọn môn rồi bấm nút Copy ở dưới</p><div class="cm-l" id="cmL"></div><button type="button" class="cm-ok" id="cmOk" disabled></button></div></div>
 <div class="ux-sh" id="uxSh" hidden><div class="ux-sh-bg" data-shx="1"></div><div class="ux-sh-c" role="dialog" aria-modal="true" aria-labelledby="uxShT"><i class="ux-sh-gr" aria-hidden="true"></i><b id="uxShT"></b><p id="uxShQ"></p><button type="button" class="dangerbtn" id="uxShOk">Xoá dữ liệu</button><button type="button" class="sec" data-shx="1">Huỷ</button></div></div>
 <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" multiple hidden>
 <main id="main"><div class="empty-box">Đang tải dữ liệu…</div></main>
@@ -1640,8 +1620,8 @@ if(KHUNG){
 /* Copy ảnh báo cáo vào bộ nhớ tạm để dán sang Line / Zalo */
 async function copyAnhSpec(spec, btn){
   const m = document.getElementById('msgLuu') || document.getElementById('msgAnh');
-  /* danh sách NV: dòng chữ báo nằm xa nút → báo nổi */
-  const bao = spec==='ds' ? t => { if(!/^Đang/.test(t)) uxBao(t.replace(/ — .*/, ''), /^(Không|Chưa)/.test(t)); } : t => { if(m) m.textContent = t; };
+  /* danh sách NV, copy 1 môn: dòng chữ báo nằm xa nút → báo nổi */
+  const bao = spec==='ds' || spec.startsWith('ctm:') ? t => { if(!/^Đang/.test(t)) uxBao(t.replace(/ — .*/, '').replace(/^Đã copy ảnh$/, spec==='ds' ? 'Đã copy ảnh' : 'Đã copy '+monNgan(STATE.ctnv.mons[+spec.slice(4)])), /^(Không|Chưa)/.test(t)); } : t => { if(m) m.textContent = t; };
   if(!genCan(spec)){ bao('Chưa đủ số liệu để dựng ảnh báo cáo.'); return; }
   btn.disabled = true; bao('Đang chuẩn bị ảnh…');
   try{
@@ -2092,13 +2072,20 @@ function quyGioNgay(gio){
 }
 
 /* ===== 4. Chi tiết NV: so sánh NV + kết quả từng môn (số liệu chốt tại lúc bấm "Lấy data") ===== */
-const CT_MOI_ANH = 12;   // 12 môn / ảnh (lưới 3 cột × 4 hàng)
-const PASTEL = ['#fde2e4','#e2e8fd','#dff5e6','#fff1cc','#dcefff','#efe3ff','#ffe6d5','#d9f3ee'];
 const rd1 = v => (v==null||isNaN(v)) ? null : Math.round(v*10)/10;
-const tenNgan = (ten,ma) => { const w = String(ten||'').trim().split(/\s+/); return (w[w.length-1]||'').toUpperCase() + (ma ? ' - '+ma : ''); };
 const fmtKQ = v => (v==null||isNaN(v)) ? '–' : Math.abs(v)>=1000 ? RF(v,0) : RT(v);
-const ctSoAnh = C => Math.max(1, Math.ceil(((C&&C.mons)||[]).length/CT_MOI_ANH));
-/* Tính bảng từ ảnh cá nhân (thiDuaNV) + thi đua lũy kế ST. Target NV = target ST × % TĐ của NV (tab Target NV) ÷ số NV (quy tắc đang dùng ở báo cáo NV) */
+/* Tính bảng từ ảnh cá nhân (thiDuaNV) + thi đua lũy kế ST.
+   % trên ảnh cá nhân tính trên target CHIA ĐỀU (target ST ÷ số NV; môn SL làm tròn, ít nhất 1), không theo % TĐ riêng của NV:
+   nhân với target đã giảm (Thuỷ, Nhi 50%…) thì cộng cả team ra thiếu so với số siêu thị */
+const laSL = m => String(m.loai||'').toUpperCase()==='SL';
+const tgNV = (m, soNV) => m.tg==null || !soNV ? null : laSL(m) ? Math.max(1, Math.round(m.tg/soNV)) : m.tg/soNV;
+const kqNV = (m, t, pct) => pct==null || t==null ? null : laSL(m) ? Math.round(pct/100*t) : rd1(pct/100*t);
+/* Bản lưu trước 4.35.0 có "đã bán" sai: tính lại từ % dự kiến */
+function suaCT(C){
+  if(!C || C.v===2 || !Array.isArray(C.mons) || !Array.isArray(C.nv) || !C.ngay || !C.tong) return C;
+  C.nv.forEach(x=>{ x.tgm = C.mons.map(m=>rd1(tgNV(m, C.soNV))); x.kq = C.mons.map((m,k)=>{ const d = (x.dk||[])[k]; return kqNV(m, tgNV(m, C.soNV), d==null ? null : d*C.ngay/C.tong); }); });
+  return C;
+}
 /* Năng suất hiển thị theo đơn vị triệu: số lớn (từ 1.000, tính theo nghìn đồng) chia 1.000, ví dụ 6.065.831 → 6.066 tr */
 const fmtNS = v => (v==null||isNaN(v)) ? '–' : (Math.abs(v)>=1000 ? RF(v/1000,0) : RF(v,2)) + ' tr';
 /* Hạng thi đua NV: môn đạt → môn gần đạt (70–99%) → doanh thu, cùng cách với bảng xếp hạng team (teamCua trong dash.js) */
@@ -2111,15 +2098,14 @@ function xepCT(nv){
 function dungCTNV(){
   /* các môn xếp giảm dần theo % dự kiến hoàn thành (DK); mọi mảng theo môn bên dưới dùng cùng thứ tự này */
   const tg = thoiGian(), st = stRows().sort((a,b)=>(b.dk==null?-1e9:b.dk)-(a.dk==null?-1e9:a.dk)), soNV = nvDem(), L = STATE.luyKe||{};
-  const mons = st.map(s=>({ten:s.ten, loai:s.loai||'', sao:!!s.sao, lk:rd1(s.lk), tg:rd1(s.tg), dk:rd1(s.dk)}));
+  const mons = st.map(s=>({ten:s.ten, loai:s.loai||'', sao:!!s.sao, lk:rd1(s.lk), tg:rd1(s.tg), dk:rd1(s.dk), vs:veSo(s)}));
   const nv = nvHien().map(v=>{
-    const T = tdNV(v.ma), mp = new Map(), cc = new Set(), hs = pctTD(v)/100;
+    const T = tdNV(v.ma), mp = new Map(), cc = new Set();
     if(T){ (T.rows||[]).forEach(([ten,pct])=>{ if(pct!=null) mp.set(chuanTen(ten), pct); }); (T.chuaCoSo||[]).forEach(x=>cc.add(chuanTen(x))); }
     const kq = [], tgm = [], dk = [];
     st.forEach(s=>{
-      const k = chuanTen(s.ten), pct = mp.has(k) ? mp.get(k) : (T && cc.has(k) ? 0 : null);
-      const t = s.tg!=null ? s.tg*hs/soNV : null;
-      tgm.push(rd1(t)); kq.push(pct!=null && t!=null ? rd1(pct/100*t) : null); dk.push(pct!=null ? rd1(pct*tg.he) : null);
+      const k = chuanTen(s.ten), pct = mp.has(k) ? mp.get(k) : (T && cc.has(k) ? 0 : null), t = tgNV(s, soNV);
+      tgm.push(rd1(t)); kq.push(kqNV(s, t, pct)); dk.push(pct!=null ? rd1(pct*tg.he) : null);
     });
     const monDat = T ? dk.filter(x=>x!=null && x>=100).length : null;
     const t = targetCua(v), dtDK = v.dtDuKien!=null ? v.dtDuKien : (v.dt!=null ? v.dt*tg.he : null);
@@ -2128,15 +2114,14 @@ function dungCTNV(){
   xepCT(nv);
   const dem = { dat:st.filter(r=>r.dk!=null&&r.dk>=100).length, gan:st.filter(r=>r.dk!=null&&r.dk>=80&&r.dk<100).length };
   dem.chua = st.length - dem.dat - dem.gan;
-  return { layLuc:new Date().toISOString(), denHetNgay:L.denHetNgay||null, ngay:tg.ngay, tong:tg.tong, soNV, mons, nv, dem };
+  return { v:2, layLuc:new Date().toISOString(), denHetNgay:L.denHetNgay||null, ngay:tg.ngay, tong:tg.tong, soNV, mons, nv, dem };
 }
 function canGenCT(spec){
   const C = STATE.ctnv;
   if(!C || !Array.isArray(C.nv) || !C.nv.length || !Array.isArray(C.mons) || !C.mons.length) return false;
   if(spec==='ct1') return true;
   const i = parseInt(spec.slice(4),10);
-  if(spec.startsWith('ct3:')) return i>=0 && i<ct3SoAnh(C);
-  return i>=0 && i<ctSoAnh(C);
+  return spec.startsWith('ctm:') ? i>=0 && i<C.mons.length : i===0;
 }
 /* Huy chương 1-2-3 (SVG vẽ tay, số là chữ đè lên để ảnh chụp ra đúng font); trong = bậc còn trống */
 const HC_MAU = {1:['#FFF0B0','#F2BE2E','#B87F06','#FFE07A','#5A3B00'],2:['#FFFFFF','#C3CDDB','#7F8DA3','#EEF2F7','#2C3A54'],3:['#FFDDBD','#D98A4E','#8F4A1C','#F3B685','#4A2200']};
@@ -2168,71 +2153,102 @@ function rptCT1(){
     <div class="tdp-r st"><span></span><span>Siêu thị</span>${o(C.dem.dat, ganST, pc(C.dem.dat), '')}</div>
     <p class="tdp-f">Đạt: dự kiến tháng từ 100% · Gần: 70–99% · Năng suất: triệu/giờ công</p></div></div>`;
 }
-function rptCT2(i){
-  const C = STATE.ctnv, n = ctSoAnh(C), per = CT_MOI_ANH, a = i*per;   // mỗi ảnh 3 cột × 4 hàng = 12 môn, ảnh cuối ít môn thì thấp tương ứng
-  /* số thứ tự các ô môn: môn có % DK cao nhất là số 1, giảm dần (áp dụng cả với data đã lấy trước đó) */
-  const dkM = k => C.mons[k].dk==null ? -1e9 : C.mons[k].dk;
-  const ord = C.mons.map((_,k)=>k).sort((p,q)=>dkM(q)-dkM(p) || p-q), ds = ord.slice(a, a+per);
-  const tag = r => r==null ? '–' : rpill(r,70,Math.round(r)+'%');
-  const the = ds.map((k,j)=>{ const m = C.mons[k], pos = a+j;
-    const rows = C.nv.map((x,r)=>`<tr class="${r%2?'alt':''}"><td class="c idx">${r+1}</td><td class="nm">${esc(tenNgan(x.ten,x.ma))}</td><td>${fmtKQ(x.kq[k])}</td><td>${fmtKQ(x.tgm[k])}</td><td class="c">${tag(x.dk[k])}</td></tr>`).join('');
-    return `<div class="mt"><h3 style="background:${PASTEL[pos%PASTEL.length]}">${pos+1}. ${esc(String(ganTen(m.ten)).toUpperCase())}${String(m.loai).toUpperCase()==='SL'?' (SL)':''}${m.sao?' ★':''}</h3>
-     <table><colgroup><col style="width:24px"><col><col style="width:58px"><col style="width:56px"><col style="width:62px"></colgroup>
-     <thead><tr><th class="c">#</th><th class="l">Nhân viên</th><th>Kết quả</th><th>Target</th><th class="c">Tỉ lệ DK</th></tr></thead>
-     <tbody><tr class="tot"><td></td><td class="nm">TỔNG ST</td><td>${fmtKQ(m.lk)}</td><td>${fmtKQ(m.tg)}</td><td class="c"><span class="rp s${rcls(m.dk,70)}">${m.dk==null?'–':Math.round(m.dk)+'%'}</span></td></tr>${rows}</tbody></table></div>`;
-  }).join('');
-  return `<div class="rpt m3">
-  <div class="r-title"><h1>KẾT QUẢ THI ĐUA TỪNG MÔN (${i+1}/${n})</h1><p>Siêu thị ${stMa()} · ${TEN_ST} · Môn ${a+1}–${a+ds.length}/${C.mons.length} · Lũy kế đến ngày ${esc(C.denHetNgay||'–')} · Lấy data ${esc(gioDai(C.layLuc))}</p></div>
-  <div class="mgrid">${the}</div>
-  <div class="note-f">Kết quả NV = % HT trên ảnh cá nhân × target NV · Target NV = target môn ST × % thi đua của NV (tab Target NV, mặc định 110%) ÷ ${C.soNV} NV · Tỉ lệ DK = % HT × ${C.tong||'–'}/${C.ngay||'–'} ngày · môn “chưa có số” tính 0 · TỔNG ST lấy từ bảng thi đua lũy kế</div>
-  </div>`;
+/* Thứ tự môn dùng chung cho bảng 2, bảng 3, copy 1 môn và bot: môn còn phải bán trước, môn siêu thị đã về số sau; trong nhóm xếp % dự kiến ST giảm dần.
+   Môn siêu thị đã về số thì miễn target cho NV: ai đạt vẫn tính là đạt, ai chưa đạt không tô đỏ và không tính liệt, 0% để trống (anh duyệt 23/12) */
+function monThu(C){
+  const dk = k => C.mons[k].dk==null ? -1e9 : C.mons[k].dk, vs = k => { const m = C.mons[k]; return m.vs!=null ? m.vs : veSo(m); };
+  const xep = C.mons.map((_,k)=>k).sort((p,q)=>dk(q)-dk(p) || p-q), con = xep.filter(k=>!vs(k)), xong = xep.filter(vs), all = [...con, ...xong], so = {};
+  all.forEach((k,i)=>{ so[k] = i+1; });
+  return { con, xong, all, so };
 }
-/* Bảng tỉ lệ thi đua: NV | Tổng đạt | Tổng thi đua | từng môn (xếp % DK ST giảm dần). > 12 môn thì chia 2 ảnh */
-const ct3SoAnh = C => 1;   // gộp 1 ảnh dài; bảng chia 2 khúc khi > 12 môn
-const ct3SoKhuc = C => (((C&&C.mons)||[]).length > 12 ? 2 : 1);
-function rptCT3(i){
-  const C = STATE.ctnv, sm = C.mons.length, n = ct3SoKhuc(C), per = Math.ceil(sm/n);
-  const dkM = k => C.mons[k].dk==null ? -1e9 : C.mons[k].dk;
-  const ord = C.mons.map((_,k)=>k).sort((p,q)=>dkM(q)-dkM(p) || p-q);
-  const tb = arr => { const a = arr.filter(x=>x!=null && !isNaN(x)); return a.length ? a.reduce((s,x)=>s+x,0)/a.length : null; };
-  const o = (p,c) => `<td class="hc ${rcls(p,70)}${c?' '+c:''}">${p==null?'–':Math.round(p)+'%'}</td>`;
-  /* % đạt: xanh > 50% · vàng > 40% · đỏ còn lại */
-  const oB = p => `<td class="bc"><span class="bd ${rcls(p,70)}">${p==null?'–':Math.round(p)+'%'}</span></td>`;
-  const oD = p => `<td class="hc sm sp ${p==null?'n':p>50?'g':p>40?'y':'r'}">${p==null?'–':Math.round(p)+'%'}</td>`;
-  const dat = x => `<td class="hc sm${x==null?' n':''}">${x==null?'–':x+'<span class="mu">/'+sm+'</span>'}</td>`;
-  const bang = (ds, a) => {
-  const body = C.nv.map((x,r)=>{ const pDat = (x.coData && x.monDat!=null && sm) ? x.monDat/sm*100 : null;
-    return `<tr class="${r%2?'alt':''}"><td class="nm" style="border-left-color:${['#e8618c','#4c8dff','#9b6bff','#f29b38','#22b3a6','#d4a900','#5bbd5b','#e0533d','#3aa0d8','#b0703c'][r%10]}">${esc(tenNgan(x.ten,x.ma))}</td>${dat(x.coData && x.monDat!=null ? x.monDat : null)}${oD(pDat)}${ds.map(k=>oB(x.coData?x.dk[k]:null)).join('')}</tr>`; }).join('');
-  const tot = `<tr class="tot"><td class="nm">TỔNG ST</td>${dat(C.dem.dat)}${oD(sm?C.dem.dat/sm*100:null)}${ds.map(k=>o(C.mons[k].dk)).join('')}</tr>`;
-  const head = `<tr><th class="l">Nhân viên</th><th class="hs">Tổng đạt</th><th class="hs sp">% đạt</th>${ds.map((k,j)=>`<th>${a+j+1}. ${esc(ganTen(C.mons[k].ten))}${String(C.mons[k].loai).toUpperCase()==='SL'?' (SL)':''}${C.mons[k].sao?' ★':''}</th>`).join('')}</tr>`;
-  return `<div class="r-card">${n>1?`<div class="r-bar blue"><b>MÔN ${a+1}–${a+ds.length} / ${sm}</b><span>xếp theo % DK siêu thị giảm dần</span></div>`:''}<table class="tht"><colgroup><col style="width:124px"><col style="width:62px"><col style="width:58px">${ds.map(()=>'<col>').join('')}</colgroup>
-   <thead>${head}</thead><tbody>${body}${tot}</tbody></table></div>`;
-  };
-  const khuc = Array.from({length:n}, (_,j)=>bang(ord.slice(j*per, j*per+per), j*per)).join('');
-  return `<div class="rpt m3">
-  <div class="r-title"><h1>TỈ LỆ THI ĐUA NHÂN VIÊN</h1><p>Siêu thị ${stMa()} · ${TEN_ST} · ${sm} môn · Lũy kế đến ngày ${esc(C.denHetNgay||'–')} · Lấy data ${esc(gioDai(C.layLuc))}</p></div>
-  ${khuc}
-   <div class="note-f">Tổng đạt = số môn % DK ≥ 100% / ${sm} môn · % đạt = Tổng đạt ÷ ${sm} môn · Các môn xếp theo % DK của siêu thị giảm dần · Ô môn: xanh ≥ 100% · vàng 70–99% · đỏ &lt; 70% · % đạt: xanh &gt; 50% · vàng &gt; 40% · đỏ còn lại · Dòng TỔNG ST lấy từ thi đua lũy kế siêu thị</div>
-  </div>`;
+/* tên môn gọn để vừa ô; môn lạ thì dùng tên gốc, dài quá thì cho xuống 2 dòng */
+const MON_NGAN = { 'trả chậm (không tính hc) & ví trả sau':'Trả chậm, ví', 'máy giặt, máy sấy, máy rửa chén':'Máy giặt, sấy, rửa', 'tủ lạnh, tủ đông, tủ mát':'Tủ lạnh, đông, mát', 'điện thoại vivo & realme':'Vivo, Realme', 'tablet & điện thoại android':'Tablet, Android',
+  'trả chậm home credit':'Home Credit', 'đồng hồ & smartwatch':'Đồng hồ', 'hút bụi / máy lọc kk / hút ẩm / tạo ẩm':'Hút bụi, lọc khí, ẩm', 'vay tiền mặt & mở thẻ':'Vay tiền mặt', 'điện thoại oppo':'OPPO', 'điện thoại samsung':'Samsung', 'điện thoại xiaomi':'Xiaomi', 'máy lạnh':'Máy lạnh', 'sim + vas':'Sim, VAS' };
+const monNgan = m => { let t = String(MON_NGAN[String(m.ten||'').toLowerCase().trim()] || ganTen(m.ten) || ''); if(t.length>42) t = t.slice(0,41).trim()+'…'; return t+(m.sao?' ★':''); };
+const monTen = (m, the) => { const t = monNgan(m), c = t.length>21 ? 'hai' : t.length>16 ? 'dai' : ''; return `<${the}${c?` class="${c}"`:''}>${esc(t)}</${the}>`; };
+/* đạt từ 100% · gần đạt 70–99% · chưa đạt 1–69% · liệt 0% */
+const clsMon = p => p==null || isNaN(p) ? 'n' : p>=100 ? 'g' : p>=70 ? 'y' : p>0 ? 'r' : 'o';
+const pcMon = p => p>0 && p<1 ? '1%' : pctSan(p);
+const soG = v => v==null || isNaN(v) ? '–' : Math.abs(v)>=100 ? RF(v,0) : RT(v);
+const conNgay = C => { const n = C.tong && C.ngay ? C.tong-C.ngay : null; return n==null ? '' : n>0 ? `, còn ${n} ngày` : ', hết tháng'; };
+const tenCT = C => { const t = tenGon(C.nv.map(v=>({v}))); return x => { const m = /^(.*) \((\d+)\)$/.exec(t(x)); return m ? [esc(m[1]), m[2]] : [esc(t(x)), '']; }; };
+const tenDong = a => a[0]+(a[1] ? ` <small>${a[1]}</small>` : '');
+/* kết quả 1 môn của cả team, giỏi trước; NV chưa có ảnh nằm cuối */
+const monNV = (C, k) => C.nv.map(x=>({ x, p: x.coData && x.dk[k]!=null ? x.dk[k] : null, kq: x.coData ? x.kq[k] : null })).sort((a,b)=>((b.p??-1)-(a.p??-1)) || ((b.kq??-1)-(a.kq??-1)));
+/* Bảng 2: mỗi NV một cột, mỗi môn một hàng */
+function rptCT3(){
+  const C = STATE.ctnv, sm = C.mons.length, M = monThu(C), ten = tenCT(C), n = C.nv.length, cot = `style="grid-template-columns:20px 124px 50px repeat(${n},1fr)"`, V = new Set(M.xong);
+  const o = (x,k) => { const p = x.coData ? x.dk[k] : null, c = p==null || (V.has(k) && p<100) ? 'n' : clsMon(p); return V.has(k) && p===0 ? '<i></i>' : `<i class="${c}${p>=999.5?' be':''}">${pcMon(p)}</i>`; };
+  const nhom = (ds, tieuDe) => ds.length ? `<div class="tdc-g">${tieuDe}</div>`+ds.map(k=>{ const m = C.mons[k]; return `<div class="tdc-r" ${cot}><em>${M.so[k]}</em>${monTen(m,'span')}<i class="s ${clsMon(m.dk)}">${pcMon(m.dk)}</i>${C.nv.map(x=>o(x,k)).join('')}</div>`; }).join('') : '';
+  const dau = (a, d, c) => `<div>${a[1]?`<small>${a[1]}</small>`:''}${a[0]}<b class="${c}">${d==null?'–':d}</b><u>/${sm}</u></div>`, pc = d => sm ? d/sm*100 : null;
+  const liet = x => { const l = x.coData ? M.con.filter(k=>x.dk[k]===0).length : null; return `<i class="${l?'':'n'}">${l==null?'–':l}</i>`; };
+  const mo = M.xong.some(k=>C.nv.some(x=>x.coData && x.dk[k]>0 && x.dk[k]<100));
+  return `<div class="rpt tdc" style="width:${Math.max(650, 242+n*48)}px"><div class="tdc-t"><div class="tdc-h"><b>Thi đua chi tiết nhân viên</b><span>Đến hết ${esc(C.denHetNgay||'–')}${conNgay(C)}</span></div>
+    <p>Số trong ô: bán đều như hiện nay thì <b>cuối tháng đạt bao nhiêu % target</b> môn đó.</p><div class="tdc-lg"><i class="g">Từ 100%: đạt</i><i class="y">70–99%: gần đạt</i><i class="r">1–69%: chưa đạt</i><i class="o">0%: liệt</i></div></div>
+   <div class="tdc-l"><div class="tdc-v" ${cot}>${'<u></u>'.repeat(n+3)}</div>
+    <div class="tdc-r hd" ${cot}><span>Môn đạt / tổng môn</span>${dau(['Siêu thị',''], C.dem.dat, clsDat(pc(C.dem.dat)))}${C.nv.map(x=>dau(ten(x), x.coData?x.monDat:null, x.coData?clsDat(pc(x.monDat)):'')).join('')}</div>
+    <div class="tdc-r lt" ${cot}><span>Môn bị liệt</span><i></i>${C.nv.map(liet).join('')}</div>
+    ${nhom(M.con, `Còn phải bán, ${M.con.length} môn`)}${nhom(M.xong, `Siêu thị đã về số, ${M.xong.length} môn${mo?' <em>(số mờ: chưa đạt nhưng không tính)</em>':''}`)}</div></div>`;
 }
-const rptCT = spec => spec==='ct1' ? rptCT1() : spec.startsWith('ct3:') ? rptCT3(parseInt(spec.slice(4),10)) : rptCT2(parseInt(spec.slice(4),10));
-function ctBlock(spec, tieuDe, ten){
-  const u = genCached(spec), id = 'm'+spec.replace(/\W/g,'');
-  return `<div class="sect"><div class="sect-h ${spec.startsWith('ct2')?'plum':'blue'}">${esc(tieuDe)}<span class="sh-r"><small>ảnh báo cáo</small>${cpBtn(`data-copy="${u||''}" data-msg="${id}"`)}</span></div><div class="sect-b">
+/* Bảng 3: mỗi môn còn phải bán một ô bằng nhau, đủ tên cả team; môn đã về số gom vào ô cuối */
+function rptCT2(){
+  const C = STATE.ctnv, M = monThu(C), ten = tenCT(C);
+  const the = k => { const m = C.mons[k];
+    return `<div class="tdm-c"><div class="tdm-n ${clsMon(m.dk)}"><i>${M.so[k]}</i>${monTen(m,'b')}<em>${pcMon(m.dk)}</em></div><div class="tdm-s">ST thiếu <b>${m.tg!=null && m.lk!=null ? soG(Math.max(0,m.tg-m.lk)) : '–'}</b> · mỗi người <b>${soG(tgNV(m,C.soNV))}</b> ${laSL(m)?'cái':'tr'}</div>
+     ${monNV(C,k).map(z=>`<div class="tdm-r${z.p===0?' o':''}"><span>${tenDong(ten(z.x))}</span><span>${soG(z.kq)}</span><u class="${clsMon(z.p)}">${pcMon(z.p)}</u></div>`).join('')}</div>`; };
+  /* ô môn đã về số lấp chỗ trống của hàng cuối; nhiều môn quá không vừa chiều cao 1 ô thì xuống hàng riêng để các ô vẫn bằng nhau */
+  const trong = (3-M.con.length%3)%3, vua = Math.floor((C.nv.length*25+29)/36), cot = trong && Math.ceil(M.xong.length/trong)<=vua ? trong : 3, hang = Math.ceil(M.xong.length/cot);
+  const xong = !M.xong.length ? '' : `<div class="tdm-c tdm-x" style="grid-column:span ${cot}"><div class="tdm-n g"><b${cot===1?' class="dai"':''}>Siêu thị đã về số, ${M.xong.length} môn</b></div><div class="tdm-v" style="grid-template-columns:repeat(${cot},1fr)">${M.xong.map((k,i)=>`<div${i<cot?' class="d"':''}><i>${M.so[k]}</i><span>${esc(monNgan(C.mons[k]))}${cot===3 || hang*46<=C.nv.length*25+29?`<small>${C.nv.filter(x=>x.coData && x.dk[k]>=100).length} người đạt</small>`:''}</span><u class="g">${pcMon(C.mons[k].dk)}</u></div>`).join('')}</div></div>`;
+  const sl = M.con.filter(k=>laSL(C.mons[k])).map(k=>monNgan(C.mons[k])), dv = !sl.length ? 'triệu' : sl.length<3 ? `triệu, riêng ${sl.join(' và ')} tính cái` : 'triệu, môn ghi "cái" thì tính cái';
+  return `<div class="rpt tdm"><div class="tdm-t"><div class="tdc-h"><b>Kết quả từng môn</b><span>Đến hết ${esc(C.denHetNgay||'–')}${conNgay(C)}</span></div><p>Cột giữa: <b>đã bán</b> (${esc(dv)}). Cột phải: <b>% dự kiến cuối tháng</b>.</p></div>
+   <div class="tdm-b">${M.con.map(the).join('')}${xong}</div></div>`;
+}
+/* Ảnh riêng 1 môn (nút Copy 1 môn) */
+function rptCTM(k){
+  const C = STATE.ctnv, m = C.mons[k], ten = tenCT(C), xong = monThu(C).xong.includes(k), t = tgNV(m, C.soNV), con = C.tong && C.ngay ? C.tong-C.ngay : 0, dv = laSL(m)?'cái':'tr', ds = monNV(C,k);
+  const thieu = m.tg!=null && m.lk!=null ? Math.max(0, m.tg-m.lk) : null, o = (so, chu) => `<div><b>${so}</b>${chu}</div>`;
+  const canNg = thieu==null || con<=0 ? '–' : laSL(m) ? RT(Math.ceil(thieu/con*10)/10) : soG(thieu/con);
+  return `<div class="rpt tdo"><div class="tdo-b"><div class="tdo-t"><b>${esc(monNgan(m))}</b><span>Đến hết ${esc(C.denHetNgay||'–')}${conNgay(C)}</span><em class="${clsMon(m.dk)}">${pcMon(m.dk)}<small>siêu thị dự kiến</small></em></div>
+   <div class="tdo-s">${o(soG(m.tg), `Target (${dv})`)}${o(soG(m.lk), 'Đã bán')}${xong ? o('+'+soG(m.lk-m.tg), 'Vượt target')+o(`${ds.filter(z=>z.p>=100).length}/${C.nv.length}`, 'Người đạt') : o(soG(thieu), 'Còn thiếu')+o(canNg, 'Cần mỗi ngày')}</div>
+   <div class="tdo-r hd"><i></i><span>Target mỗi người ${soG(t)} ${dv}</span><span>Đã bán</span><span>${xong?'':'Còn thiếu'}</span><u>Dự kiến</u></div>
+   ${ds.map((z,i)=>{ const trong = xong && z.p===0;
+     return `<div class="tdo-r${z.p===0 && !xong?' o':''}"><i>${trong?'':i+1}</i><b>${tenDong(ten(z.x))}</b><span>${trong?'':soG(z.kq)}</span><span class="k">${xong?'':z.kq==null || t==null?'–':t-z.kq>=0.05?soG(t-z.kq):'đủ'}</span><u class="${xong && z.p<100?'n':clsMon(z.p)}">${trong?'':pcMon(z.p)}</u></div>`; }).join('')}<div class="tdo-e"></div></div></div>`;
+}
+/* Bảng trượt chọn môn: chọn xong thì dựng ảnh sẵn, bấm Copy là có ngay */
+let cmK = null;
+function cmSheet(mo){
+  const sh = $('#cmSh'), C = STATE.ctnv; if(!sh) return;
+  if(!mo){ sh.classList.remove('on'); setTimeout(()=>{ if(!sh.classList.contains('on')) sh.hidden = true; }, 350); return; }
+  if(!canGenCT('ct1')) return;
+  const M = monThu(C); cmK = null;
+  $('#cmL').innerHTML = M.all.map(k=>`<button type="button" data-cmk="${k}" aria-pressed="false"><i class="${clsMon(C.mons[k].dk)}">${M.so[k]}</i>${esc(monNgan(C.mons[k]))}</button>`).join('');
+  $('#cmL').scrollTop = 0; $('#cmOk').disabled = true; $('#cmOk').textContent = 'Chưa chọn môn';
+  sh.hidden = false; void sh.offsetWidth; sh.classList.add('on');
+}
+document.addEventListener('click', async e=>{
+  if(e.target.closest('[data-cm]')){ cmSheet(1); return; }
+  if(e.target.closest('[data-cmx]')){ cmSheet(0); return; }
+  const b = e.target.closest('[data-cmk]'), ok = $('#cmOk');
+  if(b){
+    cmK = +b.dataset.cmk; $('#cmL').querySelectorAll('button').forEach(x=>{ const c = x===b; x.classList.toggle('on', c); x.setAttribute('aria-pressed', c); });
+    ok.disabled = false; ok.innerHTML = CP_SVG+'<span>Copy '+esc(monNgan(STATE.ctnv.mons[cmK]))+'</span>'; genRender('ctm:'+cmK).catch(()=>{}); return;
+  }
+  if(e.target.closest('#cmOk') && cmK!=null && !ok.disabled){ await copyAnhSpec('ctm:'+cmK, ok); cmSheet(0); }
+});
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('#cmSh') && $('#cmSh').classList.contains('on')) cmSheet(0); });
+const rptCT = spec => spec==='ct1' ? rptCT1() : spec.startsWith('ct3:') ? rptCT3() : spec.startsWith('ctm:') ? rptCTM(parseInt(spec.slice(4),10)) : rptCT2();
+function ctBlock(spec, tieuDe){
+  const u = genCached(spec), id = 'm'+spec.replace(/\W/g,''), mon = spec.startsWith('ct2');
+  return `<div class="sect"><div class="sect-h ${mon?'plum':'blue'}">${esc(tieuDe)}<span class="sh-r">${mon?'<button type="button" class="cm1" data-cm="1">Copy 1 môn</button>':'<small>ảnh báo cáo</small>'}${cpBtn(`data-copy="${u||''}" data-msg="${id}"`)}</span></div><div class="sect-b">
    <div class="msg" id="${id}"></div>${u?'':'<div class="genmsg note">Đang dựng ảnh báo cáo…</div>'}
    <img class="shot" src="${u||PIX}" alt="${esc(tieuDe)}" data-gen="${esc(spec)}" ${u?`data-zoom="${u}" data-ready="1"`:''}></div></div>`;
 }
 function viewCTNV(){
   const C = STATE.ctnv;
-  let h = C ? `<div class="note" style="margin:10px 2px 0">Data lấy tự động lúc ${esc(gioDai(C.layLuc))} · bảng 1 xếp hạng NV · bảng 2 tỉ lệ thi đua · bảng 3 kết quả từng môn (tách ảnh để lưu / copy)</div>` : '';
+  let h = C ? `<div class="note" style="margin:10px 2px 0">Data lấy tự động lúc ${esc(gioDai(C.layLuc))} · bảng 2 và bảng 3 dùng chung số thứ tự môn</div>` : '';
   if(!C || !C.nv || !C.nv.length) return h + `<div class="empty-box" style="margin-top:14px">Tải ảnh cá nhân NV ở ô phía trên — bot tự đọc và dựng bảng, không cần bấm nút. Cần có thi đua lũy kế siêu thị (tab Lũy Kế ST).</div>`;
-  const d = (C.denHetNgay||'').replace('/','-');
   h += `<div class="botbar">${botBtn('ct')}<span class="msg" id="msgBotCT" style="margin:0"></span></div>`;
-  h += ctBlock('ct1', '1. Thi đua nhân viên', `Chi tiet NV - So sanh ${d}`);
-  const n3 = ct3SoAnh(C);
-  for(let i=0;i<n3;i++) h += ctBlock('ct3:'+i, `2. Tỉ lệ thi đua NV${n3>1?` (${i+1}/${n3})`:''}`, `Chi tiet NV - Ti le thi dua ${i+1}-${n3} ${d}`);
-  const n = ctSoAnh(C);
-  for(let i=0;i<n;i++) h += ctBlock('ct2:'+i, `3. Kết quả từng môn (${i+1}/${n})`, `Chi tiet NV - Tung mon ${i+1}-${n} ${d}`);
+  h += ctBlock('ct1', '1. Thi đua nhân viên') + ctBlock('ct3:0', '2. Thi đua chi tiết nhân viên') + ctBlock('ct2:0', '3. Kết quả từng môn');
   return h;
 }
 /* Tự lấy data Chi tiết NV (không còn nút): chạy sau mỗi lần up ảnh cá nhân NV / Lũy kế ST khi đã đủ điều kiện */
@@ -2333,7 +2349,7 @@ const BOT_DANG = new Set();
 function botKey(spec){ const s = genBase(spec); return s.startsWith('ct') ? 'ct' : s.startsWith('nv:') ? 'nv-'+s.slice(3).replace(/[^0-9a-zA-Z]/g,'') : s; }
 function botPhan(spec){
   const s = genBase(spec);
-  if(s.startsWith('ct')){ const C = STATE.ctnv; if(!canGenCT('ct1')) return []; return ['ct1', ...Array.from({length:ct3SoAnh(C)}, (_,i)=>'ct3:'+i), ...Array.from({length:ctSoAnh(C)}, (_,i)=>'ct2:'+i)]; }
+  if(s.startsWith('ct')){ if(!canGenCT('ct1')) return []; return ['ct1', 'ct3:0', 'ct2:0']; }
   return genCan(s) ? genDsPhan(s) : [];
 }
 function gioBot(){
@@ -2404,14 +2420,12 @@ function botNvRows(spec){
   return [];
 }
 /* Số từng môn cho bot: #ctnv hiện menu nút chọn môn, bấm 1 môn → thẻ riêng môn đó.
-   Thứ tự (n) giống số thứ tự trong ảnh "Kết quả từng môn": % DK cao → thấp. */
+   Thứ tự (n) giống số thứ tự trong ảnh "Kết quả từng môn" (monThu). */
 function botMons(spec){
   if(!genBase(spec).startsWith('ct')) return undefined;
   const C = STATE.ctnv; if(!C || !Array.isArray(C.mons) || !Array.isArray(C.nv)) return [];
   const r1 = x => x==null || !isFinite(x) ? null : Math.round(x*10)/10;
-  const dkM = k => C.mons[k].dk==null ? -1e9 : C.mons[k].dk;
-  const ord = C.mons.map((_,k)=>k).sort((p,q)=>dkM(q)-dkM(p) || p-q);
-  return ord.map((k,i)=>{ const m = C.mons[k];
+  return monThu(C).all.map((k,i)=>{ const m = C.mons[k];
     return {n:i+1, ten:String(ganTen(m.ten)||''), goc:String(m.ten||''), sl:String(m.loai||'').toUpperCase()==='SL', sao:!!m.sao, kq:fmtKQ(m.lk), tg:fmtKQ(m.tg), dk:r1(m.dk),
       nv:C.nv.map(x=>({ma:String(x.ma), ten:x.ten, kq:fmtKQ((x.kq||[])[k]), tg:fmtKQ((x.tgm||[])[k]), dk:r1((x.dk||[])[k])}))};
   });
@@ -3691,7 +3705,7 @@ if(window.claude && claude.use){
     db.doc('meta/thiDuaLuyKe').onSnapshot(d=>{ if(PIPE.busy.st||PIPE.busy.nv) return; STATE.thiDua=(d&&d.exists)?d.data():null; renderAll(); });
     db.doc('meta/nguonAnh').onSnapshot(d=>{ STATE.nguon=(d&&d.exists)?d.data():null; renderAll(); });
     db.doc('meta/targetNV').onSnapshot(d=>{ STATE.tgLuu=(d&&d.exists)?d.data():null; if(curTab==='target') veTgSave(); });
-    db.doc('meta/chiTietNV').onSnapshot(d=>{ STATE.ctnv=(d&&d.exists)?d.data():null; if(STATE.ctnv && Array.isArray(STATE.ctnv.nv)) xepCT(STATE.ctnv.nv); renderAll(); });
+    db.doc('meta/chiTietNV').onSnapshot(d=>{ STATE.ctnv=(d&&d.exists)?d.data():null; if(STATE.ctnv && Array.isArray(STATE.ctnv.nv)){ xepCT(STATE.ctnv.nv); suaCT(STATE.ctnv); } renderAll(); });
     db.doc('meta/cotRT').onSnapshot(d=>{ const x = (d&&d.exists)?d.data():null; rtCot = (x && Array.isArray(x.cot)) ? x.cot : null; if(curTab==='rt') renderAll(); });
     db.doc('meta/botDoso').onSnapshot(d=>{ const x = (d&&d.exists)?d.data():null; if(x && x.folderId) botFolderId = x.folderId; });
     db.collection('nhanVien').onSnapshot(s=>{

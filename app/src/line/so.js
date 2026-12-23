@@ -117,8 +117,10 @@ function monFind(R, cf, V, args) {
 async function ctApp(X) {
   const r = await X.env.DB.prepare("SELECT d FROM dash_doc WHERE path='meta/chiTietNV' AND del=0").first().catch(() => null), D = r ? JSON.parse(r.d || '{}') : {}; if (!Array.isArray(D.mons) || !D.mons.length) return null;
   const q = v => v == null || !isFinite(+v) ? '–' : String(Math.round(+v * 10) / 10).replace('.', ','), N = D.nv || [];
+  // cùng số thứ tự với ảnh Kết quả từng môn (monThu trong dash.html): môn siêu thị đã về số nằm sau
+  const vs = m => m.vs != null ? !!m.vs : m.tg > 0 && m.lk != null && m.lk >= m.tg, dk = m => m.dk == null ? -1e9 : m.dk, thu = D.mons.map((m, k) => ({ m, k })).sort((a, b) => vs(a.m) - vs(b.m) || dk(b.m) - dk(a.m) || a.k - b.k);
   return { key: 'ct', stamp: '', gio: '', name: '', monDen: D.denHetNgay || '', cards: [], imgs: [], tag: [], nvt: N.map(x => ({ ma: x.ma, ten: x.ten, app: X.ma[String(x.ma)], mon: x.monDat + '/' + D.mons.length, pct: x.pTg, dt: x.dt })),
-    mons: D.mons.map((m, k) => ({ n: k + 1, ten: m.ten, goc: m.ten, sl: String(m.loai || '').toUpperCase() === 'SL', sao: !!m.sao, kq: q(m.lk), tg: q(m.tg), dk: m.dk, nv: N.map(x => ({ ma: x.ma, ten: x.ten, app: X.ma[String(x.ma)], kq: q((x.kq || [])[k]), tg: q((x.tgm || [])[k]), dk: (x.dk || [])[k] })) })) };
+    mons: thu.map(({ m, k }, i) => ({ n: i + 1, ten: m.ten, goc: m.ten, sl: String(m.loai || '').toUpperCase() === 'SL', sao: !!m.sao, kq: q(m.lk), tg: q(m.tg), dk: m.dk, nv: N.map(x => ({ ma: x.ma, ten: x.ten, app: X.ma[String(x.ma)], kq: q((x.kq || [])[k]), tg: q((x.tgm || [])[k]), dk: (x.dk || [])[k] })) })) };
 }
 /** Chưa có bộ số gửi lên bot thì trả số gần nhất đang có trong app */
 async function dosoApp(X, rep) {
