@@ -26,6 +26,7 @@ export const KINDS = {
   gn:      { name: 'Ghi nhận nhắc nhở / vi phạm',      icon: '⚠️', staff: true },
   kk:      { name: 'Kiểm kê (chia nhóm, nhắc hạn)',     icon: '📦', staff: true },
   qst:     { name: 'Quỹ ST, đặt VPP',                   icon: '💵', staff: true },
+  cn:      { name: 'Công nợ đơn hàng (nộp bill)',       icon: '💰', staff: true },
   snv:     { name: 'Sổ nhắc việc NV tự tạo',            icon: '⏰', staff: true },
   chat:    { name: 'Tin nhắn khách (Facebook, Zalo)',  icon: '💬', staff: true },
   doso:    { name: 'Nhắc đổ số cuối ngày (21:45)',     icon: '📊', staff: false },
