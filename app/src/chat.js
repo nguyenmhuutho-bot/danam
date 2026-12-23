@@ -1325,6 +1325,7 @@ export function chatRoutes(H) {
   }
 
   return {
+    _canUse: canUse,
     /** Thử hỏi máy (AI): { q, x } → câu máy sẽ trả lời, không gửi cho ai */
     'POST /api/chat/ai/test': async (env, req) => {
       await session(env, req, 2);

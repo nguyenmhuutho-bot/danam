@@ -39,7 +39,7 @@
   const err = (el, e) => { el.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; };
   const box = l => '<div class="qs-c">' + l.join('') + '</div>', H3 = (t, b) => '<div class="qs-h"><h3>' + t + '</h3>' + (b || '') + '</div>';
   let PJ = null;
-  const pdfJs = () => window.BGPDF && BGPDF._t.IMG ? BGPDF.nap() : PJ = PJ || new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/bgpdf.js?v=4.48.0'; s.onload = ok; s.onerror = () => { PJ = null; s.remove(); no(new Error('Mạng yếu, chưa tải được mẫu báo giá. Thử lại nhé.')); }; document.head.appendChild(s); }).then(() => BGPDF.nap()).catch(e => { PJ = null; throw e; });
+  const pdfJs = () => window.BGPDF && BGPDF._t.IMG ? BGPDF.nap() : PJ = PJ || new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/bgpdf.js?v=4.49.0'; s.onload = ok; s.onerror = () => { PJ = null; s.remove(); no(new Error('Mạng yếu, chưa tải được mẫu báo giá. Thử lại nhé.')); }; document.head.appendChild(s); }).then(() => BGPDF.nap()).catch(e => { PJ = null; throw e; });
   /** Dữ liệu báo giá → các trang để vẽ */
   const veTrang = v => BGPDF.trang(Object.assign({}, v, { vt: (v.vt || []).map(x => ({ t: x.t, vat: x.vat, gc: x.gc, d: x.d.map(r => ({ n: r.n, gc: r.gc, g: dot(r.g) + ' đ' + (r.dv ? '/' + r.dv : '') })) })) }));
 

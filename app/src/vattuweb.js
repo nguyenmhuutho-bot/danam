@@ -1,4 +1,4 @@
-// Đồng bộ giá vật tư theo trang "Chính sách và bảng giá Dịch vụ - Vật tư - Vận chuyển" của dienmayxanh.com (4.48.0).
+// Đồng bộ giá vật tư theo trang "Chính sách và bảng giá Dịch vụ - Vật tư - Vận chuyển" của dienmayxanh.com (4.49.0).
 // Đọc mọi bảng giá trong trang, khớp từng dòng với bảng trong app rồi CHỈ đổi giá. Dòng không khớp chắc chắn, giá gõ lỗi hoặc lệch quá 3 lần thì giữ giá cũ và báo lại.
 const kd = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 const chu = h => String(h || '').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&').replace(/&Oslash;|&#216;/g, 'Ø').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).normalize('NFC').replace(/\s+/g, ' ').trim();

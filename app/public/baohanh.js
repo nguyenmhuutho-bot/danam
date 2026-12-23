@@ -1,4 +1,4 @@
-/* Thông tin bảo hành gửi khách sau khi mua (4.48.0): chụp phiếu bán hàng → điền sẵn → ảnh gửi Zalo. Máy chủ app/src/baohanh.js (/api/pbh*).
+/* Thông tin bảo hành gửi khách sau khi mua (4.49.0): chụp phiếu bán hàng → điền sẵn → ảnh gửi Zalo. Máy chủ app/src/baohanh.js (/api/pbh*).
    Tên + SĐT khách được đọc NGAY TRÊN MÁY (tesseract, không gửi đi đâu) rồi che khỏi ảnh; ảnh đã che mới gửi máy chủ cho AI đọc mã đơn, ngày, sản phẩm. Không tìm được chỗ che thì bắt người bán kéo khung che, KHÔNG gửi ảnh chưa che.
    Dùng lại CSS qs- (quyst.js), bg4- (baogia.js: BGO.css) và chữ, logo, mã QR của bgpdf.js. CSS riêng bắt đầu bằng pbh-. */
 (function () {
@@ -30,7 +30,7 @@
   const box = l => '<div class="qs-c">' + l.join('') + '</div>', H3 = t => '<div class="qs-h"><h3>' + t + '</h3></div>';
   const kv = (k, x) => x ? '<div class="qs-kv"><span>' + k + '</span><b>' + x + '</b></div>' : '';
   let PJ = null;
-  const pdfJs = () => window.BGPDF && BGPDF._t.IMG ? BGPDF.nap() : PJ = PJ || new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/bgpdf.js?v=4.48.0'; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('Mạng yếu, chưa tải được mẫu ảnh. Thử lại nhé.')); }; document.head.appendChild(s); }).then(() => BGPDF.nap()).catch(e => { PJ = null; throw e; });
+  const pdfJs = () => window.BGPDF && BGPDF._t.IMG ? BGPDF.nap() : PJ = PJ || new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/bgpdf.js?v=4.49.0'; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('Mạng yếu, chưa tải được mẫu ảnh. Thử lại nhé.')); }; document.head.appendChild(s); }).then(() => BGPDF.nap()).catch(e => { PJ = null; throw e; });
 
   /* ================= Đọc chữ ngay trên máy (tesseract.js 5.1.1, Apache-2.0): tải 1 lần ~3 MB, kiểm đúng mã băm rồi mới chạy, máy nhớ lại ================= */
   const CDN = 'https://cdn.jsdelivr.net/npm/', TEP = [

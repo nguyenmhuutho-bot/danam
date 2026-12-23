@@ -26,13 +26,14 @@ import { qstRoutes } from './quyst.js';
 import { vppRoutes } from './vpp.js';
 import { snvRoutes } from './nhacviec.js';
 import { cnRoutes } from './congno.js';
+import { timRoutes } from './tim.js';
 import { bgRoutes } from './baogia.js';
 import { pbhRoutes } from './baohanh.js';
 import { popupRoutes } from './popup.js';
 import { traminRoutes } from './tramin.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.48.0';
+const VERSION = '4.49.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -579,6 +580,7 @@ const CHAT = chatRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail,
 Object.keys(CHAT).forEach(k => { if (k[0] !== '_') routes[k] = CHAT[k]; });
 const LINE = lineRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, B4, DASH });
 Object.keys(LINE).forEach(k => { if (k[0] !== '_') routes[k] = LINE[k]; });
+Object.assign(routes, timRoutes({ session, kvGet, staffNames, fail, ADMIN_SHOW, CHAT, B4, PC }));
 
 async function googleCallback(env, url) {
   const st = await kvGet(env, 'gstate');

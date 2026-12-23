@@ -305,10 +305,10 @@
   }
 
   /* ---------- Ghi nhận NV ---------- */
-  function gnSheet() {
+  function gnSheet(ten) {
     css();
     const s = A().sheet({ title: lvl() >= 2 ? 'Ghi nhận nhân viên' : 'Ghi nhận của tôi', html: '<div class="sk" style="height:200px"></div>' });
-    let D = null; const F = { name: '', loi: '', muc: 'nhac', fix: false };
+    let D = null; const F = { name: typeof ten === 'string' ? ten : '', loi: '', muc: 'nhac', fix: false };
     const draw = () => {
       let h = '';
       if (lvl() >= 2) h += '<div class="a3c b4f"><b style="font-size:16px">Ghi nhận mới</b><label class="lb">Nhân viên</label><div class="a3-chips">' + D.staff.map(n => '<button type="button" class="a3-chip' + (F.name === n ? ' on' : '') + '" data-n="' + esc(n) + '">' + esc(short(n)) + '</button>').join('') + '</div>' +

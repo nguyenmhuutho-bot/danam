@@ -63,7 +63,7 @@ export async function dmxSearch(q, n, url) {
   const out = [], seen = new Set(), imgs = {};
   const re = /<a\b[^>]*href="(\/[a-z0-9-]+\/[a-z0-9-]+)[^"]*"[^>]*>([\s\S]*?)<\/a>/gi;
   // 23/12: đầu trang tìm kiếm là lưới khuyến mãi đủ mọi hãng, kết quả thật nằm dưới chữ "Danh sách sản phẩm" → đọc hết trang, xếp phần dưới lên trước
-  // 23/12 (4.48.0): tìm theo mã hoặc theo hãng thì ĐMX trả kiểu thẻ khác: <a href='…' data-name="…" data-price="…" class="main-contain">, tên ở <p class="product-title">. Có kiểu này thì đó chính là kết quả tìm
+  // 23/12 (4.49.0): tìm theo mã hoặc theo hãng thì ĐMX trả kiểu thẻ khác: <a href='…' data-name="…" data-price="…" class="main-contain">, tên ở <p class="product-title">. Có kiểu này thì đó chính là kết quả tìm
   const the = [];
   const giai = t => t.replace(/&#(x[0-9a-f]+|\d+);/gi, (_, c) => { const v = /^x/i.test(c) ? parseInt(c.slice(1), 16) : +c; return v > 0 && v < 0x110000 ? String.fromCodePoint(v) : ' '; });   // tên trong thẻ viết dạng M&#xE1;y
   for (const x of h.matchAll(/<a\b([^>]*\bclass="main-contain[^>]*)>([\s\S]*?)<\/a>/gi)) {

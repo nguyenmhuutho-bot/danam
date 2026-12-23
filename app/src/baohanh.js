@@ -1,4 +1,4 @@
-// Thông tin bảo hành gửi khách (4.48.0): NV chụp phiếu bán hàng → máy che tên + SĐT ngay trên điện thoại (public/baohanh.js) → ở đây Gemini chỉ đọc mã đơn, ngày, sản phẩm → tra hạn bảo hành trên web ĐMX → ảnh gửi Zalo.
+// Thông tin bảo hành gửi khách (4.49.0): NV chụp phiếu bán hàng → máy che tên + SĐT ngay trên điện thoại (public/baohanh.js) → ở đây Gemini chỉ đọc mã đơn, ngày, sản phẩm → tra hạn bảo hành trên web ĐMX → ảnh gửi Zalo.
 // Bảng D1 pbh (migration 0025). Tên + SĐT người tư vấn dùng chung kv bg_nv với Báo giá. PG không dùng. Link /#pbh=<id> (không dùng #bh: đó là Bán hàng PG).
 // Bảo hành, đổi trả tính từ NGÀY XUẤT HÀNG, không phải ngày mua (anh chốt 23/12): khách mua trước giao sau thì cx = 0, ảnh chưa ghi ngày hết hạn, tới ngày hẹn giao app nhắc người bán chốt ngày xuất.
 // Không lưu ảnh phiếu. KHÔNG gửi tên, SĐT khách cho Gemini: ảnh nhận được đã che sẵn.
