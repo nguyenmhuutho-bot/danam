@@ -75,6 +75,7 @@
     cart: '<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3.5h3l2.4 11.5h11l2-8H6.6"/>',
     trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5a3 3 0 0 0 3.6 4M16 6h3.5a3 3 0 0 1-3.6 4M12 13v4M8 20h8M9.5 17h5"/>',
     bot: '<rect x="4" y="7" width="16" height="12" rx="3.5"/><path d="M12 3v4M9 12.5h.01M15 12.5h.01M9.5 16h5"/>',
+    print: '<path d="M7 8V3.5h10V8M7 17H4.5A1.5 1.5 0 0 1 3 15.5v-6A1.5 1.5 0 0 1 4.5 8h15A1.5 1.5 0 0 1 21 9.5v6a1.5 1.5 0 0 1-1.5 1.5H17"/><path d="M7 14h10v6.5H7zM17 11h.01"/>',
     sum: '<path d="M4 4h16v16H4z"/><path d="M8 15l3-3 2 2 4-5"/>'
   };
   const TT_PATH = '<path fill="currentColor" stroke="none" d="M12.53.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/>';
@@ -953,12 +954,12 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     });
     J('/api/cvql/quy').then(r => draw(r.tien)).catch(e => { s2.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; });
   }
-  /** 4.31.1: trang lưu trên máy có thể là bản cũ chưa có file của màn mới → tự nạp rồi mở (VPP5, SNV dùng chung kiểu + ô ảnh, ô tiền của QST) */
-  const MOD = { KK: '/kk.js', QST: '/quyst.js', VPP5: '/vpp.js', SNV: '/nhacviec.js', LNB: '/line.js' }, modP = {};
+  /** 4.31.1: trang lưu trên máy có thể là bản cũ chưa có file của màn mới → tự nạp rồi mở (VPP5, SNV, POP5 dùng chung kiểu + ô ảnh, ô tiền của QST) */
+  const MOD = { KK: '/kk.js', QST: '/quyst.js', VPP5: '/vpp.js', SNV: '/nhacviec.js', LNB: '/line.js', POP5: '/popup.js' }, modP = {};
   const modOk = k => !!window[k] && (k !== 'QST' || !!QST.anhBox);   // quyst.js bản cũ chưa cho dùng chung ô ảnh → nạp lại
   const modLoad = k => modOk(k) ? Promise.resolve() : modP[k] = modP[k] || new Promise((ok, no) => { const s = document.createElement('script'); s.src = MOD[k] + '?t=' + Date.now(); const loi = () => { delete modP[k]; s.remove(); no(new Error('Mạng yếu, chưa tải được. Thử lại nhé.')); }; s.onload = () => modOk(k) ? ok() : loi(); s.onerror = loi; document.head.appendChild(s); });
   function modOpen(k, id) {
-    const q = k === 'VPP5' || k === 'SNV';
+    const q = k === 'VPP5' || k === 'SNV' || k === 'POP5';
     if (modOk(k) && (!q || modOk('QST'))) return window[k].open(id);
     (q ? modLoad('QST') : Promise.resolve()).then(() => modLoad(k)).then(() => window[k].open(id)).catch(e => toast(e.message, 'err'));
   }
@@ -1067,6 +1068,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
         T('q_vs', 'Sơ đồ vệ sinh', 'vs', 'teal')]],
       ['Kinh doanh', [
         W('db'),
+        T('q_pop', 'In popup giá', 'print', 'amber'),
         T('bshare', 'Bài share Fanpage', 'fb', 'blue'),
         T('q_bot', 'BOT', 'bot', 'blue')]],
       ['Nhân sự', [
@@ -1123,6 +1125,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
         T('vp', 'Vi phạm của tôi', 'alert', 'red', { badge: VPN.n || '' }),
         T('q_kk', 'Kiểm kê', 'clip', 'teal', { badge: ((window.B4 && B4.kk && B4.kk()) || []).reduce((a, k) => a + k.mt - k.mx, 0) || '' }),
         T('q_qst', 'Quỹ ST', 'cash', 'green', { badge: qstN() || '' })].concat((window.ME || {}).pg ? [] : [T('q_snv', 'Sổ nhắc việc', 'clock', 'amber', { badge: snvN() || '' }), T('q_vpp', 'Đặt VPP', 'box', 'indigo')], [
+        T('q_pop', 'In popup giá', 'print', 'amber'),
         T('q_pmh', 'Phiếu mua hàng', 'cart', 'pink')])]
     ];
     if (L >= 1) sec.push(['Leader', 'dg', [
@@ -1382,6 +1385,7 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
     if (k === 'q_qst') return modOpen('QST');
     if (k === 'q_vpp') return modOpen('VPP5');
     if (k === 'q_snv') return modOpen('SNV');
+    if (k === 'q_pop') return modOpen('POP5');
     if (k === 'q_pmh') return gasOpen('pmh');
     if (k === 'q_cong' || k === 'q_mc') return toast('Chức năng này sắp có');
     if (k === 'q_gh') return cvqlSheet();

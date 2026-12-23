@@ -25,9 +25,10 @@ import { kkRoutes } from './kiemke.js';
 import { qstRoutes } from './quyst.js';
 import { vppRoutes } from './vpp.js';
 import { snvRoutes } from './nhacviec.js';
+import { popupRoutes } from './popup.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.38.0';
+const VERSION = '4.39.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -566,6 +567,7 @@ const B4 = b4Routes({ session, body, notify, fail, kvGet, kvSet, staffNames, PC,
 Object.keys(B4).forEach(k => { if (k[0] !== '_') routes[k] = B4[k]; });
 const DASH = dashRoutes({ session, body, kvGet, kvSet, staffNames, fail });
 Object.keys(DASH).forEach(k => { if (k[0] !== '_') routes[k] = DASH[k]; });
+Object.assign(routes, popupRoutes({ session, body, kvGet, kvSet, fail, gemini: DASH._gemini }));
 const CHAT = chatRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, PC, ADMIN_SHOW });
 Object.keys(CHAT).forEach(k => { if (k[0] !== '_') routes[k] = CHAT[k]; });
 const LINE = lineRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, B4, DASH });
