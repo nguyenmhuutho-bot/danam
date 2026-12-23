@@ -26,12 +26,13 @@ import { qstRoutes } from './quyst.js';
 import { vppRoutes } from './vpp.js';
 import { snvRoutes } from './nhacviec.js';
 import { cnRoutes } from './congno.js';
+import { ccaRoutes } from './chotca.js';
 import { bgRoutes } from './baogia.js';
 import { popupRoutes } from './popup.js';
 import { traminRoutes } from './tramin.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.47.2';
+const VERSION = '4.48.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -567,8 +568,9 @@ const QST = qstRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, A
 const SNV = snvRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail });
 const CN = cnRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQL: (...a) => B4._toQL(...a) });
 const BG = bgRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, ADMIN_SHOW });
-[QST, VPP, SNV, CN, BG].forEach(M => Object.keys(M).forEach(k => { if (k[0] !== '_') routes[k] = M[k]; }));
-const B4 = b4Routes({ session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP, SNV, CN, BG });
+const CCA = ccaRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQL: (...a) => B4._toQL(...a), gemini: (...a) => DASH._gemini(...a) });
+[QST, VPP, SNV, CN, BG, CCA].forEach(M => Object.keys(M).forEach(k => { if (k[0] !== '_') routes[k] = M[k]; }));
+const B4 = b4Routes({ session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP, SNV, CN, BG, CCA });
 Object.keys(B4).forEach(k => { if (k[0] !== '_') routes[k] = B4[k]; });
 const DASH = dashRoutes({ session, body, kvGet, kvSet, staffNames, fail });
 Object.keys(DASH).forEach(k => { if (k[0] !== '_') routes[k] = DASH[k]; });
@@ -637,6 +639,7 @@ export default {
       try { await SNV._cron(env); } catch (e) { console.error('snv', e); }
       try { await CN._cron(env); } catch (e) { console.error('cn', e); }
       try { await BG._cron(env); } catch (e) { console.error('bg', e); }
+      try { await CCA._cron(env); } catch (e) { console.error('cca', e); }
       try { await LINE._cron(env); } catch (e) { console.error('linecron', e); }
       return;
     }
