@@ -11,7 +11,9 @@
  *
  * Trang gọi máy chủ qua api('appXxx', [...]) của Loader: chỉ các hàm tên appXxx.
  */
-const APP_VER = '1.22.1';
+const APP_VER = '1.23.0';
+// Từ 24/12/2026 Tờ rơi chạy trong app 58250: bản GAS này chỉ còn báo đã chuyển và nhận nốt ảnh chờ trên máy (appUpload), mọi lệnh ghi khác đều chặn.
+function daChuyen_() { throw err_('permission_denied', 'Tờ rơi đã chuyển sang app 58250. Mở app 58250 › Tờ rơi để nhập tiếp.'); }
 const APP_NAME = 'Tuyến tờ rơi · ĐMX 07 Lê Văn Hiến';
 const SHEET_NAME = 'Tờ rơi - Dữ liệu';
 const PHOTO_FOLDER = 'Ảnh tờ rơi - ĐMX 07 Lê Văn Hiến';
@@ -98,7 +100,7 @@ function setup() {
   return ss.getUrl();
 }
 /** Hẹn giờ mỗi giờ (tự tạo khi anh bật báo cáo ngày): gửi tóm tắt ngày qua Telegram đúng giờ anh chọn. */
-function tick() {
+function tick() { return;   // không gửi Telegram nữa, app 58250 lo phần nhắc
   const P = props_(), h = Number(P.getProperty('TG_DAILY') || -1);
   const now = new Date(), hh = Number(Utilities.formatDate(now, tz_(), 'H'));
   const day = Utilities.formatDate(now, tz_(), 'yyyy-MM-dd');
@@ -326,7 +328,7 @@ function appSync(since) {
   return (function (s) { return { dataVer: s.ver, docs: s.docs }; })(readAll_(since));
 }
 /** Ghi dữ liệu: ops = [{op:'set'|'update'|'delete'|'add', col, id, data}] */
-function appWrite(token, ops) {
+function appWrite(token, ops) { daChuyen_();
   const admin = isAdmin_(token);
   ops = ops || [];
   for (const o of ops) {
@@ -474,7 +476,7 @@ function appThumb(id) {
   } catch (e) { return ''; }
 }
 /** Quản lý xoá ảnh: chuyển vào thùng rác Drive + đánh dấu đã xoá. */
-function appPhotoDel(token, id) {
+function appPhotoDel(token, id) { daChuyen_();
   needAdmin_(token);
   try { DriveApp.getFileById(String(id)).setTrashed(true); } catch (e) { }
   return appWrite(token, [{ op: 'update', col: 'photos', id: id, data: { gone: true, goneAt: Date.now() } }]);
@@ -538,7 +540,7 @@ function leadCount_(ss, cid, rid, meta) {
   return n;
 }
 /** NV nhập khách. d = {phone,name,needs[],note,staffId,cid,cname,rid,rname,w,no,lat,lon,acc,dist} */
-function appLeadAdd(d) {
+function appLeadAdd(d) { daChuyen_();
   d = d || {};
   const phone = phoneNorm_(d.phone);
   if (!phone) throw new Error('SĐT không đúng (cần 10 số, bắt đầu 03/05/07/08/09).');
@@ -579,7 +581,7 @@ function appLeadMy(staffId) {
     .sort(function (a, b) { return b.at - a.at; }).map(leadMy_);
 }
 /** NV: đánh dấu đã gọi + ghi chú cho khách của chính mình. Đã mua / doanh số chỉ quản lý nhập. */
-function appLeadCall(staffId, id, d) {
+function appLeadCall(staffId, id, d) { daChuyen_();
   d = d || {};
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
@@ -602,7 +604,7 @@ function appLeadCall(staffId, id, d) {
 /** Quản lý: toàn bộ khách. */
 function appLeads(token) { needAdmin_(token); return readCol_('lead'); }
 /** Quản lý: cập nhật trạng thái (moi|goi|mua|khong|sai), doanh số, ghi chú. */
-function appLeadUpd(token, id, d) {
+function appLeadUpd(token, id, d) { daChuyen_();
   needAdmin_(token);
   const ss = ss_(), sh = tab_(ss, 'lead'), row = findRow_(sh, id);
   if (!row) throw new Error('Không tìm thấy khách.');
@@ -616,7 +618,7 @@ function appLeadUpd(token, id, d) {
   if (d.visit != null && o.cid && o.rid) leadCount_(ss, o.cid, o.rid, o);
   return o;
 }
-function appLeadDel(token, id) {
+function appLeadDel(token, id) { daChuyen_();
   needAdmin_(token);
   const ss = ss_(), sh = tab_(ss, 'lead'), row = findRow_(sh, id);
   if (!row) return { ok: true };
