@@ -219,7 +219,7 @@ export function lichRoutes(H) {
     return `// ==UserScript==
 // @name         Gửi lịch MWG lên app 58250
 // @namespace    dmx58250
-// @version      1.4
+// @version      1.5
 // @description  Trang Quản lý phân ca: điền lịch đã duyệt trong app 58250, chọn ca Kho, Thu ngân, gửi bảng ca lên app; tự chạy khi bấm Cập nhật lên MWG trong app.
 // @updateURL    ${origin}/api/lich/s/${k}/mwg.user.js
 // @downloadURL  ${origin}/api/lich/s/${k}/mwg.user.js
@@ -265,7 +265,10 @@ export function lichRoutes(H) {
     });
   }
   /* ---------- 1.1: điền lịch đã duyệt trong app vào bảng. KHÔNG tự bấm Cập nhật. ---------- */
-  const nutLuu = () => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Cập nhật');
+  /** Nút lưu: Điền ca = "Cập nhật"; Kho và Thu ngân có nút riêng ("Cập nhật vị trí Kho - All in one"…) nằm cạnh, nút "Cập nhật" lúc đó mờ */
+  const nutLuu = k => { const L = [...document.querySelectorAll('button')].filter(b => /^Cập nhật/i.test(b.textContent.trim().normalize('NFC')) && b.getClientRects().length), t = b => b.textContent.trim().normalize('NFC'), chinh = L.find(b => t(b) === 'Cập nhật'); return k === 'kho' || k === 'tn' ? L.find(b => (k === 'kho' ? /kho/i : /thu ngân/i).test(t(b))) || chinh : chinh; };
+  /** Số ô đã đổi mà chưa lưu (trang ghi sẵn trên từng ô) */
+  const oDoi = () => document.querySelectorAll('input[data-ischanged=true], input[data-isallinonechanged=true], input[data-is-cashier-shift-changed=true]').length;
   /** 4 ô chế độ trên đầu bảng: sua = "Chế độ Xem phân ca" (tích vào thì trang đổi chữ thành "Chế độ sửa phân ca") · kho · tn · ql. Mỗi lúc chỉ bật 1 ô. */
   const CD = { sua: /^Chế độ (xem|sửa)/i, kho: /^Phân ca vị trí Kho/i, tn: /^Phân ca thu ngân/i, ql: /^Phân ca quản lý/i }, TEN = { sua: 'Chế độ sửa phân ca', kho: 'Phân ca vị trí Kho - All in one', tn: 'Phân ca thu ngân', ql: 'Phân ca quản lý' };
   const chuO = c => { let e = c.closest('label') || c.parentElement; for (let n = 0; e && n < 3 && !e.textContent.trim(); n++) e = e.parentElement; return e ? e.textContent.trim().normalize('NFC') : ''; };
@@ -281,7 +284,7 @@ export function lichRoutes(H) {
     for (let n = 0; n < 60 && !Object.keys(dong()).length; n++) await cho(100);   // trang có thể tải lại bảng khi đổi chế độ
     await cho(300);
   }
-  const chuaLuu = () => { const n = nutLuu(); return n && !n.disabled ? 'Nút Cập nhật đang sáng, có thể bước trước chưa lưu. Nếu chưa bấm Cập nhật thì chọn Huỷ rồi lưu trước.\\n\\n' : ''; };
+  const chuaLuu = () => { const n = nutLuu(); return oDoi() || (n && !n.disabled) ? 'Bảng đang có ô chưa lưu, có thể bước trước chưa bấm Cập nhật. Nếu chưa bấm Cập nhật thì chọn Huỷ rồi lưu trước.\\n\\n' : ''; };
   const GIO = ['1.5', '3', '3', '3', '3', '1'], kenh = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
   /** Tab chạy nền bị Chrome kéo dài hẹn giờ tới 1 phút nên lúc đó đợi bằng MessageChannel */
   const cho = async ms => { if (!document.hidden) return new Promise(r => setTimeout(r, ms)); for (const t = performance.now(); performance.now() - t < ms;) await kenh(); };
@@ -342,6 +345,8 @@ export function lichRoutes(H) {
   /** Màu đang có trong 1 ô: {kho: cam, tn: tím}. Ô kiêm 2 vị trí có cả 2 màu. */
   function mau(td) {
     const o = { kho: false, tn: false }; if (!td) return o;
+    // 1.5: trang ghi sẵn trên ô nhập ô nào đã chọn. Đừng tin màu: hàng + cột của ô vừa bấm cũng được tô vàng nhạt
+    const i = td.querySelector('input[data-allinone]'); if (i) return { kho: i.dataset.allinone === 'true', tn: i.dataset.cashierShift === 'true' };
     [td, ...td.querySelectorAll('*')].forEach(e => [null, '::before', '::after'].forEach(ps => {
       const s = getComputedStyle(e, ps); if (ps && (!s.content || s.content === 'none')) return;
       const vien = parseFloat(s.borderTopWidth) > 0 ? s.borderTopColor : '';
@@ -360,6 +365,8 @@ export function lichRoutes(H) {
     bam: o => { if (o.e.disabled) return false; CACH.bam(o.e); return true; },
     td: o => { CACH.bam(o.td); return true; }
   };
+  /** Thu ngân: bấm 1 ca là trang tự chọn hết ca của người đó trong ngày, nên bấm xong phải chờ các ô kia lên theo, không bấm tiếp ngay kẻo thành bỏ chọn */
+  async function choHet(x, V, k) { for (let n = 0; n < 15 && V.some(y => y.u === x.u && y.d === x.d && !mau((oVt(y.u, y.d, y.c) || {}).td)[k]); n++) await cho(100); }
   async function doiVt(x, k, cach) {
     const o = oVt(x.u, x.d, x.c); if (!o) return false; if (mau(o.td)[k]) return true;
     if (!VT[cach](o)) return false;
@@ -368,6 +375,7 @@ export function lichRoutes(H) {
   }
   /** Ca đang có trên bảng: {ngày: {mã: [ca]}} */
   function caBang() { const o = {}; read().forEach(p => Object.keys(p.ca).forEach(d => { if (p.ca[d].length) (o[d] = o[d] || {})[p.user] = p.ca[d]; })); return o; }
+  const tenNut = k => { const n = nutLuu(k); return '"' + (n ? n.textContent.trim() : 'Cập nhật') + '"'; };
   async function viTri(btn, k, T) {
     const nhan = btn.textContent, mauTen = k === 'kho' ? 'màu cam' : 'màu tím'; btn.disabled = true; btn.textContent = 'Đang xem bảng…';
     try {
@@ -389,15 +397,16 @@ export function lichRoutes(H) {
       if (!DS.length) throw new Error('Các ngày đang hiện đã qua hết. Chọn Từ ngày khác rồi bấm Xem.');
       if (T) { T.V = V; if (thieu.length) T.ghi.push('Không đủ 2 nữ thu ngân: ' + thieu.join(', ') + '.'); T.mau = V.length ? (oVt(V[0].u, V[0].d, V[0].c) || {}).td : null; }
       if (!V.length) { if (T) return 0; alert('Các ô cần chọn đã có ' + mauTen + ' hết, không phải làm gì.'); return; }
-      if (!T && !confirm((k === 'kho' ? 'Chọn vị trí Kho cho nhân viên nam' : 'Chọn Thu ngân, mỗi ngày 2 nữ (ưu tiên ca đúp, rồi ca tối)') + ', ' + V.length + ' ô?\\n\\n' + DS.join('\\n') + (thieu.length ? '\\n\\nKhông đủ 2 nữ: ' + thieu.join(', ') + '.' : '') + '\\n\\nNút này không tự lưu, bạn xem lại rồi tự bấm Cập nhật.')) return;
+      if (!T && !confirm((k === 'kho' ? 'Chọn vị trí Kho cho nhân viên nam' : 'Chọn Thu ngân, mỗi ngày 2 nữ (ưu tiên ca đúp, rồi ca tối)') + ', ' + V.length + ' ô?\\n\\n' + DS.join('\\n') + (thieu.length ? '\\n\\nKhông đủ 2 nữ: ' + thieu.join(', ') + '.' : '') + '\\n\\nNút này không tự lưu, bạn xem lại rồi tự bấm ' + tenNut(k) + '.')) return;
       let cach = ''; btn.textContent = 'Đang thử…';   // thử 1 ô: có lên đúng màu mới làm tiếp
       for (const c of Object.keys(VT)) { const o = oVt(V[0].u, V[0].d, V[0].c), h = o && o.td.outerHTML; if (await doiVt(V[0], k, c)) { cach = c; break; } const y = oVt(V[0].u, V[0].d, V[0].c); if (y && h !== y.td.outerHTML) break; }
+      if (cach && k === 'tn') await choHet(V[0], V, k);
       if (T && !cach) T.mau = (oVt(V[0].u, V[0].d, V[0].c) || {}).td;
       if (!cach) throw new Error('Bấm thử 1 ô (' + (ten[V[0].u] || V[0].u) + ' ' + dm(V[0].d) + ' ca ' + (V[0].c + 1) + ') mà không thấy lên ' + mauTen + ' nên đã dừng. Đừng bấm Cập nhật. Chụp màn hình gửi lại để sửa, rồi tải lại trang.');
-      let hong = 0; for (let n = 1; n < V.length; n++) { if (!(await doiVt(V[n], k, cach))) hong++; if (n % 5 === 0) btn.textContent = 'Đang chọn ' + n + '/' + V.length; if (hong > 8) break; if (T && T.dung()) throw new Error('Đã dừng theo lệnh trên app.'); }
+      let hong = 0; for (let n = 1; n < V.length; n++) { const san = mau((oVt(V[n].u, V[n].d, V[n].c) || {}).td)[k]; if (!(await doiVt(V[n], k, cach))) hong++; else if (k === 'tn' && !san) await choHet(V[n], V, k); if (n % 5 === 0) btn.textContent = 'Đang chọn ' + n + '/' + V.length; if (hong > 8) break; if (T && T.dung()) throw new Error('Đã dừng theo lệnh trên app.'); }
       const sai = V.filter(x => !mau((oVt(x.u, x.d, x.c) || {}).td)[k]).length;
       if (T) { if (sai) throw new Error('Còn ' + sai + ' ô chưa lên ' + mauTen + '.'); return V.length; }
-      alert(sai ? 'Còn ' + sai + ' ô chưa lên ' + mauTen + '. Bấm nút này lần nữa để làm tiếp, vẫn còn thì đừng bấm Cập nhật và báo lại.' : 'Đã chọn xong ' + V.length + ' ô, đều lên ' + mauTen + '.\\nXem lại rồi bấm Cập nhật. ' + (k === 'kho' ? 'Lưu xong bấm tiếp nút 3.' : 'Lưu xong bấm "Gửi lên app 58250" để nhân viên thấy lịch.'));
+      alert(sai ? 'Còn ' + sai + ' ô chưa lên ' + mauTen + '. Bấm nút này lần nữa để làm tiếp, vẫn còn thì đừng bấm Cập nhật và báo lại.' : 'Đã chọn xong ' + V.length + ' ô, đều lên ' + mauTen + '.\\nXem lại rồi bấm ' + tenNut(k) + '. ' + (k === 'kho' ? 'Lưu xong bấm tiếp nút 3.' : 'Lưu xong bấm "Gửi lên app 58250" để nhân viên thấy lịch.'));
     } catch (e) { if (T) throw e; alert(e.message); } finally { btn.disabled = false; btn.textContent = nhan; }
   }
   function addBtn() {

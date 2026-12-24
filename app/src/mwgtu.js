@@ -5,7 +5,7 @@
     Dùng lại cho(), mode(), dien(), viTri(), read(), oCa(), oVt(), mau()… của script. Chuỗi String.raw: viết như JS thường, không dùng dấu huyền và ${ } bên trong. */
 export const TU_CHAY = String.raw`
   /* ---------- 1.4: tự chạy theo lệnh từ app ---------- */
-  const PB = '1.4', SS = 'xc58lenh';
+  const PB = '1.5', SS = 'xc58lenh';
   const TAB = sessionStorage.getItem('xc58tab') || (() => { const t = Math.random().toString(36).slice(2, 12); sessionStorage.setItem('xc58tab', t); return t; })();
   let BAN = false;
   const goi = (method, path, data) => new Promise((ok, no) => GM_xmlhttpRequest({ method, url: API.replace('/lich/import', path), headers: { 'Content-Type': 'application/json', 'X-Lich-Key': KEY }, data: data ? JSON.stringify(data) : undefined, timeout: 30000,
@@ -43,10 +43,12 @@ export const TU_CHAY = String.raw`
     await cho(600);
   }
 
-  /** Bấm Cập nhật, đợi trang lưu, bấm Xem tải lại bảng rồi so lại bằng kt() (số ô còn lệch) */
-  async function luu(ten, w, ds, kt) {
-    const n = nutLuu(); if (!n || n.disabled) throw new Error(ten + ': nút Cập nhật vẫn mờ, trang chưa ghi nhận.');
-    const cu = loiTrang(); n.click(); let hoi = '', yen = 0;
+  const xongTrang = () => [...document.querySelectorAll('.ant-message-success, .ant-notification-notice-success, .swal2-icon-success, .Toastify__toast--success')].some(hien);
+  /** Bấm nút lưu của bước k (sua|kho|tn), đợi trang lưu, bấm Xem tải lại bảng rồi so lại bằng kt() (số ô còn lệch) */
+  async function luu(ten, k, w, ds, kt) {
+    await doiCho(() => { const b = nutLuu(k); return b && !b.disabled; }, 3000);
+    const n = nutLuu(k); if (!n || n.disabled) throw new Error(ten + ': nút Cập nhật vẫn mờ, trang chưa ghi nhận.');
+    await doiCho(() => !xongTrang(), 6000); const cu = loiTrang(), doi0 = oDoi(); let im = 0; n.click(); let hoi = '', yen = 0;
     for (const t = Date.now(); ;) {
       await cho(250);
       const l = loiTrang(); if (l && l !== cu) throw new Error(ten + ': trang MWG báo "' + l + '".');
@@ -56,13 +58,17 @@ export const TU_CHAY = String.raw`
         if (/lỗi|thất bại|không thể|không được|không hợp lệ|vi phạm|vượt|quá số|thiếu|cảnh báo/i.test(chu) || !(nut && /cập nhật|lưu|xác nhận|chắc chắn|thành công/i.test(chu))) throw new Error(ten + ': trang MWG hỏi "' + chu + '" nên máy đã dừng.');
         if (chu !== hoi) { hoi = chu; nut.click(); } yen = 0; continue;
       }
-      const m = nutLuu(); yen = (!m || m.disabled) && !dangTai() ? yen + 1 : 0; if (yen >= 4) break;
+      const m = nutLuu(k); im = dangTai() ? 0 : im + 1;
+      yen = !dangTai() && (!m || m.disabled || xongTrang() || (doi0 && !oDoi())) ? yen + 1 : 0; if (yen >= 4 || im >= 32) break;   // nút riêng của Kho, Thu ngân có thể vẫn sáng sau khi lưu: yên 8 giây thì tải lại bảng mà so
       if (Date.now() - t > 45000) throw new Error(ten + ': bấm Cập nhật rồi mà trang không lưu xong.');
     }
-    const x = nutTen(/^Xem$/); if (!x) throw new Error('Không thấy nút Xem trên trang phân ca.');
-    x.click(); await cho(1500); if (!await doiCho(() => !dangTai() && ngayBang().size, 30000)) throw new Error(ten + ': lưu xong nhưng tải lại bảng không được.');
-    await moTuan(w, ds); let sai = 0;
-    for (let k = 0; k < 8; k++) { sai = await kt(); if (!sai) { await cho(700); sai = await kt(); if (!sai) return; } await cho(1000); }
+    let sai = 0;
+    for (let l = 0; l < 3; l++) {
+      const x = nutTen(/^Xem$/); if (!x) throw new Error('Không thấy nút Xem trên trang phân ca.');
+      x.click(); await cho(1500); if (!await doiCho(() => !dangTai() && ngayBang().size, 30000)) throw new Error(ten + ': lưu xong nhưng tải lại bảng không được.');
+      await moTuan(w, ds);
+      for (let q = 0; q < 4; q++) { sai = await kt(); if (!sai && !oDoi()) { await cho(700); sai = await kt(); if (!sai) return; } await cho(1000); }
+    }
     throw new Error(ten + ': đã bấm Cập nhật nhưng tải lại bảng thấy còn ' + sai + ' ô chưa đúng.');
   }
 
@@ -79,14 +85,14 @@ export const TU_CHAY = String.raw`
       if (lan.n > 6) throw new Error('Trang phân ca tự tải lại nhiều lần nên máy đã dừng.');
       try { window.focus(); } catch (x) { /* không đưa tab ra trước được thì vẫn chạy nền */ }
       const n0 = await doiCho(nutLuu, 15000); if (!n0) throw new Error('Không thấy nút Cập nhật. Trang phân ca chưa mở xong hoặc đã hết phiên đăng nhập.');
-      if (!n0.disabled) throw new Error('Trên trang phân ca đang có thay đổi chưa lưu. Lưu hoặc tải lại trang rồi bấm lại trên app.');
+      if (!n0.disabled || oDoi()) throw new Error('Trên trang phân ca đang có thay đổi chưa lưu. Lưu hoặc tải lại trang rồi bấm lại trên app.');
       await buoc(1, 'Bước 1/4: mở tuần ' + dm(L.w)); await moTuan(L.w, ds);
       await bao('chay', { cu: read().map(p => ({ user: p.user, ca: p.ca })) });   // giữ bảng trước khi sửa để trả lại được
-      if (await dien(nut, T)) await luu('Điền ca', L.w, ds, () => lechCa(T));
+      if (await dien(nut, T)) await luu('Điền ca', 'sua', L.w, ds, () => lechCa(T));
       if (lechCa(T)) throw new Error('Điền ca: bảng chưa khớp với lịch trong app.');
       for (const [k, n, t] of [['kho', 2, 'Kho'], ['tn', 3, 'Thu ngân']]) {
         await buoc(n, 'Bước ' + n + '/4: ' + t);
-        if (await viTri(nut, k, T)) { const V = T.V.slice(); await luu(t, L.w, ds, async () => { await mode(k); return V.filter(x => !mau((oVt(x.u, x.d, x.c) || {}).td)[k]).length; }); }
+        if (await viTri(nut, k, T)) { const V = T.V.slice(); await luu(t, k, L.w, ds, async () => { await mode(k); return V.filter(x => !mau((oVt(x.u, x.d, x.c) || {}).td)[k]).length; }); }
         if (lechCa(T)) throw new Error(t + ': ca trên bảng bị đổi so với lịch trong app.');
       }
       await buoc(4, 'Bước 4/4: gửi lịch về app');
@@ -97,7 +103,7 @@ export const TU_CHAY = String.raw`
       let ok = true; const td = T.mau ? (T.mau.outerHTML || '').slice(0, 700) : '';
       try { await bao('loi', { loi: x.message, dbg: td }); } catch (y) { ok = false; }
       sessionStorage.removeItem(SS); e.textContent = 'App 58250 đã dừng xếp ca: ' + x.message; e.style.background = '#B91C1C';
-      const n = nutLuu(); if (ok && b && n && !n.disabled) { await cho(4000); location.reload(); }   // bỏ phần chưa lưu
+      const n = nutLuu(); if (ok && b && (oDoi() || (n && !n.disabled))) { await cho(4000); location.reload(); }   // bỏ phần chưa lưu
     } finally { clearInterval(tim); BAN = false; setTimeout(() => e.remove(), 20000); }
   }
   /** Số ô ca khác với lịch cần có */

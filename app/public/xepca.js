@@ -62,7 +62,7 @@
 
   /* ---------- 4.63: Cập nhật lên MWG (script Tampermonkey trên máy tính tự làm) ---------- */
   const BUOC = ['Mở đúng tuần, điền ca', 'Chọn Kho cho nam', 'Chọn Thu ngân, 2 nữ mỗi ngày', 'Gửi lịch về app'], gioP = t => new Date(t + 7 * 3600e3).toISOString().slice(11, 16);
-  const cu14 = v => { const a = String(v || '0').split('.').map(Number); return a[0] < 1 || (a[0] === 1 && (a[1] || 0) < 4); };
+  const cu14 = v => { const a = String(v || '0').split('.').map(Number); return a[0] < 1 || (a[0] === 1 && (a[1] || 0) < 5); };
   function mcHtml() {
     const m = D.mc || {}, l = m.lenh, st = l ? l.st : ''; if (!m.con && !l) return '';
     const cho = st === 'cho', chay = st === 'chay', tt = cho ? ['clock', 'r', 'Đang chờ máy tính', m.mo ? 'Máy tính đang mở trang phân ca, sẽ nhận lệnh trong khoảng 1 phút.' : 'Mở trang phân ca MWG trên máy tính, máy tự làm ngay. Lệnh chờ tối đa 24 giờ.']
@@ -72,7 +72,7 @@
     return '<div class="xc-c"><div class="xc-st"><i class="' + tt[1] + '">' + ic(tt[0]) + '</i><div><h3>' + tt[2] + '</h3><p>' + esc(tt[3]) + '</p></div></div>' +
       (chay ? '<ul class="xc-l">' + BUOC.map((t, i) => '<li' + (i + 1 > l.b ? ' style="opacity:.5"' : '') + '><b>' + (i + 1 < l.b ? ic('check') : i + 1) + '</b><span' + (i + 1 === l.b ? ' style="font-weight:800"' : '') + '>' + t + '</span></li>').join('') + '</ul>' : '') +
       (m.khac ? '<p style="margin-top:8px">Máy tính đang có lệnh tuần ' + dm(m.khac) + ', chờ xong đã.</p>' : '') +
-      (m.v && cu14(m.v) || !m.v ? '<p style="margin-top:8px">Lần đầu: cập nhật nút Tampermonkey lên bản 1.4 ở Menu › Cài đặt › Lịch làm việc.</p>' : '') +
+      (m.v && cu14(m.v) || !m.v ? '<p style="margin-top:8px">Cập nhật nút Tampermonkey lên bản 1.5 ở Menu › Cài đặt › Lịch làm việc.</p>' : '') +
       '<div class="xc-g" style="margin:12px 0 0">' + (cho || chay ? '<button class="a3-btn sec" data-xc="dung">Dừng</button>' : (m.cu && l && !l.lui && st !== 'huy' && m.con ? '<button class="a3-btn sec" data-xc="lui">Trả lại lịch cũ</button>' : '') + (m.con ? '<button class="a3-btn" data-xc="day"' + (m.khac ? ' disabled' : '') + '>' + (st === 'xong' || st === 'loi' ? 'Cập nhật lại' : 'Cập nhật lên MWG') + '</button>' : '')) + '</div></div>';
   }
   const veMc = m => { const x = document.getElementById('xcMc'); if (!D) return; const cu = JSON.stringify(D.mc); D.mc = m; if (x && JSON.stringify(m) !== cu) x.innerHTML = mcHtml(); theo(); };
