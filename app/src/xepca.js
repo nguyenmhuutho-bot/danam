@@ -185,6 +185,17 @@ export function xcRoutes(H) {
       if (b.off != null) cf.off = so(b.off, 0, 10, cf.off); if (b.moc != null) cf.moc = so(b.moc, 0, 300, cf.moc); if (Array.isArray(b.cung)) cf.cung = b.cung.map(String).slice(0, 40);
       await kvSet(env, 'xc_cfg', cf); return view(env, tuan(b.week));
     },
+    /** Nút "Điền lịch từ app 58250" trên trang phân ca MWG (mã X-Lich-Key): ?d=ngày,ngày… → ca của từng mã NV, chỉ tuần đã duyệt */
+    'GET /api/xc/mwg': async (env, req, url) => {
+      const k = req.headers.get('X-Lich-Key') || ''; if (!k || k !== (await kvGet(env, 'lich_key'))) fail(403, 'Mã không đúng. Cài lại nút từ app › Menu › Cài đặt › Lịch làm việc.');
+      const t = nowInfo_().date, D = [...new Set((url.searchParams.get('d') || '').split(','))].filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= t).sort().slice(0, 31), W = {}, o = { days: {}, chua: [], today: t };
+      for (const d of D) {
+        const w = mondayOf(d), x = w in W ? W[w] : W[w] = await kvGet(env, 'xc:' + w);
+        if (!x || !x.ok) { if (o.chua.indexOf(w) < 0) o.chua.push(w); continue; }
+        const i = days(w).indexOf(d); o.days[d] = Object.fromEntries(Object.keys(x.g).map(u => [u, x.g[u][i] || '']));
+      }
+      return o;
+    },
     _pt: phanTram, _cfg: cfg,
     /** Khoá đăng ký OFF xong (08:00 thứ 6): tự xếp nháp, trả câu tóm tắt cho tin báo */
     _tuXep: async (env, w) => {

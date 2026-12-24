@@ -391,7 +391,7 @@
     { o: '[data-xc=o]^', t: 'Đổi ca', d: 'Chạm vào ô của bạn cần đổi.', b: 1 },
     { o: '.xc-k', t: 'Chọn ca khác', d: 'Hoặc chọn 1 bạn bên dưới để 2 bạn đổi ca cho nhau, số người mỗi ca giữ nguyên.', cho: '.xc-k', b: H => H.dongBang(1) },
     { o: '[data-xc=xep]', t: 'Xếp lại', d: 'Muốn app chia lại từ đầu thì bấm nút này. Bình thường 08:00 thứ 6 app khoá đăng ký OFF rồi tự chia.' },
-    { o: '[data-xc=ok]', t: 'Duyệt', d: 'Duyệt xong thì nhập bảng này lên trang phân ca MWG như mọi tuần. Nhân viên thấy lịch khi bạn gửi lịch MWG lên app.' },
+    { o: '[data-xc=ok]', t: 'Duyệt', d: 'Duyệt xong, trên máy tính mở trang phân ca MWG, bấm Điền lịch từ app 58250, xem lại rồi Lưu. Sau đó bấm Gửi lên app để nhân viên thấy lịch.' },
     { o: '[data-xc=cf]', t: 'Cài đặt', d: 'Số bạn mỗi ca, ai là nhân viên cứng, mốc doanh thu được OFF.' }), { di: 'q_xc', mt: 'Xếp ca', tk: 'chia ca xep lich 123 456 cung' });
   T('qpc', 'Phân công Leader', 'BCNB - MXH và 8NTTT', q7, ql, 'ld', 'amber', B(
     mq('q_pc', 'Phân công'),

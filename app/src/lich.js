@@ -218,8 +218,10 @@ export function lichRoutes(H) {
     return `// ==UserScript==
 // @name         Gửi lịch MWG lên app 58250
 // @namespace    dmx58250
-// @version      1.0
-// @description  Thêm nút "📤 Gửi lên app 58250" trên trang Quản lý phân ca, đọc bảng ca rồi gửi lên app.
+// @version      1.1
+// @description  Trang Quản lý phân ca: điền lịch đã duyệt trong app 58250 vào bảng, và gửi bảng ca lên app.
+// @updateURL    ${origin}/api/lich/s/${k}/mwg.user.js
+// @downloadURL  ${origin}/api/lich/s/${k}/mwg.user.js
 // @match        https://office.thegioididong.com/quan-ly-phan-ca*
 // @grant        GM_xmlhttpRequest
 // @connect      ${new URL(origin).host}
@@ -260,6 +262,56 @@ export function lichRoutes(H) {
       onerror: () => { btn.disabled = false; btn.textContent = '📤 Gửi lên app 58250'; alert('⚠️ Không gửi được, kiểm tra mạng.'); }
     });
   }
+  /* ---------- 1.1: điền lịch đã duyệt trong app vào bảng. KHÔNG tự bấm Lưu. ---------- */
+  const GIO = ['1.5', '3', '3', '3', '3', '1'], cho = ms => new Promise(r => setTimeout(r, ms));
+  /** Dòng của từng mã NV: {mã: tr} (đọc lại mỗi lần vì trang vẽ lại bảng sau khi đổi ô) */
+  function dong() {
+    const o = {};
+    document.querySelectorAll('tbody tr').forEach(tr => { const se = [...tr.querySelectorAll('td span')].find(x => /^\\d+\\s*-\\s*\\S/.test(x.textContent.trim())); if (se) o[/^\\d+/.exec(se.textContent.trim())[0]] = tr; });
+    return o;
+  }
+  const oCa = (u, d, c) => { const tr = dong()[u]; return tr ? [...tr.querySelectorAll('input[title]')].filter(i => iso(i.title) === d)[c] : null; };
+  const co = i => !!i && String(i.value).trim() !== '';
+  const tong = u => { const e = document.getElementById('sumShift_' + u); return e ? parseFloat(e.textContent.replace(',', '.')) || 0 : null; };
+  const CACH = {
+    go: (i, v) => { i.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, v); i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); i.blur(); },
+    bam: i => { ['pointerdown', 'mousedown', 'pointerup', 'mouseup'].forEach(t => i.dispatchEvent(new MouseEvent(t, { bubbles: true, cancelable: true }))); i.click(); },
+    bam2: i => { i.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true })); }
+  };
+  /** Đổi 1 ô, trả true khi ô đã đổi thật (cột tổng giờ của người đó cũng đổi theo) */
+  async function doi(x, k) {
+    const i = oCa(x.u, x.d, x.c); if (!i || i.disabled) return false;
+    if (co(i) === x.on) return true;
+    const t0 = tong(x.u); CACH[k](i, x.on ? GIO[x.c] : '');
+    for (let n = 0; n < 12; n++) { await cho(n < 4 ? 15 : 60); if (co(oCa(x.u, x.d, x.c)) === x.on && (t0 === null || tong(x.u) !== t0)) return true; }
+    return false;
+  }
+  const lay = q => new Promise((ok, no) => GM_xmlhttpRequest({ method: 'GET', url: API.replace('/lich/import', '/xc/mwg') + '?d=' + q, headers: { 'X-Lich-Key': KEY }, onload: r => { let j = {}; try { j = JSON.parse(r.responseText); } catch (e) { j = { error: 'App trả lời lạ, thử lại sau.' }; } j.error ? no(new Error(j.error)) : ok(j); }, onerror: () => no(new Error('Không lấy được lịch, kiểm tra mạng.')) }));
+  const dm = d => d.slice(8) + '/' + d.slice(5, 7);
+  async function dien(btn) {
+    const nhan = btn.textContent, R = dong(), D = new Set(); btn.disabled = true; btn.textContent = 'Đang lấy lịch…';
+    try {
+      Object.values(R).forEach(tr => tr.querySelectorAll('input[title]').forEach(i => { const d = iso(i.title); if (d) D.add(d); }));
+      if (!D.size) throw new Error('Chưa thấy bảng phân ca. Bấm "Xem" để hiện bảng rồi thử lại.');
+      const j = await lay([...D].sort().join(',')), ds = Object.keys(j.days).sort(), V = [], khoa = []; let vang = new Set();
+      const chua = j.chua.length ? '\\nTuần chưa duyệt trong app nên bỏ qua: ' + j.chua.map(w => 'T2 ' + dm(w)).join(', ') + '.' : '';
+      if (!ds.length) throw new Error('Các ngày đang hiện chưa có lịch đã duyệt.' + chua + '\\nVào app › Menu › Xếp ca, bấm Duyệt rồi thử lại.');
+      ds.forEach(d => Object.keys(j.days[d]).forEach(u => {
+        if (!R[u]) { vang.add(u); return; }
+        for (let c = 0; c < 6; c++) { const i = oCa(u, d, c), on = j.days[d][u].indexOf(String(c + 1)) >= 0; if (!i || co(i) === on) continue; (i.disabled ? khoa : V).push({ u, d, c, on }); }
+      }));
+      const ghi = (vang.size ? '\\nKhông thấy trong bảng: mã ' + [...vang].join(', ') + '.' : '') + (khoa.length ? '\\nTrang khoá ' + khoa.length + ' ô nên không sửa được.' : '') + chua;
+      if (!V.length) { alert('Bảng đã giống lịch trong app, không cần sửa ô nào.' + ghi); return; }
+      if (!confirm('Điền lịch từ app cho ' + ds.length + ' ngày (' + dm(ds[0]) + ' đến ' + dm(ds[ds.length - 1]) + ')?\\nSẽ sửa ' + V.length + ' ô. Nút này không tự lưu, bạn xem lại rồi tự bấm Lưu.' + ghi)) return;
+      // thử trên ô đầu tiên để biết trang nhận gõ số hay bấm vào ô; không cách nào được thì dừng, chưa sửa gì thêm
+      let k = ''; for (const c of Object.keys(CACH)) { btn.textContent = 'Đang thử…'; if (await doi(V[0], c)) { k = c; break; } if (co(oCa(V[0].u, V[0].d, V[0].c)) === V[0].on) { CACH.go(oCa(V[0].u, V[0].d, V[0].c), V[0].on ? '' : GIO[V[0].c]); await cho(80); } }
+      if (!k) throw new Error('Trang không nhận ô do nút này điền, nên đã dừng. Đừng bấm Lưu. Chụp màn hình này gửi lại để sửa, rồi tải lại trang.\\n(ô ' + V[0].u + ' ' + V[0].d + ' ca ' + (V[0].c + 1) + ', tổng ' + tong(V[0].u) + ')');
+      let hong = [];
+      for (let n = 1; n < V.length; n++) { if (!(await doi(V[n], k))) hong.push(V[n]); if (n % 5 === 0) btn.textContent = 'Đang điền ' + n + '/' + V.length; if (hong.length > 8) break; }
+      const sai = V.filter(x => co(oCa(x.u, x.d, x.c)) !== x.on).length;   // đọc lại cả bảng lần cuối
+      alert(sai || hong.length ? 'Còn ' + Math.max(sai, hong.length) + ' ô chưa điền được. Bấm nút này lần nữa để điền tiếp, vẫn còn thì đừng Lưu và báo lại.' : 'Đã điền xong ' + V.length + ' ô, khớp với lịch trong app.\\nXem lại bảng rồi bấm Lưu. Lưu xong bấm "Gửi lên app 58250" để nhân viên thấy lịch.' + ghi);
+    } catch (e) { alert(e.message); } finally { btn.disabled = false; btn.textContent = nhan; }
+  }
   function addBtn() {
     if (document.getElementById('dmx58250btn')) return;
     const b = document.createElement('button');
@@ -267,6 +319,11 @@ export function lichRoutes(H) {
     b.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:99999;padding:12px 18px;border:0;border-radius:14px;background:#0B1B3F;color:#fff;font:700 15px system-ui;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer';
     b.onclick = () => send(b);
     document.body.appendChild(b);
+    const f = document.createElement('button');
+    f.id = 'dmx58250dien'; f.textContent = 'Điền lịch từ app 58250';
+    f.style.cssText = b.style.cssText + ';bottom:74px;background:#F5C330;color:#0B1B3F';
+    f.onclick = () => dien(f);
+    document.body.appendChild(f);
   }
   setInterval(addBtn, 1500);
 })();
