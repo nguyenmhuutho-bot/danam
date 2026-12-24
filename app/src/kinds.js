@@ -31,6 +31,7 @@ export const KINDS = {
   bg:      { name: 'Báo giá (nhắc gọi lại khách)',      icon: '📄', staff: true },
   pbh:     { name: 'Bảo hành (nhắc hỏi thăm khách)',    icon: '🛡', staff: true },
   ck:      { name: 'Cam kết doanh thu, thi đua',        icon: '🎯', staff: true },
+  vtb:     { name: 'VTB: DM trả lời yêu cầu',            icon: '📨', staff: false, admin: true },
   snv:     { name: 'Sổ nhắc việc NV tự tạo',            icon: '⏰', staff: true },
   chat:    { name: 'Tin nhắn khách (Facebook, Zalo)',  icon: '💬', staff: true },
   doso:    { name: 'Nhắc đổ số cuối ngày (21:45)',     icon: '📊', staff: false },

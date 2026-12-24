@@ -11,6 +11,7 @@ import { v3Routes } from './v3.js';
 import { toroiRoute, toroiCron } from './toroi.js';
 import { lichRoutes } from './lich.js';
 import { xcRoutes } from './xepca.js';
+import { vtbRoutes } from './vtb.js';
 import { pcRoutes } from './phancong.js';
 import { vpRoutes } from './vipham.js';
 import { pgsRoute } from './pgsales.js';
@@ -36,7 +37,7 @@ import { popupRoutes } from './popup.js';
 import { traminRoutes } from './tramin.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.58.0';
+const VERSION = '4.59.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -559,7 +560,7 @@ Object.assign(routes, vpRoutes({ session, body, notify, fail, kvGet, kvSet }));
 const PC = pcRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, cuoiCa: (...a) => CCA._leader(...a) });
 Object.keys(PC).forEach(k => { if (k[0] !== '_') routes[k] = PC[k]; });
 const PGS = pgsRoute({ session, kvGet, kvSet, staffNames, notify });
-Object.assign(routes, overviewRoutes({ session, kvGet, kvSet, fail, PGS }));
+Object.assign(routes, overviewRoutes({ session, kvGet, kvSet, fail, PGS, vtbDem: env => VTB._dem(env) }));
 Object.assign(routes, cvqlRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail }));
 const V3 = v3Routes({ weekView: LICH._weekView, session, body, kvGet, kvSet, notify, pushTo, staffNames, whoOf, visibleSql, fail, clip, unreadOf, resolveName, ADMIN_NAME });
 Object.keys(V3).forEach(k => { if (k[0] !== '_') routes[k] = V3[k]; });
@@ -579,6 +580,8 @@ const CCA = ccaRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, t
 const CK = ckRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQL: (...a) => B4._toQL(...a), addVp: (...a) => B4._addVp(...a) });
 [QST, VPP, SNV, CN, BG, PBH, CCA, CK].forEach(M => Object.keys(M).forEach(k => { if (k[0] !== '_') routes[k] = M[k]; }));
 const B4 = b4Routes({ session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP, SNV, CN, BG, PBH, CCA, CK });
+const VTB = vtbRoutes({ session, body, kvGet, kvSet, fail, toQL: (...a) => B4._toQL(...a), kpi: (...a) => B4._kpi(...a) });
+Object.keys(VTB).forEach(k => { if (k[0] !== '_') routes[k] = VTB[k]; });
 Object.keys(B4).forEach(k => { if (k[0] !== '_') routes[k] = B4[k]; });
 const DASH = dashRoutes({ session, body, kvGet, kvSet, staffNames, fail });
 Object.keys(DASH).forEach(k => { if (k[0] !== '_') routes[k] = DASH[k]; });
@@ -651,6 +654,7 @@ export default {
       try { await PBH._cron(env); } catch (e) { console.error('pbh', e); }
       try { await CCA._cron(env); } catch (e) { console.error('cca', e); }
       try { await CK._cron(env); } catch (e) { console.error('ck', e); }
+      try { await VTB._cron(env); } catch (e) { console.error('vtb', e); }
       try { await LINE._cron(env); } catch (e) { console.error('linecron', e); }
       return;
     }

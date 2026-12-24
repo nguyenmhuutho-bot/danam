@@ -1,5 +1,5 @@
 // Xếp ca nháp cho siêu thị (4.56.0): app tự chia ca tuần sau theo luật, quản lý sửa tay rồi duyệt, sau đó nhập lên trang phân ca MWG như cũ.
-// Chỉ xếp BP All In One theo quân số; Tiếp Đón xoay 123/456; Quản lý + Trưởng ca xoay 123/456, T7 + CN 1 người 12345 và 1 người 2456 (đổi nhau).
+// Chỉ xếp BP All In One theo quân số; Tiếp Đón xoay 123/456; Quản lý + Trưởng ca xoay 123/456, T7 + CN 1 người 123-5 (nghỉ ca 4) và 1 người 2456 (đổi nhau).
 // Lưu kv `xc:<thứ 2>` {at, by, n, ok, ng, g:{mã: [7 chuỗi ca]}, tay:{mã: [i]}}; chuỗi ca = "123", '' = OFF. Cài đặt kv `xc_cfg`. Chỉ cấp 2 xem.
 import { nowInfo_, addDays_ } from './gas/core.js';
 import { appNameOf, mondayOf, nvLock, CA } from './lich.js';
@@ -67,14 +67,14 @@ export function xepAI(P, cf, seed, vong) {
   const o = {}; P.forEach((p, k) => { o[p.u] = best[k]; }); return o;
 }
 
-/** Tiếp Đón + quản lý: xoay ngược nhau. tr = ca hôm CN tuần trước ('S'|'T'|'F'|''); ql = 1: T7, CN dùng 12345 + 2456 */
+/** Tiếp Đón + quản lý: xoay ngược nhau. tr = ca hôm CN tuần trước ('S'|'T'|'F'|''); ql = 1: T7, CN dùng 1235 + 2456 */
 export function xepXoay(L, ql, tr7) {
   const o = {};
   L.forEach((p, k) => {
     const dau = L[0].truoc === 'T' ? 0 : L[0].truoc === 'S' ? 1 : 0, r = [];   // người đầu: hôm trước tối thì nay sáng
     for (let i = 0; i < 7; i++) {
       const sang = (dau + i + k) % 2 === 0;
-      if (ql && i >= 5) { const t7 = ((tr7 || 0) + k) % 2 === 0; r.push((i === 5 ? t7 : !t7) ? '12345' : '2456'); } else r.push(sang ? S : T);
+      if (ql && i >= 5) { const t7 = ((tr7 || 0) + k) % 2 === 0; r.push((i === 5 ? t7 : !t7) ? '1235' : '2456'); } else r.push(sang ? S : T);
     }
     o[p.u] = r.map((c, i) => p.fix[i] != null ? p.fix[i] : p.off[i] ? '' : c);
   });

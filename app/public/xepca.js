@@ -6,8 +6,8 @@
   const A = () => window.APP3, J = (p, d) => A().J(p, d), ic = (k, c) => A().ic(k, c), toast = (m, t) => window.toast && window.toast(m, t), run = (b, f) => window.QST.run(b, f);
   const DOW = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'], dm = d => d.slice(8, 10) + '/' + d.slice(5, 7), so = v => String(Math.round(v * 10) / 10).replace('.', ',');
   const them = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
-  const CHON = ['123', '456', '123456', '1234', '12345', '23456', '2456', ''];
-  const gon = c => !c ? 'OFF' : c.length > 3 && '123456'.indexOf(c) >= 0 ? c[0] + '-' + c[c.length - 1] : c;
+  const CHON = ['123', '456', '123456', '1234', '1235', '12345', '23456', '2456', ''];
+  const gon = c => !c ? 'OFF' : c === '1235' ? '123-5' : c.length > 3 && '123456'.indexOf(c) >= 0 ? c[0] + '-' + c[c.length - 1] : c;
   const mau = c => !c ? 'OFF' : c === '123' ? 'SANG' : c === '456' ? 'TOI' : c === '123456' ? 'DUP' : 'GAY';
   const CSS = `<style data-keep id="xccss">
 .xc-c{background:var(--a-card);border-radius:20px;box-shadow:var(--a-sh);margin-bottom:12px;padding:14px 16px;color:var(--a-ink)}.xc-c.t{padding:10px 8px}
