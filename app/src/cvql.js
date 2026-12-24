@@ -3,7 +3,7 @@
 // - ADMIN chọn đơn + NV trong app → hàng lệnh; script hỏi lệnh mỗi ~30 giây, gán trên trang logistic, báo kết quả.
 // Script xác thực bằng mã riêng (kv cvql_key, header X-Cvql-Key), không dùng mật khẩu.
 import { maMap } from './dash.js';
-import { rosterDay } from './roster.js';
+import { rosterDay, rosterCodes, caNow } from './roster.js';
 import { nowInfo_ } from './gas/core.js';
 
 const now = () => Date.now();
@@ -166,6 +166,11 @@ export function cvqlRoutes(H) {
         const seen = {};
         if (ids.length) ((await env.DB.prepare('SELECT nid, seen FROM nstat WHERE seen IS NOT NULL AND nid IN (' + ids.map(() => '?').join(',') + ')').bind(...ids).all()).results || []).forEach(r => { seen[r.nid] = r.seen; });
         t.holders.forEach(h => { if (h.nid) h.seen = seen[h.nid] || 0; });
+        // Trong ca / ngoài ca tính theo giờ đang xem, không phải lúc kiểm quỹ
+        const n = nowInfo_(), day = await rosterDay(env, n.date), so = h => String(h.code || '').replace(/\D/g, '');
+        const ma = await rosterCodes(env, n.date, [...new Set(t.holders.filter(h => !day[h.app]).map(so).filter(Boolean))].slice(0, 90));
+        t.holders.forEach(h => { const d = day[h.app]; h.ca = d && d.c === 'ST' ? { in: 0, t: 'ST khác hôm nay' } : caNow(d ? d.ranges : ma[so(h)], n.min); });
+        t.gio = n.hm;
       }
       return { tien: t };
     },

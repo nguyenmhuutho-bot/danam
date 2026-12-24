@@ -340,7 +340,8 @@
     { o: '[data-cn=copy]', t: 'Copy danh sách', d: 'Lấy danh sách dạng chữ để dán vào nhóm.' }), { di: 'q_cn', mt: 'Công nợ' });
   T('qquy', 'Tiền nhân viên đang giữ', 'Ai chưa nộp quỹ sau ca', q5, ql, 'cash', 'amber', B(
     mq('q_quy', 'Tiền NV giữ'),
-    { o: '.sh.on .a3c,.sh.on .qz,.sh.on .mr@@Nguyễn', t: 'Từng người đang giữ', d: 'Chưa xem nghĩa là người đó chưa mở tin nhắc nộp tiền.', ms: 2500 },
+    { o: '.sh.on .a3c,.sh.on .qz,.sh.on .mr@@Nguyễn', t: 'Từng người đang giữ', d: 'Xanh là đang trong ca, đỏ là ngoài ca, kèm giờ hết ca hoặc vào ca. Chưa xem nghĩa là người đó chưa mở tin nhắc nộp tiền.', ms: 2500 },
+    { o: '[data-q=copy]', t: 'Copy hình gửi LINE', d: 'Bấm rồi qua nhóm LINE dán hình vào.' },
     { o: '[data-q=run]', t: 'Kiểm quỹ lại', d: 'Máy tính ở siêu thị kiểm lại rồi gửi số mới. Cuối mỗi ca app tự kiểm.' }), { di: 'q_quy', mt: 'Tiền NV giữ', tk: 'kiem quy' });
   T('qqst', 'Quỹ siêu thị', 'Duyệt chi, chia thưởng, chốt tháng', q5, ql, 'box', 'green', B(
     mq('q_qst', 'Quỹ ST'),
