@@ -27,6 +27,7 @@ import { vppRoutes } from './vpp.js';
 import { snvRoutes } from './nhacviec.js';
 import { cnRoutes } from './congno.js';
 import { ccaRoutes } from './chotca.js';
+import { ckRoutes } from './camket.js';
 import { timRoutes } from './tim.js';
 import { bgRoutes } from './baogia.js';
 import { pbhRoutes } from './baohanh.js';
@@ -34,7 +35,7 @@ import { popupRoutes } from './popup.js';
 import { traminRoutes } from './tramin.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.52.0';
+const VERSION = '4.53.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -549,7 +550,7 @@ const routes = {
 };
 
 /** Google gọi về sau khi anh bấm Cho phép */
-const LICH = lichRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail });
+const LICH = lichRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, khoaOff: (...a) => CK._khoa(...a) });
 Object.keys(LICH).forEach(k => { if (k[0] !== '_') routes[k] = LICH[k]; });
 Object.assign(routes, vpRoutes({ session, body, notify, fail, kvGet, kvSet }));
 const PC = pcRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, cuoiCa: (...a) => CCA._leader(...a) });
@@ -572,8 +573,9 @@ const CN = cnRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQ
 const BG = bgRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, ADMIN_SHOW });
 const PBH = pbhRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, gemini: (...a) => DASH._gemini(...a), ADMIN_SHOW });
 const CCA = ccaRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQL: (...a) => B4._toQL(...a), gemini: (...a) => DASH._gemini(...a), duties: (...a) => PC._duties(...a), choKhach: (...a) => CHAT._cho(...a) });
-[QST, VPP, SNV, CN, BG, PBH, CCA].forEach(M => Object.keys(M).forEach(k => { if (k[0] !== '_') routes[k] = M[k]; }));
-const B4 = b4Routes({ session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP, SNV, CN, BG, PBH, CCA });
+const CK = ckRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQL: (...a) => B4._toQL(...a), addVp: (...a) => B4._addVp(...a) });
+[QST, VPP, SNV, CN, BG, PBH, CCA, CK].forEach(M => Object.keys(M).forEach(k => { if (k[0] !== '_') routes[k] = M[k]; }));
+const B4 = b4Routes({ session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP, SNV, CN, BG, PBH, CCA, CK });
 Object.keys(B4).forEach(k => { if (k[0] !== '_') routes[k] = B4[k]; });
 const DASH = dashRoutes({ session, body, kvGet, kvSet, staffNames, fail });
 Object.keys(DASH).forEach(k => { if (k[0] !== '_') routes[k] = DASH[k]; });
@@ -645,6 +647,7 @@ export default {
       try { await BG._cron(env); } catch (e) { console.error('bg', e); }
       try { await PBH._cron(env); } catch (e) { console.error('pbh', e); }
       try { await CCA._cron(env); } catch (e) { console.error('cca', e); }
+      try { await CK._cron(env); } catch (e) { console.error('ck', e); }
       try { await LINE._cron(env); } catch (e) { console.error('linecron', e); }
       return;
     }

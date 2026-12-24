@@ -46,14 +46,16 @@ function hangCua(docs, ma) {
     team: team.ls
   };
 }
+/** Tên môn trên ảnh cá nhân → đúng tên môn trong danh sách siêu thị (st), không khớp chắc thì null */
+const ck = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/tin dung/g, 'td').replace(/\bva\b/g, ' ').replace(/[^a-z0-9]+/g, '');
+export const khopMon = st => t => { const k = ck(t); const e = st.find(x => ck(x) === k); if (e) return e; if (k.length < 4) return null; const ds = st.filter(x => { const m = ck(x); return m.includes(k) || k.includes(m); }); return ds.length === 1 ? ds[0] : null; };
 /* Bảng tổng cả team cho NV (chỉ số tổng): tên, DT, target, % dự kiến, số môn thi đua đạt/gần/báo động.
    Thi đua ghép về danh sách môn ST (ảnh NV hay tách 1 môn thành nhiều mảnh); môn chưa có số = 0%. */
 function teamCua(docs, nv, tgOf, pDK) {
   const L = docs['meta/luyKeST'] || {}, q = L.quyThoiGian || {}, he = q.ngay ? (q.tong || 30) / q.ngay : 1;
-  const ck = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/tin dung/g, 'td').replace(/\bva\b/g, ' ').replace(/[^a-z0-9]+/g, '');
   const stD = docs['meta/thiDuaLuyKe'];
   const st = (stD && Array.isArray(stD.rows) ? stD.rows : []).map(r => String(r[0] || '')).filter(Boolean);
-  const khop = t => { const k = ck(t); const e = st.find(x => ck(x) === k); if (e) return e; if (k.length < 4) return null; const ds = st.filter(x => { const m = ck(x); return m.includes(k) || k.includes(m); }); return ds.length === 1 ? ds[0] : null; };
+  const khop = khopMon(st);
   const ls = nv.filter(v => v.dt != null).map(v => {
     const T = docs['thiDuaNV/' + v.ma]; let td = null;
     if (T && Array.isArray(T.rows)) {

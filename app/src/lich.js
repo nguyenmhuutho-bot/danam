@@ -1,6 +1,6 @@
 // 📅 LỊCH LÀM VIỆC (19/12): NV siêu thị đăng ký bận · PG chọn ca (rule sáng/tối phải có người) · lịch chính thức từ MWG (Tampermonkey).
 // Tuần = T2 → CN (week = ngày thứ 2). NV khoá 08:00 thứ 6 tuần trước · PG khoá 08:00 Chủ nhật tuần trước.
-import { nowInfo_, addDays_, Ctx } from './gas/core.js';
+import { nowInfo_, addDays_, Ctx, isoDow_ } from './gas/core.js';
 import * as google from './google.js';
 
 const DAY = 864e5;
@@ -331,6 +331,7 @@ export function lichRoutes(H) {
       else {   // 1 ngày OFF / tuần (không đăng ký = đi làm bình thường)
         const day = String(b.day || '');
         if (days7(week).indexOf(day) < 0) fail(400, 'Ngày không hợp lệ.');
+        if (s.level < 2 && isoDow_(day) >= 5 && H.khoaOff && await H.khoaOff(env, name)) fail(400, 'Bạn đang ở mức xử lý 2 của Cam kết nên chưa đăng ký OFF thứ 6, thứ 7, chủ nhật được. Chọn ngày khác hoặc nhờ quản lý.');
         await env.DB.prepare('INSERT INTO llv_busy(week,name,day,ca,at) VALUES(?,?,?,0,?) ON CONFLICT(week,name) DO UPDATE SET day=excluded.day, ca=0, at=excluded.at').bind(week, name, day, now()).run();
       }
       await bump(env);

@@ -27,7 +27,7 @@ function docGop(env) {
   return Object.assign({}, env, { goc: env.goc || env, DB: { prepare: sql => st(sql, []), batch: l => D.batch(l.map(x => x.__s || x)) } });
 }
 export function b4Routes(H) {
-  const { session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP, SNV, CN, BG, PBH, CCA } = H;
+  const { session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP, SNV, CN, BG, PBH, CCA, CK } = H;
   const cfgOf = async env => Object.assign({}, CFG_DEF, (await kvGet(env, 'b4_cfg')) || {});
   const all = async (env, sql, ...a) => (await env.DB.prepare(sql).bind(...a).all()).results || [];
   const tc = async env => (await all(env, 'SELECT name FROM acct WHERE role>=2')).map(x => x.name);
@@ -267,6 +267,7 @@ export function b4Routes(H) {
     const cq = CN ? await CN._sai(env).catch(() => []) : [];
     if (cq.length) out.unshift({ k: 'cn', t: 'Công nợ quá 24 giờ', v: cq.length, sub: cq.map(x => (x.nv ? short(x.nv) : x.nvt || 'Chưa rõ NV') + ' ' + tr(x.no)).join(', '), go: 'q_cn' });
     if (CCA) out.push(...await CCA._sai(env).catch(e => { console.warn('cca sai', e && e.message); return []; }));
+    if (CK) out.push(...await CK._sai(env).catch(e => { console.warn('ck sai', e && e.message); return []; }));
     if (gq.length) out.push({ k: 'gn', t: 'Chưa khắc phục lỗi', v: gq.length, sub: gq.map(x => short(x.name)).join(', '), go: 'gn' });
     return out;
   }
@@ -418,6 +419,7 @@ export function b4Routes(H) {
     dk.forEach(x => { const m = x.people.filter(p => !p.done); if (m.length) L.push(x.name + ' chưa xong: ' + m.map(p => short(p.n)).join(', ')); });
     try { const pg = await PGS.overview(env); L.push('PG: ' + pg.don + ' đơn' + (pg.chua.length ? ' · chưa đơn: ' + pg.chua.map(short).join(', ') : '')); } catch (e) {}
     try { const nv = SNV ? await SNV._bc(env) : ''; if (nv) L.push(nv); } catch (e) { console.warn('bc snv', e && e.message); }
+    try { const ck = CK ? await CK._bc(env) : ''; if (ck) L.push(ck); } catch (e) { console.warn('bc ck', e && e.message); }
     try { const cn = CN ? await CN._bc(env) : ''; if (cn) L.push(cn); } catch (e) { console.warn('bc cn', e && e.message); }
     const tien = await kvGet(env, 'cvql_tien');
     if (tien && now() - tien.at < 3 * 36e5) L.push('Tiền NV đang giữ: ' + tr(tien.holders.reduce((a, h) => a + (+h.amt || 0), 0)) + ' (' + tien.holders.length + ' NV)');
@@ -463,12 +465,13 @@ export function b4Routes(H) {
   /* ---------- routes ---------- */
   const me = s => s.role === 'admin' ? '' : s.name;
   return {
-    _cron: cron, _toQL: toQL, _cc: cc, _nv: nvMonth, _kpi: kpi, _dk: dkDay,
+    _cron: cron, _toQL: toQL, _addVp: async (env, o) => { const c = await cfgOf(env); return c.autovp && nowInfo_().date >= c.vpTu ? addVp(new Ctx(env), o) : 0; }, _cc: cc, _nv: nvMonth, _kpi: kpi, _dk: dkDay,
     /** Trang chủ bản 4: QL = việc sai + KPI + chuyên cần; NV = số tháng + việc định kỳ + ghi nhận cần khắc phục */
     'GET /api/b4/home': async (env, req) => {
       env = docGop(env);
       const s = await session(env, req), t = nowInfo_(), n = me(s);
       const out = { date: t.date, kpi: await kpi(env).catch(() => null), ev: EV ? await EV._mini(env, s).catch(() => null) : null, kk: KK ? await KK._mini(env, s).catch(() => null) : null,
+        ck: CK ? await CK._mini(env, s).catch(e => { console.warn('ck mini', e && e.message); return null; }) : null,
         cca: CCA ? await CCA._mini(env, s).catch(e => { console.warn('cca mini', e && e.message); return null; }) : null, qst: QST ? await QST._mini(env, s).catch(() => null) : null, vpp: VPP ? await VPP._mini(env).catch(() => null) : null, snv: SNV ? await SNV._mini(env, s).catch(() => null) : null, cn: CN ? await CN._mini(env, s).catch(() => null) : null, bg: BG ? await BG._mini(env, s).catch(() => null) : null, pbh: PBH ? await PBH._mini(env, s).catch(() => null) : null };
       if (s.level >= 2) { out.sai = await viecSai(env).catch(e => (console.warn(e), [])); const w = await cc(env, 'm', 0).catch(() => null); if (w) out.cc = { label: w.label, top: w.list.slice(0, 3), bot: w.list.slice(-3).reverse() }; }
       if (n) {

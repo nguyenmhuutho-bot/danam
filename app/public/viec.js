@@ -69,6 +69,12 @@ html[data-theme=dark] .vi5-cta{background:#F5C330;color:#0B1B3F}html[data-theme=
       const c = d.cca, ok = b.gui && !b.lai, khac = (b.ng || []).filter(n => n !== S.me); if (ok && c.d !== nay) return;
       add({ k: 'cca' + b.bp, t: 'Cuối ca ' + b.t, s: b.lai ? b.lai + ' việc phải chụp lại ảnh' : (b.bp === 'ld' ? 'Mail BCNB, khách FB Zalo, MXH' : b.bp === 'ha' ? khac.length ? 'Làm chung với ' + khac.join(', ') : 'Chụp 5 khu, xem ảnh team' : 'Cả tổ tick chung') + ', xong ' + b.x + '/' + b.n, ms: luc(c.d, b.han || c.han), tre: !!(b.tre || b.lai && b.gui), xong: ok ? gio(b.gui) : '', a: 'data-cca-open="' + b.bp + '"', i: 'lock', l: b.lai ? 'Chụp lại ảnh' : 'Mở bảng Cuối ca' });
     });
+    if (d.ck && d.ck.xl) {   // cam kết doanh thu, thi đua: gửi cam kết, việc xử lý, chốt số trước khi về
+      const c = d.ck, a = id => 'data-ck-open="' + esc(id || '') + '"';
+      if (c.st === 'cho') add({ k: 'ck', t: 'Cam kết ' + c.t, s: c.truot ? 'Kỳ vừa rồi chưa đạt' : 'Quá giờ thì app chốt mức thấp nhất', ms: c.han, tre: c.han < now, a: a(), i: 'trophy', l: 'Gửi cam kết' });
+      c.xl.forEach(x => { const m = x.k !== 'goi'; add({ k: 'ck' + x.id, t: x.t, s: x.s, ms: x.ms, bd: m && x.het > now, tre: (m ? x.het : x.ms) < now, a: a(x.id), i: x.k === 'goi' ? 'tel' : 'users', l: x.k === 'goi' ? 'Gọi khách' : x.k === 'rs' ? 'Mở roadshow' : 'Mở ca quan sát' }); });
+      if (c.ngay) add({ k: 'ckn', t: 'Chốt số cam kết', s: c.minh ? 'Bạn đã đạt, ' + c.dat + '/' + c.tong + ' bạn đạt' : c.can ? 'Hôm nay cần ' + c.can : 'Bán bao nhiêu, mời bao nhiêu khách', ms: c.ngay.han, tre: !c.ngay.xong && c.ngay.han < now, xong: c.ngay.xong ? gio(c.ngay.xong) : '', a: a(), l: 'Chốt số hôm nay' });
+    }
     ((d.snv || {}).ds || []).forEach(x => add({ k: 'sn' + x.id, t: (SNV[x.loai] || SNV.khac) + ': ' + x.ten, s: x.nd, ms: luc(x.ngay), ca: true, tre: x.ngay < nay, a: 'data-sn-open="' + esc(x.id) + '"', l: 'Mở việc này' }));
     ((d.qst || {}).ds || []).forEach(x => { const a = 'data-qs-open="' + esc(x.id) + '"'; add({ k: 'qs' + x.id, t: x.viec + ' ' + tien(x.tien), s: join(x.muc, 'Quỹ ST'), ms: x.han ? x.han - 1 : luc(nay), ca: true, tre: x.tre, a, l: 'Mở khoản này' }); });
     (d.kk || []).forEach(x => { const c = x.mt - x.mx; if (!c && ngay(x.han) < nay) return; add({ k: 'kk' + x.id, t: c ? 'Kiểm kê, còn ' + c + ' nhóm' : 'Kiểm kê', s: 'Đã xong ' + x.mx + '/' + x.mt + ' nhóm', ms: x.han, tre: x.han < now, xong: c ? '' : 'xong', a: 'data-kk-open="1"', l: 'Mở kiểm kê' }); });
