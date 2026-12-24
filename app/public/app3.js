@@ -2047,7 +2047,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       s.body.innerHTML = '<div class="a3c"><b>📤 Lấy lịch từ trang Phân ca MWG</b><ol class="li-ol">' +
         '<li>Trên máy tính (Chrome), cài tiện ích <b>Tampermonkey</b> từ Chrome Web Store.</li>' +
         '<li>Mở link cài nút bên dưới bằng Chrome đó → bấm <b>Install</b>.</li>' +
-        '<li>Vào office.thegioididong.com › Quản lý phân ca, bấm <b>Xem</b> tuần cần gửi → bấm nút <b>📤 Gửi lên app 58250</b> góc phải dưới.</li></ol>' +
+        '<li>Vào office.thegioididong.com › Quản lý phân ca, bấm <b>Xem</b> tuần cần gửi → bấm nút <b>Gửi lên app 58250</b> góc phải dưới. Muốn app điền lịch thì bấm 3 nút vàng theo thứ tự 1, 2, 3, sau mỗi nút bấm <b>Cập nhật</b>.</li></ol>' +
         '<input class="a3-in" id="lcUrl" readonly value="' + esc(C.install) + '">' +
         '<div class="a3-row" style="gap:8px;margin-top:8px"><button class="a3-btn sm f1" data-lc="copy">' + ic('check') + 'Chép link</button><button class="a3-btn sec sm" data-lc="renew">Đổi link</button></div>' +
         '<p class="a3-mu" style="margin:8px 0 0">Link có mã riêng, đừng gửi ra ngoài. "Đổi link" = link cũ hết dùng, phải cài lại.</p></div>' +
@@ -2519,7 +2519,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     b.hidden = lvl() >= 2;
   }
   /** 4.55: nút ? đầu trang = hướng dẫn chỉ từng bước ngay trên màn hình (hd.js, chỉ tải khi bấm). Sửa hd.js / hd-bai.js / hd-mau.json thì tăng HD_V. */
-  const HD_V = '4.60.2';
+  const HD_V = '4.61.0';
   function navHd() {
     const th = $('thB'); if (!th || $('hdTop')) return;
     const b = document.createElement('button'); b.type = 'button'; b.id = 'hdTop'; b.className = 'th-b'; b.dataset.a3 = 'hd'; b.setAttribute('aria-label', 'Hướng dẫn sử dụng'); b.setAttribute('aria-haspopup', 'dialog');

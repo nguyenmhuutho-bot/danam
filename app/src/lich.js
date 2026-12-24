@@ -218,8 +218,8 @@ export function lichRoutes(H) {
     return `// ==UserScript==
 // @name         Gửi lịch MWG lên app 58250
 // @namespace    dmx58250
-// @version      1.2
-// @description  Trang Quản lý phân ca: điền lịch đã duyệt trong app 58250 vào bảng, và gửi bảng ca lên app.
+// @version      1.3
+// @description  Trang Quản lý phân ca: điền lịch đã duyệt trong app 58250, chọn ca Kho, Thu ngân, và gửi bảng ca lên app.
 // @updateURL    ${origin}/api/lich/s/${k}/mwg.user.js
 // @downloadURL  ${origin}/api/lich/s/${k}/mwg.user.js
 // @match        https://office.thegioididong.com/quan-ly-phan-ca*
@@ -257,15 +257,29 @@ export function lichRoutes(H) {
       method: 'POST', url: API, headers: { 'Content-Type': 'application/json', 'X-Lich-Key': KEY },
       data: JSON.stringify({ people }),
       onload: r => { let j = {}; try { j = JSON.parse(r.responseText); } catch (e) {}
-        btn.disabled = false; btn.textContent = '📤 Gửi lên app 58250';
+        btn.disabled = false; btn.textContent = 'Gửi lên app 58250';
         alert(j.error ? '⚠️ ' + j.error : '✅ Đã gửi ' + j.people + ' người, ' + j.days + ' ngày (' + j.range + ') lên app.' + (j.unmatched && j.unmatched.length ? '\\nChưa ghép được tên app: ' + j.unmatched.join(', ') : '')); },
-      onerror: () => { btn.disabled = false; btn.textContent = '📤 Gửi lên app 58250'; alert('⚠️ Không gửi được, kiểm tra mạng.'); }
+      onerror: () => { btn.disabled = false; btn.textContent = 'Gửi lên app 58250'; alert('⚠️ Không gửi được, kiểm tra mạng.'); }
     });
   }
   /* ---------- 1.1: điền lịch đã duyệt trong app vào bảng. KHÔNG tự bấm Cập nhật. ---------- */
   const nutLuu = () => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Cập nhật');
-  /** Ô chế độ đang bật (Xem phân ca, vị trí Kho, thu ngân, quản lý): lúc đó bấm vào ô ca có nghĩa khác nên không điền */
-  const cheDo = () => [...document.querySelectorAll('input[type=checkbox]')].filter(c => c.checked).map(c => { let e = c.closest('label') || c.parentElement; for (let n = 0; e && n < 3 && !e.textContent.trim(); n++) e = e.parentElement; return e ? e.textContent.trim() : ''; }).filter(t => t.length < 60 && /Chế độ Xem|Phân ca/i.test(t));
+  /** 4 ô chế độ trên đầu bảng: sua = "Chế độ Xem phân ca" (tích vào thì trang đổi chữ thành "Chế độ sửa phân ca") · kho · tn · ql. Mỗi lúc chỉ bật 1 ô. */
+  const CD = { sua: /^Chế độ (xem|sửa)/i, kho: /^Phân ca vị trí Kho/i, tn: /^Phân ca thu ngân/i, ql: /^Phân ca quản lý/i }, TEN = { sua: 'Chế độ sửa phân ca', kho: 'Phân ca vị trí Kho - All in one', tn: 'Phân ca thu ngân', ql: 'Phân ca quản lý' };
+  const chuO = c => { let e = c.closest('label') || c.parentElement; for (let n = 0; e && n < 3 && !e.textContent.trim(); n++) e = e.parentElement; return e ? e.textContent.trim().normalize('NFC') : ''; };
+  const oCd = k => [...document.querySelectorAll('input[type=checkbox]')].find(c => { const t = chuO(c); return t.length < 60 && CD[k].test(t); });
+  /** Bỏ các ô khác rồi tích ô k */
+  async function mode(k) {
+    if (!oCd(k)) throw new Error('Không thấy ô "' + TEN[k] + '" phía trên bảng. Tải lại trang rồi thử lại.');
+    for (const x of Object.keys(CD).filter(y => y !== k).concat(k)) {
+      const on = x === k, c = oCd(x); if (!c || c.checked === on) continue; c.click();
+      for (let n = 0; n < 30 && (!oCd(x) || oCd(x).checked !== on); n++) await cho(50);
+      if (!oCd(x) || oCd(x).checked !== on) throw new Error('Không ' + (on ? 'tích' : 'bỏ tích') + ' được ô "' + TEN[x] + '". Bạn tự bấm ô đó rồi bấm lại nút này.');
+    }
+    for (let n = 0; n < 60 && !Object.keys(dong()).length; n++) await cho(100);   // trang có thể tải lại bảng khi đổi chế độ
+    await cho(300);
+  }
+  const chuaLuu = () => { const n = nutLuu(); return n && !n.disabled ? 'Nút Cập nhật đang sáng, có thể bước trước chưa lưu. Nếu chưa bấm Cập nhật thì chọn Huỷ rồi lưu trước.\\n\\n' : ''; };
   const GIO = ['1.5', '3', '3', '3', '3', '1'], cho = ms => new Promise(r => setTimeout(r, ms));
   /** Dòng của từng mã NV: {mã: tr} (đọc lại mỗi lần vì trang vẽ lại bảng sau khi đổi ô) */
   function dong() {
@@ -277,8 +291,8 @@ export function lichRoutes(H) {
   const co = i => !!i && String(i.value).trim() !== '';
   const tong = u => { const e = document.getElementById('sumShift_' + u); return e ? parseFloat(e.textContent.replace(',', '.')) || 0 : null; };
   const CACH = {
-    go: (i, v) => { i.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, v); i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); i.blur(); },
     bam: i => { ['pointerdown', 'mousedown', 'pointerup', 'mouseup'].forEach(t => i.dispatchEvent(new MouseEvent(t, { bubbles: true, cancelable: true }))); i.click(); },
+    go: (i, v) => { i.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, v); i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); i.blur(); },
     bam2: i => { i.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true })); }
   };
   /** Đổi 1 ô, trả true khi ô đã đổi thật (cột tổng giờ của người đó cũng đổi theo) */
@@ -296,10 +310,10 @@ export function lichRoutes(H) {
     try {
       Object.values(R).forEach(tr => tr.querySelectorAll('input[title]').forEach(i => { const d = iso(i.title); if (d) D.add(d); }));
       if (!D.size) throw new Error('Chưa thấy bảng phân ca. Bấm "Xem" để hiện bảng rồi thử lại.');
-      const cd = cheDo(); if (cd.length) throw new Error('Bỏ tích ô "' + cd.join('", "') + '" ở phía trên bảng rồi bấm lại nút này.');
       const j = await lay([...D].sort().join(',')), ds = Object.keys(j.days).sort(), V = [], khoa = []; let vang = new Set();
       const chua = j.chua.length ? '\\nTuần chưa duyệt trong app nên bỏ qua: ' + j.chua.map(w => 'T2 ' + dm(w)).join(', ') + '.' : '';
-      if (!ds.length) throw new Error('Các ngày đang hiện chưa có lịch đã duyệt.' + chua + '\\nVào app › Menu › Xếp ca, bấm Duyệt rồi thử lại.');
+      if (!ds.length) throw new Error('Các ngày đang hiện chưa có lịch đã duyệt.' + chua + '\\nVào app › Menu › Lịch làm việc › Xếp ca tự động, bấm Duyệt rồi thử lại.');
+      await mode('sua'); Object.assign(R, dong());
       ds.forEach(d => Object.keys(j.days[d]).forEach(u => {
         if (!R[u]) { vang.add(u); return; }
         for (let c = 0; c < 6; c++) { const i = oCa(u, d, c), on = j.days[d][u].indexOf(String(c + 1)) >= 0; if (!i || co(i) === on) continue; (i.disabled ? khoa : V).push({ u, d, c, on }); }
@@ -314,21 +328,77 @@ export function lichRoutes(H) {
       for (let n = 1; n < V.length; n++) { if (!(await doi(V[n], k))) hong.push(V[n]); if (n % 5 === 0) btn.textContent = 'Đang điền ' + n + '/' + V.length; if (hong.length > 8) break; }
       const sai = V.filter(x => co(oCa(x.u, x.d, x.c)) !== x.on).length;   // đọc lại cả bảng lần cuối
       const nl = nutLuu(), im = nl && nl.disabled;   // điền xong mà nút Cập nhật vẫn mờ = trang chưa ghi nhận
-      alert(im ? 'Các ô đã hiện số nhưng nút Cập nhật vẫn mờ, trang chưa ghi nhận. Chụp màn hình gửi lại để sửa, rồi tải lại trang.' : sai || hong.length ? 'Còn ' + Math.max(sai, hong.length) + ' ô chưa điền được. Bấm nút này lần nữa để điền tiếp, vẫn còn thì đừng bấm Cập nhật và báo lại.' : 'Đã điền xong ' + V.length + ' ô, khớp với lịch trong app.\\nXem lại bảng rồi bấm Cập nhật. Xong bấm "Gửi lên app 58250" để nhân viên thấy lịch.' + ghi);
+      alert(im ? 'Các ô đã hiện số nhưng nút Cập nhật vẫn mờ, trang chưa ghi nhận. Chụp màn hình gửi lại để sửa, rồi tải lại trang.' : sai || hong.length ? 'Còn ' + Math.max(sai, hong.length) + ' ô chưa điền được. Bấm nút này lần nữa để điền tiếp, vẫn còn thì đừng bấm Cập nhật và báo lại.' : 'Đã điền xong ' + V.length + ' ô, khớp với lịch trong app.\\nXem lại bảng rồi bấm Cập nhật. Lưu xong bấm tiếp nút 2.' + ghi);
+    } catch (e) { alert(e.message); } finally { btn.disabled = false; btn.textContent = nhan; }
+  }
+  /* ---------- 1.3: chọn ca Kho (nam) và Thu ngân (2 nữ mỗi ngày). KHÔNG tự bấm Cập nhật. ---------- */
+  /** Màu đang có trong 1 ô: {kho: cam, tn: tím}. Ô kiêm 2 vị trí có cả 2 màu. */
+  function mau(td) {
+    const o = { kho: false, tn: false }; if (!td) return o;
+    [td, ...td.querySelectorAll('*')].forEach(e => [null, '::before', '::after'].forEach(ps => {
+      const s = getComputedStyle(e, ps); if (ps && (!s.content || s.content === 'none')) return;
+      const vien = parseFloat(s.borderTopWidth) > 0 ? s.borderTopColor : '';
+      ((s.backgroundColor + ' ' + s.backgroundImage + ' ' + vien + ' ' + s.boxShadow + ' ' + s.color).match(/rgba?\\([^)]*\\)/g) || []).forEach(t => {
+        const [r, g, b, al] = t.match(/[\\d.]+/g).map(Number), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (al === 0 || d < 45) return;
+        let h = mx === r ? (g - b) / d : mx === g ? 2 + (b - r) / d : 4 + (r - g) / d; h = (h * 60 + 360) % 360;
+        if (h >= 22 && h <= 50) o.kho = true; if (h >= 245 && h <= 290) o.tn = true;
+      });
+    }));
+    return o;
+  }
+  /** Ô ca trên bảng ở chế độ vị trí (có thể không còn ô nhập, nên tìm theo ngày ghi ở title) */
+  const oVt = (u, d, c) => { const tr = dong()[u]; if (!tr) return null; const L = [...tr.querySelectorAll('input[title]')].filter(i => iso(i.title) === d), T = L.length ? L : [...tr.querySelectorAll('td[title], td [title]')].filter(i => iso(i.title) === d), e = T[c]; return e ? { e, td: e.closest('td') } : null; };
+  const VT = {
+    tich: o => { const c = o.td.querySelector('input[type=checkbox]'); if (c) c.click(); return !!c; },
+    bam: o => { if (o.e.disabled) return false; CACH.bam(o.e); return true; },
+    td: o => { CACH.bam(o.td); return true; }
+  };
+  async function doiVt(x, k, cach) {
+    const o = oVt(x.u, x.d, x.c); if (!o) return false; if (mau(o.td)[k]) return true;
+    if (!VT[cach](o)) return false;
+    for (let n = 0; n < 12; n++) { await cho(n < 4 ? 20 : 80); const y = oVt(x.u, x.d, x.c); if (y && mau(y.td)[k]) return true; }
+    return false;
+  }
+  /** Ca đang có trên bảng: {ngày: {mã: [ca]}} */
+  function caBang() { const o = {}; read().forEach(p => Object.keys(p.ca).forEach(d => { if (p.ca[d].length) (o[d] = o[d] || {})[p.user] = p.ca[d]; })); return o; }
+  async function viTri(btn, k) {
+    const nhan = btn.textContent, mauTen = k === 'kho' ? 'màu cam' : 'màu tím'; btn.disabled = true; btn.textContent = 'Đang xem bảng…';
+    try {
+      const B = caBang(); if (!Object.keys(B).length) throw new Error('Chưa thấy ca nào trên bảng. Bấm "Xem", xếp ca và Cập nhật xong rồi mới làm bước này.');
+      const luu = chuaLuu(), j = await lay(''), ten = {}; read().forEach(p => { ten[p.user] = p.short; });
+      if (luu && !confirm(luu + 'Đã lưu rồi thì bấm OK để làm tiếp.')) return;
+      await mode(k);
+      const V = [], DS = [], thieu = [], dem = {};
+      Object.keys(B).filter(d => d > j.today).sort().forEach(d => {
+        const L = Object.keys(B[d]).filter(u => j.nam[u] === (k === 'kho' ? 1 : 0)), co2 = u => B[d][u].some(c => mau((oVt(u, d, c - 1) || {}).td)[k]); let chon = L;
+        if (k === 'tn') {
+          const cu = Object.keys(B[d]).filter(co2), bac = u => B[d][u].indexOf(2) >= 0 && B[d][u].indexOf(5) >= 0 ? 0 : B[d][u].indexOf(5) >= 0 || B[d][u].indexOf(6) >= 0 ? 1 : 2;   // ca đúp, rồi ca tối, rồi ca sáng
+          chon = cu.concat(L.filter(u => cu.indexOf(u) < 0).sort((a, b) => bac(a) - bac(b) || (dem[a] || 0) - (dem[b] || 0) || B[d][b].length - B[d][a].length).slice(0, Math.max(0, 2 - cu.length)));
+          chon.forEach(u => { dem[u] = (dem[u] || 0) + 1; }); if (chon.length < 2) thieu.push(dm(d));
+        }
+        DS.push(dm(d) + ': ' + (chon.map(u => ten[u] || u).join(', ') || 'không có ai'));
+        chon.forEach(u => B[d][u].forEach(c => { const o = oVt(u, d, c - 1); if (o && !mau(o.td)[k]) V.push({ u, d, c: c - 1 }); }));
+      });
+      if (!DS.length) throw new Error('Các ngày đang hiện đã qua hết. Chọn Từ ngày khác rồi bấm Xem.');
+      if (!V.length) { alert('Các ô cần chọn đã có ' + mauTen + ' hết, không phải làm gì.'); return; }
+      if (!confirm((k === 'kho' ? 'Chọn vị trí Kho cho nhân viên nam' : 'Chọn Thu ngân, mỗi ngày 2 nữ (ưu tiên ca đúp, rồi ca tối)') + ', ' + V.length + ' ô?\\n\\n' + DS.join('\\n') + (thieu.length ? '\\n\\nKhông đủ 2 nữ: ' + thieu.join(', ') + '.' : '') + '\\n\\nNút này không tự lưu, bạn xem lại rồi tự bấm Cập nhật.')) return;
+      let cach = ''; btn.textContent = 'Đang thử…';   // thử 1 ô: có lên đúng màu mới làm tiếp
+      for (const c of Object.keys(VT)) { const o = oVt(V[0].u, V[0].d, V[0].c), h = o && o.td.outerHTML; if (await doiVt(V[0], k, c)) { cach = c; break; } const y = oVt(V[0].u, V[0].d, V[0].c); if (y && h !== y.td.outerHTML) break; }
+      if (!cach) throw new Error('Bấm thử 1 ô (' + (ten[V[0].u] || V[0].u) + ' ' + dm(V[0].d) + ' ca ' + (V[0].c + 1) + ') mà không thấy lên ' + mauTen + ' nên đã dừng. Đừng bấm Cập nhật. Chụp màn hình gửi lại để sửa, rồi tải lại trang.');
+      let hong = 0; for (let n = 1; n < V.length; n++) { if (!(await doiVt(V[n], k, cach))) hong++; if (n % 5 === 0) btn.textContent = 'Đang chọn ' + n + '/' + V.length; if (hong > 8) break; }
+      const sai = V.filter(x => !mau((oVt(x.u, x.d, x.c) || {}).td)[k]).length;
+      alert(sai ? 'Còn ' + sai + ' ô chưa lên ' + mauTen + '. Bấm nút này lần nữa để làm tiếp, vẫn còn thì đừng bấm Cập nhật và báo lại.' : 'Đã chọn xong ' + V.length + ' ô, đều lên ' + mauTen + '.\\nXem lại rồi bấm Cập nhật. ' + (k === 'kho' ? 'Lưu xong bấm tiếp nút 3.' : 'Lưu xong bấm "Gửi lên app 58250" để nhân viên thấy lịch.'));
     } catch (e) { alert(e.message); } finally { btn.disabled = false; btn.textContent = nhan; }
   }
   function addBtn() {
     if (document.getElementById('dmx58250btn')) return;
-    const b = document.createElement('button');
-    b.id = 'dmx58250btn'; b.textContent = '📤 Gửi lên app 58250';
-    b.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:99999;padding:12px 18px;border:0;border-radius:14px;background:#0B1B3F;color:#fff;font:700 15px system-ui;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer';
-    b.onclick = () => send(b);
-    document.body.appendChild(b);
-    const f = document.createElement('button');
-    f.id = 'dmx58250dien'; f.textContent = 'Điền lịch từ app 58250';
-    f.style.cssText = b.style.cssText + ';bottom:74px;background:#F5C330;color:#0B1B3F';
-    f.onclick = () => dien(f);
-    document.body.appendChild(f);
+    const h = document.createElement('div'); h.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:99999;display:flex;flex-direction:column;gap:8px';
+    const nut = (id, t, vang, f) => { const b = document.createElement('button'); b.id = id; b.textContent = t; b.style.cssText = 'padding:11px 16px;border:0;border-radius:14px;font:700 14px system-ui;text-align:left;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer;' + (vang ? 'background:#F5C330;color:#0B1B3F' : 'background:#0B1B3F;color:#fff'); b.onclick = () => f(b); h.appendChild(b); };
+    nut('dmx58250dien', '1. Điền lịch từ app', 1, dien);
+    nut('dmx58250kho', '2. Kho: nhân viên nam', 1, b => viTri(b, 'kho'));
+    nut('dmx58250tn', '3. Thu ngân: 2 nữ mỗi ngày', 1, b => viTri(b, 'tn'));
+    nut('dmx58250btn', 'Gửi lên app 58250', 0, send);
+    document.body.appendChild(h);
   }
   setInterval(addBtn, 1500);
 })();
