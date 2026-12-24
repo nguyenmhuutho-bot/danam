@@ -274,6 +274,20 @@ export function cnRoutes(H) {
       } else await ghi({ st: 'mo', xong: 0, ls: them(v.ls, by + ' theo dõi lại') });
       return view(P, v);
     },
+    /** Quản lý bấm "Nhắc Huy" trên thẻ thông báo: đẩy lại đơn còn nợ cho từng NV, không thêm tin trong hộp thư, mỗi người cách nhau 5 phút */
+    'POST /api/cn/nhac': async (env, req) => {
+      await ctx(env, req, 2);
+      const b = await body(req), ten = [...new Set([].concat(b.nv || []).map(x => clean(x, 60)).filter(Boolean))].slice(0, 20), N = (await kvGet(env, 'cn_nhac')) || {}, t = now(); let gui = 0, may = 0, cho = 0;
+      for (const n of ten) {
+        const L = await all(env, "SELECT * FROM cn_don WHERE nv=? AND st='mo' AND het=0 ORDER BY han,mdh", n); if (!L.length) continue;
+        if (t - (N[n] || 0) < 5 * 60000) { cho++; continue; }
+        const r = await notify(env, { kind: 'cn', title: 'Quản lý nhắc: công nợ ' + dot(tong(L)) + 'đ', body: nhieu(L, v => dot(v.no) + 'đ · ' + noi(v), 6) + '\nThu tiền và nộp ảnh bill trong app.', url: url(L), admin: false, staff: [n], force: true, urgent: L.some(quaHan) ? 1 : 0, feed: false });
+        N[n] = t; gui++; may += (r && r.sent) || 0;
+      }
+      if (!gui) fail(400, cho ? 'Vừa nhắc rồi, chờ 5 phút nữa.' : 'Đơn này không còn nợ, tải lại trang.');
+      await kvSet(env, 'cn_nhac', Object.fromEntries(Object.entries(N).filter(x => t - x[1] < NGAY)));
+      return { nguoi: gui, may };
+    },
     /** Ảnh bill: thư mục Drive "Công nợ / 2026-12", không chia sẻ công khai → {id} */
     'POST /api/cn/up': async (env, req) => {
       const P = await ctx(env, req), b = await body(req), m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(b.img || '')); if (!m) fail(400, 'File không phải ảnh hợp lệ.');

@@ -318,8 +318,13 @@ html[data-theme=dark] .ca-c.li-bad{background:#3F1212;color:#FCA5A5}
 .li-ol{margin:8px 0 10px;padding-left:20px;font-size:14px;line-height:1.5}
 .li-cf{padding:8px 0;border-top:1px solid var(--a-line)}.li-cfi{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.li-cfi .a3-in{margin:0}
 /* thông báo */
-.nt-day{margin:14px 4px 8px;font-size:12.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--a-mut)}
-.nt-bar{display:flex;justify-content:flex-end;margin:10px 0 -4px}
+.nt-day{display:flex;align-items:center;justify-content:space-between;min-height:24px;margin:14px 4px 8px;font-size:12.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--a-mut)}
+.nt-all{display:inline-flex;align-items:center;gap:5px;min-height:44px;margin:-10px 0;padding:0 4px 0 12px;font-size:13px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--a-ink)}.nt-all .ic{width:16px;height:16px}
+.a3-seg.sl button .dt{position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--a-or)}
+.nt.okk h5,.nt.okk p{color:var(--a-mut)}
+.nt-cn{display:grid;gap:3px;margin-top:4px;font-size:14px}.nt-cn>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}.nt-cn .s{font-variant-numeric:tabular-nums}.nt-cn small{font-size:12.5px;color:var(--a-mut);font-weight:600}.nt-cn .x b{font-weight:600;color:var(--a-mut)}.nt-cn .x small{color:var(--a-green)}
+.nt-old{min-height:44px;margin:-12px 0;padding:0 8px;font-size:12.5px;font-weight:700;color:var(--a-ink2);text-decoration:underline;text-underline-offset:3px}
+.nt-ol{display:grid;gap:6px;margin-top:10px;padding-top:9px;border-top:1px solid var(--a-line);font-size:13px;line-height:1.35;color:var(--a-ink2)}.nt-ol small{display:block;font-size:12px;color:var(--a-mut)}
 .nt{position:relative;display:block;width:100%;text-align:left;background:var(--a-card);border-radius:16px;padding:11px 14px 10px 56px;box-shadow:var(--a-sh);color:var(--a-ink);margin-bottom:8px;opacity:0;animation:a3-in .45s var(--a-spring) forwards;animation-delay:calc(var(--i,0) * 25ms)}
 .nt .ni{position:absolute;left:12px;top:11px;width:32px;height:32px;border-radius:12px;display:grid;place-items:center;background:var(--a-bsoft);color:var(--a-blue)}
 .nt .ni .ic{width:20px;height:20px}
@@ -1366,8 +1371,11 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     if (lvl() >= 2 && st && st.dateLabel) {   // 4.12: dòng dưới lời chào = ngày · số việc cần xử lý
       const m = el.querySelector('.b4x[data-n],.b4ok'), lb = $('todayLbl'), n = m ? +m.dataset.n || 0 : 0;
       let ng = st.dateLabel.replace(/\/\d{4}$/, '');
-      if (innerWidth < 432) ng = ngGon(ng);   // máy hẹp: có thêm chuông nên rút gọn cho vừa 1 dòng
-      if (lb) lb.textContent = ng + (n ? ' · ' + n + (innerWidth < 390 ? ' việc' : ' việc cần xử lý') : m ? ' · Không có việc tồn' : '');
+      if (innerWidth < 1024) ng = ngGon(ng);
+      if (lb) {   // 4.64: thử câu dài trước, rớt dòng thì rút còn "5 việc"
+        lb.textContent = ng + (n ? ' · ' + n + ' việc cần xử lý' : m ? ' · Không có việc tồn' : '');
+        if (n && lb.offsetHeight > 1.7 * (parseFloat(getComputedStyle(lb).fontSize) * 1.25)) lb.textContent = ng + ' · ' + n + ' việc';
+      }
     }
     animIn(el); drawMn();
     if (window.UXFX) { if (st && !CVSK) { CVSK = 1; UXFX.bloom(el); setTimeout(() => el.classList.add('fx-seen'), 900); } UXFX.odo(el); UXFX.flameMount(el); }
@@ -2201,15 +2209,24 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   }
   /** Nhóm tin của QL: khan · xl (Cần làm) · bc · tien · chung */
   function qlGrp(x) {
-    const hot = (x.urgent && !x.closed && Date.now() - x.at < 864e5) || ((x.kind === 'err' || x.kind === 'nghi') && Date.now() - x.at < 864e5);
+    const hot = !x.ok && ((x.urgent && !x.closed && Date.now() - x.at < 864e5) || ((x.kind === 'err' || x.kind === 'nghi') && Date.now() - x.at < 864e5));
     const chung = x.sender || x.kind === 'msg' || x.kind === 'tb' || x.kind === 'dangbai';
-    return hot ? 'khan' : x.kind === 'cvql' || x.kind === 'quy' || x.kind === 'cn' ? 'tien'
-      : ['chat', 'vp', 'gn', 'bc', 'lich', 'kk', 'qst', 'snv', 'bg', 'pbh', 'bot', 'cca', 'ck', 'vtb'].indexOf(x.kind) >= 0 || /#(pwreq|vp|gn|gopy|lich|chat)/.test(x.url || '') ? 'xl' : chung ? 'chung' : 'bc';
+    return hot ? 'khan' : x.loi ? 'xl' : x.kind === 'cvql' || x.kind === 'quy' || x.kind === 'cn' ? 'tien'
+      : ['chat', 'vp', 'gn', 'bc', 'lich', 'kk', 'qst', 'snv', 'bg', 'pbh', 'bot', 'cca', 'ck', 'vtb', 'kh', 'err'].indexOf(x.kind) >= 0 || /#(pwreq|vp|gn|gopy|lich|chat)/.test(x.url || '') ? 'xl' : chung ? 'chung' : 'bc';
   }
+  /** 4.64: quản lý xem 1 thẻ cho các tin cùng khoá (gk do máy chủ gắn, src/gomtin.js). Tin khẩn còn mở đứng trước, không thì tin mới nhất; tin cũ hơn nằm trong x.old */
+  const conHot = x => !!x.urgent && !x.closed && !x.ok;
+  function qlGop() {
+    const M = {}, out = [];
+    IN.items.forEach(x => { x.old = null; if (!x.gk) return out.push(x); if (!M[x.gk]) { M[x.gk] = [x]; out.push(M[x.gk]); } else M[x.gk].push(x); });
+    return out.map(g => { if (!Array.isArray(g)) return g; const r = g.find(conHot) || g[0], o = g.filter(x => x !== r); r.old = o.length ? o : null; return r; }).sort((a, b) => b.id - a.id);
+  }
+  /** Chưa đọc với quản lý: việc đã xử lý xong, báo cáo cũ hơn 2 ngày thì thôi */
+  const qlMoi = x => !x.seen && !x.mineOnly && !isMine(x) && !x.ok && !(qlGrp(x) === 'bc' && Date.now() - x.at > 2 * 864e5);
   function badge() {   // 4.12: QL chỉ đếm tin Khẩn + Cần làm chưa đọc
-    const n = isAdmin() ? IN.items.filter(x => !x.seen && !isMine(x) && (qlGrp(x) === 'khan' || qlGrp(x) === 'xl')).length : IN.items.filter(x => !isDone(x) && !isLeaderMine(x)).length;
+    const n = isAdmin() ? qlGop().filter(x => qlMoi(x) && (qlGrp(x) === 'khan' || qlGrp(x) === 'xl')).length : IN.items.filter(x => !isDone(x) && !isLeaderMine(x)).length;
     const b = $('bell58n'); if (b) { b.hidden = !n; b.textContent = n > 99 ? '99+' : n; }
-    const urg = IN.items.some(x => x.urgent && !x.closed && (isAdmin() ? !x.seen : !isDone(x)) && !isMine(x) && Date.now() - x.at < 864e5);
+    const urg = IN.items.some(x => conHot(x) && (isAdmin() ? !x.seen : !isDone(x)) && !isMine(x) && Date.now() - x.at < 864e5);
     const bb = b && b.closest('button'); if (bb) bb.toggleAttribute('data-urg', urg);
     try { if ('setAppBadge' in navigator) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {}); } catch (e) {}
   }
@@ -2220,19 +2237,30 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     summary: ['chart', '#7C3AED', '#EEE8FD'], bc4: ['chart', '#7C3AED', '#EEE8FD'], tt: ['chart', '#7C3AED', '#EEE8FD'], watch: ['chart', '#7C3AED', '#EEE8FD'], bc: ['clip', '#4F46E5', '#E8E7FD'],
     rem: ['clock', '#D97706', '#FEF1D6'], nhac: ['clock', '#D97706', '#FEF1D6'], vp: ['alert', '#EA580C', '#FFEDD5'], gn: ['alert', '#EA580C', '#FFEDD5'],
     cvql: ['box', '#EA580C', '#FFEDD5'], quy: ['cash', '#16A34A', '#DCFCE7'], err: ['alert', '#E11D48', '#FFE4E6'], lich: ['ca', '#7C3AED', '#EEE8FD'],
-    nghi: ['bed', '#475569', '#E2E8F0'], pgs: ['cart', '#DB2777', '#FCE4EF'], dk: ['clip', '#0E9F8E', '#DDF7F2'], kk: ['clip', '#0E9F8E', '#DDF7F2'], qst: ['cash', '#16A34A', '#DCFCE7'], snv: ['clock', '#D97706', '#FEF1D6'], ck: ['trophy', '#D97706', '#FEF1D6'], cn: ['bill', '#DC2626', '#FEE2E2'], bg: ['bill', '#16A34A', '#DCFCE7'], pbh: ['qt', '#0E7490', '#CFFAFE'], bot: ['clip', '#16A34A', '#DCFCE7'], vtb: ['send', '#1F6FEB', '#E8F0FE'], cca: ['lock', '#0B1B3F', '#E6EAF2'] };
-  const kcOf = x => x.urgent ? ['alert', '#E11D48', '#FFE4E6'] : KIC[x.kind] || (x.due ? ['clip', '#EA580C', '#FFEDD5'] : x.sender ? ['mega', '#0B1B3F', '#E6EAF2'] : ['tb', '#1F6FEB', '#E8F0FE']);
+    nghi: ['bed', '#475569', '#E2E8F0'], pgs: ['cart', '#DB2777', '#FCE4EF'], dk: ['clip', '#0E9F8E', '#DDF7F2'], kk: ['clip', '#0E9F8E', '#DDF7F2'], qst: ['cash', '#16A34A', '#DCFCE7'], snv: ['clock', '#D97706', '#FEF1D6'], ck: ['trophy', '#D97706', '#FEF1D6'], cn: ['bill', '#DC2626', '#FEE2E2'], bg: ['bill', '#16A34A', '#DCFCE7'], pbh: ['qt', '#0E7490', '#CFFAFE'], bot: ['clip', '#16A34A', '#DCFCE7'], vtb: ['send', '#1F6FEB', '#E8F0FE'], kh: ['clip', '#0B1B3F', '#E6EAF2'], cca: ['lock', '#0B1B3F', '#E6EAF2'] };
+  const kcOf = x => conHot(x) ? ['alert', '#E11D48', '#FFE4E6'] : KIC[x.kind] || (x.due ? ['clip', '#EA580C', '#FFEDD5'] : x.sender ? ['mega', '#0B1B3F', '#E6EAF2'] : ['tb', '#1F6FEB', '#E8F0FE']);
+  /** Công nợ: mỗi đơn 1 dòng "Huy · 6.900.000đ · …688575", đơn hết nợ ghi rõ tình trạng */
+  const cnlHtml = x => '<div class="nt-cn">' + x.cnl.slice(0, 6).map(v => '<div class="' + (v.mo ? '' : 'x') + '"><b>' + esc(v.nv || 'Chưa rõ NV') + '</b><b class="s">' + Number(v.no || 0).toLocaleString('vi-VN') + 'đ</b><small>' + esc(v.mo ? 'đơn …' + v.ma.slice(-6) : v.t) + '</small></div>').join('') + (x.cnl.length > 6 ? '<small>và ' + (x.cnl.length - 6) + ' đơn nữa</small>' : '') + '</div>';
+  /** Nút làm ngay trên thẻ của quản lý */
+  function ntNut(x) {
+    if (x.ok) return '';
+    if (x.gk === 'cvql:don') return '<div class="act"><button type="button" class="a3-btn sec sm" data-a3="ngo" data-id="' + x.id + '">' + ic('send') + 'Gán đơn</button></div>';
+    if (!x.cnl || !x.cnl.length) return '';
+    const n = [...new Set(x.cnl.filter(v => v.mo && v.nv).map(v => v.nv))];
+    return '<div class="act"><button type="button" class="a3-btn sec sm" data-a3="ngo" data-id="' + x.id + '">' + ic('bill') + 'Xem đơn</button>' + (n.length ? '<button type="button" class="a3-btn sm" data-a3="ncn" data-id="' + x.id + '">' + ic('bellR') + 'Nhắc ' + esc(n.length === 1 ? n[0].replace(/\s*\(.*/, '') : n.length + ' bạn') + '</button>' : '') + '</div>';
+  }
   function ntHtml(x, i) {
-    const urg = x.urgent, due = !!x.due, done = isDone(x) && !x.mine;
+    const A = isAdmin(), urg = conHot(x), due = !!x.due, done = isDone(x) && !x.mine;
     const kc = kcOf(x);
     const icn = kc[0];
     const stat = x.stat && x.sender ? '<span class="stat" data-a3="nst" data-id="' + x.id + '">' + ic('check') + x.stat.done + '/' + x.stat.n + ' ' + ic('eye') + x.stat.seen + '/' + x.stat.n + '</span>' : '';
     const mineDone = x.done ? '<span class="tag g">✓ Hoàn tất ' + esc(when(x.done)) + '</span>' : '';
-    return '<div class="nt' + (urg ? ' uu' : '') + (due ? ' due' : '') + (!x.seen && !x.mineOnly && !isMine(x) ? ' new' : '') + (IN.open === x.id ? ' open' : '') + '" style="--i:' + i + ';--kc:' + kc[1] + ';--kb:' + kc[2] + '" data-a3="nt" data-id="' + x.id + '" role="button" tabindex="0">' +
-      '<span class="ni">' + ic(icn) + '</span><h5>' + esc(x.title) + '</h5>' + (x.body ? '<p>' + esc(x.body) + '</p>' : '') +
+    return '<div class="nt' + (urg ? ' uu' : '') + (due ? ' due' : '') + ((A ? qlMoi(x) : !x.seen && !x.mineOnly && !isMine(x)) ? ' new' : '') + (x.ok ? ' okk' : '') + (IN.open === x.id ? ' open' : '') + '" style="--i:' + i + ';--kc:' + kc[1] + ';--kb:' + kc[2] + '" data-a3="nt" data-id="' + x.id + '" role="button" tabindex="0">' +
+      '<span class="ni">' + ic(icn) + '</span><h5>' + esc(x.title) + '</h5>' + (x.cnl && x.cnl.length ? cnlHtml(x) : x.body ? '<p>' + esc(x.body) + '</p>' : '') +
       (x.img && IN.open === x.id ? '<img class="im" alt="Ảnh kèm" src="' + esc(thumb(x.img, 900)) + '" data-a3="nimg" data-id="' + x.img + '">' : '') +
       '<div class="nm"><span>' + esc(when(x.at)) + '</span>' + (x.sender && x.sender !== '@admin' ? '<span>· ' + esc(x.sender) + '</span>' : '') +
-      (urg ? '<span class="tag u">KHẨN</span>' : '') + (due ? '<span class="tag d">Hạn ' + esc(x.due) + '</span>' : '') + (x.need_img ? '<span class="tag d">Cần ảnh</span>' : '') + (x.img && IN.open !== x.id ? '<span>' + ic('img', 'ic') + '</span>' : '') + mineDone + stat + '</div>' +
+      (urg ? '<span class="tag u">KHẨN</span>' : x.ok ? '<span class="tag g">Đã xử lý</span>' : '') + (due ? '<span class="tag d">Hạn ' + esc(x.due) + '</span>' : '') + (x.need_img ? '<span class="tag d">Cần ảnh</span>' : '') + (x.img && IN.open !== x.id ? '<span>' + ic('img', 'ic') + '</span>' : '') + mineDone + stat + (x.old ? '<button type="button" class="nt-old" data-a3="nold" data-id="' + x.id + '" aria-expanded="' + (IN.more === x.id) + '">' + (IN.more === x.id ? 'Ẩn tin cũ' : '+' + x.old.length + ' tin cũ') + '</button>' : '') + '</div>' +
+      (x.old && IN.more === x.id ? '<div class="nt-ol">' + x.old.slice(0, 20).map(y => '<div><small>' + esc(when(y.at)) + '</small>' + esc(y.title) + '</div>').join('') + '</div>' : '') + (A ? ntNut(x) : '') +
       (IN.open === x.id && !isAdmin() && !x.mineOnly ? '<div class="act">' + (x.done ? '<button class="a3-btn sec sm" data-a3="nundo" data-id="' + x.id + '">Bỏ hoàn tất</button>'
         : '<button class="a3-btn" data-a3="ndone" data-id="' + x.id + '">' + (x.kind === 'cn' ? ic('cam') + 'Mở đơn, nộp bill' : ic(x.need_img ? 'cam' : 'check') + (x.need_img ? 'Chụp ảnh & Hoàn tất' : 'Hoàn tất')) + '</button>') + '</div>' : '') +
       (IN.open === x.id && isAdmin() && urg && !x.closed ? '<div class="act"><button class="a3-btn red sm" data-a3="nclose" data-id="' + x.id + '">Kết thúc tin khẩn</button></div>' : '') + '</div>';
@@ -2241,7 +2269,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   function drawInbox() {
     const el = $('tab-tb'); if (!el) return;
     if (!IN.loaded) { el.innerHTML = '<div class="sk" style="height:90px"></div><div class="sk" style="height:90px"></div><div class="sk" style="height:90px"></div>'; return; }
-    const A = isAdmin(), L = lvl() >= 1;
+    const A = isAdmin(), L = lvl() >= 1, IT = A ? qlGop() : IN.items;
     // Bản 4: chia nhóm. QL: Khẩn · Xử lý · Báo cáo · Tiền & đơn · Tin chung. NV: Việc của tôi · Tin chung · Đã xong
     const chung = x => x.sender || x.kind === 'msg' || x.kind === 'tb' || x.kind === 'dangbai';
     a3grp = x => grp(x);
@@ -2249,18 +2277,17 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     const grp = qlGrp;
     const segs = A ? [['khan', 'Khẩn'], ['xl', 'Cần làm'], ['bc', 'Báo cáo'], ['tien', 'Tiền'], ['chung', 'Chung']]
       : [['todo', 'Của tôi'], ['chung', 'Tin chung'], ['done', 'Đã xong']].concat(L ? [['sent', 'Đã gửi']] : []);
-    if (!segs.some(s => s[0] === IN.seg)) IN.seg = A ? ((segs.find(g => IN.items.some(x => grp(x) === g[0] && !x.seen)) || segs.find(g => IN.items.some(x => grp(x) === g[0])) || segs[2])[0]) : segs[0][0];
+    if (!segs.some(s => s[0] === IN.seg)) IN.seg = A ? ((segs.find(g => IT.some(x => grp(x) === g[0] && qlMoi(x))) || segs.find(g => IT.some(x => grp(x) === g[0])) || segs[2])[0]) : segs[0][0];
     const pick = A ? { khan: x => grp(x) === 'khan', xl: x => grp(x) === 'xl', bc: x => grp(x) === 'bc', tien: x => grp(x) === 'tien', chung: x => grp(x) === 'chung' } : {
       todo: x => !isDone(x) && !isLeaderMine(x) && !chung(x), chung: x => !isDone(x) && !isLeaderMine(x) && chung(x), done: x => isDone(x) && !isLeaderMine(x),
       sent: x => isLeaderMine(x)
     };
-    const unseen = k => IN.items.filter(x => pick[k](x) && !x.seen).length;
-    const cnt = k => IN.items.filter(pick[k]).length;
-    const list = IN.items.filter(pick[IN.seg]);
+    const unseen = k => IT.filter(x => pick[k](x) && qlMoi(x)).length;
+    const cnt = k => IT.filter(pick[k]).length;
+    const list = IT.filter(pick[IN.seg]);
     const sw = IN.sw; IN.sw = 0;
-    el.innerHTML = '<div class="a3-seg sl" role="tablist"><span class="pill" aria-hidden="true" style="--x:' + (IN.px || 0) + 'px;--w:' + (IN.pw || 0) + 'px"></span>' + segs.map(s => '<button type="button" role="tab" aria-selected="' + (IN.seg === s[0]) + '" data-a3="seg" data-s="' + s[0] + '" class="' + (IN.seg === s[0] ? 'on' : '') + '">' + s[1] + ((s[0] === 'todo' || s[0] === 'chung') && !A && cnt(s[0]) ? '<em>' + cnt(s[0]) + '</em>' : A && unseen(s[0]) ? '<em>' + unseen(s[0]) + '</em>' : '') + '</button>').join('') + '</div>' +
-      (A && unseen(IN.seg) ? '<div class="nt-bar"><button type="button" class="a3-btn sec sm" data-a3="nall">' + ic('check') + 'Đã đọc hết (' + unseen(IN.seg) + ')</button></div>' : '') +
-      (list.length ? '<div class="' + (sw ? 'ntsw' : '') + '" style="--d:' + (IN.dir || 1) + '">' + dayGroups(list.slice(0, 120)) + '</div>' : '<div class="a3-empty">' + ic(IN.seg === 'todo' ? 'check' : 'tb') + (IN.seg === 'todo' ? 'Không còn việc nào cần làm. Tuyệt vời!' : 'Chưa có tin nào.') + '</div>') +
+    el.innerHTML = '<div class="a3-seg sl" role="tablist"><span class="pill" aria-hidden="true" style="--x:' + (IN.px || 0) + 'px;--w:' + (IN.pw || 0) + 'px"></span>' + segs.map(s => '<button type="button" role="tab" aria-selected="' + (IN.seg === s[0]) + '" data-a3="seg" data-s="' + s[0] + '" class="' + (IN.seg === s[0] ? 'on' : '') + '">' + s[1] + ((s[0] === 'todo' || s[0] === 'chung') && !A && cnt(s[0]) ? '<em>' + cnt(s[0]) + '</em>' : A && unseen(s[0]) ? (s[0] === 'khan' || s[0] === 'xl' ? '<em>' + unseen(s[0]) + '</em>' : '<i class="dt" role="img" aria-label="Có tin mới"></i>') : '') + '</button>').join('') + '</div>' +
+      (list.length ? '<div class="' + (sw ? 'ntsw' : '') + '" style="--d:' + (IN.dir || 1) + '">' + dayGroups(list.slice(0, 120), A && unseen(IN.seg) ? '<button type="button" class="nt-all" data-a3="nall">' + ic('check') + 'Đã đọc hết</button>' : '') + '</div>' : '<div class="a3-empty">' + ic(IN.seg === 'todo' ? 'check' : 'tb') + (IN.seg === 'todo' ? 'Không còn việc nào cần làm. Tuyệt vời!' : 'Chưa có tin nào.') + '</div>') +
       '<p class="a3-mu" style="text-align:center;font-size:12.5px">' + (!A && (IN.seg === 'todo' || IN.seg === 'chung') && list.some(canSwipe) ? 'Vuốt tin sang trái để Hoàn tất · ' : '') + 'Giữ tin trong 30 ngày</p>';
     segPill(el);
     if (!A && window.UXFX && (IN.seg === 'todo' || IN.seg === 'chung')) el.querySelectorAll('.nt[data-id]').forEach(row => {
@@ -2275,12 +2302,12 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     requestAnimationFrame(go);
   }
   /** 4.10.0: chia tin theo Hôm nay / Hôm qua / Cũ hơn */
-  function dayGroups(list) {
+  function dayGroups(list, nut) {
     const d0 = new Date(); d0.setHours(0, 0, 0, 0); const t0 = d0.getTime(), t1 = t0 - 864e5;
     let out = '', cur = '';
     list.forEach((x, i) => {
       const g = x.at >= t0 ? 'Hôm nay' : x.at >= t1 ? 'Hôm qua' : 'Cũ hơn';
-      if (g !== cur) { cur = g; out += '<div class="nt-day">' + g + '</div>'; }
+      if (g !== cur) { out += '<div class="nt-day"><span>' + g + '</span>' + (cur ? '' : nut || '') + '</div>'; cur = g; }
       out += ntHtml(x, i);
     });
     return out;
@@ -2298,8 +2325,8 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   }
   async function markSeen(x) {
     if (x.seen || x.mineOnly) return;
-    x.seen = Date.now(); badge();
-    J('/api/nstat', { id: x.id, seen: 1 }).catch(() => {});
+    x.seen = Date.now(); const cu = (x.old || []).filter(y => !y.seen); cu.forEach(y => { y.seen = x.seen; }); badge();
+    J('/api/nstat', { id: x.id, seen: 1 }).catch(() => {}); if (cu.length) J('/api/nseen', { ids: cu.map(y => y.id) }).catch(() => {});
   }
   function pickPhoto() {
     return new Promise(res => {
@@ -2690,9 +2717,17 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     if (A === 'ph') { const r = (SUM.data.records[a.dataset.n] || {})[a.dataset.k]; return viewer(a.dataset.n + ' · ' + TNAME[a.dataset.k], 'Nộp lúc ' + r.time, r.files, +a.dataset.i); }
     if (A === 'seg') { if (IN.seg === a.dataset.s) return; const bs = [...a.parentNode.querySelectorAll('button')]; IN.dir = bs.indexOf(a) >= bs.findIndex(x => x.classList.contains('on')) ? 1 : -1; IN.sw = 1; IN.seg = a.dataset.s; IN.open = null; return drawInbox(); }
     if (A === 'nall') {
-      const L = IN.items.filter(x => !x.seen && !x.mineOnly && !isMine(x) && a3grp(x) === IN.seg); if (!L.length) return;
+      const L = qlGop().filter(x => a3grp(x) === IN.seg).flatMap(x => [x].concat(x.old || [])).filter(x => !x.seen && !x.mineOnly && !isMine(x)); if (!L.length) return;
       L.forEach(x => { x.seen = Date.now(); }); badge(); drawInbox();
       J('/api/nseen', { ids: L.map(x => x.id) }).catch(er => toast(er.message, 'err')); return;
+    }
+    if (A === 'nold') { e.stopPropagation(); IN.more = IN.more === +a.dataset.id ? 0 : +a.dataset.id; return drawInbox(); }
+    if (A === 'ngo') { const x = IN.items.find(y => y.id === +a.dataset.id); if (x) { markSeen(x); openHash(x.url); } return; }
+    if (A === 'ncn') {
+      const x = IN.items.find(y => y.id === +a.dataset.id); if (!x) return; const n = [...new Set(x.cnl.filter(v => v.mo && v.nv).map(v => v.nv))]; a.disabled = true;
+      try { const r = await J('/api/cn/nhac', { nv: n }); markSeen(x); toast(r.may ? 'Đã nhắc ' + (n.length === 1 ? n[0] : r.nguoi + ' bạn') : 'Đã gửi, nhưng máy bạn ấy chưa bật thông báo', r.may ? undefined : 'err'); }
+      catch (er) { a.disabled = false; toast(er.message, 'err'); }
+      return;
     }
     if (A === 'nst') { e.stopPropagation(); return statSheet(+a.dataset.id); }
     if (A === 'nimg') { e.stopPropagation(); return viewer('Ảnh', '', [a.dataset.id], 0); }
@@ -2747,7 +2782,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   setInterval(() => { if (!document.hidden) { loadInbox(); renderCv(); pwqLoad(); pcmLoad(); ovLoad(); } }, 60000);
 
   /* ---------------- API cho index.html ---------------- */
-  window.APP3 = { ngay: t => innerWidth < 390 ? ngGon(t || '') : t,
+  window.APP3 = { ngay: t => innerWidth < 1024 ? ngGon(t || '') : t,
     screen, sheet, lamMoi, gopy, ting, mod: modOpen, qtSheet, sysSet, share: () => shareSheet(),
     J, ic, T, rowHtml, tileGo, lvl, fns: fnList, hit: mnHit, hash: openHash, my: k => myTask(k), pcm: () => pcmTasks(), inbox: () => IN.items, openNt: x => islOpen(x), renderCv: () => renderCv(), giao: giaoSheet, team: teamTask, tname: k => TNAME[k], staff: () => (hasS() && S.state && S.state.staff) || [], leads: () => tileGo('kh'), ovTodo: () => ovTodo().filter(t => t.k !== 'ov_ok'), ovRow: t => ovRow(t),
     dayStat() { const st = hasS() && S.state; if (!st) return null; let d = 0, n = 0; TK.forEach(k => { const x = teamTask(k); d += x.done; n += x.need; }); const late = {}; (st.alerts.late || []).forEach(l => l.names.forEach(x => { late[x.name] = 1; })); return { d, n, late: Object.keys(late).length, staff: st.staff.length }; }, viewer: (t, s2, ids, i) => viewer(t, s2, ids, i || 0), setMain: t => window.setTab && setTab(t),
