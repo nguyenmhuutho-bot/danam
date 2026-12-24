@@ -231,8 +231,15 @@ export function vtbRoutes(H) {
     for (const x of moi.slice(0, 6)) await toQL(env, { kind: 'vtb', title: 'DM ' + (x.st === 'xong' ? 'đã xử lý xong' : x.st === 'tu' ? 'từ chối' : 'đã trả lời') + ': ' + x.viec, body: [moTa(x), x.ph && 'DM ghi: ' + x.ph].filter(Boolean).join('\n').slice(0, 300), url: '/#vtb=' + x.id });
     return R;
   }
+  /** Kiểm tra Sheet + Form của vùng có đổi gì không, cách lần trước ít nhất g giờ. Chỉ đếm, không thay. */
+  async function kiem(env, g) {
+    let k = (await kvGet(env, 'vtb_kt')) || {}; if (now() - (k.at || 0) < g * GIO) return k;
+    const D = await lay(env); if (!D.src.sheet) return k; const dau = !D.goc.mau || !D.goc.form;
+    try { const R = await doc(env, D, D.src.sheet, D.src.form); k = { at: now(), n: R.length, ten: R.slice(0, 8).map(x => x.ten) }; if (dau) await kvSet(env, 'vtb', D); } catch (e) { k = { at: now(), n: 0, err: e.message }; }
+    await kvSet(env, 'vtb_kt', k); return k;
+  }
   async function cron(env) {
-    const t = nowInfo_(); if (t.min < 450 || t.min > 1320) return;
+    const t = nowInfo_(); if (t.min < 450 || t.min > 1320) return; await kiem(env, 24);
     let K = (await kvGet(env, 'vtb_kq')) || {}; if (now() - (K.at || 0) >= 14 * 60000) K = await kqDoc(env); if (!K || !K.ds) return;
     if (t.min < 540 || K.nhac === t.date) return; const L = K.ds.filter(tre); if (!L.length) return;
     K.nhac = t.date; await kvSet(env, 'vtb_kq', K);
@@ -253,10 +260,7 @@ export function vtbRoutes(H) {
     'POST /api/vtb/kq': async (env, req) => { await session(env, req, 2); return kqXem((await kqDoc(env)) || {}); },
     /** Tự kiểm tra Sheet + Form có bản mới không (6 giờ/lần, gọi ngầm lúc mở màn) */
     'POST /api/vtb/kiem': async (env, req) => {
-      await session(env, req, 2); let k = (await kvGet(env, 'vtb_kt')) || {}; const D = await lay(env); if (!D.src.sheet || now() - (k.at || 0) < 6 * GIO) return k;
-      const dau = !D.goc.mau || !D.goc.form;
-      try { const n = (await doc(env, D, D.src.sheet, D.src.form)).length; k = { at: now(), n }; if (dau) await kvSet(env, 'vtb', D); } catch (e) { k = { at: now(), n: 0, err: e.message }; }
-      await kvSet(env, 'vtb_kt', k); return k;
+      await session(env, req, 2); return kiem(env, 6);
     },
     /** {sheet, form} → danh sách chỗ đổi, chưa thay gì */
     'POST /api/vtb/doc': async (env, req) => {
