@@ -9,17 +9,13 @@
 <style id="shellCss">
   html,body{margin:0;min-height:100%;background:#f3f5f9;color:#18202e;font:15px/1.5 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
   #splash[hidden]{display:none}#splash{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:#5d6778;font-size:14px;padding:24px;text-align:center}
-  .imp{max-width:460px;margin:30px auto;padding:20px;background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-  .imp h2{margin:0 0 6px;font-size:18px}.imp p{color:#5d6778;font-size:14px;margin:6px 0}
-  .imp button{width:100%;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:700;background:#0B1B3F;color:#fff;margin-top:10px}
-  .imp button:disabled{opacity:.6}.imp pre{white-space:pre-wrap;font-size:12px;background:#f3f5f9;border-radius:10px;padding:10px;max-height:240px;overflow:auto}
 </style>
 <script src="/ux-icons.js"></script>
 </head>
 <body>
 <div id="splash">Đang mở Tờ rơi…</div>
 <script>
-/* Tờ rơi trong app 58250: giao diện = toroi/gas/Index.html (chép thành /toroi-page.html lúc triển khai),
+/* Tờ rơi trong app 58250: giao diện = toroi-page.html,
    máy chủ = Worker /api/tr (D1). Đăng nhập theo tài khoản app: ADMIN = quản lý, NV = tự khớp tên.
    ?t=<tab>  ?m=adm (chế độ quản lý) | nv (chế độ nhân viên) */
 (function () {
@@ -71,32 +67,6 @@
     syncTheme();
     runScripts(list, 0);
   }
-  /* chuyển dữ liệu từ Google Sheet cũ (1 lần, chỉ ADMIN) */
-  var COLS = ['settings', 'staff', 'campaigns', 'analysis', 'track', 'roadshow', 'extra', 'mpoi', 'assign', 'survey', 'wedit', 'log', 'photos', 'lead'];
-  function importUi(info) {
-    splash.hidden = true;
-    var d = document.createElement('div'); d.className = 'imp';
-    d.innerHTML = '<h2>📦 Chuyển dữ liệu Tờ rơi</h2><p>App chưa có dữ liệu tờ rơi. Bấm nút để chép toàn bộ dữ liệu từ Google Sheet <b>"Tờ rơi - Dữ liệu"</b> (GAS cũ) sang app. Sheet cũ giữ nguyên, không bị sửa.</p>' +
-      '<p>Cần app đã <b>kết nối Google</b> (Cài đặt hệ thống).</p><button id="go">Bắt đầu chuyển</button><button id="skip" style="background:#e6ebf3;color:#18202e">Bỏ qua, dùng trang trống</button><pre id="lg" hidden></pre>';
-    document.body.appendChild(d);
-    var lg = d.querySelector('#lg');
-    function log(t) { lg.hidden = false; lg.textContent += t + '\n'; lg.scrollTop = 1e9; }
-    d.querySelector('#skip').onclick = function () { d.remove(); boot(info); };
-    d.querySelector('#go').onclick = async function () {
-      this.disabled = true; d.querySelector('#skip').hidden = true;
-      var tot = 0;
-      try {
-        for (var i = 0; i < COLS.length; i++) {
-          var c = COLS[i], start = 2, n = 0;
-          for (;;) { var r = await rpc('appImport', [c, start]); n += r.n; if (!r.more) break; start = r.next; log('  ' + c + ': ' + n + '…'); }
-          tot += n; log('✓ ' + c + ': ' + n);
-        }
-        log('\nXong: ' + tot + ' mục. Đang mở trang…');
-        LSs('dmx-snap1', null);
-        setTimeout(function () { location.reload(); }, 1200);
-      } catch (e) { log('⚠️ ' + (e.message || e)); this.disabled = false; }
-    };
-  }
   /* sáng/tối theo app (khung cha), đổi trong app thì đổi theo */
   function appTheme() {
     try { var r = parent.document.documentElement; return r.dataset.theme || (parent.matchMedia && parent.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) { return 'light'; }
@@ -108,7 +78,7 @@
   function boot(info) {
     say('Đang mở Tờ rơi…');
     // NV chưa ghép được với danh sách tờ rơi: không cho chọn tên, báo ADMIN
-    if (!info.admin && !info.me) { say('Tài khoản "' + (info.meName || '') + '" chưa có trong danh sách nhân viên Tờ rơi. Nhờ ADMIN thêm tên ở Menu › Cài đặt › Tờ rơi › Nhân viên (đặt đúng tên như trên app).'); return; }
+    if (!info.admin && !info.me) { say('Tài khoản "' + (info.meName || '') + '" chưa có trong danh sách nhân viên Tờ rơi. Nhờ ADMIN kiểm tra ở Menu › Cài đặt › Tờ rơi › Nhân viên (có thể tên bạn đang tắt hoặc trùng 2 người).'); return; }
     LSs('dmx-tok', info.admin ? 'app' : '');
     LSs('dmx-adm', info.admin ? '1' : '0');      // ADMIN luôn xem tổng hợp, NV luôn xem của mình
     LSs('dmx-theme', appTheme());
@@ -124,7 +94,7 @@
   window.google = { script: { run: mkRun(null, null), host: { close: function () {} }, url: { getLocation: function (cb) { cb && cb({ parameter: {}, parameters: {}, hash: '' }); } } } };
   if (!LSg('tok')) { say('Anh/chị mở Tờ rơi từ trong app 1896 Công việc (cần đăng nhập).'); return; }
   rpc('appInfo', ['']).then(function (info) {
-    if (info.empty && info.admin) importUi(info); else boot(info);
+    boot(info);
   }, function (e) { say('⚠️ ' + (e.message || e)); });
 })();
 </script>

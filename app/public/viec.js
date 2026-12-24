@@ -82,6 +82,8 @@ html[data-theme=dark] .vi5-cta{background:#F5C330;color:#0B1B3F}html[data-theme=
     if (d.pbh && d.pbh.n) { const p = d.pbh, m = p.n === 1 && p.g; add({ k: 'pbh', t: m ? (m.cx ? 'Hỏi thăm ' : 'Chốt ngày xuất: ') + m.ten : 'Bảo hành: ' + p.n + ' khách cần xử lý', s: m ? m.mon : join(p.x && p.x + ' chốt ngày xuất', p.n - p.x && p.n - p.x + ' hỏi thăm'), ms: luc(nay), ca: true, a: 'data-pbh-open="' + (m ? esc(m.id) : '1') + '"', l: 'Mở bảo hành' }); }
     if (d.tr) {
       const t = d.tr, a = 'data-a3t="tr"', n = x => 'Phát tờ rơi ' + x + ' tuyến';
+      if (t.goi) add({ k: 'trg', t: 'Gọi lại ' + t.goi.n + ' khách', s: t.goi.tre ? t.goi.tre + ' khách quá 24 giờ chưa gọi' : 'Khách xin được lúc phát tờ rơi', ms: t.goi.han, tre: t.goi.han < now, a: 'data-a3t="kh"', i: 'tel', l: 'Gọi khách' });
+      if (t.lai) add({ k: 'trl', t: 'Làm lại ' + t.lai + ' tuyến tờ rơi', s: 'Quản lý yêu cầu làm lại', ms: luc(nay), ca: true, tre: true, a, l: 'Mở tờ rơi' });
       if (t.tre) add({ k: 'tr0', t: n(t.tre), s: 'Đã qua ngày phát', ms: luc(t.cu), ca: true, tre: true, a, l: 'Mở tờ rơi' });
       if (t.nay) add({ k: 'tr1', t: n(t.nay), s: 'Tuyến của bạn hôm nay', ms: luc(nay), ca: true, a, l: 'Mở tờ rơi' });
       Object.keys(t.sap).forEach(x => add({ k: 'tr' + x, t: n(t.sap[x]), s: 'Tuyến của bạn', ms: luc(x), ca: true, a, l: 'Mở tờ rơi' }));

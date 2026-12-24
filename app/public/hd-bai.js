@@ -130,10 +130,10 @@
     { o: '[data-an=nvh]', kh: TR, t: 'Nhiệm vụ', d: 'Tuyến phải phát hôm nay và các ngày tới.', cho: '[data-an=nvh]' },
     v => v === 'nv' && [{ o: '.nvI[data-rid]^', kh: TR, t: 'Tuyến của bạn hôm nay', d: 'Bấm vào tuyến để xem đường và số tờ phải phát.' },
       { o: '[data-an=td]', kh: TR, t: 'Vào mục Tuyến', d: 'Khi đi phát thì mở mục này.', b: 1 },
-      { o: '.sUp^', kh: TR, t: 'Up ảnh', d: 'Phát tới đâu chụp tới đó rồi bấm UP. Mỗi chỗ 1 ảnh khác nhau, app tự phát hiện ảnh trùng.', cho: '.sUp' },
+      { o: '.sUp^', kh: TR, t: 'Up ảnh', d: 'Mỗi tuyến khoảng 10 ảnh, rải đều các đoạn, mỗi ảnh 1 chỗ khác nhau. Bật định vị để app biết bạn chụp đúng tuyến. Đủ ảnh là tự hoàn tất.', cho: '.sUp' },
       { o: '.stLead^', kh: TR, t: 'Ghi khách', d: 'Gặp khách quan tâm thì ghi tên, số điện thoại và món khách cần.' }],
     { o: '[data-an=mk]', kh: TR, t: 'Khách của tôi', d: 'Danh sách khách bạn đã xin số. Bấm để xem.', b: 1 },
-    v => v === 'nv' && { o: ['.mkCk', '.mkM'], kh: TR, t: 'Gọi lại khách', d: 'Gọi xong thì tick Đã gọi và ghi khách hẹn gì.', cho: '.mkCk' }), { mt: 'Tờ rơi', tk: 'tuyen phat roadshow khao sat khach' });
+    v => v === 'nv' && { o: '.mkQs^', kh: TR, t: 'Gọi lại trong 24 giờ', d: 'Gọi xong bấm khách nói sao: hẹn ghé, đang cân nhắc, không nghe máy… Không nghe máy thì mai app nhắc gọi lại 1 lần nữa.', cho: '.mkQs' }), { mt: 'Tờ rơi', tk: 'tuyen phat roadshow khao sat khach' });
   T('q_kk', 'Kiểm kê', 'Kiểm nhóm hàng được chia', g4, ['nv'], 'clip', 'teal', B(
     { o: '#tab-cv [data-kk-open]', t: 'Mở Kiểm kê', d: 'Được chia nhóm thì việc này hiện trong danh sách, có giờ hạn.', b: 1 },
     { o: '[data-kk=tick]^', t: 'Chọn nhóm đã kiểm', d: 'Kiểm thật xong nhóm nào mới chạm nhóm đó.', cho: '[data-kk=tick]', b: 1, lai: 1 },
@@ -318,15 +318,15 @@
     { o: '[data-sa=sang]', t: 'Thêm bài', d: 'Bài hiện ngay trong Share sáng của mọi người. Ca chiều làm ở phần dưới.' }), { di: 'bshare', mt: 'Bài share Fanpage' });
   T('qtr', 'Kiểm soát tờ rơi', 'Ảnh trùng, lỡ lịch, tiến độ', g3, ql, 'map', 'green', B(
     mq('tr', 'Tờ rơi'),
-    { o: '[data-an=ks]', kh: TR, t: 'Kiểm soát', d: 'Mục Cần kiểm tra báo ảnh trùng, ảnh chụp xa tuyến, việc quá hạn.', cho: '.ksMv' },
-    { o: ['.ksMv^', '.ksSt^'], kh: TR, t: 'Lỡ lịch phát', d: 'Dời sang ngày nhân viên đi làm, hoặc chuyển cho người khác.' },
+    { o: '[data-an=ks]', kh: TR, t: 'Kiểm soát', d: 'Mục Cần kiểm tra báo ảnh trùng, ảnh chụp xa tuyến, khách chưa gọi, việc quá hạn.', cho: '.ksMv' },
+    { o: ['.ksMv^', '.ksSt^'], kh: TR, t: 'Lỡ lịch phát', d: 'Dời sang ngày nhân viên đi làm, hoặc chuyển cho người khác. Cả đợt quá hạn thì đầu trang có nút Xếp ngày theo ca.' },
     { o: '[data-an=tdg]', kh: TR, t: 'Theo dõi', d: 'Xem bản đồ từng tuyến, ảnh đã up, roadshow và khảo sát.' },
     { o: '[data-an=kq]', kh: TR, t: 'Kết quả', d: 'Khách hàng xin được và báo cáo tuần.' }), { di: 'tr', mt: 'Tờ rơi', tk: 'roadshow khach hang' });
   T('qtrd', 'Tạo đợt phát tờ rơi', 'Chia tuyến, chia tờ theo ca', g3, ql, 'map', 'teal', B(
     ...mcf('qtr', 'Tờ rơi', 'Bấm dòng này trong Cài đặt.'),
     { o: '#dNew', kh: TR, t: 'Tạo đợt mới', d: 'Chọn ngày, số tờ, khu và nhân viên. App chia theo lịch làm việc của từng người.', cho: '#dNew' },
     { o: '.dEdit', kh: TR, t: 'Sửa, chia lại', d: 'Đổi người hoặc đổi ngày phát của từng tuyến.' },
-    { o: ['[data-sn=dot]', '[data-sn=khu]'], kh: TR, t: 'Các mục khác', d: 'Danh sách nhân viên phát, bản đồ khu và cài đặt nhắc.' }), { di: 'qtr', mt: 'Cài đặt Tờ rơi' });
+    { o: ['[data-sn=dot]', '[data-sn=khu]'], kh: TR, t: 'Các mục khác', d: 'Danh sách nhân viên phát, bản đồ khu và cài đặt số ảnh.' }), { di: 'qtr', mt: 'Cài đặt Tờ rơi' });
 
   T('qgh', 'Gán đơn giao', 'Đơn tới giờ mà chưa có người giao', q5, ql, 'send', 'orange', B(
     mq('q_gh', 'Giao hàng'),

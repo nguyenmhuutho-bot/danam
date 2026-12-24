@@ -10,14 +10,13 @@ const gio = g => fetch(URL0 + '/__gio?t=2026-12-24T' + (g || '10:05'));
 const b = await chromium.launch(); if (ANH) fs.mkdirSync(ANH, { recursive: true });
 async function chay(vai) {
   const c = await b.newContext({ viewport: { width: W, height: HH }, isMobile: W < 700, hasTouch: W < 700, serviceWorkers: 'block', colorScheme: o('toi') ? 'dark' : 'light' }), p = await c.newPage(), loi = [], goi = [];
-  if (fs.existsSync('/home/user/danam/toroi/data/core.json')) await c.route(/cdn\.jsdelivr\.net.*toroi\/data\//, r => { const f = '/home/user/danam/toroi/data/' + r.request().url().split('/data/')[1].split('?')[0]; return fs.existsSync(f) ? r.fulfill({ path: f, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' } }) : r.abort(); });
   p.on('pageerror', e => loi.push('LỖI JS ' + e.message.slice(0, 160)));
   await c.addInitScript(t => { if (!localStorage.getItem('tok')) { localStorage.setItem('tok', t); localStorage.setItem('coach3', '1'); localStorage.setItem('hd1', '1'); sessionStorage.setItem('pwLater', '1'); } }, TOK[CHEO ? 'ql' : vai]);
   await gio(); await p.goto(URL0); await p.waitForTimeout(900); await p.reload().catch(() => p.waitForTimeout(1500)); await p.waitForFunction(() => window.ME && window.APP3 && typeof S !== 'undefined' && S.state, null, { timeout: 15000 }); await p.waitForTimeout(700);
   await p.evaluate(() => { document.querySelectorAll('.urg').forEach(x => x.remove()); });
   await p.addScriptTag({ url: '/hd.js?v=thu' }); if (GHI) await p.evaluate(() => { HD5._t.MAU = {}; HD5._t.M.ghi = {}; HD5._t.bai(); }); 
   await p.waitForTimeout(400); await p.evaluate(() => HD5._t.bai());
-  p.on('request', r => { const u = r.url().replace(URL0, ''); if (!GHI && u.startsWith('/api/') && !/^\/api\/(vpp\/anh|boot)/.test(u)) goi.push(u); });
+  p.on('request', r => { const u = r.url().replace(URL0, ''); if (!GHI && u.startsWith('/api/') && !/^\/api\/(vpp\/anh|boot|trmap)/.test(u)) goi.push(u); });
   const L = (await p.evaluate(v => HD5BAI.filter(x => x.v.indexOf(v) >= 0).map(x => ({ k: x.k, gio: x.gio || '', n: x.n })), vai)).filter(x => !LOC || LOC.includes(x.k)); let truoc = await p.evaluate(() => JSON.stringify(localStorage));
   for (const T of L) {
     tong++; const ma = vai + '_' + T.k, t0 = Date.now(), log = []; if (GHI) { await gio(T.gio); await p.evaluate(() => { HD5._t.M.ghi = {}; HD5._t.M.thieu = {}; HD5._t.M.vai = ''; }); }

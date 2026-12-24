@@ -67,11 +67,11 @@ html[data-theme=dark] .hd5-b,html[data-theme=dark] .hd5-e{background:#1C1F27;col
     const f = win.fetch;
     return function (u, o) {
       const url = String((u && u.url) || u).replace(location.origin, ''), m = ((o && o.method) || 'GET').toUpperCase(), p = url.split('?')[0];
-      if (p.indexOf('/api/') !== 0) return f.apply(win, arguments);
+      if (p.indexOf('/api/') !== 0 || p === '/api/trmap') return f.apply(win, arguments);
       const T = ON && ON.T, tt = T && T.tra && T.tra[m + ' ' + p], k = khoa(m, url, o && o.body);
       if (tt !== undefined) { let b = {}; try { b = JSON.parse((o && o.body) || '{}'); } catch (e) {} const lay = x => M.ghi ? win.fetch(x, { headers: { Authorization: 'Bearer ' + that('tok') } }).then(r => r.json()) : Promise.resolve(JSON.parse(JSON.stringify(tim(x) || {}))); return Promise.resolve(typeof tt === 'function' ? tt(b, lay, url) : tt).then(j => tra(j)); }
       if (p === '/api/boot') return Promise.resolve(tra({ version: that('appv') || '' }));
-      if (!doc(m, p) || (p === '/api/rpc' && !/#(adminLogin|getState|getSummary|vsGetData|llvTabModule|adminUi)\b/.test(k)) || (p !== '/api/rpc' && m !== 'GET' && !/#app(Info|Init|Cols|Sync|Data|Lead(Mine|My|s)|Lich|Sys|Thumb|Lay|Don|AdminDangNhap|AdminLayDon|AdminHeThong)/.test(k))) return Promise.resolve(tra({ error: 'Đang xem hướng dẫn, chưa lưu gì.' }, 409));
+      if (!doc(m, p) || (p === '/api/rpc' && !/#(adminLogin|getState|getSummary|vsGetData|llvTabModule|adminUi)\b/.test(k)) || (p !== '/api/rpc' && m !== 'GET' && !/#app(Info|Init|Cols|Sync|Data|Lead(Mine|My|s)|Lich|Goi|Sys|Thumb|Lay|Don|AdminDangNhap|AdminLayDon|AdminHeThong)/.test(k))) return Promise.resolve(tra({ error: 'Đang xem hướng dẫn, chưa lưu gì.' }, 409));
       if (M.ghi) return f.apply(win, arguments).then(async r => { try { const j = await r.clone().json(); if (r.ok) M.ghi[k] = j; else M.thieu[k] = 'máy chủ: ' + (j.error || r.status); } catch (e) {} return r; });
       const j = tim(k); if (j !== undefined) return Promise.resolve(tra(j));
       M.thieu[k] = 1; return Promise.resolve(tra({ error: 'Dữ liệu ví dụ không có mục này.' }, 404));

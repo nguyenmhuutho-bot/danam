@@ -79,12 +79,12 @@ export function khRoutes(H) {
     });
     return { S, pg, tr, nhan };
   }
-  /** Tên tuyến Tờ rơi (mã khu_số → tên đường), lấy từ dữ liệu bản đồ trong repo, nhớ ở kv */
+  /** Tên tuyến Tờ rơi (mã khu_số → tên đường), lấy từ dữ liệu bản đồ trong app (bảng tr_map), nhớ ở kv */
   async function tuyen(env) {
     const c = await kvGet(env, 'kh_tuyen'); if (c && now() - c.at < 30 * 864e5) return c;
     try {
-      const j = await (await fetch('https://cdn.jsdelivr.net/gh/nguyenmhuutho-bot/danam@main/toroi/data/core.json', { signal: AbortSignal.timeout(15000) })).json(), W = KVS.map(x => x[1].normalize('NFC')), o = { at: now(), ten: {}, w: {} };
-      j.routes.forEach(r => { const w = String(r.w).normalize('NFC'); if (W.indexOf(w) < 0) return; if (r.no != null) o.ten[khongDau(w).replace(/ /g, '-') + '_' + r.no] = r.n; const l = o.w[w] = o.w[w] || []; if (l.length < 30 && l.indexOf(r.n) < 0) l.push(r.n); });
+      const R = JSON.parse((await all(env, "SELECT b FROM tr_map WHERE f='tuyen' ORDER BY i")).map(x => x.b).join('')), W = KVS.map(x => x[1].normalize('NFC')), o = { at: now(), ten: {}, w: {} };
+      R.forEach(r => { const w = String(r.w).normalize('NFC'); if (W.indexOf(w) < 0) return; if (r.no != null) o.ten[khongDau(w).replace(/ /g, '-') + '_' + r.no] = r.n; const l = o.w[w] = o.w[w] || []; if (l.length < 30 && l.indexOf(r.n) < 0) l.push(r.n); });
       await kvSet(env, 'kh_tuyen', o); return o;
     } catch (e) { console.warn('kh tuyen', e && e.message); return c || { ten: {}, w: {} }; }
   }

@@ -8,7 +8,8 @@ const MIN_CRON = '* * * * *';   // mỗi phút: nhắc tin nhắn khách chờ (
 import * as google from './google.js';
 import { RPC } from './gas/rpc.js';
 import { v3Routes } from './v3.js';
-import { toroiRoute, toroiCron } from './toroi.js';
+import { toroiRoute, toroiCron, trMap } from './toroi.js';
+import { chepCron } from './trchep.js';
 import { lichRoutes } from './lich.js';
 import { xcRoutes } from './xepca.js';
 import { vtbRoutes } from './vtb.js';
@@ -38,7 +39,7 @@ import { popupRoutes } from './popup.js';
 import { traminRoutes } from './tramin.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.63.0';
+const VERSION = '4.65.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -565,7 +566,7 @@ Object.assign(routes, overviewRoutes({ session, kvGet, kvSet, fail, PGS, vtbDem:
 Object.assign(routes, cvqlRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail }));
 const V3 = v3Routes({ weekView: LICH._weekView, session, body, kvGet, kvSet, notify, pushTo, staffNames, whoOf, visibleSql, fail, clip, unreadOf, resolveName, ADMIN_NAME });
 Object.keys(V3).forEach(k => { if (k[0] !== '_') routes[k] = V3[k]; });
-const TR = toroiRoute({ session });
+const TR = toroiRoute({ session, notify });
 const EV = eventRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail });
 Object.keys(EV).forEach(k => { if (k[0] !== '_') routes[k] = EV[k]; });
 const TUAN = tuanRoutes({ session, kvGet, kvSet, staffNames });
@@ -614,6 +615,7 @@ export default {
     if (url.pathname === '/api/zalo/hook') return CHAT._zlHook(env, req, url, ctx);
     if (url.pathname === '/api/chat/fb/cb') return CHAT._fbCb(env, url);
     if (url.pathname === '/api/chat/zalo/cb') return CHAT._zlCb(env, url);
+    if (url.pathname === '/api/trmap') return trMap(env, req, url);
     if (url.pathname === '/api/tr' && req.method === 'POST') return TR(env, req, ctx);
     if (url.pathname === '/api/pgs' && req.method === 'POST') return PGS.route(env, req);
     if (url.pathname === '/api/boot' && !ORIGIN_SAVED) { // địa chỉ app → "sub" của VAPID (Apple bắt buộc)
@@ -636,12 +638,12 @@ export default {
   },
 
   async scheduled(ev, env, ctx) {
-    if (ev.cron === MIN_CRON) { try { await CHAT._cron(env); } catch (e) { console.error('chat', e); } return; }
+    if (ev.cron === MIN_CRON) { try { await CHAT._cron(env); } catch (e) { console.error('chat', e); } try { await chepCron(env); } catch (e) { console.error('chep', e); } return; }
     if (ev.cron !== CLEAN_CRON) {   // mỗi 5 phút: nhắc việc / báo trễ / tổng kết
       try { await PC._leads(env, true); } catch (e) { console.error('pclead', e); }
       try { await runAuto(new Ctx(env), notify); } catch (e) { console.error('auto', e); }
       try { await V3._cron(env); } catch (e) { console.error('v3cron', e); }
-      try { await toroiCron(env); } catch (e) { console.error('toroi', e); }
+      try { await toroiCron(env, notify); } catch (e) { console.error('toroi', e); }
       try { await LICH._cron(env); } catch (e) { console.error('lich', e); }
       try { await PGS.cron(env); } catch (e) { console.error('pgs', e); }
       try { await XC._cron(env); } catch (e) { console.error('xc', e); }

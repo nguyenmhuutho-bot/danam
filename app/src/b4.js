@@ -5,6 +5,7 @@ import { getConfig_, readPosts_, daysRecs_, computeAlerts_, vpRows_ } from './ga
 import { rosterRange, rosterDay } from './roster.js';
 import { maMap } from './dash.js';
 import { chatStats } from './chat.js';
+import { trViec, tenTr } from './toroi.js';
 
 const now = () => Date.now();
 const clip = (s, n) => String(s == null ? '' : s).trim().slice(0, n);
@@ -164,30 +165,15 @@ export function b4Routes(H) {
 
   /* ---------- roadshow (Tờ rơi) thành việc trong danh sách hôm nay ---------- */
   async function rsDocs(env) {
-    const st = {}; (await all(env, "SELECT id,d FROM tr_doc WHERE col='staff'").catch(() => [])).forEach(r => { try { st[r.id] = JSON.parse(r.d).name || ''; } catch (e) {} });
+    const m = await tenTr(env).catch(() => ({ app: {}, ten: {} })), st = Object.assign({}, m.ten, m.app);
     return (await all(env, "SELECT id,d FROM tr_doc WHERE col='roadshow'").catch(() => [])).map(r => { try { const x = JSON.parse(r.d); return { id: r.id, date: x.date || '', time: x.time || '', done: x.status === 'xong', names: (x.staffIds || []).map(i => st[i]).filter(Boolean) }; } catch (e) { return null; } }).filter(x => x && x.date);
   }
-  /** 4.51: tuyến / điểm phát tờ rơi chưa xong, có ngày phát. Gom sẵn cho cả nhóm vào kv 10 phút 1 lần (đọc track nhiều dòng, không đọc theo từng người) */
-  async function trViec(env, day) {
-    const c = await kvGet(env, 'tr_viec'); if (c && c.day === day && now() - c.at < 600e3) return c.ds;
-    const doc = async (sql, ...a) => (await all(env, sql, ...a).catch(() => [])).map(r => { try { return Object.assign({ id: r.id }, JSON.parse(r.d)); } catch (e) { return null; } }).filter(Boolean);
-    const ds = [], cs = (await doc("SELECT id,d FROM tr_doc WHERE col='campaigns' AND d IS NOT NULL")).filter(x => (x.plan || x.spots) && (!x.deadline || x.deadline >= addDays_(day, -30)));
-    if (cs.length) {
-      const st = {}; (await doc("SELECT id,d FROM tr_doc WHERE col='staff' AND d IS NOT NULL")).forEach(x => { st[x.id] = x.name || ''; });
-      for (const x of cs) {
-        const tk = {}; (await doc("SELECT id,d FROM tr_doc WHERE col='track' AND d IS NOT NULL AND id>=? AND id<?", x.id + '__', x.id + '_`')).forEach(y => { tk[y.id] = y; });
-        const P = x.plan || {}, SP = x.spots || {};
-        Object.keys(P).forEach(r => { const p = P[r] || {}, y = tk[x.id + '__' + r] || {}, it = y.items || {}, ks = Object.keys(p.items || {}); if (!p.staff || !ks.length || (ks.every(k => it[k] && it[k].st === 'da') && !(y.rv && y.rv.s === 'lai'))) return; const d = p.day || x.deadline; if (d) ds.push([st[p.staff] || '', d, 0, '', '']); });
-        Object.keys(SP).forEach(k => { const p = SP[k] || {}, y = tk[x.id + '__spot-' + k] || {}; if (!p.date || (y.items && y.items.p && y.items.p.st === 'da')) return; (p.staffIds || []).forEach(i => ds.push([st[i] || '', p.date, 1, p.name || 'Điểm phát', p.t0 || ''])); });
-      }
-    }
-    await kvSet(env, 'tr_viec', { at: now(), day, ds }); return ds;
-  }
+  /** Việc tờ rơi của 1 người (gom sẵn trong toroi.js): tuyến hôm nay / trễ / làm lại / sắp tới, điểm phát, khách phải gọi */
   async function trCua(env, n, day) {
-    const L = (await trViec(env, day)).filter(x => x[0] && sameName(n, x[0])), T = L.filter(x => !x[2]), mai = addDays_(day, 2);
-    const o = { nay: T.filter(x => x[1] === day).length, tre: T.filter(x => x[1] < day).length, cu: T.filter(x => x[1] < day).map(x => x[1]).sort()[0] || '', sap: {}, diem: L.filter(x => x[2] && x[1] >= day && x[1] <= mai).map(x => ({ d: x[1], t: x[4], n: x[3] })) };
-    T.filter(x => x[1] > day && x[1] <= mai).forEach(x => { o.sap[x[1]] = (o.sap[x[1]] || 0) + 1; });
-    return o.nay || o.tre || o.diem.length || Object.keys(o.sap).length ? o : null;
+    const V = await trViec(env, day), L = V.ds.filter(x => x[0] === n), T = L.filter(x => !x[2]), mai = addDays_(day, 2);
+    const G = (V.goi[n] || []).slice().sort((a, b) => a - b), o = { goi: G.length ? { n: G.length, han: G[0], tre: G.filter(h => h < now()).length } : null, lai: T.filter(x => x[5]).length, nay: T.filter(x => !x[5] && x[1] === day).length, tre: T.filter(x => !x[5] && x[1] < day).length, cu: T.filter(x => !x[5] && x[1] < day).map(x => x[1]).sort()[0] || '', sap: {}, diem: L.filter(x => x[2] && x[1] >= day && x[1] <= mai).map(x => ({ d: x[1], t: x[4], n: x[3] })) };
+    T.filter(x => !x[5] && x[1] > day && x[1] <= mai).forEach(x => { o.sap[x[1]] = (o.sap[x[1]] || 0) + 1; });
+    return o.goi || o.lai || o.nay || o.tre || o.diem.length || Object.keys(o.sap).length ? o : null;
   }
   const sameName = (app, tr) => app === tr || short(app) === tr || short(app).toLowerCase() === String(tr).toLowerCase();
 
@@ -419,6 +405,7 @@ export function b4Routes(H) {
     dk.forEach(x => { const m = x.people.filter(p => !p.done); if (m.length) L.push(x.name + ' chưa xong: ' + m.map(p => short(p.n)).join(', ')); });
     try { const pg = await PGS.overview(env); L.push('PG: ' + pg.don + ' đơn' + (pg.chua.length ? ' · chưa đơn: ' + pg.chua.map(short).join(', ') : '')); } catch (e) {}
     try { const nv = SNV ? await SNV._bc(env) : ''; if (nv) L.push(nv); } catch (e) { console.warn('bc snv', e && e.message); }
+    try { const v = await trViec(env, t.date), w = {}, g = Object.keys(v.goi).filter(n => v.goi[n].some(h => h < now())); v.ds.forEach(x => { if (x[0] && x[1] <= t.date) w[x[0]] = (w[x[0]] || 0) + 1; }); const k = Object.keys(w); if (k.length) L.push('Tờ rơi chưa phát xong: ' + k.map(n => short(n) + ' ' + w[n]).join(', ')); if (g.length) L.push('Khách tờ rơi quá 24 giờ chưa gọi: ' + g.map(n => short(n) + ' ' + v.goi[n].filter(h => h < now()).length).join(', ')); } catch (e) { console.warn('bc tr', e && e.message); }
     try { const ck = CK ? await CK._bc(env) : ''; if (ck) L.push(ck); } catch (e) { console.warn('bc ck', e && e.message); }
     try { const cn = CN ? await CN._bc(env) : ''; if (cn) L.push(cn); } catch (e) { console.warn('bc cn', e && e.message); }
     const tien = await kvGet(env, 'cvql_tien');
