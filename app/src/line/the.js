@@ -1,0 +1,74 @@
+// Bot LINE · thẻ Flex kiểu mới (anh chốt mẫu 24/12): đầu thẻ navy chuyển màu, số to, nhân vật theo mức đạt, dòng từng người có thanh tiến độ, 2 nút.
+// the({t, big, sub, mood: 'gian'|'lo'|'tim', xanh, seg:[đỏ,vàng,xanh], ring:{p,c}, rows, more, o, btns, note}) → tin Flex kèm bản chữ dự phòng.
+import { setFB } from './core.js';
+
+export const MAU = { d: ['#D92D20', '#FDECEA'], v: ['#B7791F', '#FDF4DF'], x: ['#12805C', '#E3F5EC'], n: ['#0B1B3F', '#EEF1F7'], m: ['#5B6577', '#EEF1F7'] };
+const RC = { d: '#FF6B5E', v: '#F0CF7A', x: '#4ADE9C' }, HANG = ['#F4C542', '#C9D1DC', '#D9985F'], MUT = '#5B6577', INK = '#1B2333', PH = '#C9D5EA';
+/** Màu theo % (đỏ < 80, vàng 80–99, xanh ≥ 100) */
+export const clsP = p => p == null ? 'm' : p >= 100 ? 'x' : p >= 80 ? 'v' : 'd';
+/** Nhân vật theo % thấp nhất cần nói tới */
+export const moodP = p => p == null ? '' : p >= 100 ? 'tim' : p >= 80 ? 'lo' : 'gian';
+const T = (s, o) => Object.assign({ type: 'text', text: String(s == null || s === '' ? ' ' : s).slice(0, 1000), size: '14px', color: INK, wrap: true }, o);
+const B = (contents, o) => Object.assign({ type: 'box', layout: 'vertical', contents }, o);
+const px = n => n + 'px';
+const tron = (w, x) => B([{ type: 'filler' }], Object.assign({ position: 'absolute', width: px(w), height: px(w), cornerRadius: px(w / 2), backgroundColor: '#FFFFFF0D' }, x));
+
+function dau(k, c) {
+  const mood = k.mood && c.origin, chu = [T(k.t, { size: '12px', weight: 'bold', color: '#F0CF7A' }), T(k.big, { size: String(k.big).length > 12 ? '24px' : '34px', weight: 'bold', color: '#FFFFFF', margin: 'sm', adjustMode: 'shrink-to-fit', wrap: String(k.big).length > 18 })];
+  if (k.sub) chu.push(T(k.sub, { size: '13px', color: k.xanh ? '#D5F2E6' : PH, margin: 'xs' }));
+  const L = [tron(150, { offsetEnd: '-40px', offsetTop: '-50px' }), tron(56, { offsetEnd: '78px', offsetTop: '34px' })];
+  if (k.ring && c.origin) {
+    L.push(B([
+      B([{ type: 'image', url: c.origin + '/api/line/vong?p=' + Math.max(0, Math.min(100, Math.round(k.ring.p))) + '&c=' + k.ring.c, size: 'full', aspectRatio: '1:1' }, B([T(k.ring.p + '%', { size: '19px', weight: 'bold', color: '#FFFFFF', align: 'center', wrap: false })], { position: 'absolute', offsetTop: '0px', offsetStart: '0px', width: '92px', height: '92px', justifyContent: 'center' })], { width: '92px', height: '92px', flex: 0 }),
+      B(chu, { justifyContent: 'center' })], { layout: 'horizontal', spacing: '14px', alignItems: 'center' }));
+  } else L.push(B(chu, mood ? { paddingEnd: '96px' } : {}));
+  if (mood && !k.ring) L.push(B([{ type: 'image', url: c.origin + '/bot-' + k.mood + '.png', size: 'full', aspectRatio: '1:1', aspectMode: 'fit', animated: true }], { position: 'absolute', offsetEnd: '6px', offsetTop: '8px', width: '104px', height: '104px' }));
+  if (k.seg && k.seg.reduce((a, b) => a + b, 0)) {
+    const s = k.seg.map((n, i) => ({ n, c: Object.values(RC)[i], l: (k.segT || ['dưới 80%', 'gần đạt', 'đã đạt'])[i] }));
+    L.push(B(s.filter(x => x.n).map(x => B([{ type: 'filler' }], { flex: x.n, height: '8px', cornerRadius: '4px', backgroundColor: x.c })), { layout: 'horizontal', spacing: '4px', margin: '18px' }),
+      B(s.map((x, i) => B([B([{ type: 'filler' }], { width: '8px', height: '8px', cornerRadius: '4px', backgroundColor: x.c, flex: 0 }), T(x.n + ' ' + x.l, { size: '12px', color: '#FFFFFF', flex: 0, wrap: false })], { layout: 'horizontal', spacing: '5px', alignItems: 'center', flex: 0 })), { layout: 'horizontal', justifyContent: 'space-between', margin: '7px' }));
+  }
+  return B(L, { paddingAll: '16px', paddingTop: '18px', paddingBottom: '18px', background: { type: 'linearGradient', angle: '135deg', startColor: k.xanh ? '#0A4A38' : '#0B1B3F', endColor: k.xanh ? '#159067' : '#1F4080' } });
+}
+/** 1 dòng: {n tên, s dòng nhỏ, v chữ trong viên, c màu, p thanh tiến độ %, hang 1-3, pic, i chữ trong vòng tròn, h câu hỏi khi bấm} */
+function dong(r) {
+  const c = MAU[r.c || 'n'], g = r.hang && r.hang <= 3, chu = r.hang ? String(r.hang) : r.i || (String(r.n).replace(/^[^\p{L}\p{N}]+/u, '')[0] || '•').toUpperCase();
+  const av = B([r.pic && !r.hang ? { type: 'image', url: r.pic, size: 'full', aspectRatio: '1:1', aspectMode: 'cover' } : T(chu, { size: '16px', weight: 'bold', align: 'center', color: g ? '#3A2A05' : c[0], wrap: false })], { width: '40px', height: '40px', cornerRadius: '20px', flex: 0, justifyContent: 'center', backgroundColor: g ? HANG[r.hang - 1] : c[1] });
+  const tren = [T(r.n, { size: '15px', weight: 'bold', flex: 1, gravity: 'center' })];
+  if (r.v != null && r.v !== '') tren.push(B([T(r.v, { size: '14px', weight: 'bold', color: c[0], wrap: false, align: 'center' })], { flex: 0, cornerRadius: '14px', backgroundColor: c[1], paddingStart: '10px', paddingEnd: '10px', paddingTop: '2px', paddingBottom: '2px' }));
+  const G = [B(tren, { layout: 'horizontal', alignItems: 'center', spacing: '6px' })];
+  if (r.p != null) { const w = Math.max(0, Math.min(100, Math.round(r.p))); G.push(B(w ? [B([{ type: 'filler' }], { width: w + '%', height: '6px', cornerRadius: '3px', backgroundColor: c[0] })] : [{ type: 'filler' }], { height: '6px', cornerRadius: '3px', backgroundColor: '#E8ECF2', margin: '6px' })); }
+  if (r.s) G.push(T(r.s, { size: '12px', color: MUT, margin: r.p != null ? '4px' : '2px' }));
+  return B([av, B(G, { flex: 1, justifyContent: 'center' })], Object.assign({ layout: 'horizontal', spacing: '11px', alignItems: 'center', paddingTop: '11px', paddingBottom: '11px' }, r.h ? { action: hoi(r.n, r.h) } : {}));
+}
+/** Nút / dòng bấm: gửi câu hỏi cho bot qua postback (không hiện thêm chữ lạ trong nhóm) */
+const hoi = (label, cau) => ({ type: 'postback', label: String(label).slice(0, 20), data: 'h=' + String(cau).slice(0, 280), displayText: String(cau).slice(0, 280) });
+
+export function the(k, c) {
+  const rows = (k.rows || []).slice(0, 10), du = (k.rows || []).length - rows.length, L = [];
+  if (k.note) L.push(T(k.note, { size: '13px', color: MUT, margin: '10px' }));
+  if (k.o) for (let i = 0; i < k.o.length; i += 2) L.push(B(k.o.slice(i, i + 2).map(x => B([T(x[0], { size: '21px', weight: 'bold', color: MAU[x[2] || 'n'][0], adjustMode: 'shrink-to-fit', wrap: false }), T(x[1], { size: '12px', color: '#4A5468' })], { flex: 1, cornerRadius: '12px', paddingAll: '10px', paddingStart: '12px', backgroundColor: MAU[x[2] || 'n'][1] })), { layout: 'horizontal', spacing: '9px', margin: i ? '9px' : '12px' }));
+  rows.forEach((r, i) => { if (i || k.o) L.push({ type: 'separator', color: '#EEF1F5', margin: i ? 'none' : '12px' }); L.push(dong(r)); });
+  if (du > 0 || k.more) L.push({ type: 'separator', color: '#EEF1F5' }, T(k.more || 'và ' + du + ' ' + (k.dv || 'bạn') + ' nữa', { size: '12px', color: MUT, align: 'center', margin: '10px' }));
+  if (!L.length) L.push(T(k.trong || 'Không có gì cần xử lý.', { size: '14px', color: MUT, margin: '10px' }));
+  const bt = (k.btns || []).slice(0, 2).filter(x => x.h || c.origin), b = { type: 'bubble', size: 'mega', header: dau(k, c), body: B(L, { paddingStart: '16px', paddingEnd: '16px', paddingTop: '4px', paddingBottom: bt.length ? '6px' : '16px', backgroundColor: '#FFFFFF' }) };
+  if (bt.length) b.footer = B(bt.map((x, i) => B([T(x.l, { size: '13px', weight: 'bold', align: 'center', color: i ? '#0B1B3F' : '#FFFFFF', wrap: false })], { flex: 1, cornerRadius: '11px', paddingAll: '10px', backgroundColor: i ? '#EEF1F7' : '#0B1B3F', action: x.h ? hoi(x.l, x.h) : { type: 'uri', label: x.l.slice(0, 20), uri: c.origin + (x.u || '/') } })), { layout: 'horizontal', spacing: '8px', paddingStart: '16px', paddingEnd: '16px', paddingTop: '4px', paddingBottom: '16px', backgroundColor: '#FFFFFF' });
+  const alt = k.t + ': ' + k.big + (k.sub ? ' (' + k.sub + ')' : '');
+  return setFB({ type: 'flex', altText: alt.slice(0, 380), contents: b }, { type: 'text', text: [alt].concat(k.note || [], (k.o || []).map(x => x[1] + ': ' + x[0]), rows.map(r => '• ' + r.n + (r.v ? ': ' + r.v : '') + (r.s ? ' (' + r.s + ')' : '')), du > 0 ? 'và ' + du + ' nữa' : []).join('\n').slice(0, 4900) });
+}
+
+/* ---------- hình vòng tròn % (PNG dựng tại chỗ, máy LINE tải về) ---------- */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+const chunk = (ty, d) => { const o = new Uint8Array(12 + d.length), v = new DataView(o.buffer); v.setUint32(0, d.length); for (let i = 0; i < 4; i++) o[4 + i] = ty.charCodeAt(i); o.set(d, 8); v.setUint32(8 + d.length, crc(o.subarray(4, 8 + d.length))); return o; };
+export async function vong(p, mau) {
+  const S = 208, R = 85, W = 11.5, C0 = S / 2, col = RC[mau] || RC.v, rgb = [1, 3, 5].map(i => parseInt(col.substr(i, 2), 16)), end = Math.max(0, Math.min(100, +p || 0)) / 100 * 2 * Math.PI, raw = new Uint8Array((S * 4 + 1) * S);
+  const phu = d => Math.max(0, Math.min(1, W - d + 0.5)), dau2 = [[C0, C0 - R], [C0 + R * Math.sin(end), C0 - R * Math.cos(end)]];
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const dx = x + 0.5 - C0, dy = y + 0.5 - C0, r = Math.hypot(dx, dy), nen = phu(Math.abs(r - R)) * 0.15; let a = Math.atan2(dx, -dy); if (a < 0) a += 2 * Math.PI;
+    let c = end > 0 && a <= end ? phu(Math.abs(r - R)) : 0; if (end > 0) dau2.forEach(q => { c = Math.max(c, phu(Math.hypot(x + 0.5 - q[0], y + 0.5 - q[1]))); });
+    const A = c + nen * (1 - c), i = y * (S * 4 + 1) + 1 + x * 4; for (let k = 0; k < 3; k++) raw[i + k] = A ? Math.round((rgb[k] * c + 255 * nen * (1 - c)) / A) : 0; raw[i + 3] = Math.round(A * 255);
+  }
+  const z = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer()), h = new Uint8Array(13), v = new DataView(h.buffer); v.setUint32(0, S); v.setUint32(4, S); h[8] = 8; h[9] = 6;
+  const P = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', h), chunk('IDAT', z), chunk('IEND', new Uint8Array(0))], o = new Uint8Array(P.reduce((s, x) => s + x.length, 0)); let i = 0; P.forEach(x => { o.set(x, i); i += x.length; }); return o;
+}

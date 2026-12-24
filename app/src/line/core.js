@@ -156,9 +156,11 @@ export function period(a, today, def) {
 export const nm = n => '\u0001' + n + '\u0002';
 const plainT = (s, at) => String(s).replace(/\u0001([^\u0001\u0002]*)\u0002/g, (m, n) => (at ? '@' : '') + n);
 const FALLBACK = new WeakMap();
+/** Bản chữ gửi thay khi LINE từ chối tin này */
+export const setFB = (msg, plain) => { FALLBACK.set(msg, plain); return msg; };
 /** Chữ có dấu nm(tên) → tag thật nếu tên đã ghép tài khoản LINE (map tên/uid → uid) */
-export function textMsg(text, map) {
-  text = String(text || '');
+export function textMsg(text, map, mem) {
+  const goc = text = String(text || '');
   const subs = {}, esc = s => s.replace(/\{/g, '{{').replace(/\}/g, '}}');
   let n = 0, out = '';
   text.split(/(\u0001[^\u0001\u0002]*\u0002)/).forEach(p => {
@@ -169,7 +171,7 @@ export function textMsg(text, map) {
   const plain = { type: 'text', text: plainT(text).slice(0, 4900) || ' ' };
   if (!n || out.length > 4900) return plain;
   const msg = { type: 'textV2', text: out, substitution: subs };
-  FALLBACK.set(msg, plain);
+  FALLBACK.set(msg, mem ? textMsg(goc, Object.fromEntries(Object.entries(map).filter(x => mem.has(x[1])))) : plain);
   return msg;
 }
 
@@ -184,7 +186,7 @@ function fxRow(r) {
 export function bubble(card) {
   const b = {
     type: 'bubble', size: 'mega',
-    header: { type: 'box', layout: 'vertical', backgroundColor: card.color || C.navy, paddingAll: '14px', contents: [fxText(card.title, { color: '#ffffff', weight: 'bold', size: 'md' })].concat(card.sub ? [fxText(card.sub, { color: '#E2E8F0', size: 'xs', margin: 'xs' })] : []) },
+    header: { type: 'box', layout: 'vertical', ...(card.color && card.color !== C.navy ? { backgroundColor: card.color } : { background: { type: 'linearGradient', angle: '135deg', startColor: '#0B1B3F', endColor: '#1F4080' } }), paddingAll: '14px', contents: [fxText(card.title, { color: '#ffffff', weight: 'bold', size: 'md' })].concat(card.sub ? [fxText(card.sub, { color: '#E2E8F0', size: 'xs', margin: 'xs' })] : []) },
     body: { type: 'box', layout: 'vertical', paddingAll: '14px', spacing: 'none', contents: (card.rows.length ? card.rows : [{ note: 'Chưa có dữ liệu.' }]).slice(0, 90).map(fxRow) }
   };
   const f = (card.btns || []).map(x => ({ type: 'button', style: x.main ? 'primary' : 'secondary', height: 'sm', flex: 1, action: x.action || { type: 'message', label: x.label.slice(0, 20), text: x.text } })).map((x, i) => (card.btns[i].main ? Object.assign(x, { color: C.navy }) : x));
@@ -208,8 +210,13 @@ export async function sendMsgs(token, kind, base, msgs, quick) {
   msgs = msgs.filter(Boolean).slice(0, 5);
   if (!msgs.length) return { ok: true };
   const pack = (l, q) => { l = l.map(m => Object.assign({}, m)); if (q && q.length) l[l.length - 1].quickReply = { items: q }; return Object.assign({}, base, { messages: l }); };
-  let r = await lineApi(token, 'POST', 'message/' + kind, pack(msgs, quick));
-  if (!r.ok && r.code === 400 && (quick || msgs.some(m => FALLBACK.has(m))) && !/reply token/i.test(r.msg)) r = await lineApi(token, 'POST', 'message/' + kind, pack(msgs.map(m => FALLBACK.get(m) || m)));
+  let r = await lineApi(token, 'POST', 'message/' + kind, pack(msgs, quick)), q = quick;
+  // Bị từ chối thì chỉ thay đúng tin LINE chê (đọc trong lỗi); không rõ tin nào thì thay hết
+  for (let i = 0; i < 3 && !r.ok && r.code === 400 && (q || msgs.some(m => FALLBACK.has(m))) && !/reply token/i.test(r.msg); i++) {
+    const hong = new Set([...String(r.msg).matchAll(/messages\[(\d+)\]/g)].map(x => +x[1])), co = [...hong].some(k => msgs[k] && FALLBACK.has(msgs[k]));
+    console.warn('LINE ' + kind + ' thử lại: ' + r.msg.slice(0, 300)); msgs = msgs.map((m, k) => (!co || hong.has(k)) && FALLBACK.get(m) || m); if (!co) q = null;
+    r = await lineApi(token, 'POST', 'message/' + kind, pack(msgs, q));
+  }
   if (!r.ok) console.error('LINE ' + kind + ': ' + r.code + ' ' + r.msg);
   return r;
 }

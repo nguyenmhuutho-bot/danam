@@ -7,6 +7,7 @@ import { rosterDay } from '../roster.js';
 import * as google from '../google.js';
 import { C, dm, nm, norm, short, parseStaff, parseMany, parseDue, dueTxt, period, flexMsg, lineContent, lh3, monthEnd } from './core.js';
 import { ttStats } from './tb.js';
+import { loiMoi } from './gt.js';
 
 const EVID_MIN = 3, EVID_MAX = 5, NOP_MIN = 10;
 const REC_DEF = '{icon} {loai} #{ma} · {tag}\n{noi_dung}\nT{thang}: {thong_ke}';
@@ -44,8 +45,8 @@ export async function record(X, type, args) {
     if (need) await viecNew(X, { kind: 'bb', staff: n, text: 'Nộp biên bản ' + type.label + ': ' + p.content, due, vp: id });
     else await X.notify({ kind: 'gn', title: type.label + ' #' + id, body: p.content, url: '/#vp', staff: [n], admin: false, force: true }).catch(e => console.warn('vp notify', e && e.message));
   }
-  await X.tamSet('anh:' + X.uid, { t: 'vp', id: ids[0], ids }, EVID_MIN * 60);
-  return X.say((nhieu ? now.hm + ' · ' + dm(now.date) + '\n' + type.icon + ' ' + type.label + ' · ' + ids.length + ' người\nNội dung: ' + p.content + '\n\n' : '') + out.join('\n') + (need ? '\n📝 Biên bản: nộp trước ' + dueTxt(due, now.date) + '. Gõ #bb rồi gửi ảnh.' : ''));
+  await X.tamSet('anh:' + X.uid, { t: 'vp', id: ids[0], ids }, EVID_MIN * 60); X.vua = { vp: ids, ten: p.staff, nd: p.content };
+  return X.say((nhieu ? now.hm + ' · ' + dm(now.date) + '\n' + type.icon + ' ' + type.label + ' · ' + ids.length + ' người\nNội dung: ' + p.content + '\n\n' : '') + out.join('\n') + (need ? '\n📝 Biên bản: nộp trước ' + dueTxt(due, now.date) + '. Gõ #bb rồi gửi ảnh.' : '') + (X.doi ? '\nCần giải trình. ' + loiMoi(X.doi.due, X) : ''));
 }
 export const bbOn = (X, type) => (X.cfg.bb || []).indexOf(type.id) >= 0 || (!X.cfg.bb && /xlkl/i.test(type.label));
 function bbDue(X, content) {
@@ -159,6 +160,7 @@ export async function giao(X, args) {
   const due = d ? d.due : (X.now.min >= 21 * 60 ? addDays_(X.now.date, 1) : X.now.date) + ' 22:00', L = [];
   if (due <= X.now.date + ' ' + X.now.hm) return X.say('⚠️ Hạn ' + dueTxt(due, X.now.date) + ' đã qua.' + vd);
   for (const n of p.staff) L.push({ n, v: await viecNew(X, { kind: 'giao', staff: n, text, due }) });
+  X.vua = { viec: L.map(x => x.v.id) };
   return X.say('📌 Giao việc ' + L.map(x => '#' + x.v.id + ' · ' + nm(x.n)).join(', ') + '\n' + text + '\nHạn ' + dueTxt(due, X.now.date) + (d ? '' : ' (chưa ghi hạn, lấy mặc định)') + '\nXong thì gõ #xong rồi gửi ảnh.');
 }
 async function openOf(X, where, ...a) { await syncApp(X.env); return (await X.env.DB.prepare('SELECT * FROM line_viec WHERE done=0' + where + ' ORDER BY due, id').bind(...a).all()).results || []; }

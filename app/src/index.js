@@ -8,7 +8,7 @@ const MIN_CRON = '* * * * *';   // mỗi phút: nhắc tin nhắn khách chờ (
 import * as google from './google.js';
 import { RPC } from './gas/rpc.js';
 import { v3Routes } from './v3.js';
-import { toroiRoute, toroiCron, trMap } from './toroi.js';
+import { toroiRoute, toroiCron, trMap, toroiToday } from './toroi.js';
 import { chepCron } from './trchep.js';
 import { lichRoutes } from './lich.js';
 import { xcRoutes } from './xepca.js';
@@ -39,7 +39,7 @@ import { popupRoutes } from './popup.js';
 import { traminRoutes } from './tramin.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.65.0';
+const VERSION = '4.66.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -169,8 +169,17 @@ async function newSession(env, role, name, ua) {
     .bind(token, role, name, now(), now(), role, name, now() - 3 * 864e5, clip(ua, 200)).run();
   return token;
 }
+/** Bot LINE gọi thẳng các API trong app: phiên gắn vào chính đối tượng Request vừa tạo, bên ngoài không giả được. who = tên người ra lệnh có tài khoản quản lý */
+const TRONG = new WeakMap();
+async function goiTrong(env, key, o = {}) {
+  const [method, path] = key.split(' '), url = new URL('https://trong' + path); Object.keys(o.q || {}).forEach(k => url.searchParams.set(k, o.q[k]));
+  const req = new Request(url, o.body ? { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o.body) } : { method });
+  TRONG.set(req, { token: '', role: o.who ? 'staff' : 'admin', name: o.who || 'ADMIN', level: 2, read_id: 0, last: now() });
+  return routes[key](env, req, url);
+}
 /** Phiên hiện tại: { token, role:'admin'|'staff', name, level: 0|1|2, read_id } */
 async function session(env, req, needLevel) {
+  const trong = TRONG.get(req); if (trong) { if (needLevel && trong.level < needLevel) fail(403, 'Chưa đủ quyền.'); return trong; }
   const m = /^Bearer\s+(\S+)$/.exec(req.headers.get('Authorization') || '');
   const s = m ? await env.DB.prepare('SELECT * FROM sessions WHERE token=?').bind(m[1]).first() : null;
   if (!s) fail(401, 'Phiên đăng nhập đã hết, vui lòng đăng nhập lại.');
@@ -591,7 +600,7 @@ Object.keys(DASH).forEach(k => { if (k[0] !== '_') routes[k] = DASH[k]; });
 Object.assign(routes, popupRoutes({ session, body, kvGet, kvSet, fail, gemini: DASH._gemini }), traminRoutes({ session, body, fail, VERSION, ADMIN_NAME, ADMIN_SHOW }));
 const CHAT = chatRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, PC, ADMIN_SHOW });
 Object.keys(CHAT).forEach(k => { if (k[0] !== '_') routes[k] = CHAT[k]; });
-const LINE = lineRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, B4, DASH });
+const LINE = lineRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, B4, DASH, CCA, PGS, toroiToday, goi: goiTrong, CHATDUTY: async env => [await CHAT._duty(env)].filter(Boolean) });
 Object.keys(LINE).forEach(k => { if (k[0] !== '_') routes[k] = LINE[k]; });
 Object.assign(routes, timRoutes({ session, kvGet, staffNames, fail, ADMIN_SHOW, CHAT, B4, PC }));
 

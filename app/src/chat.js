@@ -1327,6 +1327,7 @@ export function chatRoutes(H) {
   return {
     _canUse: canUse,
     /** Số khách đang chờ trả lời, cho bảng Cuối ca của Leader ngày (null = chưa kết nối kênh nào) */
+    _duty: duty,
     _cho: async env => { const s = await secOf(env); if (!fbOn(s) && !zlOn(s)) return null; return ((await first(env, "SELECT COUNT(*) n FROM chat_conv WHERE wait_since>0 AND st='open' AND last_at>?", now() - 30 * 864e5)) || {}).n || 0; },
     /** Thử hỏi máy (AI): { q, x } → câu máy sẽ trả lời, không gửi cho ai */
     'POST /api/chat/ai/test': async (env, req) => {

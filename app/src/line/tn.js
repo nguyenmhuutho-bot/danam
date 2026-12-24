@@ -1,0 +1,196 @@
+// Bot LINE · hiểu câu nói tự nhiên bằng từ khoá (không đọc ghi dữ liệu, không gọi AI). Thử: node app/tools/thu-line.mjs
+// hieu(câu, {staff, tagged, now, ctx, gt}) → {k: 'xem'|'loc'|'mon'|'nv'|'doi'|'gt'|'lenh'|'gui'|'gan'|'duyet'|'nhac'|'huy'|'hoilai', …} hoặc null (nhờ AI chọn).
+import { fold, norm, parseStaff, parseDue, findDay } from './core.js';
+
+const GTW = '(?:giai trinh|phan hoi|tra loi|giai thich|bao cao lai|bao lai|rep)';
+/** Câu đòi trả lời */
+const DOI = new RegExp('(?:(?:va|thi|hay|phai|can|nho)\\s+)?(?:yeu cau\\s+)?(?:giai trinh|giai thich|trinh bay|phan hoi|bao cao lai|bao lai|tra loi|rep)(?:\\s+(?:lai|ly do|ro|ro rang|ngay|gap|giup|cho|voi|anh|chi|em|quan ly|xong))*|(?:noi|bao|cho)\\s+(?:cho\\s+)?(?:anh|chi|em|quan ly)\\s+(?:nghe|biet|ro)(?:\\s+(?:ly do|nguyen nhan))?|(?:cho\\s+)?(?:biet\\s+)?(?:ly do|nguyen nhan)(?:\\s+(?:gi|sao))?|(?:huong|cach) (?:xu ly|khac phuc)|tinh sao|(?:se\\s+)?lam (?:gi|sao) de dat|cam ket voi (?:anh|chi|em)|yeu cau$', 'g');
+const SAO = /\b(vi sao|tai sao|sao (lai|ma|vay|the|thap|it|chua|yeu|kem|khong|ko|k|te)|(thap|it|yeu|kem|te|tre) (the|vay|qua)( vay)?$|\bsao (?!roi|the nao|nay|hom)\S.* (vay|the)$)/;
+const DAU = /^(noi|cho|bao)\s+(cho\s+)?(anh|chi|em|toi)\s+(nghe|biet|xem|ro|hoi)(\s+(la|ve|thu|coi|xem|biet))*\s+/;
+const DEM = /^(?:(?:bot|em|e|ban)\s+(?:oi\s*)?[,:]?\s*)+|^(?:hey|alo|ê)\s+/;
+const DUOI = /(?:\s+(?:giup|dum|gium|ho)(?:\s+(?:anh|chi|em|a|e))?|\s+cho\s+(?:anh|chi|em)|\s+(?:nhe|nha|nhi|voi|di em|em oi|em|a|ạ|di))+$/;
+/** Chữ dễ nhầm với tên người khi gõ không dấu / trùng chữ */
+const NHAM = /^(ly do|danh sach|danh gia|thu ngan|thu may|thu [2-7]\b|thu (hai|ba|tu|nam|sau|bay)\b|thu tien|thu no|lan (nay|truoc|sau|dau)|an toan|nhi dong|hoa don|vinh danh|hien (tai|nay|dang|gio)|ha gia|minh (la|hoi|can)|phuc vu|chi (tiet|tieu)|binh (luan|thuong)|hanh (dong|chinh)|chau a|ngan hang|tu van|hong biet|linh kien|linh dong|linh hoat)/;
+
+/** Tên nhân viên nằm ở bất kỳ đâu trong câu → {ten: [], con: phần chữ còn lại, err} */
+export function timTen(text, tagged, staff) {
+  const W = String(text || '').split(/\s+/).filter(Boolean), dau = /[\u0300-\u036f]|đ/i.test(text.normalize('NFD')), ten = [], con = []; let err = '';
+  if (tagged && tagged.length) return { ten: [...new Set(tagged)], con: W.join(' '), err };
+  for (let i = 0; i < W.length;) {
+    const sub = W.slice(i).join(' '), w = W[i].replace(/^[,(]+|[,.?!:)]+$/g, '');
+    let p = null;
+    if (/^\p{L}/u.test(w) && !(i && /^(xu|quan|ho tro|dai|dia|vat)$/.test(norm(W[i - 1]))) && !NHAM.test(norm(sub)) && (dau || /^\p{Lu}/u.test(w) || W.length <= 6)) p = parseStaff(sub.replace(/^([^\s?!.]+(?:\s+\(?\d+\)?)?)[?!.]+/, '$1'), null, staff);
+    // "bạn/em/anh Vũ": parseStaff tự bỏ chữ xưng; ở đây chỉ nhận khi chữ hiện tại đúng là tên
+    if (p && !p.err && !norm(p.staff.replace(/\s*\(.*\)\s*$/, '')).startsWith(norm(w).split(' ')[0])) p = null;
+    if (p && p.err && /trùng tên/.test(p.err)) { err = p.err; p = null; }
+    if (p && !p.err) {
+      if (ten.indexOf(p.staff) < 0) ten.push(p.staff);
+      let n = norm(p.staff.replace(/\s*\(.*\)\s*$/, '')).split(' ').length; const so = /\((\d+)\)/.exec(p.staff);
+      if (so && W[i + n] && W[i + n].replace(/\D/g, '') === so[1]) n++;
+      i += n; if (/,$/.test(W[i - 1])) con.push(','); continue;
+    }
+    con.push(W[i]); i++;
+  }
+  return { ten, con: con.join(' ').replace(/(^|\s)(,|và|va)(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim(), err };
+}
+/** Tách phần đòi giải trình + hạn khỏi câu → {doi, due, rest} (rest giữ dấu) */
+export function catDoi(text, now, chat) {
+  let t = String(text || '').normalize('NFC'), due = '', doi = false; const re = new RegExp(DOI.source, 'g'); let f = fold(t);
+  const M = [...f.matchAll(re)].filter(m => (!m.index || /[\s,.;:?!]/.test(f[m.index - 1])) && !/^\p{L}/u.test(f.slice(m.index + m[0].length)));
+  if (M.length) {
+    doi = true;
+    const d = parseDue(t, now, '22:00') || (/\b\d{1,2}\s*(h|g|gio|:\d\d)/.test(f) && parseDue(t.replace(/(\d{1,2}\s*(?:h|g|giờ|:\d\d))/i, 'trước $1'), now, '22:00')); if (d) { due = d.due; t = d.rest; f = fold(t); }
+    [...f.matchAll(new RegExp(DOI.source, 'g'))].reverse().forEach(m => { if ((!m.index || /[\s,.;:?!]/.test(f[m.index - 1])) && !/^\p{L}/u.test(f.slice(m.index + m[0].length))) t = t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length); });
+  } else if (!chat && SAO.test(norm(t).replace(/[?!.]+$/, ''))) doi = true;
+  return { doi, due, rest: t.replace(/\s+/g, ' ').replace(/^[\s,.;:?!\-–]+|[\s,.;:\-–]+$/g, '').replace(/,\s*(và|va|thì|thi)?$/i, '').trim() };
+}
+
+const CHUDE = [
+  ['homnay', /can xu ly|tinh hinh|co gi (moi|can|khong|ko|k|chua|gap)|^co gi$|hom nay co gi|tong hop|tong quan|viec gi (dang|can)/],
+  ['quyst', /quy (sieu thi|st)\b|so du|khoan chi|thu quy/], ['quy', /giu tien|cam tien|tien mat|kiem quy|nop tien|tien (nv|nhan vien)|giu bao nhieu/],
+  ['congno', /cong no|chua thu|con no(?! viec)|don no|no tien|no bill|nop bill/], ['don', /chua gan|don giao|don (hang )?chua|gan don/],
+  ['event', /\bevent\b/], ['khach', /khach.*(cho|nhan|hoi|inbox|tra loi|rep|phan hoi)|(tra loi|rep|phan hoi) khach|tin nhan|inbox|hop thu/],
+  ['cuoica', /cuoi ca|thu ngan|leader|ban giao ca|bao cao kho|\bkho\b/], ['kiemke', /kiem ke/], ['toroi', /to roi|roadshow|phat to\b/], ['vpp', /\bvpp\b|van phong pham/],
+  ['camket', /cam ket/], ['chuyencan', /chuyen can/], ['tuongtac', /tuong tac|im lang|im re|nhan nhieu/],
+  ['vipham', /vi pham|bi (ghi )?loi|bi phat|so loi|(co|may|bao nhieu|bi) loi|loi (gi|nao|thang|tuan)|danh sach loi|ai loi/],
+  ['viec', /bien ban|viec (da |duoc )?giao|viec (dang |con )?cho|giao viec/], ['danam', /(da|chua) nam( thong bao)?/],
+  ['baocao', /\bshare\b|ve sinh|tiktok|truyen thong|viec hang ngay|tre viec|chua lam|bao cao hom nay/], ['duyet', /cho duyet|can duyet|duyet|xin off|khieu nai/],
+  ['pg', /\bpg\b/], ['maycu', /may cu/], ['cong', /xac nhan cong/], ['cvql', /\bcvql\b/],
+  ['lich', /ai (di )?lam|ai truc|lich|\bca (sang|toi|chieu|may|nao|[1-6])\b|\bnghi\b|\boff\b|di lam|lam ca/], ['cuoingay', /cuoi ngay/], ['ctnv', /thi dua|\bmon\b/],
+  ['doso', /(thang nay|luy ke|ca thang|thang).*(ban|doanh|target|dat|sao|the nao|bao nhieu|roi)|(ban|doanh|target|dat|du kien).*(thang|luy ke)|^(thang nay|luy ke|target|du kien)/],
+  ['realtime', /ban (duoc|bao nhieu|toi dau|sao|the nao)|doanh (thu|so)|realtime|\b(dt|ds)\b|bao nhieu tien|bao nhieu phan tram|xep hang/], ['hoiquy', /\bquy\b/], ['viec', /^viec/]
+];
+export const chuDe = s => (CHUDE.find(x => x[1].test(s)) || [''])[0];
+const ngayOf = (s, today) => /hom qua/.test(s) ? 'qua' : /thang|luy ke|du kien/.test(s) ? 'thang' : 'nay';
+
+/** Lọc theo %: {op:'<'|'>'|'bot'|'top', so} */
+function phanTram(s) {
+  let m;
+  if ((m = /\b(duoi|thap hon|chua (?:toi|duoc|dat)|nho hon|kem|khong (?:toi|dat))\s*(\d{1,3})\s*(%|phan tram)?(?!\s*(tr|trieu|h|gio|:|\/|\d|k\b))/.exec(s))) return { op: '<', so: +m[2] };
+  if ((m = /\b(tren|hon|vuot|tu|dat)\s*(\d{2,3})\s*(%|phan tram)(?!\d)/.exec(s))) return { op: '>', so: +m[2] };
+  if ((m = /(?:(\d{1,2})\s*)?(?:ban|nguoi|nv|nhan vien|dua)?\s*(?:ban\s+|co\s+|dang\s+|doanh (?:so|thu)\s+)*(thap|yeu|kem|it|cuoi) (?:nhat|bang)/.exec(s))) return { op: 'bot', so: +m[1] || (/\bai\b/.test(s) ? 1 : 3) };
+  if ((m = /(?:(\d{1,2})\s*)?(?:ban|nguoi|nv|nhan vien|dua)?\s*(?:ban\s+|co\s+|dang\s+|doanh (?:so|thu)\s+)*(cao|gioi|tot|nhieu|dung) (?:nhat|dau)/.exec(s)) && !/loi|tien|tin/.test(s)) return { op: 'top', so: +m[1] || (/\bai\b/.test(s) ? 1 : 3) };
+  if ((m = /\btop\s*(\d{1,2})/.exec(s))) return { op: 'top', so: +m[1] };
+  if (/\b(ai|may ban|cac ban|nhung ban|ban nao|nguoi nao|nhung ai|bao nhieu ban|may nguoi)\b/.test(s)) {
+    if (/chua (dat|du|ve dich|ve target)|khong dat|ko dat|k dat|\bhut\b|rot target|thieu (doanh|target|chi tieu)/.test(s)) return { op: '<', so: 100 };
+    if (/(da |dang )?(dat|du|vuot|ve) (target|chi tieu|dich|muc tieu|doanh)|\bdat (chua|roi)$|ve dich/.test(s)) return { op: '>', so: 100 };
+  }
+  return null;
+}
+
+export function hieu(raw, o) {
+  o = o || {}; const staff = o.staff || [], tagged = o.tagged || [], ctx = o.ctx || null, now = o.now, coGt = !!o.gt;
+  let t = String(raw || '').normalize('NFC').replace(/\s+/g, ' ').trim(), f = fold(t);
+  const cat = re => { const m = re.exec(f); if (m && m[0].length < f.length) { t = m.index ? t.slice(0, m.index) : t.slice(m[0].length); f = fold(t); } };
+  t = t.replace(/[\s?!.,…]+$/, ''); f = fold(t); cat(DEM); cat(DUOI); t = t.trim();
+  const goc = t, s0 = norm(t).replace(/[,;!?]+/g, ' ').replace(/\s+/g, ' ').trim(); if (!s0) return null;
+  const N = timTen(t, tagged, staff), co = N.ten.length > 0, doi1 = new RegExp(GTW).test(s0);
+  const nhom = () => { const m = /\b(ca toi|ca chieu|ca sang|ca [1-6]|tat ca|ca (?:st|sieu thi|nhom|team)|moi nguoi|(?:dang )?trong ca)\b/.exec(s0); if (!m) return ''; const x = m[1]; return x === 'ca toi' || x === 'ca chieu' ? 'toi' : x === 'ca sang' ? 'sang' : /ca [1-6]/.test(x) ? 'ca' + x.slice(3) : /trong ca/.test(x) ? 'now' : 'all'; };
+
+  /* ---------- gỡ việc vừa rồi ---------- */
+  if (/^(huy|hoan tac|go|thu hoi|rut lai)( bo| lai| lenh| viec| cai| tin)*( vua (roi|nay|xong))?$/.test(s0)) return { k: 'huy' };
+
+  /* ---------- nối tiếp chuyện giải trình ---------- */
+  const veKhach = /khach/.test(s0) && !/giai trinh/.test(s0);
+  if (doi1 && !veKhach) {
+    if (/\b(ai|ban nao|nhung ai|may ban|con ai|nguoi nao)\b.*\b(chua|khong|ko)\b.*\b(giai trinh|phan hoi|tra loi|giai thich|bao lai|rep)/.test(s0)) return /ghi (nhan )?loi|phat/.test(s0) ? { k: 'gt', act: 'ghi' } : { k: 'gt', act: 'chua', nhac: /nhac/.test(s0) ? 1 : 0 };
+    if (/\b(ai|ban nao|nhung ai)\b.*\btre\b/.test(s0) && /giai trinh/.test(s0)) return { k: 'gt', act: 'tre' };
+    if (/\b(ai|ban nao|nhung ai|may ban)\b.*\b(giai trinh|phan hoi|tra loi|giai thich)( anh| lai)?( roi| xong| sao| gi| the nao)*$/.test(s0) && /\b(roi|xong|gi|sao|the nao|da)\b/.test(s0)) return { k: 'gt', act: 'roi' };
+    if (co && /(giai trinh|phan hoi|tra loi|giai thich)( anh| lai| cho anh)?( la)? (sao|gi|the nao|chua|nhu nao|ra sao)( roi)?$/.test(s0)) return { k: 'gt', act: 'ai', ten: N.ten };
+    if (/^(xem|danh sach|cac|tinh hinh) .*giai trinh/.test(s0) || /^giai trinh( hom nay| sao roi| toi dau)?$/.test(s0) && coGt) return { k: 'gt', act: 'tong' };
+    if (/^(dong|xong|ket thuc|dung|thoi)\b/.test(s0)) return { k: 'gt', act: 'dong' };
+    if (/^nhac\b/.test(s0) && !co) return { k: 'gt', act: 'chua', nhac: 1 };
+  }
+  if (coGt) {
+    if (/^(xong( roi| het)?|dong( lai| yeu cau)?|ket thuc|du roi|thoi du roi)$/.test(s0)) return { k: 'gt', act: 'dong' };
+    if (/^((con )?ai (con )?(chua|thieu)|con ai|thieu ai)( nua| khong| ko)?$/.test(s0)) return { k: 'gt', act: 'chua' };
+    if (/^ai (da |tra loi |xong )?(roi|xong)$/.test(s0)) return { k: 'gt', act: 'roi' };
+    if (/^(ai chua|chua ai)\b.*ghi (nhan )?loi/.test(s0)) return { k: 'gt', act: 'ghi' };
+    if (co && /^(bo qua|mien|khoi|tha|bo)\b/.test(s0) && !/loi/.test(s0)) return { k: 'gt', act: 'bo', ten: N.ten };
+  }
+
+  /* ---------- ra lệnh ---------- */
+  let m;
+  const D = () => catDoi(t, now, true), sau = re => { const x = re.exec(fold(t)); return x ? t.slice(x[0].length).trim() : null; };
+  const lenh = (key, args) => { const d = catDoi(args, now, true); return { k: 'lenh', key, args: d.rest, doi: d.doi, due: d.due }; };
+  if ((m = sau(/^(xoa|huy|go|bo)\s+(ghi nhan\s+)?(loi|vi pham|bien ban)(\s+(cua|cho|so))?\s*/)) !== null) return { k: 'lenh', key: 'xoaloi', args: m };
+  if ((m = sau(/^(ghi nhan|ghi|phat|bat)\s+(xlkl|xu ly ky luat|bien ban)(\s+cho)?\s*/)) !== null) return lenh('xlkl', m);
+  if ((m = sau(/^(ghi nhan nhac nho|ghi nhac nho|nhac nho)(\s+cho)?\s*/)) !== null && (co || !m)) return lenh('nhac', m);
+  if ((m = sau(/^(ghi nhan|ghi|phat|bat)\s+(loi|vi pham)(\s+cho)?\s*/)) !== null && !/^(gi|nao)\b/.test(norm(m))) return lenh('loi', m);
+  if (co && (m = sau(/^(ghi nhan|ghi|phat)(\s+cho)?\s+/)) !== null) return lenh(/\b(tre|muon)\b/.test(s0) ? 'tre' : 'loi', m.replace(/\s+lỗi\s+/i, ' '));
+  if (co && (m = /[\s,]+(ghi (nhan )?loi|phat)( di| luon)*$/.exec(fold(t)))) return lenh('loi', t.slice(0, m.index).trim());
+  if (/\bgan\b/.test(s0) && /\d{4,}/.test(s0) && !/chua gan/.test(s0)) return { k: 'gan', ma: s0.match(/\d{4,}/g), ten: N.ten, err: N.err };
+  if ((m = sau(/^(giao viec|giao|phan cong)(\s+cho)?\s+/)) !== null && !/^(hang|don|dien)\b/.test(norm(m)) && (co || N.err || /^giao viec/.test(s0))) return { k: 'lenh', key: 'giao', args: m };
+  if (/^trien khai\b/.test(s0)) return { k: 'lenh', key: 'trienkhai', args: sau(/^trien khai\s*:?\s*/) };
+  if ((m = sau(/^(gui( tin| thong bao)?|thong bao|nhan tin|nhan(?=\s+(cho|voi|ca|tat))|dan)(\s+(cho|toi|den))?\s+/)) !== null) {
+    const g = /^(ca toi|ca chieu|ca sang|ca [1-6]|tat ca( moi nguoi| nhan vien)?|ca (st|sieu thi|nhom|team)|moi nguoi|(moi nguoi |cac ban )?(dang )?trong ca|nv(?=\s*:)|pg(?=\s*:))\s*[:,\-–]?\s*/.exec(fold(m));
+    if (g) { const x = g[1], to = x === 'ca toi' || x === 'ca chieu' ? 'toi' : x === 'ca sang' ? 'sang' : /^ca [1-6]$/.test(x) ? 'ca' + x.slice(3) : /trong ca/.test(x) ? 'now' : x === 'nv' || x === 'pg' ? x : 'all'; return { k: 'gui', to, nd: m.slice(g[0].length).trim() }; }
+    if (tagged.length) return { k: 'gui', to: N.ten, nd: m.replace(/^[\s:,\-–]+/, '') };
+    // có dấu hai chấm: người nhận CHỈ nằm trước dấu đó ("gửi An, Chi: mai đi sớm"), còn chữ lạ thì hỏi lại, không gửi nhầm người
+    const h = /^([^:\n]{1,80}):\s*([\s\S]*)$/.exec(m); if (h) { const Q = timTen(h[1], [], staff), du = norm(Q.con).replace(/\b(va|cho|ban|cac|em|nhe|giup)\b|[,.&+]/g, ' ').trim(); if (Q.err) return { k: 'hoilai', t: Q.err }; if (Q.ten.length) return du ? { k: 'hoilai', t: 'Chưa rõ "' + du + '" là ai nên chưa gửi. Gõ lại tên hoặc tag thẳng các bạn.' } : { k: 'gui', to: Q.ten, nd: h[2].trim() }; }
+    const p = co ? tenDau(m, staff) : null; if (p) return { k: 'gui', to: p.ten, nd: p.con };
+  }
+  if ((m = /^(khong duyet|ko duyet|tu choi|duyet|dong y|chap nhan)\b\s*/.exec(s0)) && !/\b(gi|ai|may|bao nhieu)\b/.test(s0)) {
+    const ly = /[:]\s*(.+)$/.exec(t) || /\b(?:vì|lý do)\s+(.+)$/i.exec(t);
+    return { k: 'duyet', ok: !/khong|ko|tu choi/.test(m[1]), loai: /khieu nai|\bkn\b/.test(s0) ? 'kn' : /\boff\b|nghi/.test(s0) ? 'off' : '', ten: N.ten, so: +(/#?\b(\d{1,6})\b/.exec(s0.replace(/\d+\/\d+/g, '')) || [])[1] || 0, het: /\b(het|tat ca)\b/.test(s0), ly: ly ? ly[1].trim() : '' };
+  }
+  if (/^(quet|chay)\b|\b(quet|chay) lai\b/.test(s0)) return { k: 'lenh', key: 'chay', args: /tien|quy/.test(s0) ? 'quỹ' : /don|giao/.test(s0) ? 'đơn' : /may cu/.test(s0) ? 'máy cũ' : /cong\b/.test(s0) ? 'công' : '' };
+  if (/^nhac( nho| viec| giup)?$/.test(s0) && !co) return { k: 'hoilai', t: 'Nhắc ai, việc gì? Ví dụ: "nhắc nộp tiền", "nhắc công nợ", "nhắc Vũ mang thẻ tên".' };
+  if ((m = sau(/^nhac(\s+(lai|nho|cho|may ban|cac ban|nhung ban|moi nguoi|ai))*\s+/)) !== null) return { k: 'nhac', cd: chuDe(norm(m)) || chuDe(s0), ten: N.ten, nd: tagged.length ? m : co ? (tenDau(m, staff) || {}).con || N.con.replace(/^nhắc\s*/i, '') : m };
+
+  /* ---------- đòi giải trình ---------- */
+  let doi = false, due = '', s = s0;
+  const mem = DAU.exec(s0);
+  if (mem && !new RegExp('giai trinh|vi sao|tai sao|ly do').test(s0)) { s = s0.slice(mem[0].length); t = t.slice(mem[0].length > t.length ? 0 : mem[0].length); }
+  else if (!veKhach) { const d = catDoi(goc, now); if (d.doi) { doi = true; due = d.due; t = d.rest; s = norm(t).replace(/[,;!?]+/g, ' ').replace(/\s+/g, ' ').trim(); } }
+  const ng = ngayOf(s, now && now.date), fd = now ? findDay(t, now.date) : null, P = phanTram(s), kq = r => Object.assign(r, doi ? { doi: 1, due, nd: r.nd || t } : {});
+  // thi đua 1 môn: "thi đua máy lạnh ai còn 0%"
+  if ((m = /(?:thi dua|\bmon)\s+(.+?)(?=\s+(?:ai|ban nao|nhung ai|con|duoi|tren|chua|hom|thang|thi)\b|$)/.exec(s)) && !/^(ai|con|duoi|tren|chua|hom|thang|nhan vien|nv|sao|the nao|cua|toi dau|dat)\b/.test(m[1]) && !co) { const z = /(\d{1,3})\s*%/.exec(s); return kq({ k: 'mon', mon: m[1], op: /tren|hon|dat\b/.test(s) && !/chua|duoi/.test(s) ? '>' : '<', so: z ? (+z[1] || 1) : /chua ban|bang 0|con 0/.test(s) ? 1 : 100 }); }
+  if (P && !co) return kq({ k: 'loc', d: fd && ng === 'nay' && fd.date !== now.date ? fd.date : ng, op: P.op, so: P.so });
+  const cd = chuDe(s);
+  if (co) {
+    if (doi) return { k: 'doi', ten: N.ten, due, nd: cauDoi(goc, tagged, staff), so: /thap|yeu|kem|it|doanh|ban|target|%|so\b/.test(s0) };
+    if (cd === 'lich') return { k: 'xem', cd: 'lich', a: N.ten[0] + (/sau/.test(s) ? ' tuần sau' : ''), ten: N.ten };
+    if (cd === 'vipham') return { k: 'xem', cd, a: N.ten[0] + (/tuan/.test(s) ? ' tuan' : ''), ten: N.ten };
+    if (['quy', 'congno', 'khach', 'kiemke', 'camket', 'chuyencan', 'don'].indexOf(cd) >= 0) return { k: 'xem', cd, ten: N.ten };
+    if (!cd || ['realtime', 'doso', 'homnay', 'ctnv', 'viec', 'baocao', 'cuoingay'].indexOf(cd) >= 0) { const c = norm(N.con).replace(/[?!.,]/g, ''); if (cd || !c || /the nao|sao|ho so|hom nay|thang|ban|bao nhieu|roi|dau|con|xem|cua|thong tin/.test(c)) return { k: 'nv', ten: N.ten, day: /ho so/.test(s) ? 1 : 0 }; }
+  } else if (N.err && !cd) return { k: 'hoilai', t: N.err };
+  if (doi) {
+    if (cd && cd !== 'hoiquy' && cd !== 'lich') return kq({ k: 'xem', cd, a: '' });
+    const g = nhom(); if (g) return { k: 'doi', nhom: g, due, nd: goc };
+    if (coGt && due && !s.replace(/\b(truoc|han|luc|den|phai|yeu cau|xong)\b/g, '').trim()) return { k: 'gt', act: 'han', due };
+    if (ctx && ctx.ng && ctx.ng.length) return { k: 'doi', ten: ctx.ng, due, nd: ctx.nd || goc };
+    if (coGt && due) return { k: 'gt', act: 'han', due };
+    return { k: 'hoilai', t: 'Cần bạn nào trả lời? Ví dụ: "ai dưới 80% phản hồi cho anh" hoặc "Vũ giải trình giúp anh".' };
+  }
+  if (coGt && /^(han|truoc|den|doi han|gia han|cho toi|toi)\b.*\d/.test(s0)) { const d = parseDue(/^(han|truoc|den)/.test(s0) ? t : 'trước ' + s0.replace(/^\D+/, ''), now, '22:00'); if (d) return { k: 'gt', act: 'han', due: d.due }; }
+
+  /* ---------- hỏi tiếp câu trước ---------- */
+  if (ctx && (m = /^(?:the\s+)?con\s+(.+)$|^(hom qua|thang nay|hom nay|mai|ngay mai)(?: thi sao| sao)?$/.exec(s))) {
+    const x = (m[1] || m[2]).replace(/\s*(thi sao|sao|the nao)$/, ''), g = ngayOf(x);
+    if (ctx.k === 'loc' && (!chuDe(x) || /^(thang nay|hom nay|luy ke)$/.test(x))) return { k: 'loc', d: fd && g === 'nay' ? fd.date : g, op: ctx.op, so: ctx.so };
+    if (ctx.cd === 'lich') return { k: 'xem', cd: 'lich', a: x };
+    if (/^hom qua$/.test(x) && (ctx.cd === 'realtime' || ctx.cd === 'cuoingay')) return { k: 'loc', d: 'qua', op: 'het', so: 0 };
+    if (/^thang/.test(x) && ctx.cd === 'realtime') return { k: 'xem', cd: 'doso', a: '' };
+    if (['vipham', 'tuongtac'].indexOf(ctx.cd) >= 0) return { k: 'xem', cd: ctx.cd, a: x };
+  }
+
+  /* ---------- xem số ---------- */
+  if (cd === 'hoiquy') return { k: 'hoilai', t: 'Anh hỏi quỹ nào? Nói "tiền NV giữ" hoặc "quỹ siêu thị".' };
+  if (cd === 'lich') return { k: 'xem', cd, a: /tuan sau/.test(s) ? 'tuan sau' : /tuan truoc/.test(s) ? 'tuan truoc' : /tuan/.test(s) ? 'tuan' : fd ? fd.date.slice(8) + '/' + fd.date.slice(5, 7) : '' };
+  if (cd === 'vipham' || cd === 'tuongtac') return { k: 'xem', cd, a: /tuan truoc/.test(s) ? 'tuan truoc' : /tuan/.test(s) ? 'tuan' : (m = /thang \d+/.exec(s)) ? m[0] : /thang truoc/.test(s) ? 'thang truoc' : /hom qua/.test(s) ? 'homqua' : /hom nay/.test(s) ? 'homnay' : '' };
+  if ((cd === 'realtime' || cd === 'cuoingay') && (ng === 'qua' || fd && fd.date < now.date)) return { k: 'loc', d: ng === 'qua' ? 'qua' : fd.date, op: 'het', so: 0 };
+  if (cd) return { k: 'xem', cd, a: '', chu: /bao nhieu|duoc nhieu|toi dau|may phan tram/.test(s) && !/\bai\b|\bban nao\b/.test(s) ? 1 : 0 };
+  if (/^(help|lenh|huong dan|tro giup|lam duoc gi|biet lam gi|bot lam duoc gi)$/.test(s)) return { k: 'lenh', key: 'help', args: '' };
+  return null;
+}
+/** Tên ở đầu câu (1 hoặc nhiều, cách nhau dấu phẩy / và) → {ten, con} */
+function tenDau(t, staff) {
+  const ten = []; let r = t;
+  for (let i = 0; i < 15; i++) { const p = parseStaff(r.replace(/^([^\s:]+(?:\s+\(?\d+\)?)?):/, '$1 '), null, staff); if (p.err) break; ten.push(p.staff); r = p.content; const m = /^(,|\+|&|và\s|va\s)\s*/i.exec(r); if (!m || parseStaff(r.slice(m[0].length).replace(/^([^\s:]+):/, '$1 '), null, staff).err) break; r = r.slice(m[0].length); }
+  return ten.length ? { ten: [...new Set(ten)], con: r.replace(/^[\s:,\-–]+/, '') } : null;
+}
+/** Câu hỏi gốc bỏ tên ở đầu: "Vũ sao thấp vậy" → "sao thấp vậy" */
+function cauDoi(goc, tagged, staff) { if (tagged.length) return goc; const p = tenDau(goc, staff); return p && p.con ? p.con : goc; }
+/** NV trả lời kiểu "dạ", "ok", icon: chưa tính là giải trình */
+export const traLoiNgan = t => { const s = norm(t).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); return s.replace(/\s/g, '').length < 6 || /^((da|vang|ok|oke|okie|okay|oki|uh|u|um|em|anh|chi|a|c|e|roi|nhan|biet|hieu|ro|se|co gang|xin loi|sorry|ghi nhan|thong tin|ạ|nha|nhe|voi|de|luon|cam on|dang|lam)\s*)+$/.test(s); };

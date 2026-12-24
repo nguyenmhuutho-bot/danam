@@ -4,17 +4,21 @@
 // - Từ ngày cfg.tu: app trả lời; nhóm lệnh đang tắt thì chuyển tiếp sang GAS (nếu GAS còn chạy).
 // - Trả lời bằng Reply (miễn phí). Push chỉ dùng cho báo cáo chưa nắm trong nhóm và nhắc người chưa bật thông báo app.
 // Mã LINE, secret, link GAS chỉ nằm trong kv line_sec, không trả xuống trình duyệt.
-import { Ctx, nowInfo_, toMin_ } from './gas/core.js';
+import { Ctx, nowInfo_, toMin_, UserErr } from './gas/core.js';
 import { vpRows_ } from './gas/staff.js';
 
 import { norm, matchKey, normKey, splitKeys, parseStaff, textMsg, lineApi, sendMsgs, dueTxt, short } from './line/core.js';
 import * as VP from './line/vp.js';
 import * as TB from './line/tb.js';
 import * as SO from './line/so.js';
+import { hieu } from './line/tn.js';
+import { vong } from './line/the.js';
+import * as GT from './line/gt.js';
+import { lam, gan1, docCtx, luuCtx } from './line/lam.js';
 
 export const NHOM = {
   vp: 'Ghi nhận vi phạm (#loi, #nhacnho, #tre, #xlkl, #vipham, #xoaloi)', tt: 'Đếm tương tác (#tuongtac)', tb: 'Thông báo Đã nắm (#trienkhai, #danam, #1)', bc: 'Báo cáo cuối ngày (#leadngay, #leadhinhanh, #cvkho, #cvtn): bot gửi link mở Cuối ca trong app',
-  so: 'Đổ số (#doso, #realtime, #cuoingay, #ctnv)', lich: 'Lịch làm việc (#llv)', giao: 'Giao việc, biên bản (#giao, #xong, #bb, #viec)', hoi: 'Hỏi tự nhiên, hồ sơ (#hoi, #nv)', cv: 'CVQL (#cvql, #quy, #maycu, #chaycvql)',
+  so: 'Đổ số (#doso, #realtime, #cuoingay, #ctnv)', lich: 'Lịch làm việc (#llv)', giao: 'Giao việc, biên bản (#giao, #xong, #bb, #viec)', hoi: 'Tag @bot rồi nói tự nhiên, xem số, nhắc việc, giải trình (#homnay, #congno, #nhac, #gui, #duyet, #nv…)', cv: 'CVQL (#cvql, #quy, #maycu, #chaycvql)',
   viec: 'Tình hình việc (#baocao, #share, #vesinh, #tiktok, #trethang)', fb: 'Bài cần share (#FBsang, #FBchieu, #FB, #xoaFB)'
 };
 const CFG_DEF = { tu: '2027-01-01', nhom: { vp: 1, tt: 1, tb: 1, bc: 1, so: 1, lich: 1, giao: 1, hoi: 1, cv: 1, viec: 0, fb: 0 }, bbGio: '22:00', nhacLine: 1, liff: 0 };
@@ -29,7 +33,7 @@ export function lineRoutes(H) {
   const secOf = async env => (await kvGet(env, 'line_sec')) || {};
   async function book(env, fresh) {
     if (!fresh && MEMO && now() - MEMO.at < TTL) return MEMO;
-    const u = await all(env, 'SELECT uid,name,staff,perm,last FROM line_user'), c = await all(env, 'SELECT * FROM line_chat');
+    const u = await all(env, 'SELECT uid,name,staff,perm,last,pic FROM line_user'), c = await all(env, 'SELECT * FROM line_chat');
     MEMO = { at: now(), users: Object.fromEntries(u.map(x => [x.uid, x])), chats: Object.fromEntries(c.map(x => [x.id, x])), seen: {} };
     return MEMO;
   }
@@ -50,7 +54,7 @@ export function lineRoutes(H) {
     const bc = (await G.jsonProp('BOT_CFG', {})) || {}, types = (Array.isArray(bc.types) && bc.types.length ? bc.types : VP.TYPES_DEF).filter(t => t.on !== false).map(t => Object.assign({}, t, { keys: splitKeys(t.keys) }));
     const tb = Object.assign({}, TB.TB_DEF, (await G.jsonProp('TB_CFG', {})) || {}); tb.keys = Object.assign({}, TB.TB_DEF.keys, tb.keys);
     const X = Object.assign(base, {
-      env, G, H, now: nowInfo_(), staff: nv.filter(n => ql.indexOf(n) < 0), map: uidOf, chats: B.chats, types, bot: bc, tb, doso: SO.dosoCfg(await G.jsonProp('DOSO_CFG', {})), VP: base.test ? 'ViPhamThu' : 'ViPham',
+      env, G, H, now: nowInfo_(), staff: nv.filter(n => ql.indexOf(n) < 0), qlTen: ql, origin: base.origin || '', map: uidOf, chats: B.chats, types, bot: bc, tb, doso: SO.dosoCfg(await G.jsonProp('DOSO_CFG', {})), VP: base.test ? 'ViPhamThu' : 'ViPham',
       who: u => names[u] || 'Người lạ', staffOf: u => (B.users[u] || {}).staff || '', linked: u => !!(B.users[u] || {}).staff, chatName: () => (B.chats[base.chat] || {}).name || (/^U/.test(base.chat || '') ? 'Chat riêng' : 'Nhóm'),
       tamSet: (k, v, s) => tamSet(env, k, v, s), once: (k, s) => once(env, k, s), tamDel: k => env.DB.prepare('DELETE FROM line_tam WHERE k=?').bind(k).run(),
       tamGet: async k => { const r = await env.DB.prepare('SELECT v FROM line_tam WHERE k=? AND het>?').bind(k, now()).first(); return r ? JSON.parse(r.v) : null; },
@@ -58,9 +62,9 @@ export function lineRoutes(H) {
       notify: async o => base.test ? { id: 0, sent: 0 } : notify(env, o), caTxt: VP.caTxt, parse: a => parseStaff(a, base.tagged, X.staff), nv: (x, a) => VP.hoso(x, a)
     });
     X.vpRows = o => vpRows_({ rows: (s, q) => G.rows(X.VP, q) }, o);
-    X.reply = async (msgs, quick) => { if (X.sent) return { ok: false }; X.sent = 1; const r = await sendMsgs(X.token, 'reply', { replyToken: X.ev.replyToken }, msgs, quick); if (!r.ok) X.err = r.msg; return r; };
-    X.say = (t, quick) => X.reply([textMsg((base.test && !/^[⚠️🔎]/u.test(t) ? '[Thử] ' : '') + t, X.map)], quick);
-    return X;
+    X.reply = async (msgs, quick) => { if (X.sent) return { ok: false }; X.sent = 1; const r = await sendMsgs(X.token, 'reply', { replyToken: X.ev.replyToken }, msgs, quick); if (!r.ok) X.err = r.msg; r.mids = ((r.j || {}).sentMessages || []).map(x => x.id).filter(Boolean); return r; };
+    X.say = (t, quick) => X.reply([textMsg((base.test && !base.chiXem && !/^[⚠️🔎]/u.test(t) ? '[Thử] ' : '') + t, X.map)], quick);
+    return gan1(X);
   }
 
   /* ================== BẢNG LỆNH ================== */
@@ -74,8 +78,12 @@ export function lineRoutes(H) {
     Object.keys(X.doso).forEach(r => { if (X.doso[r].on) add('so', X.doso[r].keys, a => cool('doso:' + r, a, () => SO.doso(X, r, a))); });
     add('lich', ['#llv', '#lich'], a => cool('llv', a, () => SO.lich(X, a)));
     add('giao', ['#giao', '#giaoviec'], a => VP.giao(X, a), 1); add('giao', ['#xong'], a => VP.xong(X, a)); add('giao', ['#bb', '#bienban'], a => VP.xong(X, a, 'bb')); add('giao', ['#viec'], () => VP.viecList(X));
-    add('hoi', ['#hoi'], a => SO.hoi(X, a, askOf(X)), 1); add('hoi', ['#nv', '#hoso'], a => VP.hoso(X, a));
-    const cv = [['xem', '#cvql'], ['quy', '#quy'], ['quy', '#tienmat'], ['maycu', '#maycu'], ['cong', '#xncong'], ['chay', '#chaycvql']]; cv.forEach(c => add('cv', [c[1]], a => cool('cv:' + c[0], a, () => SO.cvql(X, c[0], a)), 1));
+    add('hoi', ['#hoi'], a => noi(X, a), 1); add('hoi', ['#nv', '#hoso'], a => VP.hoso(X, a));
+    // lệnh xem + làm mới (4.66.0): cùng đường với câu nói tự nhiên
+    [['homnay', '#homnay'], ['congno', '#congno'], ['quyst', '#quyst'], ['don', '#don'], ['event', '#event'], ['pg', '#pg'], ['khach', '#khach'], ['cuoica', '#cuoica'], ['kiemke', '#kiemke'], ['toroi', '#toroi'], ['vpp', '#vpp'], ['camket', '#camket'], ['chuyencan', '#chuyencan']].forEach(c => add('hoi', [c[1]], () => chay(X, { k: 'xem', cd: c[0], a: '', ten: X.tagged.length ? X.tagged : undefined }, c[1]), 1));
+    add('hoi', ['#nhac'], a => noi(X, 'nhắc ' + a), 1); add('hoi', ['#gui'], a => noi(X, 'gửi ' + a), 1); add('hoi', ['#gan'], a => noi(X, 'gán ' + a), 1); add('hoi', ['#huy'], () => noi(X, 'huỷ'), 1);
+    add('hoi', ['#duyet'], a => a ? noi(X, 'duyệt ' + a) : chay(X, { k: 'xem', cd: 'duyet' }, ''), 1); add('hoi', ['#giaitrinh'], a => a ? noi(X, a + ' giải trình') : chay(X, { k: 'gt', act: 'chua' }, ''), 1);
+    const cv = [['xem', '#cvql'], ['maycu', '#maycu'], ['cong', '#xncong'], ['chay', '#chaycvql']]; cv.forEach(c => add('cv', [c[1]], a => cool('cv:' + c[0], a, () => SO.cvql(X, c[0], a)), 1)); add('cv', ['#quy', '#tienmat'], () => chay(X, { k: 'xem', cd: 'quy', a: '', ten: X.tagged.length ? X.tagged : undefined }, ''), 1);
     (Array.isArray(X.bot.cmds) && X.bot.cmds.length ? X.bot.cmds : SO.CMDS_DEF).filter(c => c.on !== false).forEach(c => add('viec', c.keys, a => cool('v:' + c.id, a, () => SO.viec(X, c))));
     const fk = { fbsang: S('fbsang', ['#FBsang', '#fbs']), fbchieu: S('fbchieu', ['#FBchieu', '#fbc']), fb: S('fb', ['#FB']), xoafb: S('xoafb', ['#xoaFB']) };
     add('fb', fk.fbsang, a => SO.fbAdd(X, 'sang', a, fk)); add('fb', fk.fbchieu, a => SO.fbAdd(X, 'chieu', a, fk)); add('fb', fk.fb, a => cool('fb', a, () => SO.fbList(X))); add('fb', fk.xoafb, a => SO.fbDel(X, a, fk));
@@ -98,7 +106,9 @@ export function lineRoutes(H) {
       if (on.vp) sec('🔒 Ghi nhận', X.types.map(t => t.keys.join(' · ') + ' Tên nội dung: ' + t.icon + ' ' + t.label).concat(['#vipham [Tên | tuan | thang 1] · #xoaloi mã số']));
       if (on.giao) sec('📌 Giao việc', ['#giao Tên việc trước 18h', '#xong Tên: đóng việc giúp']);
       if (on.tb) sec('📢 Thông báo', [k(X.tb.keys.thongbao) + ' nội dung hạn 17:00', '#1 · #danam · #danam thang · #xoatb 2']);
-      sec('🔎 Tra cứu', [on.hoi ? '#nv Tên: hồ sơ 1 người' : '', on.hoi ? '#hoi mai ai làm ca tối?' : '', on.tt ? '#tuongtac [homqua | tuan | thang 1]' : '', on.cv ? '#cvql · #quy · #maycu · #xncong · #chaycvql' : ''].filter(Boolean));
+      if (on.hoi) sec('💬 Tag @bot rồi nói tự nhiên', ['ai dưới 80% phản hồi cho anh', 'ai giữ tiền · công nợ · có gì cần xử lý', 'Vũ hôm nay sao rồi · Vũ sao thấp vậy', 'ghi lỗi Vũ quên lau quầy · nhắc nộp tiền', 'gửi ca tối: 21h họp nhanh', 'ai chưa giải trình · huỷ']);
+      if (on.hoi) sec('⚡ Xem nhanh', ['#homnay · #congno · #quyst · #don · #event · #pg · #khach', '#cuoica · #kiemke · #toroi · #vpp · #camket · #chuyencan', '#nhac · #gui · #gan · #duyet · #giaitrinh · #huy']);
+      sec('🔎 Tra cứu', [on.hoi ? '#nv Tên: hồ sơ 1 người' : '', on.tt ? '#tuongtac [homqua | tuan | thang 1]' : '', on.cv ? '#cvql · #quy · #maycu · #xncong · #chaycvql' : ''].filter(Boolean));
     } else if (on.hoi) L.push('', '#nv: hồ sơ của bạn');
     L.push('', '#toi: tài khoản LINE của bạn');
     return X.reply([textMsg(L.join('\n'), X.map)]);
@@ -116,16 +126,16 @@ export function lineRoutes(H) {
     const sec = await secOf(env); if (!sec.k || url.searchParams.get('k') !== sec.k) return new Response('sai mã', { status: 403 });
     const raw = await req.arrayBuffer(); if (sec.secret && !(await sigOk(sec.secret, raw, req.headers.get('x-line-signature')))) return new Response('sai chữ ký', { status: 403 });
     let B; try { B = JSON.parse(new TextDecoder().decode(raw)); } catch { return new Response('ok'); }
-    const p = handle(env, sec, B).catch(e => console.error('line', e && e.stack || e));
+    const p = handle(env, sec, B, url.origin).catch(e => console.error('line', e && e.stack || e));
     if (ctx && ctx.waitUntil) ctx.waitUntil(p); else await p;
     return new Response('ok');
   }
-  async function handle(env, sec, B) {
+  async function handle(env, sec, B, origin) {
     const evs = Array.isArray(B.events) ? B.events : []; if (!evs.length) return;
     const cfg = await cfgOf(env), fw = [], today = nowInfo_().date; if (today >= cfg.tu) await batDau(env, today);
     for (const ev of evs) {
       if (ev.webhookEventId && await once(env, 'ev:' + ev.webhookEventId, 86400)) continue;   // LINE gửi lại
-      let mine = false; try { mine = await one(env, sec, cfg, ev); } catch (e) { mine = true; console.error('line ev', e && e.stack || e); if (ev.replyToken) await sendMsgs(sec.token, 'reply', { replyToken: ev.replyToken }, [{ type: 'text', text: '⚠️ Bot đang lỗi, thử lại sau ít phút.' }]).catch(() => {}); }
+      let mine = false; try { mine = await one(env, sec, cfg, ev, origin); } catch (e) { mine = true; console.error('line ev', e && e.stack || e); if (ev.replyToken) await sendMsgs(sec.token, 'reply', { replyToken: ev.replyToken }, [{ type: 'text', text: '⚠️ Bot đang lỗi, thử lại sau ít phút.' }]).catch(() => {}); }
       if (!mine) fw.push(ev);
     }
     if (fw.length && sec.gas) {
@@ -133,7 +143,7 @@ export function lineRoutes(H) {
     }
   }
   /** 1 sự kiện. true = app đã lo, false = chuyển sang GAS (nếu còn) */
-  async function one(env, sec, cfg, ev) {
+  async function one(env, sec, cfg, ev, origin) {
     const src = ev.source || {}, chat = src.groupId || src.roomId || src.userId || '', uid = src.userId || '', today = nowInfo_().date, live = today >= cfg.tu;
     if (!chat || ev.mode === 'standby') return live;
     const B = await book(env), me = B.users[uid] || {}, dm1 = chat === uid, G0 = B.chats[chat], test = !live && (dm1 ? !!me.perm : !!(G0 && G0.test));
@@ -142,9 +152,14 @@ export function lineRoutes(H) {
     if (ev.type === 'memberJoined' || ev.type === 'memberLeft') { const inn = ev.type === 'memberJoined' ? 1 : 0; for (const m of ((ev.joined || ev.left || {}).members || [])) if (UID.test(m.userId || '')) { await env.DB.prepare('INSERT INTO line_mem(chat,uid,inn,last) VALUES(?,?,?,?) ON CONFLICT(chat,uid) DO UPDATE SET inn=excluded.inn,last=excluded.last').bind(chat, m.userId, inn, now()).run(); if (inn) await seen(env, sec, B, Object.assign({}, src, { userId: m.userId }), chat, m.userId); } return live; }
     if (!live && !test) return false;
     if (G0 && G0.block) return true;
-    const base = { ev, cfg, token: sec.token, chat, uid, me: B.users[uid] || { uid, name: '', staff: '', perm: 0 }, book: B, test, tagged: [], tagUids: [] };
+    const base = { ev, cfg, token: sec.token, chat, uid, me: B.users[uid] || { uid, name: '', staff: '', perm: 0 }, book: B, test, origin, tagged: [], tagUids: [] };
     if (ev.type === 'postback') {
-      const m = /(?:^|&)dn=(\d+)/.exec((ev.postback || {}).data || ''); if (!m) return false;
+      const da = String((ev.postback || {}).data || '');
+      if (/^h=/.test(da)) {   // nút, dòng bấm trên thẻ kiểu mới = 1 câu nói với bot
+        if (!cfg.nhom.hoi || await once(env, 'nut:' + uid + ':' + da, 3)) return true;
+        const X = await mkCtx(env, base), t = da.slice(2); await bcCfg(X); if (/^#/.test(t)) return chayLenh(X, sec, cfg, t); await noi(X, t); return true;
+      }
+      const m = /(?:^|&)dn=(\d+)/.exec(da); if (!m) return false;
       const X = await mkCtx(env, base); return TB.onAck(X, +m[1]);
     }
     if (ev.type !== 'message') return live;
@@ -157,10 +172,26 @@ export function lineRoutes(H) {
     // bỏ phần @tag, nhớ người được tag
     let text = String(m.text || ''), goi = false; ((m.mention && m.mention.mentionees) || []).slice().sort((a, b) => b.index - a.index).forEach(x => { if (x.isSelf) { goi = true; text = text.slice(0, x.index) + ' ' + text.slice(x.index + x.length); return; } if (x.userId) { base.tagUids.unshift(x.userId); const s = (B.users[x.userId] || {}).staff; if (s) base.tagged.unshift(s); } text = text.slice(0, x.index) + ' ' + text.slice(x.index + x.length); });
     text = text.trim(); const isCmd = /^[#＃]/.test(text);
-    if (!isCmd && !((dm1 || goi) && base.me.perm && cfg.nhom.hoi && text.length > 3)) { if (tt) await TB.ttAdd(env, today, chat, uid, 'text'); return true; }
-    const X = await mkCtx(env, base), bc = (await X.G.jsonProp('BC_CFG', {})) || {};
+    const tuNhien = !isCmd && cfg.nhom.hoi && (dm1 ? !!base.me.perm : goi);
+    if (!isCmd && tt) await TB.ttAdd(env, today, chat, uid, 'text');
+    if (!isCmd && !tuNhien && !(m.quotedMessageId && base.me.staff && cfg.nhom.hoi)) return true;
+    const X = await mkCtx(env, base);
+    if (!isCmd) {
+      // NV bấm Trả lời vào tin của bot, hoặc tag bot khi đang bị hỏi = giải trình
+      if (!base.me.perm && text && await GT.nhan(X, text, m.quotedMessageId || '', goi)) return true;
+      if (base.me.perm && m.quotedMessageId && !goi && text && await GT.nhan(X, text, m.quotedMessageId, false)) return true;
+      if (!tuNhien) return true;
+      if (!base.me.perm && !base.me.staff) { await X.say('Tài khoản LINE của bạn chưa ghép tên nhân viên. Nhờ quản lý ghép trong app.'); return true; }
+      await bcCfg(X); await noi(X, text); return true;
+    }
+    await bcCfg(X); return chayLenh(X, sec, cfg, text);
+  }
+  async function bcCfg(X) {
+    const bc = (await X.G.jsonProp('BC_CFG', {})) || {};
     X.bct = bc.on === false ? [] : (bc.types || []).filter(t => t.on !== false).map(t => Object.assign({}, t, { keys: splitKeys(t.keys) })).filter(t => t.keys.length); X.bcXoa = splitKeys(bc.xoa || ['#xoabc']); if (!X.bcXoa.length) X.bcXoa = ['#xoabc'];
-    if (!isCmd) { await SO.hoi(X, text, askOf(X)); return true; }
+  }
+  /** Chạy 1 lệnh # */
+  async function chayLenh(X, sec, cfg, text) {
     const L = cmdList(X); let hit = null, args = '';
     for (const c of L) { const a = matchKey(text, c.k); if (a !== null) { hit = c; args = a; break; } }
     if (!hit) {
@@ -171,16 +202,29 @@ export function lineRoutes(H) {
     }
     if (hit.g && !cfg.nhom[hit.g]) return false;
     if (hit.perm && !X.me.perm) { await X.say('⛔ Bạn chưa có quyền dùng lệnh này.'); return true; }
-    await hit.run(args);
+    await hit.run(args); if (X.vua || X.ctxMoi) await luuCtx(X);
     if (X.err) console.error('line reply ' + hit.k + ': ' + X.err);
     return true;
   }
-  /** Câu hỏi tự nhiên → chạy lệnh xem tương ứng (nhóm lệnh đang tắt thì báo) */
-  const askOf = X => (k, a) => {
-    const f = { lich: ['lich', () => SO.lich(X, a)], nv: ['hoi', () => VP.hoso(X, a)], doso: ['so', () => SO.doso(X, 'st', a)], realtime: ['so', () => SO.doso(X, 'rt', '')], cuoingay: ['so', () => SO.doso(X, 'cn', '')], vipham: ['vp', () => VP.vipham(X, a)], tuongtac: ['tt', () => TB.tuongtac(X, a)], viec: ['giao', () => VP.viecList(X)],
-      baocao: ['', () => SO.viec(X, { flex: 'summary' })], quy: ['cv', () => SO.cvql(X, 'quy', '')], cvql: ['cv', () => SO.cvql(X, 'xem', '')], danam: ['tb', () => TB.danam(X, a)] }[k];
-    X.tagged = []; return !f[0] || X.cfg.nhom[f[0]] ? f[1]() : X.say('Phần này đang tắt trong cài đặt Bot LINE.');
-  };
+  /** Chạy kết quả đã hiểu; lỗi nghiệp vụ của app thì nói lại cho người hỏi */
+  async function chay(X, o, goc) {
+    const runKey = async (k, a) => { const c = cmdList(X).find(x => normKey(x.k) === normKey(k)); return c ? c.run(a || '') : null; };
+    try { await lam(X, o, goc, runKey); } catch (e) { if (!e || !(e.status || e instanceof UserErr)) throw e; await X.say(e.message); }
+    await luuCtx(X); if (X.err) console.error('line noi: ' + X.err); return true;
+  }
+  /** Câu nói tự nhiên: nhận bằng từ khoá trước, câu lạ mới nhờ AI chọn lệnh xem (AI không bao giờ được chọn lệnh ghi / gửi) */
+  async function noi(X, text) {
+    let t = String(text || '').trim(); const kt = /[\s,(]*(đừng|không cần|khỏi|không|ko|k) tag( tên| ai)?[).]*/i; if (kt.test(t)) { X.kotag = true; t = t.replace(kt, ' ').trim(); }
+    if (X.tagUids.length && !X.tagged.length) return X.say('Người vừa tag chưa ghép tên nhân viên. Vào app › Bot LINE › Tài khoản để ghép.');
+    if (!t && !X.tagged.length) return X.say('Dạ, bot nghe. Ví dụ: "có gì cần xử lý", "ai giữ tiền", "ai dưới 80%". Gõ #help để xem hết.');
+    if (/^(cam on|thank|thanks|tks|gioi|tot|hay|ok|oke|duoc roi)\b.{0,20}$/.test(norm(t))) return X.say('Dạ, cần gì cứ tag bot.');
+    if (!X.me.perm) t = t.replace(/(của )?(mình|tôi|em)( |$)/i, X.me.staff + ' ');
+    const gt = X.me.perm ? await GT.mo(X) : [], ctx = X.me.perm ? await docCtx(X) : null, o = hieu(t || 'thế nào', { staff: X.staff, tagged: X.tagged, now: X.now, ctx, gt: gt.length > 0 });
+    X.ctxCu = ctx; if (ctx && o && o.k === 'gt') X.ctxMoi = ctx;
+    if (o) return chay(X, o, t);
+    if (!X.me.perm) return X.say('Bot chưa hiểu. Bạn hỏi được: doanh số hôm nay, lịch mai, việc của mình.');
+    return SO.hoi(X, t, (k, a) => { const p = a && X.parse(a); return chay(X, k === 'nv' ? p && !p.err ? { k: 'nv', ten: [p.staff] } : { k: 'hoilai', t: 'Hỏi về bạn nào?' } : { k: 'xem', cd: k, a, ten: p && !p.err ? [p.staff] : undefined }, t); });
+  }
 
   /** Người / nhóm mới: lấy tên từ LINE, nhớ là thành viên. Mỗi người 6 tiếng ghi 1 lần. */
   async function seen(env, sec, B, src, chat, uid) {
@@ -204,7 +248,7 @@ export function lineRoutes(H) {
   async function batDau(env, day) {
     if (LIVE) return; if (await kvGet(env, 'line_live')) { LIVE = true; return; }
     if (await once(env, 'line_live', 600)) return;
-    await env.DB.batch(['DELETE FROM line_tt', 'DELETE FROM line_tb', 'DELETE FROM line_dn', 'DELETE FROM line_bc', 'DELETE FROM line_viec', "DELETE FROM line_tam WHERE k NOT LIKE 'ev:%' AND k<>'line_live'", "DELETE FROM rows WHERE sheet='ViPhamThu'"].map(q => env.DB.prepare(q)));
+    await env.DB.batch(['DELETE FROM line_tt', 'DELETE FROM line_tb', 'DELETE FROM line_dn', 'DELETE FROM line_bc', 'DELETE FROM line_viec', 'DELETE FROM line_gt', 'DELETE FROM line_gtn', "DELETE FROM line_tam WHERE k NOT LIKE 'ev:%' AND k<>'line_live'", "DELETE FROM rows WHERE sheet='ViPhamThu'"].map(q => env.DB.prepare(q)));
     await kvSet(env, 'line_live', { at: now(), day }); LIVE = true;
   }
 
@@ -329,9 +373,11 @@ export function lineRoutes(H) {
       const t = await TB.tbGet(env, +b.dn || 0); if (!t) fail(404, 'Không thấy thông báo này.');
       const a = await TB.ack(env, t, j.sub, nowInfo_(), c.exSender); return Object.assign({ n: t.n, text: short(t.text, 120) }, a);
     },
+    /** Hình vòng tròn % trên thẻ 1 người (máy LINE tải về, không cần đăng nhập, không có dữ liệu) */
+    'GET /api/line/vong': async (env, req, url) => new Response(await vong(url.searchParams.get('p'), url.searchParams.get('c')), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=31536000, immutable' } }),
     _hook: hook,
     _cron: cron,
-    _clean: async env => { const d = new Date(now() + 252e5 - 400 * 864e5).toISOString().slice(0, 10); await env.DB.batch([env.DB.prepare('DELETE FROM line_tam WHERE het<?').bind(now()), env.DB.prepare('DELETE FROM line_tt WHERE day<?').bind(d), env.DB.prepare('DELETE FROM line_dn WHERE tb IN (SELECT id FROM line_tb WHERE day<?)').bind(d), env.DB.prepare('DELETE FROM line_tb WHERE day<?').bind(d), env.DB.prepare('DELETE FROM line_bc WHERE day<?').bind(d)]); },
+    _clean: async env => { const d = new Date(now() + 252e5 - 400 * 864e5).toISOString().slice(0, 10); await env.DB.batch([env.DB.prepare('DELETE FROM line_tam WHERE het<?').bind(now()), env.DB.prepare('DELETE FROM line_tt WHERE day<?').bind(d), env.DB.prepare('DELETE FROM line_dn WHERE tb IN (SELECT id FROM line_tb WHERE day<?)').bind(d), env.DB.prepare('DELETE FROM line_tb WHERE day<?').bind(d), env.DB.prepare('DELETE FROM line_gtn WHERE gt IN (SELECT id FROM line_gt WHERE at<?)').bind(now() - 90 * 864e5), env.DB.prepare('DELETE FROM line_gt WHERE at<?').bind(now() - 90 * 864e5), env.DB.prepare('DELETE FROM line_bc WHERE day<?').bind(d)]); },
     _handle: handle
   };
 }
