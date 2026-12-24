@@ -25,7 +25,9 @@ const types = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=
 const files = fs.readdirSync(dir);
 let imp = '', map = '';
 files.forEach((f, i) => {
-  imp += `import f${i} from './static/${f}';\n`;
+  // .json: wrangler tự đổi thành đối tượng, trả ra máy thành "[object Object]" → đổi đuôi .txt để gói nguyên chữ
+  let g = f; if (/\.json$/.test(f)) { g = f + '.txt'; fs.renameSync(path.join(dir, f), path.join(dir, g)); }
+  imp += `import f${i} from './static/${g}';\n`;
   map += `  '/${f}': [f${i}, '${types[f.split('.').pop()] || 'application/octet-stream'}'],\n`;
 });
 fs.writeFileSync(path.join(out, 'src/entry.js'), `${imp}
@@ -56,7 +58,7 @@ cat >> "$OUT/wrangler.toml" <<'EOF'
 
 [[rules]]
 type = "Text"
-globs = ["**/*.html", "**/static/*.js", "**/*.webmanifest"]
+globs = ["**/*.html", "**/static/*.js", "**/*.webmanifest", "**/static/*.txt"]
 fallthrough = true
 
 [[rules]]
