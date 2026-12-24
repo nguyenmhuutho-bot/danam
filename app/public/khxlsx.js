@@ -1,4 +1,4 @@
-/* Sửa file .xlsx ngay trên máy, giữ nguyên khung (window.KHX, dùng cho Kế hoạch tháng 4.60.0). Chỉ thay nội dung ô, gộp ô, tên trang tính; màu, viền, độ rộng cột, trang tính khác giữ y như file gốc.
+/* Sửa file .xlsx ngay trên máy, giữ nguyên khung (window.KHX, dùng cho Kế hoạch tháng 4.61.0). Chỉ thay nội dung ô, gộp ô, tên trang tính; màu, viền, độ rộng cột, trang tính khác giữ y như file gốc.
    KHX.mo(bytes) → sách; KHX.coHoi(sách, thang, d) · KHX.taiNguyen(sách, d) ghi kế hoạch vào đúng ô và trả danh sách thay đổi; sách.luu() → bytes. Chạy được cả trong Node để thử (app/tools/thu-kehoach.mjs). */
 (function (G) {
   'use strict';

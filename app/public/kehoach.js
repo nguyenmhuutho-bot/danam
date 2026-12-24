@@ -1,4 +1,4 @@
-/* Kế hoạch tháng (4.60.0): window.KHT = { open(tháng), row(d) }. Máy chủ app/src/kehoach.js (/api/kh*). Chỉ quản lý (cấp 2).
+/* Kế hoạch tháng (4.61.0): window.KHT = { open(tháng), row(d) }. Máy chủ app/src/kehoach.js (/api/kh*). Chỉ quản lý (cấp 2).
    3 phần: Cơ hội · Tài nguyên · Phần cứng. Trưởng ca soạn, gửi duyệt; ADMIN xem thay đổi rồi mới ghi đè đúng file trên Drive (khxlsx.js sửa file ngay trên máy, giữ khung).
    Dùng lại kiểu + nút bận của quyst.js (window.QST). Lớp CSS kh-. */
 (function () {

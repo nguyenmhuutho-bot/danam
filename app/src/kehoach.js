@@ -1,4 +1,4 @@
-// Kế hoạch tháng (4.60.0, 24/12, anh duyệt): chỉ cấp 2. Từ ngày 25 lập kế hoạch tháng sau, 3 phần: ch Cơ hội · tn Quy hoạch tài nguyên · pc Phần cứng (ảnh).
+// Kế hoạch tháng (4.61.0, 24/12, anh duyệt): chỉ cấp 2. Từ ngày 25 lập kế hoạch tháng sau, 3 phần: ch Cơ hội · tn Quy hoạch tài nguyên · pc Phần cứng (ảnh).
 // Trưởng ca soạn → Gửi duyệt → ADMIN duyệt mới ghi lên Drive, ghi đè đúng file cũ nên link giữ nguyên; bản trước khi ghi được chép vào thư mục riêng tư "Kế hoạch (bản lưu)".
 // Sửa ô trong file .xlsx làm ở máy người duyệt (public/khxlsx.js) vì file nặng, máy chủ chỉ tải về và ghi lên.
 // Mỗi việc có phần đo m:[{k,so}] nối với số thật trong app: share · tiktok · fb · toroi · loa (roadshow) · khach · ds · tay (quản lý tick).

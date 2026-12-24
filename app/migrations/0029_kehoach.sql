@@ -1,4 +1,4 @@
--- Kế hoạch tháng (app 4.60.0): mỗi tháng 3 phần ch (Cơ hội) · tn (Tài nguyên) · pc (Phần cứng)
+-- Kế hoạch tháng (app 4.61.0): mỗi tháng 3 phần ch (Cơ hội) · tn (Tài nguyên) · pc (Phần cứng)
 CREATE TABLE IF NOT EXISTS kh_ban (
   th TEXT NOT NULL,            -- YYYY-MM
   k TEXT NOT NULL,             -- ch | tn | pc

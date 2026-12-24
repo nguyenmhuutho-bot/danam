@@ -1,5 +1,5 @@
 // Xếp ca nháp cho siêu thị (4.56.0): app tự chia ca tuần sau theo luật, quản lý sửa tay rồi duyệt, sau đó nhập lên trang phân ca MWG như cũ.
-// Chỉ xếp BP All In One theo quân số; Tiếp Đón xoay 123/456; Quản lý + Trưởng ca xoay 123/456, T7 + CN 1 người 12345 và 1 người 2456 (đổi nhau).
+// Chỉ xếp BP All In One theo quân số; Tiếp Đón xoay 123/456; Quản lý + Trưởng ca xoay 123/456, T7 + CN 1 người 123-5 (nghỉ ca 4) và 1 người 2456 (đổi nhau).
 // Lưu kv `xc:<thứ 2>` {at, by, n, ok, ng, g:{mã: [7 chuỗi ca]}, tay:{mã: [i]}}; chuỗi ca = "123", '' = OFF. Cài đặt kv `xc_cfg`. Chỉ cấp 2 xem.
 import { nowInfo_, addDays_ } from './gas/core.js';
 import { appNameOf, mondayOf, nvLock, CA } from './lich.js';
@@ -46,12 +46,13 @@ export function xepAI(P, cf, seed, vong) {
     return c + 6 * (nF - muc[k]) ** 2 + 3 * (nFc - mucC[k]) ** 2 + 0.6 * (nS - nT) ** 2;
   };
   const ngay = i => {
-    let c1 = 0, c2 = 0, m1 = 0, m2 = 0, nam = 0, nu = 0;
+    let c1 = 0, c2 = 0, m1 = 0, m2 = 0, nam = 0, nu = 0; const gt = [0, 0];   // gt: nữ, nam buổi 123 nhiều hơn buổi 456 mấy bạn
     for (let k = 0; k < n; k++) { const x = g[k][i]; if (!x) continue; const p = P[k];
       if (co(x, '2')) p.cung ? c1++ : m1++; if (co(x, '5')) p.cung ? c2++ : m2++;
+      if (p.nam != null) gt[p.nam] += (co(x, '2') ? 1 : 0) - (co(x, '5') ? 1 : 0);
       if (co(x, '6')) { if (p.nam === 1) nam++; else if (p.nam === 0) nu++; } }
     const min = cf.cungMin[cuoi(i)];
-    return 100 * (Math.max(0, min - c1) + Math.max(0, min - c2)) + 15 * (Math.max(0, 2 - m1) + Math.max(0, 2 - m2)) + 80 * ((nam ? 0 : 1) + (nu ? 0 : 1));
+    return 100 * (Math.max(0, min - c1) + Math.max(0, min - c2)) + 15 * (Math.max(0, 2 - m1) + Math.max(0, 2 - m2)) + 80 * ((nam ? 0 : 1) + (nu ? 0 : 1)) + 50 * gt.reduce((a, d) => a + Math.max(0, Math.abs(d) - 1) ** 2, 0);
   };
   const cN = P.map((p, k) => nguoi(k)), cD = [0, 1, 2, 3, 4, 5, 6].map(ngay);
   let tong = sum(cN) - 0 + cD.reduce((a, b) => a + b, 0), hay = tong, best = g.map(r => r.slice());
@@ -67,14 +68,14 @@ export function xepAI(P, cf, seed, vong) {
   const o = {}; P.forEach((p, k) => { o[p.u] = best[k]; }); return o;
 }
 
-/** Tiếp Đón + quản lý: xoay ngược nhau. tr = ca hôm CN tuần trước ('S'|'T'|'F'|''); ql = 1: T7, CN dùng 12345 + 2456 */
+/** Tiếp Đón + quản lý: xoay ngược nhau. tr = ca hôm CN tuần trước ('S'|'T'|'F'|''); ql = 1: T7, CN dùng 1235 + 2456 */
 export function xepXoay(L, ql, tr7) {
   const o = {};
   L.forEach((p, k) => {
     const dau = L[0].truoc === 'T' ? 0 : L[0].truoc === 'S' ? 1 : 0, r = [];   // người đầu: hôm trước tối thì nay sáng
     for (let i = 0; i < 7; i++) {
       const sang = (dau + i + k) % 2 === 0;
-      if (ql && i >= 5) { const t7 = ((tr7 || 0) + k) % 2 === 0; r.push((i === 5 ? t7 : !t7) ? '12345' : '2456'); } else r.push(sang ? S : T);
+      if (ql && i >= 5) { const t7 = ((tr7 || 0) + k) % 2 === 0; r.push((i === 5 ? t7 : !t7) ? '1235' : '2456'); } else r.push(sang ? S : T);
     }
     o[p.u] = r.map((c, i) => p.fix[i] != null ? p.fix[i] : p.off[i] ? '' : c);
   });
@@ -134,7 +135,8 @@ export function xcRoutes(H) {
       const ca = f => cv.map((x, j) => f(x) ? j + 1 : 0).filter(Boolean).join(', ');
       if (it < q) L.push('Ca ' + ca(x => x < q) + ' thiếu người (ít nhất ' + it + '/' + q + ')'); if (nh > q) L.push('Ca ' + ca(x => x > q) + ' dư người (' + nh + '/' + q + ')');
       if (cf.cung.length && (o.cs < o.m || o.ct < o.m)) L.push((o.cs < o.m && o.ct < o.m ? 'Cả 2 buổi' : o.cs < o.m ? 'Buổi 123' : 'Buổi 456') + ' chỉ có ' + Math.min(o.cs, o.ct) + ' bạn cứng (cần ' + o.m + ')');
-      if (coGT) { const c6 = AI.filter(p => co(g[p.u][i], '6')); if (!c6.some(p => p.nam === 1)) L.push('Ca 6 không có bạn nam làm bảng Kho'); if (!c6.some(p => p.nam === 0)) L.push('Ca 6 không có bạn nữ làm bảng Thu ngân'); }
+      if (coGT) { const c6 = AI.filter(p => co(g[p.u][i], '6')); if (!c6.some(p => p.nam === 1)) L.push('Ca 6 không có bạn nam làm bảng Kho'); if (!c6.some(p => p.nam === 0)) L.push('Ca 6 không có bạn nữ làm bảng Thu ngân');
+        [['nữ', 0], ['nam', 1]].forEach(([t, v]) => { const a = AI.filter(p => p.nam === v && co(g[p.u][i], '2')).length, b = AI.filter(p => p.nam === v && co(g[p.u][i], '5')).length; if (Math.abs(a - b) > 1) L.push('Chia ' + t + ' chưa đều: buổi 123 có ' + a + ', buổi 456 có ' + b); }); }
       P.forEach(p => { if (g[p.u] && p.off[i] && g[p.u][i]) L.push(p.ten + ' đăng ký OFF nhưng đang có ca'); });
       L.forEach(t => loi.push({ i, t })); return o;
     });

@@ -5,14 +5,14 @@ import { vpRows_ } from './gas/staff.js';
 import { toroiToday } from './toroi.js';
 
 export function overviewRoutes(H) {
-  const { session, kvGet, kvSet, fail, PGS } = H;
+  const { session, kvGet, kvSet, fail, PGS, vtbDem } = H;
   const safe = async fn => { try { return await fn(); } catch (e) { console.warn('overview', e && e.message); return null; } };
   const cnt = async (env, sql) => safe(async () => ((await env.DB.prepare(sql).first()) || {}).n || 0);
   return {
     'GET /api/overview': async (env, req) => {
       await session(env, req, 2);
       const t = nowInfo_(), m = t.date.slice(0, 7);
-      const [pw, kn, gy, hreq, pg, tr, vps, don, tien] = await Promise.all([
+      const [pw, kn, gy, hreq, pg, tr, vps, don, tien, vtb] = await Promise.all([
         cnt(env, 'SELECT COUNT(*) n FROM pwreq WHERE st=0'),
         cnt(env, "SELECT COUNT(*) n FROM vp_kn WHERE st='cho'"),
         cnt(env, 'SELECT COUNT(*) n FROM gopy WHERE st=0'),
@@ -23,10 +23,11 @@ export function overviewRoutes(H) {
         safe(async () => { const d = await kvGet(env, 'cvql_don'); return d && t.date === new Date(d.at + 7 * 36e5).toISOString().slice(0, 10) ? d.list.length : 0; }),
         // 4.12: tiền NV đang giữ (lần kiểm quỹ gần nhất trong hôm nay)
         safe(async () => { const q = await kvGet(env, 'cvql_tien'); if (!q || t.date !== new Date(q.at + 7 * 36e5).toISOString().slice(0, 10)) return { n: 0, total: 0, at: 0 };
-          const hs = (q.holders || []).filter(h => +h.amt > 0); return { n: hs.length, total: hs.reduce((a, h) => a + (+h.amt || 0), 0), at: q.at }; })
+          const hs = (q.holders || []).filter(h => +h.amt > 0); return { n: hs.length, total: hs.reduce((a, h) => a + (+h.amt || 0), 0), at: q.at }; }),
+        safe(() => vtbDem(env))   // 4.59: yêu cầu gửi DM quá 1 ngày chưa ai trả lời
       ]);
       const vp = vps ? vps.length : null, vpd = vps ? vps.filter(v => v.date === t.date).length : null;
-      return { date: t.date, pw, kn, gy, hreq, pg, tr, vp, vpd, don, tien };
+      return { date: t.date, pw, kn, gy, hreq, pg, tr, vp, vpd, don, tien, vtb };
     },
     /** 4.12: link GAS Kiểm kê + Phiếu mua hàng + Hợp đồng mua bán (hd, 4.58) (không commit link /exec; ADMIN dán ở Menu › Cài đặt) */
     'GET /api/links': async (env, req) => { await session(env, req); return (await kvGet(env, 'gas_links')) || {}; },

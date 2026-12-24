@@ -387,6 +387,20 @@
     { o: '.ca-t', t: 'Đọc bảng', d: 'S sáng, T tối, Đ đúp, G gãy, gạch ngang là nghỉ. Cột đóng khung là hôm nay.', ms: 3000, b: H => H.dongBang(1) },
     { o: '.sh.on [data-a3g=dk]', t: 'Xếp, đăng ký lịch', d: 'Xem ai xin OFF và lịch PG tuần tới.', b: 1 },
     { o: ['[data-li=tab][data-t=nv]', '[data-li=tab][data-t=pg]'], t: 'Nhân viên hoặc PG', d: 'Mục NV: duyệt đơn OFF của bạn có doanh thu dự kiến dưới 100%. Mục PG: PG nào chưa chọn ca thì bạn xếp thay.', cho: '[data-li=tab]' }), { di: 'ca', mt: 'Lịch làm việc', tk: 'xep lich off pg' });
+  T('qvtb', 'Nhờ DM hỗ trợ', 'Chuyển kho, giờ công, duyệt chứng từ', g4, ql, 'send', 'blue', B(
+    mq('q_vtb', 'VTB - CV QL'),
+    { o: '#vtKq', t: 'Yêu cầu đã gửi', d: 'App tự đọc bảng của vùng. DM trả lời thì app báo, quá 1 ngày chưa ai trả lời thì hiện đỏ.', cho: '#vtKq' },
+    { o: '[data-vt=kq]^', t: 'Nhắc DM', d: 'Bấm vào yêu cầu đang chờ để copy câu nhắc hoặc gửi lại.' },
+    { o: '[data-vt=viec]^', t: 'Gửi yêu cầu mới', d: 'Chọn việc cần nhờ, app mở ô nhập.', b: 1 },
+    { o: '#vt_x', t: 'Nhập phần còn trống', d: 'User, họ tên, mã siêu thị app đã điền sẵn.', cho: '#vt_x', f: H => H.dien('#vt_x', '852') },
+    { o: '[data-vt=form]', t: 'Mở form đã điền sẵn', d: 'Google Form mở ra đủ thông tin. Bạn bấm Tiếp rồi Gửi, app không tự gửi.' }), { di: 'q_vtb', mt: 'VTB - CV QL', tk: 'vtb vung form chuyen kho gio cong led apple' });
+  T('qvtm', 'Mẫu báo cáo nội bộ', 'Nghỉ phép, thôi việc, chi phí 0.1', g4, ql, 'bill', 'violet', B(
+    mq('q_vtb', 'VTB - CV QL'),
+    { o: '[data-vt=tab][data-i="1"]', t: 'Mẫu BCNB', d: 'Các mẫu gửi vùng, chia theo nhóm.', cho: '[data-vt=tab]', b: 1 },
+    { o: '[data-vt=mau]^', t: 'Chọn mẫu', d: 'Chạm mẫu cần gửi.', cho: '[data-vt=mau]', b: 1 },
+    { o: ['label[for=vt_ngay]', '#vt_ngay'], t: 'Nhập thông tin', d: 'Ô nào thiếu thì trong phần Xem trước tô đỏ.', cho: '#vt_ngay', f: H => H.dien('#vt_ngay', '2026-12-29') },
+    { o: '.vt-3', t: 'Copy từng phần', d: 'Copy Người nhận, Tiêu đề, Nội dung rồi dán sang BCNB.' },
+    { o: '[data-vt=sua]', t: 'Sửa mẫu', d: 'Muốn đổi câu chữ, người nhận thì bấm đây. Vùng đổi link thì bấm Cập nhật ở cuối màn trước.' }), { di: 'q_vtb', mt: 'VTB - CV QL', tk: 'vtb bcnb nghi phep thoi viec thuyen chuyen hop dong off copy' });
   T('qxc', 'Xếp ca tự động', 'App chia ca tuần sau, bạn sửa và duyệt', q7, ql, 'ca', 'indigo', B(
     mq('q_xc', 'Xếp ca'),
     { o: '.xc-t', t: 'Đọc bảng', d: '123 là buổi sáng, 456 là buổi tối, 1-6 là cả ngày. Chỗ nào thiếu người app ghi rõ ở trên bảng.', cho: '.xc-t', ms: 2500 },

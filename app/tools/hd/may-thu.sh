@@ -11,6 +11,6 @@ sed -i 's#^main *=.*#main = "src/main.js"#' "$W/app/wrangler.toml"
 cd "$W/app"; rm -rf .wrangler/state
 node "$H/dulieu.mjs" sql > "$W/nen.sql"; for f in migrations/*.sql; do cat "$f"; echo; done > "$W/bang.sql"
 $WR d1 execute dmx58250 --local --file "$W/bang.sql" >/dev/null; $WR d1 execute dmx58250 --local --file "$W/nen.sql" >/dev/null
-nohup $WR dev --local --port "$P" --test-scheduled > "$W/dev.log" 2>&1 & echo $! > "$W/pid"
+nohup $WR dev --local --port "$P" --inspector-port $((P + 1000)) --test-scheduled > "$W/dev.log" 2>&1 & echo $! > "$W/pid"
 for i in $(seq 60); do curl -s -o /dev/null "localhost:$P/api/boot" && break; sleep 0.5; done
 node "$H/dulieu.mjs" api "http://localhost:$P"
