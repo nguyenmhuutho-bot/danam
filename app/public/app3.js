@@ -60,6 +60,7 @@
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     x: '<path d="M6 6l12 12M18 6 6 18"/>',
     alert: '<path d="M12 3 2 20h20z"/><path d="M12 10v4.5M12 17.5v.5"/>',
+    xep: '<path d="M21 11V7.5A2.5 2.5 0 0 0 18.5 5h-13A2.5 2.5 0 0 0 3 7.5v11A2.5 2.5 0 0 0 5.5 21H11M3 10h18M8 3v4M16 3v4"/><path d="M14 15.5h6.5l-2-2M21 19h-6.5l2 2"/>',
     clip: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>',
     msg: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A1.5 1.5 0 0 1 4 14.5z"/>',
     eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
@@ -1161,7 +1162,6 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
         T('dkq', 'Việc định kỳ', 'check', 'violet')]],
       ['Nhân viên', [
         T('ca', 'Lịch làm việc', 'ca', 'violet'),
-        T('q_xc', 'Xếp ca', 'edit', 'indigo'),
         T('q_ck', 'Cam kết', 'trophy', 'amber', B(ckD() && ckD().viec)),
         T('q_pc', 'Phân công', 'users', 'amber'),
         T('gv', 'Giao việc', 'send', 'indigo'),
@@ -1206,7 +1206,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   /** 4.48: mọi ô của người đang đăng nhập cho ô tìm: [{k, t, i, c, bg, go, dong}]; dong = đóng ô tìm trước khi mở (đổi tab chính) */
   function fnList() {
     const tab = (k, t, i, c, go) => T(k, t, i, c, { go, dong: true }), D = () => window.setTab && setTab('db');
-    const L = isAdmin() ? [].concat.apply([], mnGroups().map(g => g[1])).concat([T('q_bot', 'BOT', 'bot', 'blue'), T('mncf', 'Cài đặt', 'gear', 'slate')], mnCfg().reduce((a, g) => a.concat(g[0] === 'Từng mục' ? g[1].map(t => Object.assign({}, t, { t: 'Cài đặt ' + t.t })) : g[1]), []), [T('acc', 'Tài khoản', 'user', 'slate', { go: () => $('meChip').click() })])
+    const L = isAdmin() ? [].concat.apply([], mnGroups().map(g => g[1])).concat([T('q_bot', 'BOT', 'bot', 'blue'), T('mncf', 'Cài đặt', 'gear', 'slate'), T('q_xc', 'Xếp ca tự động', 'xep', 'green')], mnCfg().reduce((a, g) => a.concat(g[0] === 'Từng mục' ? g[1].map(t => Object.assign({}, t, { t: 'Cài đặt ' + t.t })) : g[1]), []), [T('acc', 'Tài khoản', 'user', 'slate', { go: () => $('meChip').click() })])
       : [].concat.apply([], tiles().sec.map(g => g[2])).concat(ME().pg ? [] : [T('q_cn', 'Công nợ', 'bill', 'red')], [T('toi', 'Tôi', 'user', 'violet'), T('vp', 'Vi phạm của tôi', 'alert', 'red')]);
     L.push(tab('db', 'Số liệu', 'chart', 'indigo', D), T('gopy', 'Góp ý', 'msg', 'sky', { go: gopy }));
     return L.filter((t, i, a) => t && !t.soon && a.findIndex(x => x.k === t.k) === i).map(t => Object.assign({}, t, { go: t.go || (() => tileGo(t.k)) }));
@@ -1478,7 +1478,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       T('team', 'Cả ST', 'users', 'indigo', { go: () => caSheet(true) }),
       T('dk', A ? 'Xếp / đăng ký lịch' : 'Đăng ký lịch', 'plus', 'slate', { go: lichSheet }),
       T('pc', 'Phân công', 'users', 'amber', { sub: 'BCNB - MXH · Hình ảnh', go: pcSheet })
-    ]).concat(A ? [T('q_xc', 'Xếp ca tự động', 'edit', 'green', { sub: 'Chia ca nháp, sửa, duyệt', go: () => modOpen('XCA') })] : []).concat(A || !S.me ? [] : [T('ngh', 'Báo nghỉ đột xuất', 'clock', 'red', { sub: 'Hôm nay, ADMIN được báo', go: nghiSheet })]));
+    ]).concat(A ? [T('q_xc', 'Xếp ca tự động', 'xep', 'green', { sub: 'Chia ca nháp, sửa, duyệt', go: () => modOpen('XCA') })] : []).concat(A || !S.me ? [] : [T('ngh', 'Báo nghỉ đột xuất', 'clock', 'red', { sub: 'Hôm nay, ADMIN được báo', go: nghiSheet })]));
     if (k === 'th') return sumSheet();
     if (k === 'tr') return trSheet();
     if (k === 'ld') return groupSheet('Công việc Leader', [
@@ -2519,7 +2519,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     b.hidden = lvl() >= 2;
   }
   /** 4.55: nút ? đầu trang = hướng dẫn chỉ từng bước ngay trên màn hình (hd.js, chỉ tải khi bấm). Sửa hd.js / hd-bai.js / hd-mau.json thì tăng HD_V. */
-  const HD_V = '4.60.0';
+  const HD_V = '4.60.2';
   function navHd() {
     const th = $('thB'); if (!th || $('hdTop')) return;
     const b = document.createElement('button'); b.type = 'button'; b.id = 'hdTop'; b.className = 'th-b'; b.dataset.a3 = 'hd'; b.setAttribute('aria-label', 'Hướng dẫn sử dụng'); b.setAttribute('aria-haspopup', 'dialog');
