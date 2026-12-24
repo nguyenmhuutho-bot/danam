@@ -1,20 +1,35 @@
 // In popup giá (app 4.39.0): máy chủ chỉ đọc ảnh bảng giá bằng Gemini, không lưu gì. Danh sách, vẽ popup, dựng PDF đều ở máy người dùng (public/popup.js).
+// 4.54.0: bảng giá siêu thị chia 2-3 ô giá (Chỉ giao hàng · Giao + lắp đặt · Giao + lắp đặt + dịch vụ) thì LUÔN lấy ô Giao + lắp đặt (anh chốt 24/12). AI chỉ chép các ô, code chọn ô (chonO).
 // Chỉ dùng model lite: bản flash chỉ 20 lượt/ngày, để dành cho Dashboard đọc ảnh. Đếm lượt ở kv popup_ai {d, n}.
 import { nowInfo_ } from './gas/core.js';
 
 const TOI_DA = 80;   // ảnh/ngày cả siêu thị: bot tin nhắn khách dùng chung lượt miễn phí
-const CAU = 'Đây là ảnh bảng giá, tờ khuyến mãi hoặc màn hình có sản phẩm điện máy. Liệt kê từng sản phẩm có giá, theo thứ tự trên xuống. Trả JSON {"sp":[{"ten":"","goc":0,"giam":0,"qua":""}]}.\n' +
-  '- ten: tên sản phẩm đúng như trong ảnh, giữ nguyên mã máy (chữ và số), bỏ mã hàng nội bộ và số thứ tự.\n- goc: giá chưa giảm / giá niêm yết / giá bị gạch, số nguyên đồng.\n- giam: giá sau giảm / giá khuyến mãi / giá bán cuối cùng, số nguyên đồng. Ảnh chỉ có 1 giá thì ghi vào giam, goc = 0.\n' +
+const CAU = 'Đây là ảnh bảng giá, tờ khuyến mãi hoặc màn hình có sản phẩm điện máy. Liệt kê từng sản phẩm có giá, theo thứ tự trên xuống. Trả JSON {"sp":[{"ten":"","goc":0,"giam":0,"o":[],"qua":""}]}.\n' +
+  '- ten: tên sản phẩm đúng như trong ảnh, giữ nguyên mã máy (chữ và số), bỏ mã hàng nội bộ và số thứ tự.\n- goc: giá chưa giảm / giá niêm yết / giá bị gạch, số nguyên đồng.\n- giam: giá sau giảm / giá khuyến mãi / giá bán cuối cùng, số nguyên đồng. Ảnh chỉ có 1 giá thì ghi vào giam, goc = 0. Bảng chia nhiều ô giá thì giam = giá in to của ô "Giá giao + lắp đặt" (ô có lắp đặt nhưng KHÔNG kèm dịch vụ bảo hành).\n' +
+  '- o: CHỈ dùng khi bảng chia giá của cùng 1 sản phẩm thành 2-3 ô / cột theo cách mua, ví dụ "Giá chỉ giao hàng", "Giá giao + lắp đặt", "Giá giao + lắp đặt + dịch vụ bảo hành bảo dưỡng". Khi đó chép ĐỦ mọi ô theo thứ tự trái sang phải: {"cot":"tên ô đúng như trong ảnh","goc":giá bị gạch nằm trong chính ô đó hoặc 0,"gia":giá in to của ô đó}. Không gộp thành nhiều sản phẩm. Không lấy tiền ở các dòng bên dưới (phí giao hàng + lắp đặt, từng dịch vụ, trả chậm). Bảng thường thì o = [].\n' +
   '- qua: quà tặng hoặc ghi chú ngắn của riêng sản phẩm đó, không có thì để trống.\nBảng ghi giá theo nghìn hoặc triệu thì đổi ra đồng (12.490 trong cột "nghìn đồng" = 12490000). Số nào mờ, bị che hoặc không chắc thì ghi 0, TUYỆT ĐỐI không đoán. Không lấy số tiền góp mỗi tháng, số tiền giảm, số lượng tồn làm giá. Không có sản phẩm nào thì sp = [].';
 const tien = v => { const n = typeof v === 'number' ? v : +String(v == null ? '' : v).replace(/\D/g, ''); return n >= 1000 && n < 1e9 ? Math.round(n) : 0; };
 const chu = (s, n) => String(s == null ? '' : s).normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, n);
+
+const kd = s => chu(s, 80).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+/** Bảng chia nhiều ô giá → ô "Giao + lắp đặt" (có lắp đặt, KHÔNG kèm dịch vụ bảo hành). Giá gạch: của ô đó, không có thì lấy giá gạch in ở ô Chỉ giao hàng.
+ *  Có ô đó mà không đọc được số thì để trống cho người nhập, không lấy ô khác thay. null = không phải bảng nhiều ô */
+export function chonO(L) {
+  L = (Array.isArray(L) ? L : []).map(x => ({ t: kd(x && x.cot), goc: tien(x && x.goc), gia: tien(x && x.gia) })).filter(x => x.t); if (L.length < 2) return null;
+  L = L.filter(x => !/dich vu|bao hanh|bao duong/.test(x.t)); const c = L.find(x => /\blap\b/.test(x.t));
+  if (!c) return { o: 'Không thấy ô Giá giao + lắp đặt trong bảng' };
+  if (!c.gia) return { moi: 0, cu: 0, o: 'Chưa đọc được ô Giá giao + lắp đặt, nhập tay giúp' };
+  const g = c.goc > c.gia ? c.goc : Math.max(0, ...L.map(x => x.goc)); return { moi: c.gia, cu: g > c.gia ? g : 0, o: 'Lấy ô Giá giao + lắp đặt' };
+}
 
 /** Kết quả AI → danh sách sạch. AI đảo 2 giá thì đặt lại: số lớn = chưa giảm */
 export function sachSp(r) {
   const L = Array.isArray(r) ? r : (r && Array.isArray(r.sp) ? r.sp : []);
   return L.slice(0, 60).map(x => {
-    const ten = chu(x && x.ten, 120), a = tien(x && x.goc), b = tien(x && x.giam); if (!ten || !(a || b)) return null;
-    return { ten, cu: a && b && a !== b ? Math.max(a, b) : 0, moi: a && b ? Math.min(a, b) : a || b, gc: chu(x.qua, 80) };
+    const ten = chu(x && x.ten, 120), a = tien(x && x.goc), b = tien(x && x.giam), O = chonO(x && x.o); if (!ten) return null;
+    if (O && O.moi != null) return { ten, cu: O.cu || (O.moi && a > O.moi ? a : 0), moi: O.moi, gc: chu(x.qua, 80), o: O.o };
+    if (!(a || b)) return null;
+    return { ten, cu: a && b && a !== b ? Math.max(a, b) : 0, moi: a && b ? Math.min(a, b) : a || b, gc: chu(x.qua, 80), ...(O ? { o: O.o } : {}) };
   }).filter(Boolean);
 }
 

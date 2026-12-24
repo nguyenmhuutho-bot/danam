@@ -287,7 +287,7 @@
     if (D === 'tc') return !+p.ky ? 'Chưa có số tháng góp' : (+p.tr || 0) >= g.moi ? 'Trả trước phải nhỏ hơn giá bán' : ''; if (g.cu && g.cu <= g.moi) return 'Giá giảm phải nhỏ hơn giá chưa giảm'; if (D === 'pt' && !g.cu) return 'Dạng này cần giá chưa giảm'; return D === 'pt' && !g.pt ? 'Giảm chưa tới 1%, chọn dạng khác' : '';
   }
   const nghi = p => { const g = tinh(p); return g.pt >= 60 && dangO(S.o) !== 'soc' ? 'Giảm tới ' + g.pt + '%, so lại giá nhé' : g.moi && g.moi < 10000 ? 'Giá chỉ ' + dot(g.moi) + 'đ, so lại nhé' : ''; };
-  const canh = (p, D) => { const e = loi(p, D), w = !e && nghi(p); return p.xem ? '<div class="pop5-w"><span>' + (e || w ? esc(e || w) + '. ' : '') + 'Máy đọc từ ảnh, so lại tên và giá</span><button type="button" data-x="dung">Đúng rồi</button></div>' : e ? (p.moi || p.cu || p.ten ? '<div class="pop5-w r"><span>' + esc(e) + '</span></div>' : '') : w ? '<div class="pop5-w"><span>' + esc(w) + '</span></div>' : ''; };
+  const canh = (p, D) => { const e = loi(p, D), w = !e && nghi(p); return p.xem ? '<div class="pop5-w"><span>' + (p.o ? esc(p.o) + '. ' : '') + (e || w ? esc(e || w) + '. ' : '') + 'Máy đọc từ ảnh, so lại tên và giá</span><button type="button" data-x="dung">Đúng rồi</button></div>' : e ? (p.moi || p.cu || p.ten ? '<div class="pop5-w r"><span>' + esc(e) + '</span></div>' : '') : w ? '<div class="pop5-w"><span>' + esc(w) + '</span></div>' : ''; };
 
   /* ================= Máy in: trạm in ở siêu thị (máy tính mở /tram) hoặc chính máy đang cầm ================= */
   const MK = 'pop5m'; let MAY = []; try { MAY = JSON.parse(localStorage.getItem(MK)) || []; } catch (e) {}
