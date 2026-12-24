@@ -29,6 +29,7 @@ import { snvRoutes } from './nhacviec.js';
 import { cnRoutes } from './congno.js';
 import { ccaRoutes } from './chotca.js';
 import { ckRoutes } from './camket.js';
+import { khRoutes } from './kehoach.js';
 import { timRoutes } from './tim.js';
 import { bgRoutes } from './baogia.js';
 import { pbhRoutes } from './baohanh.js';
@@ -36,7 +37,7 @@ import { popupRoutes } from './popup.js';
 import { traminRoutes } from './tramin.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.59.0';
+const VERSION = '4.60.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -577,8 +578,9 @@ const BG = bgRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, ADM
 const PBH = pbhRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, gemini: (...a) => DASH._gemini(...a), ADMIN_SHOW });
 const CCA = ccaRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQL: (...a) => B4._toQL(...a), gemini: (...a) => DASH._gemini(...a), duties: (...a) => PC._duties(...a), choKhach: (...a) => CHAT._cho(...a) });
 const CK = ckRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQL: (...a) => B4._toQL(...a), addVp: (...a) => B4._addVp(...a) });
-[QST, VPP, SNV, CN, BG, PBH, CCA, CK].forEach(M => Object.keys(M).forEach(k => { if (k[0] !== '_') routes[k] = M[k]; }));
-const B4 = b4Routes({ session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP, SNV, CN, BG, PBH, CCA, CK });
+const KH = khRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQL: (...a) => B4._toQL(...a), gemini: (...a) => DASH._gemini(...a) });
+[QST, VPP, SNV, CN, BG, PBH, CCA, CK, KH].forEach(M => Object.keys(M).forEach(k => { if (k[0] !== '_') routes[k] = M[k]; }));
+const B4 = b4Routes({ session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP, SNV, CN, BG, PBH, CCA, CK, KH });
 Object.keys(B4).forEach(k => { if (k[0] !== '_') routes[k] = B4[k]; });
 const DASH = dashRoutes({ session, body, kvGet, kvSet, staffNames, fail });
 Object.keys(DASH).forEach(k => { if (k[0] !== '_') routes[k] = DASH[k]; });
@@ -651,6 +653,7 @@ export default {
       try { await PBH._cron(env); } catch (e) { console.error('pbh', e); }
       try { await CCA._cron(env); } catch (e) { console.error('cca', e); }
       try { await CK._cron(env); } catch (e) { console.error('ck', e); }
+      try { await KH._cron(env); } catch (e) { console.error('kh', e); }
       try { await LINE._cron(env); } catch (e) { console.error('linecron', e); }
       return;
     }

@@ -42,6 +42,7 @@ function sql() {
   kv('xc_cfg', { q: [5, 6], cungMin: [2, 3], off: 1, moc: 100, cung: ['An', 'Bình', 'Chi', 'Dũng', 'Giang'] });
   // cam kết
   kv('ck_cfg', { tu: '2026-12-01' });
+  kv('kh_cfg', { folder: 'mau', ch: 'mau', tn: 'mau', ngoai: 'mau', trong: 'mau' });
   kv('chat_sec', { fb: { pageToken: 'mau', appSecret: 'mau', pageId: '1', pageName: 'ĐMX 07 Lê Văn Hiến' } });   // giả, chỉ để màn Tin nhắn hiện là đã kết nối
   // cam kết: kỳ thứ 2 đến thứ 5 (An chưa gửi, Chi + Giang đã gửi), kỳ trước Giang chưa đạt, chờ quản lý gặp
   const cm = L => L.map(([t, sl, dk, min, b]) => ({ t, n: t, sl, dk, min, b, gioi: 'Bình' })), CM = cm([['Máy lạnh', 0, 72, 12, 1], ['Quạt điều hòa', 1, 40, 2, 1], ['Nồi cơm', 1, 85, 3, 1]]), ck = (ky, den, n, yeu, st, dt, mon, x) => O('ck', 'ky,nv,ma,den,yeu,goi,han,st,dt,mon,viec,ly,at,kq,lan,ls', ky, n, ma(NV.indexOf(n)), den, yeu, JSON.stringify({ p: 74, dat: 3, n: 12, day: N(-4), nl: 4, tg: 667, dt: { min: 70, tb: 17, cu: 62 }, mon: CM, gioi: 'Bình' }), MS(NAY, '12:00'), st, dt, JSON.stringify(mon), JSON.stringify(st === 'cho' ? [] : ['Mời 10 khách mỗi ngày']), '', now - 1e8, JSON.stringify(x || {}), x ? x.lan : 0, '');

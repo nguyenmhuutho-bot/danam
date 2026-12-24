@@ -395,6 +395,15 @@
     { o: '[data-xc=xep]', t: 'Xếp lại', d: 'Muốn app chia lại từ đầu thì bấm nút này. Bình thường 08:00 thứ 6 app khoá đăng ký OFF rồi tự chia.' },
     { o: '[data-xc=ok]', t: 'Duyệt', d: 'Duyệt xong, trên máy tính mở trang phân ca MWG, bấm Điền lịch từ app 58250, xem lại rồi bấm Cập nhật. Sau đó bấm Gửi lên app để nhân viên thấy lịch.' },
     { o: '[data-xc=cf]', t: 'Cài đặt', d: 'Số bạn mỗi ca, ai là nhân viên cứng, mốc doanh thu được OFF.' }), { di: 'q_xc', mt: 'Xếp ca', tk: 'chia ca xep lich 123 456 cung' });
+  T('qkh', 'Kế hoạch tháng', 'Từ ngày 25 lập kế hoạch tháng sau, 3 phần', q7, ql, 'ca', 'blue', B(
+    mq('q_kh', 'Kế hoạch'),
+    { o: '.sh.on [data-kh=phan][data-v=ch]', t: '3 phần phải lập', d: 'Cơ hội, Tài nguyên, Phần cứng. Ngày 25 app soạn sẵn bản nháp tháng sau và nhắc mỗi sáng tới khi xong. Bấm Cơ hội.', cho: '[data-kh=phan]', b: 1 },
+    { o: '.sh.on .kh-w button^', t: 'Lịch cơ hội', d: 'Chạm 1 mốc để sửa tên, ngày. Thêm mốc mới ở nút dưới lịch.', cho: '.kh-w' },
+    { o: '.sh.on [data-kh=tab][data-v=co]', t: 'Cơ hội bán hàng', d: 'Mỗi cơ hội có sản phẩm, hành động và số đo.', b: 1 },
+    { o: '.sh.on [data-kh=may]', t: 'Soạn từ CTKM', d: 'Dán chương trình khuyến mãi công ty gửi, máy tách thành từng cơ hội. Bạn xem lại rồi mới thêm.', cho: '[data-kh=may]' },
+    { o: '.sh.on [data-kh=tab][data-v=le]', t: 'Việc phải làm', d: 'Ai làm, ngày nào, đo bằng số nào. App tự đếm share, TikTok, tờ rơi, roadshow, khách mới.', b: 1 },
+    { o: '.sh.on [data-kh=duyet]', t: 'Gửi và duyệt', d: 'Trưởng ca bấm Gửi duyệt. Quản lý xem từng ô thay đổi, ghi thử ra bản sao, rồi mới ghi thật vào file trên Drive. Link và khung giữ nguyên.', cho: '[data-kh=duyet]' },
+    { t: 'Theo dõi trong tháng', d: 'Quay lại màn Kế hoạch sẽ thấy việc nào chậm, chỗ nào chưa khớp với Tờ rơi, Roadshow, Event. Mỗi sáng app báo 1 tin.' }), { di: 'q_kh', mt: 'Kế hoạch', tk: 'ke hoach thang co hoi tai nguyen phan cung drive' });
   T('qpc', 'Phân công Leader', 'BCNB - MXH và 8NTTT', q7, ql, 'ld', 'amber', B(
     mq('q_pc', 'Phân công'),
     { o: ['[data-pc=d]^', '[data-pc=d]'], t: 'BCNB - MXH', d: 'Mỗi ngày 1 người làm đúp. Người này là Leader ngày.', cho: '[data-pc=d]', b: H => { if (!H.$q('[data-pc=pick]')) H.bam('[data-pc=d][data-i="5"]'); } },
