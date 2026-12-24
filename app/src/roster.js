@@ -48,6 +48,24 @@ export async function rosterRange(env, from, to) {
 }
 export async function rosterDay(env, date) { return (await rosterRange(env, date, date))[date] || {}; }
 
+/** Giờ ca theo mã NV, thẳng từ lịch MWG (người không nằm trong STAFF như trưởng ca, hoặc chưa có tài khoản app): { mã: ranges } */
+export async function rosterCodes(env, date, codes) {
+  if (!codes.length) return {};
+  const out = {};
+  ((await env.DB.prepare('SELECT user,cas FROM llv_mwg WHERE day=? AND user IN (' + codes.map(() => '?').join(',') + ')').bind(date, ...codes).all()).results || [])
+    .forEach(x => { out[x.user] = String(x.cas || '').split(',').map(Number).filter(c => c >= 1 && c <= 6).map(c => [mins(CA_T[c - 1][0]), mins(CA_T[c - 1][1])]); });
+  return out;
+}
+/** Đang trong ca hay ngoài ca: { in: 1|0|null (chưa có lịch), t: 'đến 22:00' · 'hết ca 15:00' · 'vào ca 15:00' · 'OFF hôm nay' } */
+export function caNow(ranges, min) {
+  if (!ranges) return { in: null, t: '' };
+  const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'), L = [];
+  ranges.slice().sort((a, b) => a[0] - b[0]).forEach(r => { const l = L[L.length - 1]; if (l && r[0] <= l[1]) l[1] = Math.max(l[1], r[1]); else L.push(r.slice()); });
+  if (!L.length) return { in: 0, t: 'OFF hôm nay' };
+  const c = L.find(r => min >= r[0] && min < r[1]); if (c) return { in: 1, t: 'đến ' + hm(c[1]) };
+  const s = L.find(r => min < r[0]); return { in: 0, t: s ? 'vào ca ' + hm(s[0]) : 'hết ca ' + hm(L[L.length - 1][1]) };
+}
+
 /** Ai đang trong ca lúc này (phút trong ngày) */
 export function inShiftNow(day, min) {
   return Object.keys(day).filter(n => day[n].c === 'W' && day[n].ranges.some(r => min >= r[0] && min < r[1]));
