@@ -42,7 +42,8 @@
       SH.body.innerHTML = h + cho + '<div class="xc-c"><h3>Chưa xếp ca tuần này</h3><p>' + LUAT(d) + (d.now < d.lock ? ' Còn đang mở đăng ký OFF, 08:00 thứ 6 ' + dm(them(d.week, -3)) + ' app khoá rồi tự xếp. Xếp thử trước cũng được.' : '') + '</p></div>' +
         '<div class="xc-g"><button class="a3-btn" data-xc="xep">Xếp ca</button></div>' + caiDat(d); return;
     }
-    h += '<div class="xc-c"><div class="xc-st"><i class="' + (d.loi.length ? 'r' : '') + '">' + ic(d.loi.length ? 'alert' : 'check') + '</i><div><h3>' + (d.ok ? 'Đã duyệt' : 'Bản nháp') + (d.loi.length ? ', ' + d.loi.length + ' chỗ cần xem' : ', đủ người mọi ca') + '</h3><p>' + (d.ok ? 'Trên máy tính, mở trang phân ca MWG, chọn Từ ngày ' + dm(d.days[0]) + ', bấm Xem, rồi bấm lần lượt 3 nút vàng góc phải: Điền lịch, Kho, Thu ngân. Sau mỗi nút xem lại và bấm Cập nhật. Cuối cùng bấm Gửi lên app.' : 'Chạm 1 ô để đổi ca. Nhân viên chưa thấy bảng này.') + '</p></div></div>' +
+    if (d.ok) h += '<div id="xcMc">' + mcHtml() + '</div>';
+    h += '<div class="xc-c"><div class="xc-st"><i class="' + (d.loi.length ? 'r' : '') + '">' + ic(d.loi.length ? 'alert' : 'check') + '</i><div><h3>' + (d.ok ? 'Đã duyệt' : 'Bản nháp') + (d.loi.length ? ', ' + d.loi.length + ' chỗ cần xem' : ', đủ người mọi ca') + '</h3><p>' + (d.ok ? 'Muốn đổi ca thì bấm Mở lại để sửa ở cuối trang.' : 'Chạm 1 ô để đổi ca. Nhân viên chưa thấy bảng này.') + '</p></div></div>' +
       (d.loi.length ? '<ul class="xc-l">' + d.loi.map(x => '<li><b>' + DOW[x.i] + '</b><span>' + esc(x.t) + '</span></li>').join('') + '</ul>' : '') +
       (d.mwg ? '<p style="margin-top:8px">' + (d.lech ? 'Lịch MWG đang có trên app khác bảng này ' + d.lech + ' ô.' : 'Lịch MWG trên app khớp với bảng này.') + '</p>' : '') + '</div>' + cho;
     const TEN = { ai: 'All In One', td: 'Tiếp Đón', ql: 'Quản lý, Trưởng ca' }; let g = '';
@@ -56,7 +57,30 @@
     if (g === 'ai') h += tong;
     h += '</tbody></table><p style="margin:6px 6px 2px;font-size:12.5px">1-6 là làm cả ngày. ★ là nhân viên cứng. Chấm tròn là ô bạn sửa tay.</p></div>';
     h += d.ok ? '<div class="xc-g"><button class="a3-btn sec" data-xc="mo">Mở lại để sửa</button></div>' : '<div class="xc-g"><button class="a3-btn sec" data-xc="xep">Xếp lại</button><button class="a3-btn" data-xc="ok">Duyệt</button></div>';
-    SH.body.innerHTML = h + caiDat(d); SH.body.scrollTop = top;
+    SH.body.innerHTML = h + caiDat(d); SH.body.scrollTop = top; theo();
+  }
+
+  /* ---------- 4.63: Cập nhật lên MWG (script Tampermonkey trên máy tính tự làm) ---------- */
+  const BUOC = ['Mở đúng tuần, điền ca', 'Chọn Kho cho nam', 'Chọn Thu ngân, 2 nữ mỗi ngày', 'Gửi lịch về app'], gioP = t => new Date(t + 7 * 3600e3).toISOString().slice(11, 16);
+  const cu14 = v => { const a = String(v || '0').split('.').map(Number); return a[0] < 1 || (a[0] === 1 && (a[1] || 0) < 4); };
+  function mcHtml() {
+    const m = D.mc || {}, l = m.lenh, st = l ? l.st : ''; if (!m.con && !l) return '';
+    const cho = st === 'cho', chay = st === 'chay', tt = cho ? ['clock', 'r', 'Đang chờ máy tính', m.mo ? 'Máy tính đang mở trang phân ca, sẽ nhận lệnh trong khoảng 1 phút.' : 'Mở trang phân ca MWG trên máy tính, máy tự làm ngay. Lệnh chờ tối đa 24 giờ.']
+      : chay ? ['clock', '', l.lui ? 'Đang trả lại lịch cũ' : 'Máy tính đang xếp lên MWG', 'Đừng bấm vào trang phân ca lúc này.']
+      : st === 'xong' ? ['check', '', l.lui ? 'Đã trả lại lịch cũ' : 'Đã xếp xong trên MWG', 'Lúc ' + gioP(l.up) + '. Đã lưu và tải lại bảng để so, khớp hết.' + (l.ghi ? ' ' + l.ghi : '')]
+      : st === 'loi' ? ['alert', 'r', 'Chưa xếp xong', l.loi] : ['send', '', 'Cập nhật lên MWG', m.mo ? 'Máy tính đang mở trang phân ca, sẵn sàng.' : 'Cần 1 máy tính đang mở trang phân ca MWG (đã đăng nhập).'];
+    return '<div class="xc-c"><div class="xc-st"><i class="' + tt[1] + '">' + ic(tt[0]) + '</i><div><h3>' + tt[2] + '</h3><p>' + esc(tt[3]) + '</p></div></div>' +
+      (chay ? '<ul class="xc-l">' + BUOC.map((t, i) => '<li' + (i + 1 > l.b ? ' style="opacity:.5"' : '') + '><b>' + (i + 1 < l.b ? ic('check') : i + 1) + '</b><span' + (i + 1 === l.b ? ' style="font-weight:800"' : '') + '>' + t + '</span></li>').join('') + '</ul>' : '') +
+      (m.khac ? '<p style="margin-top:8px">Máy tính đang có lệnh tuần ' + dm(m.khac) + ', chờ xong đã.</p>' : '') +
+      (m.v && cu14(m.v) || !m.v ? '<p style="margin-top:8px">Lần đầu: cập nhật nút Tampermonkey lên bản 1.4 ở Menu › Cài đặt › Lịch làm việc.</p>' : '') +
+      '<div class="xc-g" style="margin:12px 0 0">' + (cho || chay ? '<button class="a3-btn sec" data-xc="dung">Dừng</button>' : (m.cu && l && !l.lui && st !== 'huy' && m.con ? '<button class="a3-btn sec" data-xc="lui">Trả lại lịch cũ</button>' : '') + (m.con ? '<button class="a3-btn" data-xc="day"' + (m.khac ? ' disabled' : '') + '>' + (st === 'xong' || st === 'loi' ? 'Cập nhật lại' : 'Cập nhật lên MWG') + '</button>' : '')) + '</div></div>';
+  }
+  const veMc = m => { const x = document.getElementById('xcMc'); if (!D) return; const cu = JSON.stringify(D.mc); D.mc = m; if (x && JSON.stringify(m) !== cu) x.innerHTML = mcHtml(); theo(); };
+  let HEN = 0;
+  /** Đang chờ / đang chạy thì hỏi lại 4 giây/lần; xong thì tải lại cả bảng */
+  function theo() {
+    clearTimeout(HEN); const l = D && D.mc && D.mc.lenh; if (!SH || !l || (l.st !== 'cho' && l.st !== 'chay')) return; const w = W;
+    HEN = setTimeout(async () => { if (!SH || W !== w) return; try { const m = await J('/api/xc/mc?week=' + w); if (!SH || W !== w) return; if (m.lenh && m.lenh.st === 'xong') { toast('Đã xếp xong trên MWG'); return load(); } veMc(m); } catch (e) { theo(); } }, 4000);
   }
 
   const caiDat = d => '<div class="xc-c"><button type="button" class="xc-d" data-xc="cf"><span>Cài đặt xếp ca<small style="display:block;font-size:13px;font-weight:600;color:var(--a-mut)">Số bạn mỗi ca, nhân viên cứng, luật OFF</small></span>' + ic('chev') + '</button></div>';
@@ -95,6 +119,12 @@
     if (a === 'w') { W = them(D.week, +b.dataset.n); return load(); }
     if (a === 'o') return oSheet(b.dataset.u, +b.dataset.i);
     if (a === 'cf') return cfSheet();
+    if (a === 'dung') return run(b, async () => veMc(await J('/api/xc/dung', { week: W })));
+    if (a === 'day' || a === 'lui') return (async () => {
+      const l = a === 'lui', n = D.loi.length;
+      if (!await window.ask({ t: l ? 'Trả bảng MWG tuần này về như trước khi cập nhật?' : (n ? 'Còn ' + n + ' chỗ chưa đúng luật. ' : '') + 'Máy tính sẽ sửa và lưu lịch tuần ' + dm(W) + ' trên MWG, từ ngày mai trở đi. Làm luôn?', ok: l ? 'Trả lại' : 'Cập nhật' })) return;
+      run(b, async () => veMc(await J('/api/xc/day', { week: W, lui: l ? 1 : 0 })));
+    })();
     if (a === 'off') { const n = document.querySelectorAll('.sh').length; A().hash('/#lich'); const t = setInterval(() => { if (!SH) return clearInterval(t); if (document.querySelectorAll('.sh').length <= n) { clearInterval(t); load(); } }, 700); return; }   // duyệt xong quay lại thì đọc lại
     if (a === 'xep') {
       const co = D.g && Object.values(D.tay).some(x => x.length);

@@ -83,7 +83,7 @@ export function xepXoay(L, ql, tr7) {
 }
 
 export function xcRoutes(H) {
-  const { session, body, kvGet, kvSet, staffNames, fail } = H;
+  const { session, body, kvGet, kvSet, staffNames, fail, notify } = H, clip = (s, n) => String(s == null ? '' : s).trim().slice(0, n);
   const all = async (env, q, ...a) => (await env.DB.prepare(q).bind(...a).all()).results || [];
   const cfg = async env => Object.assign({}, DEF, (await kvGet(env, 'xc_cfg')) || {});
   const nhom = d => { d = key(d); return d.indexOf('all in one') >= 0 ? 'ai' : d.indexOf('tiếp đón') >= 0 ? 'td' : /trưởng ca|quản lý siêu thị/.test(d) ? 'ql' : ''; };
@@ -161,10 +161,25 @@ export function xcRoutes(H) {
     const g = {}; X.P.forEach(p => { g[p.u] = o.g[p.u] || Array(7).fill(''); });
     r.g = g; r.tay = o.tay || {}; r.ok = o.ok || 0; r.by = o.ok ? o.okBy : o.by; r.at = o.at; Object.assign(r, kiem(X, g));
     r.gio = {}; X.P.forEach(p => { r.gio[p.u] = [g[p.u].reduce((a, c) => a + gioCa(c), 0), g[p.u].filter(c => c === F).length]; });
+    if (o.ok) r.mc = await mc(env, w);
     r.lech = r.mwg ? X.P.reduce((a, p) => a + p.mwg.filter((x, i) => x != null && x !== g[p.u][i]).length, 0) : 0;
     return r;
   }
   const byOf = s => s.name || 'ADMIN';
+
+  /* ---------- 4.63.0: "Cập nhật lên MWG": lệnh cho script Tampermonkey (src/mwgtu.js). kv xc_lenh {id, w, by, st cho|chay|xong|loi|huy, b, at, up, tab, loi, ghi, lui, days} · xc_tram {at, v} · xc_cu:<tuần> bảng trước khi sửa ---------- */
+  const TAT = 3 * 60e3;   // quá 3 phút không hỏi = máy tính chưa mở trang phân ca (tab nền hỏi khoảng 1 phút/lần)
+  const khoa = async (env, req) => { const k = req.headers.get('X-Lich-Key') || ''; if (!k || k !== (await kvGet(env, 'lich_key'))) fail(403, 'Mã không đúng. Cài lại nút từ app › Menu › Cài đặt › Lịch làm việc.'); };
+  const ban = l => !!l && (l.st === 'cho' || l.st === 'chay');
+  async function mc(env, w) {
+    const l = await kvGet(env, 'xc_lenh'), t = await kvGet(env, 'xc_tram'), cu = await kvGet(env, 'xc_cu:' + w), nay = nowInfo_().date;
+    return { mo: !!t && Date.now() - t.at < TAT, v: t ? t.v : '', con: days(w).some(d => d > nay), khac: ban(l) && l.w !== w ? l.w : '', cu: cu ? cu.at : 0, lenh: l && l.w === w ? { id: l.id, st: l.st, b: l.b, by: l.by, at: l.at, up: l.up, loi: l.loi, ghi: l.ghi, lui: !!l.lui } : null };
+  }
+  async function namNu(env) { const o = {}; (await duLieu(env, mondayOf(nowInfo_().date))).P.forEach(p => { if (p.g === 'ai' && p.nam != null) o[p.u] = p.nam; }); return o; }
+  /** Đổi trạng thái chỉ khi lệnh chưa bị ai đổi (2 tab cùng nhận thì chỉ 1 tab được) */
+  const doiLenh = async (env, cu, moi) => ((await env.DB.prepare("UPDATE kv SET v=? WHERE k='xc_lenh' AND v=?").bind(JSON.stringify(moi), JSON.stringify(cu)).run()).meta || {}).changes > 0;
+  const baoKq = (env, l) => notify(env, { kind: 'lich', title: l.st === 'xong' ? (l.lui ? 'Đã trả lại lịch cũ trên MWG' : 'Đã xếp ca xong trên MWG') : 'Chưa xếp xong ca trên MWG', body: 'Tuần ' + ngan(l.w) + '. ' + (l.st === 'xong' ? 'Ca, Kho, Thu ngân đã lưu và lịch đã về app.' + (l.ghi ? ' ' + l.ghi : '') : l.loi), admin: true, staff: [], url: '/#xepca', replace: true });
+  const ngan = w => w.slice(8) + '/' + w.slice(5, 7);
 
   return {
     'GET /api/xc': async (env, req, url) => { await cho2(env, req); return view(env, tuan(url.searchParams.get('week'))); },
@@ -179,7 +194,43 @@ export function xcRoutes(H) {
     },
     'POST /api/xc/duyet': async (env, req) => {
       const s = await cho2(env, req), b = await body(req), w = tuan(b.week), o = await kvGet(env, 'xc:' + w); if (!o) fail(400, 'Chưa xếp ca tuần này.');
-      o.ok = b.on ? Date.now() : 0; o.okBy = byOf(s); await kvSet(env, 'xc:' + w, o); return view(env, w);
+      o.ok = b.on ? Date.now() : 0; o.okBy = byOf(s); const l = await kvGet(env, 'xc_lenh'); if (!b.on && l && l.w === w && l.st === 'chay') fail(400, 'Máy tính đang xếp tuần này lên MWG. Bấm Dừng trước.'); if (!b.on && l && l.w === w && l.st === 'cho') await doiLenh(env, l, Object.assign({}, l, { st: 'huy', up: Date.now() }));
+      await kvSet(env, 'xc:' + w, o); return view(env, w);
+    },
+    /** Bấm "Cập nhật lên MWG" (lui = trả bảng trước khi sửa) */
+    'POST /api/xc/day': async (env, req) => {
+      const s = await cho2(env, req), b = await body(req), w = tuan(b.week), o = await kvGet(env, 'xc:' + w), l = await kvGet(env, 'xc_lenh'), nay = nowInfo_().date, D = days(w), ds = {};
+      if (ban(l)) fail(400, 'Đang có lệnh tuần ' + ngan(l.w) + ' chưa xong. Chờ xong hoặc bấm Dừng.');
+      if (b.lui) { const c = await kvGet(env, 'xc_cu:' + w); if (!c) fail(400, 'Không còn bảng cũ để trả lại.'); D.filter(d => d > nay).forEach(d => { ds[d] = {}; c.P.forEach(p => { if (p.ca[d]) ds[d][p.user] = p.ca[d].join(''); }); if (!Object.keys(ds[d]).length) delete ds[d]; }); }
+      else { if (!o || !o.ok) fail(400, 'Duyệt lịch tuần này trước đã.'); D.forEach((d, i) => { if (d > nay) ds[d] = Object.fromEntries(Object.keys(o.g).map(u => [u, o.g[u][i] || ''])); }); }
+      if (!Object.keys(ds).length) fail(400, 'Tuần này không còn ngày nào sau hôm nay để xếp.');
+      await kvSet(env, 'xc_lenh', { id: crypto.randomUUID().slice(0, 12), w, by: byOf(s), st: 'cho', b: 0, at: Date.now(), up: Date.now(), lui: b.lui ? 1 : 0, days: ds }); return mc(env, w);
+    },
+    'POST /api/xc/dung': async (env, req) => { await cho2(env, req); const b = await body(req), l = await kvGet(env, 'xc_lenh'); if (ban(l)) await doiLenh(env, l, Object.assign({}, l, { st: 'huy', up: Date.now() })); return mc(env, tuan(b.week)); },
+    'GET /api/xc/mc': async (env, req, url) => { await cho2(env, req); return mc(env, tuan(url.searchParams.get('week'))); },
+    /** Script hỏi có lệnh không. Tab nào nhận trước thì tab đó làm; trang tải lại giữa chừng thì tab đó nhận lại */
+    'GET /api/xc/cho': async (env, req, url) => {
+      await khoa(env, req); const tab = clip(url.searchParams.get('t'), 20), v = clip(url.searchParams.get('v'), 8), t = await kvGet(env, 'xc_tram'), l = await kvGet(env, 'xc_lenh');
+      if (!t || t.v !== v || Date.now() - t.at > 60e3) await kvSet(env, 'xc_tram', { at: Date.now(), v });
+      if (!l || !tab || !(l.st === 'cho' || (l.st === 'chay' && l.tab === tab))) return {};
+      const nay = nowInfo_().date, ds = Object.fromEntries(Object.entries(l.days).filter(([d]) => d > nay)); if (!Object.keys(ds).length) return {};
+      if (!await doiLenh(env, l, Object.assign({}, l, { st: 'chay', tab, up: Date.now() }))) return {};
+      return { lenh: { id: l.id, w: l.w, days: ds, nam: await namNu(env) } };
+    },
+    'POST /api/xc/bao': async (env, req) => {
+      await khoa(env, req); const b = await body(req);
+      for (let n = 0; n < 4; n++) {
+        const l = await kvGet(env, 'xc_lenh'); if (!l || l.id !== b.id || l.tab !== b.tab || l.st !== 'chay') return { dung: 1 };
+        const m = Object.assign({}, l, { up: Date.now(), b: Math.max(0, Math.min(4, +b.b || 0)) });
+        if (b.st === 'xong' || b.st === 'loi') { m.st = b.st; m.ghi = clip(b.ghi, 300); m.loi = b.st === 'loi' ? clip(b.loi, 400) || 'Lỗi không rõ.' : ''; m.dbg = clip(b.dbg, 800); }
+        if (!await doiLenh(env, l, m)) continue;
+        // giữ bảng gốc: lần trước hỏng giữa chừng thì không ghi đè bằng bảng đang dở
+        if (Array.isArray(b.cu) && !l.lui && !l.cu) { const c = await kvGet(env, 'xc_cu:' + l.w); if (!c || c.xong) await kvSet(env, 'xc_cu:' + l.w, { at: Date.now(), P: b.cu.slice(0, 80).map(p => ({ user: String(p.user).replace(/\D/g, ''), ca: Object.fromEntries(Object.entries(p.ca || {}).filter(([d, c]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Array.isArray(c)).map(([d, c]) => [d, c.map(Number).filter(x => x >= 1 && x <= 6)])) })) }); }
+        if (m.st === 'xong') { const c = await kvGet(env, 'xc_cu:' + l.w); if (c) await kvSet(env, 'xc_cu:' + l.w, Object.assign(c, { xong: 1 })); }
+        if (m.st !== 'chay') await baoKq(env, m);
+        return { ok: 1 };
+      }
+      return { ok: 1 };
     },
     'POST /api/xc/cf': async (env, req) => {
       await cho2(env, req); const b = await body(req), cf = await cfg(env), so = (v, a, z, cu) => { v = Math.round(+v); return v >= a && v <= z ? v : cu; };
@@ -189,9 +240,8 @@ export function xcRoutes(H) {
     },
     /** Nút "Điền lịch từ app 58250" trên trang phân ca MWG (mã X-Lich-Key): ?d=ngày,ngày… → ca của từng mã NV, chỉ tuần đã duyệt */
     'GET /api/xc/mwg': async (env, req, url) => {
-      const k = req.headers.get('X-Lich-Key') || ''; if (!k || k !== (await kvGet(env, 'lich_key'))) fail(403, 'Mã không đúng. Cài lại nút từ app › Menu › Cài đặt › Lịch làm việc.');
-      const t = nowInfo_().date, D = [...new Set((url.searchParams.get('d') || '').split(','))].filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= t).sort().slice(0, 31), W = {}, o = { days: {}, chua: [], today: t, nam: {} };
-      (await duLieu(env, mondayOf(t))).P.forEach(p => { if (p.g === 'ai' && p.nam != null) o.nam[p.u] = p.nam; });   // tổ Kho = nam, Thu ngân = nữ (Cài đặt Cuối ca)
+      await khoa(env, req);
+      const t = nowInfo_().date, D = [...new Set((url.searchParams.get('d') || '').split(','))].filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= t).sort().slice(0, 31), W = {}, o = { days: {}, chua: [], today: t, nam: await namNu(env) };   // tổ Kho = nam, Thu ngân = nữ (Cài đặt Cuối ca)
       for (const d of D) {
         const w = mondayOf(d), x = w in W ? W[w] : W[w] = await kvGet(env, 'xc:' + w);
         if (!x || !x.ok) { if (o.chua.indexOf(w) < 0) o.chua.push(w); continue; }
@@ -200,6 +250,13 @@ export function xcRoutes(H) {
       return o;
     },
     _pt: phanTram, _cfg: cfg,
+    /** Cron 5 phút: lệnh chờ quá 24 giờ hoặc máy tính ngừng giữa chừng quá 6 phút thì đóng và báo */
+    _cron: async env => {
+      const l = await kvGet(env, 'xc_lenh'); if (!ban(l)) return; const im = Date.now() - l.up;
+      if (l.st === 'cho' ? im < 24 * 3600e3 : im < 6 * 60e3) return;
+      const m = Object.assign({}, l, { st: 'loi', up: Date.now(), loi: l.st === 'cho' ? 'Đã chờ 24 giờ mà không có máy tính nào mở trang phân ca.' : 'Máy tính ngừng giữa chừng ở bước ' + (l.b || 1) + '. Mở lại trang phân ca rồi bấm Cập nhật lên MWG lần nữa, máy làm tiếp phần còn lại.' });
+      if (await doiLenh(env, l, m)) await baoKq(env, m);
+    },
     /** Khoá đăng ký OFF xong (08:00 thứ 6): tự xếp nháp, trả câu tóm tắt cho tin báo */
     _tuXep: async (env, w) => {
       const cu = await kvGet(env, 'xc:' + w); if (cu && cu.ok) return 'Lịch tuần này bạn đã duyệt.';

@@ -38,7 +38,7 @@ import { popupRoutes } from './popup.js';
 import { traminRoutes } from './tramin.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.62.0';
+const VERSION = '4.63.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -553,7 +553,7 @@ const routes = {
 };
 
 /** Google gọi về sau khi anh bấm Cho phép */
-const XC = xcRoutes({ session, body, kvGet, kvSet, staffNames, fail });
+const XC = xcRoutes({ session, body, kvGet, kvSet, staffNames, fail, notify });
 Object.keys(XC).forEach(k => { if (k[0] !== '_') routes[k] = XC[k]; });
 const LICH = lichRoutes({ xepCa: XC, session, body, kvGet, kvSet, notify, staffNames, fail, khoaOff: (...a) => CK._khoa(...a) });
 Object.keys(LICH).forEach(k => { if (k[0] !== '_') routes[k] = LICH[k]; });
@@ -644,6 +644,7 @@ export default {
       try { await toroiCron(env); } catch (e) { console.error('toroi', e); }
       try { await LICH._cron(env); } catch (e) { console.error('lich', e); }
       try { await PGS.cron(env); } catch (e) { console.error('pgs', e); }
+      try { await XC._cron(env); } catch (e) { console.error('xc', e); }
       try { await PC._cron(env); } catch (e) { console.error('pc', e); }
       try { await B4._cron(env); } catch (e) { console.error('b4', e); }
       try { await EV._cron(env); } catch (e) { console.error('ev', e); }
