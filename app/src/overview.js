@@ -5,19 +5,18 @@ import { vpRows_ } from './gas/staff.js';
 import { toroiToday } from './toroi.js';
 
 export function overviewRoutes(H) {
-  const { session, kvGet, kvSet, fail, PC, PGS } = H;
+  const { session, kvGet, kvSet, fail, PGS } = H;
   const safe = async fn => { try { return await fn(); } catch (e) { console.warn('overview', e && e.message); return null; } };
   const cnt = async (env, sql) => safe(async () => ((await env.DB.prepare(sql).first()) || {}).n || 0);
   return {
     'GET /api/overview': async (env, req) => {
       await session(env, req, 2);
       const t = nowInfo_(), m = t.date.slice(0, 7);
-      const [pw, kn, gy, hreq, pc, pg, tr, vps, don, tien] = await Promise.all([
+      const [pw, kn, gy, hreq, pg, tr, vps, don, tien] = await Promise.all([
         cnt(env, 'SELECT COUNT(*) n FROM pwreq WHERE st=0'),
         cnt(env, "SELECT COUNT(*) n FROM vp_kn WHERE st='cho'"),
         cnt(env, 'SELECT COUNT(*) n FROM gopy WHERE st=0'),
         safe(async () => Object.keys((await kvGet(env, 'pg_hreq')) || {}).length),
-        safe(async () => (await PC._today(env, t.date)).items.map(x => ({ k: x.k, label: x.label, n: x.n, dl: x.dl, done: !!x.done, late: !x.done && x.late }))),
         safe(() => PGS.overview(env)),
         safe(() => toroiToday(env)),
         safe(async () => (await vpRows_(new Ctx(env), { from: m + '-01', to: m + '-31' })).filter(v => v.date.slice(0, 7) === m && !v.deleted)),
@@ -27,7 +26,7 @@ export function overviewRoutes(H) {
           const hs = (q.holders || []).filter(h => +h.amt > 0); return { n: hs.length, total: hs.reduce((a, h) => a + (+h.amt || 0), 0), at: q.at }; })
       ]);
       const vp = vps ? vps.length : null, vpd = vps ? vps.filter(v => v.date === t.date).length : null;
-      return { date: t.date, pw, kn, gy, hreq, pc, pg, tr, vp, vpd, don, tien };
+      return { date: t.date, pw, kn, gy, hreq, pg, tr, vp, vpd, don, tien };
     },
     /** 4.12: link GAS Kiểm kê + Phiếu mua hàng (không commit link /exec; ADMIN dán ở Menu › Cài đặt) */
     'GET /api/links': async (env, req) => { await session(env, req); return (await kvGet(env, 'gas_links')) || {}; },

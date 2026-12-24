@@ -137,7 +137,7 @@
   /** Bấm 1 dòng việc sai: trễ share/vệ sinh → danh sách người + nhắc; việc khác → mở thẳng màn của việc đó */
   function saiOpen(x) {
     if (x.k !== 'late') {
-      const g = x.go;
+      const g = x.go; if (x.k === 'cca' && x.id) return A().hash('/#chotca=' + x.id);
       if (g === 'dk') return dkSheet(); if (g === 'gn') return gnSheet();
       return A().tileGo(g === 'quy' ? 'ov_quy' : g === 'cvql' ? 'ov_don' : g === 'cvqlcf' ? 'cvqlcf' : g);
     }
@@ -166,8 +166,8 @@
     if (!m) return '';
     const L = [];
     if (m.ca) L.push(['ca', 'Ca ngày mai', m.ca]);
-    if (m.mxh) L.push(['users', 'Trực BCNB - MXH', 'Leader CV ngày · nộp 2–5 ảnh trước 22:30']);
-    if (m.img) L.push(['cam', 'Leader Hình ảnh 8NTTT', 'Nộp ≥ 5 ảnh trước 22:30']);
+    if (m.mxh) L.push(['users', 'Leader ngày', 'Trực BCNB - MXH, gửi báo cáo ở Cuối ca']);
+    if (m.img) L.push(['cam', 'Leader hình ảnh', 'Kiểm tra 8NTTT, gửi báo cáo ở Cuối ca']);
     (m.dk || []).forEach(x => L.push(['clip', 'Việc định kỳ', x]));
     if (!L.length) return '';
     return '<div class="b4h"><h2>Ngày mai của bạn · ' + esc(m.d.slice(8) + '/' + m.d.slice(5, 7)) + '</h2></div><div class="b4x sum" style="box-shadow:var(--a-sh)">' +
@@ -196,7 +196,7 @@
       return same ? h.replace(/^<div class="b4x/, '<div class="b4x b4same') : h;
     }
     if (pos === 'mid') {
-      let h = (d.ev && window.EV ? EV.row(d.ev) : '') + (d.cca && window.CCA ? CCA.row(d.cca) : '') + (d.kk && window.KK ? KK.row(d.kk) : '') + (d.qst && window.QST && !isQL() ? QST.row(d.qst) : '') + (d.cn && window.CNO ? CNO.row(d.cn) : '') + (d.snv && window.SNV ? SNV.row(d.snv) : '') + (d.bg && window.BGO ? BGO.row(d.bg) : '') + (d.pbh && window.PBH ? PBH.row(d.pbh) : '');
+      let h = (d.ev && window.EV ? EV.row(d.ev) : '') + (d.kk && window.KK ? KK.row(d.kk) : '') + (d.qst && window.QST && !isQL() ? QST.row(d.qst) : '') + (d.cn && window.CNO ? CNO.row(d.cn) : '') + (d.snv && window.SNV ? SNV.row(d.snv) : '') + (d.bg && window.BGO ? BGO.row(d.bg) : '') + (d.pbh && window.PBH ? PBH.row(d.pbh) : '');
       if (!isQL() && me()) {
         h += monHtml(d);
         if (ME().pg) h += '<button type="button" class="a3-btn" data-b4="bh" style="margin:-6px 0 18px">' + ic('plus') + 'Nhập đơn bán hàng</button>';

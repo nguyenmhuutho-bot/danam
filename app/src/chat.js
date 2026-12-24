@@ -160,7 +160,7 @@ export function chatRoutes(H) {
     if (ov.date === t.date && ov.n) return ov.n;
     if (DUTY.date === t.date && now() - DUTY.at < 300000) return DUTY.n;
     let n = '';
-    try { const r = await PC._today(env, t.date); const x = (r.items || []).find(i => i.k === 'mxh'); n = x ? x.n : ''; } catch (e) { console.error('chat duty', e && e.message); }
+    try { const x = (await PC._duties(env, t.date)).find(i => i.k === 'mxh'); n = x ? x.n : ''; } catch (e) { console.error('chat duty', e && e.message); }
     DUTY = { date: t.date, n, at: now() };
     return n;
   }
@@ -1326,6 +1326,8 @@ export function chatRoutes(H) {
 
   return {
     _canUse: canUse,
+    /** Số khách đang chờ trả lời, cho bảng Cuối ca của Leader ngày (null = chưa kết nối kênh nào) */
+    _cho: async env => { const s = await secOf(env); if (!fbOn(s) && !zlOn(s)) return null; return ((await first(env, "SELECT COUNT(*) n FROM chat_conv WHERE wait_since>0 AND st='open' AND last_at>?", now() - 30 * 864e5)) || {}).n || 0; },
     /** Thử hỏi máy (AI): { q, x } → câu máy sẽ trả lời, không gửi cho ai */
     'POST /api/chat/ai/test': async (env, req) => {
       await session(env, req, 2);
@@ -1553,7 +1555,7 @@ export function chatRoutes(H) {
       if (fbOn(s) && s.fb.appId && (s.fb.subV || 0) < 3) { try { await fbSubscribe(env, s, url.origin); } catch (e) {} }   // 4.8.0: đăng ký thêm bình luận
       const o = url.origin, zv = (await kvGet(env, 'zalo_verify')) || {};
       let auto = '';
-      try { const r = await PC._today(env, t.date); const x = (r.items || []).find(i => i.k === 'mxh'); auto = x ? x.n : ''; } catch (e) {}
+      try { const x = (await PC._duties(env, t.date)).find(i => i.k === 'mxh'); auto = x ? x.n : ''; } catch (e) {}
       return {
         cfg, staff: await staffNames(env), duty: { auto, ov: ov.date === t.date ? ov.n || '' : '' },
         privacy: o + '/privacy.html',

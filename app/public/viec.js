@@ -1,6 +1,6 @@
 /* Trang Hôm nay của nhân viên: 1 danh sách việc xếp theo giờ hạn (4.51.0) — window.VIEC.
-   Gom mọi nguồn việc của đúng người đang đăng nhập: việc hằng ngày, phân công, việc định kỳ, khắc phục, việc được giao, công nợ, sổ nhắc việc,
-   quỹ, kiểm kê, báo giá, bảo hành, chốt ca, tờ rơi, roadshow, đơn PG. Quá hạn trên cùng → hôm nay theo giờ → sắp tới → đã xong (gấp gọn).
+   Gom mọi nguồn việc của đúng người đang đăng nhập: việc hằng ngày, việc định kỳ, khắc phục, việc được giao, công nợ, sổ nhắc việc,
+   quỹ, kiểm kê, báo giá, bảo hành, cuối ca (cả Leader), tờ rơi, roadshow, đơn PG. Quá hạn trên cùng → hôm nay theo giờ → sắp tới → đã xong (gấp gọn).
    Nguồn mới: thêm 1 khối trong gom(). Mỗi việc mở bằng đúng thuộc tính data-* của màn cũ nên không viết lại màn nào. Lớp CSS vi5-. */
 (function () {
   'use strict';
@@ -22,7 +22,7 @@
 .vi5-g+.vi5-r{border-top:0}
 .vi5-r{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;border-top:1px solid var(--a-line);margin:0 14px;background:var(--a-card)}
 .vi5-m{min-width:0;display:flex;align-items:center;gap:12px;padding:10px 0;min-height:64px;text-align:left;color:var(--a-ink)}
-.vi5-c{flex:none;width:66px;padding:7px 0 6px;border-radius:13px;text-align:center;background:var(--a-bg);color:var(--a-ink)}
+.vi5-c{flex:none;width:76px;padding:7px 0 6px;border-radius:13px;text-align:center;background:var(--a-bg);color:var(--a-ink)}
 .vi5-c b{display:block;font-family:"Big Shoulders",sans-serif;font-size:20px;line-height:1.05;font-weight:800;letter-spacing:.01em}.vi5-c small{display:block;margin-top:2px;font-size:12px;line-height:1.2;font-weight:700;color:var(--a-mut);white-space:nowrap}
 .vi5-c.n b{font-size:16.5px;line-height:1.27}
 .vi5-c.r{background:var(--a-rsoft);color:var(--a-red)}.vi5-c.r small{color:var(--a-red)}.vi5-c.o{background:var(--a-osoft);color:#9A3412}.vi5-c.o small{color:#9A3412}
@@ -37,7 +37,7 @@ html[data-theme=dark] .vi5-cta{background:#F5C330;color:#0B1B3F}html[data-theme=
 .vi5-r.xg .vi5-m{min-height:52px;padding:7px 0}.vi5-r.xg b{color:var(--a-mut);font-weight:600}.vi5-r.xg .vi5-c{background:none;color:var(--a-green)}.vi5-r.xg .vi5-c b{font-size:16px;color:var(--a-green)}
 .vi5-0{display:flex;align-items:center;gap:12px;padding:18px 16px;font-size:14.5px;color:var(--a-mut);line-height:1.45}.vi5-0 i{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--a-gsoft);color:var(--a-green)}.vi5-0 b{display:block;color:var(--a-ink);font-size:15.5px}
 .hx.fx-sk+.fx-sk:has(+.vi5){display:none!important}   /* khung chờ cũ có thêm 3 ô vuông */
-.vi5-w{padding:8px 14px}.vi5-w span{display:flex;align-items:center;gap:12px;min-height:66px}.vi5-w .sk{display:block;margin:0;border-radius:13px}.vi5-w i{width:66px;height:46px;flex:none}.vi5-w b{flex:1;height:18px;max-width:200px;border-radius:9px}
+.vi5-w{padding:8px 14px}.vi5-w span{display:flex;align-items:center;gap:12px;min-height:66px}.vi5-w .sk{display:block;margin:0;border-radius:13px}.vi5-w i{width:76px;height:46px;flex:none}.vi5-w b{flex:1;height:18px;max-width:200px;border-radius:9px}
 .vi5-mai{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;margin:-6px 0 20px;padding:11px 16px;border-radius:18px;background:var(--a-card);box-shadow:var(--a-sh);text-align:left;color:var(--a-ink)}.vi5-mai>.ic{width:20px;height:20px;flex:none;color:var(--a-mut)}.vi5-mai .ic.chev{width:18px;height:18px;opacity:.65}.vi5-mai span{flex:1;min-width:0;font-size:14px;line-height:1.4;color:var(--a-ink2)}.vi5-mai b{color:var(--a-ink)}`;
     document.head.appendChild(s);
   }
@@ -57,7 +57,6 @@ html[data-theme=dark] .vi5-cta{background:#F5C330;color:#0B1B3F}html[data-theme=
       const x = A().my(k); if (!x || x.cls === 'off') return; const tk = k === 'tiktok';
       add({ k, t: A().tname(k), s: TSUB[k], ms: luc(nay, x.deadline), tre: x.cls === 'late', cho: x.cls === 'wait' ? x.open : '', xong: x.cls === 'done' ? (x.rec && (x.rec.upd || x.rec.time)) || 'xong' : '', a: 'data-a3="cta" data-go="task:' + k + '"', b: x.cls === 'wait' ? '' : 'data-a3="cta" data-go="' + (tk ? 'task:' : 'cam:') + k + '"', i: tk ? 'ttb' : 'cam', l: tk ? 'Gửi link TikTok' : 'Nộp ảnh ' + A().tname(k).toLowerCase() });
     });
-    if (!off) A().pcm().forEach(x => { const a = 'data-a3="pcm" data-k="' + x.k + '"'; add({ k: 'pc' + x.k, t: x.k === 'mxh' ? 'Trực BCNB, MXH' : 'Hình ảnh 8NTTT', s: x.k === 'mxh' ? 'Bạn là Leader CV ngày' : 'Nộp từ ' + x.need + ' ảnh' + (x.partner ? ', cùng ' + x.partner : ''), ms: luc(nay, x.dl), tre: x.late, xong: x.done ? x.done.time || 'xong' : '', a, b: a, i: 'cam', l: 'Nộp báo cáo' }); });
     if (d.pgd) add({ k: 'pgd', t: 'Nhập đơn bán hàng', s: d.pgd.don ? 'Hôm nay đã có đơn' : 'Hôm nay chưa có đơn nào', ms: luc(nay, '22:00'), xong: d.pgd.don ? 'xong' : '', a: 'data-b4="bh"', b: 'data-b4="bh"', i: 'plus', l: 'Nhập đơn' });
     (d.gn || []).forEach(g => { const ms = luc(g.due.slice(0, 10), g.due.slice(11, 16)); add({ k: 'gn' + g.id, t: 'Khắc phục: ' + g.loi, s: g.note, ms, tre: g.st === 'qua' || ms < now, a: 'data-b4="gn"', b: 'data-b4="gn"', i: 'cam', l: 'Báo đã khắc phục' }); });
     (d.dk || []).forEach(x => { const a = 'data-b4="dk1" data-tid="' + x.tid + '"', o = x.me && x.me.done, ms = luc(nay, x.dl); add({ k: 'dk' + x.tid, t: x.name, s: (x.me && x.me.part) || 'Việc định kỳ', ms, tre: ms < now, xong: o ? gio(o.at) : '', a, b: a, i: x.img ? 'cam' : 'check', l: x.img ? 'Chụp ảnh, hoàn tất' : 'Báo xong' }); });
@@ -66,7 +65,10 @@ html[data-theme=dark] .vi5-cta{background:#F5C330;color:#0B1B3F}html[data-theme=
       add({ k: 'nt' + x.id, t: x.title, s: join('Việc được giao', x.sender && x.sender !== '@admin' ? x.sender : ''), ms, tre: ms < now, xong: x.done ? gio(x.done) : '', a: 'data-vi-nt="' + x.id + '"', b: 'data-a3="ndone" data-id="' + x.id + '"', i: x.need_img ? 'cam' : 'check', l: x.need_img ? 'Chụp ảnh, hoàn tất' : 'Hoàn tất' });
     });
     ((d.cn || {}).ds || []).forEach(x => { const a = 'data-cn-open="' + esc(x.mdh) + '"'; add({ k: 'cn' + x.mdh, t: x.het ? 'Nộp ảnh bill' : 'Công nợ ' + tien(x.no), s: join(x.khach, 'đơn ' + x.mdh.slice(-6)), ms: x.het ? luc(nay) : x.han, ca: !!x.het, tre: !x.het && x.han < now, a, b: a, i: 'cam', l: 'Nộp bill' }); });
-    ((d.cca || {}).bang || []).forEach(b => { const c = d.cca, ms = luc(c.d, c.han), ok = b.gui && !b.lai; if (ok && c.d !== nay) return; add({ k: 'cca' + b.bp, t: 'Chốt ca ' + b.t, s: b.lai ? b.lai + ' việc phải chụp lại ảnh' : 'Cả tổ tick chung, xong ' + b.x + '/' + b.n + ' việc', ms, tre: !!(b.tre || b.lai && b.gui), xong: ok ? gio(b.gui) : '', a: 'data-cca-open= + b.bp + ', l: b.lai ? 'Chụp lại ảnh' : 'Mở bảng chốt ca' }); });
+    ((d.cca || {}).bang || []).forEach(b => {
+      const c = d.cca, ok = b.gui && !b.lai, khac = (b.ng || []).filter(n => n !== S.me); if (ok && c.d !== nay) return;
+      add({ k: 'cca' + b.bp, t: 'Cuối ca ' + b.t, s: b.lai ? b.lai + ' việc phải chụp lại ảnh' : (b.bp === 'ld' ? 'Mail BCNB, khách FB Zalo, MXH' : b.bp === 'ha' ? khac.length ? 'Làm chung với ' + khac.join(', ') : 'Chụp 5 khu, xem ảnh team' : 'Cả tổ tick chung') + ', xong ' + b.x + '/' + b.n, ms: luc(c.d, b.han || c.han), tre: !!(b.tre || b.lai && b.gui), xong: ok ? gio(b.gui) : '', a: 'data-cca-open="' + b.bp + '"', i: 'lock', l: b.lai ? 'Chụp lại ảnh' : 'Mở bảng Cuối ca' });
+    });
     ((d.snv || {}).ds || []).forEach(x => add({ k: 'sn' + x.id, t: (SNV[x.loai] || SNV.khac) + ': ' + x.ten, s: x.nd, ms: luc(x.ngay), ca: true, tre: x.ngay < nay, a: 'data-sn-open="' + esc(x.id) + '"', l: 'Mở việc này' }));
     ((d.qst || {}).ds || []).forEach(x => { const a = 'data-qs-open="' + esc(x.id) + '"'; add({ k: 'qs' + x.id, t: x.viec + ' ' + tien(x.tien), s: join(x.muc, 'Quỹ ST'), ms: x.han ? x.han - 1 : luc(nay), ca: true, tre: x.tre, a, l: 'Mở khoản này' }); });
     (d.kk || []).forEach(x => { const c = x.mt - x.mx; if (!c && ngay(x.han) < nay) return; add({ k: 'kk' + x.id, t: c ? 'Kiểm kê, còn ' + c + ' nhóm' : 'Kiểm kê', s: 'Đã xong ' + x.mx + '/' + x.mt + ' nhóm', ms: x.han, tre: x.han < now, xong: c ? '' : 'xong', a: 'data-kk-open="1"', l: 'Mở kiểm kê' }); });
@@ -105,7 +107,7 @@ html[data-theme=dark] .vi5-cta{background:#F5C330;color:#0B1B3F}html[data-theme=
   /** Khung chờ lúc mới mở app, chưa có dữ liệu */
   const cho = () => { css(); return '<div class="vi5" id="vi5" aria-busy="true"><div class="vi5-w">' + [1, 2, 3, 4].map(() => '<span><i class="sk"></i><b class="sk"></b></span>').join('') + '</div></div>'; };
   function mai(m) {
-    if (!m) return ''; css(); const L = [m.ca, m.mxh && 'Trực BCNB, MXH', m.img && 'Hình ảnh 8NTTT'].concat(m.dk || []).filter(Boolean); if (!L.length) return '';
+    if (!m) return ''; css(); const L = [m.ca, m.mxh && 'Leader ngày', m.img && 'Leader hình ảnh'].concat(m.dk || []).filter(Boolean); if (!L.length) return '';
     return '<button type="button" class="vi5-mai" data-b4="mai">' + A().ic('ca') + '<span><b>Ngày mai ' + dm(m.d) + '</b><br>' + L.map(esc).join(' · ') + '</span>' + A().ic('chev', 'ic chev') + '</button>';
   }
   /* việc đổi chỗ thì trượt tới chỗ mới (gọi quanh lúc vẽ lại) */

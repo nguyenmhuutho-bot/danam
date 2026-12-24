@@ -171,7 +171,15 @@ export async function tuongtac(X, args) {
 
 /* ================== BÁO CÁO CÔNG VIỆC ================== */
 const BC_REPLY = '{icon} Đã nhận báo cáo {loai}\n{tag} · {gio} {ngay}\nNội dung: {noi_dung}';
+/** 4 báo cáo cuối ngày nay làm ở màn Cuối ca trong app: bot chỉ gửi link, không ghi nhận (tránh 1 việc báo 2 nơi) */
+export const CUOICA = { leadngay: ['ld', 'Leader ngày'], leadhinhanh: ['ha', 'Leader hình ảnh'], cvkho: ['kho', 'Kho'], cvtn: ['tn', 'Thu ngân'] };
 export async function baocao(X, t, args) {
+  const cc = CUOICA[t.id];
+  if (cc) {
+    if (await X.once('cca:' + X.uid + ':' + t.id, 30)) return;
+    const o = await X.env.DB.prepare("SELECT v FROM kv WHERE k='origin'").first(); let u = ''; try { u = JSON.parse(o.v); } catch (e) {}
+    return X.say('Báo cáo ' + cc[1] + ' nay làm trong app, mục Cuối ca. Tick xong rồi bấm Gửi báo cáo là được, không cần nhắn ở đây.' + (u ? '\n' + u + '/#chotca=' + cc[0] : ''));
+  }
   const text = String(args || '').trim(), key = t.keys[0];
   if (!text) return X.say('⚠️ Thiếu nội dung.\nVD: ' + key + ' ' + (t.vd || 'Em hoàn tất công việc ạ'));
   if (text.length > 1000) return X.say('⚠️ Nội dung quá dài (tối đa 1000 ký tự).');

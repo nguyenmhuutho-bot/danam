@@ -13,7 +13,7 @@ import * as TB from './line/tb.js';
 import * as SO from './line/so.js';
 
 export const NHOM = {
-  vp: 'Ghi nhận vi phạm (#loi, #nhacnho, #tre, #xlkl, #vipham, #xoaloi)', tt: 'Đếm tương tác (#tuongtac)', tb: 'Thông báo Đã nắm (#trienkhai, #danam, #1)', bc: 'Báo cáo công việc (#leadngay, #leadhinhanh, #cvkho, #cvtn)',
+  vp: 'Ghi nhận vi phạm (#loi, #nhacnho, #tre, #xlkl, #vipham, #xoaloi)', tt: 'Đếm tương tác (#tuongtac)', tb: 'Thông báo Đã nắm (#trienkhai, #danam, #1)', bc: 'Báo cáo cuối ngày (#leadngay, #leadhinhanh, #cvkho, #cvtn): bot gửi link mở Cuối ca trong app',
   so: 'Đổ số (#doso, #realtime, #cuoingay, #ctnv)', lich: 'Lịch làm việc (#llv)', giao: 'Giao việc, biên bản (#giao, #xong, #bb, #viec)', hoi: 'Hỏi tự nhiên, hồ sơ (#hoi, #nv)', cv: 'CVQL (#cvql, #quy, #maycu, #chaycvql)',
   viec: 'Tình hình việc (#baocao, #share, #vesinh, #tiktok, #trethang)', fb: 'Bài cần share (#FBsang, #FBchieu, #FB, #xoaFB)'
 };
@@ -89,7 +89,11 @@ export function lineRoutes(H) {
     const sec = (t, a) => { if (a.length) L.push('', t, ...a); };
     if (on.so) sec('📊 Doanh số', ['#doso · #realtime · #cuoingay · #ctnv', '#doso Tên: số của 1 người']);
     sec('📅 Lịch, việc', [on.lich ? '#llv · #llv mai · #llv tuan · #llv Tên' : '', on.viec ? '#baocao · #share · #vesinh · #tiktok · #trethang' : '', on.fb ? '#FBsang / #FBchieu link tên bài · #FB · #xoaFB sang 2' : '', on.giao ? '#viec: việc đang chờ của bạn' : '', on.giao ? '#xong hoặc #bb rồi gửi ảnh: báo xong việc, nộp biên bản' : ''].filter(Boolean));
-    if (on.bc && X.bct.length) sec('📝 Báo cáo công việc', [X.bct.map(t => t.keys[0]).join(' · ') + ' + nội dung', X.bcXoa[0] + ': xoá báo cáo vừa gửi']);
+    if (on.bc) {
+      const a = X.bct.filter(t => TB.CUOICA[t.id]), b = X.bct.filter(t => !TB.CUOICA[t.id]);
+      if (a.length) sec('📝 Cuối ca', [a.map(t => t.keys[0]).join(' · ') + ': link mở Cuối ca trong app']);
+      if (b.length) sec('📝 Báo cáo công việc', [b.map(t => t.keys[0]).join(' · ') + ' + nội dung', X.bcXoa[0] + ': xoá báo cáo vừa gửi']);
+    }
     if (P) {
       if (on.vp) sec('🔒 Ghi nhận', X.types.map(t => t.keys.join(' · ') + ' Tên nội dung: ' + t.icon + ' ' + t.label).concat(['#vipham [Tên | tuan | thang 1] · #xoaloi mã số']));
       if (on.giao) sec('📌 Giao việc', ['#giao Tên việc trước 18h', '#xong Tên: đóng việc giúp']);

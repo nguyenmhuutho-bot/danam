@@ -1,5 +1,6 @@
-/* Chốt ca Kho, Thu ngân (4.50.0): bảng việc cuối ngày, cả tổ tick chung, việc cần ảnh thì chụp ngay trong app. Máy chủ app/src/chotca.js (/api/cca*).
-   Dùng lại CSS qs- của quyst.js (window.QST); CSS riêng bắt đầu bằng cc5-. Link thông báo: /#chotca=<kho|tn>[_<ngày>] */
+/* Cuối ca (4.52.0, trước là Chốt ca): 4 bảng việc cuối ngày: Leader ngày (ld), Leader hình ảnh (ha), Kho (kho), Thu ngân (tn). Ai tới lượt chỉ thấy bảng của mình, người cùng bảng tick chung.
+   Việc cần ảnh thì chụp ngay trong app; việc mail, tin nhắn (mh) nhận ảnh chụp màn hình trong ngày. Máy chủ app/src/chotca.js (/api/cca*).
+   Dùng lại CSS qs- của quyst.js (window.QST); CSS riêng bắt đầu bằng cc5-. Link thông báo: /#chotca=<ld|ha|kho|tn>[_<ngày>] */
 (function () {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const A = () => window.APP3, Q = () => window.QST, J = (p, d) => A().J(p, d), ic = (k, c) => A().ic(k, c), toast = (m, t) => window.toast && window.toast(m, t);
@@ -7,6 +8,7 @@
   const vn = ms => new Date(ms + 7 * 3600e3).toISOString(), hm = ms => vn(ms).slice(11, 16);
   const dm = d => d.slice(8, 10) + '/' + d.slice(5, 7), THU = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'], thu = d => THU[new Date(d + 'T00:00:00Z').getUTCDay()];
   const them = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+  const TEN = { ld: 'Leader ngày', ha: 'Leader hình ảnh', kho: 'Kho', tn: 'Thu ngân' }, TO = ['kho', 'tn'], BPS = Object.keys(TEN), ph = h => +h.slice(0, 2) * 60 + +h.slice(3);
   const TT = { x: ['Xong', 'g'], c: ['Chưa', 'r'], k: ['Không có', ''] };
   const CSS = '<style data-keep id="cc5css">' +
     '.cc5-hd{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.cc5-hd b{display:block;font:800 26px/1.1 "Big Shoulders","Be Vietnam Pro",sans-serif}.cc5-hd small{margin-top:4px;line-height:1.4}.cc5-so{font:800 40px/1 "Big Shoulders","Be Vietnam Pro",sans-serif;color:#F5C330;white-space:nowrap}.cc5-so i{font-style:normal;font-size:22px;color:#fff;opacity:.75}' +
@@ -26,10 +28,12 @@
     '.cc5-pre{white-space:pre-wrap;font-size:14.5px;line-height:1.6;color:var(--a-ink);overflow-wrap:anywhere}.cc5-sw{display:flex;align-items:center;gap:12px;min-height:52px;color:var(--a-ink)}.cc5-sw>span{flex:1;font-size:14.5px;font-weight:700}.cc5-sw small{display:block;font-size:12.5px;font-weight:500;color:var(--a-mut);line-height:1.4;margin-top:2px}.cc5-sw+.cc5-sw{border-top:1px solid var(--a-line)}' +
     '.cc5-nv{display:flex;align-items:center;gap:8px;padding:8px 14px;color:var(--a-ink)}.cc5-nv+.cc5-nv{border-top:1px solid var(--a-line)}.cc5-nv b{flex:1;min-width:0;font-size:15px}.cc5-nv button{min-height:44px;padding:0 12px;border-radius:12px;font-size:13.5px;font-weight:700;box-shadow:inset 0 0 0 1px var(--a-line);color:var(--a-ink)}.cc5-nv button.on{background:#0B1B3F;color:#fff;box-shadow:none}html[data-theme=dark] .cc5-nv button.on{background:#F5C330;color:#0B1B3F}' +
     '.cc5-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.cc5-3 .a3-lb{margin-top:0}.cc5-3 .a3-in{min-width:0;padding:0 8px;-webkit-appearance:none;appearance:none}' +
+    '.cc5-sg2 button{padding:0 9px;font-size:13px}.cc5-sg2 .ic{width:13px;height:13px;margin:0 -2px 0 4px;vertical-align:-2px;color:var(--a-green)}.cc5-cho{display:block;margin-top:6px;font-size:13px;font-weight:700;color:var(--a-ink)}.cc5-cho.r{color:var(--a-red)}' +
+    '.cc5-tm{padding:12px 14px}.cc5-tm+.cc5-tm{border-top:1px solid var(--a-line)}.cc5-tm b{font-size:15px;color:var(--a-ink)}.cc5-tm small{margin-left:8px;font-size:12.5px;color:var(--a-mut)}.cc5-tm>button{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;margin-top:8px}.cc5-tm img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--a-line)}.cc5-tm i{display:grid;place-items:center;aspect-ratio:1;border-radius:10px;background:var(--a-bg);color:var(--a-ink);font:800 15px/1 "Be Vietnam Pro",sans-serif}' +
     /* máy ảnh */
     '.cc5-cam{position:fixed;inset:0;z-index:120;background:#000;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);font-family:"Be Vietnam Pro",sans-serif}.cc5-cam .h{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px}.cc5-cam .h div{flex:1;min-width:0}.cc5-cam .h b{display:block;font-size:16px;font-weight:800}.cc5-cam .h small{display:block;font-size:13px;opacity:.85;line-height:1.35;margin-top:2px}.cc5-cam .h button{width:44px;height:44px;display:grid;place-items:center;color:#fff}' +
     '.cc5-cam .m{flex:1;min-height:0;position:relative;display:grid;place-items:center;overflow:hidden;background:#0A0F1C}.cc5-cam video,.cc5-cam .m img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.cc5-cam .l{position:relative;font-size:14.5px;font-weight:600;text-align:center;padding:0 28px;line-height:1.5}' +
-    '.cc5-cam .b{display:flex;align-items:center;justify-content:center;gap:10px;min-height:112px;padding:12px 16px}.cc5-cam .b .a3-btn{flex:1}.cc5-cam .b .a3-btn.go{background:#F5C330;color:#0B1B3F}.cc5-cam .b .a3-btn.lai{background:rgba(255,255,255,.16);color:#fff}.cc5-sh{width:76px;height:76px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #000,0 0 0 8px #fff;transition:transform .15s}.cc5-sh:active{transform:scale(.9)}.cc5-sh:disabled{opacity:.35}' +
+    '.cc5-cam .b{display:flex;align-items:center;justify-content:center;gap:10px;min-height:112px;padding:12px 16px}.cc5-cam .b .a3-btn{flex:1}.cc5-cam .b .a3-btn.go{background:#F5C330;color:#0B1B3F}.cc5-cam .b .a3-btn.lai{background:rgba(255,255,255,.16);color:#fff}html[data-theme=dark] .cc5-cam .b .a3-btn.lai{color:#fff!important}.cc5-sh{width:76px;height:76px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #000,0 0 0 8px #fff;transition:transform .15s}.cc5-sh:active{transform:scale(.9)}.cc5-sh:disabled{opacity:.35}' +
     '.cc5-cam .e{margin:0 16px;padding:12px 14px;border-radius:14px;background:#7F1D1D;color:#fff;font-size:14px;font-weight:700;line-height:1.45}@media (prefers-reduced-motion:reduce){.cc5-pb i,.cc5-sh{transition:none}}' +
     '</style>';
   const css = () => { if (Q()) Q().css(); if (!document.getElementById('cc5css')) document.head.insertAdjacentHTML('beforeend', CSS); };
@@ -68,27 +72,29 @@
   const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
   const TOI = 28, MO = 28;   // dưới mức này thì bắt chụp lại (ảnh thử: nét từ 59 trở lên, nhoè từ 26 trở xuống)
 
-  /** Từ khung hình / file → ảnh đã đóng tên + giờ. trễ = lệch giữa giờ máy chủ và giờ máy (ms) */
-  async function gomAnh(src, w, h, tem, goc, luc) {
-    const k = Math.min(1, 1600 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
-    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height);
+  /** Từ khung hình / file → ảnh đã đóng tên + giờ. mh = ảnh chụp màn hình: dải tên nằm dưới ảnh (không che chữ), nền tối không bị coi là ảnh tối */
+  async function gomAnh(src, w, h, tem, goc, luc, mh) {
+    const k = Math.min(1, 1600 / Math.max(w, h)); let c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+    let g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height);
     const d = doAnh(c, c.width, c.height), hh = dhash(c), nen = goc || await new Promise(r => c.toBlob(b => b.arrayBuffer().then(r), 'image/jpeg', .85));
     const sha = hex(await crypto.subtle.digest('SHA-256', nen));
-    const t = vn(luc), s = Math.max(22, Math.round(c.width / 34)), y = c.height - Math.round(s * 2.9);
-    g.fillStyle = 'rgba(11,27,63,.78)'; g.fillRect(0, y, c.width, c.height - y); g.textBaseline = 'top';
+    const t = vn(luc), s = Math.max(22, Math.round(c.width / 34)), dai = Math.round(s * 2.9);
+    if (mh) { const c2 = document.createElement('canvas'); c2.width = c.width; c2.height = c.height + dai; g = c2.getContext('2d'); g.drawImage(c, 0, 0); c = c2; }
+    const y = c.height - dai, toi = !mh && d.sang < TOI;
+    g.fillStyle = mh ? '#0B1B3F' : 'rgba(11,27,63,.78)'; g.fillRect(0, y, c.width, c.height - y); g.textBaseline = 'top';
     g.fillStyle = '#F5C330'; g.font = '800 ' + s + 'px "Be Vietnam Pro",sans-serif'; g.fillText(t.slice(11, 19) + '  ' + t.slice(8, 10) + '/' + t.slice(5, 7) + '/' + t.slice(0, 4), s * .6, y + s * .35, c.width - s * 1.2);
     g.fillStyle = '#fff'; g.font = '600 ' + Math.round(s * .82) + 'px "Be Vietnam Pro",sans-serif'; g.fillText(tem, s * .6, y + s * 1.6, c.width - s * 1.2);
-    return { img: c.toDataURL('image/jpeg', .82), h: hh, sha, loi: d.sang < TOI ? 'Ảnh tối quá. Bật đèn hoặc đứng chỗ sáng rồi chụp lại.' : d.net < MO ? 'Ảnh bị mờ. Giữ chắc tay, chờ máy lấy nét rồi chụp lại.' : '', nh: d.sang < TOI ? 'Ảnh tối' : 'Ảnh mờ' };
+    return { img: c.toDataURL('image/jpeg', .82), h: hh, sha, loi: toi ? 'Ảnh tối quá. Bật đèn hoặc đứng chỗ sáng rồi chụp lại.' : d.net < MO ? 'Ảnh bị mờ. Giữ chắc tay, chờ máy lấy nét rồi chụp lại.' : '', nh: toi ? 'Ảnh tối' : 'Ảnh mờ' };
   }
 
-  /** Máy ảnh toàn màn. gui(ảnh) → '' nếu nhận, chuỗi = lý do phải chụp lại, {van: lý do} = chưa đạt nhưng được nộp luôn. Trả true khi có ảnh được nhận */
+  /** Máy ảnh toàn màn; o.mh = việc nhận ảnh chụp màn hình (chọn trong máy, chỉ ảnh từ o.tu trở đi). gui(ảnh) → '' nếu nhận, chuỗi = lý do phải chụp lại, {van: lý do} = chưa đạt nhưng được nộp luôn. Trả true khi có ảnh được nhận */
   function mayAnh(o) {
     css();
     return new Promise(xong => {
       const w = document.createElement('div'); w.className = 'cc5-cam'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'Chụp ảnh ' + o.t);
-      w.innerHTML = '<div class="h"><div><b>' + esc(o.t) + '</b><small>' + esc(o.g || 'Chụp rõ, đủ nội dung') + '</small></div><button type="button" data-c="dong" aria-label="Đóng máy ảnh">' + ic('x') + '</button></div><div class="m"></div><div class="z"></div><div class="b"></div>';
+      w.innerHTML = '<div class="h"><div><b>' + esc(o.t) + '</b><small>' + esc(o.g || (o.mh ? 'Ảnh chụp màn hình hôm nay' : 'Chụp rõ, đủ nội dung')) + '</small></div><button type="button" data-c="dong" aria-label="Đóng máy ảnh">' + ic('x') + '</button></div><div class="m"></div><div class="z"></div><div class="b"></div>';
       document.body.appendChild(w);
-      const M = w.querySelector('.m'), B = w.querySelector('.b'), Z = w.querySelector('.z'); let S = null, x = null, song = true, van = '', busy = false, hu = 0;
+      const M = w.querySelector('.m'), B = w.querySelector('.b'), Z = w.querySelector('.z'); let S = null, x = null, song = true, van = '', busy = false, hu = 0; const LAI = o.mh ? 'Chọn lại' : 'Chụp lại';
       const tat = () => { if (S) { S.getTracks().forEach(t => t.stop()); S = null; } };
       const dong = r => { if (!song) return; song = false; tat(); document.removeEventListener('visibilitychange', an); w.remove(); xong(r); };
       const an = () => { if (document.visibilityState === 'hidden') tat(); else if (song && !x && !S && !w.dataset.f) mo(); };
@@ -108,56 +114,65 @@
       }
       /** Không mở được máy ảnh trong app → máy ảnh của điện thoại, chỉ nhận ảnh vừa chụp */
       function tay(m) { w.dataset.f = 1; M.innerHTML = '<p class="l">' + esc(m ? m + ' Bấm nút dưới để dùng máy ảnh của điện thoại.' : 'Bấm nút dưới để mở máy ảnh.') + '</p>'; B.innerHTML = '<button type="button" class="a3-btn go" data-c="file">' + ic('cam') + 'Mở máy ảnh</button>'; }
-      const gio = () => Date.now() + (o.lech || 0);
+      /** Việc nhận ảnh chụp màn hình: chọn trong máy, hoặc mở máy ảnh chụp thẳng màn hình máy tính */
+      function chonMh() {
+        tat(); x = null; van = ''; bao(''); w.dataset.f = 1; M.innerHTML = '<p class="l">Chọn ảnh chụp màn hình trong hôm nay.<br>Làm trên máy tính thì mở máy ảnh, chụp thẳng màn hình.</p>';
+        B.innerHTML = '<button type="button" class="a3-btn lai" data-c="may">' + ic('cam') + 'Máy ảnh</button><button type="button" class="a3-btn go" data-c="kho">' + ic('img') + 'Chọn ảnh</button>';
+      }
       async function nhan(src, W, H, goc, luc) {
-        x = await gomAnh(src, W, H, o.tem, goc, luc + (o.lech || 0)); x.luc = luc; tat();
+        x = await gomAnh(src, W, H, o.tem, goc, luc + (o.lech || 0), o.mh); x.luc = luc; tat();
         M.innerHTML = '<img alt="Ảnh vừa chụp">'; M.firstChild.src = x.img; bao(x.loi);
         if (x.loi) hu++;   // chê oan 2 lần thì vẫn cho nộp, gắn cờ để quản lý xem
-        B.innerHTML = '<button type="button" class="a3-btn ' + (x.loi && hu < 2 ? 'go' : 'lai') + '" data-c="lai">Chụp lại</button>' + (x.loi ? hu < 2 ? '' : '<button type="button" class="a3-btn go" data-c="dung">Vẫn nộp</button>' : '<button type="button" class="a3-btn go" data-c="dung">' + ic('check') + 'Dùng ảnh này</button>');
+        B.innerHTML = '<button type="button" class="a3-btn ' + (x.loi && hu < 2 ? 'go' : 'lai') + '" data-c="lai">' + LAI + '</button>' + (x.loi ? hu < 2 ? '' : '<button type="button" class="a3-btn go" data-c="dung">Vẫn nộp</button>' : '<button type="button" class="a3-btn go" data-c="dung">' + ic('check') + 'Dùng ảnh này</button>');
       }
       async function gui(v) {
         const n = B.querySelectorAll('button'); n.forEach(b => { b.disabled = true; }); const d = B.querySelector('.go'); if (d) d.textContent = 'Đang gửi…'; bao('');
         try {
           const r = await o.gui({ img: x.img, h: x.h, sha: x.sha, tuoi: Date.now() - x.luc, van: v ? 1 : 0, co: (x.loi ? [x.nh] : []).concat(v ? [van] : []) });
-          if (r && r.chua) { van = r.chua; o.lan = (o.lan || 0) + 1; bao(van + '.' + (o.lan < 2 ? ' Chụp lại nhé.' : '')); B.innerHTML = '<button type="button" class="a3-btn ' + (o.lan < 2 ? 'go' : 'lai') + '" data-c="lai">Chụp lại</button>' + (o.lan < 2 ? '' : '<button type="button" class="a3-btn go" data-c="van">Vẫn nộp</button>'); return; }
+          if (r && r.chua) { van = r.chua; o.lan = (o.lan || 0) + 1; bao(van + '.' + (o.lan < 2 ? ' Chụp lại nhé.' : '')); B.innerHTML = '<button type="button" class="a3-btn ' + (o.lan < 2 ? 'go' : 'lai') + '" data-c="lai">' + LAI + '</button>' + (o.lan < 2 ? '' : '<button type="button" class="a3-btn go" data-c="van">Vẫn nộp</button>'); return; }
           dong(true);
-        } catch (e) { bao(e.message); B.innerHTML = '<button type="button" class="a3-btn lai" data-c="lai">Chụp lại</button>' + (/chụp/i.test(e.message) ? '' : '<button type="button" class="a3-btn go" data-c="' + (v ? 'van' : 'dung') + '">Gửi lại</button>'); }   // ảnh trùng thì chỉ chụp lại được, lỗi mạng thì gửi lại được
+        } catch (e) { bao(e.message); B.innerHTML = '<button type="button" class="a3-btn lai" data-c="lai">' + LAI + '</button>' + (/chụp/i.test(e.message) ? '' : '<button type="button" class="a3-btn go" data-c="' + (v ? 'van' : 'dung') + '">Gửi lại</button>'); }   // ảnh trùng thì chỉ chụp lại được, lỗi mạng thì gửi lại được
       }
       w.addEventListener('click', async e => {
         const b = e.target.closest('[data-c]'); if (!b || busy) return; const c = b.dataset.c;
         if (c === 'dong') return dong(false);
+        if (c === 'lai' && o.mh) return chonMh();
+        if (c === 'may') { delete w.dataset.f; return mo(); }
         if (c === 'lai') return w.dataset.f ? tay('') || (x = null, bao('')) : mo();
         busy = true;
         try {
           if (c === 'chup') { const v = M.querySelector('video'); if (v && v.videoWidth) { if (navigator.vibrate) navigator.vibrate(20); await nhan(v, v.videoWidth, v.videoHeight, null, Date.now()); } }
           else if (c === 'dung' || c === 'van') await gui(c === 'van');
-          else if (c === 'file') { busy = false; chonFile(); }
+          else if (c === 'file' || c === 'kho') { busy = false; chonFile(c === 'kho'); }
         } catch (er) { bao(er.message || 'Không chụp được, thử lại.'); } finally { busy = false; }
       });
-      function chonFile() {
-        const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.capture = 'environment'; f.hidden = true; w.appendChild(f);
+      function chonFile(kho) {
+        const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; if (!kho) f.capture = 'environment'; f.hidden = true; w.appendChild(f);
         f.onchange = async () => {
           const y = f.files[0]; f.remove(); if (!y) return; bao('');
-          const tuoi = Date.now() - (y.lastModified || 0); if (tuoi > 10 * 60000) return bao('Ảnh này chụp từ trước (' + (y.lastModified ? hm(y.lastModified) + ' ' + dm(vn(y.lastModified)) : 'không rõ giờ') + '). Mở máy ảnh và chụp mới.');
+          if (kho) { if (y.lastModified && y.lastModified + (o.lech || 0) < o.tu) return bao('Ảnh này từ ngày ' + dm(vn(y.lastModified)) + '. Chọn ảnh chụp trong hôm nay.'); }
+          else if (Date.now() - (y.lastModified || 0) > 10 * 60000) return bao('Ảnh này chụp từ trước (' + (y.lastModified ? hm(y.lastModified) + ' ' + dm(vn(y.lastModified)) : 'không rõ giờ') + '). Mở máy ảnh và chụp mới.');
           const u = URL.createObjectURL(y), im = new Image();
           im.onload = async () => { try { await nhan(im, im.naturalWidth, im.naturalHeight, await y.arrayBuffer(), y.lastModified || Date.now()); } catch (e) { bao('Không đọc được ảnh, chụp lại.'); } finally { URL.revokeObjectURL(u); } };
           im.onerror = () => { URL.revokeObjectURL(u); bao('Không đọc được ảnh, chụp lại.'); }; im.src = u;
         };
         f.click();
       }
-      mo();
+      if (o.mh) chonMh(); else mo();
     });
   }
 
   /* ================= Màn chính ================= */
   let MAIN = null, D = null, BPX = '', LECH = 0, SUA = '';
-  const nhan = r => { D = r; LECH = r.now - Date.now(); if (!D.bang.some(b => b.bp === BPX)) BPX = (D.bang.find(b => b.lam && b.nguoi.indexOf(D.me) >= 0) || D.bang.find(b => b.lam) || D.bang[0] || {}).bp || ''; if (MAIN) MAIN.draw(); };
+  /** Bảng mở sẵn: của tôi chưa gửi, hạn sớm nhất trước · quản lý: bảng quá hạn trước */
+  const macDinh = () => { const L = D.bang.slice().sort((a, b) => (a.gui ? 1 : 0) - (b.gui ? 1 : 0) || (a.han < b.han ? -1 : a.han > b.han ? 1 : 0)), t = b => b.nguoi.indexOf(D.me) >= 0; return (L.find(b => b.lam && t(b)) || L.find(b => b.lam) || (D.d === D.nay && L.find(b => !b.gui && D.min >= ph(b.han))) || D.bang[0] || {}).bp || ''; };
+  const nhan = r => { D = r; LECH = r.now - Date.now(); if (!D.bang.some(b => b.bp === BPX)) BPX = macDinh(); if (MAIN) MAIN.draw(); };
   const load = async d => nhan(await J('/api/cca' + (d ? '?d=' + d : '')));
   const cur = () => D && D.bang.find(b => b.bp === BPX);
   async function open(id) {
-    css(); const m = /^(kho|tn)(?:_(\d{4}-\d{2}-\d{2}))?$/.exec(id || ''), d = m && m[2] || ''; if (m) BPX = m[1];
+    css(); const m = /^(kho|tn|ld|ha)(?:_(\d{4}-\d{2}-\d{2}))?$/.exec(id || ''), d = m && m[2] || ''; BPX = m ? m[1] : '';
     if (MAIN && MAIN.el.isConnected && MAIN.el.classList.contains('on')) return load(d).catch(e => toast(e.message, 'err'));
-    const s = A().sheet({ title: 'Chốt ca', html: '<div class="sk" style="height:130px"></div><div class="sk" style="height:260px"></div>', onClose: () => { clearInterval(s.iv); if (MAIN === s) MAIN = null; fresh(); } });
+    const s = A().sheet({ title: 'Cuối ca', html: '<div class="sk" style="height:130px"></div><div class="sk" style="height:260px"></div>', onClose: () => { clearInterval(s.iv); if (MAIN === s) MAIN = null; fresh(); } });
     MAIN = s; s.draw = () => { const y = s.body.scrollTop; s.body.innerHTML = html(); s.body.scrollTop = y; anhLoad(s.body); };
     s.body.addEventListener('click', click);
     s.iv = setInterval(() => { if (D && D.d === D.nay && document.visibilityState === 'visible' && !document.querySelector('.cc5-cam') && MAIN === s && [...document.querySelectorAll('.sh.on')].pop() === s.el) J('/api/cca').then(r => { if (MAIN === s && JSON.stringify(r.bang) !== JSON.stringify(D.bang)) nhan(r); }).catch(() => {}); }, 20000);   // bạn cùng tổ tick thì tự hiện
@@ -179,35 +194,37 @@
     const so = v.st === 'x' || v.st === 'k' ? '<span class="cc5-n g">' + ic('check') + '</span>' : v.st === 'c' || lai ? '<span class="cc5-n r">!</span>' : '<span class="cc5-n">' + (i + 1) + '</span>';
     const thieu = v.a && (v.anh.length < v.a || lai), gon = (v.st === 'x' || v.st === 'k') && SUA !== v.id;   // chọn rồi thì thu gọn còn 1 dòng, bấm Sửa mới hiện nút lại
     const anh = v.anh.length ? '<div class="qs-ph">' + v.anh.map((a, j) => '<button type="button" data-cc="xem" data-id="' + v.id + '" data-i="' + j + '" aria-label="Xem ảnh ' + (j + 1) + '"><img data-anh="' + esc(a.id) + '" alt=""><em class="' + (a.soat === 'lai' ? 'la' : a.soat === 'ok' ? 'ok' : a.co && D.ql ? 'co' : '') + '">' + (a.soat === 'lai' ? 'Chụp lại' : a.soat === 'ok' ? 'Đã duyệt' : a.co && D.ql ? 'Cần xem' : hm(a.at)) + '</em></button>').join('') +
-      (lam && v.anh.length < 8 && v.st !== 'k' ? '<button type="button" class="qs-add" data-cc="chup" data-id="' + v.id + '">' + ic('cam') + (lai ? 'Chụp lại' : 'Thêm') + '</button>' : '') + '</div>' : '';
-    const nut = k => '<button type="button" class="' + (k === 'x' ? 'g' : k === 'c' ? 'r' : 'k') + (v.st === k ? ' on' : '') + '" data-cc="st" data-st="' + k + '" data-id="' + v.id + '" aria-pressed="' + (v.st === k) + '">' + (k === 'x' && thieu ? ic('cam') + (lai ? 'Chụp lại' : 'Chụp') : TT[k][0]) + '</button>';
-    return '<div class="cc5-v" data-v="' + v.id + '"><div class="cc5-tt">' + so + '<div><b>' + esc(v.t) + '</b>' + (v.g ? '<small>' + esc(v.g) + '</small>' : '') + (v.a && lam && !v.st && v.a > 1 ? '<small>Cần ' + v.a + ' ảnh, đã có ' + v.anh.filter(a => a.soat !== 'lai').length + '</small>' : '') +
+      (lam && v.anh.length < 8 && v.st !== 'k' ? '<button type="button" class="qs-add" data-cc="chup" data-id="' + v.id + '">' + ic(v.mh ? 'img' : 'cam') + (lai ? 'Chụp lại' : 'Thêm') + '</button>' : '') + '</div>' : '';
+    const nut = k => '<button type="button" class="' + (k === 'x' ? 'g' : k === 'c' ? 'r' : 'k') + (v.st === k ? ' on' : '') + '" data-cc="st" data-st="' + k + '" data-id="' + v.id + '" aria-pressed="' + (v.st === k) + '">' + (k === 'x' && thieu ? ic(v.mh ? 'img' : 'cam') + (lai ? 'Chụp lại' : v.mh ? 'Gửi ảnh' : 'Chụp') : TT[k][0]) + '</button>';
+    return '<div class="cc5-v" data-v="' + v.id + '"><div class="cc5-tt">' + so + '<div><b>' + esc(v.t) + '</b>' + (v.g ? '<small>' + esc(v.g) + '</small>' : '') + (v.lk === 'chat' && v.cho !== undefined && D.d === D.nay ? '<span class="cc5-cho' + (v.cho ? ' r' : '') + '">' + (v.cho ? 'Đang có ' + v.cho + ' khách chờ trả lời' : 'Không còn khách nào chờ') + '</span>' : '') + (v.a && lam && !v.st && v.a > 1 ? '<small>Cần ' + v.a + ' ảnh, đã có ' + v.anh.filter(a => a.soat !== 'lai').length + '</small>' : '') +
       (v.ton ? '<span class="cc5-ton">Tồn ' + v.ton.n + ' ngày, từ ' + dm(v.ton.tu) + (v.ton.ly ? ': ' + esc(v.ton.ly) : '') + '</span>' : '') + '</div>' + (v.hd ? '<button type="button" class="cc5-hd2" data-cc="hd" data-id="' + v.id + '" aria-label="Hướng dẫn"><i>?</i></button>' : '') + '</div>' +
       anh + v.anh.filter(a => a.soat === 'lai').map(a => '<p class="cc5-kq"><b class="r">Quản lý yêu cầu chụp lại:</b> ' + esc(a.ly) + '</p>').join('') +
       (v.lk === 'pop' && lam && !gon ? '<button type="button" class="cc5-lk" data-cc="pop">Mở In popup giá</button>' : '') +
+      (v.lk === 'chat' && b.lam ? '<button type="button" class="cc5-lk" data-cc="chat">Mở Tin nhắn khách</button>' : '') +
+      (v.lk === 'anh' ? '<button type="button" class="cc5-lk" data-cc="team" data-id="' + v.id + '">Xem ảnh team đã nộp</button>' : '') +
       (lam && !gon ? '<div class="cc5-sg">' + nut('x') + nut('c') + (v.k ? nut('k') : '') + '</div>' : '') +
       (v.st ? '<p class="cc5-kq"><b class="' + t[1] + '">' + t[0] + '</b> · ' + esc(short(v.nv)) + ' ' + hm(v.at) + (v.ghi ? ' · ' + esc(v.ghi) : '') + (D.ql && v.ls.length > 1 ? ' <button type="button" data-cc="ls" data-id="' + v.id + '">Lịch sử</button>' : '') + (lam && gon ? ' <button type="button" data-cc="sua" data-id="' + v.id + '">Sửa</button>' : '') + '</p>' : '') + '</div>';
   }
   function html() {
     const b = cur(), nay = D.d === D.nay;
-    const cf = D.ql ? '<p style="text-align:center;margin:8px 0 0"><button type="button" class="qs-lk" data-cc="cf">Cài đặt chốt ca</button></p>' : '';
-    if (!b) return '<div class="a3-empty">' + ic('lock') + (D.trong && D.ql ? 'Chưa chọn ai thuộc Kho, ai thuộc Thu ngân.' : 'Bạn chưa được xếp vào tổ Kho hoặc Thu ngân.') + '</div>' + cf;
-    const con = b.ds.filter(v => !v.st), tre = nay && !b.gui && D.min >= +D.han.slice(0, 2) * 60 + +D.han.slice(3), som = nay && D.min < +D.mo.slice(0, 2) * 60 + +D.mo.slice(3), N = {};
+    const cf = D.ql ? '<p style="text-align:center;margin:8px 0 0"><button type="button" class="qs-lk" data-cc="cf">Cài đặt Cuối ca</button></p>' : '';
+    if (!b) return '<div class="a3-empty">' + ic('lock') + (D.ql ? D.trong ? 'Chưa chọn ai thuộc Kho, ai thuộc Thu ngân.' : 'Ngày này không có bảng Cuối ca nào.' : 'Hôm nay bạn không có bảng Cuối ca nào.') + '</div>' + cf;
+    const con = b.ds.filter(v => !v.st), tre = nay && !b.gui && D.min >= ph(b.han), som = nay && b.mo && D.min < ph(b.mo), N = {};
     b.ds.forEach(v => { (N[v.nh] = N[v.nh] || []).push(v); }); let i = 0;
-    const dongG = b.gui ? '<p class="cc5-ft2 ' + (b.gui.tre ? 'r' : 'g') + '">' + esc(short(b.gui.nv)) + ' đã gửi lúc ' + hm(b.gui.at) + (b.gui.tre ? ', trễ hạn ' + D.han : '') + (con.length ? '. Còn ' + con.length + ' việc phải làm lại' : b.chua ? '. Còn ' + b.chua + ' việc chưa xong' : '') + '</p>'
-      : D.d < D.tu ? '<p class="cc5-ft2">Bắt đầu tính từ ngày ' + dm(D.tu) + '</p>' : '<p class="cc5-ft2' + (tre || !nay ? ' r' : '') + '">' + (!nay ? 'Không gửi báo cáo' : tre ? 'Quá hạn ' + D.han + ', làm xong và gửi ngay' : 'Gửi báo cáo trước ' + D.han) + '</p>';
+    const dongG = b.gui ? '<p class="cc5-ft2 ' + (b.gui.tre ? 'r' : 'g') + '">' + esc(short(b.gui.nv)) + ' đã gửi lúc ' + hm(b.gui.at) + (b.gui.tre ? ', trễ hạn ' + b.han : '') + (con.length ? '. Còn ' + con.length + ' việc phải làm lại' : b.chua ? '. Còn ' + b.chua + ' việc chưa xong' : '') + '</p>'
+      : D.d < D.tu ? '<p class="cc5-ft2">Bắt đầu tính từ ngày ' + dm(D.tu) + '</p>' : '<p class="cc5-ft2' + (tre || !nay ? ' r' : '') + '">' + (!nay ? 'Không gửi báo cáo' : tre ? 'Quá hạn ' + b.han + ', làm xong và gửi ngay' : 'Gửi báo cáo trước ' + b.han) + '</p>';
     return (D.ql && D.xem.length ? '<button type="button" class="qs-al" data-cc="soat">' + ic('eye') + '<span>' + D.xem.length + ' ảnh cần xem' + (D.xem.some(x => x.co) ? ', ' + D.xem.filter(x => x.co).length + ' ảnh máy thấy bất thường' : '') + '</span>' + ic('chev', 'ic chev') + '</button>' : '') +
-      (D.bang.length > 1 ? '<div class="a3-seg" style="position:static">' + D.bang.map(x => '<button type="button" class="' + (x.bp === BPX ? 'on' : '') + '" data-cc="bp" data-bp="' + x.bp + '">' + x.t + '</button>').join('') + '</div>' : '') +
+      (D.bang.length > 1 ? '<div class="a3-seg cc5-sg2" style="position:static">' + D.bang.map(x => '<button type="button" class="' + (x.bp === BPX ? 'on' : '') + '" data-cc="bp" data-bp="' + x.bp + '">' + (x.bp === 'ha' && D.bang.length > 2 ? 'Hình ảnh' : x.t) + (x.gui ? ic('check') : '') + '</button>').join('') + '</div>' : '') +
       '<div class="cc5-ng"><button type="button" data-cc="ng" data-n="-1" aria-label="Ngày trước"' + (D.d <= D.tu ? ' disabled' : '') + '>' + ic('chev') + '</button><b>' + (nay ? 'Hôm nay, ' : '') + thu(D.d) + ' ' + dm(D.d) + '</b><button type="button" data-cc="ng" data-n="1" aria-label="Ngày sau"' + (nay ? ' disabled' : '') + '>' + ic('chev') + '</button></div>' +
-      '<div class="qs-k"><div class="cc5-hd"><div><b>' + b.t + '</b><small>' + (b.nguoi.length ? 'Ca tối: ' + esc(b.nguoi.map(short).join(', ')) : 'Tối nay chưa có ai ca tối') + '</small></div><span class="cc5-so">' + b.x + '<i>/' + b.n + '</i></span></div><div class="cc5-pb"><i style="width:' + (b.n ? Math.round(b.x / b.n * 100) : 0) + '%"></i></div>' + dongG + '</div>' +
+      '<div class="qs-k"><div class="cc5-hd"><div><b>' + b.t + '</b><small>' + (b.ld ? esc(b.nguoi.join(', ')) + (b.nguoi.length > 1 ? ', làm chung 1 bảng' : '') : b.nguoi.length ? 'Ca tối: ' + esc(b.nguoi.map(short).join(', ')) : 'Tối nay chưa có ai ca tối') + '</small></div><span class="cc5-so">' + b.x + '<i>/' + b.n + '</i></span></div><div class="cc5-pb"><i style="width:' + (b.n ? Math.round(b.x / b.n * 100) : 0) + '%"></i></div>' + dongG + '</div>' +
       Object.keys(N).map(k => H3(esc(k)) + box(N[k].map(v => viecHtml(b, v, i++)))).join('') +
-      (b.lam && !b.gui ? '<div class="cc5-ft"><button type="button" class="a3-btn' + (con.length || som ? ' sec" disabled' : '"') + ' data-cc="gui">' + (con.length ? 'Còn ' + con.length + ' việc chưa chọn' : som ? 'Gửi được từ ' + D.mo : ic('send') + 'Gửi báo cáo chốt ca') + '</button></div>' : '') + cf;
+      (b.lam && !b.gui ? '<div class="cc5-ft"><button type="button" class="a3-btn' + (con.length || som ? ' sec" disabled' : '"') + ' data-cc="gui">' + (con.length ? 'Còn ' + con.length + ' việc chưa chọn' : som ? 'Gửi được từ ' + b.mo : ic('send') + 'Gửi báo cáo Cuối ca') + '</button></div>' : '') + cf;
   }
   const viec = id => cur().ds.find(v => v.id === id);
   const tick = async (v, st, ghi) => { SUA = ''; nhan(await J('/api/cca/viec', { bp: BPX, id: v.id, st, ghi: ghi || '' })); if (navigator.vibrate) navigator.vibrate(12); };
   /** Mở máy ảnh cho 1 việc; đủ ảnh thì tự tick Xong */
   async function chup(id, tuTick) {
-    const bp = BPX, v = viec(id), o = { t: v.t, g: v.g, tem: D.me + ' · ' + cur().t + ' · ' + v.t, lech: LECH, gui: x => J('/api/cca/up', Object.assign({ bp, id }, x)) };
+    const bp = BPX, v = viec(id), o = { t: v.t, g: v.g, mh: v.mh, tu: Date.parse(D.nay + 'T00:00:00+07:00'), tem: D.me + ' · ' + cur().t + ' · ' + v.t, lech: LECH, gui: x => J('/api/cca/up', Object.assign({ bp, id }, x)) };
     if (!(await mayAnh(o))) return;
     await load(); if (BPX !== bp) return; const m = viec(id); if (!m) return;
     if (tuTick && m.anh.length < m.a) { toast('Đã nhận ' + m.anh.length + '/' + m.a + ' ảnh, chụp tiếp'); return chup(id, true); }
@@ -219,15 +236,17 @@
     if (a === 'bp') { BPX = b.dataset.bp; return MAIN.draw(); }
     if (a === 'ng') return R(b, () => load(them(D.d, +b.dataset.n)));
     if (a === 'cf') return cfSheet(); if (a === 'soat') return soatSheet(); if (a === 'pop') return A().tileGo ? A().tileGo('q_pop') : window.POP5 && POP5.open();
+    if (a === 'chat') { MAIN.close(); return void setTimeout(() => A().hash('/#chat'), 260); }
     if (a === 'gui') return R(b, async () => {
-      const c = cur().ds.filter(v => v.st === 'c'); if (!(await window.ask({ t: 'Gửi báo cáo chốt ca ' + cur().t + '?', d: c.length ? c.length + ' việc chưa xong sẽ chuyển sang ngày mai. Gửi rồi thì không sửa việc đã xong được nữa.' : 'Gửi rồi thì không sửa việc đã xong được nữa.', ok: 'Gửi' }))) return;
-      const r = await J('/api/cca/gui', { bp: BPX }); nhan(r); if (window.UXFX) UXFX.ok('Đã chốt ca'); else toast('Đã gửi báo cáo chốt ca');
+      const c = cur().ds.filter(v => v.st === 'c'); if (!(await window.ask({ t: 'Gửi báo cáo ' + cur().t + '?', d: c.length ? c.length + ' việc chưa xong, quản lý sẽ thấy lý do. Gửi rồi thì không sửa việc đã xong được nữa.' : 'Gửi rồi thì không sửa việc đã xong được nữa.', ok: 'Gửi' }))) return;
+      const r = await J('/api/cca/gui', { bp: BPX }); nhan(r); const c2 = D.bang.find(x => x.lam && !x.gui && x.nguoi.indexOf(D.me) >= 0); if (window.UXFX) UXFX.ok('Đã gửi báo cáo'); else toast('Đã gửi báo cáo'); if (c2) setTimeout(() => toast('Bạn còn bảng ' + c2.t), 1800);
     });
     const v = viec(id); if (!v) return;
     if (a === 'sua') { SUA = id; return MAIN.draw(); }
     if (a === 'hd') return void sheet(v.t, '<div class="a3c cc5-pre">' + esc(v.hd) + '</div>');
     if (a === 'ls') return void sheet(v.t, '<ul class="qs-ls">' + v.ls.map(l => '<li>' + esc(l) + '</li>').join('') + '</ul>');
     if (a === 'xem') return xemSheet(v, +b.dataset.i);
+    if (a === 'team') return teamSheet(v);
     if (a === 'chup') return R(b, () => chup(id, v.st !== 'x' && v.st !== 'c'));
     if (a === 'st') {
       const st = b.dataset.st; if (st === v.st && st !== 'c') { SUA = ''; return MAIN.draw(); }
@@ -236,8 +255,22 @@
     }
   }
   function lySheet(v) {
-    const s = sheet('Vì sao chưa xong?', '<p class="qs-sm"><b>' + esc(v.t) + '</b>. Việc này tự chuyển sang ngày mai cho tới khi xong.</p><textarea class="a3-ta" id="ccL" maxlength="200" style="min-height:88px" aria-label="Lý do chưa xong" placeholder="VD: Hàng về trễ, mai nhận tiếp">' + esc(v.ghi || (v.ton && v.ton.ly) || '') + '</textarea><button type="button" class="a3-btn" data-x style="margin-top:14px">Lưu là chưa xong</button>');
+    const s = sheet('Vì sao chưa xong?', '<p class="qs-sm"><b>' + esc(v.t) + '</b>. ' + (v.nt ? 'Quản lý thấy lý do này trong báo cáo.' : 'Việc này tự chuyển sang ngày mai cho tới khi xong.') + '</p><textarea class="a3-ta" id="ccL" maxlength="200" style="min-height:88px" aria-label="Lý do chưa xong" placeholder="' + (v.lk === 'anh' ? 'VD: Ảnh của Nhi còn bụi trên kệ, đã nhắc chụp lại' : 'VD: ' + (cur().ld ? 'Đang chờ khách trả lời' : 'Hàng về trễ, mai nhận tiếp')) + '">' + esc(v.ghi || (v.ton && v.ton.ly) || '') + '</textarea><button type="button" class="a3-btn" data-x style="margin-top:14px">Lưu là chưa xong</button>');
     s.body.querySelector('[data-x]').onclick = e => Q().run(e.currentTarget, async () => { const g = s.body.querySelector('#ccL').value.trim(); if (g.length < 3) throw new Error('Ghi lý do chưa xong.'); await tick(v, 'c', g); s.close(); });
+  }
+  /** Ảnh vệ sinh cả team nộp hôm đó; Leader hình ảnh xác nhận đạt / chưa đạt ngay tại đây */
+  async function teamSheet(v) {
+    const s = sheet('Ảnh team nộp ' + (D.d === D.nay ? 'hôm nay' : dm(D.d)), '<div class="sk" style="height:220px"></div>', { full: true }), lam = cur().lam && D.d === D.nay && !(cur().gui && (v.st === 'x' || v.st === 'k')), th = id => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w300'; let T = null;
+    try { T = await J('/api/cca/team?d=' + D.d); } catch (e) { return err(s.body, e); }
+    s.body.innerHTML = '<p class="qs-sm">' + (T.so ? T.so + ' ảnh vệ sinh của ' + T.ds.length + ' bạn. Chạm ảnh để xem lớn.' : 'Chưa có bạn nào nộp ảnh vệ sinh.') + (T.chua.length ? '<br>Chưa nộp: <b>' + esc(T.chua.join(', ')) + '</b>' : '') + '</p>' +
+      (T.ds.length ? box(T.ds.map((x, i) => '<div class="cc5-tm"><b>' + esc(x.n) + '</b><small>' + esc(x.at) + ' · ' + x.files.length + ' ảnh</small><button type="button" data-t="' + i + '" aria-label="Xem ảnh của ' + esc(x.n) + '">' + x.files.slice(0, x.files.length > 4 ? 3 : 4).map(f => '<img loading="lazy" src="' + th(f) + '" alt="">').join('') + (x.files.length > 4 ? '<i>+' + (x.files.length - 3) + '</i>' : '') + '</button></div>')) : '') +
+      (lam ? '<div class="cc5-ft"><div class="qs-2"><button type="button" class="a3-btn sec" data-t="c">Có ảnh chưa đạt</button><button type="button" class="a3-btn" data-t="x">' + ic('check') + 'Đã đạt</button></div></div>' : '');
+    s.body.addEventListener('click', e => {
+      const b = e.target.closest('[data-t]'); if (!b) return; const k = b.dataset.t;
+      if (k === 'x') return Q().run(b, async () => { await tick(v, 'x'); s.close(); toast('Đã xác nhận ảnh team đạt'); });
+      if (k === 'c') { s.close(); return void setTimeout(() => lySheet(v), 320); }
+      const x = T.ds[+k]; window.openViewer(x.n + ' · Vệ sinh', 'Nộp lúc ' + x.at, x.files);
+    });
   }
   /* ---------- xem ảnh: NV bỏ ảnh chụp nhầm, quản lý duyệt ---------- */
   function soatNut(a) { return D.ql && !a.soat ? '<div class="qs-2"><button type="button" class="a3-btn sec sm" data-s="lai" data-id="' + esc(a.id) + '">Không đạt</button><button type="button" class="a3-btn sm" data-s="ok" data-id="' + esc(a.id) + '">' + ic('check') + 'Đúng</button></div>' : ''; }
@@ -253,30 +286,29 @@
       y.body.querySelector('[data-x]').onclick = z => Q().run(z.currentTarget, async () => { const ly = y.body.querySelector('#ccY').value.trim(); if (ly.length < 3) throw new Error('Ghi ảnh sai chỗ nào.'); const d = D.d; await J('/api/cca/soat', { id, ok: 0, ly }); await load(d); toast('Đã báo người chụp'); y.close(); sau(id); });
     };
   }
-  function phong(src) { const w = document.createElement('div'); w.className = 'cc5-cam'; w.innerHTML = '<div class="h"><div></div><button type="button" aria-label="Đóng">' + ic('x') + '</button></div><div class="m" style="overflow:auto;-webkit-overflow-scrolling:touch;display:block"><img alt="Ảnh chốt ca" style="position:static;width:180%;max-width:none;height:auto"></div>'; w.querySelector('img').src = src; w.querySelector('button').onclick = () => w.remove(); document.body.appendChild(w); }
+  function phong(src) { const w = document.createElement('div'); w.className = 'cc5-cam'; w.innerHTML = '<div class="h"><div></div><button type="button" aria-label="Đóng">' + ic('x') + '</button></div><div class="m" style="overflow:auto;-webkit-overflow-scrolling:touch;display:block"><img alt="Ảnh Cuối ca" style="position:static;width:180%;max-width:none;height:auto"></div>'; w.querySelector('img').src = src; w.querySelector('button').onclick = () => w.remove(); document.body.appendChild(w); }
   function xemSheet(v, i) {
     const lam = cur().lam && !(cur().gui && v.st === 'x');
-    const s = sheet('Ảnh chốt ca', box(v.anh.map(a => anhKhoi(a, v.t, lam && a.soat !== 'ok' ? '<button type="button" class="cc5-lk" style="margin-left:-10px" data-s="bo" data-id="' + esc(a.id) + '">Bỏ ảnh này</button>' : ''))), { full: true });
+    const s = sheet('Ảnh Cuối ca', box(v.anh.map(a => anhKhoi(a, v.t, lam && a.soat !== 'ok' ? '<button type="button" class="cc5-lk" style="margin-left:-10px" data-s="bo" data-id="' + esc(a.id) + '">Bỏ ảnh này</button>' : ''))), { full: true });
     s.body.addEventListener('click', soatClick(s, () => s.close())); anhLoad(s.body); setTimeout(() => { const el = s.body.querySelectorAll('.cc5-x')[i]; if (el && i) el.scrollIntoView(); }, 500);
   }
   function soatSheet() {
     const s = sheet('Ảnh cần xem', '', { full: true });
-    const draw = () => { s.body.innerHTML = D.xem.length ? '<p class="qs-sm">Ảnh máy thấy bất thường nằm trên cùng, dưới là ảnh bốc ngẫu nhiên, mỗi ngày 2 ảnh.</p>' + box(D.xem.map(a => anhKhoi(a, (a.bp === 'kho' ? 'Kho' : 'Thu ngân') + ' · ' + a.t))) : '<div class="a3-empty">' + ic('check') + 'Đã xem hết ảnh.</div>'; anhLoad(s.body); };
+    const draw = () => { s.body.innerHTML = D.xem.length ? '<p class="qs-sm">Ảnh máy thấy bất thường nằm trên cùng, dưới là ảnh bốc ngẫu nhiên, mỗi ngày 2 ảnh.</p>' + box(D.xem.map(a => anhKhoi(a, TEN[a.bp] + ' · ' + a.t))) : '<div class="a3-empty">' + ic('check') + 'Đã xem hết ảnh.</div>'; anhLoad(s.body); };
     s.body.addEventListener('click', soatClick(s, () => { const y = s.body.scrollTop; draw(); s.body.scrollTop = y; })); draw();
   }
 
   /* ================= Cài đặt (quản lý) ================= */
-  const TEN = { kho: 'Kho', tn: 'Thu ngân' };
   async function cfSheet() {
-    let C = null; const s = sheet('Cài đặt chốt ca', '<div class="sk" style="height:300px"></div>', { onClose: () => load(D && D.d).catch(() => {}) });
+    let C = null; const s = sheet('Cài đặt Cuối ca', '<div class="sk" style="height:300px"></div>', { onClose: () => load(D && D.d).catch(() => {}) });
     const ap = r => { C.cfg = r.cfg; draw(); };
     function draw() {
       const c = C.cfg, y = s.body.scrollTop;
-      s.body.innerHTML = H3('Ai làm phần nào') + box(C.nv.map(n => '<div class="cc5-nv"><b>' + esc(n) + '</b>' + ['kho', 'tn'].map(k => '<button type="button" class="' + (c.nguoi[k].indexOf(n) >= 0 ? 'on' : '') + '" data-f="ng" data-n="' + esc(n) + '" data-k="' + k + '" aria-pressed="' + (c.nguoi[k].indexOf(n) >= 0) + '">' + TEN[k] + '</button>').join('') + '</div>')) +
-        '<p class="qs-sm">Tối nào có Ca 6 (21–22h) thì người đó phải chốt ca. Chạm lại lần nữa để bỏ.</p>' +
-        H3('Giờ') + '<div class="a3c"><div class="cc5-3">' + [['mo', 'Được gửi từ'], ['nhac', 'Nhắc lúc'], ['han', 'Hạn chót']].map(x => '<div><label class="a3-lb" for="cc_' + x[0] + '">' + x[1] + '</label><input class="a3-in" type="time" id="cc_' + x[0] + '" value="' + c[x[0]] + '"></div>').join('') + '</div><button type="button" class="a3-btn sec sm" data-f="gio" style="margin-top:12px">Lưu giờ</button></div>' +
-        H3('Kiểm ảnh') + '<div class="a3c"><label class="cc5-sw"><span>Máy đọc ảnh POS, ảnh kho<small>Gemini xem đúng phiếu tổng kết, đúng ngày, lối đi kho có trống không. Ảnh két sắt và giao dịch lỗi không bao giờ gửi đi.</small></span><input type="checkbox" class="a3-sw" data-f="ai"' + (c.ai ? ' checked' : '') + (C.key ? '' : ' disabled') + '></label>' + (C.key ? '' : '<p class="qs-sm" style="margin:0">Chưa có key Gemini, nhập ở Menu, Cài đặt, Gemini AI.</p>') + '</div>' +
-        ['kho', 'tn'].map(bp => H3('Việc ' + TEN[bp] + ' · ' + c.ds[bp].length, '<button type="button" data-f="them" data-bp="' + bp + '">Thêm việc</button>') + box(c.ds[bp].map(v => '<button type="button" class="qs-g" data-f="sua" data-bp="' + bp + '" data-id="' + v.id + '"><span class="qs-t"><b>' + esc(v.t) + '</b><small>' + esc([v.nh, lichT(v.l)].join(' · ')) + '</small></span>' + (v.a ? '<span class="qs-p y">' + v.a + ' ảnh</span>' : '') + ic('chev', 'ic chev') + '</button>'))).join('');
+      s.body.innerHTML = H3('Kho, Thu ngân: ai làm phần nào') + box(C.nv.map(n => '<div class="cc5-nv"><b>' + esc(n) + '</b>' + TO.map(k => '<button type="button" class="' + (c.nguoi[k].indexOf(n) >= 0 ? 'on' : '') + '" data-f="ng" data-n="' + esc(n) + '" data-k="' + k + '" aria-pressed="' + (c.nguoi[k].indexOf(n) >= 0) + '">' + TEN[k] + '</button>').join('') + '</div>')) +
+        '<p class="qs-sm">Tối nào có Ca 6 (21–22h) thì người đó chịu trách nhiệm. Chạm lại lần nữa để bỏ. Leader ngày, Leader hình ảnh tự lấy theo Phân công tuần.</p>' +
+        H3('Giờ') + '<div class="a3c"><div class="cc5-3">' + [['mo', 'Được gửi từ'], ['nhac', 'Nhắc lúc'], ['han', 'Hạn chót']].map(x => '<div><label class="a3-lb" for="cc_' + x[0] + '">' + x[1] + '</label><input class="a3-in" type="time" id="cc_' + x[0] + '" value="' + c[x[0]] + '"></div>').join('') + '</div><button type="button" class="a3-btn sec sm" data-f="gio" style="margin-top:12px">Lưu giờ</button><p class="qs-sm" style="margin:12px 0 0">Leader gửi được cả ngày, hạn là 30 phút sau khi hết ca, muộn nhất bằng hạn chót này.</p></div>' +
+        H3('Kiểm ảnh') + '<div class="a3c"><label class="cc5-sw"><span>Máy đọc ảnh POS, ảnh kho<small>Gemini xem đúng phiếu tổng kết, đúng ngày, lối đi kho có trống không. Ảnh két sắt, giao dịch lỗi, mail và tin nhắn khách không bao giờ gửi đi.</small></span><input type="checkbox" class="a3-sw" data-f="ai"' + (c.ai ? ' checked' : '') + (C.key ? '' : ' disabled') + '></label>' + (C.key ? '' : '<p class="qs-sm" style="margin:0">Chưa có key Gemini, nhập ở Menu, Cài đặt, Gemini AI.</p>') + '</div>' +
+        BPS.map(bp => H3('Việc ' + TEN[bp] + ' · ' + c.ds[bp].length, '<button type="button" data-f="them" data-bp="' + bp + '">Thêm việc</button>') + box(c.ds[bp].map(v => '<button type="button" class="qs-g" data-f="sua" data-bp="' + bp + '" data-id="' + v.id + '"><span class="qs-t"><b>' + esc(v.t) + '</b><small>' + esc([v.nh, lichT(v.l)].join(' · ')) + '</small></span>' + (v.a ? '<span class="qs-p y">' + v.a + ' ảnh</span>' : '') + ic('chev', 'ic chev') + '</button>'))).join('');
       s.body.querySelectorAll('.qs-g .chev').forEach(x => { x.style.cssText = 'width:16px;height:16px;opacity:.4'; }); s.body.scrollTop = y;
     }
     s.body.addEventListener('change', e => { if (e.target.dataset.f === 'ai') { const t = e.target; J('/api/cca/cfg', { ai: t.checked ? 1 : 0 }).then(r => { ap(r); toast(r.cfg.ai ? 'Đã bật máy đọc ảnh' : 'Đã tắt máy đọc ảnh'); }).catch(er => { t.checked = !t.checked; toast(er.message, 'err'); }); } });
@@ -291,7 +323,7 @@
       const n = v || { nh: '', t: '', a: 0, k: 1, l: '' }, L = n.l || '', W = L[0] === 'w' ? L.slice(2).split(',') : [], ds = C.cfg.ds[bp], vt = v ? ds.indexOf(v) : -1, NH = ds.map(x => x.nh).filter((x, i, a) => a.indexOf(x) === i);
       const y = sheet(v ? 'Sửa việc' : 'Thêm việc ' + TEN[bp], '<label class="a3-lb" for="cv_t">Tên việc</label><input class="a3-in" id="cv_t" maxlength="90" autocomplete="off" value="' + esc(n.t) + '"><label class="a3-lb" for="cv_nh">Nhóm</label><input class="a3-in" id="cv_nh" maxlength="40" list="cv_l" autocomplete="off" value="' + esc(n.nh) + '"><datalist id="cv_l">' + NH.map(x => '<option value="' + esc(x) + '">').join('') + '</datalist>' +
         '<label class="a3-lb" for="cv_g">Ghi chú dưới tên</label><input class="a3-in" id="cv_g" maxlength="160" autocomplete="off" value="' + esc(n.g || '') + '">' +
-        '<div class="a3c" style="margin-top:14px"><label class="cc5-sw"><span>Cần ảnh</span><input type="checkbox" class="a3-sw" id="cv_ca"' + (n.a ? ' checked' : '') + '></label><div class="cc5-sw" id="cv_sa"' + (n.a ? '' : ' hidden style="display:none"') + '><span>Số ảnh ít nhất<small>POS thì mỗi máy 1 ảnh</small></span><input class="a3-in" id="cv_a" type="number" inputmode="numeric" min="1" max="8" value="' + (n.a || 1) + '" style="width:76px;text-align:center"></div><label class="cc5-sw"><span>Được chọn Không có<small>Tắt thì ngày nào cũng phải Xong hoặc ghi lý do</small></span><input type="checkbox" class="a3-sw" id="cv_k"' + (n.k ? ' checked' : '') + '></label><label class="cc5-sw"><span>Xong thì báo quản lý duyệt</span><input type="checkbox" class="a3-sw" id="cv_q"' + (n.q ? ' checked' : '') + '></label></div>' +
+        '<div class="a3c" style="margin-top:14px"><label class="cc5-sw"><span>Cần ảnh</span><input type="checkbox" class="a3-sw" id="cv_ca"' + (n.a ? ' checked' : '') + '></label><div class="cc5-sw" id="cv_sa"' + (n.a ? '' : ' hidden style="display:none"') + '><span>Số ảnh ít nhất<small>POS thì mỗi máy 1 ảnh</small></span><input class="a3-in" id="cv_a" type="number" inputmode="numeric" min="1" max="8" value="' + (n.a || 1) + '" style="width:76px;text-align:center"></div><label class="cc5-sw"><span>Nhận ảnh chụp màn hình<small>Chụp trong ngày là được, dùng cho mail, tin nhắn</small></span><input type="checkbox" class="a3-sw" id="cv_mh"' + (n.mh ? ' checked' : '') + '></label><label class="cc5-sw"><span>Chưa xong thì theo sang hôm sau</span><input type="checkbox" class="a3-sw" id="cv_nt"' + (n.nt ? '' : ' checked') + '></label><label class="cc5-sw"><span>Được chọn Không có<small>Tắt thì ngày nào cũng phải Xong hoặc ghi lý do</small></span><input type="checkbox" class="a3-sw" id="cv_k"' + (n.k ? ' checked' : '') + '></label><label class="cc5-sw"><span>Xong thì báo quản lý duyệt</span><input type="checkbox" class="a3-sw" id="cv_q"' + (n.q ? ' checked' : '') + '></label></div>' +
         '<label class="a3-lb">Lịch</label><div class="a3-chips" id="cv_lk">' + [['', 'Mỗi ngày'], ['w', 'Theo thứ'], ['m', 'Mỗi tháng']].map(x => '<button type="button" class="a3-chip' + ((L[0] || '') === x[0] ? ' on' : '') + '" data-l="' + x[0] + '" style="min-height:44px">' + x[1] + '</button>').join('') + '</div><div id="cv_ld"></div>' +
         '<label class="a3-lb" for="cv_hd">Hướng dẫn (hiện khi bấm nút ?)</label><textarea class="a3-ta" id="cv_hd" maxlength="4000">' + esc(n.hd || '') + '</textarea>' +
         '<button type="button" class="a3-btn" data-y="luu" style="margin-top:14px">Lưu việc</button>' + (v ? '<div class="qs-2" style="margin-top:10px"><button type="button" class="a3-btn sec sm" data-y="len"' + (vt < 1 ? ' disabled' : '') + '>Chuyển lên</button><button type="button" class="a3-btn sec sm" data-y="xuong"' + (vt >= ds.length - 1 ? ' disabled' : '') + '>Chuyển xuống</button></div><p style="text-align:center;margin:4px 0 0"><button type="button" class="qs-lk" data-y="xoa" style="color:var(--a-red)">Bỏ việc này</button></p>' : ''));
@@ -308,7 +340,7 @@
         if (k === 'xoa') return Q().run(b, async () => { if (!(await window.ask({ t: 'Bỏ việc này khỏi danh sách?', d: n.t, ok: 'Bỏ', danger: true }))) return; await luu(cp.filter(x => x !== v)); });
         return Q().run(b, async () => {
           if (lk === 'w' && !wd.length) throw new Error('Chọn ít nhất 1 thứ trong tuần.'); if (lk === 'm') md = q('#cv_m').value;
-          const o = Object.assign({}, n, { t: q('#cv_t').value, nh: q('#cv_nh').value, g: q('#cv_g').value, a: q('#cv_ca').checked ? Math.max(1, +q('#cv_a').value || 1) : 0, k: q('#cv_k').checked ? 1 : 0, q: q('#cv_q').checked ? 1 : 0, l: lk === 'w' ? 'w:' + wd.sort().join(',') : lk === 'm' ? 'm:' + (+md || '') : '', hd: q('#cv_hd').value });
+          const o = Object.assign({}, n, { t: q('#cv_t').value, nh: q('#cv_nh').value, g: q('#cv_g').value, a: q('#cv_ca').checked ? Math.max(1, +q('#cv_a').value || 1) : 0, k: q('#cv_k').checked ? 1 : 0, q: q('#cv_q').checked ? 1 : 0, mh: q('#cv_mh').checked ? 1 : 0, nt: q('#cv_nt').checked ? 0 : 1, l: lk === 'w' ? 'w:' + wd.sort().join(',') : lk === 'm' ? 'm:' + (+md || '') : '', hd: q('#cv_hd').value });
           if (vt >= 0) cp[vt] = o; else cp.push(o); await luu(cp);
         });
       });
@@ -316,14 +348,6 @@
     try { C = await J('/api/cca/cfg'); draw(); } catch (e) { err(s.body, e); }
   }
 
-  /* ---------- dòng trang Hôm nay: NV có ca tối thấy từ 18:00, quản lý thấy từ 20:00 ---------- */
-  function row(x) {
-    if (!x || !x.bang.length || x.min < (x.ql ? 20 : 18) * 60) return ''; css();
-    const tre = x.bang.some(b => b.tre || b.lai && b.gui), xong = x.bang.every(b => b.gui && !b.lai), b = x.bang[0];
-    const p = b => b.t + ' ' + (b.gui && !b.lai ? 'đã gửi ' + hm(b.gui) : b.lai ? 'phải chụp lại ảnh' : b.x + '/' + b.n + ' việc') + (b.gui && b.chua ? ', ' + b.chua + ' chưa xong' : '');
-    return '<button type="button" class="qs-row" data-cca-open="' + (x.ql ? '' : b.bp) + '"><span class="w" style="background:#E6EAF2;color:#0B1B3F">' + ic('lock') + '</span><span class="qs-t"><b>' + (x.ql ? 'Chốt ca tối nay' : 'Chốt ca ' + b.t) + '</b><small>' + esc(x.ql ? x.bang.map(p).join(' · ') : b.gui && !b.lai ? 'Đã gửi ' + hm(b.gui) + (b.chua ? ', còn ' + b.chua + ' việc chưa xong' : '') : b.lai ? b.lai + ' việc phải chụp lại ảnh' : 'Xong ' + b.x + '/' + b.n + ' việc') + '</small></span>' +
-      '<span class="qs-p ' + (xong ? 'g' : tre ? 'r' : 'y') + '">' + (xong ? 'Đã gửi' : tre ? 'Quá hạn' : 'Hạn ' + x.han) + '</span>' + ic('chev', 'ic chev') + '</button>';
-  }
   document.addEventListener('click', e => { const b = e.target.closest('[data-cca-open]'); if (b) open(b.dataset.ccaOpen); });
-  window.CCA = { open, row, _t: { doAnh, dhash, gomAnh, mayAnh } };
+  window.CCA = { open, row: () => '', _t: { doAnh, dhash, gomAnh, mayAnh } };
 })();
