@@ -402,13 +402,14 @@
     { o: '.vt-3', t: 'Copy từng phần', d: 'Copy Người nhận, Tiêu đề, Nội dung rồi dán sang BCNB.' },
     { o: '[data-vt=sua]', t: 'Sửa mẫu', d: 'Muốn đổi câu chữ, người nhận thì bấm đây. Vùng đổi link thì bấm Cập nhật ở cuối màn trước.' }), { di: 'q_vtb', mt: 'VTB - CV QL', tk: 'vtb bcnb nghi phep thoi viec thuyen chuyen hop dong off copy' });
   T('qxc', 'Xếp ca tự động', 'App chia ca tuần sau, bạn sửa và duyệt', q7, ql, 'ca', 'indigo', B(
-    mq('q_xc', 'Xếp ca'),
+    mq('ca', 'Lịch làm việc'),
+    { o: '.sh.on [data-a3g=q_xc]', t: 'Xếp ca tự động', d: 'Nằm trong Lịch làm việc.', cho: '.sh.on [data-a3g=q_xc]', b: 1 },
     { o: '.xc-t', t: 'Đọc bảng', d: '123 là buổi sáng, 456 là buổi tối, 1-6 là cả ngày. Chỗ nào thiếu người app ghi rõ ở trên bảng.', cho: '.xc-t', ms: 2500 },
     { o: '[data-xc=o]^', t: 'Đổi ca', d: 'Chạm vào ô của bạn cần đổi.', b: 1 },
-    { o: '.xc-k', t: 'Chọn ca khác', d: 'Hoặc chọn 1 bạn bên dưới để 2 bạn đổi ca cho nhau, số người mỗi ca giữ nguyên.', cho: '.xc-k', b: H => H.dongBang(1) },
+    { o: '.xc-k', t: 'Chọn ca khác', d: 'Hoặc chọn 1 bạn bên dưới để 2 bạn đổi ca cho nhau, số người mỗi ca giữ nguyên.', cho: '.xc-k', b: H => H.dongBang(2) },
     { o: '[data-xc=xep]', t: 'Xếp lại', d: 'Muốn app chia lại từ đầu thì bấm nút này. Bình thường 08:00 thứ 6 app khoá đăng ký OFF rồi tự chia.' },
     { o: '[data-xc=ok]', t: 'Duyệt', d: 'Duyệt xong, trên máy tính mở trang phân ca MWG, bấm Điền lịch từ app 58250, xem lại rồi bấm Cập nhật. Sau đó bấm Gửi lên app để nhân viên thấy lịch.' },
-    { o: '[data-xc=cf]', t: 'Cài đặt', d: 'Số bạn mỗi ca, ai là nhân viên cứng, mốc doanh thu được OFF.' }), { di: 'q_xc', mt: 'Xếp ca', tk: 'chia ca xep lich 123 456 cung' });
+    { o: '[data-xc=cf]', t: 'Cài đặt', d: 'Số bạn mỗi ca, ai là nhân viên cứng, mốc doanh thu được OFF.' }), { di: 'q_xc', mt: 'Lịch làm việc', tk: 'chia ca xep lich 123 456 cung' });
   T('qkh', 'Kế hoạch tháng', 'Từ ngày 25 lập kế hoạch tháng sau, 3 phần', q7, ql, 'ca', 'blue', B(
     mq('q_kh', 'Kế hoạch'),
     { o: '.sh.on [data-kh=phan][data-v=ch]', t: '3 phần phải lập', d: 'Cơ hội, Tài nguyên, Phần cứng. Ngày 25 app soạn sẵn bản nháp tháng sau và nhắc mỗi sáng tới khi xong. Bấm Cơ hội.', cho: '[data-kh=phan]', b: 1 },
