@@ -21,7 +21,7 @@ try { if (!localStorage.getItem('tok')) { document.documentElement.classList.add
 <script src="/ux-btn.js"></script>
 <script src="/ux-upload.js"></script>
 <script src="/tb.js?v=4.28.0"></script>
-<script src="/app3.js?v=4.53.0"></script>
+<script src="/app3.js?v=4.55.0"></script>
 <script src="/vs-edit.js"></script>
 <script src="/viec.js?v=4.53.0"></script>
 <script src="/tim.js?v=4.53.0"></script>
@@ -873,7 +873,7 @@ async function loadState(silent) {
     S.state = st;
     store.set('st58', JSON.stringify({ v: APP_VER, st: st }));   // lần mở sau hiện ngay
     if (S.me && st.staff.indexOf(S.me) < 0) { S.me = null; store.del('dd_me'); }
-    $('todayLbl').textContent = st.dateLabel;
+    $('todayLbl').textContent = window.APP3 && APP3.ngay ? APP3.ngay(st.dateLabel) : st.dateLabel;
     renderHeader();
     llvBadge();
     vsLoad();
@@ -1804,7 +1804,7 @@ S.me = store.get('dd_me');
     st.nowHm = p.hour + ':' + p.minute; st.nowMin = toMin(st.nowHm);
     if (S.me && st.staff.indexOf(S.me) < 0) return;
     S.state = st;
-    $('todayLbl').textContent = st.dateLabel;
+    $('todayLbl').textContent = window.APP3 && APP3.ngay ? APP3.ngay(st.dateLabel) : st.dateLabel;
     renderHeader(); llvBadge();
     if (S.tab === 'home') renderHome();
     if (window.APP3) APP3.state();

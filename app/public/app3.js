@@ -30,6 +30,7 @@
 
   /* ---------------- Icon nét (SVG 24) ---------------- */
   const P = {
+    home: '<path d="M4 11l8-7 8 7v8.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5z"/><path d="M9.5 21v-6h5v6"/>',
     tt: '<path d="M3 10v4a1 1 0 0 0 1 1h3l5 4V5L7 9H4a1 1 0 0 0-1 1z"/><path d="M16 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
     vs: '<path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path d="M18.5 14l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8zM5.5 15l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6L3.3 17.2l1.6-.6z"/>',
     ca: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7.5 14h3M13.5 14h3M7.5 17.5h3"/>',
@@ -99,7 +100,7 @@ body{font-size:14px}
 /* đầu trang trắng, cuộn xuống thu thành thanh mỏng mờ kính */
 header.top.top{background:var(--a-bg);color:var(--a-ink);box-shadow:none;transition:background-color .3s,box-shadow .3s,backdrop-filter .3s}
 header.top .top-in{padding:calc(8px + env(safe-area-inset-top)) 14px 8px;transition:padding .35s var(--a-ease)}
-header.top .brand{gap:10px;flex:1 1 0;min-width:0}.top-r{flex:none;max-width:none}
+header.top .brand{gap:10px;flex:1 1 0;min-width:0}.top-r{flex:none;max-width:none}@media(max-width:431px){header.top .top-r{gap:4px}header.top .top-r .th-b{width:42px;height:42px}}
 header.top .brand-av{width:44px;height:44px;border-radius:50%;padding:0;overflow:hidden;background:var(--a-card);box-shadow:0 0 0 2px var(--a-card),0 0 0 3.5px var(--a-blue);transition:width .35s var(--a-ease),height .35s var(--a-ease);flex:none;display:grid;place-items:center}
 header.top .brand-av img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 header.top .brand-av img[src*="icon-192"]{object-fit:contain;padding:4px;background:var(--a-card)}
@@ -1251,6 +1252,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     const week = [0, 1, 2, 3, 4, 5, 6].map(i => i < ti ? i >= ti - prev : i === ti && todayDone);
     return UXFX.flameHtml(prev + (todayDone ? 1 : 0), week, ti);
   }
+  const ngGon = t => t.replace('Chủ nhật', 'CN').replace(/^Thứ ([^\s,]+)/i, (x, n) => 'T' + ({ hai: 2, ba: 3, 'tư': 4, 'năm': 5, 'sáu': 6, 'bảy': 7 }[n.toLowerCase()] || n));
   function renderCv() {
     const el = $('tab-cv'); if (!el || !hasS()) return;
     const st = S.state;
@@ -1293,7 +1295,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       if (!window.VIEC && lastDone !== null && d > lastDone && d === xs.length && xs.length) setTimeout(() => { confetti(true); tone([[784, .15], [1046, .15], [1318, .15], [1568, .5, .22]]); }, 450);
       if (!window.VIEC) lastDone = d;
     }
-    navPg(); navQl(); navMn(); navTim();
+    navPg(); navQl(); navMn(); navTim(); navHd();
     if (!isAdmin() && lvl() < 2 && window.VIEC && (S.me || !st)) {   // 4.51: NV, PG: 1 danh sách việc theo giờ hạn, công cụ gom 1 nhóm
       const V = window.VIEC, sx = t => '<div class="sx"><h2>' + t + '</h2></div>';
       const TL = tiles().sec, ds = {}; TL.forEach(g => { if (g[0] !== 'Leader') g[2].forEach(t => { ds[t.k] = Object.assign({}, t, { badge: '', n: 0, sub: '', ok: false, shake: false }); }); });
@@ -1322,8 +1324,8 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     if (lvl() >= 2 && st && st.dateLabel) {   // 4.12: dòng dưới lời chào = ngày · số việc cần xử lý
       const m = el.querySelector('.b4x[data-n],.b4ok'), lb = $('todayLbl'), n = m ? +m.dataset.n || 0 : 0;
       let ng = st.dateLabel.replace(/\/\d{4}$/, '');
-      if (innerWidth < 390) ng = ng.replace('Chủ nhật', 'CN').replace(/^Thứ ([^\s,]+)/, (x, t) => 'T' + ({ Hai: 2, Ba: 3, Tư: 4, Năm: 5, Sáu: 6, Bảy: 7 }[t] || t));   // máy hẹp: có thêm chuông nên rút gọn cho vừa 1 dòng
-      if (lb) lb.textContent = ng + (n ? ' · ' + n + ' việc cần xử lý' : m ? ' · Không có việc tồn' : '');
+      if (innerWidth < 432) ng = ngGon(ng);   // máy hẹp: có thêm chuông nên rút gọn cho vừa 1 dòng
+      if (lb) lb.textContent = ng + (n ? ' · ' + n + (innerWidth < 390 ? ' việc' : ' việc cần xử lý') : m ? ' · Không có việc tồn' : '');
     }
     animIn(el); drawMn();
     if (window.UXFX) { if (st && !CVSK) { CVSK = 1; UXFX.bloom(el); setTimeout(() => el.classList.add('fx-seen'), 900); } UXFX.odo(el); UXFX.flameMount(el); }
@@ -2469,12 +2471,35 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'tmTop'; b.className = 'th-b'; b.dataset.a3 = 'tim'; b.setAttribute('aria-label', 'Tìm trong app'); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + P.tim + '</svg>'; th.before(b); }
     b.hidden = lvl() >= 2;
   }
+  /** 4.55: nút ? đầu trang = hướng dẫn chỉ từng bước ngay trên màn hình (hd.js, chỉ tải khi bấm). Sửa hd.js / hd-bai.js / hd-mau.json thì tăng HD_V. */
+  const HD_V = '4.55.0';
+  function navHd() {
+    const th = $('thB'); if (!th || $('hdTop')) return;
+    const b = document.createElement('button'); b.type = 'button'; b.id = 'hdTop'; b.className = 'th-b'; b.dataset.a3 = 'hd'; b.setAttribute('aria-label', 'Hướng dẫn sử dụng'); b.setAttribute('aria-haspopup', 'dialog');
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.4a2.7 2.7 0 1 1 3.9 2.5c-.9.4-1.3 1-1.3 1.9v.3M12 17h.01"/></svg>'; th.before(b);
+  }
+  let hdP = null;
+  function hdOpen() {
+    hdP = hdP || (window.HD5 ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/hd.js?v=' + HD_V; s.onload = () => ok(); s.onerror = () => { hdP = null; s.remove(); no(new Error('Mạng yếu, chưa tải được hướng dẫn. Thử lại nhé.')); }; document.head.appendChild(s); }));
+    return hdP.then(() => window.HD5.open()).catch(e => toast(e.message, 'err'));
+  }
+  /** Xem hướng dẫn xong bấm "Mở …": trang tải lại rồi mở đúng màn đó (khoá ô, '#link' hoặc 'tab:<tab>') */
+  function hdMo() {
+    let k = ''; try { k = sessionStorage.getItem('hd58') || ''; sessionStorage.removeItem('hd58'); } catch (e) {}
+    if (k) setTimeout(() => k[0] === '#' ? openHash(k) : k.indexOf('tab:') === 0 ? window.setTab(k.slice(4)) : tileGo(k), 700);
+  }
+  /** Xoá số liệu đang nhớ rồi tải lại hết (hướng dẫn đổi sang dữ liệu ví dụ) */
+  async function lamMoi() {
+    STK = null; AV = null; OV.d = null; PCM.d = null; PWQ.n = 0; VPN.n = 0; IN.items = [];
+    await Promise.all([window.loadState && window.loadState(true), loadInbox(), gyBadge(), pwqLoad(), vpCount(), pcmLoad(), ovLoad(), window.B4 && B4.load && B4.load(), window.CHAT && CHAT.badge && CHAT.badge()].map(x => Promise.resolve(x).catch(() => {})));
+    renderCv(); badge();
+  }
   /* ---------------- Dashboard ---------------- */
   function drawDb() {
     // Dashboard 1896 (/dash = dash.html trong khung, tự đặt chiều cao = nội dung, cả trang cuộn 1 lần): ADMIN thấy hết, NV thấy tổng siêu thị + số của mình
     const t = $('tab-db');
     if (!t.querySelector('#dbFr')) {
-      t.innerHTML = '<iframe id="dbFr" src="/dash?v=4.45.1" scrolling="no" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
+      t.innerHTML = '<iframe id="dbFr" src="/dash?v=4.55.0" scrolling="no" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
       addEventListener('resize', sizeDb);
       if (window.B4) B4.dbTop(t);
     }
@@ -2554,18 +2579,20 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   function headerShrink() {
     const h = document.querySelector('header.top');
     let on = false;
-    addEventListener('scroll', () => { const v = scrollY > 24; if (v !== on) { on = v; h.classList.toggle('mini', v); } }, { passive: true });
+    addEventListener('scroll', () => { const v = on ? scrollY > 4 : scrollY > 48; if (v !== on) { on = v; h.classList.toggle('mini', v); } }, { passive: true });
   }
 
   /* ---------------- Hướng dẫn 3 bước ---------------- */
+  const HDB = ['#hdTop', 'Không biết làm?', 'Bấm dấu ? này. App chỉ từng bước ngay trên màn hình cho từng việc.'];
   function coach() {
-    if (LS.get('coach3')) return;
-    const steps = [
+    const cu = LS.get('coach3'); if (cu && LS.get('hd1') || SHEETS.length || document.querySelector('.fd,.pv,.urg,#pw58,.chZ')) return;   // người cũ: chỉ giới thiệu nút ? 1 lần
+    const steps = cu ? [HDB] : [
       ['.tb4 [data-tab=cv]', 'Hôm nay', 'Việc cần làm ngay, số tháng của bạn và mọi việc hằng ngày.'],
       isAdmin() ? ['.tb4 [data-a3=gtb]', 'Giao việc', 'Giao việc có hạn chót và tạo thông báo cho nhân viên.'] : ['.tb4 [data-tab=tb]', 'Thông báo', 'Tin từ Quản lý. Đọc xong bấm “Hoàn tất” để Quản lý biết bạn đã làm.'],
       lvl() >= 2 ? ['.tb4 [data-tab=mn]', 'Menu', 'Tất cả công cụ và cài đặt. 4 ô bạn hay dùng nhất tự lên đầu.'] : ['.tb4 [data-a3=toi]', 'Tôi', 'Lịch, chuyên cần, vi phạm, góp ý và tài khoản của bạn.']
     ];
-    if (isAdmin()) steps.splice(2, 0, ['#tbTop', 'Thông báo', 'Chuông báo nằm ở đây. Số đỏ là tin khẩn và việc cần làm chưa đọc.']);
+    if (!cu) steps.push(HDB);
+    if (!cu && isAdmin()) steps.splice(2, 0, ['#tbTop', 'Thông báo', 'Chuông báo nằm ở đây. Số đỏ là tin khẩn và việc cần làm chưa đọc.']);
     let i = 0;
     const w = document.createElement('div'); w.className = 'co'; w.innerHTML = '<div class="co-h"></div><div class="co-t" role="dialog" aria-live="polite"><b></b><p></p><div class="row"><span></span><button class="a3-btn sec sm" data-x="skip">Bỏ qua</button><button class="a3-btn sm" data-x="next">Tiếp</button></div></div>';
     document.body.appendChild(w);
@@ -2573,11 +2600,11 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       const s = steps[i], el = document.querySelector(s[0]); if (!el) return end();
       const r = el.getBoundingClientRect(), hl = w.querySelector('.co-h'), t = w.querySelector('.co-t');
       Object.assign(hl.style, { left: r.left - 6 + 'px', top: r.top - 6 + 'px', width: r.width + 12 + 'px', height: r.height + 12 + 'px' });
-      t.querySelector('b').textContent = s[1]; t.querySelector('p').textContent = s[2]; t.querySelector('span').textContent = (i + 1) + '/' + steps.length;
-      t.querySelector('[data-x=next]').textContent = i === steps.length - 1 ? 'Bắt đầu' : 'Tiếp';
+      t.querySelector('b').textContent = s[1]; t.querySelector('p').textContent = s[2]; t.querySelector('span').textContent = steps.length > 1 ? (i + 1) + '/' + steps.length : ''; t.querySelector('[data-x=skip]').hidden = steps.length < 2;
+      t.querySelector('[data-x=next]').textContent = i < steps.length - 1 ? 'Tiếp' : cu ? 'Đã hiểu' : 'Bắt đầu';
       t.style.top = (r.top < innerHeight / 2 ? r.bottom + 24 : Math.max(20, r.top - t.offsetHeight - 24)) + 'px';
     };
-    const end = () => { LS.set('coach3', '1'); w.remove(); };
+    const end = () => { LS.set('coach3', '1'); LS.set('hd1', '1'); w.remove(); };
     w.onclick = e => { const b = e.target.closest('[data-x]'); if (!b) return; if (b.dataset.x === 'skip') return end(); if (++i >= steps.length) return end(); draw(); };
     setTimeout(draw, 50);
   }
@@ -2590,6 +2617,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     const A = a.dataset.a3;
     if (A === 'gopy') return gopy();
     if (A === 'tim') return modOpen('TIM5');
+    if (A === 'hd') return hdOpen();
     if (A === 'toi') return window.B4 ? B4.toiSheet() : gopy();
     if (A === 'bh') return pgSales();
     if (A === 'gtb') return tileGo('gtb');
@@ -2670,8 +2698,8 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   setInterval(() => { if (!document.hidden) { loadInbox(); renderCv(); pwqLoad(); pcmLoad(); ovLoad(); } }, 60000);
 
   /* ---------------- API cho index.html ---------------- */
-  window.APP3 = {
-    screen, sheet, gopy, ting, mod: modOpen, qtSheet, sysSet, share: () => shareSheet(),
+  window.APP3 = { ngay: t => innerWidth < 390 ? ngGon(t || '') : t,
+    screen, sheet, lamMoi, gopy, ting, mod: modOpen, qtSheet, sysSet, share: () => shareSheet(),
     J, ic, T, rowHtml, tileGo, lvl, fns: fnList, hit: mnHit, hash: openHash, my: k => myTask(k), pcm: () => pcmTasks(), inbox: () => IN.items, openNt: x => islOpen(x), renderCv: () => renderCv(), giao: giaoSheet, team: teamTask, tname: k => TNAME[k], staff: () => (hasS() && S.state && S.state.staff) || [], leads: () => tileGo('kh'), ovTodo: () => ovTodo().filter(t => t.k !== 'ov_ok'), ovRow: t => ovRow(t),
     dayStat() { const st = hasS() && S.state; if (!st) return null; let d = 0, n = 0; TK.forEach(k => { const x = teamTask(k); d += x.done; n += x.need; }); const late = {}; (st.alerts.late || []).forEach(l => l.names.forEach(x => { late[x.name] = 1; })); return { d, n, late: Object.keys(late).length, staff: st.staff.length }; }, viewer: (t, s2, ids, i) => viewer(t, s2, ids, i || 0), setMain: t => window.setTab && setTab(t),
     main(tab) {
@@ -2708,6 +2736,6 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     if (/#pcm/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(() => openHash('/#pcm'), 400); }
     else if (/#pc/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pcSheet, 400); }
     if (/#lich/.test(location.hash)) { const cf = /#lichcf/.test(location.hash); history.replaceState(null, '', '/'); setTimeout(cf ? lichCfgSheet : lichSheet, 400); }
-    setTimeout(coach, 1200);
+    setTimeout(coach, 1200); hdMo();
   });
 })();
