@@ -1304,10 +1304,12 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       if (!window.VIEC) lastDone = d;
     }
     navPg(); navQl(); navMn(); navTim();
-    if (st && S.me && lvl() < 2 && window.VIEC) {   // 4.51: NV, PG: 1 danh sách việc theo giờ hạn, công cụ gom 1 nhóm
-      const V = window.VIEC, cu = V.chup(), o = V.gom(), B5 = window.B4, sx = t => '<div class="sx"><h2>' + t + '</h2></div>';
+    if (!isAdmin() && lvl() < 2 && window.VIEC && (S.me || !st)) {   // 4.51: NV, PG: 1 danh sách việc theo giờ hạn, công cụ gom 1 nhóm
+      const V = window.VIEC, sx = t => '<div class="sx"><h2>' + t + '</h2></div>';
       const TL = tiles().sec, ds = {}; TL.forEach(g => { if (g[0] !== 'Leader') g[2].forEach(t => { if (t.k !== 'pcm') ds[t.k] = Object.assign({}, t, { badge: '', n: 0, sub: '', ok: false, shake: false }); }); });
       const xep = ['q_bg', 'q_pbh', 'q_pop', 'q_pmh', 'q_snv', 'q_qst', 'q_kk', 'q_vpp', 'tr', 'ca', 'tt', 'vs', 'q_cca'], cc = xep.map(k => ds[k]).filter(Boolean).concat(Object.keys(ds).filter(k => xep.indexOf(k) < 0).map(k => ds[k])), ld = TL.find(g => g[0] === 'Leader');
+      if (!st) { el.innerHTML = pc + V.cho() + sx('Công cụ') + g4Html(cc); return; }   // chưa có dữ liệu: khung chờ đúng bố cục mới, không nháy bố cục cũ
+      const cu = V.chup(), o = V.gom(), B5 = window.B4;
       const con = o.n - o.d, sub = o.tre.length ? o.tre.length + ' việc quá hạn' : !con ? o.tai ? 'Đang tải việc của bạn' : (o.d ? 'Xuất sắc! Xong hết việc hôm nay' : o.off ? (st.records[S.me].nghi.lich ? 'OFF theo lịch' : 'Đã báo nghỉ') : '') : o.dau.cho ? o.dau.t + ' mở lúc ' + o.dau.cho : 'Tiếp theo: ' + o.dau.t;
       ldChip(pcmTasks());
       const xs4 = TK.map(myTask).filter(x => x && x.cls !== 'off').map(x => x.cls === 'done').concat(pcmTasks().map(x => !!x.done)), rec4 = st.records[S.me] || {};

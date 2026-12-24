@@ -36,6 +36,8 @@ html[data-theme=dark] .vi5-cta{background:#F5C330;color:#0B1B3F}html[data-theme=
 .vi5-d span{flex:1;min-width:0;font-size:14px;color:var(--a-mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vi5-d span b{color:var(--a-green);font-weight:800;margin-right:6px}.vi5-d>.ic{width:18px;height:18px;flex:none;color:var(--a-mut);transition:transform .2s}.vi5-d[aria-expanded=true]>.ic{transform:rotate(90deg)}
 .vi5-r.xg .vi5-m{min-height:52px;padding:7px 0}.vi5-r.xg b{color:var(--a-mut);font-weight:600}.vi5-r.xg .vi5-c{background:none;color:var(--a-green)}.vi5-r.xg .vi5-c b{font-size:16px;color:var(--a-green)}
 .vi5-0{display:flex;align-items:center;gap:12px;padding:18px 16px;font-size:14.5px;color:var(--a-mut);line-height:1.45}.vi5-0 i{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--a-gsoft);color:var(--a-green)}.vi5-0 b{display:block;color:var(--a-ink);font-size:15.5px}
+.hx.fx-sk+.fx-sk:has(+.vi5){display:none!important}   /* khung chờ cũ có thêm 3 ô vuông */
+.vi5-w{padding:8px 14px}.vi5-w span{display:flex;align-items:center;gap:12px;min-height:66px}.vi5-w .sk{display:block;margin:0;border-radius:13px}.vi5-w i{width:66px;height:46px;flex:none}.vi5-w b{flex:1;height:18px;max-width:200px;border-radius:9px}
 .vi5-mai{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;margin:-6px 0 20px;padding:11px 16px;border-radius:18px;background:var(--a-card);box-shadow:var(--a-sh);text-align:left;color:var(--a-ink)}.vi5-mai>.ic{width:20px;height:20px;flex:none;color:var(--a-mut)}.vi5-mai .ic.chev{width:18px;height:18px;opacity:.65}.vi5-mai span{flex:1;min-width:0;font-size:14px;line-height:1.4;color:var(--a-ink2)}.vi5-mai b{color:var(--a-ink)}`;
     document.head.appendChild(s);
   }
@@ -100,6 +102,8 @@ html[data-theme=dark] .vi5-cta{background:#F5C330;color:#0B1B3F}html[data-theme=
     if (o.d) h += '<button type="button" class="vi5-d" data-vi-mo aria-expanded="' + mo + '"><i>' + A().ic('check') + '</i><span><b>Đã xong ' + o.d + '</b>' + o.xong.map(x => esc(x.t)).join(', ') + '</span>' + A().ic('chev') + '</button>' + (mo ? o.xong.map(x => dong(x, now)).join('') : '');
     return '<div class="vi5" id="vi5">' + h + '</div>';
   }
+  /** Khung chờ lúc mới mở app, chưa có dữ liệu */
+  const cho = () => { css(); return '<div class="vi5" id="vi5" aria-busy="true"><div class="vi5-w">' + [1, 2, 3, 4].map(() => '<span><i class="sk"></i><b class="sk"></b></span>').join('') + '</div></div>'; };
   function mai(m) {
     if (!m) return ''; css(); const L = [m.ca, m.mxh && 'Trực BCNB, MXH', m.img && 'Hình ảnh 8NTTT'].concat(m.dk || []).filter(Boolean); if (!L.length) return '';
     return '<button type="button" class="vi5-mai" data-b4="mai">' + A().ic('ca') + '<span><b>Ngày mai ' + dm(m.d) + '</b><br>' + L.map(esc).join(' · ') + '</span>' + A().ic('chev', 'ic chev') + '</button>';
@@ -114,5 +118,5 @@ html[data-theme=dark] .vi5-cta{background:#F5C330;color:#0B1B3F}html[data-theme=
     if (e.target.closest('[data-vi-mo]')) { mo = !mo; return A().renderCv(); }
     const b = e.target.closest('[data-vi-nt]'); if (b) { const x = A().inbox().find(y => y.id === +b.dataset.viNt); if (x) A().openNt(x); }
   });
-  window.VIEC = { gom, html, mai, chup, truot };
+  window.VIEC = { gom, html, mai, cho, chup, truot };
 })();
