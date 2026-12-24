@@ -73,6 +73,7 @@
   /* ================= Bán hàng ================= */
   T('q_bg', 'Lập báo giá gửi khách', 'Ra file PDF gửi Zalo, mail', g3, ['nv', 'ql'], 'tr', 'green', B(
     mo('q_bg', 'Báo giá'),
+    { o: '#bg4Hd', t: 'Khách cần hợp đồng', d: 'Bấm Hợp đồng mua bán để mở trang làm hợp đồng ở ngoài app.' },
     { o: '[data-bg=moi]', t: 'Lập báo giá mới', d: 'Báo giá đã lập nằm ở bên dưới, bấm vào để xem hoặc gửi lại.', b: 1 },
     { o: ['#bg4-sdt', '#bg4-ten', 'label[for=bg4-sdt]'], t: 'Nhập khách', d: 'Số điện thoại và tên khách. Khách cũ thì app tự điền tên.', f: H => { H.dien('#bg4-sdt', '0905000113'); H.dien('#bg4-ten', 'Chị Lan'); } },
     { o: ['.bg4-sp[data-i] [data-s=ten]', '.bg4-sh+.a3-lb', '.bg4-sp[data-i] .bg4-2'], t: 'Nhập máy và giá', d: 'Giá do bạn tự nhập. Máy có giảm thì ghi thêm ô Giá sau giảm.', f: H => { H.dien('.bg4-sp[data-i] [data-s=ten]', 'Máy lạnh Daikin Inverter 1 HP'); H.dien('[data-s=gia]', '11990000'); H.dien('[data-s=giam]', '10490000'); H.$q('[data-s=gia]').value = '11.990.000'; H.$q('[data-s=giam]').value = '10.490.000'; } },

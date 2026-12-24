@@ -97,7 +97,7 @@ export function bgRoutes(H) {
 
     /** Danh sách: của mình; quản lý thêm cả siêu thị + số tháng này */
     'GET /api/bg': async (env, req) => {
-      const P = await ctx(env, req), tu = now() - 60 * 864e5, o = { me: P.me, ql: P.ql, nay: P.nay, toi: ((await kvGet(env, 'bg_nv')) || {})[P.me] || null, cfg: await cfgOf(env), vt: await vtOf(env), web: VT_WEB };
+      const P = await ctx(env, req), tu = now() - 60 * 864e5, o = { me: P.me, ql: P.ql, nay: P.nay, toi: ((await kvGet(env, 'bg_nv')) || {})[P.me] || null, cfg: await cfgOf(env), vt: await vtOf(env), web: VT_WEB, hd: ((await kvGet(env, 'gas_links')) || {}).hd || '' };
       o.ds = (await all(env, 'SELECT ' + COT + ' FROM bg WHERE nv=? AND sua>? ORDER BY sua DESC LIMIT 80', P.me, tu)).map(dong);
       if (P.ql) {
         const m = Date.parse(P.nay.slice(0, 7) + '-01T00:00:00+07:00');

@@ -6,7 +6,7 @@ const S = [], O = (t, c, ...v) => S.push(`INSERT OR REPLACE INTO ${t}(${c}) VALU
 
 function sql() {
   O('props', 'k,v', 'STAFF', JSON.stringify(NV.concat(PG)));
-  kv('pg_cfg', { [PG]: { hang: 'Hãng A' } }); kv('pgs_ct', { [PG]: 60 }); kv('gas_links', { pmh: 'https://example.com/phieu', kk: '' });
+  kv('pg_cfg', { [PG]: { hang: 'Hãng A' } }); kv('pgs_ct', { [PG]: 60 }); kv('gas_links', { pmh: 'https://example.com/phieu', kk: '', hd: 'https://example.com/hop-dong' });
   [['TOKADMIN', 'admin', 'ADMIN'], ['TOKNV', 'staff', 'An'], ['TOKPG', 'staff', PG], ['TOKLD', 'staff', 'Bình']].forEach(([t, r, n]) => O('sessions', 'token,role,name,created,last,read_id,ua', t, r, n, now, now, 0, 't'));
   // lịch: thứ 5 này An làm ca 2,3,5,6 (có ca 6 để gửi Cuối ca Kho)
   const CA = ['2,3,4', '4,5,6', '1,2,3', '2,3,5,6', '3,4,5', '1,2,3,4,5', '4,5,6', '', '2,3,4'];

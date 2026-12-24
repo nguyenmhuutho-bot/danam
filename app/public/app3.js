@@ -1195,7 +1195,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   function mnCfg() {
     return [['Nhắc việc · Thông báo', [T('qtb', 'Loại tin ai được nhận', 'tb', 'amber'), T('b4cf', 'Nhắc việc, vi phạm, báo cáo', 'clock', 'slate')]],
       ['Từng mục', [T('lichcf', 'Lịch làm việc', 'ca', 'violet', { badge: (OV.d || {}).hreq || '' }), T('vsed', 'Sơ đồ vệ sinh', 'vs', 'teal'), T('qtr', 'Tờ rơi', 'map', 'green')]],
-      ['Kết nối', [T('qkn', 'Google, LINE, Telegram', 'gear', 'slate'), T('qfz', 'Facebook, Zalo', 'chat', 'blue'), T('qgm', 'Gemini AI', 'bot', 'indigo'), T('cvqlcf', 'CVQL, Tampermonkey', 'clip', 'ink'), T('qlk', 'Link Phiếu mua hàng', 'cart', 'pink'), T('set', 'Hệ thống khác', 'gear', 'slate')]]];
+      ['Kết nối', [T('qkn', 'Google, LINE, Telegram', 'gear', 'slate'), T('qfz', 'Facebook, Zalo', 'chat', 'blue'), T('qgm', 'Gemini AI', 'bot', 'indigo'), T('cvqlcf', 'CVQL, Tampermonkey', 'clip', 'ink'), T('qlk', 'Link trang ngoài app', 'cart', 'pink'), T('set', 'Hệ thống khác', 'gear', 'slate')]]];
   }
   function mnCfgSheet() {
     return sheet({ title: 'Cài đặt', full: false, html: mnCfg().map(g => '<div class="sx"><h2>' + g[0] + '</h2></div><div class="ml">' + g[1].map(rowHtml).join('') + '</div>').join('') });
@@ -1483,13 +1483,14 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   }
   async function linkSheet() {
     const d = await links(true);
-    const s2 = sheet({ title: 'Link Kiểm kê · Phiếu mua hàng', full: false, html: '<p class="a3-mu" style="margin:0 4px 10px">Dán link /exec của GAS (Triển khai › Quản lý triển khai). Link chỉ lưu trong app, không đưa lên GitHub.</p>' +
+    const s2 = sheet({ title: 'Link trang ngoài app', full: false, html: '<p class="a3-mu" style="margin:0 4px 10px">Dán link /exec của GAS (Triển khai › Quản lý triển khai). Link chỉ lưu trong app, không đưa lên GitHub.</p>' +
       '<label class="a3-lb">Kiểm kê cũ (GAS, chỉ để xem kỳ cũ)</label><input class="a3-in" id="lkKk" value="' + esc(d.kk || '') + '" placeholder="https://script.google.com/macros/s/…/exec">' +
       '<label class="a3-lb">Phiếu mua hàng</label><input class="a3-in" id="lkPm" value="' + esc(d.pmh || '') + '" placeholder="https://script.google.com/macros/s/…/exec">' +
+      '<label class="a3-lb">Hợp đồng mua bán (nút trong Báo giá)</label><input class="a3-in" id="lkHd" value="' + esc(d.hd || '') + '" placeholder="https://script.google.com/macros/s/…/exec">' +
       '<button class="a3-btn" data-lk="1" style="margin-top:12px">Lưu link</button>' });
     s2.body.addEventListener('click', async e => {
       if (!e.target.closest('[data-lk]')) return;
-      try { LNK.d = await J('/api/links', { kk: s2.body.querySelector('#lkKk').value, pmh: s2.body.querySelector('#lkPm').value }); toast('Đã lưu link'); s2.close(); } catch (er) { toast(er.message, 'err'); }
+      try { LNK.d = await J('/api/links', { kk: s2.body.querySelector('#lkKk').value, pmh: s2.body.querySelector('#lkPm').value, hd: s2.body.querySelector('#lkHd').value }); toast('Đã lưu link'); s2.close(); } catch (er) { toast(er.message, 'err'); }
     });
   }
   /** Gemini (đọc ảnh Dashboard + AI tin nhắn): 1 key chung, cài ở Menu › Cài đặt */
@@ -2477,7 +2478,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     b.hidden = lvl() >= 2;
   }
   /** 4.55: nút ? đầu trang = hướng dẫn chỉ từng bước ngay trên màn hình (hd.js, chỉ tải khi bấm). Sửa hd.js / hd-bai.js / hd-mau.json thì tăng HD_V. */
-  const HD_V = '4.57.1';
+  const HD_V = '4.58.0';
   function navHd() {
     const th = $('thB'); if (!th || $('hdTop')) return;
     const b = document.createElement('button'); b.type = 'button'; b.id = 'hdTop'; b.className = 'th-b'; b.dataset.a3 = 'hd'; b.setAttribute('aria-label', 'Hướng dẫn sử dụng'); b.setAttribute('aria-haspopup', 'dialog');

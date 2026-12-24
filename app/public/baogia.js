@@ -67,6 +67,7 @@
   function mainHtml() {
     const d = D, seg = d.ql ? SEG || 'ca' : 'toi', l = seg === 'ca' ? d.ca : d.ds, n = nhap(''), t = d.thang;
     return '<button type="button" class="a3-btn" data-bg="moi" style="margin-bottom:12px">' + ic('plus') + (n ? 'Nhập tiếp báo giá đang dở' : 'Lập báo giá') + '</button>' +
+      (d.hd ? '<a class="a3-btn sec" id="bg4Hd" href="' + esc(d.hd) + '" target="_blank" rel="noopener" style="margin-bottom:12px;text-decoration:none">' + ic('bill') + 'Hợp đồng mua bán</a>' : '') +
       (d.ql && !d.cfg.stk ? '<button type="button" class="qs-al" data-bg="cfg">' + ic('alert') + '<span>Chưa có số tài khoản nhận tiền, báo giá chưa có mã QR. Bấm để nhập.</span></button>' : '') +
       (d.ql ? '<div class="a3-seg"><button type="button" class="' + (seg === 'ca' ? 'on' : '') + '" data-bg="seg" data-s="ca">Cả siêu thị</button><button type="button" class="' + (seg === 'toi' ? 'on' : '') + '" data-bg="seg" data-s="toi">Của tôi</button></div>' : '') +
       (seg === 'ca' ? '<div class="qs-k"><div class="bg4-3"><div><b>' + t.n + '</b><span>Báo giá T' + (+d.nay.slice(5, 7)) + '</span></div><div><b>' + t.c + '</b><span>Đã chốt</span></div><div class="y"><b>' + tien(t.t) + '</b><span>Tiền đã chốt</span></div></div></div>' : '') +
