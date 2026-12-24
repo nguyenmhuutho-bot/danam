@@ -264,8 +264,8 @@
     { o: '#tbGo', t: 'Gửi', d: 'Gửi xong, vào tab Lịch sử để xem ai đã đọc.' }), { di: 'tbx', mt: 'Tạo thông báo', tk: 'tin khan hen gio' });
   T('qtb', 'Đọc thông báo', 'Khẩn, cần làm, báo cáo, tiền', q2, ql, 'bellR', 'red', B(
     { o: '#tbTop', t: 'Bấm chuông', d: 'Số đỏ chỉ đếm tin khẩn và việc cần làm.', b: 1 },
-    { o: '#tab-tb .a3-seg', t: 'Năm mục', d: 'Khẩn, Cần làm, Báo cáo, Tiền và Chung. Xem Khẩn trước.' },
-    { o: '#tab-tb [data-s=xl]', t: 'Cần làm', d: 'Khiếu nại, lịch, việc quá hạn. Bấm tin là mở thẳng chỗ xử lý.' },
+    { o: '#tab-tb .a3-seg', t: 'Năm mục', d: 'Khẩn, Cần làm, Báo cáo, Tiền và Chung. Số đỏ là việc phải xử lý, chấm cam là có tin mới. Xem Khẩn trước.' },
+    { o: '#tab-tb [data-s=xl]', t: 'Cần làm', d: 'Khiếu nại, lịch, việc quá hạn, lỗi máy. Bấm tin là mở thẳng chỗ xử lý. Xong rồi thì tin tự ghi Đã xử lý.' },
     { o: '#tab-tb [data-s=bc]', t: 'Báo cáo', d: 'Báo cáo sáng 07:30, tối 22:05, cuối tuần và cuối tháng.' }), { di: 'tab:tb', mt: 'Thông báo' });
   T('qchat', 'Trả lời tin nhắn khách', 'Facebook, Zalo chung 1 chỗ', q2, ql, 'msg', 'blue', B(
     { o: '.tb4 button@@Tin nhắn', t: 'Mở Tin nhắn', d: 'Số đỏ là số khách đang chờ.', b: 1 },

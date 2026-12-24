@@ -1,4 +1,5 @@
 // Bản 3.0: Thông báo (Đã xem / Hoàn tất, khẩn, hẹn giờ, mẫu tin, gửi theo ca), Giao việc, Góp ý, Ca làm việc, chuỗi ngày.
+import { gomInbox } from './gomtin.js';
 import { Ctx, nowInfo_, addDays_, noAccent, TASK_KEYS } from './gas/core.js';
 import { getConfig_ } from './gas/staff.js';
 import { tgSend_, lineSend_ } from './gas/auto.js';
@@ -191,6 +192,7 @@ export function v3Routes(H) {
         delete x.to_staff;
         if (x.files) { try { x.files = JSON.parse(x.files); } catch { x.files = []; } }
       });
+      if (s.level >= 2) await gomInbox(env, kvGet, items);
       return { items, who, level: s.level, readId: s.read_id };
     },
     /** 4.10.0: đánh dấu đã xem nhiều tin 1 lần {ids:[...]} */
