@@ -160,7 +160,8 @@
   T('off', 'Đăng ký ngày OFF', 'Chọn trước 08:00 thứ 6', g5, ['nv'], 'moon', 'indigo', B(
     mo('ca', 'Lịch làm việc'),
     { o: '[data-a3g=dk]', t: 'Đăng ký lịch', d: 'App mở sẵn tuần tới.', b: 1 },
-    { o: ['.li-o^', '.li-o'], t: 'Chọn 1 ngày muốn nghỉ', d: 'Mỗi tuần 1 ngày. Không chọn nghĩa là đi làm bình thường.', cho: '.li-o' },
+    { o: ['.li-o^', '.li-o'], t: 'Chọn 1 ngày muốn nghỉ', d: 'Mỗi tuần 1 ngày, mỗi ngày tối đa 1 bạn. Ô ghi Hết là đã có bạn khác. Không chọn nghĩa là đi làm bình thường.', cho: '.li-o' },
+    { t: 'Khi nào phải chờ duyệt?', d: 'Doanh thu dự kiến từ 100% trở lên thì được OFF luôn và được ưu tiên dù đăng ký sau. Dưới 100% thì chờ Quản lý duyệt.' },
     { t: 'Khoá lúc 08:00 thứ 6', d: 'Sau giờ đó không đổi được nữa. Lịch chính thức do Quản lý xếp, có lịch thì app báo.' }), { di: 'ca', mt: 'Lịch làm việc', tk: 'dang ky nghi tuan' });
   T('pgca', 'PG chọn ca tuần tới', 'Sáng, Chiều, Gãy, OFF', g5, ['pg'], 'ca', 'violet', B(
     mo('ca', 'Lịch làm việc'),
@@ -383,7 +384,15 @@
     { o: '.sh.on [data-a3g=team]', t: 'Cả ST', d: 'Xem lịch cả tuần của mọi người.', b: 1 },
     { o: '.ca-t', t: 'Đọc bảng', d: 'S sáng, T tối, Đ đúp, G gãy, gạch ngang là nghỉ. Cột đóng khung là hôm nay.', ms: 3000, b: H => H.dongBang(1) },
     { o: '.sh.on [data-a3g=dk]', t: 'Xếp, đăng ký lịch', d: 'Xem ai xin OFF và lịch PG tuần tới.', b: 1 },
-    { o: ['[data-li=tab][data-t=nv]', '[data-li=tab][data-t=pg]'], t: 'Nhân viên hoặc PG', d: 'Mục PG chọn ca: PG nào chưa chọn thì bạn xếp thay ở đây.', cho: '[data-li=tab]' }), { di: 'ca', mt: 'Lịch làm việc', tk: 'xep lich off pg' });
+    { o: ['[data-li=tab][data-t=nv]', '[data-li=tab][data-t=pg]'], t: 'Nhân viên hoặc PG', d: 'Mục NV: duyệt đơn OFF của bạn có doanh thu dự kiến dưới 100%. Mục PG: PG nào chưa chọn ca thì bạn xếp thay.', cho: '[data-li=tab]' }), { di: 'ca', mt: 'Lịch làm việc', tk: 'xep lich off pg' });
+  T('qxc', 'Xếp ca tự động', 'App chia ca tuần sau, bạn sửa và duyệt', q7, ql, 'ca', 'indigo', B(
+    mq('q_xc', 'Xếp ca'),
+    { o: '.xc-t', t: 'Đọc bảng', d: '123 là buổi sáng, 456 là buổi tối, 1-6 là cả ngày. Chỗ nào thiếu người app ghi rõ ở trên bảng.', cho: '.xc-t', ms: 2500 },
+    { o: '[data-xc=o]^', t: 'Đổi ca', d: 'Chạm vào ô của bạn cần đổi.', b: 1 },
+    { o: '.xc-k', t: 'Chọn ca khác', d: 'Hoặc chọn 1 bạn bên dưới để 2 bạn đổi ca cho nhau, số người mỗi ca giữ nguyên.', cho: '.xc-k', b: H => H.dongBang(1) },
+    { o: '[data-xc=xep]', t: 'Xếp lại', d: 'Muốn app chia lại từ đầu thì bấm nút này. Bình thường 08:00 thứ 6 app khoá đăng ký OFF rồi tự chia.' },
+    { o: '[data-xc=ok]', t: 'Duyệt', d: 'Duyệt xong thì nhập bảng này lên trang phân ca MWG như mọi tuần. Nhân viên thấy lịch khi bạn gửi lịch MWG lên app.' },
+    { o: '[data-xc=cf]', t: 'Cài đặt', d: 'Số bạn mỗi ca, ai là nhân viên cứng, mốc doanh thu được OFF.' }), { di: 'q_xc', mt: 'Xếp ca', tk: 'chia ca xep lich 123 456 cung' });
   T('qpc', 'Phân công Leader', 'BCNB - MXH và 8NTTT', q7, ql, 'ld', 'amber', B(
     mq('q_pc', 'Phân công'),
     { o: ['[data-pc=d]^', '[data-pc=d]'], t: 'BCNB - MXH', d: 'Mỗi ngày 1 người làm đúp. Người này là Leader ngày.', cho: '[data-pc=d]', b: H => { if (!H.$q('[data-pc=pick]')) H.bam('[data-pc=d][data-i="5"]'); } },

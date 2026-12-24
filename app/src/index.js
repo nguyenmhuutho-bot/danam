@@ -10,6 +10,7 @@ import { RPC } from './gas/rpc.js';
 import { v3Routes } from './v3.js';
 import { toroiRoute, toroiCron } from './toroi.js';
 import { lichRoutes } from './lich.js';
+import { xcRoutes } from './xepca.js';
 import { pcRoutes } from './phancong.js';
 import { vpRoutes } from './vipham.js';
 import { pgsRoute } from './pgsales.js';
@@ -35,7 +36,7 @@ import { popupRoutes } from './popup.js';
 import { traminRoutes } from './tramin.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.55.0';
+const VERSION = '4.56.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -550,7 +551,9 @@ const routes = {
 };
 
 /** Google gọi về sau khi anh bấm Cho phép */
-const LICH = lichRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, khoaOff: (...a) => CK._khoa(...a) });
+const XC = xcRoutes({ session, body, kvGet, kvSet, staffNames, fail });
+Object.keys(XC).forEach(k => { if (k[0] !== '_') routes[k] = XC[k]; });
+const LICH = lichRoutes({ xepCa: XC, session, body, kvGet, kvSet, notify, staffNames, fail, khoaOff: (...a) => CK._khoa(...a) });
 Object.keys(LICH).forEach(k => { if (k[0] !== '_') routes[k] = LICH[k]; });
 Object.assign(routes, vpRoutes({ session, body, notify, fail, kvGet, kvSet }));
 const PC = pcRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, cuoiCa: (...a) => CCA._leader(...a) });

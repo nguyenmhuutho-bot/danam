@@ -1,0 +1,196 @@
+// Xếp ca nháp cho siêu thị (4.56.0): app tự chia ca tuần sau theo luật, quản lý sửa tay rồi duyệt, sau đó nhập lên trang phân ca MWG như cũ.
+// Chỉ xếp BP All In One theo quân số; Tiếp Đón xoay 123/456; Quản lý + Trưởng ca xoay 123/456, T7 + CN 1 người 12345 và 1 người 2456 (đổi nhau).
+// Lưu kv `xc:<thứ 2>` {at, by, n, ok, ng, g:{mã: [7 chuỗi ca]}, tay:{mã: [i]}}; chuỗi ca = "123", '' = OFF. Cài đặt kv `xc_cfg`. Chỉ cấp 2 xem.
+import { nowInfo_, addDays_ } from './gas/core.js';
+import { appNameOf, mondayOf, nvLock, CA } from './lich.js';
+import { maMap } from './dash.js';
+
+const S = '123', T = '456', F = '123456';
+const DEF = { q: [6, 8], cungMin: [3, 4], off: 1, moc: 100, cung: [] };   // q, cungMin = [T2–T5, T6–CN] · off = số bạn OFF tối đa/ngày · moc = % doanh thu dự kiến được tự do OFF
+const key = s => String(s || '').normalize('NFC').toLowerCase().trim();
+const cuoi = i => i >= 4 ? 1 : 0;
+export const gioCa = c => [...String(c || '')].reduce((a, x) => a + CA[x - 1].h, 0);
+const co = (c, x) => c.indexOf(x) >= 0, ls = c => !c ? '' : co(c, '1') && co(c, '2') && co(c, '3') && co(c, '4') && co(c, '5') && co(c, '6') ? 'F' : !/[56]/.test(c) ? 'S' : !/[1]/.test(c) && co(c, '6') ? 'T' : 'F';
+function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/**
+ * Xếp BP All In One. P = [{u, cung, nam (1 nam · 0 nữ · null chưa rõ), off:[7 bool], fix:[7 chuỗi ca hoặc null], truoc:'S'|'T'|'F'|'', truoc2, du (giờ làm nhiều hơn mức chung 4 tuần qua)}]
+ * Mỗi ngày số bạn full = 2 × quân số − số bạn đi làm, còn lại chia đôi 123 / 456; rồi đổi chỗ 2 bạn trong ngày để ra bảng công bằng nhất. Trả {mã: [7 chuỗi ca]}.
+ */
+export function xepAI(P, cf, seed, vong) {
+  const n = P.length, R = rng(seed || 1), g = P.map(() => Array(7).fill('')), tu = P.map(() => Array(7).fill(false)), day = [];
+  let tF = 0, tFc = 0; const lam = P.map(() => 0), lamC = P.map(() => 0);
+  for (let i = 0; i < 7; i++) {
+    const q = cf.q[cuoi(i)], fr = []; let am = q, pm = q;
+    const cv = [0, 0, 0, 0, 0, 0];
+    P.forEach((p, k) => { if (p.fix[i] != null) { g[k][i] = p.fix[i]; for (const c of p.fix[i]) cv[c - 1]++; } else if (!p.off[i]) fr.push(k); });
+    am = Math.max(0, q - Math.min(cv[0], cv[1], cv[2])); pm = Math.max(0, q - Math.min(cv[3], cv[4], cv[5]));
+    let f = Math.min(fr.length, Math.max(0, am + pm - fr.length)), s, t;
+    if (am + pm < fr.length) { const du = fr.length - am - pm; s = am + (du >> 1); t = fr.length - s; }
+    else { s = Math.min(fr.length - f, Math.max(0, am - f)); t = fr.length - f - s; }
+    for (let k = fr.length - 1; k > 0; k--) { const j = Math.floor(R() * (k + 1)); [fr[k], fr[j]] = [fr[j], fr[k]]; }
+    fr.forEach((k, x) => { g[k][i] = x < f ? F : x < f + s ? S : T; tu[k][i] = true; }); day.push(fr);
+    P.forEach((p, k) => { if (!g[k][i]) return; lam[k]++; if (cuoi(i)) lamC[k]++; if (g[k][i] === F) { tF++; if (cuoi(i)) tFc++; } });
+  }
+  const sum = a => a.reduce((x, y) => x + y, 0) || 1, sl = sum(lam), sc = sum(lamC);
+  const muc = P.map((p, k) => tF * lam[k] / sl - Math.max(-1.5, Math.min(1.5, (p.du || 0) / 14.5))), mucC = P.map((p, k) => tFc * lamC[k] / sc);
+  const nguoi = k => {
+    let c = 0, nF = 0, nFc = 0, nS = 0, nT = 0, a = P[k].truoc2 || '', b = P[k].truoc || '';
+    for (let i = 0; i < 7; i++) {
+      const x = ls(g[k][i]);
+      if (x === 'F') { nF++; if (cuoi(i)) nFc++; if (b === 'F') c += a === 'F' ? 60 : 12; }
+      else if (x === 'S') { nS++; if (b === 'S') c += 5; else if (b === 'F' && a === 'S') c += 1; }
+      else if (x === 'T') { nT++; if (b === 'T') c += 5; else if (b === 'F' && a === 'T') c += 1; }
+      a = b; b = x;
+    }
+    return c + 6 * (nF - muc[k]) ** 2 + 3 * (nFc - mucC[k]) ** 2 + 0.6 * (nS - nT) ** 2;
+  };
+  const ngay = i => {
+    let c1 = 0, c2 = 0, m1 = 0, m2 = 0, nam = 0, nu = 0;
+    for (let k = 0; k < n; k++) { const x = g[k][i]; if (!x) continue; const p = P[k];
+      if (co(x, '2')) p.cung ? c1++ : m1++; if (co(x, '5')) p.cung ? c2++ : m2++;
+      if (co(x, '6')) { if (p.nam === 1) nam++; else if (p.nam === 0) nu++; } }
+    const min = cf.cungMin[cuoi(i)];
+    return 100 * (Math.max(0, min - c1) + Math.max(0, min - c2)) + 15 * (Math.max(0, 2 - m1) + Math.max(0, 2 - m2)) + 80 * ((nam ? 0 : 1) + (nu ? 0 : 1));
+  };
+  const cN = P.map((p, k) => nguoi(k)), cD = [0, 1, 2, 3, 4, 5, 6].map(ngay);
+  let tong = sum(cN) - 0 + cD.reduce((a, b) => a + b, 0), hay = tong, best = g.map(r => r.slice());
+  const V = vong || 9000;
+  for (let v = 0; v < V; v++) {
+    const i = Math.floor(R() * 7), fr = day[i]; if (fr.length < 2) continue;
+    const a = fr[Math.floor(R() * fr.length)], b = fr[Math.floor(R() * fr.length)]; if (g[a][i] === g[b][i]) continue;
+    const x = g[a][i]; g[a][i] = g[b][i]; g[b][i] = x;
+    const na = nguoi(a), nb = nguoi(b), nd = ngay(i), d = na + nb + nd - cN[a] - cN[b] - cD[i], nhiet = 14 * (1 - v / V) ** 2 + 0.05;
+    if (d <= 0 || R() < Math.exp(-d / nhiet)) { cN[a] = na; cN[b] = nb; cD[i] = nd; tong += d; if (tong < hay - 1e-9) { hay = tong; best = g.map(r => r.slice()); } }
+    else { g[b][i] = g[a][i]; g[a][i] = x; }
+  }
+  const o = {}; P.forEach((p, k) => { o[p.u] = best[k]; }); return o;
+}
+
+/** Tiếp Đón + quản lý: xoay ngược nhau. tr = ca hôm CN tuần trước ('S'|'T'|'F'|''); ql = 1: T7, CN dùng 12345 + 2456 */
+export function xepXoay(L, ql, tr7) {
+  const o = {};
+  L.forEach((p, k) => {
+    const dau = L[0].truoc === 'T' ? 0 : L[0].truoc === 'S' ? 1 : 0, r = [];   // người đầu: hôm trước tối thì nay sáng
+    for (let i = 0; i < 7; i++) {
+      const sang = (dau + i + k) % 2 === 0;
+      if (ql && i >= 5) { const t7 = ((tr7 || 0) + k) % 2 === 0; r.push((i === 5 ? t7 : !t7) ? '12345' : '2456'); } else r.push(sang ? S : T);
+    }
+    o[p.u] = r.map((c, i) => p.fix[i] != null ? p.fix[i] : p.off[i] ? '' : c);
+  });
+  return o;
+}
+
+export function xcRoutes(H) {
+  const { session, body, kvGet, kvSet, staffNames, fail } = H;
+  const all = async (env, q, ...a) => (await env.DB.prepare(q).bind(...a).all()).results || [];
+  const cfg = async env => Object.assign({}, DEF, (await kvGet(env, 'xc_cfg')) || {});
+  const nhom = d => { d = key(d); return d.indexOf('all in one') >= 0 ? 'ai' : d.indexOf('tiếp đón') >= 0 ? 'td' : /trưởng ca|quản lý siêu thị/.test(d) ? 'ql' : ''; };
+  const days = w => [0, 1, 2, 3, 4, 5, 6].map(i => addDays_(w, i));
+  const tuan = w => { const c = mondayOf(nowInfo_().date); w = String(w || '') || addDays_(c, 7); if (!/^\d{4}-\d{2}-\d{2}$/.test(w) || mondayOf(w) !== w) fail(400, 'Tuần không hợp lệ.'); if (w < c || w > addDays_(c, 28)) fail(400, 'Chỉ xếp được tuần này và 4 tuần tới.'); return w; };
+  const cho2 = async (env, req) => session(env, req, 2);
+
+  /** % doanh thu dự kiến / target của từng NV {tên: %}. 7 ngày đầu tháng số chưa ổn: lấy số cuối tháng trước (ck_luy) */
+  async function phanTram(env) {
+    const L = (await kvDash(env, 'meta/luyKeST')) || {}, m = await maMap(env, staffNames, kvGet), o = {}, t = nowInfo_().date;
+    (await all(env, "SELECT path,d FROM dash_doc WHERE del=0 AND path>='nhanVien/' AND path<'nhanVien0'")).forEach(r => {
+      let v = {}; try { v = JSON.parse(r.d) || {}; } catch { return; }
+      const tg = +(v.targetDT != null ? v.targetDT : L.targetMoiNV), nv = m[r.path.slice(9)];
+      if (nv && v.hien !== false && tg > 0 && v.dtDuKien != null) o[nv] = Math.floor(v.dtDuKien / tg * 100);
+    });
+    if (+t.slice(8) <= 7) {
+      const dau = t.slice(0, 8) + '01';
+      (await all(env, "SELECT ma,d FROM ck_luy WHERE ma<>'' AND day>=? AND day<? ORDER BY day", addDays_(dau, -10), dau).catch(() => [])).forEach(r => { try { const p = JSON.parse(r.d).p; if (m[r.ma] && p != null) o[m[r.ma]] = p; } catch { /* bỏ dòng hỏng */ } });
+    }
+    return o;
+  }
+  async function kvDash(env, p) { const r = await env.DB.prepare('SELECT d FROM dash_doc WHERE path=? AND del=0').bind(p).first(); try { return r ? JSON.parse(r.d) : null; } catch { return null; } }
+
+  /** Người + dữ liệu để xếp tuần w */
+  async function duLieu(env, w) {
+    const cf = await cfg(env), D = days(w), names = await staffNames(env), cca = ((await kvGet(env, 'cca_cfg')) || {}).nguoi || {};
+    const R = await all(env, 'SELECT day,user,name,dept,cas FROM llv_mwg WHERE day>=? AND day<=? ORDER BY day', addDays_(w, -28), D[6]);
+    const cu = R.filter(r => r.day < w), last = R.length ? R[R.length - 1].day : '', moc = cu.length ? cu[cu.length - 1].day : '', ppl = new Map(), H4 = {}, M = {};
+    R.forEach(r => { const c = String(r.cas || '').replace(/\D/g, ''); (M[r.user] = M[r.user] || {})[r.day] = c; if (r.day === last && nhom(r.dept)) ppl.set(r.user, { u: String(r.user), g: nhom(r.dept), ten: appNameOf(names, r.user, r.name) || r.name, app: !!appNameOf(names, r.user, r.name) }); });
+    const P = [...ppl.values()], ai = new Set(P.filter(p => p.g === 'ai').map(p => p.u));
+    cu.forEach(r => { if (ai.has(String(r.user)) && r.cas) (H4[r.day] = H4[r.day] || []).push([String(r.user), gioCa(String(r.cas).replace(/\D/g, ''))]); });
+    const du = {}; Object.values(H4).forEach(L => { const tb = L.reduce((a, x) => a + x[1], 0) / L.length; L.forEach(([u, h]) => { du[u] = (du[u] || 0) + h - tb; }); });
+    const busy = await all(env, 'SELECT name,day,st FROM llv_busy WHERE week=? AND day IS NOT NULL', w);
+    P.forEach(p => {
+      p.cung = p.g === 'ai' && cf.cung.indexOf(p.ten) >= 0; p.nam = (cca.kho || []).indexOf(p.ten) >= 0 ? 1 : (cca.tn || []).indexOf(p.ten) >= 0 ? 0 : null;
+      p.off = D.map(d => p.app && busy.some(b => b.name === p.ten && b.day === d && b.st)); p.xin = D.map(d => p.app && busy.some(b => b.name === p.ten && b.day === d && !b.st)); p.du = du[p.u] || 0;
+      const m = M[p.u] || {}; p.truoc = moc ? ls(m[moc] || '') : ''; p.truoc2 = moc ? ls(m[addDays_(moc, -1)] || '') : ''; p.cuoiTr = moc ? m[moc] || '' : ''; p.mwg = D.map(d => m[d] == null ? null : m[d]);
+    });
+    const tt = { ai: 0, td: 1, ql: 2 }; P.sort((a, b) => tt[a.g] - tt[b.g] || (b.cung - a.cung) || a.u.localeCompare(b.u));
+    return { cf, D, P };
+  }
+
+  /** Những chỗ chưa đúng luật của 1 bảng */
+  function kiem(X, g) {
+    const { cf, D, P } = X, AI = P.filter(p => p.g === 'ai' && g[p.u]), coGT = AI.some(p => p.nam === 1) && AI.some(p => p.nam === 0), loi = [];
+    const ng = D.map((d, i) => {
+      const k = cuoi(i), cv = [1, 2, 3, 4, 5, 6].map(c => AI.filter(p => co(g[p.u][i], String(c))).length), cu = [1, 2, 3, 4, 5, 6].map(c => AI.filter(p => p.cung && co(g[p.u][i], String(c))).length);
+      const q = cf.q[k], it = Math.min(...cv), nh = Math.max(...cv), o = { am: Math.min(cv[0], cv[1], cv[2]), pm: Math.min(cv[3], cv[4], cv[5]), cs: Math.min(cu[0], cu[1], cu[2]), ct: Math.min(cu[3], cu[4], cu[5]), q, m: cf.cungMin[k] }, L = [];
+      const ca = f => cv.map((x, j) => f(x) ? j + 1 : 0).filter(Boolean).join(', ');
+      if (it < q) L.push('Ca ' + ca(x => x < q) + ' thiếu người (ít nhất ' + it + '/' + q + ')'); if (nh > q) L.push('Ca ' + ca(x => x > q) + ' dư người (' + nh + '/' + q + ')');
+      if (cf.cung.length && (o.cs < o.m || o.ct < o.m)) L.push((o.cs < o.m && o.ct < o.m ? 'Cả 2 buổi' : o.cs < o.m ? 'Buổi 123' : 'Buổi 456') + ' chỉ có ' + Math.min(o.cs, o.ct) + ' bạn cứng (cần ' + o.m + ')');
+      if (coGT) { const c6 = AI.filter(p => co(g[p.u][i], '6')); if (!c6.some(p => p.nam === 1)) L.push('Ca 6 không có bạn nam làm bảng Kho'); if (!c6.some(p => p.nam === 0)) L.push('Ca 6 không có bạn nữ làm bảng Thu ngân'); }
+      P.forEach(p => { if (g[p.u] && p.off[i] && g[p.u][i]) L.push(p.ten + ' đăng ký OFF nhưng đang có ca'); });
+      L.forEach(t => loi.push({ i, t })); return o;
+    });
+    AI.forEach(p => { let r = ls(p.cuoiTr) === 'F' ? (p.truoc2 === 'F' ? 2 : 1) : 0; g[p.u].forEach((c, i) => { r = ls(c) === 'F' && gioCa(c) > 14 ? r + 1 : 0; if (r === 3) loi.push({ i, t: p.ten + ' full 3 ngày liền' }); }); });
+    return { ng, loi: loi.sort((a, b) => a.i - b.i) };
+  }
+
+  async function xep(env, w, by, giu) {
+    const X = await duLieu(env, w), cu = (await kvGet(env, 'xc:' + w)) || {}; if (cu.ok) fail(400, 'Lịch tuần này đã duyệt. Bấm Mở lại để sửa trước.');
+    if (!X.P.some(p => p.g === 'ai')) fail(400, 'Chưa có danh sách nhân viên. Gửi lịch MWG lên app trước đã.');
+    const tay = giu && cu.tay || {}; X.P.forEach(p => { p.fix = X.D.map((d, i) => (tay[p.u] || []).indexOf(i) >= 0 && cu.g && cu.g[p.u] ? cu.g[p.u][i] : null); });
+    const n = (cu.n || 0) + 1, N = g => X.P.filter(p => p.g === g), ql = N('ql'), td = N('td');
+    const g = Object.assign(xepAI(N('ai'), X.cf, +w.replace(/-/g, '') + n * 7919), td.length ? xepXoay(td) : {}, ql.length ? xepXoay(ql, 1, ql[0].cuoiTr === '2456' ? 1 : 0) : {});
+    const o = { at: Date.now(), by, n, g, tay }; await kvSet(env, 'xc:' + w, o); return { X, o };
+  }
+
+  async function view(env, w) {
+    const X = await duLieu(env, w), o = await kvGet(env, 'xc:' + w), cf = X.cf;
+    const r = { week: w, days: X.D, today: nowInfo_().date, lock: nvLock(w), now: Date.now(), cf, dau: mondayOf(nowInfo_().date),
+      ppl: X.P.map(p => ({ u: p.u, ten: p.ten, g: p.g, cung: p.cung, off: p.off, xin: p.xin })), mwg: X.P.some(p => p.mwg.some(x => x != null)) };
+    if (!o) return r;
+    const g = {}; X.P.forEach(p => { g[p.u] = o.g[p.u] || Array(7).fill(''); });
+    r.g = g; r.tay = o.tay || {}; r.ok = o.ok || 0; r.by = o.ok ? o.okBy : o.by; r.at = o.at; Object.assign(r, kiem(X, g));
+    r.gio = {}; X.P.forEach(p => { r.gio[p.u] = [g[p.u].reduce((a, c) => a + gioCa(c), 0), g[p.u].filter(c => c === F).length]; });
+    r.lech = r.mwg ? X.P.reduce((a, p) => a + p.mwg.filter((x, i) => x != null && x !== g[p.u][i]).length, 0) : 0;
+    return r;
+  }
+  const byOf = s => s.name || 'ADMIN';
+
+  return {
+    'GET /api/xc': async (env, req, url) => { await cho2(env, req); return view(env, tuan(url.searchParams.get('week'))); },
+    'POST /api/xc/xep': async (env, req) => { const s = await cho2(env, req), b = await body(req), w = tuan(b.week); await xep(env, w, byOf(s), !!b.giu); return view(env, w); },
+    /** Sửa tay: ds = [{u, i, c}] (đổi ca 2 bạn = 2 ô) */
+    'POST /api/xc/o': async (env, req) => {
+      await cho2(env, req); const b = await body(req), w = tuan(b.week), o = await kvGet(env, 'xc:' + w); if (!o) fail(400, 'Chưa xếp ca tuần này.'); if (o.ok) fail(400, 'Lịch đã duyệt. Bấm Mở lại để sửa.');
+      const L = (Array.isArray(b.ds) ? b.ds : []).slice(0, 4), P = (await duLieu(env, w)).P;
+      L.forEach(x => { const u = String(x.u), i = +x.i, c = String(x.c == null ? '' : x.c); if (!P.some(p => p.u === u) || !(i >= 0 && i < 7) || i % 1 || !/^1?2?3?4?5?6?$/.test(c)) fail(400, 'Ca không hợp lệ.');
+        o.g[u] = o.g[u] || Array(7).fill(''); o.g[u][i] = c; o.tay = o.tay || {}; o.tay[u] = [...new Set((o.tay[u] || []).concat(i))]; });
+      await kvSet(env, 'xc:' + w, o); return view(env, w);
+    },
+    'POST /api/xc/duyet': async (env, req) => {
+      const s = await cho2(env, req), b = await body(req), w = tuan(b.week), o = await kvGet(env, 'xc:' + w); if (!o) fail(400, 'Chưa xếp ca tuần này.');
+      o.ok = b.on ? Date.now() : 0; o.okBy = byOf(s); await kvSet(env, 'xc:' + w, o); return view(env, w);
+    },
+    'POST /api/xc/cf': async (env, req) => {
+      await cho2(env, req); const b = await body(req), cf = await cfg(env), so = (v, a, z, cu) => { v = Math.round(+v); return v >= a && v <= z ? v : cu; };
+      ['q', 'cungMin'].forEach(k => { if (Array.isArray(b[k])) cf[k] = [0, 1].map(i => so(b[k][i], k === 'q' ? 1 : 0, 30, cf[k][i])); });
+      if (b.off != null) cf.off = so(b.off, 0, 10, cf.off); if (b.moc != null) cf.moc = so(b.moc, 0, 300, cf.moc); if (Array.isArray(b.cung)) cf.cung = b.cung.map(String).slice(0, 40);
+      await kvSet(env, 'xc_cfg', cf); return view(env, tuan(b.week));
+    },
+    _pt: phanTram, _cfg: cfg,
+    /** Khoá đăng ký OFF xong (08:00 thứ 6): tự xếp nháp, trả câu tóm tắt cho tin báo */
+    _tuXep: async (env, w) => {
+      const cu = await kvGet(env, 'xc:' + w); if (cu && cu.ok) return 'Lịch tuần này bạn đã duyệt.';
+      const { X, o } = await xep(env, w, 'Tự xếp', true), L = kiem(X, o.g).loi;
+      return 'Đã xếp ca nháp' + (L.length ? ', còn ' + L.length + ' chỗ cần xem' : ', đủ người mọi ca') + '. Bấm để xem và duyệt.';
+    }
+  };
+}

@@ -986,11 +986,11 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     J('/api/cvql/quy').then(r => draw(r.tien)).catch(e => { s2.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; });
   }
   /** 4.31.1: trang lưu trên máy có thể là bản cũ chưa có file của màn mới → tự nạp rồi mở (VPP5, SNV, POP5, CNO, BGO dùng chung kiểu + ô ảnh, ô tiền của QST) */
-  const MOD = { KK: '/kk.js', QST: '/quyst.js', VPP5: '/vpp.js', SNV: '/nhacviec.js', CNO: '/congno.js', LNB: '/line.js', POP5: '/popup.js', BGO: '/baogia.js', PBH: '/baohanh.js', CCA: '/chotca.js', CKT: '/camket.js', TIM5: '/tim.js' }, modP = {};
+  const MOD = { KK: '/kk.js', QST: '/quyst.js', VPP5: '/vpp.js', SNV: '/nhacviec.js', CNO: '/congno.js', LNB: '/line.js', POP5: '/popup.js', BGO: '/baogia.js', PBH: '/baohanh.js', CCA: '/chotca.js', CKT: '/camket.js', XCA: '/xepca.js', TIM5: '/tim.js' }, modP = {};
   const modOk = k => !!window[k] && (k !== 'QST' || !!QST.anhBox) && (k !== 'BGO' || !!BGO.css);   // quyst.js bản cũ chưa cho dùng chung ô ảnh → nạp lại
   const modLoad = k => modOk(k) ? Promise.resolve() : modP[k] = modP[k] || new Promise((ok, no) => { const s = document.createElement('script'); s.src = MOD[k] + '?t=' + Date.now(); const loi = () => { delete modP[k]; s.remove(); no(new Error('Mạng yếu, chưa tải được. Thử lại nhé.')); }; s.onload = () => modOk(k) ? ok() : loi(); s.onerror = loi; document.head.appendChild(s); });
   function modOpen(k, id) {
-    const q = k === 'VPP5' || k === 'SNV' || k === 'POP5' || k === 'CNO' || k === 'BGO' || k === 'PBH' || k === 'CCA' || k === 'CKT', g = k === 'PBH';   // PBH dùng thêm kiểu của BGO
+    const q = k === 'VPP5' || k === 'SNV' || k === 'POP5' || k === 'CNO' || k === 'BGO' || k === 'PBH' || k === 'CCA' || k === 'CKT' || k === 'XCA', g = k === 'PBH';   // PBH dùng thêm kiểu của BGO
     if (modOk(k) && (!q || modOk('QST')) && (!g || modOk('BGO'))) return window[k].open(id);
     (q ? modLoad('QST') : Promise.resolve()).then(() => g ? modLoad('BGO') : 0).then(() => modLoad(k)).then(() => window[k].open(id)).catch(e => toast(e.message, 'err'));
   }
@@ -1001,8 +1001,8 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     u = String(u || '');
     if (window.B4 && B4.open(u)) return true;
     if (window.CHAT && CHAT.open(u)) return true;
-    const M = [[/#quy/, quySheet], [/#cvql/, cvqlSheet], [/#gopy/, gopy], [/#pwreq/, pwqSheet], [/#vp/, vpSheet], [/#bh/, pgSales], [/#kk/, () => modOpen('KK')], [/#qst/, () => modOpen('QST', hashId(u))], [/#vpp/, () => modOpen('VPP5', hashId(u))], [/#snv/, () => modOpen('SNV', hashId(u))], [/#cn\b/, () => modOpen('CNO', hashId(u))], [/#bg\b/, () => modOpen('BGO', hashId(u))], [/#pbh\b/, () => modOpen('PBH', hashId(u))], [/#chotca/, () => modOpen('CCA', hashId(u))], [/#camket/, () => modOpen('CKT', hashId(u))], [/#pcm/, () => modOpen('CCA')], [/#lichcf/, lichCfgSheet], [/#lich/, lichSheet], [/#line/, () => modOpen('LNB')]];
-    for (const [re, f] of M) if (re.test(u)) { if (re.source === '#quy' || re.source === '#cvql' || re.source === '#lichcf' || re.source === '#line') { if (lvl() < 2) return false; } f(); return true; }
+    const M = [[/#quy/, quySheet], [/#cvql/, cvqlSheet], [/#gopy/, gopy], [/#pwreq/, pwqSheet], [/#vp/, vpSheet], [/#bh/, pgSales], [/#kk/, () => modOpen('KK')], [/#qst/, () => modOpen('QST', hashId(u))], [/#vpp/, () => modOpen('VPP5', hashId(u))], [/#snv/, () => modOpen('SNV', hashId(u))], [/#cn\b/, () => modOpen('CNO', hashId(u))], [/#bg\b/, () => modOpen('BGO', hashId(u))], [/#pbh\b/, () => modOpen('PBH', hashId(u))], [/#chotca/, () => modOpen('CCA', hashId(u))], [/#camket/, () => modOpen('CKT', hashId(u))], [/#pcm/, () => modOpen('CCA')], [/#xepca/, () => modOpen('XCA')], [/#lichcf/, lichCfgSheet], [/#lich/, lichSheet], [/#line/, () => modOpen('LNB')]];
+    for (const [re, f] of M) if (re.test(u)) { if (re.source === '#quy' || re.source === '#cvql' || re.source === '#lichcf' || re.source === '#line' || re.source === '#xepca') { if (lvl() < 2) return false; } f(); return true; }
     return false;
   }
   function cvqlCfgSheet() {
@@ -1121,6 +1121,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
         T('dkq', 'Việc định kỳ', 'check', 'violet')]],
       ['Nhân viên', [
         T('ca', 'Lịch làm việc', 'ca', 'violet'),
+        T('q_xc', 'Xếp ca', 'edit', 'indigo'),
         T('q_ck', 'Cam kết', 'trophy', 'amber', B(ckD() && ckD().viec)),
         T('q_pc', 'Phân công', 'users', 'amber'),
         T('gv', 'Giao việc', 'send', 'indigo'),
@@ -1437,7 +1438,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       T('team', 'Cả ST', 'users', 'indigo', { go: () => caSheet(true) }),
       T('dk', A ? 'Xếp / đăng ký lịch' : 'Đăng ký lịch', 'plus', 'slate', { go: lichSheet }),
       T('pc', 'Phân công', 'users', 'amber', { sub: 'BCNB - MXH · Hình ảnh', go: pcSheet })
-    ]).concat(A || !S.me ? [] : [T('ngh', 'Báo nghỉ đột xuất', 'clock', 'red', { sub: 'Hôm nay, ADMIN được báo', go: nghiSheet })]));
+    ]).concat(A ? [T('q_xc', 'Xếp ca tự động', 'edit', 'green', { sub: 'Chia ca nháp, sửa, duyệt', go: () => modOpen('XCA') })] : []).concat(A || !S.me ? [] : [T('ngh', 'Báo nghỉ đột xuất', 'clock', 'red', { sub: 'Hôm nay, ADMIN được báo', go: nghiSheet })]));
     if (k === 'th') return sumSheet();
     if (k === 'tr') return trSheet();
     if (k === 'ld') return groupSheet('Công việc Leader', [
@@ -1517,6 +1518,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     const CH = window.CHAT;
     if (k === 'q_cca') return modOpen('CCA');
     if (k === 'q_ck') return modOpen('CKT');
+    if (k === 'q_xc') return modOpen('XCA');
     if (k === 'q_kk') return modOpen('KK');
     if (k === 'q_qst') return modOpen('QST');
     if (k === 'q_vpp') return modOpen('VPP5');
@@ -1900,18 +1902,20 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     return '<label class="a3-lb" for="liWho">' + lab + '</label><select class="a3-in" id="liWho"><option value="">— Chọn —</option>' + list.map(n => '<option' + (n === LI.who ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select>';
   }
   function liNv(D) {
-    const open = D.now < D.nvLock || D.admin, me = D.admin ? LI.who : D.me;
-    let h = '<div class="a3c">' + lockTxt(D.nvLock, D.now) + '<p class="a3-mu" style="margin:8px 0 0">Mỗi tuần chọn <b>tối đa 1 ngày OFF</b>. Không chọn = đi làm bình thường.</p></div>';
+    const open = D.now < D.nvLock || D.admin, me = D.admin ? LI.who : D.me, O = D.off || { max: 1, moc: 100 }, pt = n => O.pt ? (O.pt[n] == null ? ' · chưa có số' : ' · ' + O.pt[n] + '%') : '';
+    let h = '<div class="a3c">' + lockTxt(D.nvLock, D.now) + '<p class="a3-mu" style="margin:8px 0 0">Mỗi tuần chọn <b>tối đa 1 ngày OFF</b>, mỗi ngày tối đa ' + O.max + ' bạn. Không chọn = đi làm bình thường.</p>' +
+      (D.admin ? '<p class="a3-mu" style="margin:6px 0 0">Doanh thu dự kiến từ ' + O.moc + '% được OFF luôn và được ưu tiên dù đăng ký sau. Dưới ' + O.moc + '% chờ bạn duyệt.</p>'
+        : O.top == null ? '' : '<p style="margin:8px 0 0;font-size:14px;font-weight:700;line-height:1.5;color:' + (O.top ? 'var(--a-green)' : '#B45309') + '">Doanh thu dự kiến của bạn: ' + (O.p == null ? 'chưa có số' : O.p + '%') + '. ' + (O.top ? 'Bạn được chọn ngày OFF, không cần duyệt.' : 'Dưới ' + O.moc + '% nên đăng ký xong phải chờ quản lý duyệt.') + '</p>') + '</div>';
     if (D.isPg && !D.admin) return h + '<div class="a3-empty">Bạn là PG: chọn ca ở phần PG.</div>';
     if (D.admin) h += '<div class="a3c">' + liWhoSel(D.nv, 'Đăng ký thay cho') + '</div>';
     if (me) {
       const mine = D.busy.filter(x => x.name === me)[0];
       h += '<div class="a3c"><b>' + (D.admin ? esc(me) : 'Ngày OFF của tôi') + '</b><div class="li-off">' +
-        D.days.map(dd => { const on = mine && mine.day === dd.d, n = D.busy.filter(x => x.day === dd.d && x.name !== me).length;
-          return '<button class="li-o' + (on ? ' on' : '') + '" data-li="off" data-d="' + dd.d + '"' + (open ? '' : ' disabled') + '><b>' + esc(dd.l.split(' ')[0]) + '</b><span>' + esc(dd.l.split(' ')[1]) + '</span><i>' + (on ? 'OFF' : n ? n + ' người' : '') + '</i></button>'; }).join('') +
+        D.days.map(dd => { const on = mine && mine.day === dd.d, n = D.busy.filter(x => x.day === dd.d && x.name !== me).length, het = !on && (O.chan || []).indexOf(dd.d) >= 0;
+          return '<button class="li-o' + (on ? ' on' : '') + '" data-li="off" data-d="' + dd.d + '"' + (open && !het ? '' : ' disabled') + '><b>' + esc(dd.l.split(' ')[0]) + '</b><span>' + esc(dd.l.split(' ')[1]) + '</span><i>' + (on ? (mine.st ? 'OFF' : 'Chờ') : het ? 'Hết' : n ? n + ' bạn' : '') + '</i></button>'; }).join('') +
         '</div><p class="a3-mu" style="margin:8px 0 0">Chạm 1 ngày để chọn OFF, chạm lại để bỏ.</p></div>';
     }
-    h += '<div class="a3c"><b>Lịch OFF · Cả siêu thị</b>' + (D.busy.length ? D.busy.map(x => { const dd = D.days.filter(y => y.d === x.day)[0]; return '<div class="li-r"><span class="ca-c OFF">' + esc(dd ? dd.l : x.day) + '</span><b>' + esc(x.name) + '</b></div>'; }).join('') : '<div class="a3-mu" style="margin-top:6px">Chưa ai đăng ký OFF.</div>') + '</div>';
+    h += '<div class="a3c"><b>Lịch OFF · Cả siêu thị</b>' + (D.busy.length ? D.busy.map(x => { const dd = D.days.filter(y => y.d === x.day)[0]; return '<div class="li-r"><span class="ca-c OFF">' + esc(dd ? dd.l : x.day) + '</span><b style="flex:1;min-width:0">' + esc(x.name) + '<small class="a3-mu" style="font-weight:600">' + pt(x.name) + (x.st ? '' : ' · chờ duyệt') + '</small></b>' + (D.admin && !x.st ? '<button class="a3-btn sec sm" data-li="offno" data-n="' + esc(x.name) + '">Từ chối</button><button class="a3-btn sm" data-li="offok" data-n="' + esc(x.name) + '">Duyệt</button>' : '') + '</div>'; }).join('') : '<div class="a3-mu" style="margin-top:6px">Chưa ai đăng ký OFF.</div>') + '</div>';
     return h;
   }
   /** Ngày này nếu chỉ còn mình chưa chọn mà ca sáng/tối đang trống → chỉ được chọn ca bù */
@@ -1976,6 +1980,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       const me = D.admin ? LI.who : D.me, mine = D.busy.filter(x => x.name === me)[0];
       return liPost('/api/lich/busy', mine && mine.day === a.dataset.d ? { clear: 1 } : { day: a.dataset.d });
     }
+    if (t === 'offok' || t === 'offno') return liPost('/api/lich/offok', { name: a.dataset.n, ok: t === 'offok' });
     if (t === 'hedit') { LI.hEdit = 1; return liDraw(); }
     if (t === 'hsend' || t === 'hcancel') {
       const v = t === 'hcancel' ? { cancel: 1 } : { hS: $v('lhS'), hC: $v('lhC'), hG: $v('lhG') };
@@ -2472,7 +2477,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     b.hidden = lvl() >= 2;
   }
   /** 4.55: nút ? đầu trang = hướng dẫn chỉ từng bước ngay trên màn hình (hd.js, chỉ tải khi bấm). Sửa hd.js / hd-bai.js / hd-mau.json thì tăng HD_V. */
-  const HD_V = '4.55.0';
+  const HD_V = '4.56.0';
   function navHd() {
     const th = $('thB'); if (!th || $('hdTop')) return;
     const b = document.createElement('button'); b.type = 'button'; b.id = 'hdTop'; b.className = 'th-b'; b.dataset.a3 = 'hd'; b.setAttribute('aria-label', 'Hướng dẫn sử dụng'); b.setAttribute('aria-haspopup', 'dialog');
@@ -2727,7 +2732,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     headerShrink(); if (window.UXFX) UXFX.ptr(() => !SHEETS.length && !document.querySelector('.fd,.pv,.urg,.co'), () => Promise.all([window.loadState ? window.loadState(true) : 0, loadInbox(), gyBadge(), window.B4 && B4.load ? B4.load() : 0]).then(() => { STK = null; AV = null; renderCv(); })); else ptr(); offline();
     renderCv(); loadInbox(); gyBadge(); pwqLoad(); vpCount(); pcmLoad(); ovLoad();
     if (/#pwreq/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pwqSheet, 400); }
-    if (/#(qst|vpp|snv|line|chotca|camket|cn\b|bg\b|pbh\b)/.test(location.hash)) { const u = location.hash; history.replaceState(null, '', '/'); setTimeout(() => openHash(u), 400); }
+    if (/#(qst|vpp|snv|line|chotca|camket|xepca|cn\b|bg\b|pbh\b)/.test(location.hash)) { const u = location.hash; history.replaceState(null, '', '/'); setTimeout(() => openHash(u), 400); }
     if (/#kk/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(() => modOpen('KK'), 400); }
     if (/#bh/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pgSales, 400); }
     if (/#cvql/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(cvqlSheet, 400); }

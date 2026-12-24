@@ -62,7 +62,7 @@ export function lichRoutes(H) {
     const pgs = Object.keys(cfg).filter(n => names.indexOf(n) >= 0);
     const nv = names.filter(n => pgs.indexOf(n) < 0);
     const ds = days7(week);
-    const busy = (await env.DB.prepare('SELECT name,day,at FROM llv_busy WHERE week=? AND day IS NOT NULL ORDER BY day,at').bind(week).all()).results || [];
+    const busy = (await env.DB.prepare('SELECT name,day,at,st FROM llv_busy WHERE week=? AND day IS NOT NULL ORDER BY day,at').bind(week).all()).results || [];
     const pgr = (await env.DB.prepare('SELECT name,day,kind,by FROM llv_pg WHERE week=?').bind(week).all()).results || [];
     const pg = {}; pgr.forEach(x => { (pg[x.name] = pg[x.name] || {})[x.day] = x.kind; });
     const mw = await mwgRows(env, ds[0], ds[6]);
@@ -73,7 +73,11 @@ export function lichRoutes(H) {
     });
     const me = s.role === 'admin' ? '' : s.name;
     const hreq = (await kvGet(env, 'pg_hreq')) || {};
+    const xc = await H.xepCa._cfg(env), pt = await H.xepCa._pt(env), off = { moc: xc.moc, max: xc.off };
+    if (s.level >= 2) off.pt = pt;
+    else if (me && !cfg[me]) { off.top = (pt[me] == null ? -1 : pt[me]) >= xc.moc; off.p = pt[me] == null ? null : pt[me]; off.chan = ds.filter(d => !xetOff(xc, pt, me, busy.filter(x => x.day === d && x.name !== me)).ok); }
     return {
+      off,
       hDef: Object.assign({}, H_DEF, (await kvGet(env, 'pg_hdef')) || {}),
       hreq: s.level >= 2 ? hreq : (hreq[me] ? { [me]: hreq[me] } : {}),
       week, days: ds.map((d, i) => ({ d, l: DOW[i] + ' ' + dm(d) })), today: nowInfo_().date, ca: CA, pgk: PGK,
@@ -82,6 +86,17 @@ export function lichRoutes(H) {
       nv, pgs: pgs.map(n => Object.assign({ name: n }, cfg[n])), busy, pg, mwg: Object.values(ppl),
       v: (await kvGet(env, 'lich_v')) || 0
     };
+  }
+
+  /* ---------- OFF của NV (4.56.0): mỗi ngày tối đa XC.off bạn. Từ mốc % doanh thu dự kiến (100) trở lên: OFF luôn, được ưu tiên dù đăng ký sau. Dưới mốc: chờ quản lý duyệt (st = 0). ---------- */
+  const tenNgay = d => DOW[isoDow_(d) - 1] + ' ' + dm(d);
+  /** Bạn n (đạt p %) lấy được ngày này không: {ok, day: bạn phải nhường, ly} · R = các bạn khác đang giữ ngày đó */
+  function xetOff(cf, pt, n, R) {
+    const p = pt[n] == null ? -1 : pt[n], top = p >= cf.moc, pc = x => pt[x.name] == null ? -1 : pt[x.name];
+    if (!cf.off) return { ok: false, ly: 'Đang tạm ngưng đăng ký OFF.' };
+    if (R.length < cf.off) return { ok: true, top };
+    const y = R.filter(x => pc(x) < p && (top || !x.st)).sort((a, b) => pc(a) - pc(b))[0];   // bạn đã được duyệt chỉ nhường cho người từ mốc trở lên
+    return y && R.length === cf.off ? { ok: true, top, day: y.name } : { ok: false, ly: 'Ngày này đã đủ bạn OFF (' + R.map(x => x.name).join(', ') + '). Chọn ngày khác nhé.' };
   }
 
   /* ---------- Ca làm việc theo tuần T2→CN (NV từ lịch MWG, PG từ app) ---------- */
@@ -294,8 +309,10 @@ export function lichRoutes(H) {
         const plab = 'tuần ' + dm(prev) + '–' + dm(addDays_(prev, 6));
         let body = '';
         if (kind === 'nv') {
-          const b = (await env.DB.prepare('SELECT name,day FROM llv_busy WHERE week=? AND day IS NOT NULL ORDER BY day').bind(prev).all()).results || [];
-          body = b.length ? 'Lịch OFF: ' + b.map(x => DOW[days7(prev).indexOf(x.day)] + ' ' + dm(x.day) + ' - ' + x.name).join(', ') : 'Không ai đăng ký OFF.';
+          const b = (await env.DB.prepare('SELECT name,day,st FROM llv_busy WHERE week=? AND day IS NOT NULL ORDER BY day').bind(prev).all()).results || [];
+          const ds2 = f => b.filter(f).map(x => tenNgay(x.day) + ' - ' + x.name).join(', '), cho = ds2(x => !x.st);
+          body = (ds2(x => x.st) ? 'Lịch OFF: ' + ds2(x => x.st) + '.' : 'Không ai OFF.') + (cho ? '\nChờ bạn duyệt: ' + cho + '.' : '');
+          body += '\n' + await H.xepCa._tuXep(env, prev).catch(e => 'Chưa xếp được ca nháp: ' + e.message);
         } else {
           const r = (await env.DB.prepare('SELECT name,day,kind FROM llv_pg WHERE week=?').bind(prev).all()).results || [];
           const holes = days7(prev).map((d, i) => {
@@ -306,7 +323,7 @@ export function lichRoutes(H) {
           const ms = await missing(prev);
           body = (holes.length ? '⚠️ Trống ca: ' + holes.join('; ') + '. Vào Đăng ký lịch để xếp tay.' : '✅ Ngày nào cũng có PG sáng và tối.') + (ms.length ? '\nPG chưa chọn đủ: ' + ms.join(', ') : '');
         }
-        await notify(env, { kind: 'lich', title: '🔒 Đã khoá ' + what + ' ' + plab, body, admin: true, staff: [], url: '/#lich' });
+        await notify(env, { kind: 'lich', title: '🔒 Đã khoá ' + what + ' ' + plab, body, admin: true, staff: [], url: kind === 'nv' ? '/#xepca' : '/#lich' });
       });
     }
   }
@@ -332,10 +349,31 @@ export function lichRoutes(H) {
         const day = String(b.day || '');
         if (days7(week).indexOf(day) < 0) fail(400, 'Ngày không hợp lệ.');
         if (s.level < 2 && isoDow_(day) >= 5 && H.khoaOff && await H.khoaOff(env, name)) fail(400, 'Bạn đang ở mức xử lý 2 của Cam kết nên chưa đăng ký OFF thứ 6, thứ 7, chủ nhật được. Chọn ngày khác hoặc nhờ quản lý.');
-        await env.DB.prepare('INSERT INTO llv_busy(week,name,day,ca,at) VALUES(?,?,?,0,?) ON CONFLICT(week,name) DO UPDATE SET day=excluded.day, ca=0, at=excluded.at').bind(week, name, day, now()).run();
+        let st = 1;
+        if (s.level < 2) {
+          const cf = await H.xepCa._cfg(env), pt = await H.xepCa._pt(env), R = (await env.DB.prepare('SELECT name,st FROM llv_busy WHERE week=? AND day=? AND name<>?').bind(week, day, name).all()).results || [];
+          const x = xetOff(cf, pt, name, R); if (!x.ok) fail(400, x.ly);
+          st = x.top ? 1 : 0;
+          if (x.day) {
+            await env.DB.prepare('DELETE FROM llv_busy WHERE week=? AND name=? AND day=?').bind(week, x.day, day).run();
+            await notify(env, { kind: 'lich', title: 'Ngày OFF ' + tenNgay(day) + ' đã đổi người', body: 'Bạn có doanh thu dự kiến cao hơn vừa đăng ký ngày này nên được ưu tiên. Vào chọn ngày khác trước 08:00 thứ 6 nhé.', staff: [x.day], admin: false, force: true, url: '/#lich' });
+          }
+          const cu = await env.DB.prepare('SELECT day FROM llv_busy WHERE week=? AND name=?').bind(week, name).first();
+          if (!st && (!cu || cu.day !== day)) await notify(env, { kind: 'lich', title: name + ' xin OFF ' + tenNgay(day), body: 'Doanh thu dự kiến ' + (pt[name] == null ? 'chưa có số' : pt[name] + '%') + ', dưới ' + cf.moc + '% nên chờ bạn duyệt.', admin: true, staff: [], url: '/#lich' });
+        }
+        await env.DB.prepare('INSERT INTO llv_busy(week,name,day,ca,at,st) VALUES(?,?,?,0,?,?) ON CONFLICT(week,name) DO UPDATE SET st=CASE WHEN llv_busy.day=excluded.day THEN MAX(llv_busy.st,excluded.st) ELSE excluded.st END, day=excluded.day, ca=0, at=excluded.at').bind(week, name, day, now(), st).run();
       }
       await bump(env);
       return state(env, s, week);
+    },
+    /** Quản lý duyệt / từ chối đơn OFF của bạn dưới mốc doanh thu */
+    'POST /api/lich/offok': async (env, req) => {
+      const s = await session(env, req, 2), b = await body(req), week = String(b.week || ''), n = String(b.name || ''); if (!validWeek(week)) fail(400, 'Tuần không hợp lệ.');
+      const x = await env.DB.prepare('SELECT day,st FROM llv_busy WHERE week=? AND name=? AND day IS NOT NULL').bind(week, n).first(); if (!x || x.st) fail(400, 'Đơn này không còn chờ duyệt.');
+      if (b.ok) await env.DB.prepare('UPDATE llv_busy SET st=1 WHERE week=? AND name=?').bind(week, n).run();
+      else await env.DB.prepare('DELETE FROM llv_busy WHERE week=? AND name=?').bind(week, n).run();
+      await notify(env, { kind: 'lich', title: (b.ok ? 'Đã duyệt OFF ' : 'Chưa duyệt OFF ') + tenNgay(x.day), body: b.ok ? 'Bạn được nghỉ ngày này.' : 'Ngày này bạn vẫn đi làm bình thường. Hỏi lại quản lý nếu cần.', staff: [n], admin: false, force: true, url: '/#lich' });
+      await bump(env); return state(env, s, week);
     },
     'POST /api/lich/pg': async (env, req) => {
       const s = await session(env, req), b = await body(req);

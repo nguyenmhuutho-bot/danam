@@ -38,6 +38,8 @@ function sql() {
   O('tr_doc', 'col,id,ver,d', 'campaigns', 'c1', now - 7e6, JSON.stringify({ name: 'Khuyến mãi Noel', start: N(-3), deadline: N(4), total: 1800, wards: ['Khuê Mỹ'], staffIds: NV.map(nid), mode: 'ca', plan: Object.fromEntries(['1', '2', '3', '4', '5', '6', '7'].map((no, i) => ['khue-my_' + no, { staff: nid(['An', 'An', 'An', 'Chi', 'Dũng', 'Lan', 'Minh'][i]), items: { m: 60 + i * 10 }, day: N([0, 1, 3, 0, 0, -1, 1][i]) }])), createdAt: now - 7e7, updatedAt: now - 7e6 }));
   O('tr_doc', 'col,id,ver,d', 'roadshow', 'r1', now - 6e6, JSON.stringify({ date: N(1), time: '16:00', areas: ['Khuê Mỹ'], km: 4, staffIds: ['An', 'Dũng', 'Lan'].map(nid), status: 'len', createdAt: now - 6e6 }));
   O('tr_doc', 'col,id,ver,d', 'lead', 'l1', now - 5e6, JSON.stringify({ name: 'Chị Thu', phone: '0905000333', needs: ['Máy lạnh'], staffId: 'nv1', at: now - 5e6, visit: true, ward: 'Khuê Mỹ' }));
+  // xếp ca: 9 bạn nên hạ quân số
+  kv('xc_cfg', { q: [5, 6], cungMin: [2, 3], off: 1, moc: 100, cung: ['An', 'Bình', 'Chi', 'Dũng', 'Giang'] });
   // cam kết
   kv('ck_cfg', { tu: '2026-12-01' });
   kv('chat_sec', { fb: { pageToken: 'mau', appSecret: 'mau', pageId: '1', pageName: 'ĐMX 07 Lê Văn Hiến' } });   // giả, chỉ để màn Tin nhắn hiện là đã kết nối
@@ -62,6 +64,7 @@ async function api(U) {
   await P(A, '/api/cca/cfg', { nguoi: { kho: ['An', 'Dũng', 'Khoa', 'Minh', 'Phúc'], tn: ['Chi', 'Giang', 'Lan'] } });
   await P(A, '/api/rpc', { fn: 'vsAdmSave', args: [{ rows: 12, cols: 9, base: [], groups: [{ t: 'Sàn, kệ', items: ['Sàn sạch, khô', 'Kệ không bụi'] }], zones: [['Khu tivi', 'An', [1, 1, 4, 5]], ['Khu tủ lạnh', 'Chi', [1, 6, 4, 4]], ['Khu máy lạnh', 'Dũng', [5, 1, 4, 5]], ['Gia dụng', 'Lan', [5, 6, 4, 4]], ['Quầy thu ngân', 'Giang', [9, 1, 4, 9]]].map(([name, p, c]) => ({ name, persons: [p], groups: [0], cells: [c] })) }] });
   for (const [m, t, g] of [['101', 'Tivi LED', 'Tivi'], ['102', 'Tivi OLED', 'Tivi'], ['201', 'Tủ lạnh', 'Tủ lạnh'], ['202', 'Tủ đông', 'Tủ lạnh'], ['301', 'Máy lạnh', 'Máy lạnh'], ['302', 'Quạt điều hoà', 'Máy lạnh']]) await P(A, '/api/kk/dm', { them: { ma: m, ten: t, nganh: g } });
+  await P(A, '/api/xc/xep', { week: N(4) });
   const k = await P(A, '/api/kk/tao', { ngay: NAY, hanNgay: N(1), hanGio: '21:00', nhom: ['101', '102', '201', '202', '301', '302'], ghi: '' }); await P(A, '/api/kk/chia', { ky: k.id, map: { 101: 'An', 102: 'An', 201: 'Chi', 202: 'Lan', 301: 'An', 302: 'Minh' } });
   await P(A, '/api/qst/cfg', { tq: 'Lan' }); await P(A, '/api/qst/thu', { kieu: 'thang', muc: 'Thu khác', nd: 'Quỹ tháng 12', tien: 2500000, ht: 'tm', anh: [] }); await P(V, '/api/qst/chi', { kieu: 'ung', muc: 'Chi khác', nd: 'Mua nước lau sàn', tien: 120000, anh: [] }); await P(A, '/api/qst/thu', { kieu: 'thuong', muc: 'Thưởng thi đua', nd: 'Thưởng thi đua tivi', ky: '2026-12', han: N(5), rows: [{ nv: 'An', goc: 1000000, thue: 10 }] });
   for (const [n, t, d, g, m] of [['Giấy, bút', 'Giấy A4', 'Ram', 62000, 10], ['Giấy, bút', 'Bút bi', 'Cây', 4000, 0], ['Dụng cụ VS', 'Nước lau sàn', 'Chai', 35000, 5], ['Dụng cụ VS', 'Khăn lau', 'Cái', 12000, 0]]) await P(A, '/api/vpp/sp', { nhom: n, ten: t, dvt: d, gia: g, dm: m }); await P('TOKLD', '/api/vpp/sl', { sp: 1, sl: 2 });
