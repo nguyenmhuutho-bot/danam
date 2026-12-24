@@ -218,7 +218,7 @@ export function lichRoutes(H) {
     return `// ==UserScript==
 // @name         Gửi lịch MWG lên app 58250
 // @namespace    dmx58250
-// @version      1.1
+// @version      1.2
 // @description  Trang Quản lý phân ca: điền lịch đã duyệt trong app 58250 vào bảng, và gửi bảng ca lên app.
 // @updateURL    ${origin}/api/lich/s/${k}/mwg.user.js
 // @downloadURL  ${origin}/api/lich/s/${k}/mwg.user.js
@@ -262,7 +262,10 @@ export function lichRoutes(H) {
       onerror: () => { btn.disabled = false; btn.textContent = '📤 Gửi lên app 58250'; alert('⚠️ Không gửi được, kiểm tra mạng.'); }
     });
   }
-  /* ---------- 1.1: điền lịch đã duyệt trong app vào bảng. KHÔNG tự bấm Lưu. ---------- */
+  /* ---------- 1.1: điền lịch đã duyệt trong app vào bảng. KHÔNG tự bấm Cập nhật. ---------- */
+  const nutLuu = () => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Cập nhật');
+  /** Ô chế độ đang bật (Xem phân ca, vị trí Kho, thu ngân, quản lý): lúc đó bấm vào ô ca có nghĩa khác nên không điền */
+  const cheDo = () => [...document.querySelectorAll('input[type=checkbox]')].filter(c => c.checked).map(c => { let e = c.closest('label') || c.parentElement; for (let n = 0; e && n < 3 && !e.textContent.trim(); n++) e = e.parentElement; return e ? e.textContent.trim() : ''; }).filter(t => t.length < 60 && /Chế độ Xem|Phân ca/i.test(t));
   const GIO = ['1.5', '3', '3', '3', '3', '1'], cho = ms => new Promise(r => setTimeout(r, ms));
   /** Dòng của từng mã NV: {mã: tr} (đọc lại mỗi lần vì trang vẽ lại bảng sau khi đổi ô) */
   function dong() {
@@ -293,6 +296,7 @@ export function lichRoutes(H) {
     try {
       Object.values(R).forEach(tr => tr.querySelectorAll('input[title]').forEach(i => { const d = iso(i.title); if (d) D.add(d); }));
       if (!D.size) throw new Error('Chưa thấy bảng phân ca. Bấm "Xem" để hiện bảng rồi thử lại.');
+      const cd = cheDo(); if (cd.length) throw new Error('Bỏ tích ô "' + cd.join('", "') + '" ở phía trên bảng rồi bấm lại nút này.');
       const j = await lay([...D].sort().join(',')), ds = Object.keys(j.days).sort(), V = [], khoa = []; let vang = new Set();
       const chua = j.chua.length ? '\\nTuần chưa duyệt trong app nên bỏ qua: ' + j.chua.map(w => 'T2 ' + dm(w)).join(', ') + '.' : '';
       if (!ds.length) throw new Error('Các ngày đang hiện chưa có lịch đã duyệt.' + chua + '\\nVào app › Menu › Xếp ca, bấm Duyệt rồi thử lại.');
@@ -302,14 +306,15 @@ export function lichRoutes(H) {
       }));
       const ghi = (vang.size ? '\\nKhông thấy trong bảng: mã ' + [...vang].join(', ') + '.' : '') + (khoa.length ? '\\nTrang khoá ' + khoa.length + ' ô nên không sửa được.' : '') + chua;
       if (!V.length) { alert('Bảng đã giống lịch trong app, không cần sửa ô nào.' + ghi); return; }
-      if (!confirm('Điền lịch từ app cho ' + ds.length + ' ngày (' + dm(ds[0]) + ' đến ' + dm(ds[ds.length - 1]) + ')?\\nSẽ sửa ' + V.length + ' ô. Nút này không tự lưu, bạn xem lại rồi tự bấm Lưu.' + ghi)) return;
+      if (!confirm('Điền lịch từ app cho ' + ds.length + ' ngày (' + dm(ds[0]) + ' đến ' + dm(ds[ds.length - 1]) + ')?\\nSẽ sửa ' + V.length + ' ô. Nút này không tự lưu, bạn xem lại rồi tự bấm Cập nhật.' + ghi)) return;
       // thử trên ô đầu tiên để biết trang nhận gõ số hay bấm vào ô; không cách nào được thì dừng, chưa sửa gì thêm
       let k = ''; for (const c of Object.keys(CACH)) { btn.textContent = 'Đang thử…'; if (await doi(V[0], c)) { k = c; break; } if (co(oCa(V[0].u, V[0].d, V[0].c)) === V[0].on) { CACH.go(oCa(V[0].u, V[0].d, V[0].c), V[0].on ? '' : GIO[V[0].c]); await cho(80); } }
-      if (!k) throw new Error('Trang không nhận ô do nút này điền, nên đã dừng. Đừng bấm Lưu. Chụp màn hình này gửi lại để sửa, rồi tải lại trang.\\n(ô ' + V[0].u + ' ' + V[0].d + ' ca ' + (V[0].c + 1) + ', tổng ' + tong(V[0].u) + ')');
+      if (!k) throw new Error('Trang không nhận ô do nút này điền, nên đã dừng. Đừng bấm Cập nhật. Chụp màn hình này gửi lại để sửa, rồi tải lại trang.\\n(ô ' + V[0].u + ' ' + V[0].d + ' ca ' + (V[0].c + 1) + ', tổng ' + tong(V[0].u) + ')');
       let hong = [];
       for (let n = 1; n < V.length; n++) { if (!(await doi(V[n], k))) hong.push(V[n]); if (n % 5 === 0) btn.textContent = 'Đang điền ' + n + '/' + V.length; if (hong.length > 8) break; }
       const sai = V.filter(x => co(oCa(x.u, x.d, x.c)) !== x.on).length;   // đọc lại cả bảng lần cuối
-      alert(sai || hong.length ? 'Còn ' + Math.max(sai, hong.length) + ' ô chưa điền được. Bấm nút này lần nữa để điền tiếp, vẫn còn thì đừng Lưu và báo lại.' : 'Đã điền xong ' + V.length + ' ô, khớp với lịch trong app.\\nXem lại bảng rồi bấm Lưu. Lưu xong bấm "Gửi lên app 58250" để nhân viên thấy lịch.' + ghi);
+      const nl = nutLuu(), im = nl && nl.disabled;   // điền xong mà nút Cập nhật vẫn mờ = trang chưa ghi nhận
+      alert(im ? 'Các ô đã hiện số nhưng nút Cập nhật vẫn mờ, trang chưa ghi nhận. Chụp màn hình gửi lại để sửa, rồi tải lại trang.' : sai || hong.length ? 'Còn ' + Math.max(sai, hong.length) + ' ô chưa điền được. Bấm nút này lần nữa để điền tiếp, vẫn còn thì đừng bấm Cập nhật và báo lại.' : 'Đã điền xong ' + V.length + ' ô, khớp với lịch trong app.\\nXem lại bảng rồi bấm Cập nhật. Xong bấm "Gửi lên app 58250" để nhân viên thấy lịch.' + ghi);
     } catch (e) { alert(e.message); } finally { btn.disabled = false; btn.textContent = nhan; }
   }
   function addBtn() {
