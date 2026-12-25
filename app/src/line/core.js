@@ -137,6 +137,7 @@ export function period(a, today, def) {
 }
 
 /* ---------- tin chữ có tag @ ---------- */
+export const NMARK = '\u0001';
 export const nm = n => '\u0001' + n + '\u0002';
 const plainT = (s, at) => String(s).replace(/\u0001([^\u0001\u0002]*)\u0002/g, (m, n) => (at ? '@' : '') + n);
 const FALLBACK = new WeakMap();

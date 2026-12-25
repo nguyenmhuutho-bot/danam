@@ -53,8 +53,9 @@ Luật:
 - "ngay" với xem: YYYY-MM-DD, hoặc: hom nay | hom qua | tuan | tuan truoc | tuan sau | thang | thang truoc.
 - Hỏi để biết thì dùng xem / loc. Chỉ chọn việc ghi, gửi, nhắc, giao khi câu ra lệnh rõ.
 - Câu có đoạn (Bot hỏi lại: …; trả lời: …) thì ghép câu trả lời vào câu đầu thành 1 việc đủ ý, "nd" không chép đoạn trong ngoặc đó.
+- Câu có đoạn (Quản lý sửa lại cách hiểu: …) thì làm theo ý sửa đó, nội dung vẫn lấy từ câu đầu, "nd" không chép đoạn trong ngoặc.
 - Phân vân thì dùng hoi.
-${cu.length ? 'Các câu trước (cũ tới mới): ' + JSON.stringify(cu) + '\n' : ''}${C.ng && C.ng.length ? 'Người ở câu trước: ' + C.ng.join(', ') + '\n' : ''}${gt ? 'Đang có yêu cầu giải trình chưa đóng.\n' : ''}${cho ? 'Đang chờ quản lý bấm Gửi (nếu câu này sửa lại thì trả về việc đó đầy đủ sau khi sửa): ' + JSON.stringify(cho) + '\n' : ''}Câu cần đọc: ${JSON.stringify(q)}`;
+${X.mau ? 'Quản lý đã dạy, gặp câu tương tự thì hiểu theo:\n' + X.mau + '\n' : ''}${cu.length ? 'Các câu trước (cũ tới mới): ' + JSON.stringify(cu) + '\n' : ''}${C.ng && C.ng.length ? 'Người ở câu trước: ' + C.ng.join(', ') + '\n' : ''}${gt ? 'Đang có yêu cầu giải trình chưa đóng.\n' : ''}${cho ? 'Đang chờ quản lý bấm Gửi (nếu câu này sửa lại thì trả về việc đó đầy đủ sau khi sửa): ' + JSON.stringify(cho) + '\n' : ''}Câu cần đọc: ${JSON.stringify(q)}`;
 }
 
 const HL = t => ({ k: 'hoilai', t }), chuoi = (v, n) => String(v == null ? '' : v).normalize('NFC').replace(/\r/g, '').trim().slice(0, n || 200);
@@ -63,7 +64,7 @@ const goc1 = n => norm(n.replace(/\s*\(.*\)\s*$/, '')), tu = s => fold(s).replac
 export function docAi(r, q, E) {
   r = r && !Array.isArray(r) && typeof r === 'object' ? r : {}; const now = E.now, C = E.ctx || {}, cho = E.cho || null, tg = E.tagged || [], v = chuoi(r.viec, 20).toLowerCase(), muc = chuoi(r.muc, 20).toLowerCase(), fq = ' ' + tu(q).join(' ') + ' ';
   if (v === 'ngoai') return { k: 'ngoai' }; if (v === 'huy') return { k: 'huy' };
-  if (v === 'hoi') { const h = chuoi(r.hoi, 160).replace(/\s+/g, ' '); return HL(h && !/https?:/.test(h) ? h : 'Câu này chưa đủ ý. Nói rõ thêm ai, việc gì giúp bot.'); }
+  if (v === 'hoi') { const h = chuoi(r.hoi, 160).replace(/\s+/g, ' '); return HL(h && !/https?:/.test(h) ? h : 'Câu này chưa đủ ý. Nói rõ thêm ai, việc gì giúp bot nhé.'); }
   /* tên người: phải có thật và câu (hoặc câu trước) có nhắc */
   const T = timTen(q, [], E.staff), truoc = [].concat(C.ng || [], (cho && cho.ten) || []); let ten = tg.length ? tg.slice() : [], la = [];
   if (!tg.length) for (const x of [...new Set([].concat(r.ten || []).map(y => chuoi(y, 40)).filter(Boolean))].slice(0, 40)) {
@@ -134,7 +135,7 @@ export const HU = 'Việc này ngoài app, bot không làm được. Bot chỉ x
 
 /** Hỏi Gemini. → {o} hoặc {loi: 1} */
 export async function hieuAi(X, q, ctx, gt, cho) {
-  const M = che(q.slice(0, 1200)), c2 = cho ? { ten: cho.ten || (Array.isArray(cho.to) ? cho.to : cho.tg), nd: cho.nd || cho.args } : null; let r;
+  if (X.mau) X.mau = che(X.mau).s; const M = che(q.slice(0, 1200)), c2 = cho ? { ten: cho.ten || (Array.isArray(cho.to) ? cho.to : cho.tg), nd: cho.nd || cho.args } : null; let r;
   const sach = o => o == null ? o : JSON.parse(che(JSON.stringify(o)).s), C = sach(ctx ? { q: ctx.q, ng: ctx.ng } : null);
   try { r = await Promise.race([X.H.DASH._gemini(X.env, cauLenh(X, M.s, C, gt, cho && sach(cho)), '', '', 2).then(x => x.r), new Promise((a, b) => setTimeout(() => b(new Error('quá 20 giây')), 20000))]); } catch (e) { console.warn('line ai', e && e.message); return { loi: 1 }; }
   if (r && typeof r === 'object') { ['nd', 'hoi'].forEach(k => { r[k] = M.mo(r[k]); }); r.ma = [].concat(r.ma || []).map(M.mo); }

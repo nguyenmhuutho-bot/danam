@@ -10,6 +10,7 @@ import * as TB from './tb.js';
 import * as SO from './so.js';
 import { MO, HU } from './ai.js';
 import { huongDan } from './hd.js';
+import { lePhep, loiDan } from './le.js';
 import { rosterDay, pickGroup } from '../roster.js';
 import { maMap } from '../dash.js';
 import { addDays_ } from '../gas/core.js';
@@ -29,7 +30,7 @@ export function gan1(X) {
     const map = X.kotag || X.rieng ? {} : X.map, T = []; let cur = String(t), n = 0;
     // LINE tối đa 20 tag / tin: tên thứ 21 trở đi sang tin sau
     const P = cur.split(/(\u0001[^\u0001\u0002]*\u0002)/); cur = ''; P.forEach(p => { if (p[0] === '\u0001' && ++n > TAG_MAX) { T.push(cur); cur = ''; n = 1; } cur += p; }); T.push(cur);
-    const mem = Object.keys(map).length && t.indexOf('\u0001') >= 0 ? await X.mem() : null; return X.reply((truoc || []).concat(T.slice(0, 3).map((x, i) => textMsg((X.test && !X.chiXem && !i && !(truoc || []).length ? '[Thử] ' : '') + x, map, mem))));
+    const mem = Object.keys(map).length && t.indexOf('\u0001') >= 0 ? await X.mem() : null; return X.reply((truoc || []).concat(T.slice(0, 3).map((x, i) => { const dau = !i && !(truoc || []).length; return textMsg((X.test && !X.chiXem && dau ? '[Thử] ' : '') + (dau && X.noiQL ? lePhep(x, X.a, X.staff, X.loi, 1) : x), map, mem); })));
   };
   /** Thẻ + tin tag ngay dưới. cau = câu nói kèm tag; không có thì dùng nd */
   X.tra = async (K, cau) => {
@@ -44,7 +45,7 @@ export function gan1(X) {
   return X;
 }
 export const docCtx = X => X.tamGet('ctx:' + X.chat + ':' + X.uid);
-export async function luuCtx(X) { if (X.ctxMoi) await X.tamSet('ctx:' + X.chat + ':' + X.uid, Object.assign({}, X.ctxCu || {}, X.ctxMoi), 1800); if (X.vua) await X.tamSet('vua:' + X.chat + ':' + X.uid, X.vua, 7200); }
+export async function luuCtx(X) { if (X.ctxMoi) await X.tamSet('ctx:' + X.chat + ':' + X.uid, Object.assign({}, X.ctxCu || {}, X.ctxMoi), 1800); if (X.vua) await X.tamSet('vua:' + X.chat + ':' + X.uid, Object.assign({ q: ((X.ctxMoi && X.ctxMoi.q) || []).slice(-1)[0] || '' }, X.vua), 7200); }
 
 /** Đòi giải trình: gửi tin tag rồi lưu yêu cầu */
 async function doi(X, ten, nd, due, K) {
@@ -57,6 +58,7 @@ const nhomNguoi = async (X, g) => pickGroup(g, await rosterDay(X.env, X.now.date
 
 /** o = kết quả hieu(); goc = câu gốc. Chỉ quản lý đi tới đây */
 export async function lam(X, o, goc) {
+  X.loi = loiDan(o);
   const tat = o.k === 'dem' ? 'vp' : o.k === 'xem' ? NHOMLENH[o.cd] : o.k === 'lenh' ? LENHNHOM[o.key] : ''; if (tat && !X.cfg.nhom[tat]) return X.say('Phần này đang tắt trong cài đặt Bot LINE.');
   if (['xem', 'loc', 'mon', 'nv', 'dem', 'hoilai', 'ngoai', 'mo'].indexOf(o.k) >= 0 || o.k === 'lenh' && ['anh', 'fbxem', 'xemtb', 'trethang', 'anhvs', 'sovp', 'bangviec'].indexOf(o.key) >= 0 || o.k === 'gt' && ['chua', 'roi', 'ai', 'tre', 'tong'].indexOf(o.act) >= 0) X.chiXem = 1;   // chỉ xem thì không cần chữ [Thử]
   if (o.k === 'hoilai') return X.say(o.t);
@@ -130,14 +132,14 @@ async function nhac(X, o) {
   if (o.ten.length) { const co = o.ten.filter(n => ai.indexOf(n) >= 0); if (!co.length) return X.say(o.ten.join(', ') + ' không có gì cần nhắc ở phần này.'); ai = co; } if (!ai.length) return X.say('Lúc này không ai cần nhắc (' + nd + '): đã xong hoặc chưa tới giờ.');
   if (await X.once('nhac:' + X.test + ':' + o.cd + ':' + ai.join(), 300)) return X.say('Vừa nhắc các bạn này chưa tới 5 phút.');
   if (K.api && !X.test) await K.api(ai).catch(e => console.warn('nhac', e && e.message)); else for (const n of ai.slice(0, 40)) await guiApp(X, n, 'Quản lý nhắc: ' + nd, loi[n] ? 'Bạn ' + loi[n] + '.' : 'Vào app làm giúp nhé.', K.kind || 'rem', K.url || '/');
-  X.vua = { gui: 1 }; return X.tag('Đã nhắc qua app, các bạn ' + nd + ' giúp:\n' + ai.map(n => nm(n) + (loi[n] ? ': ' + loi[n] : '')).join('\n'));
+  X.vua = { gui: 1 }; return X.tag('Đã nhắc qua app. Các bạn ' + nd + ' giúp nhé:\n' + ai.map(n => nm(n) + (loi[n] ? ': ' + loi[n] : '')).join('\n'));
 }
 /** gửi ca tối: … · gửi Vũ, Linh: … */
 async function gui(X, o) {
   const nd = String(o.nd || '').trim(), nhom = !Array.isArray(o.to), ai = nhom ? await nhomNguoi(X, o.to) : o.to; if (!nd) return X.say('Gửi nội dung gì? Ví dụ: "gửi ca tối: 21h họp nhanh ở quầy".'); if (!ai.length) return X.say('Hôm nay không có ai thuộc ' + TEN_CA[o.to] + '.');
   if (await X.once('gui:' + X.uid + ':' + norm(nd) + ':' + ai.join(), 120)) return;
   if (!X.test) await X.goi('POST /api/nsend', { body: { title: 'Quản lý nhắn', body: nd, to: nhom && o.to === 'all' ? 'all' : ai }, who: X.quyen }); X.vua = { gui: 1 };
-  return X.tag('Đã gửi thông báo app cho ' + (nhom ? TEN_CA[o.to] + ' (' + ai.length + ' bạn)' : ai.length + ' bạn') + ':\n' + nd + (nhom && (o.to === 'all' || ai.length > TAG_MAX) ? '' : '\n' + ai.map(nm).join(' ')));
+  return X.tag('Đã gửi thông báo app cho ' + (nhom ? TEN_CA[o.to] + ' (' + ai.length + ' bạn)' : ai.length + ' bạn') + '.\n' + nd + (nhom && (o.to === 'all' || ai.length > TAG_MAX) ? '' : '\n' + ai.map(nm).join(' ')));
 }
 /** gán 688575 cho Vũ */
 async function ganDon(X, o) {
@@ -159,17 +161,17 @@ async function duyet(X, o) {
   if (!L.length) return X.say('Không thấy đơn khớp. Gõ "đơn chờ duyệt" để xem danh sách.'); if (L.length > 1 && !o.het) return theDuyet(X);
   if (!o.ok && !o.ly && L.some(x => x.loai === 'kn')) return X.say('Từ chối khiếu nại phải có lý do. Ví dụ: "từ chối khiếu nại ' + L.find(x => x.loai === 'kn').id + ': camera ghi rõ".');
   const loi = [], xong = []; for (const x of L) { try { if (!X.test) await (x.loai === 'off' ? X.goi('POST /api/lich/offok', { body: { week: x.week, name: x.n, ok: o.ok }, who: X.quyen }) : X.goi('POST /api/vp/kn/ok', { body: { id: x.id, ok: o.ok, reply: o.ly }, who: X.quyen })); xong.push(x); } catch (e) { loi.push(x.n + ': ' + (e && e.message)); } }
-  X.vua = { gui: 1 }; return X.tag((xong.length ? (o.ok ? 'Đã duyệt' : 'Đã từ chối') + ':\n' + xong.map(x => nm(x.n) + ' · ' + x.t[0].toLowerCase() + x.t.slice(1)).join('\n') + (o.ly ? '\nLý do: ' + o.ly : '') : '') + (loi.length ? '\nChưa làm được: ' + loi.join('; ') : ''));
+  X.vua = { gui: 1 }; return X.tag((xong.length ? (o.ok ? 'Đã duyệt' : 'Đã từ chối') + '.\n' + xong.map(x => nm(x.n) + ' · ' + x.t[0].toLowerCase() + x.t.slice(1)).join('\n') + (o.ly ? '\nLý do: ' + o.ly : '') : '') + (loi.length ? '\nChưa làm được: ' + loi.join('; ') : ''));
 }
 /** Gỡ việc vừa ra lệnh trong 2 giờ */
-async function huy(X) {
-  const k = 'vua:' + X.chat + ':' + X.uid, v = await X.tamGet(k); if (!v) return X.say('Không có việc nào vừa làm để huỷ.');
+async function huy(X, im) {
+  const k = 'vua:' + X.chat + ':' + X.uid, v = await X.tamGet(k); if (!v) return im ? '' : X.say('Không có việc nào vừa làm để huỷ.');
   const t = X.now.date + ' ' + X.now.hm, D = X.env.DB, L = [];
   if (v.vp) { const R = await X.vpRows({ from: addDays_(X.now.date, -1) }); for (const i of v.vp) { const h = R.find(x => x.id === i && !x.deleted); if (h) await VP.vpMark(X.G, h._row, 'Xoá bởi ' + (X.me.staff || X.me.name || 'LINE') + ' · ' + X.now.hm + ' ' + X.now.date); await D.prepare('UPDATE line_viec SET done=2, donet=? WHERE vp=? AND done=0').bind(t, i).run(); } L.push('Đã xoá ghi nhận ' + v.vp.map(i => '#' + i).join(', ') + ' của ' + (v.ten || []).join(', ')); }
   if (v.viec) { await D.batch(v.viec.map(i => D.prepare('UPDATE line_viec SET done=2, donet=? WHERE id=? AND done=0').bind(t, i))); L.push('Đã huỷ việc giao ' + v.viec.map(i => '#' + i).join(', ')); }
   if (v.gt) { await GT.dong(X, [v.gt]); L.push('Đã đóng yêu cầu giải trình'); }
   if (v.gan) { const q = (await X.H.kvGet(X.env, 'cvql_q')) || [], h = q.find(c => c.id === v.cvql); if (X.test) L.push('Đã gỡ lệnh gán đơn'); else if (h && h.st === 'cho') { await X.H.kvSet(X.env, 'cvql_q', q.filter(c => c !== h)); L.push('Đã gỡ lệnh gán đơn, máy chưa chạy'); } else L.push('Máy CVQL đã nhận lệnh gán, không gỡ được. Gán lại cho bạn khác nếu cần'); }
   if (v.gui) L.push('Thông báo hoặc kết quả duyệt đã gửi đi rồi, không rút lại được'); await X.tamDel(k);
-  return X.say(L.join('.\n') + '.');
+  return im ? L.join('. ') + '.' : X.say(L.join('.\n') + '.');
 }
-export { doi, theDuyet, thuNgay };
+export { doi, theDuyet, thuNgay, huy };

@@ -16,7 +16,7 @@
   const sheet = (title, html) => { css(); return A().sheet({ title, html, full: false }); };
   const sw = (id, on, t, s) => '<button type="button" class="ln5-r" role="switch" aria-checked="' + !!on + '" data-ln="sw" data-k="' + id + '"><span class="ln5-t"><b>' + esc(t) + '</b>' + (s ? '<small>' + esc(s) + '</small>' : '') + '</span><i class="ln5-s"></i></button>';
   const card = (t, h) => '<div class="a3c"><h4>' + t + '</h4>' + h + '</div>';
-  let S = null, D = null, NK = null, SEG = '', DAY = '';
+  let S = null, D = null, NK = null, HO = null, SEG = '', DAY = '';
 
   function head() {
     const d = D, app = d.hook && d.hook.app, tu = dm(d.cfg.tu) + '/' + d.cfg.tu.slice(0, 4);
@@ -27,10 +27,10 @@
       if (d.hook && !d.hook.active) p += ' LINE đang tắt webhook: vào LINE Developers › Messaging API bật Use webhook.'; }
     return '<div class="ln5-h"><b>' + esc(t) + '</b><p>' + esc(p) + '</p>' + b + (d.quota ? '<div class="ln5-q"><span><strong>' + (d.quota.max ? Math.max(0, d.quota.max - d.quota.used) : 'Không giới hạn') + '</strong>tin chủ động còn lại tháng này</span></div>' : '') + '</div>';
   }
-  const SEGS = [['nk', 'Nhật ký'], ['nhom', 'Nhóm'], ['tk', 'Tài khoản'], ['cf', 'Cài đặt']];
+  const SEGS = [['nk', 'Nhật ký'], ['nhom', 'Nhóm'], ['tk', 'Tài khoản'], ['hoc', 'Dạy bot'], ['cf', 'Cài đặt']];
   function draw() {
     const y = S.body.scrollTop;
-    S.body.innerHTML = head() + '<div class="a3-seg">' + SEGS.map(x => '<button type="button" data-ln="seg" data-k="' + x[0] + '" class="' + (SEG === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div><div>' + { nk, nhom, tk, cf }[SEG]() + '</div>';
+    S.body.innerHTML = head() + '<div class="a3-seg">' + SEGS.map(x => '<button type="button" data-ln="seg" data-k="' + x[0] + '" class="' + (SEG === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div><div>' + { nk, nhom, tk, hoc, cf }[SEG]() + '</div>';
     S.body.scrollTop = y;
   }
   /* ---------- nhật ký ---------- */
@@ -50,6 +50,23 @@
   const av = u => u.pic ? '<img class="ln5-av" src="' + esc(u.pic) + '" alt="" loading="lazy" onerror="this.style.visibility=&quot;hidden&quot;">' : '<span class="ln5-av">' + esc((u.name || '?').slice(0, 1)) + '</span>';
   const tk = () => { const th = D.users.filter(u => !u.staff), co = D.users.filter(u => u.staff), r = u => '<button type="button" class="ln5-r" data-ln="user" data-id="' + esc(u.uid) + '">' + av(u) + '<span class="ln5-t"><b>' + esc(u.staff || u.name || 'Chưa rõ tên') + '</b><small>' + esc(u.staff ? u.name : 'Chưa ghép nhân viên') + '</small></span>' + (u.perm ? '<span class="ln5-p g">Ra lệnh</span>' : '') + '</button>';
     return (th.length ? card('Chưa ghép tên · ' + th.length, th.map(r).join('')) : '') + card('Đã ghép · ' + co.length, co.map(r).join('')); };
+  /* ---------- dạy bot ---------- */
+  const Y = [['là thông báo cả nhóm', 'Thông báo cả nhóm'], ['là giao việc cho bạn được nhắc tên', 'Giao việc'], ['là gửi tin cho các bạn được nhắc', 'Gửi tin cho nhân viên'], ['là nhắc nhân viên làm việc này', 'Nhắc nhân viên'], ['là ghi lỗi cho bạn được nhắc tên', 'Ghi lỗi'], ['là yêu cầu các bạn giải trình', 'Yêu cầu giải trình'], ['xem doanh số hôm nay', 'Xem doanh số hôm nay'], ['xem doanh số tháng này', 'Xem doanh số tháng'], ['xem thi đua chi tiết', 'Xem thi đua'], ['xem tiền NV giữ', 'Xem tiền nhân viên giữ'], ['xem công nợ', 'Xem công nợ'], ['xem lịch hôm nay', 'Xem lịch làm việc'], ['', 'Ý khác, tự ghi']];
+  const hoc = () => { if (!HO) return '<div class="sk" style="height:160px"></div>'; return card('Câu bot chưa hiểu', HO.la.length ? '<p class="a3-mu">Trong 7 ngày qua. Bấm vào câu để chọn ý đúng.</p>' + HO.la.map(x => '<button type="button" class="ln5-r" data-ln="day1" data-at="' + x.at + '"><span class="ln5-t"><b>' + esc(x.q) + '</b><small>' + esc(x.s) + '</small></span>' + ic('chev') + '</button>').join('') : '<p class="a3-mu">Không có câu nào. Bot hiểu hết các câu trong 7 ngày qua.</p>') +
+    card('Đã học · ' + HO.hoc.length, (HO.hoc.length ? HO.hoc.map(x => '<div class="ln5-r"><span class="ln5-t"><b>' + esc(x.q) + '</b><small>' + (x.k === 'tu' ? 'Nghĩa là: ' : 'Ý đúng: ') + esc(x.la) + (x.by ? ' · ' + esc(x.by) + ' dạy' : '') + '</small></span><button type="button" class="a3-btn sec sm" data-ln="quen" data-id="' + x.id + '">Quên</button></div>').join('') : '<p class="a3-mu">Chưa có. Trong nhóm, tag bot ghi "sai rồi, ý anh là…" hoặc "nhớ nhé, chốt sổ là kiểm quỹ".</p>') + '<button class="a3-btn" style="margin-top:12px" data-ln="day0">Dạy chữ mới</button>'); };
+  async function hocLoad() { HO = await J('/api/line/hoc'); if (SEG === 'hoc') draw(); }
+  function daySheet(x) {
+    const s = sheet(x ? 'Ý đúng của câu này' : 'Dạy chữ mới', card(x ? 'Câu đã nhắn' : 'Chữ quản lý hay dùng', (x ? '<p style="white-space:pre-wrap;overflow-wrap:anywhere">' + esc(x.q) + '</p><p class="a3-lb">Ý đúng là</p><div class="a3-chips">' + Y.map((y, i) => '<button type="button" class="a3-chip" data-ln="y" data-i="' + i + '">' + esc(y[1]) + '</button>').join('') + '</div>' : '<input class="a3-in" id="ln5q" maxlength="60" aria-label="Chữ hay dùng" placeholder="Ví dụ: chốt sổ">') +
+      '<div id="ln5lw"' + (x ? ' hidden' : '') + '><label class="a3-lb" for="ln5la">' + (x ? 'Ghi ý đúng' : 'Nghĩa là') + '</label><input class="a3-in" id="ln5la" maxlength="200" placeholder="' + (x ? 'Ví dụ: xem đơn chưa gán' : 'Ví dụ: kiểm quỹ') + '"></div>') + '<button class="a3-btn" data-ln="ok">Dạy bot</button>' + (x ? '<button class="a3-btn sec" style="margin-top:8px" data-ln="bo">Bỏ qua câu này</button>' : ''));
+    let la = '', tu = !x;
+    s.body.addEventListener('click', async e => {
+      const b = e.target.closest('[data-ln]'); if (!b) return;
+      if (b.dataset.ln === 'y') { const y = Y[+b.dataset.i]; la = y[0]; tu = !y[0]; s.body.querySelectorAll('[data-ln=y]').forEach(z => z.classList.toggle('on', z === b)); s.body.querySelector('#ln5lw').hidden = !tu; if (tu) s.body.querySelector('#ln5la').focus(); return; }
+      const v = tu ? s.body.querySelector('#ln5la').value.trim() : la, q = x ? x.q : s.body.querySelector('#ln5q').value.trim();
+      if (b.dataset.ln === 'ok' && (!v || !q)) return toast(x ? 'Chọn ý đúng trước' : 'Ghi đủ 2 ô trước', 'err');
+      b.disabled = true; try { HO = await J('/api/line/hoc', b.dataset.ln === 'bo' ? { at: x.at } : Object.assign({ k: x ? 'cau' : 'tu', q, la: v }, x ? { at: x.at } : {})); toast(b.dataset.ln === 'bo' ? 'Đã bỏ qua' : 'Bot đã nhớ'); s.close(); draw(); } catch (er) { toast(er.message, 'err'); b.disabled = false; }
+    });
+  }
   /* ---------- cài đặt ---------- */
   const cf = () => card('Kết nối LINE', (D.token ? '<p class="a3-mu">Đã nhận mã của bot <b>' + esc(D.bot) + '</b>.</p>' : '<ol class="ln5-ol"><li>Mở developers.line.biz, chọn kênh Messaging API của bot.</li><li>Tab Messaging API, kéo xuống Channel access token, bấm nút chép. Đừng bấm Reissue vì GAS đang dùng mã này.</li><li>Dán vào ô dưới rồi bấm Lưu.</li></ol>') +
       '<label class="a3-lb" for="ln5tok">Channel access token</label><input class="a3-in" id="ln5tok" type="password" autocomplete="off" placeholder="' + (D.token ? 'Dán mã mới để thay' : 'Dán mã vào đây') + '">' +
@@ -61,7 +78,7 @@
       sw('nhacLine', D.cfg.nhacLine, 'Nhắc qua LINE riêng', 'Chỉ khi người đó chưa bật thông báo app. Tốn 1 tin mỗi lần nhắc.') + sw('liff', D.cfg.liff, 'Nút Đã nắm mở trang nhỏ', 'Bấm là hiện vòng tiến độ rồi tự đóng, không hiện tin trong nhóm.'));
   const bbOn = t => D.cfg.bb ? D.cfg.bb.indexOf(t.id) >= 0 : /xlkl/i.test(t.label);
 
-  async function load(day) { D = await J('/api/line'); if (!SEG) SEG = D.token ? 'nk' : 'cf'; draw(); await nkLoad(day); }
+  async function load(day) { D = await J('/api/line'); if (!SEG) SEG = D.token ? 'nk' : 'cf'; draw(); await Promise.all([nkLoad(day), SEG === 'hoc' ? hocLoad() : 0]); }
   async function nkLoad(day) { NK = await J('/api/line/nk' + (day ? '?d=' + day : '')); DAY = NK.d; if (SEG === 'nk') draw(); }
   const save = async o => { D = await J('/api/line/cfg', o); draw(); };
 
@@ -90,14 +107,17 @@
       try { await J('/api/line/user', b.dataset.ln === 'del' ? { uid, del: 1 } : { uid, staff: s.body.querySelector('#ln5st').value, perm }); toast('Đã lưu'); s.close(); D = await J('/api/line'); draw(); } catch (er) { toast(er.message, 'err'); }
     });
   }
-  function open() {
-    D = NK = null; SEG = ''; S = sheet('Bot LINE', '<div class="sk" style="height:150px"></div>');
+  function open(muc) {
+    D = NK = HO = null; SEG = muc === 'hoc' ? 'hoc' : ''; S = sheet('Bot LINE', '<div class="sk" style="height:150px"></div>');
     S.body.addEventListener('change', async e => { const t = e.target; try { if (t.id === 'ln5tu' && t.value) await save({ tu: t.value }); else if (t.id === 'ln5bb' && t.value) await save({ bbGio: t.value }); else return; toast('Đã lưu'); } catch (er) { toast(er.message, 'err'); } });
     S.body.addEventListener('click', async e => {
       const b = e.target.closest('[data-ln]'); if (!b || b.disabled) return; const k = b.dataset.k;
       try {
         switch (b.dataset.ln) {
-          case 'seg': SEG = k; draw(); break;
+          case 'seg': SEG = k; draw(); if (k === 'hoc') await hocLoad(); break;
+          case 'day0': daySheet(null); break;
+          case 'day1': daySheet(HO.la.filter(x => x.at === +b.dataset.at)[0]); break;
+          case 'quen': if (await window.ask({ t: 'Quên câu này?', d: 'Bot sẽ hiểu lại như trước khi được dạy.', ok: 'Quên' })) { HO = await J('/api/line/hoc', { del: +b.dataset.id }); draw(); } break;
           case 'day': await nkLoad(add(DAY, +b.dataset.n)); break;
           case 'chat': chatSheet(b.dataset.id); break;
           case 'user': userSheet(b.dataset.id); break;
