@@ -1,5 +1,5 @@
 // Bot LINE · thẻ Flex kiểu mới (anh chốt mẫu 24/12): đầu thẻ navy chuyển màu, số to, nhân vật theo mức đạt, dòng từng người có thanh tiến độ, 2 nút.
-// Khổ gọn (4.73.2, anh yêu cầu): rộng 260, mỗi người 1 dòng ~34px, chữ nhỏ dưới tên chỉ xuống dòng khi không đủ chỗ.
+// Khổ gọn (4.74.1, anh yêu cầu): rộng 260, mỗi người 1 dòng ~34px, chữ nhỏ dưới tên chỉ xuống dòng khi không đủ chỗ.
 // the({t, big, sub, mood: 'gian'|'lo'|'tim', xanh, seg:[đỏ,vàng,xanh], ring:{p,c}, rows, more, o, btns, note}) → tin Flex kèm bản chữ dự phòng.
 import { setFB, hoi } from './core.js';
 

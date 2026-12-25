@@ -255,6 +255,7 @@ html[data-theme=dark] .a3-empty .ic{color:#48484A}
 html[data-theme=dark] .ca-c.SANG{background:#3A2E0A;color:#FCD34D}html[data-theme=dark] .ca-c.TOI{background:#1E1B4B;color:#A5B4FC}html[data-theme=dark] .ca-c.DUP{background:#14301F;color:#6EE7B7}html[data-theme=dark] .ca-c.GAY{background:#3B1029;color:#F9A8D4}
 .ca-t{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0 4px;font-size:13px}
 .ca-t th{font-size:12px;color:var(--a-mut);font-weight:700;padding:2px 0;line-height:1.25}.ca-t th b{font-size:15px}.ca-t th:first-child{width:100px}
+.ca-h{margin:0 6px 8px;font-size:16px;font-weight:800;color:var(--a-ink)}.ca-h small{margin-left:8px;font-size:13px;font-weight:600;color:var(--a-mut)}
 .ca-t td{text-align:center;padding:0 1px}
 .ca-t td:first-child{text-align:left;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:4px}
 .ca-t tr.me td:first-child{color:var(--a-blue)}
@@ -1899,9 +1900,8 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
                         h += '<div class="a3c ch-w"><div class="ch-g"><span></span>' + L.days.map((d, i) => '<span class="ch-h' + (i === ti ? ' today' : '') + '"><b>' + esc(String(d).replace(/\s*\(.*$/, '')) + '</b>' + (+L.dates[i].slice(8, 10)) + '</span>').join('') +
               (r.pg ? '<span class="ch-l">Ca</span>' + r.d.map((x, i) => '<span class="ch-c pg' + (i === ti ? ' today' : '') + '"><i class="ca-c ' + (x.c || 'li-e') + '">' + CAB[x.c] + '</i>' + (x.t ? '<small>' + esc(x.t) + '</small>' : '') + '</span>').join('')
                 : '<span class="ch-l">Ca</span>' + r.d.map((x, i) => {
-                  const cs = [0, 1, 2, 3, 4, 5].filter(c => x.ca && x.ca[c] === '1'), am = cs.some(c => c < 3), pm = cs.some(c => c >= 3);
-                  const lien = cs.length && cs[cs.length - 1] - cs[0] === cs.length - 1;
-                  const cl = !cs.length ? '' : am && pm ? (lien ? ' on dp' : ' on gy') : am ? ' on am' : ' on pm';
+                  const cs = [0, 1, 2, 3, 4, 5].filter(c => x.ca && x.ca[c] === '1');
+                  const cl = !cs.length ? '' : ({ SANG: ' on am', TOI: ' on pm', DUP: ' on dp', GAY: ' on gy' })[x.c] || '';
                   return '<span class="ch-c ch-n' + cl + (cs.length >= 5 ? ' sm' : '') + (i === ti ? ' today' : '') + (!x.c ? ' na' : '') + '">' + (cs.length ? cs.map(c => c + 1).join('') : x.c === 'OFF' ? 'OFF' : x.c === 'ST' ? 'ST' : '') + '</span>';
                 }).join('')) +
               '<span class="ch-l">Giờ</span>' + r.d.map((x, i) => '<span class="ch-t' + (i === ti ? ' today' : '') + '">' + (x.h ? String(x.h).replace('.', ',') : x.c === 'OFF' ? 'OFF' : x.c === 'ST' ? 'ST' : x.c ? '' : '?') + '</span>').join('') +
@@ -1911,11 +1911,16 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
           }
         } else {
           const sh = d => String(d || '').replace(/\s*\(.*$/, '');
-          h += '<div class="a3c" style="padding:10px 8px;overflow-x:auto"><table class="ca-t"><thead><tr><th></th>' + L.days.map((d, i) => '<th class="' + (i === ti ? 'today' : '') + '">' + esc(sh(d)) + '<br><b>' + (+L.dates[i].slice(8, 10)) + '</b></th>').join('') + '</tr></thead><tbody>' +
-            L.rows.map(r => '<tr class="' + (r.name && r.name === me ? 'me' : '') + '"><td title="' + esc(r.full) + '">' + esc(r.name || r.full.split(' ').pop()) + (r.pg ? ' <small class="a3-mu">PG</small>' : '') + '</td>' + r.d.map((x, i) => '<td' + (i === ti ? ' class="today"' : '') + '><span class="ca-c ' + (x.c || 'li-e') + '">' + CAB[x.c] + '</span></td>').join('') + '</tr>').join('') +
-            '</tbody></table></div><p class="a3-mu" style="margin:4px">S sáng · T tối · Đ đúp · G gãy · – nghỉ · ST siêu thị khác · ? chưa có lịch</p>' +
-            (ti >= 0 ? '<p class="a3-mu" style="margin:4px">Hôm nay ca sáng ' + L.today.sang.length + ' · ca chiều ' + L.today.chieu.length + ' · nghỉ ' + L.today.off.length + '</p>' : '') +
-            (L.snapAt ? '<p class="a3-mu" style="margin:4px">🔒 Đã chốt lịch PG lúc ' + esc(when(L.snapAt)) + '</p>' : '');
+          const bang = (ten, R) => !R.length ? '' : '<div class="a3c" style="padding:12px 8px 10px;overflow-x:auto"><h3 class="ca-h">' + ten + '<small>' + R.length + ' bạn</small></h3><table class="ca-t"><thead><tr><th></th>' + L.days.map((d, i) => '<th class="' + (i === ti ? 'today' : '') + '">' + esc(sh(d)) + '<br><b>' + (+L.dates[i].slice(8, 10)) + '</b></th>').join('') + '</tr></thead><tbody>' +
+            R.map(r => '<tr class="' + (r.name && r.name === me ? 'me' : '') + '"><td title="' + esc(r.full) + '">' + esc(r.name || r.full.split(' ').pop()) + '</td>' + r.d.map((x, i) => '<td' + (i === ti ? ' class="today"' : '') + '><span class="ca-c ' + (x.c || 'li-e') + '">' + CAB[x.c] + '</span></td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+          const dem = (R, T) => { if (ti < 0) return ''; const o = T.map(t => [t[1], R.filter(r => r.d[ti].c === t[0]).length]).filter(x => x[1]); return o.length ? '<br>Hôm nay: ' + o.map(x => x[0] + ' ' + x[1]).join(' · ') : ''; };
+          const chu = t => '<p class="a3-mu" style="margin:4px 4px 14px">' + t + '</p>';
+          // chỉ BP All In One (không có Quản lý, Trưởng ca, Tiếp Đón), PG bảng riêng
+          const NV = L.rows.filter(r => !r.pg && /all\s*in\s*one/i.test(r.dept || '')), PG = L.rows.filter(r => r.pg);
+          if (NV.length) h += bang('Nhân viên All In One', NV) + chu('S sáng (123, 1234) · T tối (456, 3456) · Đ đúp (12345, 123456) · G gãy (2456) · – nghỉ' + dem(NV, [['SANG', 'sáng'], ['TOI', 'tối'], ['DUP', 'đúp'], ['GAY', 'gãy'], ['OFF', 'nghỉ']]));
+          if (PG.length) h += bang('PG', PG) + chu('S sáng · T chiều · G gãy · – nghỉ · ST siêu thị khác · ? chưa có lịch' + dem(PG, [['SANG', 'sáng'], ['TOI', 'chiều'], ['GAY', 'gãy'], ['OFF', 'nghỉ'], ['ST', 'ST khác']]) +
+            (L.snapAt ? '<br>Đã chốt lịch PG lúc ' + esc(when(L.snapAt)) : ''));
+          if (L.rows.length && !NV.length && !PG.length) h += '<div class="a3-empty">Tuần này chưa có lịch.</div>';
         }
         if (!L.rows.length) h += '<div class="a3-empty">Tuần này chưa có lịch.</div>';
         s.body.innerHTML = h;
@@ -2568,7 +2573,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     b.hidden = lvl() >= 2;
   }
   /** 4.55: nút ? đầu trang = hướng dẫn chỉ từng bước ngay trên màn hình (hd.js, chỉ tải khi bấm). Sửa hd.js / hd-bai.js / hd-mau.json thì tăng HD_V. */
-  const HD_V = '4.73.0';
+  const HD_V = '4.74.0';
   function navHd() {
     const th = $('thB'); if (!th || $('hdTop')) return;
     const b = document.createElement('button'); b.type = 'button'; b.id = 'hdTop'; b.className = 'th-b'; b.dataset.a3 = 'hd'; b.setAttribute('aria-label', 'Hướng dẫn sử dụng'); b.setAttribute('aria-haspopup', 'dialog');

@@ -4,7 +4,7 @@ import { Ctx, nowInfo_, addDays_, noAccent, TASK_KEYS } from './gas/core.js';
 import { getConfig_, chuaMo_ } from './gas/staff.js';
 import { tgSend_, lineSend_ } from './gas/auto.js';
 import * as google from './google.js';
-import { rosterDay, rosterRange, pickGroup } from './roster.js';
+import { rosterDay, rosterRange, pickGroup, lopCa } from './roster.js';
 
 const DAY = 864e5;
 const CATS = { cv: 'Công việc', hh: 'Hàng hóa / trưng bày', kh: 'Khách hàng', app: 'App / khác' };
@@ -110,8 +110,8 @@ export function v3Routes(H) {
       const d = [];
       for (let i = 0; i < 7; i++) {
         const cs = r.slice(4 + i * 6, 10 + i * 6).map(num);
-        const m = cs.slice(0, 3).some(x => x), a = cs.slice(3).some(x => x), h = cs.reduce((s, x) => s + x, 0);
-        d.push({ c: m && a ? (cs.every(x => x) ? 'DUP' : 'GAY') : m ? 'SANG' : a ? 'TOI' : 'OFF', h: Math.round(h * 10) / 10, ca: cs.map(x => x ? 1 : 0).join('') });
+        const h = cs.reduce((s, x) => s + x, 0);
+        d.push({ c: lopCa(cs.map((x, j) => x ? j + 1 : 0).filter(Boolean)), h: Math.round(h * 10) / 10, ca: cs.map(x => x ? 1 : 0).join('') });
       }
       rows.push({ full, name: match(full), dept: String(r[0] || ''), total: String(r[3] || ''), d });
     });

@@ -3,6 +3,7 @@
 import { TU_CHAY } from './mwgtu.js';
 import { nowInfo_, addDays_, Ctx, isoDow_ } from './gas/core.js';
 import * as google from './google.js';
+import { lopCa } from './roster.js';
 
 const DAY = 864e5;
 export const CA = [
@@ -114,9 +115,9 @@ export function lichRoutes(H) {
         let tot = 0;
         const d = ds.map(day => {
           if (!p.d[day]) return { c: '', h: 0, ca: '' };   // chưa có lịch ngày này
-          const cs = p.d[day], m = cs.some(c => c <= 3), a = cs.some(c => c >= 4);
+          const cs = p.d[day];
           const h = cs.reduce((s2, c) => s2 + CA[c - 1].h, 0); tot += h;
-          return { c: m && a ? (cs.length === 6 ? 'DUP' : 'GAY') : m ? 'SANG' : a ? 'TOI' : 'OFF', h, ca: [1, 2, 3, 4, 5, 6].map(c => cs.indexOf(c) >= 0 ? 1 : 0).join('') };
+          return { c: lopCa(cs), h, ca: [1, 2, 3, 4, 5, 6].map(c => cs.indexOf(c) >= 0 ? 1 : 0).join('') };
         });
         return { full: p.full, name: p.name, dept: p.dept, total: String(tot).replace('.', ','), d };
       });
