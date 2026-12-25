@@ -188,13 +188,15 @@ async function motNhip() {
   let moi = napLai; const code = await lay('code');
   if (quyen && r.ma && (!code || code.ver !== r.ma) && !ban) { try { await napMa(r.ma); moi = (await dangKy()) || moi; } catch (e) { if (!code) throw e; if ((await layP('dk', '')) !== code.ver) await dangKy(); } }
   else if (quyen && code && (await layP('dk', '')) !== code.ver) await dangKy();
-  const sau = { ...tt, loi: '', ok: Date.now(), at: Date.now(), lam: !!r.lam, san: !!r.san, quyen, nap: r.nap || 0, tl: r.tl || null, chu: r.chu || null, may: r.may || [], voMoi: r.vo && r.vo !== PB ? r.vo : '' };
+  const sau = { ...tt, loi: '', ok: Date.now(), at: Date.now(), lam: !!r.lam, sap: !!r.sap, san: !!r.san, quyen, nap: r.nap || 0, tl: r.tl || null, chu: r.chu || null, may: r.may || [], voMoi: r.vo && r.vo !== PB ? r.vo : '' };
   await P.set({ tt: sau });
   if (r.lam && r.san && quyen) {
     const tao = await layP('tao', 0), chet = tao && Date.now() - Math.max(tao, nm.at || 0) > 180000;   // trang đứng im 3 phút thì tải lại
     const thu = dn && Date.now() - Math.max(tao, dn) > 600000, dang = az && az.hien && Date.now() - az.at < 900000;   // chưa đăng nhập: 10 phút thử lại; đang đăng nhập dở thì đừng chuyển trang
-    await chay(!!r.xc, !dang && (moi || chet || thu));
+    await chay(!!r.xc, !tt.lam || (!dang && (moi || chet || thu)));   // vừa nhận máy: tải lại để tab Điều phối thành tab làm việc
     if (!dang && !ban) await xemTruoc(sau.tl);
+  } else if (r.sap && r.san && quyen) {   // chủ máy sắp vào ca: mở sẵn, đăng nhập sẵn, chưa làm gì
+    const dang = az && az.hien && Date.now() - az.at < 900000; await chay(false, !!tt.lam || (!dang && dn && Date.now() - Math.max(await layP('tao', 0), dn) > 600000));
   } else await ngung();
 }
 chrome.storage.onChanged.addListener(async (c, vung) => {
@@ -236,7 +238,7 @@ async function trang(m, s) {
   if (k === 'tab') {
     if (/^authkey\./.test(m.host)) { await P.set({ auth: Date.now() }); setTimeout(ktDn, 25000); } else await P.remove('auth');
   }
-  return { san: !!tt.san || (await lay('rev', 0)) > 0, vai: k === 'tab' ? 'may' : k === 'tabL' ? 'lich' : v ? 'viec:' + v : 'xem', ten: (await may()).ten };
+  return { san: !!tt.san || (await lay('rev', 0)) > 0, vai: k === 'tab' ? (tt.lam ? 'may' : 'xem') : k === 'tabL' ? 'lich' : v ? 'viec:' + v : 'xem', ten: (await may()).ten };
 }
 /** Kết quả khám trang Điều phối */
 async function kham(m) {
@@ -257,13 +259,14 @@ const ngayNay = () => new Date().toLocaleDateString('sv');
 async function dnh(m, s) {
   const k = await laTab(s), h = THU.find(x => NOI[x][0] === k) || (VIEC.maycu[0] === k ? 'c' : VIEC.ltvs[0] === k ? 'o' : ''), d = await lay('dnh', {});
   if (!h) {   // người dùng vừa đăng nhập ở tab thường: cho tab của máy vào lại
+    if (m.s && m.h === 'l' && !(await cuaSo())) await L.set({ dn: 0 });
     if (m.s && m.h !== 'k' && d[m.h] && !d[m.h].s) await lanLuot(() => vaoTrang(...NOI[m.h])); return;
   }
   if (m.s && m.h !== h) return;
   const cu = d[h], a = await layP('az', null); await L.set({ dnh: { ...d, [h]: { s: m.s, at: Date.now() } }, ...(h === 'l' && m.s ? { dn: 0 } : {}) });
   if (cu && !cu.s && m.s) { if (a) await P.set({ az: { ...a, moc: Date.now() } }); await lamBu(h); }
   if (!m.s && cu && !cu.s && await layP('ktr' + h, 0) > Date.now() - 60000) await P.set({ nho: (await layP('nho', '')) + h });   // xem trước giờ làm mà vẫn chưa đăng nhập: nhắc điện thoại lần nữa
-  if (a) await tiepAz(); else if (!cu && !m.s && (await layP('tt', {})).lam) await az();   // máy vừa mở mà còn thiếu: đăng nhập đủ ngay từ đầu
+  if (a) await tiepAz(); else if (!cu && !m.s) { const t = await layP('tt', {}); if (t.lam || t.sap) await az(); }   // máy vừa mở mà còn thiếu: đăng nhập đủ ngay từ đầu
   if (!cu || cu.s !== m.s) nhip();
 }
 /** Làm bù việc bị lỡ vì chưa đăng nhập */
@@ -302,7 +305,7 @@ async function xemTruoc(tl) {
 /** Máy chạy đứng ở trang đăng nhập quá 25 giây = hết phiên */
 async function ktDn() { const a = await layP('auth', 0); if (a && Date.now() - a >= 24000 && !(await lay('dn', 0))) { await L.set({ dn: Date.now() }); nhip(); } }
 async function lenh(t, a) {
-  if (t === 'start' && a !== 'du') { const d = await lay('dnh', {}); if (THU.some(h => !(d[h] && d[h].s))) return az(true); }   // đăng nhập đủ mới bắt đầu
+  if (t === 'start' && a !== 'du' && (await layP('tt', {})).lam) { const d = await lay('dnh', {}); if (THU.some(h => !(d[h] && d[h].s))) return az(true); }   // đăng nhập đủ mới bắt đầu
   if (t === 'stop') await L.set({ 'g:running': false, 'g:pendingScan': false });
   else { const q = (await lay('g:mayLenh', [])).filter(x => Date.now() - x.at < 300000); await L.set({ 'g:mayLenh': q.concat({ id: crypto.randomUUID().slice(0, 8), t, a: a === 'du' ? null : a || null, at: Date.now() }) }); }
 }
