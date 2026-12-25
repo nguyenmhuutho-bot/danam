@@ -58,7 +58,7 @@
     card('Ngày chạy thật', '<p class="a3-mu">Từ ngày này app trả lời mọi nhóm và bắt đầu tính dữ liệu.</p><input class="a3-in" type="date" id="ln5tu" value="' + esc(D.cfg.tu) + '" style="margin-top:10px">') +
     card('App trả lời các lệnh', '<p class="a3-mu">Tắt nhóm nào thì GAS cũ vẫn trả lời nhóm đó.</p>' + Object.keys(D.nhom).map(k => { const m = /^(.*?)\s*\((.*)\)$/.exec(D.nhom[k]); return sw('nhom.' + k, D.cfg.nhom[k], m ? m[1] : D.nhom[k], m ? m[2] : ''); }).join('')) +
     card('Biên bản và nhắc việc', '<label class="a3-lb" for="ln5bb">Hạn nộp biên bản</label><input class="a3-in" type="time" id="ln5bb" value="' + esc(D.cfg.bbGio) + '"><p class="a3-lb">Loại lỗi phải nộp biên bản</p><div class="a3-chips">' + D.types.map(t => '<button type="button" class="a3-chip' + (bbOn(t) ? ' on' : '') + '" data-ln="bb" data-k="' + esc(t.id) + '">' + esc(t.label) + '</button>').join('') + '</div>' +
-      sw('nhacLine', D.cfg.nhacLine, 'Nhắc qua LINE riêng', 'Chỉ khi người đó chưa bật thông báo app. Tốn 1 tin mỗi lần nhắc.') + sw('liff', D.cfg.liff, 'Nút Đã nắm mở trang nhỏ', 'Đỡ hiện tin trong nhóm. Phải đổi Endpoint URL của LIFF thành ' + location.origin + '/liff'));
+      sw('nhacLine', D.cfg.nhacLine, 'Nhắc qua LINE riêng', 'Chỉ khi người đó chưa bật thông báo app. Tốn 1 tin mỗi lần nhắc.') + sw('liff', D.cfg.liff, 'Nút Đã nắm mở trang nhỏ', 'Bấm là hiện vòng tiến độ rồi tự đóng, không hiện tin trong nhóm.'));
   const bbOn = t => D.cfg.bb ? D.cfg.bb.indexOf(t.id) >= 0 : /xlkl/i.test(t.label);
 
   async function load(day) { D = await J('/api/line'); if (!SEG) SEG = D.token ? 'nk' : 'cf'; draw(); await nkLoad(day); }

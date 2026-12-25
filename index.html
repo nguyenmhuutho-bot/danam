@@ -98,6 +98,14 @@ function tbId() {
   if (!tb && q.get('liff.state')) { const m = /[?&]tb=(\d+)/.exec(q.get('liff.state')); if (m) tb = m[1]; }
   return (tb || '').replace(/\D/g, '');
 }
+/* Bot chạy trong app 58250: nút gửi kèm ?dn=, ghi thẳng vào app. ?tb= là thông báo cũ của GAS. */
+const APP = 'https://dmx58250.nguyenmhuutho.workers.dev';
+function dnId() { const q = new URLSearchParams(location.search), m = /[?&]dn=(\d+)/.exec(q.get('liff.state') || ''); return (q.get('dn') || (m && m[1]) || '').replace(/\D/g, ''); }
+function sendApp(tok, dn) {
+  return fetch(APP + '/api/line/ack', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token: tok, dn: +dn }) })
+    .then(r => r.json()).then(j => done(j.error ? { s: 'err', msg: j.error } : { s: j.s, name: j.name, title: '#' + j.n + ' ' + j.text, time: j.hm, late: j.st === 'late', st: j.st === 'late' ? 'Trễ hạn' : 'Đúng hạn' }))
+    .catch(() => fail('Không kết nối được tới app. Kiểm tra mạng.'));
+}
 function send(tok, tb) {
   if (C.bot) {
     
@@ -111,14 +119,14 @@ setTimeout(() => fail('Quá lâu không phản hồi.'), 15000);
 if (!C.liffId) fail('ADMIN chưa cài LIFF ID.');
 else liff.init({ liffId: C.liffId }).then(() => {
   if (!liff.isLoggedIn()) { if (liff.isInClient()) return fail('LINE chưa đăng nhập.'); return liff.login({ redirectUri: location.href }); }
-  const tb = tbId();
+  const dn = dnId(), tb = dn || tbId();
   if (!tb) return fail('Thiếu số thông báo.');
   const tok = liff.getIDToken();
   if (!tok) return fail('LINE chưa cấp quyền (cần bật scope openid).');
   try { const d = liff.getDecodedIDToken(); if (d && d.name) document.getElementById('hi').textContent = '👋 ' + d.name; } catch (e) {}
   if (P < 40) P = 40;
   stage(95, 0.035);
-  send(tok, tb);
+  dn ? sendApp(tok, dn) : send(tok, tb);
 }).catch(fail);
 </script>
 </body>

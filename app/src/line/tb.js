@@ -48,13 +48,15 @@ export function tbFlex(X, t) {
 export const tbGet = async (env, id) => { const r = await env.DB.prepare('SELECT * FROM line_tb WHERE id=?').bind(id).first(); return r ? tbRow(r) : null; };
 /** Ghi 1 lượt bấm → {st:'ok'|'late', isNew} hoặc {err} */
 export async function ack(env, t, uid, now, exSender) {
-  if (!t || t.del) return { err: 'Thông báo này đã gỡ.' };
-  if (exSender && uid === t.byid) return { err: 'Bạn là người đăng, không cần bấm.' };
+  if (!t || t.del) return { s: 'gone', err: 'Thông báo này đã gỡ.' };
+  if (exSender && uid === t.byid) return { s: 'sender', err: 'Bạn là người đăng, không cần bấm.' };
   const m = await env.DB.prepare('SELECT inn,ex FROM line_mem WHERE chat=? AND uid=?').bind(t.chat, uid).first();
-  if (t.need.indexOf(uid) < 0 ? t.kind === 'tag' || !m || m.ex : t.kind === 'all' && m && m.ex) return { err: 'Bạn không cần nắm thông báo này.' };
+  if (t.need.indexOf(uid) < 0 ? t.kind === 'tag' || !m || m.ex : t.kind === 'all' && m && m.ex) return { s: 'no', err: 'Bạn không cần nắm thông báo này.' };
   const st = now.date + ' ' + now.hm < t.due ? 'ok' : 'late';
   const r = await env.DB.prepare('INSERT OR IGNORE INTO line_dn(tb,uid,day,hm,st) VALUES(?,?,?,?,?)').bind(t.id, uid, now.date, now.hm, st).run();
-  return { st, isNew: !!r.meta.changes };
+  if (r.meta.changes) return { s: 'ok', st, isNew: true, hm: now.hm };
+  const c = await env.DB.prepare('SELECT day,hm,st FROM line_dn WHERE tb=? AND uid=?').bind(t.id, uid).first() || {};
+  return { s: 'again', st: c.st || st, isNew: false, hm: (c.hm || now.hm) + (c.day && c.day !== now.date ? ' ' + dm(c.day) : '') };
 }
 /** Bấm nút trong nhóm */
 export async function onAck(X, id) {

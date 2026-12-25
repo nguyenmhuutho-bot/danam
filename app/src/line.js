@@ -21,7 +21,7 @@ export const NHOM = {
   so: 'Đổ số (#doso, #realtime, #cuoingay, #ctnv)', lich: 'Lịch làm việc (#llv)', giao: 'Giao việc, biên bản (#giao, #xong, #bb, #viec)', hoi: 'Tag @bot rồi nói tự nhiên, xem số, nhắc việc, giải trình (#homnay, #congno, #nhac, #gui, #duyet, #nv…)', cv: 'CVQL (#cvql, #quy, #maycu, #chaycvql)',
   viec: 'Tình hình việc (#baocao, #share, #vesinh, #tiktok, #trethang)', fb: 'Bài cần share (#FBsang, #FBchieu, #FB, #xoaFB)'
 };
-const CFG_DEF = { tu: '2027-01-01', nhom: { vp: 1, tt: 1, tb: 1, bc: 1, so: 1, lich: 1, giao: 1, hoi: 1, cv: 1, viec: 0, fb: 0 }, bbGio: '22:00', nhacLine: 1, liff: 0 };
+const CFG_DEF = { tu: '2027-01-01', nhom: { vp: 1, tt: 1, tb: 1, bc: 1, so: 1, lich: 1, giao: 1, hoi: 1, cv: 1, viec: 0, fb: 0 }, bbGio: '22:00', nhacLine: 1, liff: 1 };
 const TTL = 60000, UID = /^U[0-9a-f]{32}$/;
 const now = () => Date.now();
 const all = async (env, sql, ...a) => (await env.DB.prepare(sql).bind(...a).all()).results || [];
@@ -368,14 +368,24 @@ export function lineRoutes(H) {
       return { d, today: t.date, hm: t.hm, viec: await all(env, 'SELECT id,kind,staff,by,text,due,done,donet,files FROM line_viec WHERE done=0 OR (done=1 AND substr(donet,1,10)=?) ORDER BY done, due LIMIT 60', d), bc: await all(env, "SELECT id,hm,label,staff,line,text FROM line_bc WHERE day=? AND del='' ORDER BY id DESC", d), tb: tb.map(x => ({ id: x.id, n: x.n, hm: x.hm, by: x.by, text: x.text, due: x.due, chat: x.chat || '', need: JSON.parse(x.need || '[]').length, dn: x.dn })) };
     },
     'POST /api/line/viec': async (env, req) => { const s = await session(env, req, 2), b = await body(req), t = nowInfo_(); await env.DB.prepare('UPDATE line_viec SET done=?, donet=? WHERE id=? AND done=0').bind(b.huy ? 2 : 1, t.date + ' ' + t.hm, +b.id || 0).run(); return { ok: true, by: s.name }; },
-    /** Nút Đã nắm mở bằng LIFF (trang /liff.html): LINE xác nhận danh tính qua id_token */
+    /** Nút Đã nắm mở bằng LIFF (index.html gốc repo trên GitHub Pages; /liff là bản dự phòng): LINE xác nhận danh tính qua id_token */
     'GET /api/line/liff': async env => { const c = (await new Ctx(env).jsonProp('TB_CFG', {})) || {}; return { id: c.liffId || '', dong: Number(c.liffClose == null ? 2 : c.liffClose) }; },
     'POST /api/line/ack': async (env, req) => {
-      const b = await body(req), G = new Ctx(env), c = Object.assign({}, TB.TB_DEF, (await G.jsonProp('TB_CFG', {})) || {}); if (!c.loginId || !b.token) fail(400, 'Mở lại từ nút trong nhóm LINE.');
-      const r = await fetch('https://api.line.me/oauth2/v2.1/verify', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ id_token: String(b.token), client_id: String(c.loginId) }) }), j = await r.json().catch(() => ({}));
-      if (!r.ok || !UID.test(j.sub || '')) fail(401, 'LINE chưa xác nhận được bạn là ai. Đóng rồi bấm lại nút.');
-      const t = await TB.tbGet(env, +b.dn || 0); if (!t) fail(404, 'Không thấy thông báo này.');
-      const a = await TB.ack(env, t, j.sub, nowInfo_(), c.exSender); return Object.assign({ n: t.n, text: short(t.text, 120) }, a);
+      // trang Đã nắm nằm ở GitHub Pages (index.html gốc repo) nên phải cho phép gọi chéo, lỗi cũng trả kèm header này
+      const tra = (o, status) => new Response(JSON.stringify(o), { status: status || 200, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': 'https://nguyenmhuutho-bot.github.io', 'Cache-Control': 'no-store', Vary: 'Origin' } });
+      try {
+        const b = await body(req), G = new Ctx(env), c = Object.assign({}, TB.TB_DEF, (await G.jsonProp('TB_CFG', {})) || {}); if (!c.loginId || !b.token) fail(400, 'Mở lại từ nút trong nhóm LINE.');
+        const r = await fetch('https://api.line.me/oauth2/v2.1/verify', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ id_token: String(b.token), client_id: String(c.loginId) }) }), j = await r.json().catch(() => ({})), uid = j.sub || '';
+        if (!r.ok || !UID.test(uid)) fail(401, 'LINE chưa xác nhận được bạn là ai. Đóng rồi bấm lại nút.');
+        const t = await TB.tbGet(env, +b.dn || 0); if (!t) fail(404, 'Không thấy thông báo này.');
+        // bạn chưa từng nhắn trong nhóm thì app chưa biết là thành viên: hỏi LINE
+        if (t.kind === 'all' && /^C/.test(t.chat) && !(await env.DB.prepare('SELECT 1 x FROM line_mem WHERE chat=? AND uid=?').bind(t.chat, uid).first())) {
+          const m = await lineApi((await secOf(env)).token, 'GET', 'group/' + t.chat + '/member/' + uid).catch(() => ({}));
+          if (m.j && m.j.userId === uid) await env.DB.batch([env.DB.prepare('INSERT OR IGNORE INTO line_user(uid,name,pic,first,last) VALUES(?,?,?,?,?)').bind(uid, m.j.displayName || j.name || '', m.j.pictureUrl || '', now(), now()), env.DB.prepare('INSERT OR IGNORE INTO line_mem(chat,uid,inn,last) VALUES(?,?,1,?)').bind(t.chat, uid, now())]);
+        }
+        const a = await TB.ack(env, t, uid, nowInfo_(), c.exSender), u = await env.DB.prepare('SELECT staff,name FROM line_user WHERE uid=?').bind(uid).first() || {};
+        return tra(Object.assign({ n: t.n, text: short(t.text, 120), name: u.staff || u.name || j.name || 'Bạn' }, a));
+      } catch (e) { if (!e.status) console.error('line ack', e && e.stack || e); return tra({ error: e.status ? e.message : 'App đang lỗi, thử lại sau ít phút.' }, e.status || 500); }
     },
     /** Hình vòng tròn % trên thẻ 1 người (máy LINE tải về, không cần đăng nhập, không có dữ liệu) */
     'GET /api/line/vong': async (env, req, url) => new Response(await vong(url.searchParams.get('p'), url.searchParams.get('c')), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=31536000, immutable' } }),
