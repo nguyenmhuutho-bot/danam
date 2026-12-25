@@ -1124,7 +1124,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     const pg = d.pg;
     out.push(T('bh', 'Bán hàng PG', 'chart', 'orange', pg ? { sub: pg.chua.length ? 'Chưa có đơn: ' + pg.chua.join(', ') : pg.ca ? 'PG nào cũng đã có đơn' : 'Hôm nay chưa có PG trong ca', v: pg.don, u: 'đơn', bad: !!pg.chua.length && hr >= 15, ok: !pg.chua.length && pg.ca > 0 } : {}));
     const tr = d.tr;
-    out.push(T('tr', 'Tờ rơi', 'map', 'green', tr && tr.dot ? { sub: [tr.dot.ten, tr.photo ? tr.photo + ' ảnh' : '', tr.dup ? tr.dup + ' ảnh trùng' : ''].filter(Boolean).join(' · '), v: tr.dot.n ? ovN(tr.dot.x, tr.dot.n) : tr.dot.sp, u: !tr.dot.n ? 'điểm phát' : tr.dot.tre ? 'tuyến, quá hạn' : 'tuyến xong', ok: tr.dot.n > 0 && tr.dot.x === tr.dot.n, bad: tr.dot.tre || !!tr.dup } : { sub: 'Chưa có đợt phát' }));
+    out.push(T('tr', 'Tờ rơi', 'map', 'green', tr && tr.dot ? { sub: [tr.dot.ten, tr.photo ? tr.photo + ' ảnh' : '', tr.dup ? tr.dup + ' ảnh trùng' : ''].filter(Boolean).join(' · '), v: tr.dot.n ? ovN(tr.dot.x, tr.dot.n) : tr.dot.sp, u: !tr.dot.n ? 'điểm phát' : tr.dot.tre ? 'quá hạn' : 'tuyến', ok: tr.dot.n > 0 && tr.dot.x === tr.dot.n, bad: tr.dot.tre || !!tr.dup } : { sub: 'Chưa có đợt phát' }));
     const k = window.B4 && B4.kpi && B4.kpi();
     out.push(T('db', 'Doanh số tháng', 'rise', 'indigo', k ? { v: (k.pct || 0) + '%', u: 'đạt', ok: k.pctDk >= 100, bad: k.pctDk && k.pctDk < 80 } : {}));
     const st = S.state;
