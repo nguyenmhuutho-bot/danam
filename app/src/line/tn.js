@@ -1,5 +1,5 @@
 // Bot LINE · hiểu câu nói tự nhiên bằng từ khoá (không đọc ghi dữ liệu, không gọi AI). Thử: node app/tools/thu-line.mjs
-// hieu(câu, {staff, tagged, now, ctx, gt}) → {k: 'xem'|'loc'|'mon'|'nv'|'doi'|'gt'|'lenh'|'gui'|'gan'|'duyet'|'nhac'|'huy'|'hoilai', …} hoặc null (nhờ AI chọn).
+// hieu(câu, {staff, tagged, now, ctx, gt}) → {k: 'xem'|'loc'|'mon'|'nv'|'doi'|'gt'|'lenh'|'gui'|'gan'|'duyet'|'nhac'|'huy'|'hoilai', …} hoặc null (nhờ AI đọc, xem ai.js).
 import { fold, norm, parseStaff, parseDue, findDay } from './core.js';
 
 const GTW = '(?:giai trinh|phan hoi|tra loi|giai thich|bao cao lai|bao lai|rep)';
@@ -46,11 +46,13 @@ export function catDoi(text, now, chat) {
 }
 
 const CHUDE = [
+  ['gopy', /gop y/], ['snv', /so nhac|nhac viec|khach hen|hen khach/], ['dk', /dinh ky/], ['kehoach', /ke hoach/], ['vtb', /\bvtb\b|don (nho )?vung|vung (tra loi|chua|da|rep)|nho vung/],
+  ['phancong', /phan cong|8 ?nttt|\bmxh\b|\bbcnb\b|ai (la |lam )?leader/], ['tuan', /(so sanh|so voi).*tuan|\bso (voi )?(2 |hai )?tuan|tuan nay (so|ban|doanh|tang|giam)|tuan truoc (ban|doanh)|tang truong/],
   ['homnay', /can xu ly|tinh hinh|co gi (moi|can|khong|ko|k|chua|gap)|^co gi$|hom nay co gi|tong hop|tong quan|viec gi (dang|can)/],
   ['quyst', /quy (sieu thi|st)\b|so du|khoan chi|thu quy/], ['quy', /giu tien|cam tien|tien mat|kiem quy|nop tien|tien (nv|nhan vien)|giu bao nhieu/],
   ['congno', /cong no|chua thu|con no(?! viec)|don no|no tien|no bill|nop bill/], ['don', /chua gan|don giao|don (hang )?chua|gan don/],
   ['event', /\bevent\b/], ['khach', /khach.*(cho|nhan|hoi|inbox|tra loi|rep|phan hoi)|(tra loi|rep|phan hoi) khach|tin nhan|inbox|hop thu/],
-  ['cuoica', /cuoi ca|thu ngan|leader|ban giao ca|bao cao kho|\bkho\b/], ['kiemke', /kiem ke/], ['toroi', /to roi|roadshow|phat to\b/], ['vpp', /\bvpp\b|van phong pham/],
+  ['bg', /bao gia/], ['cuoica', /cuoi ca|thu ngan|leader|ban giao ca|bao cao kho|\bkho\b/], ['kiemke', /kiem ke/], ['toroi', /to roi|roadshow|phat to\b/], ['vpp', /\bvpp\b|van phong pham/],
   ['camket', /cam ket/], ['chuyencan', /chuyen can/], ['tuongtac', /tuong tac|im lang|im re|nhan nhieu/],
   ['vipham', /vi pham|bi (ghi )?loi|bi phat|so loi|(co|may|bao nhieu|bi) loi|loi (gi|nao|thang|tuan)|danh sach loi|ai loi/],
   ['viec', /bien ban|viec (da |duoc )?giao|viec (dang |con )?cho|giao viec/], ['danam', /(da|chua) nam( thong bao)?/],
@@ -105,7 +107,7 @@ export function hieu(raw, o) {
   if (/^(huy|hoan tac|go|thu hoi|rut lai)( bo| lai| lenh| viec| cai| tin)*( vua (roi|nay|xong))?$/.test(s0)) return { k: 'huy' };
 
   /* ---------- nối tiếp chuyện giải trình ---------- */
-  const veKhach = /khach/.test(s0) && !/giai trinh/.test(s0);
+  const veKhach = /khach|\bvung\b/.test(s0) && !/giai trinh/.test(s0);
   if (doi1 && !veKhach) {
     if (/\b(ai|ban nao|nhung ai|may ban|con ai|nguoi nao)\b.*\b(chua|khong|ko)\b.*\b(giai trinh|phan hoi|tra loi|giai thich|bao lai|rep)/.test(s0)) return /ghi (nhan )?loi|phat/.test(s0) ? { k: 'gt', act: 'ghi' } : { k: 'gt', act: 'chua', nhac: /nhac/.test(s0) ? 1 : 0 };
     if (/\b(ai|ban nao|nhung ai)\b.*\btre\b/.test(s0) && /giai trinh/.test(s0)) return { k: 'gt', act: 'tre' };
@@ -157,7 +159,7 @@ export function hieu(raw, o) {
   const mem = DAU.exec(s0);
   if (mem && !new RegExp('giai trinh|vi sao|tai sao|ly do').test(s0)) { s = s0.slice(mem[0].length); t = t.slice(mem[0].length > t.length ? 0 : mem[0].length); }
   else if (!veKhach) { const d = catDoi(goc, now); if (d.doi) { doi = true; due = d.due; t = d.rest; s = norm(t).replace(/[,;!?]+/g, ' ').replace(/\s+/g, ' ').trim(); } }
-  const ng = ngayOf(s, now && now.date), fd = now ? findDay(t, now.date) : null, P = phanTram(s), kq = r => Object.assign(r, doi ? { doi: 1, due, nd: r.nd || t } : {});
+  const ng = ngayOf(s, now && now.date), fd = now ? findDay(t, now.date) : null, P = /bao gia|so nhac|nhac viec|dinh ky|ke hoach|gop y/.test(s) ? null : phanTram(s), kq = r => Object.assign(r, doi ? { doi: 1, due, nd: r.nd || t } : {});
   // thi đua 1 môn: "thi đua máy lạnh ai còn 0%"
   if ((m = /(?:thi dua|\bmon)\s+(.+?)(?=\s+(?:ai|ban nao|nhung ai|con|duoi|tren|chua|hom|thang|thi)\b|$)/.exec(s)) && !/^(ai|con|duoi|tren|chua|hom|thang|nhan vien|nv|sao|the nao|cua|toi dau|dat)\b/.test(m[1]) && !co) { const z = /(\d{1,3})\s*%/.exec(s); return kq({ k: 'mon', mon: m[1], op: /tren|hon|dat\b/.test(s) && !/chua|duoi/.test(s) ? '>' : '<', so: z ? (+z[1] || 1) : /chua ban|bang 0|con 0/.test(s) ? 1 : 100 }); }
   if (P && !co) return kq({ k: 'loc', d: fd && ng === 'nay' && fd.date !== now.date ? fd.date : ng, op: P.op, so: P.so });
@@ -166,7 +168,7 @@ export function hieu(raw, o) {
     if (doi) return { k: 'doi', ten: N.ten, due, nd: cauDoi(goc, tagged, staff), so: /thap|yeu|kem|it|doanh|ban|target|%|so\b/.test(s0) };
     if (cd === 'lich') return { k: 'xem', cd: 'lich', a: N.ten[0] + (/sau/.test(s) ? ' tuần sau' : ''), ten: N.ten };
     if (cd === 'vipham') return { k: 'xem', cd, a: N.ten[0] + (/tuan/.test(s) ? ' tuan' : ''), ten: N.ten };
-    if (['quy', 'congno', 'khach', 'kiemke', 'camket', 'chuyencan', 'don'].indexOf(cd) >= 0) return { k: 'xem', cd, ten: N.ten };
+    if (['quy', 'congno', 'khach', 'kiemke', 'camket', 'chuyencan', 'don', 'snv', 'bg', 'dk'].indexOf(cd) >= 0) return { k: 'xem', cd, ten: N.ten };
     if (!cd || ['realtime', 'doso', 'homnay', 'ctnv', 'viec', 'baocao', 'cuoingay'].indexOf(cd) >= 0) { const c = norm(N.con).replace(/[?!.,]/g, ''); if (cd || !c || /the nao|sao|ho so|hom nay|thang|ban|bao nhieu|roi|dau|con|xem|cua|thong tin/.test(c)) return { k: 'nv', ten: N.ten, day: /ho so/.test(s) ? 1 : 0 }; }
   } else if (N.err && !cd) return { k: 'hoilai', t: N.err };
   if (doi) {
@@ -189,7 +191,13 @@ export function hieu(raw, o) {
     if (['vipham', 'tuongtac'].indexOf(ctx.cd) >= 0) return { k: 'xem', cd: ctx.cd, a: x };
   }
 
+  /* ---------- việc phải mở app ---------- */
+  if (/\b(in|lam|tao|soan)\b.*\bpopup\b|^popup\b|\bin (tem|bang)? ?gia\b/.test(s)) return { k: 'mo', m: 'popup' }; if (/^(xep|chia) (ca|lich)\b/.test(s)) return { k: 'mo', m: 'xepca' };
+  if (/^(lap|lam|tao|soan|viet|len) .*bao gia|^bao gia (cho )?khach/.test(s)) return { k: 'mo', m: 'bg' }; if (/^(tao|chia|len|mo) .*kiem ke/.test(s)) return { k: 'mo', m: 'kiemke' };
+
   /* ---------- xem số ---------- */
+  if (cd === 'phancong') return { k: 'xem', cd, a: /tuan sau/.test(s) ? 'sau' : fd && !/tuan/.test(s) ? fd.date : '' };
+  if (cd === 'tuan') return { k: 'xem', cd, a: /^tuan truoc|cua tuan truoc/.test(s) ? 'truoc' : '' };
   if (cd === 'hoiquy') return { k: 'hoilai', t: 'Anh hỏi quỹ nào? Nói "tiền NV giữ" hoặc "quỹ siêu thị".' };
   if (cd === 'lich') return { k: 'xem', cd, a: /tuan sau/.test(s) ? 'tuan sau' : /tuan truoc/.test(s) ? 'tuan truoc' : /tuan/.test(s) ? 'tuan' : fd ? fd.date.slice(8) + '/' + fd.date.slice(5, 7) : '' };
   if (cd === 'vipham' || cd === 'tuongtac') return { k: 'xem', cd, a: /tuan truoc/.test(s) ? 'tuan truoc' : /tuan/.test(s) ? 'tuan' : (m = /thang \d+/.exec(s)) ? m[0] : /thang truoc/.test(s) ? 'thang truoc' : /hom qua/.test(s) ? 'homqua' : /hom nay/.test(s) ? 'homnay' : '' };

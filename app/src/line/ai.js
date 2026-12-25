@@ -1,0 +1,128 @@
+// Bot LINE · câu lạ (từ khoá trong tn.js không nhận ra) thì nhờ Gemini đọc và CHỌN việc trong danh sách chức năng của app.
+// AI chỉ trả về tên việc + phần trích từ câu. docAi() kiểm lại tên người, mã số, giờ hạn, nội dung với dữ liệu thật rồi mới đổi sang dạng o của lam(). Ngoài danh sách = từ chối.
+import { norm, fold, dm, dueTxt, nm } from './core.js';
+import { timTen } from './tn.js';
+import { addDays_, dateLabel_ } from '../gas/core.js';
+import { HOI } from './so.js';
+
+/** Màn chỉ làm được trong app: bot gửi nút mở đúng màn */
+export const MO = { popup: ['In popup giá', '/#popup'], xepca: ['Xếp ca tự động', '/#xepca'], bg: ['Lập báo giá', '/#bg'], kiemke: ['Kiểm kê', '/#kk'], vpp: ['Đặt VPP', '/#vpp'], quyst: ['Quỹ siêu thị', '/#qst'], lich: ['Lịch làm việc', '/#lich'], phancong: ['Phân công', '/#pc'], baohanh: ['Bảo hành khách', '/#pbh'], toroi: ['Tờ rơi', '/#tr=ks'], cuoica: ['Cuối ca', '/#chotca'], camket: ['Cam kết', '/#camket'], snv: ['Sổ nhắc việc', '/#snv'], congno: ['Công nợ', '/#cn'], khach: ['Tin nhắn khách', '/#chat'], kehoach: ['Kế hoạch tháng', '/#kehoach'], vtb: ['VTB - CV QL', '/#vtb'], solieu: ['Số liệu', '/#db'], line: ['Cài đặt Bot LINE', '/#line'] };
+const MOT = { popup: 'in popup, in giá, in tem', xepca: 'xếp ca tuần mới', bg: 'lập báo giá cho khách', kiemke: 'tạo, chia kỳ kiểm kê', vpp: 'đặt văn phòng phẩm', quyst: 'chi, thu, duyệt chi quỹ', lich: 'sửa lịch, đăng ký OFF', phancong: 'đổi người trực MXH, 8NTTT', baohanh: 'gửi thông tin bảo hành cho khách', toroi: 'chia tuyến, đợt phát', cuoica: 'gửi bảng cuối ca', camket: 'xử lý cam kết', snv: 'thêm việc phải nhớ với khách', congno: 'giao đơn nợ cho người khác', khach: 'trả lời khách', kehoach: 'soạn, duyệt kế hoạch tháng', vtb: 'nhờ vùng', solieu: 'up ảnh số liệu', line: 'cài đặt bot' };
+const TO = ['all', 'now', 'sang', 'toi', 'nv', 'pg', 'ca1', 'ca2', 'ca3', 'ca4', 'ca5', 'ca6'], co = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+/** Che SĐT, mã đơn, số dài trước khi gửi ra ngoài */
+export function che(t) {
+  const S = []; const s = String(t).replace(/\b0\d{4}SO\d+\b|(?:\+84|\b0)(?:[\s.\-]?\d){8,10}\b|\d{5,}/gi, x => { S.push(x); return '[SO' + S.length + ']'; });
+  return { s, S, mo: v => String(v == null ? '' : v).replace(/\[SO(\d+)\]/g, (a, i) => S[i - 1] || '') };
+}
+
+export function cauLenh(X, q, ctx, gt, cho) {
+  const C = ctx || {}, cu = [].concat(C.q || []).slice(-3);
+  return `Bạn đọc câu quản lý siêu thị nhắn cho bot trong nhóm LINE và đổi thành 1 việc bot làm được. Bot CHỈ làm việc trong app của siêu thị. Bạn không trả lời câu hỏi, không tự nghĩ tên người, số liệu hay nội dung.
+Bây giờ: ${dateLabel_(X.now.date)} (${X.now.date}) ${X.now.hm}.
+Nhân viên (chép đúng y tên trong danh sách): ${X.staff.join(', ')}.
+Chữ [SO1], [SO2]… là số đã che, giữ nguyên.
+
+"viec" là 1 trong các chữ sau:
+- xem: xem số liệu, tình hình 1 mục ("muc"). muc:
+${Object.keys(HOI).map(k => '    ' + k + ': ' + HOI[k]).join('\n')}
+- loc: lọc nhân viên theo % doanh thu ("op": "<" dưới, ">" từ, "bot" thấp nhất, "top" cao nhất, "het" tất cả; "so": số % hoặc số người; "ngay": hom nay | hom qua | thang | YYYY-MM-DD)
+- giaitrinh: đòi người ta giải trình, trả lời, nói lý do. Kèm "ten", hoặc "nhom", hoặc "muc" (những bạn đang vướng ở mục đó), hoặc "op" + "so" + "ngay" (những bạn dưới bao nhiêu %)
+- xemgiaitrinh: hỏi về các yêu cầu giải trình đang mở ("muc": chua ai chưa trả lời | roi ai trả lời rồi | tong tất cả | dong đóng lại | bo bỏ qua "ten")
+- loi: ghi lỗi, ghi vi phạm cho "ten", "nd" là lỗi gì
+- nhacnho: ghi 1 lần nhắc nhở vào sổ cho "ten", chỉ khi câu nói rõ là ghi nhắc nhở
+- giao: giao 1 việc cho "ten", "nd" là việc gì, "han" nếu có
+- nhac: nhắc làm việc. Nhắc về 1 mục thì "muc" (công nợ, giữ tiền, vệ sinh…), nhắc việc riêng thì "ten" + "nd"
+- gui: gửi, nhắn, dặn, báo 1 tin cho "ten" hoặc "nhom" (all cả siêu thị | now đang trong ca | sang ca sáng | toi ca tối, ca chiều | nv | pg | ca1…ca6), "nd" là nội dung tin
+- thongbao: đăng thông báo cho cả nhóm LINE bấm Đã nắm, "nd", "han" nếu có
+- gan: gán đơn giao "ma" cho "ten"
+- duyet, tuchoi: duyệt hoặc từ chối đơn OFF / khiếu nại đang chờ ("muc": off | kn, "ten", "nd" là lý do từ chối, "so": mã khiếu nại)
+- huy: gỡ việc bot vừa làm
+- mo: việc phải mở app mới làm được, "muc": ${Object.keys(MOT).map(k => k + ' ' + MOT[k]).join(' | ')}
+- hoi: thuộc việc bot làm được nhưng câu còn thiếu hoặc có 2 cách hiểu; "hoi" = 1 câu hỏi lại thật ngắn, không xưng hô
+- ngoai: không nằm trong các việc trên (thời tiết, kiến thức chung, chuyện phiếm, tính toán, viết văn, dịch, tin tức…)
+
+Trả đúng 1 JSON: {"viec":"","muc":"","ten":[],"nhom":"","nd":"","han":"","ngay":"","op":"","so":0,"ma":[],"hoi":""}
+Luật:
+- "ten" chỉ gồm người câu này nhắc tới, hoặc người ở câu trước khi câu này nói tiếp ("mấy bạn đó", "bỏ Linh ra"). Không ai được nhắc tới thì để [].
+- "nd" chép lại chữ trong câu, chỉ bỏ phần gọi bot, tên người nhận và phần hạn; được sửa chính tả, không thêm ý.
+- "han" dạng YYYY-MM-DD HH:MM, chỉ khi câu có nói giờ hoặc ngày hạn.
+- "ngay" với xem: YYYY-MM-DD, hoặc: hom nay | hom qua | tuan | tuan truoc | tuan sau | thang | thang truoc.
+- Hỏi để biết thì dùng xem / loc. Chỉ chọn việc ghi, gửi, nhắc, giao khi câu ra lệnh rõ.
+- Phân vân thì dùng hoi.
+${cu.length ? 'Các câu trước (cũ tới mới): ' + JSON.stringify(cu) + '\n' : ''}${C.ng && C.ng.length ? 'Người ở câu trước: ' + C.ng.join(', ') + '\n' : ''}${gt ? 'Đang có yêu cầu giải trình chưa đóng.\n' : ''}${cho ? 'Đang chờ quản lý bấm Gửi (nếu câu này sửa lại thì trả về việc đó đầy đủ sau khi sửa): ' + JSON.stringify(cho) + '\n' : ''}Câu cần đọc: ${JSON.stringify(q)}`;
+}
+
+const HL = t => ({ k: 'hoilai', t }), chuoi = (v, n) => String(v == null ? '' : v).normalize('NFC').replace(/\r/g, '').trim().slice(0, n || 200);
+const goc1 = n => norm(n.replace(/\s*\(.*\)\s*$/, '')), tu = s => fold(s).replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+/** r = JSON của AI → o cho lam(), đã kiểm. E = {staff, tagged, now, ctx, gt, cho} */
+export function docAi(r, q, E) {
+  r = r && !Array.isArray(r) && typeof r === 'object' ? r : {}; const now = E.now, C = E.ctx || {}, cho = E.cho || null, tg = E.tagged || [], v = chuoi(r.viec, 20).toLowerCase(), muc = chuoi(r.muc, 20).toLowerCase(), fq = ' ' + tu(q).join(' ') + ' ';
+  if (v === 'ngoai') return { k: 'ngoai' }; if (v === 'huy') return { k: 'huy' };
+  if (v === 'hoi') { const h = chuoi(r.hoi, 160).replace(/\s+/g, ' '); return HL(h && !/https?:/.test(h) ? h : 'Câu này chưa đủ ý. Nói rõ thêm ai, việc gì giúp bot.'); }
+  /* tên người: phải có thật và câu (hoặc câu trước) có nhắc */
+  const T = timTen(q, [], E.staff), truoc = [].concat(C.ng || [], (cho && cho.ten) || []); let ten = tg.length ? tg.slice() : [], la = [];
+  if (!tg.length) for (const x of [...new Set([].concat(r.ten || []).map(y => chuoi(y, 40)).filter(Boolean))].slice(0, 40)) {
+    const n = E.staff.find(y => y === x) || E.staff.filter(y => fold(y) === fold(x))[0]; if (!n) { la.push(x); continue; }
+    if (T.ten.indexOf(n) >= 0 || truoc.indexOf(n) >= 0) { ten.push(n); continue; }
+    const g = goc1(n); if (fq.indexOf(' ' + g + ' ') < 0) { la.push(x); continue; }
+    if (E.staff.filter(y => goc1(y) === g).length > 1) return HL(T.err || 'Có nhiều bạn tên ' + x.replace(/\s*\(.*$/, '') + '. Ghi kèm 3 số cuối mã hoặc tag thẳng bạn đó.'); ten.push(n);
+  }
+  const canTen = ['loi', 'nhacnho', 'giao', 'gui', 'gan', 'giaitrinh', 'nhac'].indexOf(v) >= 0; if (canTen && la.length) return HL('Chưa rõ "' + la.join(', ') + '" là bạn nào. Gõ lại tên hoặc tag thẳng bạn đó.');
+  /* nội dung: phải lấy từ câu */
+  const nd = chuoi(r.nd, 1500), W = tu(nd), nguon = new Set(tu(q + ' ' + (C.nd || '') + ' ' + ((cho && cho.nd) || ''))), ndOk = W.length > 0 && W.filter(w => nguon.has(w)).length / W.length >= 0.7;
+  /* hạn */
+  let due = ''; const h = chuoi(r.han, 20).replace('T', ' '); if (h) { if (!/^\d{4}-\d{2}-\d{2} ([01]\d|2[0-3]):[0-5]\d$/.test(h) || isNaN(Date.parse(h.slice(0, 10)))) return HL('Hạn mấy giờ, ngày nào?'); if (h <= now.date + ' ' + now.hm) return HL('Hạn ' + dueTxt(h, now.date) + ' đã qua. Cho hạn khác giúp bot.'); if (h.slice(0, 10) <= addDays_(now.date, 60)) due = h; }
+  const hanChu = due ? ' trước ' + due.slice(11) + ' ' + dm(due.slice(0, 10)) : '', nhom = TO.indexOf(chuoi(r.nhom, 6)) >= 0 ? chuoi(r.nhom, 6) : '', so = Math.max(0, Math.min(1e6, Math.round(+r.so) || 0));
+  const ng = norm(chuoi(r.ngay, 20)), iso = /^\d{4}-\d{2}-\d{2}$/.test(ng) && !isNaN(Date.parse(ng)) ? ng : ng === 'hom nay' ? now.date : ng === 'hom qua' ? addDays_(now.date, -1) : '';
+  const loc = () => { const op = ['<', '>', 'bot', 'top', 'het'].indexOf(r.op) >= 0 ? r.op : ''; if (!op) return null; if (iso > now.date) return HL('Ngày đó chưa có số.'); const d = /^thang/.test(ng) ? 'thang' : !iso || iso === now.date ? 'nay' : iso === addDays_(now.date, -1) ? 'qua' : iso; if ((op === '<' || op === '>') && !so) return HL('Lọc theo bao nhiêu phần trăm?'); return { k: 'loc', d, op, so: op === 'het' ? 0 : op === 'bot' || op === 'top' ? Math.min(40, so || 3) : Math.min(500, so) }; };
+  const xem = () => {
+    if (!co(HOI, muc)) return null; const o = { k: 'xem', cd: muc, a: '' }; if (ten.length) o.ten = ten;
+    if (muc === 'nv') return ten.length ? { k: 'nv', ten } : HL('Xem số của bạn nào?'); if (muc === 'hoso') return ten.length ? { k: 'nv', ten: [ten[0]], day: 1 } : HL('Xem hồ sơ bạn nào?');
+    if (['realtime', 'cuoingay'].indexOf(muc) >= 0) { if (ten.length) return { k: 'nv', ten }; if (iso && iso < now.date) return { k: 'loc', d: iso === addDays_(now.date, -1) ? 'qua' : iso, op: 'het', so: 0 }; }
+    if (muc === 'doso' && ten.length) return { k: 'nv', ten };
+    if (muc === 'lich') o.a = ten.length ? ten[0] + (ng === 'tuan sau' ? ' tuần sau' : '') : /^tuan/.test(ng) ? ng : iso ? iso.slice(8) + '/' + iso.slice(5, 7) : '';
+    if (muc === 'vipham' || muc === 'tuongtac') o.a = muc === 'vipham' && ten.length ? ten[0] + (ng === 'tuan' ? ' tuan' : '') : ng === 'hom qua' ? 'homqua' : ng === 'hom nay' ? 'homnay' : /^(tuan|tuan truoc|thang truoc)$/.test(ng) ? ng : '';
+    if (muc === 'phancong') o.a = ng === 'tuan sau' ? 'sau' : iso; if (muc === 'tuan') o.a = ng === 'tuan truoc' ? 'truoc' : ''; return o;
+  };
+  if (v === 'xem') return xem() || HL('Muốn xem mục nào? Gõ #help để xem các mục.');
+  if (v === 'loc') return loc() || HL('Lọc theo bao nhiêu phần trăm?');
+  if (v === 'mo') return co(MO, muc) ? { k: 'mo', m: muc } : { k: 'ngoai' };
+  if (v === 'giaitrinh') {
+    if (ten.length) return { k: 'doi', ten, due, nd: ndOk ? nd : C.nd || q, so: 0 }; if (nhom) return { k: 'doi', nhom, due, nd: ndOk ? nd : q };
+    const o = r.op ? loc() : xem(); if (o && o.k === 'hoilai') return o; return o && (o.k === 'loc' || o.k === 'xem') && ['lich', 'phancong', 'tuan', 'gopy', 'kehoach', 'vtb', 'viec', 'tuongtac', 'danam', 'ctnv', 'duyet', 'bg'].indexOf(o.cd) < 0 ? Object.assign(o, { doi: 1, due, nd: ndOk ? nd : q }) : HL('Cần bạn nào giải trình?');
+  }
+  if (v === 'xemgiaitrinh') { const act = ['chua', 'roi', 'tong', 'dong', 'bo'].indexOf(muc) >= 0 ? muc : 'tong'; if (act === 'bo') return ten.length ? { k: 'gt', act, ten } : HL('Bỏ qua bạn nào?'); return { k: 'gt', act }; }
+  if (v === 'loi' || v === 'nhacnho') { if (!ten.length) return HL('Ghi cho bạn nào?'); if (!ndOk) return HL('Ghi ' + ten.join(', ') + ' lỗi gì?'); return { k: 'lenh', key: v === 'loi' ? 'loi' : 'nhac', args: nd, tg: ten, due }; }
+  if (v === 'giao') { if (!ten.length) return HL('Giao cho bạn nào?'); if (!ndOk) return HL('Giao ' + ten.join(', ') + ' việc gì?'); return { k: 'lenh', key: 'giao', args: nd + hanChu, tg: ten }; }
+  if (v === 'thongbao') return ndOk ? { k: 'lenh', key: 'trienkhai', args: nd + (due ? ', hạn ' + due.slice(11) + ' ' + dm(due.slice(0, 10)) : '') } : HL('Thông báo nội dung gì?');
+  if (v === 'gui') { if (!ten.length && !nhom) return HL('Gửi cho ai? Nói tên, hoặc: ca sáng, ca tối, cả siêu thị.'); return ndOk ? { k: 'gui', to: ten.length ? ten : nhom, nd: nd + (due && !/\d/.test(nd) ? hanChu : '') } : HL('Gửi nội dung gì?'); }
+  if (v === 'nhac') { if (co(HOI, muc) && !(ten.length && ndOk && ['quy', 'congno', 'kiemke', 'camket', 'snv', 'dk', 'cuoica'].indexOf(muc) < 0)) return { k: 'nhac', cd: muc, ten, nd: ndOk ? nd : '' }; if (!ten.length) return HL('Nhắc ai, việc gì?'); return ndOk ? { k: 'nhac', cd: '', ten, nd } : HL('Nhắc ' + ten.join(', ') + ' việc gì?'); }
+  if (v === 'gan') { const ma = [].concat(r.ma || []).map(x => String(x).replace(/\D/g, '')).filter(x => x.length >= 4 && String(q).replace(/[\s.]/g, '').indexOf(x) >= 0); if (!ma.length) return HL('Gán đơn nào? Gõ 6 số cuối mã đơn.'); return { k: 'gan', ma, ten }; }
+  if (v === 'duyet' || v === 'tuchoi') return { k: 'duyet', ok: v === 'duyet', loai: muc === 'kn' || muc === 'off' ? muc : '', ten, so: new RegExp('(^|\\D)' + so + '(\\D|$)').test(q) ? so : 0, het: /\b(het|tat ca|ca)\b/.test(norm(q)), ly: v === 'tuchoi' && ndOk ? nd : '' };
+  return null;
+}
+/** Việc AI chọn mà gửi tới nhiều người (hoặc ghi, duyệt hàng loạt) thì phải bấm Gửi mới đi */
+export const canBam = o => o.k === 'gui' ? !Array.isArray(o.to) || o.to.length > 1 : o.k === 'nhac' ? o.ten.length !== 1 : o.k === 'doi' ? !!o.nhom || o.ten.length > 1 : (o.k === 'loc' || o.k === 'xem') ? !!o.doi : o.k === 'lenh' ? o.key === 'trienkhai' : o.k === 'duyet' ? !!o.het : false;
+
+/** Câu có chữ ra lệnh mà từ khoá lại hiểu thành câu xem số → nên để AI đọc lại */
+export function ngo(t, o) {
+  if (!o || ['xem', 'nv', 'loc'].indexOf(o.k) < 0) return false; const s = norm(t).replace(/tin nhan|nhan vien|khach nhan|nhan nhieu|nhan tin (cho|chua)/g, ' ');
+  return /\b(nhan|gui|dan|keu|nhac|bao|hoi|giuc|thuc) (giup |ho |dum |lai )?(anh |em |chi )?(cho |voi )?(may (dua|ban|em)|cac|ca|moi|tui|nhung|team|dua|ban|anh em)\b/.test(s) && !/gui (kiem quy|bao cao|so|lich|doanh)/.test(s) || /\b(tao|soan|dang|viet) (giup |cho )?(anh |chi )?(1 |mot |cai )*(tin|thong bao|bai)\b/.test(s) || /\b(pho bien|truyen dat|nhan nhu|loan bao|noi lai (cho|voi))\b/.test(s) || s.split(' ').length > 22;
+}
+export const HU = 'Việc này ngoài app, bot không làm được. Bot chỉ xem số, nhắc, giao việc, thông báo trong app của siêu thị. Gõ #help để xem hết.';
+
+/** Hỏi Gemini. → {o} hoặc {loi: 1} */
+export async function hieuAi(X, q, ctx, gt, cho) {
+  const M = che(q.slice(0, 1200)), c2 = cho ? { ten: cho.ten || (Array.isArray(cho.to) ? cho.to : cho.tg), nd: cho.nd || cho.args } : null; let r;
+  const sach = o => o == null ? o : JSON.parse(che(JSON.stringify(o)).s), C = sach(ctx ? { q: ctx.q, ng: ctx.ng } : null);
+  try { r = await Promise.race([X.H.DASH._gemini(X.env, cauLenh(X, M.s, C, gt, cho && sach(cho)), '', '', 2).then(x => x.r), new Promise((a, b) => setTimeout(() => b(new Error('quá 20 giây')), 20000))]); } catch (e) { console.warn('line ai', e && e.message); return { loi: 1 }; }
+  if (r && typeof r === 'object') { ['nd', 'hoi'].forEach(k => { r[k] = M.mo(r[k]); }); r.ma = [].concat(r.ma || []).map(M.mo); }
+  const o = docAi(r, q, { staff: X.staff, tagged: X.tagged, now: X.now, ctx, gt, cho: c2 }); return { o, r, che: M.s };
+}
+/** Thẻ xem trước của việc đang chờ bấm */
+export function theCho(X, o, id, ca) {
+  const V = { gui: 'GỬI TIN', nhac: 'NHẮC VIỆC', doi: 'ĐÒI GIẢI TRÌNH', loc: 'ĐÒI GIẢI TRÌNH', xem: 'ĐÒI GIẢI TRÌNH', lenh: 'THÔNG BÁO CẢ NHÓM', duyet: o.ok ? 'DUYỆT TẤT CẢ' : 'TỪ CHỐI TẤT CẢ' }, ten = Array.isArray(o.to) ? o.to : o.ten || [], to = !Array.isArray(o.to) && o.to || o.nhom;
+  const L = { '<': 'Bạn dưới ' + o.so + '%', '>': 'Bạn từ ' + o.so + '%', bot: o.so + ' bạn thấp nhất', top: o.so + ' bạn cao nhất', het: 'Cả siêu thị' }, ai = ten.length ? ten.length + ' bạn' : to ? ca[to][0].toUpperCase() + ca[to].slice(1) : o.k === 'loc' ? L[o.op] : o.k === 'lenh' ? 'Cả nhóm' : o.k === 'duyet' ? 'Mọi đơn chờ' : 'Bạn đang vướng', nd = o.k === 'lenh' ? o.args : o.nd || '';
+  return { t: 'XEM TRƯỚC · ' + V[o.k], big: ai, sub: 'Chưa gửi. Bấm Gửi thì bot mới gửi.', note: [nd, o.cd ? 'Mục: ' + (HOI[o.cd] || o.cd) : '', o.due ? 'Hạn ' + dueTxt(o.due, X.now.date) : ''].filter(Boolean).join('\n') || ' ', rows: ten.length ? ten.slice(0, 10).map(n => ({ n, pic: X.pic[n] || '' })) : [], trong: ' ', btns: [{ l: 'Gửi', h: 'gửi đi mã ' + id }, { l: 'Bỏ', h: 'bỏ đi mã ' + id }] };
+}

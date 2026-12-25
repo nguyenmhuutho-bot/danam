@@ -7,6 +7,7 @@ import * as GT from './gt.js';
 import * as VP from './vp.js';
 import * as TB from './tb.js';
 import * as SO from './so.js';
+import { MO, HU } from './ai.js';
 import { rosterDay, pickGroup } from '../roster.js';
 import { maMap } from '../dash.js';
 import { addDays_ } from '../gas/core.js';
@@ -62,8 +63,10 @@ export async function lam(X, o, goc, runKey) {
     if (o.k !== 'xem' || NV_DUOC.indexOf(o.cd) < 0) return o.k === 'lenh' && o.key === 'help' ? runKey('#help', '') : chan();
   }
   const tat = o.k === 'xem' && NHOMLENH[o.cd]; if (tat && !X.cfg.nhom[tat]) return X.say('Phần này đang tắt trong cài đặt Bot LINE.');
-  if (['xem', 'loc', 'mon', 'nv', 'hoilai'].indexOf(o.k) >= 0 || o.k === 'gt' && ['chua', 'roi', 'ai', 'tre', 'tong'].indexOf(o.act) >= 0) X.chiXem = 1;   // chỉ xem thì không cần chữ [Thử]
+  if (['xem', 'loc', 'mon', 'nv', 'hoilai', 'ngoai', 'mo'].indexOf(o.k) >= 0 || o.k === 'gt' && ['chua', 'roi', 'ai', 'tre', 'tong'].indexOf(o.act) >= 0) X.chiXem = 1;   // chỉ xem thì không cần chữ [Thử]
   if (o.k === 'hoilai') return X.say(o.t);
+  if (o.k === 'ngoai') return X.say(HU);
+  if (o.k === 'mo') return X.reply([the({ t: 'LÀM TRONG APP', big: MO[o.m][0], sub: 'Việc này bot không làm trong LINE được', trong: 'Bấm nút dưới để mở đúng màn trong app.', btns: [{ l: 'Mở app', u: MO[o.m][1] }] }, X)]);
   if (o.k === 'gt') { if (o.act === 'ghi') return ghiLoi(X); return GT.hoi(X, o); }
   if (o.k === 'loc' || o.k === 'mon') {
     const K = o.k === 'mon' ? await mon(X, o) : await loc(X, o); await X.nho({ k: o.k, cd: 'realtime', d: o.d, op: o.op, so: o.so });
@@ -75,7 +78,7 @@ export async function lam(X, o, goc, runKey) {
     const K = o.so && ten.length === 1 ? await nguoi(X, ten[0]).catch(() => null) : null; return doi(X, ten, chuan(o.nd), o.due, K && !/chưa có/i.test(K.the.sub) ? K : null);
   }
   if (o.k === 'xem') return xem(X, o, runKey);
-  if (o.k === 'lenh') return lenh(X, o, runKey);
+  if (o.k === 'lenh') { if (o.tg) X.tagged = o.tg; return lenh(X, o, runKey); }
   if (o.k === 'nhac') return nhac(X, o);
   if (o.k === 'gui') return gui(X, o);
   if (o.k === 'gan') return ganDon(X, o);
@@ -114,7 +117,7 @@ async function ghiLoi(X) {
 const guiApp = (X, n, title, body, kind, url) => X.notify({ kind, title, body, url, staff: [n], admin: false, force: true });
 /** nhắc công nợ · nhắc nộp tiền · nhắc Vũ mang thẻ tên */
 async function nhac(X, o) {
-  if (!o.cd || ['homnay', 'realtime', 'doso', 'lich', 'ctnv', 'cuoingay', 'tuongtac', 'cvql', 'maycu', 'cong', 'don', 'hoiquy', 'vipham', 'chuyencan', 'duyet', 'danam', 'toroi', 'vpp', 'event'].indexOf(o.cd) >= 0 || (o.cd === 'viec' && !o.ten.length)) {
+  if (!o.cd || ['homnay', 'realtime', 'doso', 'lich', 'ctnv', 'cuoingay', 'tuongtac', 'cvql', 'maycu', 'cong', 'don', 'hoiquy', 'vipham', 'chuyencan', 'duyet', 'danam', 'toroi', 'vpp', 'event', 'bg', 'phancong', 'kehoach', 'vtb', 'tuan', 'gopy', 'hoso', 'nv'].indexOf(o.cd) >= 0 || (o.cd === 'viec' && !o.ten.length)) {
     const nd = String(o.nd || '').trim(); if (!o.ten.length) return X.say('Nhắc ai, việc gì? Ví dụ: "nhắc nộp tiền", "nhắc công nợ", "nhắc Vũ mang thẻ tên".'); if (nd.length < 2) return X.say('Nhắc ' + o.ten.join(', ') + ' việc gì? Ví dụ: "nhắc ' + o.ten[0] + ' mang thẻ tên".');
     let may = 0; for (const n of o.ten) may += ((await guiApp(X, n, 'Quản lý nhắc', nd, 'msg', '/#tb')) || {}).sent || 0; X.vua = { gui: 1 };
     return X.tag(o.ten.map(nm).join(' ') + '\nQuản lý nhắc: ' + nd);
