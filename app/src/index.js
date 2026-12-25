@@ -33,6 +33,7 @@ import { cnRoutes } from './congno.js';
 import { ccaRoutes } from './chotca.js';
 import { ckRoutes } from './camket.js';
 import { khRoutes } from './kehoach.js';
+import { soGhi, soNhac, soGui, theoDoiRoutes } from './theodoi.js';
 import { timRoutes } from './tim.js';
 import { bgRoutes } from './baogia.js';
 import { pbhRoutes } from './baohanh.js';
@@ -40,7 +41,7 @@ import { popupRoutes } from './popup.js';
 import { traminRoutes } from './tramin.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.80.2';
+const VERSION = '4.81.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -240,6 +241,12 @@ export async function notify(env, o) {
   const r = o.feed === false ? { meta: { last_row_id: 0 } } : await env.DB.prepare('INSERT INTO notifs(at,kind,title,body,url,to_admin,to_staff,urgent,img,sender,due,need_img) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
     .bind(now(), kind, title, body, url, toAdmin, toStaff, o.urgent ? 1 : 0, clip(o.img, 200) || null, o.sender || null, o.due || null, o.need_img ? 1 : 0).run();
   const id = r.meta.last_row_id;
+  // 4.81: ghi sổ theo từng nhân viên (kể cả bạn chưa bật thông báo) để quản lý xem ai nhận, ai đọc
+  let so = {};
+  if (toStaff) {
+    const ql = new Set(((await kvGet(env, 'tk_ql')) || []).map(x => String(x.n)));
+    so = await soGhi(env, { id, kind, title, body }, (toStaff === '*' ? await staffNames(env) : names).filter(x => !ql.has(x)));
+  }
   const conds = [], args = [];
   if (toAdmin) conds.push("s.role='admin'");
   if (toStaff === '*') conds.push("s.role='staff'");
@@ -248,7 +255,7 @@ export async function notify(env, o) {
   const devs = (await env.DB.prepare(
     'SELECT d.*, s.role, s.name, s.read_id FROM devices d JOIN sessions s ON s.token=d.token WHERE ' + conds.join(' OR ')
   ).bind(...args).all()).results || [];
-  return Object.assign({ id }, await pushTo(env, devs, { id, kind, title, body, url, urgent: o.urgent ? 1 : 0, sender: o.sender || '', due: o.due || '' }));
+  return Object.assign({ id }, await pushTo(env, devs, { id, kind, title, body, url, urgent: o.urgent ? 1 : 0, sender: o.sender || '', due: o.due || '', so }));
 }
 
 /** 4.15.2: tin đẩy iPhone — không icon, tiêu đề IN HOA; tin khẩn thêm người gửi + hạn */
@@ -268,27 +275,31 @@ function pushBody(n) {
 async function pushTo(env, devs, n) {
   if (!devs.length) return { sent: 0, failed: 0 };
   const v = await vapid(env), contact = (await kvGet(env, 'origin')) || 'mailto:admin@example.com';
-  const badges = {};
+  const badges = {}, ten = d => d.role === 'staff' ? d.name : '', so = n.so || await soNhac(env, n.id, [...new Set(devs.map(ten).filter(Boolean))]), kq = {}, okd = [];
   let sent = 0, failed = 0;
   await Promise.all(devs.map(async d => {
     try {
       if (!(d.token in badges)) badges[d.token] = await unreadOf(env, { role: d.role, name: d.name, read_id: d.read_id });
       const status = await sendPush(v, contact, d, {
-        id: n.id, title: pushTitle(n), body: pushBody(n), url: n.url || '', badge: badges[d.token], urgent: n.urgent ? 1 : 0
+        id: n.id, title: pushTitle(n), body: pushBody(n), url: n.url || '', badge: badges[d.token], urgent: n.urgent ? 1 : 0, r: so[ten(d)]
       }, { urgency: n.urgent || n.kind === 'test' || n.kind === 'err' ? 'high' : 'normal' });
       if (status >= 200 && status < 300) {
-        sent++;
-        await env.DB.prepare('UPDATE devices SET last_ok=?, fails=0 WHERE id=?').bind(now(), d.id).run();
+        sent++; okd.push(d.id);
+        if (so[ten(d)]) kq[so[ten(d)]] = true;
       } else {
         failed++;
+        if (so[ten(d)] && !kq[so[ten(d)]]) kq[so[ten(d)]] = false;
         if (status === 404 || status === 410) await env.DB.prepare('DELETE FROM devices WHERE id=?').bind(d.id).run();
         else await env.DB.prepare('UPDATE devices SET fails=fails+1 WHERE id=?').bind(d.id).run();
       }
     } catch (e) {
       failed++;
+      if (so[ten(d)] && !kq[so[ten(d)]]) kq[so[ten(d)]] = false;
       console.error('push', e && e.message);
     }
   }));
+  if (okd.length) await env.DB.prepare('UPDATE devices SET last_ok=?, fails=0 WHERE id IN (SELECT value FROM json_each(?))').bind(now(), JSON.stringify(okd)).run();
+  await soGui(env, kq);
   return { sent, failed };
 }
 
@@ -605,6 +616,7 @@ const CHAT = chatRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail,
 Object.keys(CHAT).forEach(k => { if (k[0] !== '_') routes[k] = CHAT[k]; });
 const LINE = lineRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, B4, DASH, CCA, PGS, toroiToday, goi: goiTrong, CHATDUTY: async env => [await CHAT._duty(env)].filter(Boolean) });
 Object.keys(LINE).forEach(k => { if (k[0] !== '_') routes[k] = LINE[k]; });
+Object.assign(routes, theoDoiRoutes({ session, body, kvGet, staffNames, fail }));
 Object.assign(routes, timRoutes({ session, kvGet, staffNames, fail, ADMIN_SHOW, CHAT, B4, PC }));
 
 async function googleCallback(env, url) {
@@ -679,6 +691,7 @@ export default {
     }
     await env.DB.batch([
       env.DB.prepare('DELETE FROM notifs WHERE at<?').bind(now() - KEEP_NOTIF_DAYS * DAY),
+      env.DB.prepare('DELETE FROM ntheo WHERE at<?').bind(now() - KEEP_NOTIF_DAYS * DAY),
       env.DB.prepare('DELETE FROM devices WHERE fails>=20'),
       env.DB.prepare('DELETE FROM chat_msg WHERE at<?').bind(now() - 365 * DAY),
       env.DB.prepare('DELETE FROM chat_conv WHERE last_at<?').bind(now() - 365 * DAY),

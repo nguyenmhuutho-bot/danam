@@ -39,6 +39,8 @@ export function chamCong({ kvGet, kvSet, notify, nameOf, nowInfo_ }) {
       const nm = await nameOf(env), ten = p => nm(p.u) || p.name.trim().split(/\s+/).pop() || p.u;
       const tre = chuaCham(people, m).filter(p => !nghi[nm(p.u)]);
       st.at = doc; st.con = tre.map(p => p.u);
+      st.da = people.filter(p => p.ok).map(ten);   // ai đã có dấu chấm (tên như trong tin), cho thẻ Thông báo của quản lý
+      st.ca = Object.assign(st.ca || {}, Object.fromEntries(tre.map(p => [ten(p), [p.k, p.vao]])));
       const C = await cfg(env);
       // Cả nhóm từ 4 người mà chưa ai có dấu chấm: nhiều khả năng hệ thống chấm công chưa đồng bộ, chỉ báo quản lý
       const lo = tre.length >= 4 && !people.some(p => p.ok && !/tiếp đón/i.test(p.bp.normalize('NFC')));
@@ -54,6 +56,17 @@ export function chamCong({ kvGet, kvSet, notify, nameOf, nowInfo_ }) {
           (lo ? '\nChưa ai có dấu chấm, có thể trang chưa cập nhật nên chưa nhắc nhân viên.' : C.mo ? '' : '\nĐang chạy thử, chưa nhắc nhân viên. Bật ở Menu › Cài đặt › CVQL.')
       });
       return { ok: true, tre: tre.length, nhac: C.mo && !lo ? nv.length : 0 };
+    },
+    /** Quản lý bấm Nhắc trên thẻ "N bạn chưa chấm công": bỏ qua bạn đã chấm, mỗi bạn cách 5 phút */
+    async nhac(env, names, staff) {
+      const n = nowInfo_(), cu = (await kvGet(env, 'cham_ngay')) || {}, st = cu.d === n.date ? cu : { d: n.date, n: {}, q: {} }, da = new Set(st.da || []); st.t = st.t || {};
+      const L = [...new Set(names)].filter(x => staff.includes(x) && !da.has(x)), gui = L.filter(x => Date.now() - (st.t[x] || 0) >= 5 * 60000); let may = 0;
+      gui.forEach(x => { st.t[x] = Date.now(); }); if (gui.length) await kvSet(env, 'cham_ngay', st);
+      for (const a of gui) {
+        const c = (st.ca || {})[a], r = await notify(env, { kind: 'cham', title: 'Bạn chưa chấm công hôm nay', body: (c ? 'Ca ' + c[0] + ' vào lúc ' + gio(c[1]) + '. ' : '') + 'Quản lý nhắc bạn kiểm tra và chấm công ngay nhé.', url: '/#tb', admin: false, staff: [a], force: true });
+        if (r.sent) may++;
+      }
+      return { ok: true, nguoi: gui.length, may, cho: L.length - gui.length };
     }
   };
 }

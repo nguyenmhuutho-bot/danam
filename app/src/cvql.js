@@ -67,6 +67,7 @@ export function cvqlRoutes(H) {
     /** Ai đã chấm công hôm nay (đọc từ trang phân ca) */
     'POST /api/cvql/cham': async (env, req) => CC.nhan(env, await script(env, req)),
     /** Bật / tắt nhắc nhân viên chấm công */
+    'POST /api/cvql/chamnhac': async (env, req) => { await session(env, req, 2); const b = await body(req); return CC.nhac(env, (Array.isArray(b.n) ? b.n : []).map(String).slice(0, 40), await staffNames(env)); },
     'POST /api/cvql/chamcfg': async (env, req) => { await session(env, req, 2); const b = await body(req); await kvSet(env, 'cham_cfg', { mo: b.mo ? 1 : 0 }); return { ok: true, mo: b.mo ? 1 : 0 }; },
     /* ---------- script gọi (mã X-Cvql-Key) ---------- */
     'POST /api/cvql/ping': async (env, req) => { await script(env, req); return { ok: true }; },

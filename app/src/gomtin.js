@@ -14,6 +14,7 @@ export function loaiCvql(t) {
 const LOI = { ganloi: 1, dung: 1, cvloi: 1, phanca: 1 };
 const laCn = x => x.kind === 'cn' && /đơn công nợ quá 24 giờ|^Công nợ: \d+ đơn/.test(x.title || '');
 
+const ngay = ms => new Date(ms + 7 * 36e5).toISOString().slice(0, 10);
 /** items: tin mới → cũ. S: {don, tien, seen, cn:{mã đơn: dòng cn_don}, cnErr, now} */
 export function gomTin(items, S) {
   const D = S.don, T = S.tien, code = new Set(((D && D.list) || []).map(o => o.code));
@@ -32,7 +33,15 @@ export function gomTin(items, S) {
       }
     } else if (x.kind === 'bc4' && /^Script CVQL ngừng/.test(x.title || '')) { x.gk = 'cvql:ngung'; x.loi = 1; x.ok = S.seen > x.at; }
     else if (x.kind === 'err' && /sheet công nợ/.test(x.title || '')) { x.gk = 'err:cn'; x.ok = !S.cnErr; }
-    else if (x.kind === 'cham' && /chưa chấm công$/.test(x.title || '')) x.ok = !!S.cham && S.cham.at > x.at && !(S.cham.con || []).length;
+    else if (x.kind === 'cham' && /chưa chấm công$/.test(x.title || '')) {
+      // từng bạn: đã chấm chưa, tin nhắc riêng gửi / đọc tới đâu (sổ ntheo trong cùng ngày)
+      const d = ngay(x.at), C = S.cham && S.cham.d === d ? S.cham : {}, da = new Set(C.da || []);
+      x.chl = String(x.body || '').split('\n').map(l => / · Ca \d/.test(l) ? l.split(' · ') : null).filter(Boolean).map(l => {
+        const T = (S.ntheo || []).filter(v => v.who === l[0] && ngay(v.at) === d), t = T.find(v => v.xem) || T[0];
+        return { nv: l[0], ca: l.slice(1).join(' · ').replace(/ \(.*$/, ''), da: da.has(l[0]) ? 1 : 0, nay: d === ngay(S.now) ? 1 : 0, t: t ? { at: T[0].at, gui: t.gui, hien: t.hien, xem: t.xem } : null };
+      });
+      x.ok = x.chl.length > 0 && x.chl.every(v => v.da);
+    }
     else if (laCn(x)) {
       x.gk = 'cn';
       const ma = [...new Set(String(x.body || '').match(MA) || [])], con = /đơn nữa/.test(x.body || '');
@@ -49,9 +58,10 @@ export async function gomInbox(env, kvGet, items) {
   try {
     const co = k => items.some(x => x.kind === k), ma = [...new Set(items.filter(laCn).flatMap(x => String(x.body || '').match(MA) || []))].slice(0, 300);
     const may = co('cvql') || co('bc4');
-    const [don, tien, seen, cs, cham, R] = await Promise.all([may ? kvGet(env, 'cvql_don') : null, may ? kvGet(env, 'cvql_tien') : null, may ? kvGet(env, 'cvql_seen') : 0, co('err') ? kvGet(env, 'cn_st') : null, co('cham') ? kvGet(env, 'cham_ngay') : null,
-      ma.length ? env.DB.prepare('SELECT mdh,nv,no,st,het,han,nop FROM cn_don WHERE mdh IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ma)).all() : null]);
+    const [don, tien, seen, cs, cham, R, nt] = await Promise.all([may ? kvGet(env, 'cvql_don') : null, may ? kvGet(env, 'cvql_tien') : null, may ? kvGet(env, 'cvql_seen') : 0, co('err') ? kvGet(env, 'cn_st') : null, co('cham') ? kvGet(env, 'cham_ngay') : null,
+      ma.length ? env.DB.prepare('SELECT mdh,nv,no,st,het,han,nop FROM cn_don WHERE mdh IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ma)).all() : null,
+      co('cham') ? env.DB.prepare("SELECT who,at,gui,hien,xem FROM ntheo WHERE kind='cham' AND at>? ORDER BY at DESC").bind(Math.min(...items.filter(x => x.kind === 'cham').map(x => x.at)) - 864e5).all().catch(() => null) : null]);
     const cn = {}; ((R && R.results) || []).forEach(v => { cn[v.mdh] = v; });
-    return gomTin(items, { don, tien, cham, seen: +seen || 0, cn, cnErr: !!(cs && cs.err), now: Date.now() });
+    return gomTin(items, { don, tien, cham, ntheo: (nt && nt.results) || [], seen: +seen || 0, cn, cnErr: !!(cs && cs.err), now: Date.now() });
   } catch (e) { console.error('gomtin', e && e.message); return items; }
 }

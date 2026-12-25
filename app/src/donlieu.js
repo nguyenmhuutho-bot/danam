@@ -14,7 +14,7 @@ const BANG = [
   ['rows', "sheet IN ('" + SHEETS.join("','") + "') AND d<>'' AND d<? AND NOT (sheet='Log' AND IFNULL(json_extract(c,'$[2]'),'')='nghi')", 'd'],   // giữ báo nghỉ đột xuất (thuộc lịch làm việc, anh dặn 25/12)
   ['vp_kn', 'at<?', 't'], ['gn', 'at<?', 't'], ['dk_do', 'day<?', 'd'],
   ['cca_viec', 'day<?', 'd'], ['cca_bang', 'day<?', 'd'], ['cca_anh', 'day<?', 'd'],
-  ['nstat', 'nid IN (SELECT id FROM notifs WHERE at<?)', 't'], ['notifs', 'at<?', 't']
+  ['nstat', 'nid IN (SELECT id FROM notifs WHERE at<?)', 't'], ['notifs', 'at<?', 't'], ['ntheo', 'at<?', 't']
 ];
 const XONG = {};
 

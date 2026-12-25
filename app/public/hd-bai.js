@@ -430,6 +430,13 @@
     { o: ['[data-pc=d]^', '[data-pc=d]'], t: 'BCNB - MXH', d: 'Mỗi ngày 1 người làm đúp. Người này là Leader ngày.', cho: '[data-pc=d]', b: H => { if (!H.$q('[data-pc=pick]')) H.bam('[data-pc=d][data-i="5"]'); } },
     { o: ['.sh.on [data-pc=pick]^', '.sh.on [data-pc=pick]'], t: 'Đổi người', d: 'Chạm 1 ngày rồi chọn người khác. Chỉ hiện người làm đúp hôm đó.', cho: '[data-pc=pick]' },
     { o: '[data-pc=re]', t: 'Phân công lại', d: 'Dùng khi lịch làm việc vừa đổi nhiều. Ngày đã qua giữ nguyên.' }), { di: 'q_pc', mt: 'Phân công', tk: 'bcnb mxh 8nttt leader' });
+  T('qnt', 'Theo dõi tin đã gửi', 'Nhân viên nhận chưa, đọc lúc nào', q7, ql, 'msg', 'green', B(
+    mq('q_nt', 'Theo dõi tin'),
+    { o: '.sh.on [data-seg=nv]', t: 'Theo nhân viên', d: '7 ngày qua mỗi bạn đọc bao nhiêu tin. Bạn nào chưa bật thông báo thì nằm trên cùng, chữ đỏ.', cho: '.sh.on [data-seg=nv]' },
+    { o: '.sh.on [data-seg=tin]', t: 'Theo tin đã gửi', d: 'Từng tin trong 3 ngày qua, bao nhiêu bạn đã đọc.', b: 1 },
+    { o: '.sh.on [data-seg=nv]', t: 'Xem 1 bạn', d: 'Quay lại danh sách nhân viên.', b: 1 },
+    { o: '.sh.on [data-n=An]', t: 'Chạm tên', d: 'Mở mọi tin app đã gửi bạn đó.', cho: '.sh.on [data-n=An]', b: 1 },
+    { o: '.sh.on [data-c="1"]', t: 'Tin chưa đọc', d: 'Mỗi tin ghi giờ gửi, điện thoại đã hiện chưa, đọc lúc mấy giờ.', cho: '.sh.on [data-c="1"]' }), { di: 'q_nt', mt: 'Theo dõi tin', tk: 'thong bao da doc chua doc nhan duoc' });
   T('qgn', 'Ghi nhận nhắc nhở, vi phạm', 'Ghi lỗi, đặt hạn khắc phục', q7, ql, 'clip', 'orange', B(
     mq('gnq', 'Ghi nhận'),
     { o: '.sh.on [data-n=An]', t: 'Chọn nhân viên', d: 'Chạm tên người bị ghi nhận.', cho: '.sh.on [data-n=An]', b: 1 },

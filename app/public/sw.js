@@ -32,6 +32,8 @@ self.addEventListener('fetch', e => {
   })());
 });
 
+// 4.81: báo máy chủ "điện thoại đã hiện tin" / "đã bấm vào tin" để quản lý theo dõi. d.r = mã riêng của tin gửi cho người này
+const bao = (r, b) => r ? fetch('/api/ntheo/hien', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ r, b: b ? 1 : 0 }), keepalive: true }).catch(() => {}) : Promise.resolve();
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { title: '58250', body: e.data ? e.data.text() : '' }; }
@@ -44,10 +46,11 @@ self.addEventListener('push', e => {
       renotify: !!d.urgent,
       requireInteraction: !!d.urgent,
       vibrate: d.urgent ? [200, 100, 200, 100, 400] : undefined,
-      data: { url: d.url || '', id: d.id || 0 }
+      data: { url: d.url || '', id: d.id || 0, r: d.r || '' }
     }),
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => cs.forEach(c => c.postMessage({ t: 'push', id: d.id, urgent: d.urgent, title: d.title, body: d.body })))
   ];
+  jobs.push(jobs[0].then(() => bao(d.r)));
   if (typeof d.badge === 'number' && self.navigator.setAppBadge) jobs.push(self.navigator.setAppBadge(d.badge).catch(() => {}));
   e.waitUntil(Promise.all(jobs));
 });
@@ -55,6 +58,7 @@ self.addEventListener('push', e => {
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const url = (e.notification.data && e.notification.data.url) || '';
+  e.waitUntil(bao(e.notification.data && e.notification.data.r, 1));
   e.waitUntil((async () => {
     const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const c of cs) { if ('focus' in c) { c.postMessage({ t: 'open', url: url || '/#tb' }); return c.focus(); } }
