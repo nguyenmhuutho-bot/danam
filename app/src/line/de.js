@@ -3,7 +3,7 @@
 import { hieu } from './tn.js';
 import { chac, docCau } from './doc.js';
 import { nowInfo_ } from '../gas/core.js';
-export const DE_VER = 1;
+export const DE_VER = 2;
 const tag = (to, chu) => o => (o.k === 'tag' || o.k === 'gui') && JSON.stringify(o.to) === JSON.stringify(to) && (!chu || String(o.nd).toLowerCase().indexOf(chu) >= 0), xem = cd => ({ k: 'xem', cd }), viec = (ten, chu) => o => ((o.k === 'lenh' && o.key === 'giao' && (JSON.stringify(o.tg) === JSON.stringify(ten) || !o.tg)) || ((o.k === 'tag' || o.k === 'gui') && JSON.stringify(o.to) === JSON.stringify(ten)) || (o.k === 'nhac' && JSON.stringify(o.ten) === JSON.stringify(ten))) && JSON.stringify(o).toLowerCase().indexOf(chu) >= 0;
 const tb = chu => [{ k: 'lenh', key: 'trienkhai' }, tag('all', chu)], doi = ten => ({ k: 'doi', ten });
 export const DE = [
@@ -46,7 +46,7 @@ export async function doc1(X, [q, w, ctx]) {
 export async function cham(env, H) {
   let S = await H.kvGet(env, 'line_de'); if (S && S.v === DE_VER && S.i >= DE.length) return; if (!S || S.v !== DE_VER) S = { v: DE_VER, i: 0, ai: 0, loi: 0, sai: [], cu: S && S.sai ? S.sai.length : null };
   if (S.loi > 40) return; if (!(await H.kvGet(env, 'gemini_key'))) return;
-  const X = { env, H, staff: await H.staffNames(env), tagged: [], now: nowInfo_(), tamGet: async () => null, tamSet: async () => null }, L = DE.slice(S.i, S.i + 8);
+  const X = { env, H, staff: await H.staffNames(env), tagged: [], now: Object.assign({}, nowInfo_(), { hm: '10:05', min: 605 }), tamGet: async () => null, tamSet: async () => null }, L = DE.slice(S.i, S.i + 8);
   X.staff = ['Vũ', 'Linh', 'Hạnh', 'Danh', 'Hiền', 'Nhung', 'Vinh', 'Nhi'].every(n => X.staff.indexOf(n) >= 0) ? X.staff : ['Vũ', 'Linh', 'Hạnh', 'Danh', 'Hiền', 'Nhung', 'Vinh', 'Nhi', 'Lý', 'Hoà', 'Hoa', 'Huy (118)', 'Huy (497)', 'Thuỷ', 'Châu', 'Hà'];
   const R = await Promise.all(L.map(d => doc1(X, d).catch(e => ({ ok: false, o: String(e && e.message), loi: 1 }))));
   R.forEach((r, j) => { if (r.ai) S.ai++; if (r.loi) { S.loi++; } if (!r.ok || r.loi) S.sai.push({ q: L[j][0], ra: r.o || null, loi: r.loi || 0 }); }); S.i += L.length; S.at = Date.now(); await H.kvSet(env, 'line_de', S);

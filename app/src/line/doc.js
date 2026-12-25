@@ -15,8 +15,8 @@ const XEM = ['xem', 'nv', 'loc', 'mon'];
 /** Từ khoá hiểu chắc thì khỏi hỏi AI */
 export const chac = (t, o, tagged, staff) => !!o && o.k !== 'hoilai' && !ngo(t, o) && (XEM.indexOf(o.k) < 0 || quenHet(t, tagged, staff));
 /** o = từ khoá hiểu, a = AI hiểu → việc sẽ làm */
-export function gop(o, a) {
-  if (!o || o.k === 'hoilai') return a || o; if (!a || a.k === 'hoilai') return o;
+export function gop(o, a, r) {
+  if (!o || o.k === 'hoilai') return a || o; if (!a || a.k === 'hoilai') return a && r && XEM.indexOf(o.k) >= 0 && ['xem', 'loc', 'ngoai', 'mo', 'hoi'].indexOf(r.viec) < 0 ? a : o;   // AI thấy là lệnh nhưng thiếu ý: đừng đem số liệu ra trả lời
   if (o.k === a.k && (o.k !== 'xem' || o.cd === a.cd) && !!o.doi === !!a.doi) return o;   // cùng 1 việc: từ khoá tách ngày, % kỹ hơn
   return a;
 }
@@ -24,5 +24,5 @@ export function gop(o, a) {
 export async function docCau(X, cau, o, ctx, gt, cho) {
   const du = o && o.k !== 'hoilai'; if (du && await X.tamGet('aihong')) return { o };
   const A = await hieuAi(X, cau, ctx, gt, cho, du ? 9000 : 20000); if (A.loi) { await X.tamSet('aihong', 1, 600); return { o, loi: 1 }; }
-  return { o: cho ? A.o || o : gop(o, A.o), ai: 1, r: A.r };
+  return { o: cho ? A.o || o : gop(o, A.o, A.r), ai: 1, r: A.r };
 }
