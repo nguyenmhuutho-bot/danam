@@ -4,7 +4,7 @@
 // Cài đặt + trạng thái dùng chung ở bảng cvql_kho (migration 0033), đi cùng lượt báo.
 import { QUY_E } from './b4.js';
 const SONG = 150000;
-export const VO_VER = '1.1.2';     // = version trong public/ti-manifest.json; sửa phần vỏ thì tăng cả 2
+export const VO_VER = '1.1.3';     // = version trong public/ti-manifest.json; sửa phần vỏ thì tăng cả 2
 export const LICH_VER = '1.7';     // = @version script lịch trong lich.js; sửa script lịch thì tăng cả 2
 const CHU = { 'chu400.ttf': 'bvn400.ttf', 'chu700.ttf': 'bvn700.ttf' };   // font dùng chung với báo giá
 const VO = ['manifest.json', 'nen.js', 'cau.js', 'khung.html', 'khung.js', 'bang.html', 'bang.js', 'capnhat.html', 'capnhat.js', 'chu400.ttf', 'chu700.ttf', 'icon16.png', 'icon32.png', 'icon48.png', 'icon128.png'];
@@ -86,7 +86,10 @@ export function mayChay({ kvGet, kvSet, notify, fail, nowInfo_ }) {
       if (b.chinh) return this.chinh(env, { chinh: b.chinh });
       const id = clip(b.id, 20); if (!/^[0-9a-f-]{6,20}$/.test(id)) fail(400, 'Thiếu mã máy.');
       const t = now(), ds = (await kvGet(env, 'cvql_may')) || {}, cu = ds[id] || {}, h = new Date(t + 7 * 36e5).getUTCHours();
-      const x = ds[id] = { ten: clip(b.ten, 40), at: t, mo: b.mo ? 1 : 0, dn: b.dn ? cu.dn || t : 0, bao: b.dn ? cu.bao || 0 : 0, pb: clip(b.pb, 12), t: clip(b.t, 80) };
+      const x = ds[id] = { ten: clip(b.ten, 40), at: t, mo: b.mo ? 1 : 0, dn: b.dn ? cu.dn || t : 0, bao: b.dn ? cu.bao || 0 : 0, pb: clip(b.pb, 12), t: clip(b.t, 80), dk: String(b.dk || '').replace(/[^oc]/g, '') };
+      // Phân ca (o) hoặc Công, Kiểm quỹ (c) hết đăng nhập: báo 1 lần lúc vừa hết; Điều phối đi theo b.dn ở dưới
+      const moiHet = [...x.dk].filter(k => !(cu.dk || '').includes(k)); if (moiHet.length && !(h >= 7 && h < 22)) x.dk = cu.dk || '';
+      else if (moiHet.length && x.mo) await notify(env, { kind: 'cvql', title: (x.ten || 'Máy chạy MWG') + ' cần đăng nhập ' + moiHet.map(k => k === 'o' ? 'Phân ca' : 'Công, Kiểm quỹ').join(' và '), body: 'Bấm biểu tượng 58250 trên Chrome của máy đó, chọn Đăng nhập', url: '/#cvqlcf', admin: true, staff: false });
       for (const k of Object.keys(ds)) if (t - ds[k].at > 30 * 864e5) delete ds[k];
       if (x.dn && !x.bao && x.mo && h >= 7 && h < 22) {
         x.bao = 1;

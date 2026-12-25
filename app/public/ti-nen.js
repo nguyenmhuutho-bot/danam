@@ -193,7 +193,7 @@ async function motNhip() {
   let r;
   try {
     const x = await fetch(c.goc + '/api/cvql/may', { method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'application/json', 'X-Cvql-Key': c.ma },
-      body: JSON.stringify({ id: m.id, ten: m.ten, mo: m.mo && quyen ? 1 : 0, dn: dn ? 1 : 0, ban: ban ? 1 : 0, pb: PB, t: tt.lam ? nm.t || viec : '', day, rev, moiHet: m.moiHet ? 1 : 0 }) });
+      body: JSON.stringify({ id: m.id, ten: m.ten, mo: m.mo && quyen ? 1 : 0, dn: dn ? 1 : 0, ban: ban ? 1 : 0, dk: Object.entries(await lay('dnh', {})).filter(x => !x[1].s && x[0] !== 'l').map(x => x[0]).join(''), pb: PB, t: tt.lam ? nm.t || viec : '', day, rev, moiHet: m.moiHet ? 1 : 0 }) });
     r = await x.json(); if (!x.ok) throw new Error(r.error || 'HTTP ' + x.status);
   } catch (e) {
     // Mất mạng: sau 100 giây tự ngưng, vì app sẽ cho máy khác thay ở giây 150
@@ -258,7 +258,7 @@ async function goiMang(o) {
 async function trang(m, s) {
   const tt = await layP('tt', {}), md = await may(), la = !!s.tab && s.tab.id === await layP('tab', 0), laL = !!s.tab && s.tab.id === await layP('tabL', 0), laMay = m.vai === 'may' || la;
   const auth = /^authkey\./.test(m.host);
-  if (laMay) { if (auth) { await P.set({ auth: Date.now() }); setTimeout(ktDn, 25000); } else { await P.remove('auth'); if (m.host.startsWith('logistic') && await lay('dn', 0)) { await L.set({ dn: 0 }); nhip(); } } }
+  if (laMay) { if (auth && (m.dh === 'o' || m.dh === 'c')) await P.remove('auth'); else if (auth) { await P.set({ auth: Date.now() }); setTimeout(ktDn, 25000); } else { await P.remove('auth'); if (m.host.startsWith('logistic') && await lay('dn', 0)) { await L.set({ dn: 0 }); nhip(); } } }
   else if (s.tab && !auth && m.host.startsWith('logistic') && await lay('dn', 0)) { await L.set({ dn: 0 }); await P.set({ tao: 0 }); const t = await layP('tt', {}); if (t.lam) await chay(await cachChay(md), false, true); nhip(); }   // vừa đăng nhập xong ở tab thường
   return { san: !!tt.san || (await lay('rev', 0)) > 0, vai: la ? 'may' : laL ? 'lich' : '', ten: md.ten };
 }
@@ -276,6 +276,17 @@ async function kham(m) {
   if (lan < 4) await bao({ ...m.d, lan });
   if (lan < 3) await chay(cach, false, true);   // nạp hỏng thì tải lại, tối đa 2 lần; sau đó script tự thử lại theo nhịp quét
 }
+/** Biết từng nơi còn đăng nhập không (từ mọi tab MWG trên Chrome này). Phân ca vừa đăng nhập lại thì tự đi lấy ca */
+async function dnh(m) {
+  if (!/^[loc]$/.test(m.h)) return; const d = await lay('dnh', {}), cu = d[m.h];
+  await L.set({ dnh: { ...d, [m.h]: { s: m.s, at: Date.now() } } });
+  if (cu && cu.s === m.s) return;
+  if (m.h === 'o' && m.s && cu) {
+    const n = new Date(), k = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'), md = await may(), t = await mayTab();
+    if ((await layP('tt', {})).lam && !(((await lay('g:phanca', {})).days || {})[k] || []).length && !/^https:\/\/office\./.test((t && t.url) || '')) { await lenh('pc'); if (t && !(t.url || '').startsWith(DP)) await chay(await cachChay(md), false, true); }
+  }
+  nhip();
+}
 /** Máy chạy đứng ở trang đăng nhập quá 25 giây = hết phiên */
 async function ktDn() { const a = await layP('auth', 0); if (a && Date.now() - a >= 24000 && !(await lay('dn', 0))) { await L.set({ dn: Date.now() }); nhip(); } }
 async function lenh(t) {
@@ -285,7 +296,7 @@ async function lenh(t) {
 chrome.runtime.onMessage.addListener((m, s, tra) => {
   if (m.den) return;
   const V = {
-    trang: () => trang(m, s), kham: () => kham(m), xhr: () => goiMang(m.o), goi: async () => nhip(), lenh: () => lenh(m.x), nhip: () => nhip(),
+    trang: () => trang(m, s), kham: () => kham(m), dnh: () => dnh(m), xhr: () => goiMang(m.o), goi: async () => nhip(), lenh: () => lenh(m.x), nhip: () => nhip(),
     tm: async () => { const c = await cauHinh(); await chrome.tabs.create({ url: c.goc + '/api/cvql/s/' + c.ma + '/cvql.user.js' }); },
     mo: async () => { if (/^https:\/\//.test(m.url)) await chrome.tabs.create({ url: m.url }); },
     dat: async () => { await L.set({ may: { ...(await may()), ...m.may } }); if (m.may.kieu) await ngung(); await nhip(); },
