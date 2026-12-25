@@ -143,6 +143,14 @@ const plainT = (s, at) => String(s).replace(/\u0001([^\u0001\u0002]*)\u0002/g, (
 const FALLBACK = new WeakMap();
 /** Bản chữ gửi thay khi LINE từ chối tin này */
 export const setFB = (msg, plain) => { FALLBACK.set(msg, plain); return msg; };
+/** Tin đã dựng → chữ thường (đưa cho AI đọc) */
+export const chuCua = m => { if (!m) return ''; if (m.type === 'text') return m.text; const f = FALLBACK.get(m); return f ? chuCua(f) : m.altText || ''; };
+/** Gộp 2 tin chữ thành 1 (LINE chỉ cho 5 tin mỗi lần trả lời) */
+export function gopChu(a, b) {
+  const V = m => m.type === 'textV2' ? { t: m.text, s: m.substitution || {} } : { t: String(m.text).replace(/\{/g, '{{').replace(/\}/g, '}}'), s: {} }, A = V(a), B = V(b), n = Object.keys(A.s).length, s = Object.assign({}, A.s);
+  if (n + Object.keys(B.s).length > MENTION_MAX || A.t.length + B.t.length > 4800) return null; const t = B.t.replace(/(?<!\{)\{m(\d+)\}(?!\})/g, (x, i) => { s['m' + (n + +i)] = B.s['m' + i]; return '{m' + (n + +i) + '}'; }), chu = { type: 'text', text: (chuCua(a) + '\n\n' + chuCua(b)).slice(0, 4900) };
+  return Object.keys(s).length ? setFB({ type: 'textV2', text: A.t + '\n\n' + t, substitution: s }, chu) : { type: 'text', text: (a.text + '\n\n' + b.text).slice(0, 4900) };
+}
 /** Chữ có dấu nm(tên) → tag thật nếu tên đã ghép tài khoản LINE (map tên/uid → uid) */
 export function textMsg(text, map, mem) {
   const goc = text = String(text || '');

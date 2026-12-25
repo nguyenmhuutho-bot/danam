@@ -2,9 +2,9 @@
 // Số liệu luôn lấy từ app (X.goi gọi thẳng API trong app). KHÔNG đưa tên, SĐT khách vào nhóm.
 import { addDays_, toMin_ } from '../gas/core.js';
 import { getConfig_, readPosts_, daysRecs_, computeAlerts_ } from '../gas/staff.js';
-import { rosterDay, caNow } from '../roster.js';
+import { rosterDay, rosterRange, pickGroup, caNow } from '../roster.js';
 import { maMap } from '../dash.js';
-import { dm, short, period, dueTxt } from './core.js';
+import { dm, short, period, dueTxt, mondayOf } from './core.js';
 import { vpLive } from './vp.js';
 import { clsP } from './the.js';
 import { tr, f1 } from './so.js';
@@ -53,16 +53,17 @@ const seg = L => [L.filter(x => x.p != null && x.p < 80).length, L.filter(x => x
 
 /** Lọc theo %: {d, op: '<' '>' 'bot' 'top' 'het', so} */
 export async function loc(X, o) {
-  const S = await soNV(X, o.d); if (S.none) return { t: S.none };
+  const S = await soNV(X, o.d); if (S.none) return { t: S.none }; const rieng = o.ten && o.ten.length > 0;
+  if (rieng) { S.ds = S.ds.filter(x => o.ten.indexOf(x.app) >= 0); if (!S.ds.length) return { t: o.ten.join(', ') + ' không có doanh thu ' + S.t.toLowerCase() + '.' }; }
   const co = S.ds.filter(x => !x.chua && x.p != null).sort((a, b) => a.p - b.p || a.dt - b.dt), xuoi = o.op === '>' || o.op === 'top'; let L = co;
   if (o.op === '<') L = co.filter(x => x.p < o.so); if (o.op === '>') L = co.filter(x => x.p >= o.so).reverse(); if (o.op === 'bot') L = co.slice(0, o.so); if (o.op === 'top') L = co.slice(-o.so).reverse();
-  const nhan = { '<': 'DƯỚI ' + o.so + '%', '>': 'TỪ ' + o.so + '%', bot: L.length > 1 ? L.length + ' BẠN THẤP NHẤT' : 'THẤP NHẤT', top: L.length > 1 ? 'TOP ' + L.length : 'CAO NHẤT', het: 'DOANH THU' }[o.op], chua = o.op === '<' || o.op === 'het' ? S.ds.filter(x => x.chua) : [];
-  const xanh = o.op === '<' && !L.length, low = o.op === 'het' ? S.st.p : L.length ? L[0].p : null, bot = o.op === 'bot' || o.op === '<', big = o.op === 'het' && S.st.dt != null ? (S.st.p != null ? S.st.p + '%' : r0(S.st.dt) + ' tr') : xanh ? 'Không ai' : L.length === 1 && o.op !== '<' && o.op !== '>' ? L[0].n : L.length + ' bạn';
+  const nhan = { '<': 'DƯỚI ' + o.so + '%', '>': 'TỪ ' + o.so + '%', bot: L.length > 1 ? L.length + ' BẠN THẤP NHẤT' : 'THẤP NHẤT', top: L.length > 1 ? 'TOP ' + L.length : 'CAO NHẤT', het: rieng ? 'DOANH THU ' + S.ds.length + ' BẠN' : 'DOANH THU' }[o.op], chua = o.op === '<' || o.op === 'het' ? S.ds.filter(x => x.chua) : [];
+  const xanh = o.op === '<' && !L.length, low = o.op === 'het' && !rieng ? S.st.p : L.length ? L[0].p : null, bot = o.op === 'bot' || o.op === '<', big = o.op === 'het' && !rieng && S.st.dt != null ? (S.st.p != null ? S.st.p + '%' : r0(S.st.dt) + ' tr') : xanh ? 'Không ai' : L.length === 1 && o.op !== '<' && o.op !== '>' ? L[0].n : L.length + ' bạn';
   const ai = L.filter(x => x.app && (o.op !== 'het' || x.p < 100)).map(x => x.app);
   return {
-    the: { t: S.t + ' · ' + nhan, big, sub: (o.op === 'het' && S.st.dt != null ? r0(S.st.dt) + (S.st.tg ? ' / ' + r0(S.st.tg) : '') + ' tr · ' : '') + S.gio, xanh: xanh || (xuoi && L.length > 0 && L[0].p >= 100), mood: xanh || (xuoi && L.length && L[0].p >= 100) ? 'tim' : low == null ? '' : low >= 100 ? 'tim' : low >= 80 ? 'lo' : 'gian', seg: seg(co),
+    the: { t: S.t + ' · ' + nhan, big, sub: (o.op === 'het' && !rieng && S.st.dt != null ? r0(S.st.dt) + (S.st.tg ? ' / ' + r0(S.st.tg) : '') + ' tr · ' : '') + S.gio, xanh: xanh || (xuoi && L.length > 0 && L[0].p >= 100), mood: xanh || (xuoi && L.length && L[0].p >= 100) ? 'tim' : low == null ? '' : low >= 100 ? 'tim' : low >= 80 ? 'lo' : 'gian', seg: seg(co),
       rows: (xanh ? co.slice().reverse().filter(x => x.p >= 100) : L).map((x, i) => Object.assign(dongNV(X, x, S), xuoi || xanh ? { hang: i + 1 } : {})).concat(chua.map(x => dongNV(X, x, S))), trong: 'Chưa có bạn nào.', canh: S.cu || '' },
-    ai, cau: o.op === 'het' ? 'Chưa đạt target' + (S.thang ? ' tháng (theo dự kiến)' : ' ngày') + ', cố lên nhé.' : o.op === '<' ? 'Doanh thu ' + S.t.toLowerCase() + ' dưới ' + o.so + '%.' : xuoi ? 'Làm tốt lắm.' : '', nd: 'doanh thu ' + S.t.toLowerCase() + (o.op === '<' ? ' dưới ' + o.so + '%' : ' còn thấp'), kq: L, loi: Object.fromEntries(L.filter(x => x.app).map(x => [x.app, (S.thang ? 'dự kiến ' : '') + x.p + '%, ' + hut(x)])), chu: S.st.dt == null ? '' : (S.thang ? 'Tháng này' : S.t === 'HÔM NAY' ? 'Hôm nay' : S.t[0] + S.t.slice(1).toLowerCase()) + ' bán ' + r0(S.st.dt) + ' tr' + (S.st.p == null ? '' : ', ' + (S.thang ? 'dự kiến ' : 'đạt ') + S.st.p + '%') + ' (target ' + r0(S.st.tg) + ' tr).\n' + S.gio + '.' + (S.cu ? ' ' + S.cu : ''), kind: 'msg', url: '/#db'
+    ai, tap: L.map(x => x.app).filter(Boolean), cau: o.op === 'het' ? 'Chưa đạt target' + (S.thang ? ' tháng (theo dự kiến)' : ' ngày') + ', cố lên nhé.' : o.op === '<' ? 'Doanh thu ' + S.t.toLowerCase() + ' dưới ' + o.so + '%.' : xuoi ? 'Làm tốt lắm.' : '', nd: 'doanh thu ' + S.t.toLowerCase() + (o.op === '<' ? ' dưới ' + o.so + '%' : ' còn thấp'), kq: L, loi: Object.fromEntries(L.filter(x => x.app).map(x => [x.app, (S.thang ? 'dự kiến ' : '') + x.p + '%, ' + hut(x)])), chu: S.st.dt == null ? '' : (S.thang ? 'Tháng này' : S.t === 'HÔM NAY' ? 'Hôm nay' : S.t[0] + S.t.slice(1).toLowerCase()) + ' bán ' + r0(S.st.dt) + ' tr' + (S.st.p == null ? '' : ', ' + (S.thang ? 'dự kiến ' : 'đạt ') + S.st.p + '%') + ' (target ' + r0(S.st.tg) + ' tr).\n' + S.gio + '.' + (S.cu ? ' ' + S.cu : ''), kind: 'msg', url: '/#db'
   };
 }
 /** Tên các môn thi đua đang có (để hiểu câu) */
@@ -80,9 +81,9 @@ export async function mon(X, o) {
     const L = o.op === '>' ? ds.filter(x => x.p >= o.so).reverse() : o.op === 'het' || o.op === 'top' ? ds.slice().reverse().slice(0, o.op === 'top' ? o.so : 99) : o.op === 'bot' ? ds.slice(0, o.so) : ds.filter(x => x.p < o.so), het = o.op === 'het';
     const st = m.dk != null ? Math.floor(+m.dk) : null, stS = (het && !o.ten ? 'Đã bán ' : 'Siêu thị ') + so(+m.lk || 0) + (m.tg ? '/' + so(+m.tg) : '') + dv, xet = o.op === '>' ? (o.ve ? 'đã về số' : 'từ ' + o.so + '%') : o.op === 'bot' ? 'thấp nhất' : o.op === 'top' ? 'cao nhất' : o.ve ? 'chưa về số' : o.so <= 1 ? 'chưa bán' : 'dưới ' + o.so + '%', p0 = het ? st : L.length ? L[0].p : null, tot = o.op === '>' || o.op === 'top' || !L.length;
     return { the: { t: 'THI ĐUA · ' + ten[i], big: het ? (o.ten && L.length === 1 ? L[0].p + '%' : st == null ? L.length + ' bạn' : 'Siêu thị ' + st + '%') : L.length ? L.length + ' bạn ' + xet : 'Không ai ' + xet, sub: stS + (!het && st != null ? ' (dự kiến ' + st + '%)' : '') + '\n' + (o.ve ? '% = đã bán so target' : '% = dự kiến tháng') + den, xanh: !het && o.op !== '>' && !L.length, mood: tot && !het ? 'tim' : p0 == null ? '' : p0 >= 100 ? 'tim' : p0 >= 80 ? 'lo' : 'gian', seg: o.ten ? null : seg(ds), note: o.nay ? 'Thi đua từng bạn chỉ có số cộng dồn tháng, không có riêng hôm nay.' : '', trong: 'Không có bạn nào.',
-      rows: L.map(x => Object.assign(tenPic(X, x.app || x.n), { v: x.p + '%', c: clsP(x.p), p: x.p, s: 'Đã bán ' + so(x.b) + (x.tg ? '/' + so(x.tg) : '') + dv })) }, ai: het || o.op === '>' || o.op === 'top' ? [] : L.map(x => x.app).filter(Boolean), nd: ten[i] + ' ' + xet };
+      rows: L.map(x => Object.assign(tenPic(X, x.app || x.n), { v: x.p + '%', c: clsP(x.p), p: x.p, s: 'Đã bán ' + so(x.b) + (x.tg ? '/' + so(x.tg) : '') + dv })) }, ai: het || o.op === '>' || o.op === 'top' ? [] : L.map(x => x.app).filter(Boolean), tap: L.map(x => x.app).filter(Boolean), nd: ten[i] + ' ' + xet };
   });
-  return { the: K[0].the, the2: K.slice(1).map(x => x.the), ai: [...new Set(K.flatMap(x => x.ai))], nd: 'thi đua ' + K.filter(x => x.ai.length).map(x => x.nd).join(', '), url: '/#db' };
+  return { the: K[0].the, the2: K.slice(1).map(x => x.the), ai: [...new Set(K.flatMap(x => x.ai))], tap: [...new Set(K.flatMap(x => x.tap))], nk: K.map(x => x.nd).join(', '), nd: 'thi đua ' + K.filter(x => x.ai.length).map(x => x.nd).join(', '), url: '/#db' };
 }
 /** Thẻ 1 người: vòng tròn % hôm nay + 4 ô */
 export async function nguoi(X, n) {
@@ -116,7 +117,31 @@ export async function choDuyet(X) {
 export const thuNgay = d => { const w = new Date(d + 'T00:00:00Z').getUTCDay(); return (w ? 'T' + (w + 1) : 'CN') + ' ' + dm(d); };
 const cnQua = (d, t) => d.st === 'mo' && !d.het && t >= d.han;
 
+/** Lịch 1 ngày (ai làm, ca gì, ai nghỉ) hoặc cả tuần của vài bạn: để trả lời bằng lời và để tìm người theo điều kiện. o = {d | tu, ten, nhom} */
+export async function lichK(X, o) {
+  const ten = o.ten || [], pc = async d => ((((await X.H.kvGet(X.env, 'pc:' + mondayOf(d))) || {}).mxh || {})[d] || {}).n || '';
+  if (o.tu) { const R = await rosterRange(X.env, o.tu, addDays_(o.tu, 6)), N = ten.length ? ten : [...new Set(Object.values(R).flatMap(x => Object.keys(x)))]; if (!Object.keys(R).length) return { t: 'Tuần ' + dm(o.tu) + ' chưa có lịch.' }; return { the: { t: 'LỊCH TUẦN ' + dm(o.tu) + '–' + dm(addDays_(o.tu, 6)), big: N.length + ' bạn', sub: '', rows: N.map(n => Object.assign(tenPic(X, n), { v: '', s: Object.keys(R).sort().map(d => thuNgay(d) + ' ' + X.caTxt(R[d][n]).replace(/ \(.*\)$/, '')).join(', ') })) }, ai: [], tap: N, nd: 'lịch tuần' }; }
+  const d = o.d || X.now.date, R = await rosterDay(X.env, d); if (!Object.keys(R).length) return { t: 'Ngày ' + dm(d) + ' chưa có lịch.' };
+  let N = Object.keys(R).filter(n => !ten.length || ten.indexOf(n) >= 0); if (o.nhom && o.nhom !== 'all') { const g = pickGroup(o.nhom, R, X.staff, new Set(Object.keys((await X.H.kvGet(X.env, 'pg_cfg')) || {})), X.now.min); N = N.filter(n => g.indexOf(n) >= 0); }
+  const lam = N.filter(n => R[n].c === 'W'), mx = await pc(d); return { the: { t: 'LỊCH ' + thuNgay(d), big: lam.length + ' bạn đi làm', sub: mx ? 'Trực MXH: ' + mx : '', rows: N.map(n => Object.assign(tenPic(X, n), { v: R[n].c === 'OFF' ? 'nghỉ' : '', c: R[n].c === 'OFF' ? 'm' : 'n', s: X.caTxt(R[n]).replace(/^nghỉ \(OFF\)$/, '') })) }, ai: [], tap: lam, nd: 'đi làm ' + (d === X.now.date ? 'hôm nay' : thuNgay(d)) };
+}
 export const XEM = {
+  /** Ai chưa chấm công hôm nay (máy MWG đọc lúc 30 và 60 phút sau giờ vào ca) */
+  async chamcong(X) {
+    const C = await X.H.kvGet(X.env, 'cham_ngay'); if (!C || C.d !== X.now.date || !C.at) return { t: 'Hôm nay chưa có số chấm công. Máy chạy MWG đọc bảng lúc 30 và 60 phút sau giờ vào ca.' };
+    const da = new Set(C.da || []), T = Object.keys(C.ca || {}).filter(n => !da.has(n)), gio = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    return { the: { t: 'CHẤM CÔNG HÔM NAY', big: T.length ? T.length + ' bạn chưa' : 'Đủ hết', sub: 'Đọc lúc ' + hms(C.at) + ' · ' + da.size + ' bạn đã chấm', xanh: !T.length, mood: T.length ? 'gian' : 'tim', rows: T.map(n => Object.assign(tenPic(X, n), { v: 'chưa', c: 'd', s: 'Ca ' + C.ca[n][0] + ', vào ' + gio(C.ca[n][1]) })), trong: 'Ai tới giờ cũng đã chấm.' }, ai: T.filter(n => X.staff.indexOf(n) >= 0), nd: 'chấm công', api: ai => X.goi('POST /api/cvql/chamnhac', { body: { n: ai } }), kind: 'cham', url: '/#tb' };
+  },
+  /** Tin app 24 giờ qua ai chưa đọc */
+  async doctin(X) {
+    const L = (await all(X.env, 'SELECT who, COUNT(*) n, SUM(xem IS NULL) c, SUM(xem IS NULL AND gui=0) k FROM ntheo WHERE at>? GROUP BY who ORDER BY c DESC', Date.now() - 864e5)).filter(x => X.staff.indexOf(x.who) >= 0), T = L.filter(x => x.c > 0); if (!L.length) return { t: 'Trong 24 giờ qua app không gửi tin nào cho nhân viên.' };
+    return { the: { t: 'ĐỌC TIN APP · 24 GIỜ', big: T.length ? T.length + ' bạn chưa đọc hết' : 'Đọc hết', sub: L.length + ' bạn được gửi tin', xanh: !T.length, mood: T.length ? 'lo' : 'tim', rows: T.map(x => Object.assign(tenPic(X, x.who), { v: x.c + '/' + x.n, c: x.c === x.n ? 'd' : 'v', s: 'tin chưa đọc' + (x.k ? ', máy chưa bật thông báo' : '') })), trong: 'Ai cũng đã đọc.' }, ai: T.map(x => x.who), nd: 'đọc tin trong app', url: '/#tb' };
+  },
+  /** Phiếu bảo hành khách 30 ngày (không nêu tên, SĐT khách) */
+  async baohanh(X) {
+    const L = await all(X.env, "SELECT nv, COUNT(*) n, SUM(gui=0 AND cx=1) g, SUM(cx=0) x FROM pbh WHERE st='mo' AND sua>? GROUP BY nv ORDER BY n DESC", Date.now() - 30 * 864e5), S = L.reduce((a, x) => [a[0] + x.n, a[1] + x.g, a[2] + x.x], [0, 0, 0]);
+    return { the: { t: 'BẢO HÀNH KHÁCH · 30 NGÀY', big: S[0] + ' phiếu', sub: S[1] + ' phiếu chưa gửi khách · ' + S[2] + ' phiếu chờ chốt ngày xuất', rows: L.map(x => Object.assign(tenPic(X, x.nv), { v: String(x.n), c: x.g ? 'v' : 'x', s: x.g || x.x ? [x.g ? x.g + ' chưa gửi khách' : '', x.x ? x.x + ' chưa chốt ngày xuất' : ''].filter(Boolean).join(', ') : 'đã gửi hết' })), trong: 'Chưa có phiếu nào.' }, ai: L.filter(x => x.g).map(x => x.nv).filter(n => X.staff.indexOf(n) >= 0), nd: 'gửi thông tin bảo hành cho khách', url: '/#pbh' };
+  },
   ...PT,
   async homnay(X) {
     const { env, now } = X, t = Date.now(), R = [], add = (i, n, v, s, h, c) => R.push({ i, n, v: String(v), s, h, c: c || 'd' });
@@ -204,7 +229,7 @@ export const XEM = {
       ai: L, nd: 'làm bù việc đã trễ', loi: Object.fromEntries(L.map(n => [n, P[n].join(', ')])), kind: 'rem', url: '/#cv', sau: s ? { l: s.l, ds: s.chua } : null };
   },
   async vipham(X, o) {
-    const P = period(o.a, X.now.date, 'thang') || period('thang', X.now.date), V = (await vpLive(X, P.from)).filter(v => v.date >= P.from && v.date <= P.to), B = {}; V.forEach(v => { const b = B[v.staff] = B[v.staff] || { l: 0, n: 0, ct: [] }; if (v.type === 'nhac') b.n++; else b.l++; b.ct.push(v); });
+    const P = period(o.a, X.now.date, 'thang') || period('thang', X.now.date), V = (await vpLive(X, P.from)).filter(v => v.date >= P.from && v.date <= P.to && (!o.ten || !o.ten.length || o.ten.indexOf(v.staff) >= 0)), B = {}; V.forEach(v => { const b = B[v.staff] = B[v.staff] || { l: 0, n: 0, ct: [] }; if (v.type === 'nhac') b.n++; else b.l++; b.ct.push(v); });
     const L = Object.keys(B).sort((a, b) => B[b].l - B[a].l || B[b].n - B[a].n), loi = V.filter(v => v.type !== 'nhac').length;
     return { the: { t: 'VI PHẠM · ' + P.label.toUpperCase(), big: V.length ? loi + ' lỗi' : 'Không có', sub: V.length ? L.length + ' bạn' + (V.length > loi ? ' · ' + (V.length - loi) + ' nhắc nhở' : '') : 'Chưa ai bị ghi nhận', xanh: !V.length, mood: loi ? 'gian' : V.length ? 'lo' : 'tim', rows: L.map(n => { const x = B[n].ct[B[n].ct.length - 1]; return Object.assign(tenPic(X, n), { v: B[n].l ? B[n].l + ' lỗi' : B[n].n + ' nhắc', c: B[n].l ? 'd' : 'v', s: 'Gần nhất ' + dm(x.date) + ': ' + short(x.content, 60), h: n + ' có lỗi gì' }); }) }, ai: L.filter(n => X.staff.indexOf(n) >= 0), nd: 'lỗi đã ghi nhận', loi: Object.fromEntries(L.map(n => [n, B[n].l + ' lỗi'])), kind: 'gn', url: '/#vp' };
   },

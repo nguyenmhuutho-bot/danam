@@ -1,6 +1,6 @@
 // Bot LINE · trả lời câu nói tự nhiên + ra lệnh (ghi lỗi, giao, nhắc, gửi, gán, duyệt, huỷ). Không còn lệnh dấu # (4.70.0).
 // Bot làm luôn, không hỏi lại; chỉ hỏi khi thiếu tên / nội dung. Nhóm thử (X.test): không gửi thông báo app, không gán đơn, không duyệt thật.
-import { nm, textMsg, sendMsgs, norm, short, dueTxt } from './core.js';
+import { nm, textMsg, sendMsgs, norm, short, dueTxt, parseMany } from './core.js';
 import { the } from './the.js';
 import { XEM, loc, mon, nguoi, choDuyet, thuNgay } from './xem.js';
 import { PTCD } from './pt.js';
@@ -10,6 +10,8 @@ import * as TB from './tb.js';
 import * as SO from './so.js';
 import { MO, HU } from './ai.js';
 import { huongDan } from './hd.js';
+import { chuoi } from './tl.js';
+import { VIEC as VAPP, lamViec, go, hanMac, theoMoi } from './vapp.js';
 import { lePhep, loiDan } from './le.js';
 import { rosterDay, pickGroup } from '../roster.js';
 import { maMap } from '../dash.js';
@@ -22,7 +24,7 @@ export const TEN_CA = { all: 'cả siêu thị', now: 'các bạn đang trong ca
 
 /** Gắn các hàm trả lời vào ngữ cảnh: X.tag(chữ có nm()), X.tra(kết quả XEM, câu tag) */
 export function gan1(X) {
-  X.pic = {}; Object.values(X.book.users).forEach(u => { if (u.staff && /^https:\/\//.test(u.pic || '')) X.pic[u.staff] = u.pic; });
+  X.lam = { lam, TEN_CA }; X.pic = {}; Object.values(X.book.users).forEach(u => { if (u.staff && /^https:\/\//.test(u.pic || '')) X.pic[u.staff] = u.pic; });
   X.quyen = X.staff.indexOf(X.me.staff) < 0 ? X.me.staff && X.qlTen.indexOf(X.me.staff) >= 0 ? X.me.staff : '' : '';
   X.goi = (k, o) => X.H.goi(X.env, k, o); X.rieng = X.chat === X.uid;
   X.mem = async () => X._mem || (X._mem = new Set(((await X.env.DB.prepare('SELECT uid FROM line_mem WHERE chat=? AND inn=1').bind(X.chat).all()).results || []).map(r => r.uid)));
@@ -50,15 +52,18 @@ export async function luuCtx(X) { if (X.ctxMoi) await X.tamSet('ctx:' + X.chat +
 /** Đòi giải trình: gửi tin tag rồi lưu yêu cầu */
 async function doi(X, ten, nd, due, K) {
   if (X.rieng) return X.say('Nhắn riêng thì các bạn không thấy. Tag bot trong nhóm rồi nói lại câu này.');
-  ten = [...new Set(ten)].slice(0, 40); const cau = 'Quản lý cần ' + (ten.length > 1 ? 'các bạn' : 'bạn') + ' giải trình: ' + nd + '.\n' + GT.loiMoi(due, X);
+  nd = String(nd || '').replace(/^(giải trình|phản hồi|trả lời)( cho (anh|quản lý))?( về| việc)?[\s:,]+(?=\S{2})/iu, ''); ten = [...new Set(ten)].slice(0, 40); const cau = 'Quản lý cần ' + (ten.length > 1 ? 'các bạn' : 'bạn') + ' giải trình: ' + nd + '.\n' + GT.loiMoi(due, X) + (X.phat ? ' Trễ hạn sẽ ghi lỗi.' : '');
   const giu = X.kotag; X.kotag = false; const ch = ten.filter(n => !X.map[n]), r = K && K.the ? await X.tra(Object.assign({}, K, { ai: ten }), cau) : await X.tag(ten.map(n => nm(n)).join(' ') + '\n' + cau + (ch.length ? '\n(Chưa ghép LINE: ' + ch.join(', ') + ')' : '')); X.kotag = giu;
-  if (r && r.ok) X.vua = Object.assign(X.vua || {}, { gt: await GT.tao(X, ten, nd, due, r.mids), ten }); await X.nho({ ng: ten, nd }); return r;
+  if (r && r.ok) X.vua = Object.assign(X.vua || {}, { gt: await GT.tao(X, ten, nd, due, r.mids, X.phat), ten }); if (r && r.ok && X.baoLai) X.vua.theo = await theoMoi(X, 'gt:' + X.vua.gt, ten, 'giải trình ' + nd); await X.nho({ ng: ten, nd }); return r;
 }
 const nhomNguoi = async (X, g) => pickGroup(g, await rosterDay(X.env, X.now.date), X.staff, new Set(Object.keys((await X.H.kvGet(X.env, 'pg_cfg')) || {})), X.now.min);
 
 /** o = kết quả hieu(); goc = câu gốc. Chỉ quản lý đi tới đây */
 export async function lam(X, o, goc) {
-  X.loi = loiDan(o);
+  X.loi = loiDan(o); if (o.k === 'chuoi') return chuoi(X, o, goc);
+  // "trễ thì ghi lỗi", "xong báo lại anh" chỉ theo dõi được với giải trình, việc giao và mục có số trong app; lời nhắc thường thì đổi thành giao việc để NV bấm xong
+  if ((o.phat || o.bao) && (o.k === 'nhac' && !o.cd || o.k === 'tag')) { const g = o.k === 'nhac' ? o.ten : Array.isArray(o.to) ? o.to : await nhomNguoi(X, o.to), nd = String(o.nd || '').trim(); if (g.length && g.length <= 12 && nd.length > 1) o = { k: 'lenh', key: 'giao', args: nd, tg: g, phat: o.phat, bao: o.bao }; X.loi = loiDan(o); }
+  if (o.phat && (o.k === 'doi' || o.doi) && !o.due) o.due = hanMac(X); X.phat = o.phat ? 1 : 0; X.baoLai = o.bao ? 1 : 0;
   const tat = o.k === 'dem' ? 'vp' : o.k === 'xem' ? NHOMLENH[o.cd] : o.k === 'lenh' ? LENHNHOM[o.key] : ''; if (tat && !X.cfg.nhom[tat]) return X.say('Phần này đang tắt trong cài đặt Bot LINE.');
   if (['xem', 'loc', 'mon', 'nv', 'dem', 'hoilai', 'ngoai', 'mo'].indexOf(o.k) >= 0 || o.k === 'lenh' && ['anh', 'fbxem', 'xemtb', 'trethang', 'anhvs', 'sovp', 'bangviec'].indexOf(o.key) >= 0 || o.k === 'gt' && ['chua', 'roi', 'ai', 'tre', 'tong'].indexOf(o.act) >= 0) X.chiXem = 1;   // chỉ xem thì không cần chữ [Thử]
   if (o.k === 'hoilai') return X.say(o.t);
@@ -68,7 +73,7 @@ export async function lam(X, o, goc) {
   if (o.k === 'gt') { if (o.act === 'ghi') return ghiLoi(X); return GT.hoi(X, o); }
   if (o.k === 'dem') { await X.nho({ k: 'xem', cd: 'vipham', ng: o.ten }); return VP.dem(X, o); }
   if (o.k === 'loc' || o.k === 'mon') {
-    const K = o.k === 'mon' ? await mon(X, o) : await loc(X, o); await X.nho({ k: o.k, cd: 'realtime', d: o.d, op: o.op, so: o.so, ve: o.ve ? 1 : 0 });
+    const K = o.k === 'mon' ? await mon(X, o) : await loc(X, o); X.tapK = K.tap || K.ai || []; await X.nho({ k: o.k, cd: 'realtime', d: o.d, op: o.op, so: o.so, ve: o.ve ? 1 : 0, mon: o.k === 'mon' ? [].concat(o.mon) : [] });
     return o.doi && K.ai && K.ai.length ? doi(X, K.ai, K.nd, o.due, K) : X.tra(K);
   }
   if (o.k === 'nv') { if (o.day) return VP.hoso(X, o.ten[0]); if (o.ten.length > 1) { const S = await loc(X, { d: 'nay', op: 'het' }); if (S.the) { S.the.rows = S.the.rows.filter(r => o.ten.indexOf(r.n) >= 0); S.the.big = o.ten.length + ' bạn'; S.ai = []; } return X.tra(S); } await X.nho({ k: 'nv', cd: '' }); const K = await nguoi(X, o.ten[0]); return X.tra(K); }
@@ -77,24 +82,32 @@ export async function lam(X, o, goc) {
     const K = o.so && ten.length === 1 ? await nguoi(X, ten[0]).catch(() => null) : null; return doi(X, ten, chuan(o.nd), o.due, K && !/chưa có/i.test(K.the.sub) ? K : null);
   }
   if (o.k === 'xem') return xem(X, o);
-  if (o.k === 'lenh') { if (o.tg) X.tagged = o.tg; return lenh(X, o); }
+  if (o.k === 'lenh') {
+    if (o.tg) X.tagged = o.tg;
+    // trên 4 bạn thì chia nhóm, mỗi nhóm 1 lượt gọi (tl.js › chuoi)
+    if (!X.gom && ['giao', 'loi', 'nhac', 'tre', 'xlkl'].indexOf(o.key) >= 0) { const p = parseMany(o.args || '', X.tagged, X.staff); if (!p.err && p.content && p.staff.length > 4) return chuoi(X, { k: 'chuoi', ds: [Object.assign({}, o, { args: p.content, tg: p.staff })] }, goc); }
+    return lenh(X, o);
+  }
   if (o.k === 'nhac') return nhac(X, o);
   if (o.k === 'tag' && !X.rieng) return tagNhom(X, o);
   if (o.k === 'gui' || o.k === 'tag') return gui(X, o);
   if (o.k === 'gan') return ganDon(X, o);
   if (o.k === 'duyet') return duyet(X, o);
   if (o.k === 'huy') return huy(X);
+  if (VAPP.indexOf(o.k) >= 0) return lamViec(X, o);
 }
 /** Câu hỏi thành nội dung yêu cầu gọn: bỏ chữ đòi trả lời ở cuối */
 const chuan = s => { const t = String(s || '').replace(/^[\s,.:]+|[\s,.:!]+$/g, '').replace(/^(yêu cầu|phản hồi|giải trình|trả lời)(\s+(cho|giúp|với))?(\s+(anh|chị|em|quản lý))?$/i, '').trim(); return short(t || 'việc quản lý vừa hỏi', 160); };
 
+/** Mục đọc nhiều bảng: lấy số ở lượt gọi riêng để lượt chính không vượt 50 truy vấn D1 */
+const NANG = ['cuoica', 'event', 'khach', 'homnay', 'quyst', 'sosanh', 'tuan', 'dk', 'chuyencan'];
 async function xem(X, o) {
   const a = o.a || ''; await X.nho({ k: 'xem', cd: o.cd });
   if (o.cd === 'duyet') return theDuyet(X);
   if (o.cd === 'vipham' && o.ten) return VP.vipham(X, a);
   const cu = { lich: () => SO.lich(X, a), viec: () => VP.viecList(X), tuongtac: () => TB.tuongtac(X, a), danam: () => TB.danam(X, a), ctnv: () => SO.doso(X, 'ct', a), maycu: () => SO.cvql(X, 'maycu', ''), cong: () => SO.cvql(X, 'cong', ''), cvql: () => SO.cvql(X, 'xem', '') }[o.cd]; X.tagged = [];
   if (cu) return cu();
-  const K = await XEM[o.cd](X, o); if (K.t && !K.the) return X.say(K.t);
+  const K = !X.gom && NANG.indexOf(o.cd) >= 0 ? (await X.xa('k', o)) || { t: 'Chưa lấy được số, thử lại giúp bot sau ít phút.' } : await XEM[o.cd](X, o); X.tapK = K.tap || K.ai || []; if (K.t && !K.the) return X.say(K.t);
   if (o.chu && K.chu && !o.doi) return X.say(K.chu);
   if (o.doi) return K.ai && K.ai.length ? doi(X, K.ai, K.nd, o.due, K) : X.tra(K);
   return X.tra(K);
@@ -106,7 +119,7 @@ async function lenh(X, o) {
   if (o.key === 'anh') return SO.doso(X, o.rep, o.args); if (o.key === 'trethang') return SO.viec(X, { flex: 'tre' }); if (o.key === 'anhvs') return SO.viec(X, { flex: 'vesinh', img: 'vesinh' });
   if (o.key === 'sovp') { X.tagged = []; return VP.vipham(X, o.args); } if (o.key === 'bangviec') return SO.viec(X, { flex: 'summary', tag: true });
   if (o.key === 'fbxem') return SO.fbList(X); if (o.key === 'fbthem') return SO.fbAdd(X, o.ca, o.args); if (o.key === 'fbxoa') return SO.fbDel(X, o.args);
-  if (o.key === 'giao') return VP.giao(X, o.args); if (o.key === 'trienkhai') return TB.post(X, o.args); if (o.key === 'xoaloi') return VP.del(X, o.args); if (o.key === 'chay') return SO.cvql(X, 'chay', o.args);
+  if (o.key === 'giao') { const r = await VP.giao(X, o.args); if (r && r.ok && X.baoLai && X.vua && X.vua.viec) X.vua.theo = await theoMoi(X, 'viec:' + X.vua.viec.join(), X.vua.ten || [], 'xong việc được giao'); return r; } if (o.key === 'trienkhai') return TB.post(X, o.args); if (o.key === 'xoaloi') return VP.del(X, o.args); if (o.key === 'chay') return SO.cvql(X, 'chay', o.args);
   const m = { loi: t => t.id === 'loi' || (t.id !== 'nhac' && /^lỗi/i.test(t.label)), nhac: t => t.id === 'nhac' || /nhắc nhở/i.test(t.label), tre: t => /trễ|muộn/i.test(t.label) || t.keys.some(k => /tre/i.test(k)), xlkl: t => /xlkl|kỷ luật/i.test(t.label) || t.keys.some(k => /xlkl/i.test(k)) }[o.key];
   const type = X.types.find(m) || X.types.find(t => t.id === 'loi') || X.types[0]; if (!type) return X.say('Chưa bật loại ghi nhận nào.');
   if (o.dem != null) X.dem = o.dem; if (o.doi) X.doi = { due: o.due }; const r = await VP.record(X, type, o.args);
@@ -119,12 +132,17 @@ async function ghiLoi(X) {
   const ten = [...new Set(T.map(x => x.staff))].slice(0, 10), type = X.types.find(y => y.id === 'loi') || X.types[0]; X.tagged = ten; const r = await VP.record(X, type, 'Không giải trình: ' + short([...new Set(T.map(x => x.g.nd))].join('; '), 200)); if (r && r.ok) await GT.daGhi(X, T.filter(x => ten.indexOf(x.staff) >= 0)); return r;
 }
 
-const guiApp = (X, n, title, body, kind, url) => X.notify({ kind, title, body, url, staff: [n], admin: false, force: true });
+/** Báo trong app cho nhiều bạn. L = [{n, title, body, kind, url}]: ai cùng nội dung thì gộp 1 tin; quá 4 tin khác nhau thì chia ra nhiều lượt gọi (mỗi tin ~7 truy vấn D1, 1 lượt chỉ được 50) */
+async function guiApp(X, L) {
+  if (X.test) return; const G = {}; L.forEach(x => { const k = x.title + '\n' + x.body; (G[k] = G[k] || Object.assign({}, x, { staff: [] })).staff.push(x.n); });
+  const T = Object.values(G).map(x => ({ kind: x.kind, title: x.title, body: x.body, url: x.url, staff: x.staff, admin: false, force: true })); if (T.length <= 3) { for (const x of T) await X.notify(x); return; }
+  for (let i = 0; i < T.length; i += 5) await X.xa('bao', T.slice(i, i + 5));
+}
 /** nhắc công nợ · nhắc nộp tiền · nhắc Vũ mang thẻ tên */
 async function nhac(X, o) {
   if (!o.cd || ['homnay', 'realtime', 'doso', 'lich', 'ctnv', 'cuoingay', 'tuongtac', 'cvql', 'maycu', 'cong', 'don', 'hoiquy', 'vipham', 'chuyencan', 'duyet', 'danam', 'toroi', 'vpp', 'event', 'bg', 'phancong', 'kehoach', 'vtb', 'tuan', 'gopy', 'hoso', 'nv'].indexOf(o.cd) >= 0 || (o.cd === 'viec' && !o.ten.length)) {
     const nd = String(o.nd || '').trim(); if (!o.ten.length) return X.say('Nhắc ai, việc gì? Ví dụ: "nhắc nộp tiền", "nhắc công nợ", "nhắc Vũ mang thẻ tên".'); if (nd.length < 2) return X.say('Nhắc ' + o.ten.join(', ') + ' việc gì? Ví dụ: "nhắc ' + o.ten[0] + ' mang thẻ tên".');
-    let may = 0; for (const n of o.ten) may += ((await guiApp(X, n, 'Quản lý nhắc', nd, 'msg', '/#tb')) || {}).sent || 0; X.vua = { gui: 1 };
+    await guiApp(X, o.ten.map(n => ({ n, title: 'Quản lý nhắc', body: nd, kind: 'msg', url: '/#tb' }))); X.vua = { gui: 1 };
     return X.tag(o.ten.map(nm).join(' ') + '\nQuản lý nhắc: ' + nd);
   }
   if (o.cd === 'viec') o.cd = 'baocao';
@@ -132,8 +150,9 @@ async function nhac(X, o) {
   let ai = (K.ai || []).slice(), loi = K.loi || {}, nd = K.nd; if (!ai.length && K.sau && K.sau.ds.length) { ai = K.sau.ds; nd = 'làm ' + K.sau.l; }
   if (o.ten.length) { const co = o.ten.filter(n => ai.indexOf(n) >= 0); if (!co.length) return X.say(o.ten.join(', ') + ' không có gì cần nhắc ở phần này.'); ai = co; } if (!ai.length) return X.say('Lúc này không ai cần nhắc (' + nd + '): đã xong hoặc chưa tới giờ.');
   if (await X.once('nhac:' + X.test + ':' + o.cd + ':' + ai.join(), 300)) return X.say('Vừa nhắc các bạn này chưa tới 5 phút.');
-  if (K.api && !X.test) await K.api(ai).catch(e => console.warn('nhac', e && e.message)); else for (const n of ai.slice(0, 40)) await guiApp(X, n, 'Quản lý nhắc: ' + nd, loi[n] ? 'Bạn ' + loi[n] + '.' : 'Vào app làm giúp nhé.', K.kind || 'rem', K.url || '/');
-  X.vua = { gui: 1 }; return X.tag('Đã nhắc qua app. Các bạn ' + nd + ' giúp nhé:\n' + ai.map(n => nm(n) + (loi[n] ? ': ' + loi[n] : '')).join('\n'));
+  if (K.api && !X.test) await K.api(ai).catch(e => console.warn('nhac', e && e.message)); else await guiApp(X, ai.slice(0, 40).map(n => ({ n, title: 'Quản lý nhắc: ' + nd, body: loi[n] ? 'Bạn ' + loi[n] + '.' : 'Vào app làm giúp nhé.', kind: K.kind || 'rem', url: K.url || '/' })));
+  X.vua = { gui: 1 }; if (X.baoLai) X.vua.theo = await theoMoi(X, o.cd, ai, nd);
+  return X.tag('Đã nhắc qua app. Các bạn ' + nd + ' giúp nhé:\n' + ai.map(n => nm(n) + (loi[n] ? ': ' + loi[n] : '')).join('\n') + (X.baoLai ? '\nKhi các bạn xong hết, bot báo lại quản lý trong app.' : '') + (X.phat ? '\n(Tự ghi lỗi khi trễ chỉ dùng được cho giải trình và việc giao.)' : ''));
 }
 /** tag ca chiều dọn rạp: gọi tên trong nhóm kèm lời nhắn, không gửi thông báo app */
 async function tagNhom(X, o) {
@@ -172,14 +191,18 @@ async function duyet(X, o) {
 }
 /** Gỡ việc vừa ra lệnh trong 2 giờ */
 async function huy(X, im) {
-  const k = 'vua:' + X.chat + ':' + X.uid, v = await X.tamGet(k); if (!v) return im ? '' : X.say('Không có việc nào vừa làm để huỷ.');
+  const k = 'vua:' + X.chat + ':' + X.uid, V = await X.tamGet(k); if (!V) return im ? '' : X.say('Không có việc nào vừa làm để huỷ.');
   const t = X.now.date + ' ' + X.now.hm, D = X.env.DB, L = [];
+  for (const v of V.ds || [V]) await huy1(X, v, L, t, D); await X.tamDel(k);
+  return im ? [...new Set(L)].join('. ') + '.' : X.say([...new Set(L)].join('.\n') + '.');
+}
+async function huy1(X, v, L, t, D) {
+  const g = await go(X, v); if (g) L.push(g);
   if (v.vp) { const R = await X.vpRows({ from: addDays_(X.now.date, -1) }); for (const i of v.vp) { const h = R.find(x => x.id === i && !x.deleted); if (h) await VP.vpMark(X.G, h._row, 'Xoá bởi ' + (X.me.staff || X.me.name || 'LINE') + ' · ' + X.now.hm + ' ' + X.now.date); await D.prepare('UPDATE line_viec SET done=2, donet=? WHERE vp=? AND done=0').bind(t, i).run(); } L.push('Đã xoá ghi nhận ' + v.vp.map(i => '#' + i).join(', ') + ' của ' + (v.ten || []).join(', ')); }
   if (v.viec) { await D.batch(v.viec.map(i => D.prepare('UPDATE line_viec SET done=2, donet=? WHERE id=? AND done=0').bind(t, i))); L.push('Đã huỷ việc giao ' + v.viec.map(i => '#' + i).join(', ')); }
   if (v.gt) { await GT.dong(X, [v.gt]); L.push('Đã đóng yêu cầu giải trình'); }
   if (v.gan) { const q = (await X.H.kvGet(X.env, 'cvql_q')) || [], h = q.find(c => c.id === v.cvql); if (X.test) L.push('Đã gỡ lệnh gán đơn'); else if (h && h.st === 'cho') { await X.H.kvSet(X.env, 'cvql_q', q.filter(c => c !== h)); L.push('Đã gỡ lệnh gán đơn, máy chưa chạy'); } else L.push('Máy CVQL đã nhận lệnh gán, không gỡ được. Gán lại cho bạn khác nếu cần'); }
   if (v.tbid) { await D.prepare("UPDATE line_tb SET del=? WHERE id=? AND (del IS NULL OR del='')").bind(X.now.hm + ' ' + X.now.date + ' · ' + (X.me.staff || X.me.name || ''), v.tbid).run(); L.push('Đã gỡ thông báo ' + v.tb + ', tin trong nhóm vẫn còn'); }
-  if (v.gui) L.push('Thông báo hoặc kết quả duyệt đã gửi đi rồi, không rút lại được'); await X.tamDel(k);
-  return im ? L.join('. ') + '.' : X.say(L.join('.\n') + '.');
+  if (v.gui) L.push('Thông báo hoặc kết quả duyệt đã gửi đi rồi, không rút lại được');
 }
 export { doi, theDuyet, thuNgay, huy };

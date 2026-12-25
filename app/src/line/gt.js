@@ -11,10 +11,10 @@ export async function mo(X) {
 }
 export const loiMoi = (due, X) => 'Bấm Trả lời vào tin này, ghi rõ lý do và hướng làm' + (due ? ', trước ' + dueTxt(due, X.now.date) : '') + '.';
 /** Lưu yêu cầu sau khi bot đã gửi tin (mids = mã các tin bot vừa gửi) */
-export async function tao(X, ten, nd, due, mids) {
+export async function tao(X, ten, nd, due, mids, phat) {
   // người đang bị hỏi cùng chuyện thì thay yêu cầu cũ, không nhân đôi
   const cu = (await mo(X)).filter(g => g.nd === nd && g.chat === X.chat); for (const g of cu) await X.env.DB.prepare('DELETE FROM line_gtn WHERE gt=? AND st=0 AND staff IN (' + ten.map(() => '?').join(',') + ')').bind(g.id, ...ten).run();
-  const r = await X.env.DB.prepare('INSERT INTO line_gt(chat,by,byid,nd,due,at,mids) VALUES(?,?,?,?,?,?,?)').bind(X.chat, X.me.staff || X.me.name || 'Quản lý', X.uid, short(nd, 200), due || '', Date.now(), JSON.stringify(mids || [])).run(), id = r.meta.last_row_id;
+  const r = await X.env.DB.prepare('INSERT INTO line_gt(chat,by,byid,nd,due,at,mids,phat) VALUES(?,?,?,?,?,?,?,?)').bind(X.chat, X.me.staff || X.me.name || 'Quản lý', X.uid, short(nd, 200), due || '', Date.now(), JSON.stringify(mids || []), phat && due ? 1 : 0).run(), id = r.meta.last_row_id;
   await X.env.DB.batch(ten.map(n => X.env.DB.prepare('INSERT OR IGNORE INTO line_gtn(gt,staff) VALUES(?,?)').bind(id, n))); return id;
 }
 const themTin = (X, id, mids) => mids && mids.length ? X.env.DB.prepare("UPDATE line_gt SET mids=(SELECT json_group_array(value) FROM (SELECT value FROM json_each(line_gt.mids) UNION SELECT value FROM json_each(?))) WHERE id=?").bind(JSON.stringify(mids), id).run() : null;

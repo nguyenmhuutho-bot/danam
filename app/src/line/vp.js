@@ -175,8 +175,8 @@ export async function giao(X, args) {
   const due = d ? d.due : (X.now.min >= 21 * 60 ? addDays_(X.now.date, 1) : X.now.date) + ' 22:00', L = [];
   if (due <= X.now.date + ' ' + X.now.hm) return X.say('⚠️ Hạn ' + dueTxt(due, X.now.date) + ' đã qua.' + vd);
   for (const n of p.staff) L.push({ n, v: await viecNew(X, { kind: 'giao', staff: n, text, due }) });
-  X.vua = { viec: L.map(x => x.v.id) };
-  const kq = await X.say('📌 Giao việc ' + L.map(x => '#' + x.v.id + ' · ' + nm(x.n)).join(', ') + '\n' + text + '\nHạn ' + dueTxt(due, X.now.date) + (d ? '' : ' (chưa ghi hạn, lấy mặc định)') + '\nXong thì bấm Trả lời tin này ghi "xong", có ảnh thì gửi kèm.');
+  X.vua = { viec: L.map(x => x.v.id), ten: L.map(x => x.n) }; if (X.phat) await X.env.DB.prepare('UPDATE line_viec SET phat=1 WHERE id IN (' + L.map(() => '?').join(',') + ')').bind(...X.vua.viec).run();
+  const kq = await X.say('📌 Giao việc ' + L.map(x => '#' + x.v.id + ' · ' + nm(x.n)).join(', ') + '\n' + text + '\nHạn ' + dueTxt(due, X.now.date) + (d ? '' : ' (chưa ghi hạn, lấy mặc định)') + (X.phat ? '. Trễ hạn sẽ ghi lỗi.' : '') + '\nXong thì bấm Trả lời tin này ghi "xong", có ảnh thì gửi kèm.');
   await nhoTin(X, kq, Object.fromEntries(L.map(x => [x.n, x.v.id]))); return kq;
 }
 async function openOf(X, where, ...a) { await syncApp(X.env); return (await X.env.DB.prepare('SELECT * FROM line_viec WHERE done=0' + where + ' ORDER BY due, id').bind(...a).all()).results || []; }

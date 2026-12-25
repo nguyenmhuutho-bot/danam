@@ -3,12 +3,23 @@
 import { hieu } from './tn.js';
 import { chac, docCau, hieuCau } from './doc.js';
 import { nowInfo_ } from '../gas/core.js';
-export const DE_VER = 4;
+export const DE_VER = 5;
+/** Câu phải suy nghĩ: app tự hỏi bằng số thật khi DE_VER tăng (1 câu / phút), câu trả lời ghi ở kv line_tl để đọc lại xem có đúng, có gọn không */
+export const TL = ['Sao hôm nay thấp vậy?', 'Vũ dạo này sao rồi?', 'Muốn về đích tháng thì phải đẩy gì?', 'ai cần kèm thêm', 'hôm nay có ổn không em', 'Ai bán Sim tốt mà Điện tử yếu?', 'Mai ai đi làm mà đang dưới 80%?', 'tuần này sao thấp hơn tuần trước', 'cuối tuần này nên chuẩn bị gì', 'Linh với Vũ ai đáng lo hơn'];
 const tag = (to, chu) => o => (o.k === 'tag' || o.k === 'gui') && JSON.stringify(o.to) === JSON.stringify(to) && (!chu || String(o.nd).toLowerCase().indexOf(chu) >= 0), xem = cd => ({ k: 'xem', cd }), viec = (ten, chu) => o => ((o.k === 'lenh' && o.key === 'giao' && (JSON.stringify(o.tg) === JSON.stringify(ten) || !o.tg)) || ((o.k === 'tag' || o.k === 'gui') && JSON.stringify(o.to) === JSON.stringify(ten)) || (o.k === 'nhac' && JSON.stringify(o.ten) === JSON.stringify(ten))) && JSON.stringify(o).toLowerCase().indexOf(chu) >= 0;
 const tb = chu => [{ k: 'lenh', key: 'trienkhai' }, tag('all', chu)], doi = ten => ({ k: 'doi', ten });
 export const MONS = ['Điện thoại OPPO', 'Tivi TCL', 'CE Samsung', 'Bảo hiểm NCC', 'Bảo hiểm tổng', 'Đèn NLMT', 'Điện thoại Vivo & Realme', 'Laptop', 'Vay tiền mặt & Mở thẻ', 'Tablet & Điện thoại Android', 'Loa', 'Máy lọc nước', 'Đồng hồ & Smartwatch', 'Trả chậm Home Credit', 'Máy Lạnh', 'Sim + VAS', 'Trả chậm (Không tính HC) & Ví trả sau', 'Điện tử', 'Máy giặt, Máy sấy, Máy rửa chén', 'Hút bụi / Máy Lọc KK / Hút Ẩm / Tạo Ẩm', 'Tủ lạnh, Tủ đông, Tủ mát'];
 const mm = (t, op) => o => o.k === 'mon' && [].concat(o.mon).indexOf(t) >= 0 && (!op || o.op === op);
+const ds = (o, i) => ((o && o.ds) || [])[i] || {}, tlc = o => o.k === 'chuoi' && !!o.tl, viec2 = (a, b) => o => o.k === 'chuoi' && !o.tl && a(ds(o, 0)) && b(ds(o, 1)), laLoi = n => x => x.k === 'lenh' && x.key === 'loi' && JSON.stringify(x).indexOf(n) >= 0, laGiao = n => x => (x.k === 'lenh' && x.key === 'giao' || x.k === 'tag') && JSON.stringify(x).indexOf(n) >= 0;
 export const DE = [
+  // 4.89: suy nghĩ từ số liệu, nhiều điều kiện, nhiều việc, việc trong app
+  ['sao nay ế vậy em', tlc], ['đánh giá Vũ giúp anh', tlc], ['tối nay làm sao kéo thêm số', tlc], ['tình hình tháng này căng không em, nên tập trung vào đâu', tlc], ['ai cần kèm thêm', tlc], ['so với hôm qua thì sao mà tụt dữ vậy', tlc],
+  ['Ai bán Sim tốt mà Điện tử yếu?', o => o.k === 'chuoi' && !!o.chung && ds(o, 0).k === 'mon' && ds(o, 1).k === 'mon' && ds(o, 0).op === '>' && ds(o, 1).op === '<'], ['Sim với Vivo bạn nào yếu cả hai', o => o.k === 'chuoi' && !!o.chung && o.ds.length === 2 || o.k === 'mon' && o.mon.length === 2],
+  ['mai ai đi làm mà đang dưới 80% thì nhắc giúp anh cố lên', o => o.k === 'chuoi' && !!o.chung && o.ds.length === 3 && ['tag', 'gui', 'nhac'].indexOf(ds(o, 2).k) >= 0],
+  ['ghi lỗi Vũ đi trễ, giao Linh lau kho trước 22h', viec2(laLoi('Vũ'), laGiao('Linh'))], ['giao Danh dọn kho với giao Hạnh lau kính trước 22h', viec2(laGiao('Danh'), laGiao('Hạnh'))], ['doanh số hôm nay sao rồi, nhắc mấy đứa nộp tiền luôn', o => o.k === 'chuoi' && ds(o, 1).k === 'nhac' && ds(o, 1).cd === 'quy'],
+  ['Ai dưới 100% Sim thì tag giải trình trước 22h, trễ thì ghi lỗi', o => o.k === 'mon' && !!o.doi && !!o.phat && !!o.due], ['hôm nay ai dưới 50% thì phải giải trình trước 22h, không trả lời ghi lỗi', o => (o.k === 'loc' && !!o.doi || o.k === 'chuoi') && JSON.stringify(o).indexOf('"phat":1') > 0],
+  ['sáng mai nhắc Hiền gọi khách bảo hành', o => o.k === 'hen' && o.to[0] === 'Hiền' && / 0[789]:/.test(o.luc)], ['8h tối nhắn ca tối tắt đèn bảng hiệu', o => o.k === 'hen' && o.to === 'toi' && / 20:00$/.test(o.luc)], ['mai để Linh trực mxh thay Vũ nha', { k: 'truc', ten: ['Linh'] }], ['Đơn công nợ 688575 giao Vinh theo', { k: 'giaono', ten: ['Vinh'] }],
+  ['cho Nhi nghỉ thứ 5 tuần sau', { k: 'off', ten: ['Nhi'] }], ['nhóm kiểm kê của Vũ chuyển qua cho Danh', { k: 'ckk', tu: 'Vũ', ten: ['Danh'] }], ['ai chưa chấm công', xem('chamcong')], ['bạn nào chưa đọc tin app', xem('doctin')], ['Ai chưa nộp Cuối ca thì nhắc, xong báo lại anh', { k: 'nhac', cd: 'cuoica', bao: 1 }],
   // gọi, tag người
   ['tag giúp anh ca chiều dọn rạp', tag('toi', 'dọn rạp')], ['tag ca sáng ra phụ xuống hàng', tag('sang', 'xuống hàng')], ['kêu mấy đứa ca tối lau kính trước cửa giúp anh', tag('toi', 'lau kính')], ['gọi Vũ với Linh lên phòng họp', tag(['Vũ', 'Linh'], 'phòng họp')],
   ['ca chiều kéo loa ra ngoài nha em', tag('toi', 'loa')], ['ca sáng nay đổ rác chưa thấy, đổ giúp anh', tag('sang', 'đổ')], ['mấy bạn đang làm ra dẹp xe giúp anh', tag('now', 'xe')], ['cả nhà mai đi sớm 15 phút nha', tag('all', 'sớm')],
@@ -49,7 +60,7 @@ export async function doc1(X, [q, w, ctx]) {
   const A = await docCau(X, q, o, ctx || null, false, null); return { ok: khop(A.o, w), o: A.o, ai: A.ai || 0, loi: A.loi || 0 };
 }
 export async function cham(env, H) {
-  let S = await H.kvGet(env, 'line_de'); if (S && S.v === DE_VER && S.i >= DE.length) return; if (!S || S.v !== DE_VER) S = { v: DE_VER, i: 0, ai: 0, loi: 0, sai: [], cu: S && S.sai ? S.sai.length : null };
+  let S = await H.kvGet(env, 'line_de'); if (S && S.v === DE_VER && S.i >= DE.length) return S; if (!S || S.v !== DE_VER) S = { v: DE_VER, i: 0, ai: 0, loi: 0, sai: [], cu: S && S.sai ? S.sai.length : null };
   if (S.loi > 40) return; if (!(await H.kvGet(env, 'gemini_key'))) return;
   const X = { env, H, staff: await H.staffNames(env), tagged: [], mons: MONS, now: Object.assign({}, nowInfo_(), { hm: '10:05', min: 605 }), tamGet: async () => null, tamSet: async () => null }, L = DE.slice(S.i, S.i + 8);
   X.staff = ['Vũ', 'Linh', 'Hạnh', 'Danh', 'Hiền', 'Nhung', 'Vinh', 'Nhi'].every(n => X.staff.indexOf(n) >= 0) ? X.staff : ['Vũ', 'Linh', 'Hạnh', 'Danh', 'Hiền', 'Nhung', 'Vinh', 'Nhi', 'Lý', 'Hoà', 'Hoa', 'Huy (118)', 'Huy (497)', 'Thuỷ', 'Châu', 'Hà'];
