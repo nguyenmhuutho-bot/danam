@@ -2,45 +2,76 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Đã nắm</title>
 <style>
 *{box-sizing:border-box;margin:0}
+:root{--n:#fff;--c:#0B1B3F;--p:#42526B;--v:#E3E9F3;--ok:#06A94A;--tre:#B26A00;--no:#C0283A}
+@media (prefers-color-scheme:dark){:root{--n:#0F172A;--c:#F1F5F9;--p:#A9B6CB;--v:#26334D;--ok:#22C55E;--tre:#F5B041;--no:#F87171}}
 html,body{height:100%}
-body{font:500 16px/1.5 -apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;background:#fff;color:#0B1B3F;display:grid;place-items:center;text-align:center;padding:24px}
-.b{display:grid;justify-items:center;gap:10px;max-width:340px}
-.r{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#E3E9F3;color:#0B1B3F}
-.r svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.r.ok{background:#DCF5E6;color:#0F7A45}.r.no{background:#FDE8EA;color:#C0283A}.r.w{animation:q 1s linear infinite;background:none;border:4px solid #E3E9F3;border-top-color:#06C755}
-h1{font-size:21px;font-weight:800}p{color:#42526B;overflow-wrap:anywhere}
-button{margin-top:8px;min-height:46px;padding:0 26px;border:0;border-radius:14px;background:#06C755;color:#fff;font:700 16px/1 inherit;font-family:inherit}
-@keyframes q{to{transform:rotate(1turn)}}
+body{font:500 16px/1.45 -apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;background:var(--n);color:var(--c);display:grid;place-items:center;text-align:center;padding:20px}
+.b{display:grid;justify-items:center;gap:6px;width:100%;max-width:340px;color:var(--ok)}
+svg{width:84px;height:84px;fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;margin-bottom:6px}
+.v{stroke:var(--v)}.q{stroke:currentColor;stroke-dasharray:45 181;transform-origin:40px 40px;animation:q .8s linear infinite}
+.t{stroke:currentColor;stroke-width:6;stroke-dasharray:60;stroke-dashoffset:60}
+.x .q{animation:none;stroke-dasharray:226;transition:stroke-dasharray .22s}
+.x .t{animation:t .26s .12s ease-out forwards}.x svg{animation:n .3s .1s}
+.tre{color:var(--tre)}.no{color:var(--no)}
+h1{font-size:22px;font-weight:800;color:var(--c)}
+p{color:var(--p);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+button{margin-top:10px;min-height:46px;padding:0 28px;border:0;border-radius:14px;background:#06C755;color:#fff;font:700 16px/1 inherit;font-family:inherit}
+@keyframes q{to{transform:rotate(1turn)}}@keyframes t{to{stroke-dashoffset:0}}@keyframes n{50%{transform:scale(1.08)}}
+@media (prefers-reduced-motion:reduce){.x svg{animation:none}.x .t{animation-duration:.01s}}
 </style>
-<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 </head>
 <body>
-<div class="b" id="b"><div class="r w"></div><h1>Đang ghi nhận…</h1></div>
+<div class="b" id="b" role="status" aria-live="polite"><svg viewBox="0 0 80 80" aria-hidden="true"><circle class="v" cx="40" cy="40" r="36"/><circle class="q" cx="40" cy="40" r="36"/><path class="t" id="d" d="m25 41 11 11 20-23"/></svg><h1 id="h">Đang ghi nhận</h1><p id="p"></p></div>
 <script>
-const box = document.getElementById('b'), esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const TICK = '<svg viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg>', X = '<svg viewBox="0 0 24 24"><path d="M12 7v6M12 17h.01"/></svg>';
+/* Trang nút Đã nắm (LIFF). LINE gắn sẵn id_token sau dấu # ngay lần mở đầu nên gửi luôn, KHÔNG chờ thư viện LINE.
+   Thư viện chỉ tải khi không có mã đó (mở bằng máy tính) hoặc mã bị từ chối. ?dn= thông báo của app · ?tb= thông báo cũ của GAS. */
+const $ = id => document.getElementById(id), LINE = / Line\//.test(navigator.userAgent);
 let xong = false;
-const dong = () => { try { liff.closeWindow(); } catch (e) {} };
-function show(ok, t, p, sec) { if (xong) return; xong = true; box.innerHTML = '<div class="r ' + (ok ? 'ok' : 'no') + '">' + (ok ? TICK : X) + '</div><h1>' + esc(t) + '</h1><p>' + esc(p) + '</p><button type="button">Đóng</button>'; box.querySelector('button').onclick = dong; if (sec) setTimeout(dong, sec * 1000); }
-const so = () => { const q = new URLSearchParams(location.search), m = /[?&]dn=(\d+)/.exec('?' + (q.get('liff.state') || '').replace(/^\?/, '')); return q.get('dn') || (m && m[1]) || ''; };
-setTimeout(() => show(false, 'Chưa ghi nhận được', 'Mạng chậm quá. Đóng lại rồi bấm nút lần nữa.'), 15000);
+const q = k => { const u = new URLSearchParams(location.search), s = u.get('liff.state') || ''; return (u.get(k) || new URLSearchParams(s.slice(s.indexOf('?') + 1)).get(k) || '').replace(/\D/g, ''); };
+const dn = +q('dn') || 0, tb = +q('tb') || 0, tok0 = new URLSearchParams(location.hash.slice(1)).get('id_token') || '';
+function dong() { if (LINE) location.href = 'liff://close'; else if (window.liff) try { liff.closeWindow(); } catch (e) {} else window.close(); }
+function show(k, t, p, giay) {
+  if (xong) return; xong = true;
+  if (k === 'no') $('d').setAttribute('d', 'M40 24v20M40 56h.01');
+  $('b').className = 'b x ' + k; $('h').textContent = t; $('p').textContent = p || '';
+  if (giay) setTimeout(dong, giay * 1000);
+  setTimeout(() => { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Đóng'; b.onclick = dong; $('b').append(b); }, giay ? giay * 1000 + 900 : 0);   // tự đóng không được thì mới hiện nút
+}
+const hong = m => show('no', 'Chưa ghi nhận được', m || 'Đóng lại rồi bấm nút lần nữa.');
+async function gui(token) {
+  const o = { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(dn ? { token, dn } : { token, tb }) };
+  const r = await fetch('/api/line/ack', o).catch(() => new Promise(s => setTimeout(s, 500)).then(() => fetch('/api/line/ack', o))), j = await r.json();
+  if (r.status === 401) return false;
+  if (!r.ok) throw new Error(j.error);
+  const ten = (j.n ? '#' + j.n + ' · ' : '') + (j.text || '');
+  if (j.err) show('no', j.s === 'sender' ? 'Bạn là người gửi' : 'Không cần bấm', j.err, 2);
+  else if (!j.isNew) show('ok', 'Bạn đã nắm rồi', 'Lúc ' + j.hm + ' · ' + ten, 1.6);
+  else show(j.st === 'late' ? 'tre' : 'ok', j.st === 'late' ? 'Đã nắm, trễ hạn' : 'Đã nắm', ten, 1.3);
+  return true;
+}
+async function quaLiff() {
+  await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://static.line-scdn.net/liff/edge/2/sdk.js'; s.onload = ok; s.onerror = () => no(new Error('Không tải được thư viện LINE. Kiểm tra mạng.')); document.head.append(s); });
+  const c = await (await fetch('/api/line/liff')).json(); if (!c.id) throw new Error('Quản lý chưa cài LIFF.');
+  await liff.init({ liffId: c.id });
+  const dich = location.origin + location.pathname + location.search;
+  if (!liff.isLoggedIn()) return liff.login({ redirectUri: dich });
+  if (await gui(liff.getIDToken())) return;
+  // mã nhớ trong trình duyệt đã hết hạn: đăng nhập lại đúng 1 lần
+  if (!LINE && !sessionStorage.lai) { sessionStorage.lai = 1; liff.logout(); return liff.login({ redirectUri: dich }); }
+  hong('LINE chưa xác nhận được bạn là ai. Đóng rồi bấm lại nút.');
+}
+setTimeout(() => hong('Mạng chậm quá. Đóng lại rồi bấm nút lần nữa.'), 20000);
 (async () => {
   try {
-    const c = await (await fetch('/api/line/liff')).json(), dn = so();
-    if (!c.id) throw new Error('Quản lý chưa cài LIFF.');
-    await liff.init({ liffId: c.id });
-    if (!liff.isLoggedIn()) return liff.login({ redirectUri: location.href });
-    const id = so() || dn; if (!id) throw new Error('Mở lại từ nút trong nhóm LINE.');
-    const r = await fetch('/api/line/ack', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: liff.getIDToken(), dn: +id }) }), j = await r.json();
-    if (!r.ok) throw new Error(j.error);
-    if (j.err) return show(false, 'Không cần bấm', j.err);
-    show(true, !j.isNew ? 'Bạn đã nắm rồi' : j.st === 'late' ? 'Đã ghi nhận, trễ hạn' : 'Đã ghi nhận', '#' + j.n + ' · ' + j.text, c.dong == null ? 2 : c.dong);
-  } catch (e) { show(false, 'Chưa ghi nhận được', e.message || 'Đóng lại rồi bấm nút lần nữa.'); }
+    if (!dn && !tb && !/[?&]code=/.test(location.search)) throw new Error('Mở lại từ nút trong nhóm LINE.');
+    if (tok0 && await gui(tok0)) return;
+    await quaLiff();
+  } catch (e) { hong(/fetch|load failed|network|JSON/i.test(e.message || '') ? 'Không kết nối được. Kiểm tra mạng rồi bấm lại.' : e.message); }
 })();
 </script>
 </body>

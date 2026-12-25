@@ -15,6 +15,7 @@ import { hieu } from './line/tn.js';
 import { the, vong } from './line/the.js';
 import * as AI from './line/ai.js';
 import * as GT from './line/gt.js';
+import { docMa } from './line/token.js';
 import { lam, gan1, docCtx, luuCtx, TEN_CA } from './line/lam.js';
 
 export const NHOM = {
@@ -380,15 +381,24 @@ export function lineRoutes(H) {
       return { d, today: t.date, hm: t.hm, viec: await all(env, 'SELECT id,kind,staff,by,text,due,done,donet,files FROM line_viec WHERE done=0 OR (done=1 AND substr(donet,1,10)=?) ORDER BY done, due LIMIT 60', d), bc: await all(env, "SELECT id,hm,label,staff,line,text FROM line_bc WHERE day=? AND del='' ORDER BY id DESC", d), tb: tb.map(x => ({ id: x.id, n: x.n, hm: x.hm, by: x.by, text: x.text, due: x.due, chat: x.chat || '', need: JSON.parse(x.need || '[]').length, dn: x.dn })) };
     },
     'POST /api/line/viec': async (env, req) => { const s = await session(env, req, 2), b = await body(req), t = nowInfo_(); await env.DB.prepare('UPDATE line_viec SET done=?, donet=? WHERE id=? AND done=0').bind(b.huy ? 2 : 1, t.date + ' ' + t.hm, +b.id || 0).run(); return { ok: true, by: s.name }; },
-    /** Nút Đã nắm mở bằng LIFF (index.html gốc repo trên GitHub Pages; /liff là bản dự phòng): LINE xác nhận danh tính qua id_token */
-    'GET /api/line/liff': async env => { const c = (await new Ctx(env).jsonProp('TB_CFG', {})) || {}; return { id: c.liffId || '', dong: Number(c.liffClose == null ? 2 : c.liffClose) }; },
+    /** Nút Đã nắm mở bằng LIFF: trang public/liff.html, chạy ở Worker danam58250 (app/nam); người bấm được xác nhận qua id_token của LINE */
+    'GET /api/line/liff': async env => { const c = (await new Ctx(env).jsonProp('TB_CFG', {})) || {}; return { id: c.liffId || '' }; },
     'POST /api/line/ack': async (env, req) => {
-      // trang Đã nắm nằm ở GitHub Pages (index.html gốc repo) nên phải cho phép gọi chéo, lỗi cũng trả kèm header này
+      // trang cũ ở GitHub Pages (index.html gốc repo) còn dùng trong lúc chuyển nên vẫn cho gọi chéo, lỗi cũng trả kèm header này
       const tra = (o, status) => new Response(JSON.stringify(o), { status: status || 200, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': 'https://nguyenmhuutho-bot.github.io', 'Cache-Control': 'no-store', Vary: 'Origin' } });
       try {
         const b = await body(req), G = new Ctx(env), c = Object.assign({}, TB.TB_DEF, (await G.jsonProp('TB_CFG', {})) || {}); if (!c.loginId || !b.token) fail(400, 'Mở lại từ nút trong nhóm LINE.');
-        const r = await fetch('https://api.line.me/oauth2/v2.1/verify', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ id_token: String(b.token), client_id: String(c.loginId) }) }), j = await r.json().catch(() => ({})), uid = j.sub || '';
-        if (!r.ok || !UID.test(uid)) fail(401, 'LINE chưa xác nhận được bạn là ai. Đóng rồi bấm lại nút.');
+        let j = await docMa(H, env, b.token, c.loginId);
+        if (!j) { const r = await fetch('https://api.line.me/oauth2/v2.1/verify', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ id_token: String(b.token), client_id: String(c.loginId) }) }); j = r.ok ? await r.json().catch(() => ({})) : {}; }
+        const uid = j.sub || ''; if (!UID.test(uid)) fail(401, 'LINE chưa xác nhận được bạn là ai. Đóng rồi bấm lại nút.');
+        // ?tb= là thông báo của GAS cũ (nhóm chưa chuyển sang app): nhờ GAS ghi, link GAS chỉ nằm trong line_sec
+        if (b.tb && !b.dn) {
+          const g = (await secOf(env)).gas; if (!g) fail(404, 'Thông báo này của bot cũ, không còn ghi nhận.');
+          const x = await fetch(g, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ liffAck: { idToken: String(b.token), tb: String(+b.tb || 0) } }), signal: AbortSignal.timeout(18000) }).then(r => r.json()).catch(() => null);
+          if (!x || x.s === 'err') fail(502, (x && x.msg) || 'Bot cũ chưa trả lời. Đóng rồi bấm lại nút.');
+          const err = { sender: 'Người gửi không cần bấm.', gone: 'Thông báo này đã gỡ.', no: 'Bạn không có trong danh sách cần nắm.' }[x.s];
+          return tra(Object.assign({ s: x.s, text: String(x.title || x.so || ''), name: x.name || '' }, err ? { err } : { st: x.late ? 'late' : 'ok', isNew: x.s === 'ok', hm: x.time || '' }));
+        }
         const t = await TB.tbGet(env, +b.dn || 0); if (!t) fail(404, 'Không thấy thông báo này.');
         // bạn chưa từng nhắn trong nhóm thì app chưa biết là thành viên: hỏi LINE
         if (t.kind === 'all' && /^C/.test(t.chat) && !(await env.DB.prepare('SELECT 1 x FROM line_mem WHERE chat=? AND uid=?').bind(t.chat, uid).first())) {

@@ -1,0 +1,14 @@
+# Triển khai: cd app/nam && wrangler deploy (chạy lại mỗi khi sửa public/liff.html)
+name = "danam58250"
+main = "index.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+[[services]]
+binding = "APP"
+service = "dmx58250"
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true
