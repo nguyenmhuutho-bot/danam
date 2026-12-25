@@ -297,7 +297,7 @@ function loiTen(t, N, tagged, staff) {
   return { args: (tagged.length ? '' : p.ten.join(', ') + ' ') + r.trim(), dem };
 }
 /** Tên ở đầu câu (1 hoặc nhiều, cách nhau dấu phẩy / và) → {ten, con} */
-function tenDau(t, staff) {
+export function tenDau(t, staff) {
   const ten = []; let r = t;
   for (let i = 0; i < 15; i++) { const p = parseStaff(r.replace(/^([^\s:]+(?:\s+\(?\d+\)?)?):/, '$1 '), null, staff); if (p.err) break; ten.push(p.staff); r = p.content; const m = /^(,|\+|&|và\s|va\s|với\s|voi\s)\s*/i.exec(r); if (!m || parseStaff(r.slice(m[0].length).replace(/^([^\s:]+):/, '$1 '), null, staff).err) break; r = r.slice(m[0].length); }
   return ten.length ? { ten: [...new Set(ten)], con: r.replace(/^[\s:,\-–]+/, '') } : null;

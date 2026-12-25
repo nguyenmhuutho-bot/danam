@@ -2,7 +2,7 @@
 // Từ 4.89.0 một câu tách được nhiều việc ("ds"), hoặc cần suy nghĩ từ số liệu ("tl", tl.js lo phần trả lời).
 // AI chỉ trả về tên việc + phần trích từ câu. docAi() kiểm lại tên người, mã số, giờ hạn, nội dung với dữ liệu thật rồi mới đổi sang dạng o của lam(). Ngoài danh sách = từ chối.
 import { norm, fold, dm, dueTxt, nm } from './core.js';
-import { timTen } from './tn.js';
+import { timTen, tenDau } from './tn.js';
 import { addDays_, dateLabel_, isoDow_ } from '../gas/core.js';
 import { HOI } from './so.js';
 import { HD } from './hd.js';
@@ -131,6 +131,8 @@ export function docAi(r, q, E) {
   if (v === 'mon') { const f = x => tu(x).join(' '), t = (E.mons || []).find(m => f(m) === f(r.mon)); if (!t || !tu(t).some(w => w.length > 2 && fq.indexOf(' ' + w + ' ') >= 0)) return HL('Xem môn thi đua nào? Nói "danh sách môn" để xem tên.'); const op = ['<', '>', 'bot', 'top'].indexOf(r.op) >= 0 ? r.op : 'het'; return Object.assign({ k: 'mon', mon: [t], op, so: op === 'bot' || op === 'top' ? Math.min(20, so || 3) : so || 100 }, ten.length ? { ten } : {}); }
   if (v === 'loc') return loc() || HL('Lọc theo bao nhiêu phần trăm?');
   if (v === 'huongdan') return co(HD, muc) ? { k: 'hd', bai: muc, ten, nhom, s: norm(HD[muc][0]) } : { k: 'hd', bai: '', ten, la: 1 };
+  // "bảo Nhung đổi lại bảng giá": có tên người phải làm thì là nhờ bạn đó, không phải Anh muốn mở màn
+  if (v === 'mo') { const m = /^(?:(?:em|giup anh|giup|anh)\s+)*(?:bao|keu|nhac|nho|noi|goi|dan|de|nhan)(?:\s+(?:voi|cho|giup))*\s+/.exec(fold(q)), p = m && tenDau(q.slice(m[0].length), E.staff || []); if (p && p.ten.length && String(p.con || '').trim().length > 2) return { k: 'tag', to: p.ten, nd: p.con.trim().replace(/(\s+(đi|nha|nhé|với|giúp anh))*\s+em$/iu, '') }; }
   if (v === 'mo') return co(MO, muc) ? { k: 'mo', m: muc } : { k: 'ngoai' };
   if (v === 'giaitrinh') {
     if (ten.length) return { k: 'doi', ten, due, nd: ndOk ? nd : C.nd || q, so: 0 }; if (nhom) return { k: 'doi', nhom, due, nd: ndOk ? nd : q };

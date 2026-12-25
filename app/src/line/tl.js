@@ -70,7 +70,7 @@ const viet = v => { const a = Math.abs(v), r = a < 20 ? Math.round(a * 10) / 10 
 /** Bỏ câu có số không khớp dữ liệu. D = soLieu(). → [câu còn lại] (vẫn mang NV1…) */
 export function doSo(tra, D, them) {
   const G = tapSo(D.chung.concat(D.hoi || '', them || [])), P = {}; Object.keys(D.ng).forEach(k => { P[k] = tapSo(D.ng[k]); }); let cuoi = [];
-  return (Array.isArray(tra) ? tra : String(tra || '').split('\n')).map(s => String(s == null ? '' : s).replace(/\s+/g, ' ').replace(/^[-•*\d.)\s]*(?=\p{L}|\{)/u, '').trim()).filter(Boolean).slice(0, 7).map(s => {
+  return (Array.isArray(tra) ? tra : String(tra || '').split('\n')).map(s => String(s == null ? '' : s).replace(/\s+/g, ' ').replace(/^\s*(?:[-•*]\s*|\d+[.)]\s+)+/u, '').trim()).filter(Boolean).slice(0, 7).map(s => {
     const N = [...new Set(s.match(/NV\d+/g) || [])]; if (N.some(n => !D.ten[n])) return ''; const ai = N.length ? N : cuoi, co = x => { const k = khoa(x), t = k.replace('%', ''); return [G].concat(ai.map(n => P[n] || new Set())).some(S => S.has(k) || S.has(t) && !/%/.test(x) || S.has(t + '%') && !/%/.test(x)); }, coDung = x => [G].concat(ai.map(n => P[n] || new Set())).some(S => S.has(khoa(x)));
     let hong = false; const moi = new Set(); s = s.replace(/\{=([^{}]*)\}/g, (m, b) => { const v = tinh(b, co); if (v == null) { hong = true; return ''; } const t = viet(v); moi.add(khoa(t.replace('-', ''))); return t; }); if (hong || /[{}]/.test(s)) return '';
     const c = sach(s); for (const m of c.matchAll(SOX)) {
@@ -93,7 +93,7 @@ ${ctx && ctx.q && ctx.q.length ? 'Mấy câu quản lý hỏi trước đó: ' +
 
 Trả đúng 1 JSON: {"tra":["câu 1","câu 2"]${cuoi ? '' : ',"them":[]'}}
 Luật:
-- "tra" có 2 đến 5 câu ngắn, mỗi câu 1 ý, dưới 35 chữ. Câu đầu trả lời thẳng vào câu hỏi, các câu sau dẫn số làm căn cứ, câu cuối nói 1 việc nên làm ngay.
+- "tra" có 2 đến 5 câu ngắn, mỗi câu 1 ý, dưới 30 chữ, nêu nhiều nhất 3 bạn hoặc 3 môn. Câu đầu trả lời thẳng vào câu hỏi, các câu sau dẫn số làm căn cứ, câu cuối nói 1 việc nên làm ngay.
 - CHỈ dùng số có trong SỐ LIỆU, chép y nguyên. Cần cộng trừ nhân chia thì viết phép tính trong ngoặc như {=45-12}, đừng tự tính.
 - Số của ai thì nói đúng người đó, gọi bằng mã NV như trong số liệu.
 - Nguyên nhân chỉ được nói điều thấy trong số liệu (ngành nào giảm, bạn nào thấp, môn nào yếu, ít người đi làm). Không thấy thì nói thẳng là số trong app chưa cho thấy lý do. Không đoán thời tiết, khách vắng, thái độ nhân viên.
@@ -116,10 +116,10 @@ export async function vietLoi(X, KS, hoi, ctx) {
 async function traLoi(X, KS, hoi) {
   const co = KS.filter(x => x.K); if (!co.length) return X.say('Chưa lấy được số, thử lại giúp bot sau ít phút.'); X.chiXem = 1; const V = co.some(x => x.K.the) ? await vietLoi(X, co, hoi, X.ctxCu) : null;
   if (!V) { const C = co.filter(x => x.K.the).slice(0, 3).map(x => the(x.K.the, X)); X.loi = 'Dạ, em gửi {a} các số liên quan ạ.'; return C.length ? X.reply(C) : X.say(co.map(x => x.K.t).join('\n')); }
-  const da = new Set(), ra = V.cau.map(s => s.replace(/NV\d+/g, k => { const n = V.D.ten[k]; if (da.has(n)) return n; da.add(n); return nm(n); }));
+  const da = new Set(), goiAnh = s => X.a === 'Anh' ? s.replace(/(?<!\p{L})anh(?!\p{L}|\s+(?:em|chị)(?!\p{L}))/gu, 'Anh') : s, ra = V.cau.map((s, i) => goiAnh(i ? s : s.replace(/^((dạ( vâng)?( anh)?|vâng( anh)?|anh ơi|chào anh|anh\/chị ơi)[,.!]+\s*|dạ\s+)+(?=\S)/iu, ''))).map(s => s.replace(/NV\d+/g, k => { const n = V.D.ten[k]; if (da.has(n)) return n; da.add(n); return nm(n); }));
   const cu = [...new Set(co.map(x => x.K.the && x.K.the.canh).filter(Boolean))].slice(0, 1), luc = cu.length ? cu : [...new Set(co.flatMap(x => x.K.the ? (String(x.K.the.sub || '').match(/Số (?:lúc|cuối ngày|đến hết|đến)[^·\n,.()]*/g) || []) : []).map(s => s.trim()))].slice(0, 2);
   const d = ra[0], c1 = d[0] === '\u0001' || /^(\p{Lu}{2}|Anh|Chị|\p{Lu}\S* \+)/u.test(d) ? d : d[0].toLowerCase() + d.slice(1); await X.nho({ k: 'tl', cd: '', tl: 1, ng: [...da], nd: '', mon: [...new Set(co.flatMap(x => x.o.k === 'mon' ? [].concat(x.o.mon) : []))] });
-  return X.tag('Dạ, ' + c1 + (/[.!?]$/.test(c1) ? '' : '.') + ra.slice(1).map(s => '\n' + s + (/[.!?]$/.test(s) ? '' : '.')).join('') + (luc.length ? '\n(' + luc.join(' · ').replace(/[().]/g, '') + ')' : ''));
+  return X.tag('Dạ, ' + c1 + (/[.!?]$/.test(c1) ? '' : '.') + ra.slice(1).map(s => '\n' + s[0].toUpperCase() + s.slice(1) + (/[.!?]$/.test(s) ? '' : '.')).join('') + (luc.length ? '\n(' + luc.join(' · ').replace(/[().]/g, '') + ')' : ''));
 }
 
 /* ================== CHẠY CẢ CHUỖI ================== */
