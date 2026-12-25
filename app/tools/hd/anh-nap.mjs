@@ -1,4 +1,4 @@
-// Nạp hình hướng dẫn vào D1: node anh-nap.mjs <thư mục hình> <mã D1> (cần CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN) · node anh-nap.mjs <thư mục hình> --sql > tệp.sql (cho máy thử)
+// Nạp hình hướng dẫn vào D1: node anh-nap.mjs <thư mục hình> <mã D1> (cần CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN; máy cloud thêm NODE_USE_ENV_PROXY=1) · node anh-nap.mjs <thư mục hình> --sql > tệp.sql (cho máy thử)
 import fs from 'fs'; import crypto from 'crypto'; import path from 'path';
 const [D, DB] = process.argv.slice(2), sql = DB === '--sql', L = fs.readdirSync(D).filter(f => /^(nv|pg|ld)_\w+\.jpg$/.test(f)); let hong = 0;
 const buoc = JSON.parse(fs.readFileSync(path.join(D, 'buoc.json'), 'utf8'));
