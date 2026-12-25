@@ -2767,13 +2767,14 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     if (d.t === 'open' && !openHash(d.url)) { if (/#pc/.test(d.url)) pcSheet(); else setTab('tb'); }
     if (d.t === 'push') pwqLoad();
   });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (window.__upd58 && !SHEETS.length) return location.reload(); loadInbox(); gyBadge(); verCheck(); });
+  const dangLam = () => SHEETS.length || (window.POP5 && POP5.con && POP5.con());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (window.__upd58 && !dangLam()) return location.reload(); loadInbox(); gyBadge(); verCheck(); });
   /** Máy chủ có bản mới (số phiên bản khác lần trước) → xoá khung app đã lưu trên máy và tải lại ngay, khỏi phải mở lại nhiều lần */
   async function verCheck() {
     try {
       const v = (await (await fetch('/api/boot', { cache: 'no-store' })).json()).version, old = localStorage.getItem('appv');
       if (!v || old === v) return;
-      if (old && SHEETS.length) return;   // đang mở bảng: chưa ghi số bản, lần mở app / quay lại sau sẽ tải lại
+      if (old && dangLam()) return;   // đang mở bảng hoặc còn popup chưa in: chưa ghi số bản, lần mở app / quay lại sau sẽ tải lại
       if (old && window.caches) for (const k of await caches.keys()) await caches.delete(k);
       localStorage.setItem('appv', v); if (old) location.reload();
     } catch (e) {}
