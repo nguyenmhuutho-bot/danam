@@ -43,11 +43,11 @@ function dong(r) {
   const G = [B(tren, { layout: 'horizontal', alignItems: 'center', spacing: '5px' })];
   if (r.p != null) { const w = Math.max(0, Math.min(100, Math.round(r.p))); G.push(B(w ? [B([{ type: 'filler' }], { width: w + '%', height: '4px', cornerRadius: '2px', backgroundColor: c[0] })] : [{ type: 'filler' }], { height: '4px', cornerRadius: '2px', backgroundColor: '#E8ECF2', margin: '3px' })); }
   if (r.s && !ngan) G.push(T(r.s, { size: '10.5px', color: MUT, margin: r.p != null ? '2px' : '1px' }));
-  return B([av, B(G, { flex: 1, justifyContent: 'center' })], Object.assign({ layout: 'horizontal', spacing: '8px', alignItems: 'center', paddingTop: '5px', paddingBottom: '5px' }));
+  return B((r.tron === false ? [] : [av]).concat(B(G, { flex: 1, justifyContent: 'center' })), Object.assign({ layout: 'horizontal', spacing: '8px', alignItems: 'center', paddingTop: '5px', paddingBottom: '5px' }));
 }
 
 export function the(k, c) {
-  const rows = (k.rows || []).slice(0, 14), du = (k.rows || []).length - rows.length, L = [];
+  const rows = (k.rows || []).slice(0, k.max || 14), du = (k.rows || []).length - rows.length, L = [];
   if (k.canh) L.push(B([T(k.canh, { size: '11px', weight: 'bold', color: MAU.v[0] })], { backgroundColor: MAU.v[1], cornerRadius: '7px', paddingAll: '5px', paddingStart: '8px', margin: '7px' }));
   if (k.note) L.push(T(k.note, { size: '11px', color: MUT, margin: '6px' }));
   if (k.o) for (let i = 0; i < k.o.length; i += 2) L.push(B(k.o.slice(i, i + 2).map(x => B([T(x[0], { size: '15px', weight: 'bold', color: MAU[x[2] || 'n'][0], adjustMode: 'shrink-to-fit', wrap: false }), T(x[1], { size: '10.5px', color: '#4A5468' })], { flex: 1, cornerRadius: '9px', paddingAll: '6px', paddingStart: '9px', backgroundColor: MAU[x[2] || 'n'][1] })), { layout: 'horizontal', spacing: '6px', margin: i ? '6px' : '7px' }));

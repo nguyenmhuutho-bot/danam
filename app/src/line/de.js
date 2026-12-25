@@ -3,7 +3,7 @@
 import { hieu } from './tn.js';
 import { chac, docCau } from './doc.js';
 import { nowInfo_ } from '../gas/core.js';
-export const DE_VER = 2;
+export const DE_VER = 3;
 const tag = (to, chu) => o => (o.k === 'tag' || o.k === 'gui') && JSON.stringify(o.to) === JSON.stringify(to) && (!chu || String(o.nd).toLowerCase().indexOf(chu) >= 0), xem = cd => ({ k: 'xem', cd }), viec = (ten, chu) => o => ((o.k === 'lenh' && o.key === 'giao' && (JSON.stringify(o.tg) === JSON.stringify(ten) || !o.tg)) || ((o.k === 'tag' || o.k === 'gui') && JSON.stringify(o.to) === JSON.stringify(ten)) || (o.k === 'nhac' && JSON.stringify(o.ten) === JSON.stringify(ten))) && JSON.stringify(o).toLowerCase().indexOf(chu) >= 0;
 const tb = chu => [{ k: 'lenh', key: 'trienkhai' }, tag('all', chu)], doi = ten => ({ k: 'doi', ten });
 export const DE = [
@@ -29,7 +29,7 @@ export const DE = [
   ['tuần sau Vũ làm ca gì', xem('lich')], ['Vũ hôm nay bán được nhiêu', { k: 'nv', ten: ['Vũ'] }], ['xem giúp anh Linh tháng này chạy số tới đâu', { k: 'nv', ten: ['Linh'] }], ['ai đang bán tốt nhất hôm nay', [{ k: 'loc', op: 'top' }, xem('realtime')]], ['3 bạn thấp nhất tháng này', { k: 'loc', d: 'thang', op: 'bot', so: 3 }],
   ['hôm qua bán thế nào', { k: 'loc', d: 'qua' }], ['tối nay dự kiến về được bao nhiêu', xem('toinay')], ['còn thiếu bao nhiêu nữa mới đạt hôm nay', xem('conthieu')], ['ngành nào đang yếu', xem('nganh')], ['môn nào cần đẩy', xem('monday')], ['so Vũ với Linh giúp anh', xem('soban')], ['tuần này so tuần trước sao', xem('tuan')],
   ['tuần này ai bán nhiều nhất', xem('nhieungay')], ['event chạy tới đâu rồi', xem('event')], ['pg nào chưa có đơn', xem('pg')], ['vệ sinh hôm nay ai chưa làm', xem('baocao')], ['ai trực mxh hôm nay', xem('phancong')], ['cuối ca hôm qua gửi đủ chưa', xem('cuoica')], ['kiểm kê tới đâu rồi', xem('kiemke')], ['tờ rơi hôm nay phát được chưa', xem('toroi')],
-  ['quỹ siêu thị còn bao nhiêu', xem('quyst')], ['ai chưa nắm thông báo', xem('danam')], ['có đơn off nào chờ anh duyệt không', xem('duyet')], ['trong nhóm ai im lặng nhất', xem('tuongtac')], ['thi đua chi tiết nhân viên', xem('ctnv')], ['ảnh realtime', { k: 'lenh', key: 'anh' }], ['mấy đứa có góp ý gì mới không', xem('gopy')], ['báo giá tháng này chốt được mấy cái', xem('bg')],
+  ['quỹ siêu thị còn bao nhiêu', xem('quyst')], ['ai chưa nắm thông báo', xem('danam')], ['có đơn off nào chờ anh duyệt không', xem('duyet')], ['trong nhóm ai im lặng nhất', xem('tuongtac')], ['thi đua chi tiết nhân viên', xem('ctnv')], ['thi đua siêu thị luỹ kế', xem('tdst')], ['thi đua ST tháng này đạt mấy môn rồi', xem('tdst')], ['ảnh realtime', { k: 'lenh', key: 'anh' }], ['mấy đứa có góp ý gì mới không', xem('gopy')], ['báo giá tháng này chốt được mấy cái', xem('bg')],
   // đơn, duyệt, hướng dẫn, mở app
   ['gán đơn 688575 cho Vũ', { k: 'gan', ten: ['Vũ'] }], ['cái đơn 688575 để Vinh chạy', { k: 'gan', ten: ['Vinh'] }], ['duyệt off cho Linh', { k: 'duyet', ok: true }], ['không cho Nhi nghỉ nha, từ chối', { k: 'duyet', ok: false }], ['chỉ lại cho Vũ cách làm báo giá', { k: 'hd', bai: 'q_bg' }], ['Hạnh in popup sai hoài, hướng dẫn lại bạn', { k: 'hd', bai: 'q_pop' }], ['xếp ca tuần sau', { k: 'mo', m: 'xepca' }],
   // nói tiếp câu trước

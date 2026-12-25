@@ -9,7 +9,7 @@ import { clsP, moodP } from './the.js';
 const r0 = v => Math.round(+v || 0).toLocaleString('de-DE'), so1 = v => (Math.round(+v * 10) / 10).toLocaleString('de-DE'), pc = (a, b) => !(b > 0) ? null : a >= b ? Math.round(a / b * 100) : Math.floor(a / b * 100 + 1e-9);
 const dmy = s => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s || ''); return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : ''; };
 const MO = 450, DONG = 1320, phut = g => { const m = /^(\d{1,2}):(\d{2})/.exec(g || ''); return m ? +m[1] * 60 + +m[2] : null; };   // giờ bán 07:30–22:00 (giống Event)
-export const PTCD = ['nganh', 'conthieu', 'toinay', 'monday', 'sosanh', 'soban', 'nhieungay'];
+export const PTCD = ['tdst', 'nganh', 'conthieu', 'toinay', 'monday', 'sosanh', 'soban', 'nhieungay'];
 
 /** Số Realtime cũ từ 90 phút trong giờ bán → câu nhắc up ảnh mới */
 export function cuGio(gio, now) {
@@ -24,6 +24,7 @@ export function hieuSo(s, N, P, now) {
   s = s.replace(/\b(doanh|chi|con) so\b|\bso (lieu|ban|luong|tien)\b(?! nao)/g, 'doanh');   // "doanh số" không phải "so sánh"
   const co = N.ten.length, t = now.date, ten = co ? { ten: N.ten } : {}, x = (cd, o) => Object.assign({ k: 'xem', cd, a: '' }, ten, o); let m;
   if (co >= 2 && /\b(so|vs|hon)\b/.test(s)) return x('soban');
+  if (!co && /\bthi dua\b/.test(s) && /\bsieu thi\b|\bst\b|\btoan shop\b/.test(s) && !/\b(nhan vien|nv|tung ban|cac ban|\d+ ?%)\b/.test(s) && !P) return x('tdst');
   const homTruoc = /so (sanh )?(voi |vs )?.*tuan/.test(s);
   if (!homTruoc && (/\b(so sanh|so voi|so)\b.*\bhom (qua|kia)\b/.test(s) || /\bso\b/.test(s) && (s.match(/\d{1,2}\/\d{1,2}/g) || []).length || /\bhom nay (co )?(hon|bang) hom qua\b/.test(s))) {
     const D = []; s.replace(/hom nay|bua nay|hom qua|hom kia|\d{1,2}\/\d{1,2}(\/\d{4})?/g, w => { const d = /nay/.test(w) ? t : w === 'hom qua' ? addDays_(t, -1) : w === 'hom kia' ? addDays_(t, -2) : (findDay(w, t) || {}).date; if (d && d <= t && D.indexOf(d) < 0) D.push(d); return w; });
@@ -103,6 +104,12 @@ export const PT = {
     if (qua < 60) return { t: 'Ảnh Realtime lúc ' + (S.gio || '?') + ' còn sớm quá, chưa ước được. Sau 08:30 up ảnh mới rồi hỏi lại.' };
     const dk = S.st / qua * (DONG - MO), p = pc(dk, tg), thieu = tg ? Math.max(0, tg - S.st) : 0;
     return { the: { t: 'DỰ KIẾN TỐI NAY', big: r0(dk) + ' tr', sub: (S.xong ? 'Đã chốt cuối ngày' : 'Theo tốc độ bán đến ' + S.gio) + (p == null ? '' : '\nĐạt ' + p + '% target ngày'), mood: moodP(p), canh: canh(X, S), o: [[r0(S.st) + ' tr', S.xong ? 'Đã bán' : 'Đã bán lúc ' + S.gio, 'n'], [tg ? r0(tg) + ' tr' : '–', 'Target ngày', 'n'], [thieu ? r0(thieu) + ' tr' : 'Đủ', 'Còn thiếu', thieu ? 'd' : 'x'], [thieu && con ? so1(thieu / (con / 60)) + ' tr' : '–', 'Cần mỗi giờ tới 22h', thieu && con ? 'v' : 'm']], note: S.xong ? '' : 'Ước chia đều theo giờ mở cửa 7h30–22h. Tối thường đông hơn nên số thật có thể khác.' }, ai: [] };
+  },
+  /** Thi đua lũy kế của siêu thị: mọi môn, theo % dự kiến tháng */
+  async tdst(X) {
+    const E = await nen(X, ['meta/thiDuaLuyKe']), T = ((E.D['meta/thiDuaLuyKe'] || {}).rows || []).filter(x => x && x[0]); if (!T.length) return { t: 'Tháng này chưa có số thi đua siêu thị. Up ảnh thi đua lũy kế ở Số liệu trong app.' };
+    const R = T.map(x => ({ n: x[0], dv: String(x[1]).toUpperCase() === 'SL' ? '' : ' tr', lk: +x[3] || 0, tg: +x[4] || 0, p: x[6] == null ? null : Math.floor(+x[6]) })).map(x => Object.assign(x, { ve: x.tg > 0 && x.lk >= x.tg })).sort((a, b) => (b.p == null ? -1 : b.p) - (a.p == null ? -1 : a.p)), d = f => R.filter(f).length, dat = d(x => x.p >= 100), gan = d(x => x.p >= 80 && x.p < 100), bd = R.length - dat - gan;
+    return { the: { t: 'THI ĐUA SIÊU THỊ · LŨY KẾ', big: dat + '/' + R.length + ' môn đạt', sub: 'Dự kiến tháng, số đến ' + (E.L.denHetNgay || '?'), mood: dat * 2 >= R.length ? 'tim' : dat * 3 >= R.length ? 'lo' : 'gian', o: [[gan + ' môn', 'Gần đạt (80–99%)', gan ? 'v' : 'm'], [bd + ' môn', 'Dưới 80%', bd ? 'd' : 'x']], max: 30, dv: 'môn', rows: R.map(x => ({ n: x.n, tron: false, v: x.p == null ? '–' : x.p + '%', c: clsP(x.p), p: x.ve ? null : x.p, s: so1(x.lk) + (x.tg ? '/' + so1(x.tg) : '') + x.dv + (x.ve ? ' · đã về số' : '') })) }, ai: [] };
   },
   async monday(X, o) {
     const E = await nen(X, ['meta/chiTietNV']), C = E.D['meta/chiTietNV']; if (!C || !(C.mons || []).length) return { t: 'Chưa có bảng thi đua từng nhân viên trong Số liệu.' };

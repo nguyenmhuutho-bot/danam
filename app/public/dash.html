@@ -1748,7 +1748,20 @@ function stRows(){
   const T = STATE.thiDua;
   return (T && Array.isArray(T.rows)) ? T.rows.map(r=>({ten:r[0],loai:r[1],sao:!!r[2],lk:r[3],tg:r[4],ht:r[5],dk:r[6]})) : [];
 }
-const chuanTen = s => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d')
+/* 25/12: web MWG thêm "T12 - " trước tên môn và cắt tên dài bằng "...": bỏ tiền tố, tên bị cắt thì lấy lại tên đủ đã biết */
+const boThang = s => String(s||'').replace(/^\s*T(1[0-2]|0?[1-9])\s*[-–—:]\s*/i,'');
+function tenMonTD(s){
+  const t = boThang(s).trim(), m = /^(.*?)\s*(\.{2,}|…)\s*$/.exec(t); if(!m) return t;
+  const k = chuanTen(m[1]); if(k.length<6) return t;
+  const biet = stRows().map(r=>r.ten).concat(((STATE.bcn||{}).cuoiNgay||{}).ct ? STATE.bcn.cuoiNgay.ct.map(x=>x.ten) : [], ['Hút bụi / Máy Lọc KK / Hút Ẩm / Tạo Ẩm','Trả chậm (Không tính HC) & Ví trả sau']);
+  return boThang(biet.find(x=>!/(\.{2,}|…)\s*$/.test(x) && chuanTen(x).startsWith(k)) || t);
+}
+/* % HT phải bằng thực hiện ÷ target. Web đảo chỗ cột % HT và % HT dự kiến thì đổi lại cho đúng */
+function suaCotTD(r){
+  if(r.pct_ht==null || r.pct_dk==null || r.thuc_hien==null || !(r.target>0)) return;
+  const x = r.thuc_hien/r.target*100, sai = v => Math.abs(v-x); if(sai(r.pct_dk)<sai(r.pct_ht) && sai(r.pct_dk)<=Math.max(1,x*0.01)){ const a = r.pct_ht; r.pct_ht = r.pct_dk; r.pct_dk = a; }
+}
+const chuanTen = s => boThang(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d')
   .replace(/tin dung/g,'td').replace(/\bva\b/g,' ').replace(/[^a-z0-9]+/g,'');
 function timMon(rows, ten){
   const k = chuanTen(ten);
@@ -2850,7 +2863,7 @@ async function xuLy(data, up, gnow, buoi){
   if(loai==='st_thi_dua' && Array.isArray(data.thi_dua) && data.thi_dua.length){
     const q = (STATE.luyKe||{}).quyThoiGian||{}, he = (q.ngay&&q.tong) ? q.tong/q.ngay : null;
     const cur = STATE.thiDua||{};
-    const m = new Map((cur.rows||[]).map(r=>[chuanTen(r[0]),r]));
+    const m = new Map(); (cur.rows||[]).forEach(r=>{ const k = chuanTen(tenMonTD(r[0])); if(!m.has(k)) m.set(k,[tenMonTD(r[0]),...r.slice(1)]); });
     data.thi_dua.forEach(x=>{
       if(!x.ten) return;
       const old = m.get(chuanTen(x.ten));
@@ -2991,10 +3004,10 @@ const Norm = {
     if(tb.loai==='st_tong_quan'){ if(d.tong_quan) F.forEach(f=>num(d.tong_quan,f,['tong_quan'])); }
     else if(tb.loai==='nhan_vien'){
       const n = d.nhan_vien; if(n){ ['hang','hang_tong','diem','diem_max','hoan_thanh_pct','dt_tr','pct_target','bill','ban_kem','nang_suat'].forEach(f=>num(n,f,['nhan_vien']));
-        (n.thi_dua||[]).forEach((r,i)=>{ r.ten = Norm.ten(r.ten); num(r,'pct',['nhan_vien','thi_dua',i]); }); (n.hieu_qua||[]).forEach((r,i)=>num(r,'pct',['nhan_vien','hieu_qua',i])); n.ma = Norm.ten(n.ma); n.ten = Norm.ten(n.ten); }
+        (n.thi_dua||[]).forEach((r,i)=>{ r.ten = tenMonTD(Norm.ten(r.ten)); num(r,'pct',['nhan_vien','thi_dua',i]); }); (n.hieu_qua||[]).forEach((r,i)=>num(r,'pct',['nhan_vien','hieu_qua',i])); n.ma = Norm.ten(n.ma); n.ten = Norm.ten(n.ten); }
     }else{
       const k = ARR[tb.loai]; d[k] = (Array.isArray(d[k])?d[k]:[]).filter(r=>r && typeof r==='object');
-      d[k].forEach((r,i)=>{ if(r.ten!=null) r.ten = Norm.ten(r.ten); if(r.ma!=null) r.ma = Norm.ten(r.ma); F.forEach(f=>num(r,f,[k,i])); });
+      d[k].forEach((r,i)=>{ if(r.ten!=null) r.ten = Norm.ten(r.ten); if(r.ma!=null) r.ma = Norm.ten(r.ma); F.forEach(f=>num(r,f,[k,i])); if(/^st_thi_dua/.test(tb.loai) && r.ten!=null) r.ten = tenMonTD(r.ten); if(tb.loai==='st_thi_dua') suaCotTD(r); });
       if(tb.loai==='st_nganh_hang' && d.nganh_tong){ ['sl','dt','tb3t'].forEach(f=>num(d.nganh_tong,f,['nganh_tong'])); }
       if(tb.loai==='st_nhan_vien'){   // chuẩn hóa tên theo mã đã biết
         d[k].forEach(r=>{ const cur = r.ma && STATE.nv[r.ma]; if(cur && chuanTen(cur.ten)!==chuanTen(r.ten)){ r.tenGoc = r.ten; } });

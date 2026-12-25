@@ -20,7 +20,7 @@ const num = v => v == null || v === '' || !isFinite(+v) ? null : +v;
 
 const TD_DEF = 120;
 // giống chuanTen trong dash.html
-const chuan = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/tin dung/g, 'td').replace(/\bva\b/g, ' ').replace(/[^a-z0-9]+/g, '');
+const chuan = s => String(s || '').replace(/^\s*T(1[0-2]|0?[1-9])\s*[-–:]\s*/i, '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/tin dung/g, 'td').replace(/\bva\b/g, ' ').replace(/[^a-z0-9]+/g, '');
 
 export function eventRoutes(H) {
   const { session, body, kvGet, kvSet, notify, staffNames, fail } = H;

@@ -45,7 +45,7 @@ export function tuanRoutes(H) {
       const rec = Object.assign({}, cur, { st: +C.tongDT, nganh: {}, nv: {}, ct: {} });
       (C.nganh || []).forEach(x => { if (x && x.ten) rec.nganh[x.ten] = { dt: num(x.dt), sl: num(x.sl) }; });
       (C.nv || []).forEach(x => { if (x && x.ma != null && num(x.dt) != null) rec.nv[String(x.ma)] = { dt: +x.dt, sl: num(x.sl), ten: String(x.ten || '') }; });
-      (C.ct || []).forEach(x => { if (x && x.ten) rec.ct[x.ten] = { th: num(x.thucHien), tg: num(x.targetNgay), loai: x.loai || 'DT' }; });
+      (C.ct || []).forEach(x => { if (x && x.ten) rec.ct[String(x.ten).replace(/^\s*T(1[0-2]|0?[1-9])\s*[-–:]\s*/i, '')] = { th: num(x.thucHien), tg: num(x.targetNgay), loai: x.loai || 'DT' }; });
       const a = JSON.stringify(cur), b = JSON.stringify(rec);
       if (a !== b) await kvSet(env, k, rec);
     }
