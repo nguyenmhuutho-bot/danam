@@ -21,7 +21,7 @@
     else if (m.t === 'xhr') hoi({ t: 'xhr', o: m.o }).then(r => bao('xhr', { i: m.i, r: r || { loi: 1 } }));
     else if (m.t === 'mo') hoi({ t: 'mo', url: m.url });
     else if (m.t === 'goi') hoi({ t: 'goi' });
-    else if (m.t === 'kham') hoi({ t: 'kham', ok: !!m.ok, d: m.d });
+    else if (m.t === 'kham') hoi({ t: 'kham', ok: !!m.ok, d: m.d, do: khung && window.name === 'k58-do' });
   }
   async function mo() {
     const vai = khung ? window.name.replace('k58-', '') : '';
