@@ -78,9 +78,23 @@ function phanTram(s) {
   return null;
 }
 
+// "tạo giúp anh 1 thông báo. <nội dung>" = thẻ Đã nắm trong nhóm, giữ xuống dòng gốc. Nói rõ ca / tên người nhận thì là tin gửi như "gửi ca tối: …"
+const TB_TAO = /^(?:(?:em|bot|nho em|giup anh|giup)\s+)*(?:(tao|soan|dang|lam|viet|len|ra|gui|phat|trien khai)\s+(?:(?:giup|cho|ho|dum|anh|chi|em|minh|1|mot|cai|the|tin|bai|mau|moi|len|nhom)\s+)*)?thong bao(?![a-z])/;
+function taoTb(raw, o) {
+  const t = String(raw || '').normalize('NFC').replace(/\r/g, '').replace(/[^\S\n]+/g, ' ').trim(), m = TB_TAO.exec(fold(t)); if (!m) return null;
+  let r = t.slice(m[0].length); if (!m[1] && !/^\s*(?:[:.\n]|moi\s*[:.\n])/.test(fold(r))) return null;   // không có chữ "tạo" thì phải có dấu : hoặc xuống dòng
+  const bot = re => { const x = re.exec(fold(r)); if (x) r = r.slice(x[0].length); };
+  bot(/^( (giup|cho|ho|dum) (anh|chi|em|minh)(?= *[:.,\n]| *$| (voi|nhe|nha|di)(?![a-z])))?( (moi|nay|sau|voi|nhe|nha|di|noi dung|len nhom|trong nhom|vao nhom))*(?![a-z])/);
+  bot(/^[\s:.,\-–]*(cho|toi|den)? *(ca nhom|nhom|ca team|moi nguoi|cac ban|anh em|tat ca( moi nguoi| nhan vien)?|ca st|ca sieu thi)(?= *[:.,\n]) */);
+  bot(/^[\s:.,\-–]+/); bot(/^(voi )?noi dung( la)?\s*[:.\n]\s*/); r = r.trim();
+  if (/^(chua|gi|nao|roi|khong|ko|duoc khong|duoc ko)?[\s?.!]*$/.test(fold(r))) return m[1] && !r ? { k: 'hoilai', t: 'Anh ghi luôn nội dung sau chữ thông báo. Ví dụ: "tạo thông báo: 21h họp nhanh ở quầy, hạn 20h".' } : null;
+  if (/^(cho|toi|den) |^(ca (toi|chieu|sang|[1-6])|trong ca|dang trong ca)(?![a-z])/.test(fold(r)) || (o.tagged || []).length) { const g = hieu('gửi ' + r, o); if (g && (g.k === 'gui' || g.k === 'hoilai')) return g; }
+  return { k: 'lenh', key: 'trienkhai', args: r };
+}
 export function hieu(raw, o) {
   o = o || {}; const staff = o.staff || [], tagged = o.tagged || [], ctx = o.ctx || null, now = o.now, coGt = !!o.gt;
   let t = String(raw || '').normalize('NFC').replace(/\s+/g, ' ').trim(), f = fold(t);
+  const tb = taoTb(raw, o); if (tb) return tb;
   const cat = re => { const m = re.exec(f); if (m && m[0].length < f.length) { t = m.index ? t.slice(0, m.index) : t.slice(m[0].length); f = fold(t); } };
   t = t.replace(/[\s?!.,…]+$/, ''); f = fold(t); cat(DEM); cat(DUOI); t = t.trim();
   const goc = t, s0 = norm(t).replace(/[,;!?]+/g, ' ').replace(/\s+/g, ' ').trim(); if (!s0) return null;
