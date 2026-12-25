@@ -70,12 +70,12 @@ async function ve() {
   const viec = nm.t || g['g:mayViec'], cho = tt.lam && !g.dn && !kham;   // trang MWG đang mở, chưa khám xong
   // Có chạy mà không quét được thì phải nói ra, không ghi "Đang gán đơn"
   const cuoi = String((g['g:logs'] || []).find(x => /\|(gan|un)\]/.test(x)) || ''), hong = !cho && tt.lam && chay && !g.dn && ((kham && !kham.ok) || (/Lỗi quét|Không kiểm tra được/.test(cuoi) && kham && cuoi.slice(1, 6) >= gio(kham.at)));
-  const { N, ket: kb, chan } = cacNoi(g, kham, nm, hong), ket = tt.lam && !chua && chan, du = N.filter(x => !x.cv && x.s !== 'g').length;
-  $('dn').hidden = chua || !tt.lam; if (!$('dn').hidden) { veMoc($('buoc'), N.map(b => ({ s: b.s, t: b.t, d: b.d })), 4); $('dns').textContent = N.some(x => x.cv) ? 'Còn thiếu ' + N.filter(x => x.cv).length + ' nơi' : du === 4 ? 'Đủ 4 nơi' : 'Đang xem'; $('dns').className = N.some(x => x.cv) ? 'thieu' : du === 4 ? 'du' : ''; }
+  const { N, ket: kb, chan } = cacNoi(g, tt.lam ? kham : { ok: 1 }, nm, hong), ket = tt.lam && !chua && chan, du = N.filter(x => !x.cv && x.s !== 'g').length;
+  $('dn').hidden = chua || !(tt.lam || tt.sap); if (!$('dn').hidden) { veMoc($('buoc'), N.map(b => ({ s: b.s, t: b.t, d: b.d })), 4); $('dns').textContent = N.some(x => x.cv) ? 'Còn thiếu ' + N.filter(x => x.cv).length + ' nơi' : du === 4 ? 'Đủ 4 nơi' : 'Đang xem'; $('dns').className = N.some(x => x.cv) ? 'thieu' : du === 4 ? 'du' : ''; }
   $('ket').hidden = $('dn').hidden || !kb; if (kb) { $('kett').textContent = kb.l; $('ketd').textContent = kb.m; veNut($('ketn'), [[kb.v, kb.n]]); }
   $('tl').hidden = chua; if (!chua) veDong(cacDong(g, tt, nay, chay));
   $('td').textContent = chua ? 'Chưa cài xong' : tt.lam ? (az && az.bd ? 'Chờ đăng nhập đủ 4 nơi' : ket ? (ket.s === 'k' ? 'Chưa gán được đơn' : 'Đang chuẩn bị') : hong ? 'Chưa quét được đơn' : chay ? (g['g:dryRun'] ? 'Đang chạy thử' : 'Đang gán đơn') : 'Đã dừng') : tt.chu ? tenChu + ' đang chạy' : may.mo === 0 ? 'Máy này đang tắt' : 'Đang khởi động';
-  $('tp').textContent = chua ? 'Làm nốt bước dưới đây' : tt.lam ? (az && az.bd ? 'Đủ là tự bắt đầu' : ket ? (ket.s === 'k' ? 'Kẹt ở ' : 'Đang mở ') + ket.t : hong ? 'Đang tự thử lại' : hoa(viec) || (chay ? 'Đang trực' : 'Vẫn nhận lệnh từ app')) : tt.chu ? 'Máy kia tắt thì máy này thay' : '';
+  $('tp').textContent = chua ? 'Làm nốt bước dưới đây' : tt.lam ? (az && az.bd ? 'Đủ là tự bắt đầu' : ket ? (ket.s === 'k' ? 'Kẹt ở ' : 'Đang mở ') + ket.t : hong ? 'Đang tự thử lại' : hoa(viec) || (chay ? 'Đang trực' : 'Vẫn nhận lệnh từ app')) : tt.chu ? (tt.sap ? 'Đã mở sẵn, tới lượt là làm ngay' : 'Tới ca hoặc máy kia tắt thì thay') : '';
   $('ch').className = 'cham ' + (hong || (ket && ket.s === 'k') ? 'd' : chua || tt.loi || ket ? 'v' : tt.lam && chay ? 'x' : '');
   $('quyen').hidden = tt.quyen !== false; $('cho').hidden = tt.san !== false; $('loi').hidden = !tt.loi; $('loit').textContent = tt.loi || '';
   $('tm').hidden = chua || g.dn || tt.nap !== 0;
@@ -86,7 +86,7 @@ async function ve() {
   const L = nhatKy(g['g:logs'] || []); $('nk').hidden = chua || !L.length;
   $('log').replaceChildren(...L.map(x => { const li = the('li', x.d ? 'd' : ''), s = the('span', '', x.c); s.title = x.c; li.append(the('time', '', x.g), s); return li; }));
   const ds = tt.may || [], toi = ds.find(m => m.id === may.id) || {}; $('ms').hidden = chua || ds.length < 2;   // chỉ có 1 máy thì khỏi liệt kê
-  $('msd').replaceChildren(...ds.map(m => { const d = the('div', 'may'); const t = the('div'); t.append(the('b', '', m.ten + (m.id === may.id ? ' (máy này)' : '')), the('span', '', !m.song ? 'Tắt, ' + xa(m.cach) : m.dn ? 'Cần đăng nhập' : m.lam ? 'Đang chạy' : m.mo ? 'Đang chờ, sẵn sàng thay' : 'Không cho chạy')); d.append(the('i', 'cham ' + (m.song && m.dn ? 'd' : m.lam ? 'x' : '')), t, the('em', m.chinh ? 'c1' : '', m.chinh ? 'Chính' : 'Phụ')); return d; }));
+  $('msd').replaceChildren(...ds.map(m => { const d = the('div', 'may'); const t = the('div'); t.append(the('b', '', m.ten + (m.id === may.id ? ' (máy này)' : '')), the('span', '', (m.nguoi ? m.nguoi + (m.ca ? ' ' + m.ca : '') + '. ' : '') + (!m.song ? 'Tắt, ' + xa(m.cach) : m.dn ? 'Cần đăng nhập' : m.lam ? 'Đang chạy' : m.mo ? 'Đang chờ' : 'Không cho chạy'))); d.append(the('i', 'cham ' + (m.song && m.dn ? 'd' : m.lam ? 'x' : '')), t, the('em', m.chinh ? 'c1' : '', m.chinh ? 'Chính' : 'Phụ')); return d; }));
   if (document.activeElement !== $('ten')) $('ten').value = may.ten || ''; $('mo').checked = may.mo !== 0;
   $('mc').textContent = toi.chinh ? 'Đang là máy chính' : 'Đặt làm máy chính'; $('mc').parentNode.disabled = !!toi.chinh;
   $('pb').textContent = 'Phiên bản ' + pb; $('bm').hidden = !tt.voMoi; $('bmt').textContent = 'Có bản mới ' + (tt.voMoi || '');

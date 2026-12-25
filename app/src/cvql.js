@@ -183,7 +183,7 @@ export function cvqlRoutes(H) {
       return {
         don: (await kvGet(env, 'cvql_don')) || null, q: (await queue(env)).slice(-15).reverse(), seen: (await kvGet(env, 'cvql_seen')) || 0,
         tien: (await kvGet(env, 'cvql_tien')) || null, link: url.origin + '/?cvql=' + k,
-        cai: url.origin + '/api/cvql/s/' + k + '/cvql.user.js', ver: (await kvGet(env, 'cvql_ver')) || '', cham: (await CC.cfg(env)).mo, may: await MC.xem(env), vo: VO_VER, chamAt: ((await kvGet(env, 'cham_ngay')) || {}).at || 0
+        cai: url.origin + '/api/cvql/s/' + k + '/cvql.user.js', ver: (await kvGet(env, 'cvql_ver')) || '', cham: (await CC.cfg(env)).mo, may: await MC.xem(env), mql: await MC.ql(env), vo: VO_VER, chamAt: ((await kvGet(env, 'cham_ngay')) || {}).at || 0
       };
     },
     /** Chi tiết kiểm quỹ gần nhất + NV đã xem tin chưa */
