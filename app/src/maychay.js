@@ -5,11 +5,11 @@
 import { QUY_E } from './b4.js';
 const SONG = 150000;
 const TRE = 15, GIAO = 20;   // vào ca 15 phút mới báo + mở sẵn cửa sổ đăng nhập, phút 20 mới giao máy (máy của ca trước làm tiếp tới lúc đó)
-export const VO_VER = '1.2.1';     // = version trong public/ti-manifest.json; sửa phần vỏ thì tăng cả 2
+export const VO_VER = '1.2.2';     // = version trong public/ti-manifest.json; sửa phần vỏ thì tăng cả 2
 import { rosterCodes, caNow } from './roster.js';
 export const LICH_VER = '1.7';     // = @version script lịch trong lich.js; sửa script lịch thì tăng cả 2
-const CHU = { 'chu400.ttf': 'bvn400.ttf', 'chu700.ttf': 'bvn700.ttf' };   // font dùng chung với báo giá
-const VO = ['manifest.json', 'nen.js', 'cau.js', 'bang.html', 'bang.js', 'capnhat.html', 'capnhat.js', 'chu400.ttf', 'chu700.ttf', 'icon16.png', 'icon32.png', 'icon48.png', 'icon128.png'];
+const CHU = { 'chu400.ttf': 'bvn400.ttf', 'chu700.ttf': 'bvn700.ttf', 'chu800.ttf': 'bvn800.ttf' };   // font dùng chung với báo giá
+const VO = ['manifest.json', 'nen.js', 'cau.js', 'bang.html', 'bang.js', 'capnhat.html', 'capnhat.js', 'chu400.ttf', 'chu700.ttf', 'chu800.ttf', 'icon16.png', 'icon32.png', 'icon48.png', 'icon128.png'];
 
 /** Chọn máy làm: còn báo + cho phép chạy; ưu tiên còn đăng nhập → chủ máy đang trong ca (máy đang làm giữ tới khi chủ hết ca) → máy chính → máy đang làm. ca: {id: 1|0} */
 export function chonMay(ds, chinh, chu, now, ca = {}) {

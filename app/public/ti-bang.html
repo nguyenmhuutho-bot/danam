@@ -1,70 +1,67 @@
 <!doctype html><html lang="vi"><meta charset="utf-8"><title>58250 - AI</title>
 <style>
-@font-face{font-family:BVN;src:url(chu400.ttf);font-weight:400}@font-face{font-family:BVN;src:url(chu700.ttf);font-weight:700}
-:root{--navy:#0B1B3F;--vang:#F5C451;--nen:#EEF1F7;--the:#fff;--mo:#5A6A86;--vien:#E3E8F1;--nhat:#F1F4F9;--chu:#0F1B33;--do:#D92D20;--donen:#FEF1F0;--cam:#A84B07;--camnen:#FFF6E3;--xanh:#16A34A;--xanhnen:#E9F8EF;--nut:#0B1B3F;--nutchu:#fff;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--nen:#0A1530;--the:#13224A;--mo:#A3B3CF;--vien:#263A66;--nhat:#1C2E5B;--chu:#EAF0FB;--do:#FF8A80;--donen:#3A1C2B;--cam:#F5C451;--camnen:#33301F;--xanhnen:#123A34;--nut:#F5C451;--nutchu:#1A1405;color-scheme:dark}}
+@font-face{font-family:BVN;src:url(chu400.ttf);font-weight:400}@font-face{font-family:BVN;src:url(chu700.ttf);font-weight:600 700}@font-face{font-family:BVN;src:url(chu800.ttf);font-weight:800}
+:root{--vang:#F5C451;--nen:#F3F5F9;--the:#fff;--chu:#101C36;--mo:#5C6A85;--vien:#E4E9F2;--ray:#E1E6F0;--cho:#A9B7D0;--x:#15A05A;--xc:#fff;--do:#D8342A;--cam:#8A4B00;--camnen:#FFF4DA;--donen:#FEF1F0;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--nen:#0A1530;--the:#13224A;--chu:#ECF1FB;--mo:#A6B5D1;--vien:#253866;--ray:#2A3C6B;--cho:#6F84B3;--x:#34C77B;--xc:#0A1530;--do:#FF8A80;--cam:#F5C451;--camnen:#33301F;--donen:#3A1C2B;color-scheme:dark}}
 html{scrollbar-width:none}*{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;width:340px;background:var(--nen);color:var(--chu);font:400 13px/1.45 BVN,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
-button:focus-visible,input:focus-visible{outline:2px solid var(--vang);outline-offset:2px}svg{display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.dau{background:var(--navy);color:#fff;padding:13px 14px 14px}
-.hang{display:flex;align-items:center;gap:11px}.hang img{width:40px;height:40px;flex:none}.hang div{flex:1;min-width:0}
-h1{font-size:16.5px;line-height:1.25;font-weight:700;margin:0;letter-spacing:-.01em}.hang p{margin:2px 0 0;font-size:12.5px;line-height:1.35;color:#C3CEE6;display:flex;align-items:center;gap:6px}
-.cham{width:8px;height:8px;border-radius:50%;background:#7C8CAF;flex:none}.cham.x{background:#4ADE80}.cham.v{background:var(--vang)}.cham.d{background:#FF6B5E}
-.bt{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none;margin-right:-6px}.bt:hover{background:#ffffff1a}
-.so{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:12px}.so div{background:#ffffff14;border-radius:11px;padding:7px 10px 8px;white-space:nowrap}
-.so b{display:block;font-size:20px;line-height:1.2;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}.so span{display:block;font-size:12px;line-height:1.35;color:#C3CEE6}.so .co{color:var(--vang)}
-main{padding:10px;display:grid;gap:9px}
-section,#tl{background:var(--the);border-radius:14px;padding:11px 12px 12px}
-.nut{display:flex;gap:8px}.chinh,.phu{flex:1;min-height:40px;border-radius:11px;font-weight:700;font-size:13.5px;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 10px;white-space:nowrap;transition:transform .12s}
-.chinh{background:var(--nut);color:var(--nutchu)}.phu{background:var(--the)}.chinh:active,.phu:active{transform:scale(.98)}.dung{color:var(--do)}button:disabled{opacity:.55;cursor:default}
-.bao{border-radius:14px;padding:11px 12px 12px;background:var(--camnen)}.bao.d{background:var(--donen)}.bao b{display:block;font-size:14px;line-height:1.35;color:var(--cam)}.bao.d b{color:var(--do)}.bao p{margin:2px 0 0}.bao .nut{margin-top:10px}
-.len{display:flex;align-items:center;gap:8px;border-radius:14px;padding:6px 6px 6px 12px;background:var(--camnen)}.len span{flex:1;font-weight:700}.len .chinh{flex:none;min-height:34px;padding:0 15px}
-h2{font-size:13.5px;font-weight:700;margin:0}
-.dt{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}.dt span{font-size:12px;color:var(--mo);text-align:right}.dt .du{color:var(--xanh);font-weight:700}.dt .thieu{color:var(--do);font-weight:700}
-#tl{display:grid;gap:12px}#tl section{padding:0;border-radius:0;background:none}#tl section+section{border-top:1px solid var(--vien);padding-top:11px}
-.moc{--to:15px;display:grid;row-gap:8px}.buoc{--to:26px}.moc>div{position:relative;display:grid;justify-items:center;align-content:start;text-align:center;font-size:12px;line-height:1.35;color:var(--mo);font-variant-numeric:tabular-nums;min-width:0}
-.moc>div::before{content:"";position:absolute;right:50%;width:100%;top:calc(var(--to)/2 - 1px);height:2px;background:var(--vien)}.moc>.dau1::before{display:none}.moc>.x::before{background:var(--xanh)}
-.moc i{width:var(--to);height:var(--to);border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:10.5px;background:var(--nhat);color:var(--mo);position:relative;z-index:1;margin-bottom:4px;box-shadow:0 0 0 3px var(--the)}.buoc i{font-size:14px;margin-bottom:5px}.buoc i svg{width:14px;height:14px}
-.moc:not(.buoc) .c b+span{display:none}.moc svg{stroke-width:3.2}.moc .x i{background:var(--xanh);color:#fff}.moc .k i{background:var(--do);color:#fff}.moc .v i{background:var(--vang);color:#1A1405}.moc .b i{background:var(--the);border:1.5px dashed #A9B4C9}.moc .c i{border:2px solid var(--vien);background:var(--the)}
-.moc .g i{background:var(--the);border:2.5px solid var(--vien);border-top-color:#E0A21B;animation:q 1s linear infinite}@keyframes q{to{transform:rotate(1turn)}}
-.moc b{font-size:12.5px;line-height:1.35;color:var(--chu);font-weight:700}.moc .c b{color:var(--mo);font-weight:400}.moc .k span,.moc .k b{color:var(--do)}.moc .nay{color:var(--chu);font-weight:700}
-ul{margin:5px 0 -4px;padding:0;list-style:none}li{display:grid;grid-template-columns:38px 1fr;gap:6px;padding:6px 0}li+li{border-top:1px solid var(--vien)}li time{color:var(--mo);font-variant-numeric:tabular-nums}li span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}li.d span{color:var(--do)}
-#msd{margin:4px 0 -5px}.may{display:flex;align-items:center;gap:9px;padding:7px 0}.may+.may{border-top:1px solid var(--vien)}.may div{flex:1;min-width:0}.may b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.may div span{display:block;font-size:12px;color:var(--mo)}.may em{font-style:normal;font-size:12px;font-weight:700;border-radius:7px;padding:2px 8px;background:var(--nhat);color:var(--mo)}.may em.c1{background:var(--camnen);color:var(--cam)}.may .cham{background:#A9B4C9}.may .cham.x{background:var(--xanh)}.may .cham.d{background:var(--do)}
-#cd .bt{margin:0 0 0 -8px}#cd main{gap:10px}
-.o{background:var(--the);border-radius:14px;padding:11px 12px 12px}.o>label{display:block;font-weight:700;margin-bottom:6px}.o input[type=text]{width:100%;height:40px;border:1px solid var(--vien);border-radius:10px;padding:0 12px;background:var(--nhat)}
-.gat{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;font-weight:700;cursor:pointer;background:var(--the);border-radius:14px;padding:0 12px}.gat input{appearance:none;width:42px;height:25px;border-radius:13px;background:#A9B4C9;position:relative;margin:0;cursor:pointer;transition:background .15s}.gat input::after{content:"";position:absolute;left:3px;top:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:transform .15s}.gat input:checked{background:var(--xanh)}.gat input:checked::after{transform:translateX(17px)}
-.ds{background:var(--the);border-radius:14px;padding:0 12px}.dong{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;text-align:left}.dong+.dong{border-top:1px solid var(--vien)}.dong svg{color:var(--mo)}
-.nho{font-size:12px;color:var(--mo);margin:0}.pb{text-align:center}
+body{margin:0;width:360px;background:var(--nen);color:var(--chu);font:400 13px/1.45 BVN,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0;text-align:left}h1,h2,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--vang);outline-offset:2px}svg{display:block;width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+header{background:radial-gradient(130% 120% at 12% 30%,#1D3A78 0,#0F2350 46%,#0B1B3F 78%);color:#fff;padding:8px 16px 14px}
+.tren{display:flex;align-items:center;gap:8px;min-height:36px;color:#C5D1EA;font-size:12.5px;font-weight:700}.tren img{width:24px;height:24px}.tren>span{flex:1;min-width:0;display:flex;align-items:center;gap:7px}.tren span b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+em{font-style:normal}.tren em{font-size:11.5px;line-height:18px;padding:0 7px;border-radius:6px;background:#f5c45126;color:var(--vang)}
+.bt{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;margin-right:-9px}.bt:hover{background:#ffffff1a}
+.hero{display:flex;align-items:center;gap:15px;margin-top:4px}.vg{position:relative;width:88px;height:88px;flex:none}.vg>svg{width:88px;height:88px;transform:rotate(-90deg);stroke-width:7;stroke:#ffffff1f}.vg .a{stroke:#4ADE9A;transition:stroke-dasharray .5s}.vg.v .a{stroke:var(--vang)}.vg.k .a{stroke:#FF7A6E}.vg.c .a{stroke:none}.vg.q>svg{animation:q 1.3s linear infinite}@keyframes q{to{transform:rotate(270deg)}}
+.vg div{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center}.vg b{font-size:26px;line-height:1;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.vg b:empty,.vg span:empty{display:none}.vg span{font-size:11px;line-height:1.2;color:#C5D1EA;max-width:58px;margin-top:3px}.vg i{color:#C5D1EA}.vg i svg{width:26px;height:26px}
+h1{font-size:21px;line-height:1.22;font-weight:800;letter-spacing:-.025em}.ch{min-width:0;flex:1}.ch p{color:#C5D1EA;margin-top:3px}
+.so{display:flex;gap:20px;margin-top:10px;color:#C5D1EA;align-items:baseline}.so b{font-size:18px;font-weight:800;color:#fff;margin-right:2px;font-variant-numeric:tabular-nums}.so .co,.so .co b{color:var(--vang)}
+.nut{display:flex;gap:8px;margin-top:11px}.chinh,.phu{min-height:42px;border-radius:12px;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 12px;white-space:nowrap;transition:transform .12s,filter .12s}.chinh{flex:1;background:var(--vang);color:#1A1405}.phu{min-width:104px;background:#ffffff1c;color:#fff}.chinh:hover,.phu:hover{filter:brightness(1.07)}.chinh:active,.phu:active{transform:scale(.98)}button:disabled{opacity:.55;cursor:default}
+main{padding:10px;display:grid;gap:9px}section,.o,.ds{background:var(--the);border-radius:13px;padding:12px 14px}h2{font-size:14px;line-height:1.4;font-weight:700}
+.bao,.len{border-radius:13px;padding:12px 14px;background:var(--camnen)}.bao.d{background:var(--donen)}.bao>b{display:block;font-size:14px;color:var(--cam)}.bao.d>b{color:var(--do)}.bao p{margin-top:2px}.bao .phu{flex:1;background:var(--the);color:var(--chu)}.len{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px}.len span{flex:1;font-weight:700}.len .chinh{flex:none;min-height:34px;padding:0 15px;font-size:13px}
+#dn{padding:0 14px}.ok{display:flex;align-items:center;gap:11px;width:calc(100% + 4px);margin-left:-2px;min-height:52px}.ok>span{flex:1;color:var(--mo);font-size:12.5px;line-height:1.4}.ok b{display:block;color:var(--chu);font-size:13.5px}.ok>svg:first-child{width:28px;height:28px;padding:6px;border-radius:50%;background:var(--x);color:var(--xc);stroke-width:3.4}.ok>svg:last-child{width:16px;height:16px;color:var(--mo);transition:transform .18s}.ok[aria-expanded=true]>svg:last-child{transform:rotate(90deg)}
+#dnh2{padding:11px 0 2px}.noi li{display:flex;align-items:center;gap:10px;min-height:36px}.noi li+li,.ok:not([hidden])~.noi{border-top:1px solid var(--vien)}.noi{margin-bottom:3px}.noi i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;color:var(--xc);background:var(--x)}.noi i svg{width:12px;height:12px;stroke-width:3.6}.noi b{flex:1}.noi span{color:var(--mo);font-size:12.5px}.noi .k i{background:var(--do)}.noi .k span{color:var(--do);font-weight:700}.noi .g i{background:none;border:2.5px solid var(--ray);border-top-color:#E0A21B;animation:q2 1s linear infinite}@keyframes q2{to{transform:rotate(1turn)}}
+#thuoc{position:relative;margin-top:21px}.gio{position:relative;height:18px;margin:0 8px 0 84px;font-size:12px;color:var(--mo);font-variant-numeric:tabular-nums}.gio span{position:absolute;transform:translateX(-50%)}
+.r{display:grid;grid-template-columns:84px 1fr;align-items:center;width:calc(100% + 16px);height:31px;margin:0 -8px;padding:0 16px 0 8px;position:relative;border-radius:8px}.r+.r::before{content:"";position:absolute;left:8px;right:8px;top:0;border-top:1px solid var(--vien)}.r>b{font-size:12.5px}.r:hover,.r.mo{background:var(--nen)}
+.ln{position:relative;height:18px}.ln.d::before{content:"";position:absolute;left:0;right:0;top:8px;height:2px;background:var(--ray);border-radius:2px}.ln em{position:absolute;left:0;top:0;line-height:18px;font-size:12px;color:var(--mo);background:var(--the);padding-right:8px;z-index:3;white-space:nowrap}.r:hover em,.r.mo em{background:var(--nen)}
+.ln em.canh{padding:0 5px}.sg{position:absolute;top:4px;height:10px;border-radius:3px;background:var(--ray)}.sg.x{background:var(--x)}.sg.g{background:linear-gradient(90deg,var(--vang) var(--l),var(--ray) var(--l))}.sg.k{background:var(--do)}.sg.v{background:var(--vang)}.sg.b{background:none;box-shadow:inset 0 0 0 1.5px var(--cho)}
+.dt{position:absolute;z-index:3;top:2px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--the);border:2px solid var(--cho);display:grid;place-items:center;font:800 10px/1 BVN;color:var(--xc);box-shadow:0 0 0 1.5px var(--the)}.dt svg{width:10px;height:10px;stroke-width:4.4}.dt.x{background:var(--x);border-color:var(--x)}.dt.k{background:var(--do);border-color:var(--do)}.dt.g{border-color:var(--vang);background:var(--vang)}.dt.b{border-style:dashed}
+.nay{position:absolute;top:-2px;bottom:0;left:calc(84px + (100% - 92px)*var(--x));width:0;border-left:2px solid var(--chu);margin-left:-1px;z-index:2;pointer-events:none}.nay b{position:absolute;top:-18px;left:-1px;transform:translateX(-50%);background:var(--chu);color:var(--the);font-size:12px;line-height:19px;border-radius:5px;padding:0 6px;font-variant-numeric:tabular-nums}
+.ke,.ct{margin-top:9px;color:var(--mo)}.ke b{color:var(--chu)}.ke .do{color:var(--do)}.ct ul{margin-top:4px}.ct li{display:flex;gap:10px;padding:3px 0}.ct li b{color:var(--chu);min-width:92px;font-weight:700}.ct .x span{color:var(--x);font-weight:700}.ct .k span{color:var(--do);font-weight:700}
+#log{margin:4px 0 -3px}#log li{display:grid;grid-template-columns:42px 1fr;gap:6px;padding:3px 0}#log time{color:var(--mo);font-variant-numeric:tabular-nums}#log span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#log .d span{color:var(--do)}
+#ms{padding:3px 14px}.may{display:flex;align-items:center;gap:11px;min-height:48px}.may+.may{border-top:1px solid var(--vien)}.may div{min-width:0}.may b{display:flex;align-items:center;gap:7px;font-size:13.5px}.may b em{font-size:11.5px;line-height:17px;padding:0 7px;border-radius:6px;background:var(--camnen);color:var(--cam)}.may span{display:block;color:var(--mo);font-size:12.5px;line-height:1.4}.cham{width:8px;height:8px;border-radius:50%;background:var(--cho);flex:none;margin:0 7px 0 8px}.cham.x{background:var(--x)}.cham.d{background:var(--do)}
+#cd header{padding-bottom:8px}#cd .tren{color:#fff}#cd .tren h1{font-size:17px}#cd .bt{margin:0 0 0 -9px}
+.o label{display:block;font-weight:700;margin-bottom:6px}.o input{width:100%;height:42px;border:1px solid var(--vien);border-radius:11px;padding:0 12px;background:var(--nen);font-size:14px}
+.ds{padding:0 14px}.dong{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:46px;cursor:pointer}.dong+.dong{border-top:1px solid var(--vien)}.dong svg{color:var(--mo);width:16px;height:16px}.gat{font-weight:700}.gat input{appearance:none;width:44px;height:26px;border-radius:13px;background:var(--cho);position:relative;margin:0;cursor:pointer;transition:background .15s;flex:none}.gat input::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}.gat input:checked{background:#15A05A}.gat input:checked::after{transform:translateX(18px)}
+.nho{font-size:12.5px;color:var(--mo);padding:0 4px}.pb{text-align:center}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <body>
 <div id="tr">
-  <div class="dau">
-    <div class="hang"><img src="icon128.png" alt=""><div><h1 id="td">Đang xem…</h1><p><i class="cham" id="ch"></i><span id="tp"></span></p></div>
-      <button class="bt" data-v="cd" aria-label="Cài đặt máy này"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div>
-    <div class="so" id="so"><div><b id="s2">--</b><span>Chưa gán</span></div><div><b id="s1">0</b><span>Đã gán</span></div><div><b id="s3">--:--</b><span>Quét tới</span></div></div>
-  </div>
+  <header>
+    <div class="tren"><img src="icon128.png" alt=""><span><b id="tmay"></b><em id="tch" hidden>Chính</em></span><button class="bt" data-v="cd" aria-label="Cài đặt máy này"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div>
+    <div class="hero"><div class="vg c" id="vg"><svg viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="40"/><circle class="a" id="vgp" cx="46" cy="46" r="40" pathLength="100" stroke-dasharray="0 100"/></svg><div><i id="dung" hidden><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12" stroke-width="3.2"/></svg></i><b id="vgs"></b><span id="vgc"></span></div></div>
+      <div class="ch" aria-live="polite"><h1 id="td">Đang xem…</h1><p id="mt"></p></div></div>
+    <div class="so" id="so"><div><b id="s1">0</b> đơn đã gán</div><div><b id="s2">–</b> chưa gán được</div></div>
+    <div class="nut" id="nut" hidden></div>
+  </header>
   <main>
     <div class="len" id="bm" hidden><span id="bmt"></span><button class="chinh" data-v="cn">Cập nhật</button></div>
     <div class="bao" id="quyen" hidden><b>Còn 1 bước cài đặt</b><p>Mở trang chi tiết, bật “Cho phép tập lệnh người dùng” rồi quay lại đây.</p><div class="nut"><button class="chinh" data-v="ct">Mở trang chi tiết</button></div></div>
     <div class="bao" id="tm" hidden><b>Chuyển cài đặt cũ sang</b><p>Bấm 1, chọn Cập nhật ở trang Tampermonkey vừa mở. Rồi bấm 2, đợi 1 phút là xong.</p><div class="nut"><button class="chinh" data-v="tm">1. Cập nhật</button><button class="phu" data-v="dp">2. Mở Điều phối</button></div></div>
     <div class="bao" id="cho" hidden><b>Chưa có cài đặt gán đơn</b><p>Đang dùng script Tampermonkey thì mở trang Điều phối 1 lần, cài đặt cũ tự chuyển sang.</p><div class="nut"><button class="chinh" data-v="dp">Mở Điều phối</button><button class="phu" data-v="mh">Cài đặt mới</button></div></div>
-    <div class="bao" id="loi" hidden><b>Chưa kết nối được</b><p id="loit"></p></div>
-    <section id="dn" hidden><div class="dt"><h2>Đăng nhập</h2><span id="dns"></span></div><div class="moc buoc" id="buoc"></div></section>
-    <div class="bao d" id="ket" hidden><b id="kett"></b><p id="ketd"></p><div class="nut" id="ketn"></div></div>
-    <div class="nut" id="nut"><button class="chinh" id="bd" data-v="start"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>Bắt đầu</button><button class="phu dung" id="dg" data-v="stop" hidden><svg width="16" height="16" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Dừng</button><button class="phu" data-v="now"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg>Quét ngay</button></div>
-    <div id="tl" hidden></div>
-    <section id="nk"><h2>Vừa làm</h2><ul id="log"></ul></section>
-    <section id="ms"><h2>Các máy</h2><div id="msd"></div></section>
+    <div class="bao d" id="loi" hidden><b>Chưa kết nối được</b><p id="loit"></p></div>
+    <section id="dn" hidden><button class="ok" id="dng" aria-expanded="false" aria-controls="noi"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><b>Đã đăng nhập đủ 4 nơi</b><i id="dngt" style="font-style:normal"></i></span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><h2 id="dnh2">Đăng nhập</h2><ol class="noi" id="noi"></ol></section>
+    <section id="tl" hidden><h2>Hôm nay</h2><div id="thuoc"></div><div id="ct" class="ke"></div></section>
+    <section id="nk" hidden><h2>Vừa làm</h2><ul id="log"></ul></section>
+    <section id="ms" hidden></section>
   </main>
 </div>
 <div id="cd" hidden>
-  <div class="dau"><div class="hang"><button class="bt" data-v="ve" aria-label="Quay lại"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div><h1>Cài đặt máy này</h1></div></div></div>
+  <header><div class="tren"><button class="bt" data-v="ve" aria-label="Quay lại"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Cài đặt máy này</h1></div></header>
   <main>
     <div class="o"><label for="ten">Tên máy</label><input type="text" id="ten" maxlength="40" placeholder="Ví dụ: Máy kho"></div>
-    <label class="gat">Cho máy này chạy<input type="checkbox" id="mo" role="switch"></label>
-    <div class="ds"><button class="dong" data-v="pc">Lấy lại ca hôm nay<svg width="16" height="16" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg></button><button class="dong" data-v="dp">Cài đặt gán đơn<svg width="16" height="16" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button class="dong" data-v="chinh"><span id="mc">Đặt làm máy chính</span></button></div>
+    <div class="ds"><label class="dong gat">Cho máy này chạy<input type="checkbox" id="mo" role="switch"></label><button class="dong" data-v="chinh"><span id="mc">Đặt làm máy chính</span></button></div>
+    <div class="ds"><button class="dong" data-v="pc">Lấy lại ca hôm nay<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg></button><button class="dong" data-v="dp">Cài đặt gán đơn<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
     <p class="nho">Mỗi lúc chỉ 1 máy làm. Chủ máy hết ca thì tự giao cho máy của người đang trong ca. Máy đang làm bị tắt thì máy kia thay sau khoảng 3 phút.</p>
     <p class="nho pb" id="pb"></p>
   </main>

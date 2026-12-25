@@ -147,7 +147,9 @@ export async function chuoi(X, o, goc) {
   const V = [], hoi = String(goc || '').slice(0, 600); X.gom = []; let ds = o.chung ? o.ds.slice(0, 5) : gopDoi(o.ds.slice(0, 5)), kq = null;
   if (o.tl || o.chung) {
     const xem = ds.filter(la), KS = (await Promise.all(xem.map(x => X.xa('k', x)))).map((K, i) => ({ o: xem[i], K })); ds = ds.filter(x => !la(x));
-    if (o.chung && xem.length > 1) { const K = KS.every(x => x.K) ? timChung(X, xem, KS.map(x => x.K)) : { t: 'Chưa lấy đủ số, thử lại giúp bot sau ít phút.' }; kq = K.tap || []; X.chiXem = 1; X.loi = 'Dạ, em tìm rồi ạ.'; if (ds.some(coKQ)) K.ai = []; await X.tra(K); await X.nho({ ng: kq, k: 'tl', tl: 1, cd: '' }); if (!K.the) ds = ds.filter(x => !coKQ(x)); }
+    // chưa có số hôm nay (sáng sớm, chưa up ảnh) mà đang tìm theo điều kiện thì lấy số dự kiến tháng, không trả lời trống
+    if (o.chung) for (const x of KS) if (x.K && !x.K.the && x.o.k === 'loc' && x.o.d === 'nay') { x.o = Object.assign({}, x.o, { d: 'thang' }); x.K = await X.xa('k', x.o); }
+    if (o.chung && xem.length > 1) { const K = KS.every(x => x.K) ? timChung(X, KS.map(x => x.o), KS.map(x => x.K)) : { t: 'Chưa lấy đủ số, thử lại giúp bot sau ít phút.' }; kq = K.tap || []; X.chiXem = 1; X.loi = 'Dạ, em tìm rồi ạ.'; if (ds.some(coKQ)) K.ai = []; await X.tra(K); await X.nho({ ng: kq, k: 'tl', tl: 1, cd: '' }); if (!K.the) ds = ds.filter(x => !coKQ(x)); }
     else { const c = KS.filter(x => x.K && (x.K.tap || x.K.ai.length)).pop(); kq = c ? c.K.tap || c.K.ai : []; await traLoi(X, KS, hoi); }
   }
   let trong = 0;
