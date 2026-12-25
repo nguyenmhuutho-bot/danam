@@ -128,7 +128,7 @@ export function hieu(raw, o) {
   /* ---------- nối tiếp chuyện giải trình ---------- */
   const veKhach = /khach|\bvung\b/.test(s0) && !/giai trinh/.test(s0);
   if (doi1 && !veKhach) {
-    if (/\b(ai|ban nao|nhung ai|may ban|con ai|nguoi nao)\b.*\b(chua|khong|ko)\b.*\b(giai trinh|phan hoi|tra loi|giai thich|bao lai|rep)/.test(s0)) return /ghi (nhan )?loi|phat/.test(s0) ? { k: 'gt', act: 'ghi' } : { k: 'gt', act: 'chua', nhac: /nhac/.test(s0) ? 1 : 0 };
+    if (/\b(ai|ban nao|nhung ai|may ban|con ai|nguoi nao)\b.*\b(chua|khong|ko)\b.*\b(giai trinh|phan hoi|tra loi|giai thich|bao lai|rep)/.test(s0) && !/\bchua (dat|ban|du|toi|co so)\b/.test(s0)) return /ghi (nhan )?loi|phat/.test(s0) ? { k: 'gt', act: 'ghi' } : { k: 'gt', act: 'chua', nhac: /nhac/.test(s0) ? 1 : 0 };
     if (/\b(ai|ban nao|nhung ai)\b.*\btre\b/.test(s0) && /giai trinh/.test(s0)) return { k: 'gt', act: 'tre' };
     if (/\b(ai|ban nao|nhung ai|may ban)\b.*\b(giai trinh|phan hoi|tra loi|giai thich)( anh| lai)?( roi| xong| sao| gi| the nao)*$/.test(s0) && /\b(roi|xong|gi|sao|the nao|da)\b/.test(s0)) return { k: 'gt', act: 'roi' };
     if (co && /(giai trinh|phan hoi|tra loi|giai thich)( anh| lai| cho anh)?( la)? (sao|gi|the nao|chua|nhu nao|ra sao)( roi)?$/.test(s0)) return { k: 'gt', act: 'ai', ten: N.ten };
@@ -158,6 +158,8 @@ export function hieu(raw, o) {
   if (LL) { const r = lenh('loi', LL.args); if (LL.dem != null) r.dem = LL.dem; return r; }
   if (co && !doi1) { const d = demLan(s0, N); if (d) return d; }
   if (/\bgan\b/.test(s0) && /\d{4,}/.test(s0) && !/chua gan/.test(s0)) return { k: 'gan', ma: s0.match(/\d{4,}/g), ten: N.ten, err: N.err };
+  if (!co && /^giao viec\b.*\b(chua|sao|sao roi)$/.test(s0)) return { k: 'xem', cd: 'viec', a: '' };
+  if (!co && !N.err && /^giao việc\s/i.test(t) && (m = sau(/^giao viec(\s+cho)?\s+/)) && m.trim().length > 1 && !/^(đơn|hàng|điện)/i.test(m) && !/\b(chua|sao|gi|khong|ko)$|^(hom|tuan|thang|dang|con)\b/.test(norm(m))) return { k: 'hoilai', t: 'Giao cho bạn nào?', r: { viec: 'giao', ten: [], nd: m.trim() } };
   if ((m = sau(/^(giao viec|giao|phan cong)(\s+cho)?\s+/)) !== null && !/^(hang|don|dien)\b/.test(norm(m)) && (co || N.err || /^giao viec/.test(s0))) return { k: 'lenh', key: 'giao', args: m };
   if (/^trien khai\b/.test(s0)) { const r = String(raw).normalize('NFC').replace(/\r/g, ''), i = /trien khai\s*:?\s*/.exec(fold(r)); return { k: 'lenh', key: 'trienkhai', args: (i ? r.slice(i.index + i[0].length) : '').trim() }; }
   if ((m = sau(/^(gui( tin| thong bao)?|thong bao|nhan tin|nhan(?=\s+(cho|voi|ca|tat))|dan)(\s+(cho|toi|den))?\s+/)) !== null) {
@@ -196,7 +198,7 @@ export function hieu(raw, o) {
   const pt = doi && co ? null : hieuSo(s, N, P, now); if (pt && (!doi || pt.cd === 'conthieu' || pt.cd === 'nhieungay')) return kq(pt);
   // thi đua 1 môn: "thi đua máy lạnh ai còn 0%"
 const sm = s.replace(/\b(sieu thi|nhan vien)\b/g, 'nv');
-  if ((m = /(?:thi dua|\bmon)\s+(.+?)(?=\s+(?:ai|ban nao|nhung ai|con|duoi|tren|chua|hom|thang|thi)\b|$)/.exec(sm)) && (m[1] = m[1].replace(PHUMON, ' ').replace(/\s+/g, ' ').trim()) && !/^(ai|con|duoi|tren|chua|hom|thang|nhan vien|nv|sao|the nao|cua|toi dau|dat)\b/.test(m[1]) && !co) { const z = /(\d{1,3})\s*%/.exec(s); return kq({ k: 'mon', mon: m[1], op: /tren|hon|dat\b/.test(s) && !/chua|duoi/.test(s) ? '>' : '<', so: z ? (+z[1] || 1) : /chua ban|bang 0|con 0/.test(s) ? 1 : 100 }); }
+  if ((m = /(?:thi dua|\bmon)\s+(.+?)(?=\s*[.:](?:\s|$)|\s+(?:yeu cau|nhac|bao|goi|ai|ban nao|nhung ai|con|duoi|tren|chua|hom|thang|thi)\b|$)/.exec(sm)) && (m[1] = m[1].replace(PHUMON, ' ').replace(/\s+/g, ' ').trim()) && !/^(ai|con|duoi|tren|chua|hom|thang|nhan vien|nv|sao|the nao|cua|toi dau|dat)\b/.test(m[1]) && !co) { const z = /(\d{1,3})\s*%/.exec(s); return kq({ k: 'mon', mon: m[1], op: /tren|hon|dat\b/.test(s) && !/chua|duoi/.test(s) ? '>' : '<', so: z ? (+z[1] || 1) : /chua ban|bang 0|con 0/.test(s) ? 1 : 100 }); }
   if (P && !co) return kq({ k: 'loc', d: fd && ng === 'nay' && fd.date !== now.date ? fd.date : ng, op: P.op, so: P.so });
   let cd = chuDe(s); if (cd === 'doso' && NAY(s)) cd = 'realtime';
   if (co) {

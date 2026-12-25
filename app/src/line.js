@@ -162,6 +162,7 @@ export function lineRoutes(H) {
   }
   /** Chạy kết quả đã hiểu; lỗi nghiệp vụ của app thì nói lại cho người hỏi */
   async function chay(X, o, goc) {
+    if (o.k === 'hoilai') X.ctxMoi = Object.assign(X.ctxMoi || {}, { hoi: { q: String(goc || '').slice(0, 1500), h: o.t, r: o.r || null, at: now() } });
     try { await lam(X, o, goc); } catch (e) { if (!e || !(e.status || e instanceof UserErr)) throw e; await X.say(e.message); }
     await luuCtx(X); if (X.err) console.error('line noi: ' + X.err); return true;
   }
@@ -178,18 +179,22 @@ export function lineRoutes(H) {
     const moi = cho && !cho.cu;
     if (moi && /^(ok|oke|okie|dung( roi)?|gui( di| luon| luon di)?|duoc( roi)?|lam di|u|uh|dong y|chuan)( em| nhe| nha| di| gui di)*$/.test(sc)) { X.ctxMoi = { cho: null }; if (await X.once('cho:' + X.uid + ':' + cho.id, 3600)) return; if (cho.kt) X.kotag = true; return chay(X, cho.o, t); }
     if (moi && /^(huy|thoi|bo|bo di|khong|ko|khong gui|dung gui|khoi)( em| nhe| nha| di)*$/.test(sc)) { X.ctxMoi = { cho: null }; X.chiXem = 1; await X.say('Đã bỏ, chưa gửi gì.'); return luuCtx(X); }
-    X.ctxMoi = { q: ((ctx && ctx.q) || []).concat([t.slice(0, 200)]).slice(-3) }; if (cho) X.ctxMoi.cho = Object.assign({}, cho, { cu: 1 });
+    const hoi = ctx && ctx.hoi && now() - ctx.hoi.at < 6e5 ? ctx.hoi : null, chi = hoi || moi ? AI.chiTen(t, X.tagged, X.staff) : [];   // hoi = câu bot vừa hỏi lại
+    X.ctxMoi = { hoi: null, q: ((ctx && ctx.q) || []).concat([t.slice(0, 200)]).slice(-3) }; if (cho) X.ctxMoi.cho = Object.assign({}, cho, { cu: 1 });
     if (/^(cam on|thank|thanks|tks|gioi|tot|hay|ok|oke|duoc roi)\b.{0,20}$/.test(norm(t))) { X.chiXem = 1; return X.say('Dạ, cần gì cứ tag bot.'); }
     // chào hỏi, hỏi bot làm được gì, thử xem bot có nhận tin không
     const cn = norm(t).replace(/[?!.,~]+/g, ' ').replace(/\s+/g, ' ').trim();
     if (/^((alo|hello|hi|chao|hey|e|nay|test|bot|em|oi|a lo|nhe|nha|a|ban|buoi (sang|trua|chieu|toi))\s*)+$/.test(cn) || /^(alo |bot |em )*(co )?(nhan|thay|doc|nghe) (duoc )?(tin( nhan)?|anh|chi)( cua (anh|chi|minh))?( noi)?( chua| khong| ko| k)?$/.test(cn) || /^(bot |em )*(co (do|day)|con (do|day|song)|dau roi)( khong| ko| k| chu)?$/.test(cn)) { X.chiXem = 1; return X.say('Dạ, bot nhận được rồi. Cần gì cứ nói, ví dụ: "có gì cần xử lý", "ai giữ tiền", "ai dưới 80%".'); }
     if (/^(alo |bot |em |the )*(co the |biet |giup |lam duoc |la )*(lam duoc |lam |giup duoc |giup |biet )*(nhung |cac )?(viec |cai )?(gi|nhung gi|ai)( vay| the| cho anh| khong| nhi| a)*$/.test(cn) && /\b(lam|giup|biet|em la|bot la)\b/.test(cn)) { X.chiXem = 1; return X.help(); }
+    if (chi.length && moi && cho.o.key === 'trienkhai') { X.ctxMoi.cho = null; return chay(X, { k: 'lenh', key: 'giao', args: cho.o.args.replace(/, hạn (?=\d\d:\d\d \d\d\/\d\d$)/, ' trước '), tg: chi }, t); }
+    if (chi.length && hoi) { const g = AI.ghepTen(hoi, chi, { staff: X.staff, now: X.now, ctx }); if (g && !AI.canBam(g)) return chay(X, g, hoi.q); }
     const gt = await GT.mo(X); let o = hieu(t || 'thế nào', { staff: X.staff, tagged: X.tagged, now: X.now, ctx, gt: gt.length > 0 });
     if (!o && !moi && !X.tagged.length) o = await timMon(X, t);
     const sua = moi && /^((a|ah|uh|u|thoi|khoan|the|em|ma|ok) )*(bo|khoi|tru|them|doi|sua|chi|thay|ghi them|gui them|khong gui|dung gui|gui (ca|cho))\b/.test(sc);   // đang chờ bấm Gửi mà nói thêm = sửa tin đó
-    if (o && !sua && !AI.ngo(t, o)) return chay(X, o, t);
-    const A = await AI.hieuAi(X, t, ctx, gt.length > 0, moi ? cho.o : null); if (A.loi || !A.o) { if (o && !sua) return chay(X, o, t); await ghiLa(X.env, t, A.loi ? 'AI lỗi' : 'không rõ'); X.chiXem = 1; await X.say('Bot chưa hiểu câu này. Thử nói: "có gì cần xử lý", "ai giữ tiền", "ai dưới 80%". Nói "em làm được gì" để xem hết.'); return luuCtx(X); }
-    o = A.o; await ghiLa(X.env, t, o); if (!AI.canBam(o)) return chay(X, o, t);
+    const noiTiep = hoi && !moi && t.split(/\s+/).length <= 12 && (!o || ['nv', 'hoilai'].indexOf(o.k) >= 0), cau = noiTiep ? hoi.q + '\n(Bot hỏi lại: ' + hoi.h + '; trả lời: ' + (t || X.tagged.join(', ')) + ')' : t;
+    if (o && !sua && !noiTiep && !AI.ngo(t, o)) return chay(X, o, t);
+    const A = await AI.hieuAi(X, cau, ctx, gt.length > 0, moi ? cho.o : null); if (A.loi || !A.o) { if (o && !sua) return chay(X, o, t); await ghiLa(X.env, t, A.loi ? 'AI lỗi' : 'không rõ'); X.chiXem = 1; await X.say('Bot chưa hiểu câu này. Thử nói: "có gì cần xử lý", "ai giữ tiền", "ai dưới 80%". Nói "em làm được gì" để xem hết.'); return luuCtx(X); }
+    o = A.o; await ghiLa(X.env, t, o); if (!AI.canBam(o)) return chay(X, o, o.k === 'hoilai' && noiTiep ? hoi.q + '\n' + t : t);
     const id = Math.random().toString(36).slice(2, 6).padEnd(4, '0'); X.ctxMoi.cho = { id, o, at: now(), kt: X.kotag ? 1 : 0 }; await X.reply([the(AI.theCho(X, o, id, TEN_CA), X)]); return luuCtx(X);
   }
   /** Ai trong các tag đang ở trong nhóm. Người app chưa từng thấy ở nhóm này thì hỏi LINE 1 lần rồi nhớ vào line_mem (vào / rời nhóm thì sự kiện của LINE tự sửa) */

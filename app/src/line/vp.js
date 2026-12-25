@@ -171,7 +171,7 @@ export async function giao(X, args) {
   const d = parseDue(p.content, X.now, '22:00'), text = (d ? d.rest : p.content).trim();
   if (!text) return X.say('⚠️ Thiếu nội dung việc.' + vd);
   if (text.length > 500) return X.say('⚠️ Nội dung quá dài (tối đa 500 ký tự).');
-  if (await X.once('giao:' + X.uid + ':' + norm(args), 120)) return;
+  if (await X.once('giao:' + X.uid + ':' + p.staff.join() + ':' + norm(args), 120)) return;
   const due = d ? d.due : (X.now.min >= 21 * 60 ? addDays_(X.now.date, 1) : X.now.date) + ' 22:00', L = [];
   if (due <= X.now.date + ' ' + X.now.hm) return X.say('⚠️ Hạn ' + dueTxt(due, X.now.date) + ' đã qua.' + vd);
   for (const n of p.staff) L.push({ n, v: await viecNew(X, { kind: 'giao', staff: n, text, due }) });
