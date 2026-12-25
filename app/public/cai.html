@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>58250 • ĐMX</title>
+<script>/* Mở từ biểu tượng đã cài thì vào thẳng app */
+if (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) location.replace('/');</script>
+<!-- Trang này được thêm thẳng vào MH chính nên phải giống index.html: tên, biểu tượng, status-bar-style LUÔN là default -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="58250 • ĐMX">
+<meta name="theme-color" content="#0B1B3F">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png?v=4161">
+<link rel="icon" href="/favicon.ico?v=4161" sizes="any">
+<meta property="og:title" content="Cài app 58250">
+<meta property="og:description" content="Hướng dẫn cài app lên iPhone và Android, khoảng 2 phút.">
+<meta property="og:image" content="https://dmx58250.nguyenmhuutho.workers.dev/icon-512.png?v=4161">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+:root{--bg:#F5F6F8;--card:#fff;--ink:#0B1324;--mu:#52607A;--line:#E2E8F0;--navy:#0B1B3F;--gold:#F5C330;--hl:#FFF4CC;--hlb:#E0A800;--seg:#E6EAF1;--btn:#0B1B3F;--btnc:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#15171C;--ink:#F5F6FA;--mu:#A9B0BD;--line:#2B303A;--hl:#3A2F0B;--hlb:#F5C330;--seg:#15171C;--btn:#F5C330;--btnc:#111}}
+html{background:var(--navy);-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 "Be Vietnam Pro",system-ui,-apple-system,Roboto,sans-serif;min-height:100vh}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+[hidden]{display:none!important}
+.hd{background:var(--navy);color:#fff;padding:calc(22px + env(safe-area-inset-top)) 18px 24px}
+.w{max-width:520px;margin:0 auto}
+.hd .w{display:flex;align-items:center;gap:14px}
+.hd img{width:60px;height:60px;border-radius:14px;flex:none}
+h1{font-size:23px;line-height:1.25;font-weight:800}
+.hd p{color:#C9D3E8;font-size:15px;margin-top:2px}
+main{padding:16px 16px calc(32px + env(safe-area-inset-bottom))}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--seg);border-radius:14px;padding:4px;margin-bottom:16px}
+.seg button{min-height:44px;border-radius:11px;font-weight:700;color:var(--mu)}
+.seg button[aria-selected=true]{background:var(--navy);color:#fff}
+@media (prefers-color-scheme:dark){.seg button[aria-selected=true]{background:var(--gold);color:#111}}
+.warn{background:var(--hl);border:1.5px solid var(--hlb);border-radius:16px;padding:16px;margin-bottom:16px}
+.warn b{display:block;font-size:17px;font-weight:800;margin-bottom:4px}
+.go{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border-radius:13px;background:var(--btn);color:var(--btnc);font-weight:700;margin-top:12px;text-decoration:none;padding:0 14px}
+h2{font-size:18px;font-weight:800;margin:24px 0 10px}
+h2:first-child{margin-top:0}
+ol{list-style:none;padding:0;background:var(--card);border:1px solid var(--line);border-radius:18px;counter-reset:b}
+li{counter-increment:b;display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;padding:16px 14px}
+li+li{border-top:1px solid var(--line)}
+li::before{content:counter(b);width:32px;height:32px;border-radius:50%;background:var(--navy);color:#fff;font-weight:800;display:grid;place-items:center}
+@media (prefers-color-scheme:dark){li::before{background:var(--gold);color:#111}}
+li b{font-weight:700}
+li strong{display:block;font-weight:700;font-size:17px;line-height:1.4}
+li p{color:var(--mu);font-size:15px;margin-top:2px}
+li p b{color:var(--ink)}
+/* hình minh hoạ nhỏ */
+.m{margin-top:10px;border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:10px;font-size:15px}
+.m svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--mu)}
+.bar span,.k{display:grid;place-items:center;min-width:42px;height:42px;border-radius:12px}
+.bar .u{flex:1;background:var(--card);border:1px solid var(--line);font-size:13px;border-radius:21px;min-width:0}
+.k{background:var(--hl);color:var(--ink);box-shadow:0 0 0 2.5px var(--hlb)}
+.bar .k{border-radius:12px}
+.or{font-size:14px;color:var(--mu);margin:10px 0 6px}
+.ln{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;border-radius:12px;padding:0 12px;font-weight:600;background:var(--hl);box-shadow:0 0 0 2.5px var(--hlb)}
+.note{color:var(--mu);font-size:15px;margin-top:14px}
+.note b{color:var(--ink)}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
+summary{min-height:50px;padding:13px 14px;font-weight:600;cursor:pointer}
+details p{padding:0 14px 14px;color:var(--mu);font-size:15px}
+details p b{color:var(--ink)}
+:focus-visible{outline:3px solid var(--hlb);outline-offset:2px}
+</style>
+</head>
+<body>
+<header class="hd"><div class="w"><img src="/icon-192.png?v=4161" alt=""><div><h1>Cài app 58250</h1><p>Điện Máy Xanh 07 Lê Văn Hiến</p></div></div></header>
+<main><div class="w">
+
+<div class="warn" id="wn" hidden><b id="wnT"></b><span id="wnD"></span><a class="go" id="wnO" hidden></a><button class="go" type="button" id="wnC">Chép link cài app</button></div>
+
+<div class="seg" role="tablist" aria-label="Chọn loại điện thoại"><button type="button" role="tab" id="tI" aria-controls="pI">iPhone</button><button type="button" role="tab" id="tA" aria-controls="pA">Android</button></div>
+
+<section id="pI" role="tabpanel" aria-labelledby="tI">
+<h2>Thêm app vào màn hình chính</h2>
+<ol>
+<li><div><strong>Mở trang này bằng Safari</strong></div></li>
+<li><div><strong>Bấm nút Chia sẻ</strong><p>Nằm ở thanh dưới cùng của Safari.</p>
+<div class="m" aria-hidden="true"><div class="bar"><span><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></span><span><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></span><span class="k"><svg viewBox="0 0 24 24"><path d="M12 15V3m0 0L8 7m4-4 4 4M8 10H6v11h12V10h-2"/></svg></span><span><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-8-1.500v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500v-13c-3-.5-6 0-8 1.500zm0 0v13"/></svg></span><span><svg viewBox="0 0 24 24"><path d="M8 8h12v12H8zM16 8V4H4v12h4"/></svg></span></div></div>
+<p class="or">Không thấy nút đó? Bấm dấu 3 chấm, rồi chọn <b>Chia sẻ</b>.</p>
+<div class="m" aria-hidden="true"><div class="bar"><span><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></span><span class="u">workers.dev</span><span class="k"><svg viewBox="0 0 24 24" style="stroke-width:3.200"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></span></div></div></div></li>
+<li><div><strong>Chọn Thêm vào MH chính</strong><p>Kéo danh sách lên để tìm. Chưa thấy thì bấm <b>Xem thêm</b>.</p>
+<div class="m" aria-hidden="true"><div class="ln">Thêm vào MH chính<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/></svg></div></div></div></li>
+<li><div><strong>Bấm Thêm ở góc trên bên phải</strong><p>Có dòng <b>Mở dưới dạng ứng dụng web</b> thì để bật.</p></div></li>
+</ol>
+</section>
+
+<section id="pA" role="tabpanel" aria-labelledby="tA" hidden>
+<h2>Thêm app vào màn hình chính</h2>
+<div id="bip" hidden><button class="go" type="button" id="bipB" style="margin:0 0 10px">Cài app ngay</button><p class="note" style="margin:0 0 12px">Bấm nút trên rồi chọn <b>Cài đặt</b>. Nút không chạy thì làm theo các bước dưới.</p></div>
+<ol>
+<li><div><strong>Mở trang này bằng Chrome</strong></div></li>
+<li><div><strong>Bấm dấu 3 chấm ở góc trên bên phải</strong>
+<div class="m" aria-hidden="true"><div class="bar"><span class="u">workers.dev</span><span class="k"><svg viewBox="0 0 24 24" style="stroke-width:3.200"><path d="M12 5v.01M12 12v.01M12 19v.01"/></svg></span></div></div></div></li>
+<li><div><strong>Chọn Thêm vào màn hình chính</strong><p>Có máy ghi là <b>Cài đặt ứng dụng</b>.</p>
+<div class="m" aria-hidden="true"><div class="ln">Thêm vào màn hình chính<svg viewBox="0 0 24 24"><path d="M17 14v5a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 3v7m0 0-3-3m3 3 3-3"/></svg></div></div></div></li>
+<li><div><strong>Bấm Cài đặt để xác nhận</strong></div></li>
+</ol>
+</section>
+
+<h2>Đăng nhập và bật thông báo</h2>
+<ol>
+<li><div><strong>Mở app bằng biểu tượng vừa cài</strong><p>Từ nay luôn mở app bằng biểu tượng này.</p></div></li>
+<li><div><strong>Đăng nhập</strong><p>Nhân viên nhập <b>mã NV</b>, PG nhập <b>tên</b>. Chưa biết mật khẩu lần đầu thì hỏi Quản lý.</p></div></li>
+<li><div><strong>Đặt mật khẩu mới</strong><p>Ít nhất 6 ký tự, đừng cho người khác biết.</p></div></li>
+<li><div><strong>Bật thông báo</strong><p>Bấm ảnh của bạn ở góc trên bên trái, bấm <b>Thông báo đẩy</b>, rồi chọn <b>Cho phép</b>. Không bật thì điện thoại không báo việc.</p></div></li>
+</ol>
+
+<h2>Gặp trục trặc</h2>
+<details><summary>Quên mật khẩu</summary><p>Ở màn đăng nhập, nhập mã NV (PG nhập tên) rồi bấm <b>Quên mật khẩu? Báo Quản lý</b>. Quản lý duyệt xong thì đăng nhập bằng mật khẩu lần đầu.</p></details>
+<details><summary>Không bật được thông báo</summary><p>Phải mở app bằng biểu tượng trên màn hình chính, mở trong trình duyệt thì iPhone không cho bật. iPhone cần iOS 16.4 trở lên. Nếu lỡ bấm <b>Không cho phép</b>: vào Cài đặt của điện thoại, tìm mục Thông báo, chọn 58250 rồi bật lại.</p></details>
+<details><summary>Đã cài rồi mà app bị lỗi hiển thị</summary><p>Xoá biểu tượng app cũ, mở lại trang này rồi cài lại từ đầu. Dữ liệu không mất, chỉ cần đăng nhập và bật thông báo lại.</p></details>
+</div></main>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, ua = navigator.userAgent, LINK = location.origin + '/cai';
+  var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), and = /Android/.test(ua);
+  function tab(a) {
+    $('pI').hidden = a; $('pA').hidden = !a;
+    $('tI').setAttribute('aria-selected', !a); $('tA').setAttribute('aria-selected', a);
+  }
+  $('tI').onclick = function () { tab(false); }; $('tA').onclick = function () { tab(true); };
+  tab(and);
+
+  // Đang mở trong Zalo, Facebook, LINE… hoặc trình duyệt khác: không cài được (hoặc khác các bước dưới)
+  var app = /Zalo/i.test(ua) ? 'Zalo' : /FBAN|FBAV|FB_IAB/.test(ua) ? 'Facebook' : /\bLine\//i.test(ua) ? 'LINE' : /Instagram/.test(ua) ? 'Instagram' : '';
+  var khac = ios ? /CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|coc_coc/i.test(ua) || !/Safari\//.test(ua) : and && /; wv\)/.test(ua);
+  if ((ios || and) && (app || khac)) {
+    var br = ios ? 'Safari' : 'Chrome';
+    $('wnT').textContent = app ? 'Bạn đang mở trong ' + app + ', chưa cài được' : 'Hãy mở trang này bằng ' + br;
+    $('wnD').textContent = 'Chép link bên dưới, mở ' + br + ', dán vào ô địa chỉ rồi làm tiếp.';
+    var o = app === 'LINE' ? LINK + '?openExternalBrowser=1' : and ? 'intent://' + location.host + '/cai#Intent;scheme=https;package=com.android.chrome;end' : '';
+    if (o) {
+      $('wnO').href = o; $('wnO').textContent = app === 'LINE' ? 'Mở bằng trình duyệt' : 'Mở bằng Chrome'; $('wnO').hidden = false;
+      $('wnD').textContent = 'Bấm nút đầu. Không được thì chép link, mở ' + br + ' rồi dán vào ô địa chỉ.';
+    }
+    $('wn').hidden = false;
+  }
+  $('wnC').onclick = function () {
+    var ok = function () { $('wnC').textContent = 'Đã chép, giờ mở ' + (and ? 'Chrome' : 'Safari') + ' và dán'; };
+    var cu = function () {
+      var t = document.createElement('textarea'); t.value = LINK; t.readOnly = true; t.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px';
+      document.body.appendChild(t); t.select(); t.setSelectionRange(0, 999);
+      var r = false; try { r = document.execCommand('copy'); } catch (e) {} t.remove();
+      if (r) ok(); else prompt('Nhấn giữ để chép link này', LINK);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(LINK).then(ok, cu); else cu();
+  };
+
+  // Android Chrome: cài bằng 1 nút
+  var ev = null;
+  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); ev = e; $('bip').hidden = false; });
+  addEventListener('appinstalled', function () { $('bip').hidden = true; });
+  $('bipB').onclick = function () { if (!ev) return; ev.prompt(); ev.userChoice.then(function () { ev = null; $('bip').hidden = true; }); };
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function () {});
+})();
+</script>
+</body>
+</html>
