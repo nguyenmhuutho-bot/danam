@@ -1,7 +1,7 @@
 // Bot LINE · thẻ Flex kiểu mới (anh chốt mẫu 24/12): đầu thẻ navy chuyển màu, số to, nhân vật theo mức đạt, dòng từng người có thanh tiến độ, 2 nút.
 // Khổ gọn (4.74.1, anh yêu cầu): rộng 260, mỗi người 1 dòng ~34px, chữ nhỏ dưới tên chỉ xuống dòng khi không đủ chỗ.
 // the({t, big, sub, mood: 'gian'|'lo'|'tim', xanh, seg:[đỏ,vàng,xanh], ring:{p,c}, rows, more, o, btns, note}) → tin Flex kèm bản chữ dự phòng.
-import { setFB, hoi } from './core.js';
+import { setFB } from './core.js';
 
 export const MAU = { d: ['#D92D20', '#FDECEA'], v: ['#B7791F', '#FDF4DF'], x: ['#12805C', '#E3F5EC'], n: ['#0B1B3F', '#EEF1F7'], m: ['#5B6577', '#EEF1F7'] };
 const RC = { d: '#FF6B5E', v: '#F0CF7A', x: '#4ADE9C' }, HANG = ['#F4C542', '#C9D1DC', '#D9985F'], MUT = '#5B6577', INK = '#1B2333', PH = '#C9D5EA';
@@ -31,7 +31,7 @@ function dau(k, c) {
   }
   return B(L, { paddingAll: '12px', paddingTop: '10px', paddingBottom: '10px', background: { type: 'linearGradient', angle: '135deg', startColor: k.xanh ? '#0A4A38' : '#0B1B3F', endColor: k.xanh ? '#159067' : '#1F4080' } });
 }
-/** 1 dòng: {n tên, s dòng nhỏ, v chữ trong viên, c màu, p thanh tiến độ %, hang 1-3, pic, i chữ trong vòng tròn, h câu hỏi khi bấm} */
+/** 1 dòng: {n tên, s dòng nhỏ, v chữ trong viên, c màu, p thanh tiến độ %, hang 1-3, pic, i chữ trong vòng tròn}. Thẻ KHÔNG có nút ra lệnh, bấm dòng cũng không chạy gì (anh yêu cầu 25/12: sợ NV bấm nhầm) */
 function dong(r) {
   const c = MAU[r.c || 'n'], g = r.hang && r.hang <= 3, chu = r.hang ? String(r.hang) : r.i || (String(r.n).replace(/^[^\p{L}\p{N}]+/u, '')[0] || '•').toUpperCase();
   const av = B([r.pic && !r.hang ? { type: 'image', url: r.pic, size: 'full', aspectRatio: '1:1', aspectMode: 'cover' } : T(chu, { size: '11px', weight: 'bold', align: 'center', color: g ? '#3A2A05' : c[0], wrap: false })], { width: '26px', height: '26px', cornerRadius: '13px', flex: 0, justifyContent: 'center', backgroundColor: g ? HANG[r.hang - 1] : c[1] });
@@ -43,7 +43,7 @@ function dong(r) {
   const G = [B(tren, { layout: 'horizontal', alignItems: 'center', spacing: '5px' })];
   if (r.p != null) { const w = Math.max(0, Math.min(100, Math.round(r.p))); G.push(B(w ? [B([{ type: 'filler' }], { width: w + '%', height: '4px', cornerRadius: '2px', backgroundColor: c[0] })] : [{ type: 'filler' }], { height: '4px', cornerRadius: '2px', backgroundColor: '#E8ECF2', margin: '3px' })); }
   if (r.s && !ngan) G.push(T(r.s, { size: '10.5px', color: MUT, margin: r.p != null ? '2px' : '1px' }));
-  return B([av, B(G, { flex: 1, justifyContent: 'center' })], Object.assign({ layout: 'horizontal', spacing: '8px', alignItems: 'center', paddingTop: '5px', paddingBottom: '5px' }, r.h ? { action: hoi(r.n, r.h) } : {}));
+  return B([av, B(G, { flex: 1, justifyContent: 'center' })], Object.assign({ layout: 'horizontal', spacing: '8px', alignItems: 'center', paddingTop: '5px', paddingBottom: '5px' }));
 }
 
 export function the(k, c) {
@@ -54,8 +54,8 @@ export function the(k, c) {
   rows.forEach((r, i) => { if (i || k.o) L.push({ type: 'separator', color: '#EEF1F5', margin: i ? 'none' : '7px' }); L.push(dong(r)); });
   if (du > 0 || k.more) L.push({ type: 'separator', color: '#EEF1F5' }, T(k.more || 'và ' + du + ' ' + (k.dv || 'bạn') + ' nữa', { size: '10.5px', color: MUT, align: 'center', margin: '5px' }));
   if (!L.length || k.trong && k.rows && !k.rows.length) L.push(T(k.trong || 'Không có gì cần xử lý.', { size: '12px', color: MUT, margin: '6px' }));
-  const bt = (k.btns || []).slice(0, 2).filter(x => x.h || c.origin), b = { type: 'bubble', size: 'kilo', header: dau(k, c), body: B(L, { paddingStart: '12px', paddingEnd: '12px', paddingTop: '2px', paddingBottom: bt.length ? '4px' : '9px', backgroundColor: '#FFFFFF' }) };
-  if (bt.length) b.footer = B(bt.map((x, i) => B([T(x.l, { size: '11.5px', weight: 'bold', align: 'center', color: i ? '#0B1B3F' : '#FFFFFF', wrap: false })], { flex: 1, cornerRadius: '8px', paddingAll: '7px', backgroundColor: i ? '#EEF1F7' : '#0B1B3F', action: x.h ? hoi(x.l, x.h) : { type: 'uri', label: x.l.slice(0, 20), uri: c.origin + (x.u || '/') } })), { layout: 'horizontal', spacing: '6px', paddingStart: '12px', paddingEnd: '12px', paddingTop: '3px', paddingBottom: '10px', backgroundColor: '#FFFFFF' });
+  const bt = c.origin ? (k.btns || []).filter(x => x.u) : [], b = { type: 'bubble', size: 'kilo', header: dau(k, c), body: B(L, { paddingStart: '12px', paddingEnd: '12px', paddingTop: '2px', paddingBottom: bt.length ? '4px' : '9px', backgroundColor: '#FFFFFF' }) };
+  if (bt.length) b.footer = B(bt.map((x, i) => B([T(x.l, { size: '11.5px', weight: 'bold', align: 'center', color: i ? '#0B1B3F' : '#FFFFFF', wrap: false })], { flex: 1, cornerRadius: '8px', paddingAll: '7px', backgroundColor: i ? '#EEF1F7' : '#0B1B3F', action: { type: 'uri', label: x.l.slice(0, 20), uri: c.origin + x.u } })), { layout: 'horizontal', spacing: '6px', paddingStart: '12px', paddingEnd: '12px', paddingTop: '3px', paddingBottom: '10px', backgroundColor: '#FFFFFF' });
   const alt = k.t + ': ' + k.big + (k.sub ? ' (' + k.sub + ')' : '');
   return setFB({ type: 'flex', altText: alt.slice(0, 380), contents: b }, { type: 'text', text: [alt].concat(k.canh || [], k.note || [], (k.o || []).map(x => x[1] + ': ' + x[0]), rows.map(r => '• ' + r.n + (r.v ? ': ' + r.v : '') + (r.s ? ' (' + r.s + ')' : '')), du > 0 ? 'và ' + du + ' nữa' : []).join('\n').slice(0, 4900) });
 }

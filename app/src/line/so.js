@@ -5,7 +5,7 @@ import { renderTpl_ } from '../gas/auto.js';
 import { rosterRange, lopCa } from '../roster.js';
 import * as google from '../google.js';
 import { maMap } from '../dash.js';
-import { C, dm, nm, norm, lr, flexMsg, bubble, fxText, textMsg, findDay, mondayOf, lh3, hoi } from './core.js';
+import { C, dm, nm, norm, lr, flexMsg, bubble, fxText, textMsg, findDay, mondayOf, lh3 } from './core.js';
 
 export const f1 = v => v == null || !isFinite(+v) ? '–' : (Math.round(+v * 10) / 10).toFixed(1).replace('.', ',');
 const baseN = n => String(n).replace(/\s*\(.*\)\s*$/, '');
@@ -87,21 +87,20 @@ async function dosoMsgs(X, rep, R, cf) {
   if (tag) msgs.push(textMsg(tag, X.map));
   return msgs;
 }
-/* #ctnv: danh sách môn bấm được + thẻ từng môn */
+/* #ctnv: danh sách môn + thẻ từng môn */
 const monName = m => m.n + '. ' + String(m.ten || '').toUpperCase() + (m.sl ? ' (SL)' : '') + (m.sao ? ' ★' : '');
 function monMenu(R, V) {
   const M = R.mons, pages = []; for (let i = 0; i < M.length && pages.length < 11; i += 12) pages.push(M.slice(i, i + 12));
   const B = pages.map((ms, p) => ({ type: 'bubble', size: 'kilo',
-    header: { type: 'box', layout: 'vertical', backgroundColor: C.navy, paddingAll: '10px', contents: [fxText('📋 CHỌN MÔN XEM CHI TIẾT' + (pages.length > 1 ? ' (' + (p + 1) + '/' + pages.length + ')' : ''), { color: '#ffffff', weight: 'bold', size: '13px' }), fxText('Bấm 1 môn, hoặc nói "thi đua" + tên môn', { color: '#E2E8F0', size: '10.5px', margin: '1px' })] },
-    body: { type: 'box', layout: 'vertical', paddingAll: '8px', spacing: '3px', contents: ms.map(m => ({ type: 'box', layout: 'horizontal', paddingAll: '5px', cornerRadius: '7px', backgroundColor: '#F4F7FC', spacing: 'sm', alignItems: 'center', action: hoi('Môn ' + m.n, 'thi đua môn số ' + m.n), contents: [fxText(monName(m), { flex: 7, weight: 'bold', size: '11.5px' }), fxText(fmt('dk', m.dk), { flex: 2, size: '11.5px', weight: 'bold', align: 'end', color: mau(m.dk, V) }), fxText('›', { flex: 0, size: '13px', color: C.mut, align: 'end' })] })) } }));
-  return { type: 'flex', altText: '📋 Chọn môn xem chi tiết (' + M.length + ' môn)', contents: B.length === 1 ? B[0] : { type: 'carousel', contents: B } };
+    header: { type: 'box', layout: 'vertical', backgroundColor: C.navy, paddingAll: '10px', contents: [fxText('📋 THI ĐUA TỪNG MÔN' + (pages.length > 1 ? ' (' + (p + 1) + '/' + pages.length + ')' : ''), { color: '#ffffff', weight: 'bold', size: '13px' }), fxText('Tag bot, nói "thi đua" + tên môn', { color: '#E2E8F0', size: '10.5px', margin: '1px' })] },
+    body: { type: 'box', layout: 'vertical', paddingAll: '8px', spacing: '3px', contents: ms.map(m => ({ type: 'box', layout: 'horizontal', paddingAll: '5px', cornerRadius: '7px', backgroundColor: '#F4F7FC', spacing: 'sm', alignItems: 'center', contents: [fxText(monName(m), { flex: 7, weight: 'bold', size: '11.5px' }), fxText(fmt('dk', m.dk), { flex: 2, size: '11.5px', weight: 'bold', align: 'end', color: mau(m.dk, V) })] })) } }));
+  return { type: 'flex', altText: '📋 Thi đua từng môn (' + M.length + ' môn)', contents: B.length === 1 ? B[0] : { type: 'carousel', contents: B } };
 }
 function monCard(R, V, m) {
   const M = R.mons, i = M.indexOf(m), h = (t, f) => ({ t, flex: f, align: f === 5 ? 'start' : 'end', c: C.mut, size: 'xs' });
   const row = (n, x, b, red) => ({ cols: [{ t: n, flex: 5, b: b || red, c: red ? C.red : C.ink }, { t: x.kq || '–', flex: 3, align: 'end', b }, { t: x.tg || '–', flex: 3, align: 'end', b }, { t: fmt('dk', x.dk), flex: 3, align: 'end', b: true, c: mau(x.dk, V) }] });
-  const nv = m.nv || [], bt = (l, t, main) => ({ label: l, h: t, main }), btns = [];
-  if (i > 0) btns.push(bt('◀ Môn ' + M[i - 1].n, 'thi đua môn số ' + M[i - 1].n)); btns.push(bt('☰ Menu', 'danh sách môn', 1)); if (i < M.length - 1) btns.push(bt('Môn ' + M[i + 1].n + ' ▶', 'thi đua môn số ' + M[i + 1].n));
-  return { type: 'flex', altText: ('🎯 ' + monName(m) + ' · % DK ' + fmt('dk', m.dk)).slice(0, 380), contents: bubble({ title: '🎯 ' + monName(m), sub: (R.monDen ? 'Lũy kế đến ' + R.monDen + ' · ' : '') + 'NV đạt ' + nv.filter(x => x.dk != null && x.dk >= V.red).length + '/' + nv.length, rows: [{ cols: [h('Nhân viên', 5), h('Kết quả', 3), h('Target', 3), h('% DK', 3)] }, row('TỔNG ST', m, true), { sep: true }].concat(nv.map(x => row(label(x, V), x, false, x.dk != null && x.dk < V.red))), btns }) };
+  const nv = m.nv || [];
+  return { type: 'flex', altText: ('🎯 ' + monName(m) + ' · % DK ' + fmt('dk', m.dk)).slice(0, 380), contents: bubble({ title: '🎯 ' + monName(m), sub: (R.monDen ? 'Lũy kế đến ' + R.monDen + ' · ' : '') + 'NV đạt ' + nv.filter(x => x.dk != null && x.dk >= V.red).length + '/' + nv.length, rows: [{ cols: [h('Nhân viên', 5), h('Kết quả', 3), h('Target', 3), h('% DK', 3)] }, row('TỔNG ST', m, true), { sep: true }].concat(nv.map(x => row(label(x, V), x, false, x.dk != null && x.dk < V.red))) }) };
 }
 function monFind(R, V, args) {
   const a = norm(args), M = R.mons;
@@ -145,7 +144,7 @@ export async function doso(X, rep, args) {
   }
   if (!B[rep] && rep === 'ct') {
     const R = await ctApp(X); if (!R) return X.say('📭 Chưa có số chi tiết nhân viên. Tải ảnh lũy kế NV lên Dashboard trước.'); const V = await view(X.G, 'ct');
-    if (who) return X.reply(monFind(R, V, args)); const c = nvCard('ct', null, R.nvt, V); return X.reply([flexMsg([Object.assign(c, { sub: 'Lũy kế đến ' + R.monDen, foot: 'Bấm môn bên dưới để xem từng người' })]), monMenu(R, V)]);
+    if (who) return X.reply(monFind(R, V, args)); const c = nvCard('ct', null, R.nvt, V); return X.reply([flexMsg([Object.assign(c, { sub: 'Lũy kế đến ' + R.monDen, foot: 'Các môn ở bảng dưới' })]), monMenu(R, V)]);
   }
   if (!B[rep]) { const m = await dosoApp(X, rep); return m ? X.reply([m]) : X.say('📭 Chưa có số ' + REP[rep].name + ' hôm nay.'); }
   const R = await readBatch(X.G, B[rep]);
@@ -174,7 +173,7 @@ export async function lich(X, args) {
   add(NV); if (PG.some(y => o[y[1]].length)) { rows.push({ sep: true }); add(PG); }
   const mx = ((P.mxh || {})[d] || {}).n, img = P.img || []; if (mx || img.length) rows.push({ sep: true });
   if (mx) rows.push({ cols: [{ t: 'MXH', flex: 3, b: true, c: '#9a3412' }, { t: mx, flex: 7 }] }); if (img.length) rows.push({ cols: [{ t: 'Hình ảnh', flex: 3, b: true, c: '#9a3412' }, { t: img.join(', '), flex: 7 }] });
-  return X.reply([flexMsg([{ title: 'LỊCH LÀM VIỆC · ' + dateLabel_(d).toUpperCase(), sub: d === t ? 'Hôm nay' : d === addDays_(t, 1) ? 'Ngày mai' : '', rows, btns: [{ label: 'Ngày mai', h: 'lịch mai' }, { label: 'Cả tuần', h: 'lịch tuần này' }] }])]);
+  return X.reply([flexMsg([{ title: 'LỊCH LÀM VIỆC · ' + dateLabel_(d).toUpperCase(), sub: d === t ? 'Hôm nay' : d === addDays_(t, 1) ? 'Ngày mai' : '', rows }])]);
 }
 async function lichNv(X, n, rest) {
   const wk = /sau/.test(norm(rest)) ? addDays_(mondayOf(X.now.date), 7) : mondayOf(X.now.date), ros = await rosterRange(X.env, wk, addDays_(wk, 6)), rows = [];
@@ -253,7 +252,7 @@ export async function cvql(X, which, args) {
   if (which !== 'quy') { const L = (D && D.list) || []; rows.push(lr('Đơn chưa gán', D ? String(L.length) : '–', L.length ? C.red : C.grn, true)); if (D) rows.push({ note: 'Lúc ' + hmd(D.at) + (L.length ? ' · ' + L.slice(0, 6).map(o => o.code).join(', ') : '') }); rows.push({ sep: true }); }
   if (which === 'xem' || which === 'quy') { const L = ((T && T.holders) || []).slice().sort((a, b) => (+b.amt || 0) - (+a.amt || 0)); rows.push(lr('NV đang giữ tiền', T ? (L.length ? L.length + ' người · ' + tr(T.total || L.reduce((s, h) => s + (+h.amt || 0), 0)) : 'không ai') : '–', L.length ? C.red : C.grn, true)); if (T) rows.push({ note: 'Lúc ' + hmd(T.at) }); L.slice(0, which === 'quy' ? 25 : 5).forEach(h => rows.push(lr(h.app || String(h.name || '').split(/\s+/).pop(), tr(h.amt), C.ink))); }
   if (which === 'maycu' || which === 'cong') { const n = (await env.DB.prepare("SELECT title,body,at FROM notifs WHERE kind='cvql' AND at>? ORDER BY id DESC LIMIT 40").bind(Date.now() - 2 * 864e5).all()).results || [], x = n.filter(y => (which === 'maycu' ? /máy cũ/i : /công/i).test(y.title + ' ' + y.body))[0]; rows.length = 0; rows.push(x ? { note: x.title + (x.body ? '\n' + x.body : ''), c: C.ink } : { note: 'Chưa có kết quả ' + CV[which][0].toLowerCase() + ' trong 2 ngày qua.' }); if (x) rows.push({ note: 'Lúc ' + hmd(x.at) }); }
-  return X.reply([flexMsg([{ title: which === 'quy' ? 'KIỂM QUỸ' : which === 'maycu' ? 'MÁY CŨ' : which === 'cong' ? 'XÁC NHẬN CÔNG' : 'CVQL', sub: may, rows, btns: [{ label: 'Chạy lại', h: 'quét lại' + (which === 'quy' ? ' quỹ' : which === 'maycu' ? ' máy cũ' : which === 'cong' ? ' công' : '') }] }])]);
+  return X.reply([flexMsg([{ title: which === 'quy' ? 'KIỂM QUỸ' : which === 'maycu' ? 'MÁY CŨ' : which === 'cong' ? 'XÁC NHẬN CÔNG' : 'CVQL', sub: may, rows }])]);
 }
 
 /** Các mục xem được: mô tả cho AI chọn (ai.js); số liệu luôn lấy từ app */
