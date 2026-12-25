@@ -175,6 +175,15 @@ export function textMsg(text, map, mem) {
   return msg;
 }
 
+/** Chỉ giữ tag của người đang ở trong nhóm (mem); người khác ghi tên thường. LINE chê tag người ngoài nhóm là mất luôn lượt trả lời, gửi lại cũng không được */
+export function locTag(msg, mem, names) {
+  if (!msg || msg.type !== 'textV2') return msg;
+  const subs = {}; let bo = 0; const text = msg.text.replace(/\{\{|\}\}|\{(m\d+)\}/g, (g, k) => { if (!k) return g; const s = msg.substitution[k], u = s && s.mentionee && s.mentionee.userId; if (u && mem.has(u)) { subs[k] = s; return g; } bo++; return String((names || {})[u] || 'bạn').replace(/\{/g, '{{').replace(/\}/g, '}}'); });
+  if (!bo) return msg;
+  if (!Object.keys(subs).length) return { type: 'text', text: text.replace(/\{\{/g, '{').replace(/\}\}/g, '}') };
+  const m = Object.assign({}, msg, { text, substitution: subs }); FALLBACK.set(m, FALLBACK.get(msg)); return m;
+}
+
 /* ---------- thẻ Flex: card = {title, sub, color, rows:[{cols:[{t,flex,align,c,b,size}]}|{note,c}|{sep}], foot, btns} ---------- */
 export const fxText = (t, o) => Object.assign({ type: 'text', text: String(t == null || t === '' ? ' ' : t).slice(0, 2000), wrap: true, size: 'sm', color: C.ink }, o || {});
 export const lr = (l, r, c, b) => ({ cols: [{ t: l, flex: 5, b }, { t: r, flex: 4, align: 'end', c, b: true }] });

@@ -7,7 +7,7 @@
 import { Ctx, nowInfo_, toMin_, UserErr } from './gas/core.js';
 import { vpRows_ } from './gas/staff.js';
 
-import { norm, matchKey, normKey, splitKeys, parseStaff, textMsg, lineApi, sendMsgs, dueTxt, short } from './line/core.js';
+import { norm, matchKey, normKey, splitKeys, parseStaff, textMsg, lineApi, sendMsgs, locTag, dueTxt, short } from './line/core.js';
 import * as VP from './line/vp.js';
 import * as TB from './line/tb.js';
 import * as SO from './line/so.js';
@@ -65,7 +65,17 @@ export function lineRoutes(H) {
       notify: async o => base.test ? { id: 0, sent: 0 } : notify(env, o), caTxt: VP.caTxt, parse: a => parseStaff(a, base.tagged, X.staff), nv: (x, a) => VP.hoso(x, a)
     });
     X.vpRows = o => vpRows_({ rows: (s, q) => G.rows(X.VP, q) }, o);
-    X.reply = async (msgs, quick) => { if (X.sent) return { ok: false }; X.sent = 1; const r = await sendMsgs(X.token, 'reply', { replyToken: X.ev.replyToken }, msgs, quick); if (!r.ok) X.err = r.msg; r.mids = ((r.j || {}).sentMessages || []).map(x => x.id).filter(Boolean); return r; };
+    X.reply = async (msgs, quick) => {
+      if (X.sent) return { ok: false }; X.sent = 1;
+      if (msgs.some(m => m && m.type === 'textV2')) { const mem = X.chat === X.uid ? new Set() : await coMat(X, msgs), ten = {}; Object.values(B.users).forEach(u => { ten[u.uid] = u.staff || u.name; }); msgs = msgs.map(m => locTag(m, mem, ten)); }
+      let r = await sendMsgs(X.token, 'reply', { replyToken: X.ev.replyToken }, msgs, quick);
+      if (!r.ok) {
+        X.err = r.msg; await ghiLoi(env, X.chat, r).catch(() => {});
+        // không trả lời được thì gửi thẳng, chỉ ở chat riêng + nhóm thử (gửi thẳng tính vào hạn mức tin tháng theo số người)
+        if (X.chat === X.uid || base.test) { r = await sendMsgs(X.token, 'push', { to: X.chat }, msgs, quick); if (!r.ok) await ghiLoi(env, X.chat, r).catch(() => {}); }
+      }
+      r.mids = ((r.j || {}).sentMessages || []).map(x => x.id).filter(Boolean); return r;
+    };
     X.say = (t, quick) => X.reply([textMsg((base.test && !base.chiXem && !/^[⚠️🔎]/u.test(t) ? '[Thử] ' : '') + t, X.map)], quick);
     return gan1(X);
   }
@@ -242,6 +252,18 @@ export function lineRoutes(H) {
     o = A.o; await ghiLa(X.env, t, o); if (!AI.canBam(o)) return chay(X, o, t);
     const id = Math.random().toString(36).slice(2, 6).padEnd(4, '0'); X.ctxMoi.cho = { id, o, at: now(), kt: X.kotag ? 1 : 0 }; await X.reply([the(AI.theCho(X, o, id, TEN_CA), X)]); return luuCtx(X);
   }
+  /** Ai trong các tag đang ở trong nhóm. Người app chưa từng thấy ở nhóm này thì hỏi LINE 1 lần rồi nhớ vào line_mem (vào / rời nhóm thì sự kiện của LINE tự sửa) */
+  async function coMat(X, msgs) {
+    const mem = await X.mem(), la = [...new Set(msgs.flatMap(m => Object.values((m && m.substitution) || {}).map(s => ((s.mentionee || {}).userId) || '')))].filter(u => u && !mem.has(u)).slice(0, 20);
+    if (!la.length) return mem;
+    const biet = new Set((await all(X.env, 'SELECT uid FROM line_mem WHERE chat=? AND uid IN (' + la.map(() => '?').join(',') + ')', X.chat, ...la)).map(r => r.uid)), hoi = la.filter(u => !biet.has(u));
+    const kq = await Promise.all(hoi.map(u => lineApi(X.token, 'GET', (/^R/.test(X.chat) ? 'room/' : 'group/') + X.chat + '/member/' + u).catch(() => ({ code: 0 })))), ghi = [];
+    hoi.forEach((u, i) => { const inn = kq[i].ok ? 1 : kq[i].code === 404 ? 0 : -1; if (inn < 0) return; if (inn) mem.add(u); ghi.push(X.env.DB.prepare('INSERT OR IGNORE INTO line_mem(chat,uid,inn,last) VALUES(?,?,?,?)').bind(X.chat, u, inn, inn ? now() : 0)); });
+    if (ghi.length) await X.env.DB.batch(ghi).catch(() => {});
+    return mem;
+  }
+  /** Sổ tin LINE từ chối (kv line_loi, 20 lần gần nhất): bot im thì đọc ở đây trước */
+  async function ghiLoi(env, chat, r) { const L = (await kvGet(env, 'line_loi')) || []; L.push({ at: now(), c: String(chat).slice(-6), code: r.code, m: String(r.msg || '').slice(0, 300) }); await kvSet(env, 'line_loi', L.slice(-20)); }
   /** Sổ câu lạ (kv line_la, 60 câu gần nhất, đã che số) để dạy thêm từ khoá */
   async function ghiLa(env, q, kq) { try { const L = (await kvGet(env, 'line_la')) || []; L.push({ at: now(), q: AI.che(q).s.slice(0, 300), kq }); await kvSet(env, 'line_la', L.slice(-60)); } catch (e) { console.warn('line_la', e && e.message); } }
 
