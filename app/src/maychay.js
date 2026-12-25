@@ -4,6 +4,7 @@
 // Cài đặt + trạng thái dùng chung ở bảng cvql_kho (migration 0033), đi cùng lượt báo.
 import { QUY_E } from './b4.js';
 const SONG = 150000;
+const TRE = 15, GIAO = 20;   // vào ca 15 phút mới báo + mở sẵn cửa sổ đăng nhập, phút 20 mới giao máy (máy của ca trước làm tiếp tới lúc đó)
 export const VO_VER = '1.2.1';     // = version trong public/ti-manifest.json; sửa phần vỏ thì tăng cả 2
 import { rosterCodes, caNow } from './roster.js';
 export const LICH_VER = '1.7';     // = @version script lịch trong lich.js; sửa script lịch thì tăng cả 2
@@ -47,12 +48,12 @@ export function mayChay({ kvGet, kvSet, notify, fail, nowInfo_ }) {
     for (let i = 0; i < lenh.length; i += 80) await env.DB.batch(lenh.slice(i, i + 80));
     return ks.length;
   };
-  /** Ca hôm nay của chủ từng máy (kv cvql_ng {mã máy: mã NV}, lịch MWG): { id: { in, t, ten, sap } }. sap = sắp vào ca 15 phút hoặc đang giữa ngày làm: mở sẵn, đăng nhập sẵn */
+  /** Ca hôm nay của chủ từng máy (kv cvql_ng {mã máy: mã NV}, lịch MWG): { id: { in, t, ten, sap } }. in, sap tính trễ so với giờ vào ca (TRE, GIAO). sap = từ 15 phút sau giờ vào tới hết ngày làm: mở sẵn, đăng nhập sẵn */
   const caMay = async env => {
     const ng = (await kvGet(env, 'cvql_ng')) || {}, ids = Object.keys(ng), t = nowInfo_(), out = {}; if (!ids.length) return out;
     const ma = [...new Set(Object.values(ng))], R = await rosterCodes(env, t.date, ma), T = {};
     ((await env.DB.prepare('SELECT user,name FROM llv_mwg WHERE day=? AND user IN (' + ma.map(() => '?').join(',') + ')').bind(t.date, ...ma).all()).results || []).forEach(x => { T[x.user] = x.name; });
-    ids.forEach(i => { const r = R[ng[i]], c = caNow(r, t.min); out[i] = { ma: ng[i], ten: T[ng[i]] || '', in: c.in, t: c.t, sap: r && r.length && t.min >= Math.min(...r.map(x => x[0])) - 15 && t.min < Math.max(...r.map(x => x[1])) ? 1 : 0 }; });
+    ids.forEach(i => { const r = R[ng[i]], c = caNow(r, t.min); out[i] = { ma: ng[i], ten: T[ng[i]] || '', in: caNow(r, t.min - GIAO).in, t: c.t, sap: r && r.length && t.min >= Math.min(...r.map(x => x[0])) + TRE && t.min < Math.max(...r.map(x => x[1])) ? 1 : 0 }; });
     return out;
   };
   const trongCa = C => Object.fromEntries(Object.keys(C).map(i => [i, C[i].in === 1 ? 1 : 0]));
@@ -62,12 +63,17 @@ export function mayChay({ kvGet, kvSet, notify, fail, nowInfo_ }) {
     return Object.keys(ds).map(id => ({ id, ten: ds[id].ten || 'Máy chưa đặt tên', cach: t - ds[id].at, song: t - ds[id].at < SONG, dn: ds[id].dn || 0, mo: ds[id].mo, t: ds[id].t || '', pb: ds[id].pb, lam: d.id === id && t - d.at < SONG, chinh: id === chinh, ma: (C[id] || {}).ma || '', nguoi: (C[id] || {}).ten || '', ca: (C[id] || {}).t || '' })).sort((a, b) => b.lam - a.lam || a.cach - b.cach);
   };
 
-  /** Quản lý (tài khoản ADMIN) + trưởng ca: { n: '@admin' | tên, ma: [mã NV], in }. in = đang trong ca, tính từ 15 phút trước giờ vào */
+  /** Quản lý (tài khoản ADMIN) + trưởng ca: { n: '@admin' | tên, ma: [mã NV], in }. in = đã vào ca 15 phút, chưa hết ca · doi = vừa vào ca chưa đủ 15 phút, hoặc đầu ngày chưa ai vào ca */
   const nguoiQl = async env => {
     const t = nowInfo_(), tk = (await kvGet(env, 'tk_ql')) || [], ten = ((await env.DB.prepare('SELECT name FROM acct WHERE role>=2').all()).results || []).map(r => r.name);
     const q = ((await env.DB.prepare("SELECT user FROM llv_mwg WHERE day=? AND dept LIKE 'BP Quản Lý%'").bind(t.date).all()).results || []).map(r => String(r.user));
     const P = [{ n: '@admin', ma: q }, ...ten.map(n => ({ n, ma: tk.filter(x => x.n === n && x.ma).map(x => String(x.ma)) }))], R = await rosterCodes(env, t.date, P.flatMap(p => p.ma));
-    return P.map(p => ({ ...p, in: p.ma.some(m => (R[m] || []).some(r => t.min >= r[0] - 15 && t.min < r[1])) }));
+    const dauNgay = Math.min(...Object.values(R).flatMap(L => L.map(r => r[0])));
+    return P.map(p => {
+      const L = p.ma.flatMap(m => R[m] || []).sort((a, b) => a[0] - b[0]), dau = L.filter(r => !L.some(q => q !== r && q[0] < r[0] && q[1] >= r[0]));   // dau = lúc bắt đầu mỗi đợt ca liền nhau
+      const moi = dau.some(r => t.min >= r[0] && t.min < r[0] + TRE);
+      return { ...p, in: !moi && L.some(r => t.min >= r[0] && t.min < r[1]), doi: moi || (isFinite(dauNgay) && t.min < dauNgay) };
+    });
   };
   const NOI = { o: 'Phân ca', c: 'Công, Máy cũ', k: 'Kiểm quỹ' };
   /** Máy hết đăng nhập: báo người ĐANG TRONG CA (anh chốt 25/12). Đổi ca mà vẫn chưa đăng nhập thì người vào ca được báo tiếp; mỗi người 1 lần cho mỗi nơi.
@@ -77,8 +83,8 @@ export function mayChay({ kvGet, kvSet, notify, fail, nowInfo_ }) {
     const t = now(), h = new Date(t + 7 * 36e5).getUTCHours(); if (!x.mo || h < 7 || h >= 22 || !(thieu.length || nho.length)) return;
     const P = await nguoiQl(env), c = C[id] || {}, chu = P.find(p => p.ma.includes(String(c.ma))), trong = P.filter(p => p.in), { d } = await chuOf(env);
     const khac = Object.keys(ds).find(k => k !== id && ds[k].mo && !ds[k].dn && t - ds[k].at < SONG), lam = d.id === id && t - d.at < SONG;
-    const ql = trong.length ? trong : P;                       // không ai trong ca (hoặc chưa có lịch) thì báo cả hai
-    const chuCa = chu && (chu.in || c.sap) ? [chu] : null;
+    const ql = trong.length ? trong : P.some(p => p.doi) ? [] : P;   // sắp có người vào ca đủ 15 phút thì đợi; không ai trong ca (hoặc chưa có lịch) thì báo cả hai
+    const chuCa = chu && chu.in ? [chu] : null;
     // Đang ngưng hẳn: mọi người trong ca. Còn máy khác làm: chỉ chủ máy này, và chỉ khi chủ trong ca
     const ai = k => (k === 'l' || !lam) && khac ? chuCa || (chu ? [] : ql) : k === 'l' ? ql : chuCa || ql;
     const gui = (p, tin) => notify(env, { kind: 'cvql', url: '/#cvqlcf', ...tin, ...(p.n === '@admin' ? { admin: true, staff: false } : { admin: false, staff: [p.n], force: true }) });
