@@ -1243,7 +1243,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       ['Từng mục', [T('mnan', 'Menu của NV và PG', 'users', 'indigo'), T('lichcf', 'Lịch làm việc', 'ca', 'violet', { badge: (OV.d || {}).hreq || '' }), T('vsed', 'Sơ đồ vệ sinh', 'vs', 'teal'), T('qtr', 'Tờ rơi', 'map', 'green')]],
       ['Kết nối', [T('qkn', 'Google, LINE, Telegram', 'gear', 'slate'), T('qfz', 'Facebook, Zalo', 'chat', 'blue'), T('qgm', 'Gemini AI', 'bot', 'indigo'), T('cvqlcf', 'CVQL, Tampermonkey', 'clip', 'ink'), T('qlk', 'Link trang ngoài app', 'cart', 'pink'), T('set', 'Hệ thống khác', 'gear', 'slate')]]];
   }
-  /** 4.72: bật / tắt từng ô menu của NV và PG (kv mn_an). Dòng: [khoá, tên, icon, màu, PG có không]; thêm ô thì thêm cả MN_AN trong src/overview.js */
+  /** 4.73: bật / tắt từng ô menu của NV và PG (kv mn_an). Dòng: [khoá, tên, icon, màu, PG có không]; thêm ô thì thêm cả MN_AN trong src/overview.js */
   async function mnAnSheet() {
     const G = [['Bán hàng', [['q_bg', 'Báo giá', 'tr', 'green'], ['q_pbh', 'Bảo hành khách', 'qt', 'teal'], ['q_pop', 'In popup giá', 'print', 'amber', 1], ['q_pmh', 'Phiếu mua hàng', 'cart', 'pink', 1], ['q_snv', 'Sổ nhắc việc', 'clock', 'violet']]],
       ['Siêu thị', [['tr', 'Tờ rơi', 'map', 'green', 1], ['q_kk', 'Kiểm kê', 'clip', 'teal', 1], ['q_qst', 'Quỹ ST', 'cash', 'green', 1], ['q_vpp', 'Đặt VPP', 'box', 'indigo'], ['ca', 'Lịch làm việc', 'ca', 'violet', 1]]]];
@@ -1306,7 +1306,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       T('nh', 'Nhắc NV', 'bellR', 'red'),
       T('gv', 'Giao việc', 'send', 'indigo'),
       T('bshare', 'Bài share', 'fb', 'blue')]]);
-    const an = (ME().an || {})[pg ? 'pg' : 'nv'] || [];   // 4.72: ô quản lý đã tắt (việc còn dở vẫn hiện trong danh sách việc)
+    const an = (ME().an || {})[pg ? 'pg' : 'nv'] || [];   // 4.73: ô quản lý đã tắt (việc còn dở vẫn hiện trong danh sách việc)
     if (an.length) sec.forEach(g => { if (g[0] !== 'Leader') g[2] = g[2].filter(t => an.indexOf(t.k) < 0); });
     return { sec };
   }
@@ -2568,7 +2568,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     b.hidden = lvl() >= 2;
   }
   /** 4.55: nút ? đầu trang = hướng dẫn chỉ từng bước ngay trên màn hình (hd.js, chỉ tải khi bấm). Sửa hd.js / hd-bai.js / hd-mau.json thì tăng HD_V. */
-  const HD_V = '4.72.0';
+  const HD_V = '4.73.0';
   function navHd() {
     const th = $('thB'); if (!th || $('hdTop')) return;
     const b = document.createElement('button'); b.type = 'button'; b.id = 'hdTop'; b.className = 'th-b'; b.dataset.a3 = 'hd'; b.setAttribute('aria-label', 'Hướng dẫn sử dụng'); b.setAttribute('aria-haspopup', 'dialog');

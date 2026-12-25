@@ -196,7 +196,7 @@ html[data-theme=dark] .hd5-b,html[data-theme=dark] .hd5-e{background:#1C1F27;col
     let v = vai && vai !== 'ld' ? vai : cuaToi0, q = ''; const ql = cuaToi0 === 'ql', ld = ld0;
     s.body.innerHTML = (ql ? '<div class="a3-seg" role="tablist">' + ['ql', 'nv', 'pg'].map(x => '<button type="button" data-v="' + x + '">' + VAI[x] + '</button>').join('') + '</div>' : '') + '<input class="hd5-q" type="search" placeholder="Tìm: báo giá, đăng ký OFF, tiền…" aria-label="Tìm bài hướng dẫn"><div class="hd5-ds"></div>';
     const ds = s.body.querySelector('.hd5-ds');
-    /** 4.72: ô quản lý đã tắt với NV / PG thì bỏ bài của ô đó */
+    /** 4.73: ô quản lý đã tắt với NV / PG thì bỏ bài của ô đó */
     const TAT = ((M.me0 || window.ME || {}).an) || {}, LICH = ['lich', 'off', 'pgca', 'nghi'], tat = (b, x) => (TAT[x] || []).some(o => o === b.k || (o === 'ca' && LICH.indexOf(b.k) >= 0));
     const ve = () => {
       s.body.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v)); const xem = (that('hd_xem') || '').split(','), k = kd(q).trim(), nh = [];

@@ -42,7 +42,7 @@ export function overviewRoutes(H) {
       for (const k of ['kk', 'pmh', 'hd']) { if (!(k in b)) { if (cu[k]) o[k] = cu[k]; continue; } const u = String(b[k] || '').trim(); if (u && !/^https:\/\/script\.google\.com\/[\w\/.-]+(\?[\w=&.-]*)?$/.test(u)) fail(400, 'Link phải là link GAS dạng https://script.google.com/…/exec'); if (u) o[k] = u; }
       await kvSet(env, 'gas_links', o); return o;
     },
-    /** 4.72: tắt bớt ô menu của NV / PG. kv mn_an = {nv: [khoá ô đang tắt], pg: [...]}; máy đọc qua /api/me › an. Chỉ ẩn ô, không khoá quyền. */
+    /** 4.73: tắt bớt ô menu của NV / PG. kv mn_an = {nv: [khoá ô đang tắt], pg: [...]}; máy đọc qua /api/me › an. Chỉ ẩn ô, không khoá quyền. */
     'GET /api/menuan': async (env, req) => { await session(env, req, 2); return anOf(await kvGet(env, 'mn_an')); },
     'POST /api/menuan': async (env, req) => {
       await session(env, req, 2);

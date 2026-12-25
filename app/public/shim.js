@@ -12,7 +12,7 @@
   const TOKEN = LS.get('tok');
   // Tài khoản quản lý (m.ql, 4.19.0): giao diện như ADMIN, không có việc hằng ngày; máy chủ vẫn giữ tên riêng
   const meOf = m => ({ role: m.ql ? 'admin' : m.role, ql: !!m.ql, name: m.name, show: m.show || m.name, avatar: m.avatar || '', level: m.level, media: !!m.media, pg: !!m.pg, an: m.an || null, defaultPw: m.defaultPw });
-  const anDoi = an => { if (!window.ME || JSON.stringify(window.ME.an || null) === JSON.stringify(an || null)) return; window.ME.an = an || null; LS.set('me58', JSON.stringify(window.ME)); if (window.APP3) APP3.renderCv(); };   // 4.72: quản lý bật / tắt ô menu
+  const anDoi = an => { if (!window.ME || JSON.stringify(window.ME.an || null) === JSON.stringify(an || null)) return; window.ME.an = an || null; LS.set('me58', JSON.stringify(window.ME)); if (window.APP3) APP3.renderCv(); };   // 4.73: quản lý bật / tắt ô menu
   let me = null;
   try { me = JSON.parse(LS.get('me58') || 'null'); } catch (e) {}
   window.ME = TOKEN ? me : null;
