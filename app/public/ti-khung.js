@@ -10,6 +10,6 @@ function dat(ten, url, moi) {
 }
 chrome.runtime.onMessage.addListener((m, _s, tra) => {
   if (m.den !== 'khung') return;
-  dat('may', m.may, m.moi); dat('lich', m.lich, false);
+  if (m.do) dat('do', m.do, true); else dat('may', m.may, m.moi); if (!m.do) dat('lich', m.lich, false);
   tra({ may: !!co.may, lich: !!co.lich });
 });
