@@ -28,6 +28,7 @@ Chữ [SO1], [SO2]… là số đã che, giữ nguyên.
 - xem: xem số liệu, tình hình 1 mục ("muc"). muc:
 ${Object.keys(HOI).map(k => '    ' + k + ': ' + HOI[k]).join('\n')}
 - loc: lọc nhân viên theo % doanh thu ("op": "<" dưới, ">" từ, "bot" thấp nhất, "top" cao nhất, "het" tất cả; "so": số % hoặc số người; câu có "hôm nay" thì ngay = hom nay dù có chữ dự kiến, "luỹ kế" thì ngay = thang; "ngay": hom nay | hom qua | thang | YYYY-MM-DD)
+- mon: xem số thi đua của từng nhân viên ở 1 môn. "mon": chép đúng 1 tên trong: ${(X.mons || []).join(' | ') || '(chưa có)'}. Kèm "op", "so" như loc, để trống op nếu xem hết. Câu nhắc tên hoặc 1 phần tên môn (Sim, Realme, Home Credit…) mà hỏi ai, bạn nào, các bạn, luỹ kế, chi tiết, về số thì chọn mon, KHÔNG chọn loc hay nganh
 - giaitrinh: đòi người ta giải trình, trả lời, nói lý do. Kèm "ten", hoặc "nhom", hoặc "muc" (những bạn đang vướng ở mục đó), hoặc "op" + "so" + "ngay" (những bạn dưới bao nhiêu %)
 - xemgiaitrinh: hỏi về các yêu cầu giải trình đang mở ("muc": chua ai chưa trả lời | roi ai trả lời rồi | tong tất cả | dong đóng lại | bo bỏ qua "ten")
 - loi: ghi lỗi, ghi vi phạm cho "ten", "nd" là lỗi gì
@@ -45,7 +46,7 @@ ${Object.keys(HOI).map(k => '    ' + k + ': ' + HOI[k]).join('\n')}
 - mo: việc phải mở app mới làm được, "muc": ${Object.keys(MOT).map(k => k + ' ' + MOT[k]).join(' | ')}
 - ngoai: không nằm trong các việc trên (thời tiết, kiến thức chung, chuyện phiếm, tính toán, viết văn, dịch, tin tức…)
 
-Trả đúng 1 JSON: {"viec":"","muc":"","ten":[],"nhom":"","nd":"","han":"","ngay":"","op":"","so":0,"ma":[]}
+Trả đúng 1 JSON: {"viec":"","muc":"","ten":[],"nhom":"","nd":"","han":"","ngay":"","op":"","so":0,"mon":"","ma":[]}
 Luật:
 - "ten" chỉ gồm người câu này nhắc tới, hoặc người ở câu trước khi câu này nói tiếp ("mấy bạn đó", "bỏ Linh ra"). Không ai được nhắc tới thì để [].
 - "nd" chép lại chữ trong câu, chỉ bỏ phần gọi bot, tên người nhận và phần hạn; được sửa chính tả, không thêm ý.
@@ -63,6 +64,7 @@ Ví dụ:
 "mai cả nhà đi sớm 15 phút nha" → {"viec":"tag","nhom":"all","nd":"mai đi sớm 15 phút"}
 "chiều nay ai làm" → {"viec":"xem","muc":"lich","ngay":"hom nay"}
 "tiền nong mấy đứa sao rồi" → {"viec":"xem","muc":"quy"}
+"mấy đứa nào chưa kéo nổi sim" → {"viec":"mon","mon":"Sim + VAS","op":"<","so":100}
 "nay bán buôn sao em" → {"viec":"xem","muc":"realtime"}
 ${X.mau ? 'Quản lý đã dạy, gặp câu tương tự thì hiểu theo:\n' + X.mau + '\n' : ''}${cu.length ? 'Các câu trước (cũ tới mới): ' + JSON.stringify(cu) + '\n' : ''}${C.ng && C.ng.length ? 'Người ở câu trước: ' + C.ng.join(', ') + '\n' : ''}${gt ? 'Đang có yêu cầu giải trình chưa đóng.\n' : ''}${cho ? 'Đang chờ quản lý bấm Gửi (nếu câu này sửa lại thì trả về việc đó đầy đủ sau khi sửa): ' + JSON.stringify(cho) + '\n' : ''}Câu cần đọc: ${JSON.stringify(q)}`;
 }
@@ -105,6 +107,7 @@ export function docAi(r, q, E) {
     if (muc === 'phancong') o.a = ng === 'tuan sau' ? 'sau' : iso; if (muc === 'tuan') o.a = ng === 'tuan truoc' ? 'truoc' : ''; return o;
   };
   if (v === 'xem') return xem() || HL('Muốn xem mục nào? Nói "em làm được gì" để xem các mục.');
+  if (v === 'mon') { const f = x => tu(x).join(' '), t = (E.mons || []).find(m => f(m) === f(r.mon)); if (!t || !tu(t).some(w => w.length > 2 && fq.indexOf(' ' + w + ' ') >= 0)) return HL('Xem môn thi đua nào? Nói "danh sách môn" để xem tên.'); const op = ['<', '>', 'bot', 'top'].indexOf(r.op) >= 0 ? r.op : 'het'; return Object.assign({ k: 'mon', mon: [t], op, so: op === 'bot' || op === 'top' ? Math.min(20, so || 3) : so || 100 }, ten.length ? { ten } : {}); }
   if (v === 'loc') return loc() || HL('Lọc theo bao nhiêu phần trăm?');
   if (v === 'huongdan') return co(HD, muc) ? { k: 'hd', bai: muc, ten, nhom, s: norm(HD[muc][0]) } : { k: 'hd', bai: '', ten, la: 1 };
   if (v === 'mo') return co(MO, muc) ? { k: 'mo', m: muc } : { k: 'ngoai' };
@@ -150,7 +153,7 @@ export async function hieuAi(X, q, ctx, gt, cho, ms) {
   const sach = o => o == null ? o : JSON.parse(che(JSON.stringify(o)).s), C = sach(ctx ? { q: ctx.q, ng: ctx.ng } : null);
   try { r = await Promise.race([X.H.DASH._gemini(X.env, cauLenh(X, M.s, C, gt, cho && sach(cho)), '', '', 2).then(x => x.r), new Promise((a, b) => setTimeout(() => b(new Error('quá giờ')), ms || 20000))]); } catch (e) { console.warn('line ai', e && e.message); return { loi: 1 }; }
   if (r && typeof r === 'object') { ['nd', 'hoi'].forEach(k => { r[k] = M.mo(r[k]); }); r.ma = [].concat(r.ma || []).map(M.mo); }
-  const o = docAi(r, q, { staff: X.staff, tagged: X.tagged, now: X.now, ctx, gt, cho: c2 }); if (o && o.k === 'hoilai') o.r = r; return { o, r, che: M.s };
+  const o = docAi(r, q, { staff: X.staff, tagged: X.tagged, now: X.now, ctx, gt, cho: c2, mons: X.mons }); if (o && o.k === 'hoilai') o.r = r; return { o, r, che: M.s };
 }
 /** Thẻ xem trước của việc đang chờ bấm */
 export function theCho(X, o, id, ca) {

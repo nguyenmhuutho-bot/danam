@@ -1,11 +1,13 @@
 // Bot LINE · bộ câu thử theo kiểu quản lý hay nhắn. App tự chấm bằng AI thật khi DE_VER tăng (8 câu / phút, trong cron 1 phút), kết quả ở kv line_de {v, i, sai: [{q, can, ra}]}.
 // Gặp câu bot hiểu sai thì thêm 1 dòng [câu, cần ra] rồi tăng DE_VER. "cần ra" là vài ô của kết quả, là hàm, hoặc mảng nhiều cách đều đúng.
 import { hieu } from './tn.js';
-import { chac, docCau } from './doc.js';
+import { chac, docCau, hieuCau } from './doc.js';
 import { nowInfo_ } from '../gas/core.js';
-export const DE_VER = 3;
+export const DE_VER = 4;
 const tag = (to, chu) => o => (o.k === 'tag' || o.k === 'gui') && JSON.stringify(o.to) === JSON.stringify(to) && (!chu || String(o.nd).toLowerCase().indexOf(chu) >= 0), xem = cd => ({ k: 'xem', cd }), viec = (ten, chu) => o => ((o.k === 'lenh' && o.key === 'giao' && (JSON.stringify(o.tg) === JSON.stringify(ten) || !o.tg)) || ((o.k === 'tag' || o.k === 'gui') && JSON.stringify(o.to) === JSON.stringify(ten)) || (o.k === 'nhac' && JSON.stringify(o.ten) === JSON.stringify(ten))) && JSON.stringify(o).toLowerCase().indexOf(chu) >= 0;
 const tb = chu => [{ k: 'lenh', key: 'trienkhai' }, tag('all', chu)], doi = ten => ({ k: 'doi', ten });
+export const MONS = ['Điện thoại OPPO', 'Tivi TCL', 'CE Samsung', 'Bảo hiểm NCC', 'Bảo hiểm tổng', 'Đèn NLMT', 'Điện thoại Vivo & Realme', 'Laptop', 'Vay tiền mặt & Mở thẻ', 'Tablet & Điện thoại Android', 'Loa', 'Máy lọc nước', 'Đồng hồ & Smartwatch', 'Trả chậm Home Credit', 'Máy Lạnh', 'Sim + VAS', 'Trả chậm (Không tính HC) & Ví trả sau', 'Điện tử', 'Máy giặt, Máy sấy, Máy rửa chén', 'Hút bụi / Máy Lọc KK / Hút Ẩm / Tạo Ẩm', 'Tủ lạnh, Tủ đông, Tủ mát'];
+const mm = (t, op) => o => o.k === 'mon' && [].concat(o.mon).indexOf(t) >= 0 && (!op || o.op === op);
 export const DE = [
   // gọi, tag người
   ['tag giúp anh ca chiều dọn rạp', tag('toi', 'dọn rạp')], ['tag ca sáng ra phụ xuống hàng', tag('sang', 'xuống hàng')], ['kêu mấy đứa ca tối lau kính trước cửa giúp anh', tag('toi', 'lau kính')], ['gọi Vũ với Linh lên phòng họp', tag(['Vũ', 'Linh'], 'phòng họp')],
@@ -30,6 +32,9 @@ export const DE = [
   ['hôm qua bán thế nào', { k: 'loc', d: 'qua' }], ['tối nay dự kiến về được bao nhiêu', xem('toinay')], ['còn thiếu bao nhiêu nữa mới đạt hôm nay', xem('conthieu')], ['ngành nào đang yếu', xem('nganh')], ['môn nào cần đẩy', xem('monday')], ['so Vũ với Linh giúp anh', xem('soban')], ['tuần này so tuần trước sao', xem('tuan')],
   ['tuần này ai bán nhiều nhất', xem('nhieungay')], ['event chạy tới đâu rồi', xem('event')], ['pg nào chưa có đơn', xem('pg')], ['vệ sinh hôm nay ai chưa làm', xem('baocao')], ['ai trực mxh hôm nay', xem('phancong')], ['cuối ca hôm qua gửi đủ chưa', xem('cuoica')], ['kiểm kê tới đâu rồi', xem('kiemke')], ['tờ rơi hôm nay phát được chưa', xem('toroi')],
   ['quỹ siêu thị còn bao nhiêu', xem('quyst')], ['ai chưa nắm thông báo', xem('danam')], ['có đơn off nào chờ anh duyệt không', xem('duyet')], ['trong nhóm ai im lặng nhất', xem('tuongtac')], ['thi đua chi tiết nhân viên', xem('ctnv')], ['thi đua siêu thị luỹ kế', xem('tdst')], ['thi đua ST tháng này đạt mấy môn rồi', xem('tdst')], ['ảnh realtime', { k: 'lenh', key: 'anh' }], ['mấy đứa có góp ý gì mới không', xem('gopy')], ['báo giá tháng này chốt được mấy cái', xem('bg')],
+  // hỏi theo tên môn thi đua (câu thật của anh 25/12)
+  ['ai chưa về Điện Tử', mm('Điện tử', '<')], ['ai chưa về Vivo và Realme', mm('Điện thoại Vivo & Realme', '<')], ['chi tiết Điện Tử, bạn nào dứoi 100%', mm('Điện tử', '<')], ['gửi anh luỹ kế Sim', mm('Sim + VAS', 'het')], ['gửi anh Sim Vas của các bạn', mm('Sim + VAS', 'het')], ['máy lọc nước mấy đứa bán tới đâu rồi', mm('Máy lọc nước')], ['đứa nào chưa có cái laptop nào', mm('Laptop')], ['home credit ai kéo số tốt vậy em', mm('Trả chậm Home Credit')], ['bên oppo sao rồi, ai chưa chạy nổi', mm('Điện thoại OPPO')],
+  ['điện tử hôm nay bán được bao nhiêu', xem('nganh')], ['kêu mấy bạn lau máy lạnh trưng bày', { k: 'tag' }],
   // đơn, duyệt, hướng dẫn, mở app
   ['gán đơn 688575 cho Vũ', { k: 'gan', ten: ['Vũ'] }], ['cái đơn 688575 để Vinh chạy', { k: 'gan', ten: ['Vinh'] }], ['duyệt off cho Linh', { k: 'duyet', ok: true }], ['không cho Nhi nghỉ nha, từ chối', { k: 'duyet', ok: false }], ['chỉ lại cho Vũ cách làm báo giá', { k: 'hd', bai: 'q_bg' }], ['Hạnh in popup sai hoài, hướng dẫn lại bạn', { k: 'hd', bai: 'q_pop' }], ['xếp ca tuần sau', { k: 'mo', m: 'xepca' }],
   // nói tiếp câu trước
@@ -40,13 +45,13 @@ export const DE = [
 const khop = (o, w) => !!o && (Array.isArray(w) ? w.some(x => khop(o, x)) : typeof w === 'function' ? !!w(o) : Object.keys(w).every(k => k === 'doi' ? !!o.doi === !!w.doi : JSON.stringify(o[k]) === JSON.stringify(w[k])));
 /** Đọc 1 câu đúng như lúc chạy thật → {ok, o, ai} */
 export async function doc1(X, [q, w, ctx]) {
-  const o = hieu(q, { staff: X.staff, tagged: [], now: X.now, ctx: ctx || null }); if (chac(q, o, [], X.staff)) return { ok: khop(o, w), o, ai: 0 };
+  const o = hieuCau(q, { staff: X.staff, tagged: [], now: X.now, ctx: ctx || null, mons: X.mons }); if (chac(q, o, [], X.staff)) return { ok: khop(o, w), o, ai: 0 };
   const A = await docCau(X, q, o, ctx || null, false, null); return { ok: khop(A.o, w), o: A.o, ai: A.ai || 0, loi: A.loi || 0 };
 }
 export async function cham(env, H) {
   let S = await H.kvGet(env, 'line_de'); if (S && S.v === DE_VER && S.i >= DE.length) return; if (!S || S.v !== DE_VER) S = { v: DE_VER, i: 0, ai: 0, loi: 0, sai: [], cu: S && S.sai ? S.sai.length : null };
   if (S.loi > 40) return; if (!(await H.kvGet(env, 'gemini_key'))) return;
-  const X = { env, H, staff: await H.staffNames(env), tagged: [], now: Object.assign({}, nowInfo_(), { hm: '10:05', min: 605 }), tamGet: async () => null, tamSet: async () => null }, L = DE.slice(S.i, S.i + 8);
+  const X = { env, H, staff: await H.staffNames(env), tagged: [], mons: MONS, now: Object.assign({}, nowInfo_(), { hm: '10:05', min: 605 }), tamGet: async () => null, tamSet: async () => null }, L = DE.slice(S.i, S.i + 8);
   X.staff = ['Vũ', 'Linh', 'Hạnh', 'Danh', 'Hiền', 'Nhung', 'Vinh', 'Nhi'].every(n => X.staff.indexOf(n) >= 0) ? X.staff : ['Vũ', 'Linh', 'Hạnh', 'Danh', 'Hiền', 'Nhung', 'Vinh', 'Nhi', 'Lý', 'Hoà', 'Hoa', 'Huy (118)', 'Huy (497)', 'Thuỷ', 'Châu', 'Hà'];
   const R = await Promise.all(L.map(d => doc1(X, d).catch(e => ({ ok: false, o: String(e && e.message), loi: 1 }))));
   R.forEach((r, j) => { if (r.ai) S.ai++; if (r.loi) { S.loi++; } if (!r.ok || r.loi) S.sai.push({ q: L[j][0], ra: r.o || null, loi: r.loi || 0 }); }); S.i += L.length; S.at = Date.now(); await H.kvSet(env, 'line_de', S);

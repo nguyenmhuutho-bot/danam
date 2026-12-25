@@ -35,10 +35,10 @@ export function gan1(X) {
   /** Thẻ + tin tag ngay dưới. cau = câu nói kèm tag; không có thì dùng nd */
   X.tra = async (K, cau) => {
     if (K.t && !K.the) return X.say(K.t);
-    const card = the(K.the, X), ai = [...new Set(K.ai || [])]; await X.nho({ ng: ai, nd: K.nd || '' });
-    if (!ai.length || (X.kotag || X.rieng) && !cau || cau === '') return X.reply([card].concat(K.them ? [textMsg(K.them, {})] : []));
+    const cards = [K.the].concat(K.the2 || []).map(x => the(x, X)), ai = [...new Set(K.ai || [])]; await X.nho({ ng: ai, nd: K.nd || '' });
+    if (!ai.length || (X.kotag || X.rieng) && !cau || cau === '') return X.reply(cards.concat(K.them ? [textMsg(K.them, {})] : []));
     const ch = ai.filter(n => !X.map[n]), loi = K.loi || {}, dong = ai.length <= 6 && ai.some(n => loi[n]) && !cau;
-    return X.tag((dong ? ai.map(n => nm(n) + (loi[n] ? ': ' + loi[n] : '')).join('\n') : ai.map(nm).join(' ')) + (cau || !dong && K.cau ? '\n' + (cau || K.cau) : K.nd && !dong ? '\n' + K.nd[0].toUpperCase() + K.nd.slice(1) + '.' : '') + (ch.length && !X.rieng ? '\n(Chưa ghép LINE: ' + ch.join(', ') + ')' : ''), [card]);
+    return X.tag((dong ? ai.map(n => nm(n) + (loi[n] ? ': ' + loi[n] : '')).join('\n') : ai.map(nm).join(' ')) + (cau || !dong && K.cau ? '\n' + (cau || K.cau) : K.nd && !dong ? '\n' + K.nd[0].toUpperCase() + K.nd.slice(1) + '.' : '') + (ch.length && !X.rieng ? '\n(Chưa ghép LINE: ' + ch.join(', ') + ')' : ''), cards);
   };
   /** Nhớ câu vừa hỏi 30 phút để hiểu câu nối tiếp */
   X.nho = async o => { X.ctxMoi = Object.assign(X.ctxMoi || {}, o); };
@@ -68,7 +68,7 @@ export async function lam(X, o, goc) {
   if (o.k === 'gt') { if (o.act === 'ghi') return ghiLoi(X); return GT.hoi(X, o); }
   if (o.k === 'dem') { await X.nho({ k: 'xem', cd: 'vipham', ng: o.ten }); return VP.dem(X, o); }
   if (o.k === 'loc' || o.k === 'mon') {
-    const K = o.k === 'mon' ? await mon(X, o) : await loc(X, o); await X.nho({ k: o.k, cd: 'realtime', d: o.d, op: o.op, so: o.so });
+    const K = o.k === 'mon' ? await mon(X, o) : await loc(X, o); await X.nho({ k: o.k, cd: 'realtime', d: o.d, op: o.op, so: o.so, ve: o.ve ? 1 : 0 });
     return o.doi && K.ai && K.ai.length ? doi(X, K.ai, K.nd, o.due, K) : X.tra(K);
   }
   if (o.k === 'nv') { if (o.day) return VP.hoso(X, o.ten[0]); if (o.ten.length > 1) { const S = await loc(X, { d: 'nay', op: 'het' }); if (S.the) { S.the.rows = S.the.rows.filter(r => o.ten.indexOf(r.n) >= 0); S.the.big = o.ten.length + ' bạn'; S.ai = []; } return X.tra(S); } await X.nho({ k: 'nv', cd: '' }); const K = await nguoi(X, o.ten[0]); return X.tra(K); }
