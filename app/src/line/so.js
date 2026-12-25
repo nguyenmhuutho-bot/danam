@@ -2,8 +2,7 @@
 import { addDays_, toMin_, dateLabel_, TASK_KEYS } from '../gas/core.js';
 import { getConfig_, readPosts_, visiblePosts_, eligiblePosts_, readDayR_, annotate_, computeAlerts_, monthLate_, admin1AddPost, admin1DeletePost } from '../gas/staff.js';
 import { renderTpl_ } from '../gas/auto.js';
-import { rosterRange } from '../roster.js';
-import { shiftClass } from '../phancong.js';
+import { rosterRange, lopCa } from '../roster.js';
 import * as google from '../google.js';
 import { maMap } from '../dash.js';
 import { C, dm, nm, norm, lr, flexMsg, bubble, fxText, textMsg, findDay, mondayOf, lh3, hoi } from './core.js';
@@ -162,7 +161,7 @@ export async function lich(X, args) {
   else if (a && !/^hom ?nay$/.test(a)) { const f = findDay(args, t); if (f) d = f.date; else { const p = X.parse(args); if (p && !p.err) return lichNv(X, p.staff, p.content); return X.say('⚠️ VD: "lịch hôm nay", "lịch mai", "lịch tuần", "lịch 25/12", "lịch Vũ"'); } }
   const from = wk || d, to = wk ? addDays_(wk, 6) : d, ros = await rosterRange(X.env, from, to), pc = {};
   for (const w of new Set([mondayOf(from), mondayOf(to)])) pc[w] = (await X.H.kvGet(X.env, 'pc:' + w)) || {};
-  const nhom = day => { const o = { SANG: [], TOI: [], DUP: [], GAY: [], OFF: [], ps: [], pc: [], pk: [], po: [] }; Object.keys(day || {}).sort((x, y) => x.localeCompare(y, 'vi')).forEach(n => { const x = day[n]; if (!x.pg) (o[shiftClass(x.cas)] || o.OFF).push(n); else { const g = x.kind === 'G' ? n + ' gãy' : n; if (x.am) o.ps.push(g); if (x.pm) o.pc.push(g); if (x.c === 'ST') o.pk.push(n); if (x.c === 'OFF') o.po.push(n); } }); return o; };
+  const nhom = day => { const o = { SANG: [], TOI: [], DUP: [], GAY: [], OFF: [], ps: [], pc: [], pk: [], po: [] }; Object.keys(day || {}).sort((x, y) => x.localeCompare(y, 'vi')).forEach(n => { const x = day[n]; if (!x.pg) (o[lopCa(x.cas)] || o.OFF).push(n); else { const g = x.kind === 'G' ? n + ' gãy' : n; if (x.am) o.ps.push(g); if (x.pm) o.pc.push(g); if (x.c === 'ST') o.pk.push(n); if (x.c === 'OFF') o.po.push(n); } }); return o; };
   const NV = [['Sáng', 'SANG', '#7a5a00'], ['Tối', 'TOI', '#1e3a8a'], ['Đúp', 'DUP', '#9a3412'], ['Gãy', 'GAY', '#6b21a8'], ['Nghỉ', 'OFF', '#b42318']], PG = [['PG sáng', 'ps', '#0f766e'], ['PG chiều', 'pc', '#0f766e'], ['PG ST khác', 'pk', '#475569'], ['PG nghỉ', 'po', '#b42318']];
   if (wk) {
     if (!Object.keys(ros).length) return X.say('📅 Tuần ' + dm(wk) + '–' + dm(to) + ' chưa có lịch.');

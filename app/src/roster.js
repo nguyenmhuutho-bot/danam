@@ -66,6 +66,17 @@ export function caNow(ranges, min) {
   const s = L.find(r => min < r[0]); return { in: 0, t: s ? 'vào ca ' + hm(s[0]) : 'hết ca ' + hm(L[L.length - 1][1]) };
 }
 
+/**
+ * Chữ hiện của ca NV (anh chốt 25/12): 123, 1234 = SANG · 456, 3456 = TOI · 12345, 123456 (liền từ 5 ca) = DUP · đứt quãng như 2456 = GAY · trống = OFF.
+ * Ca lẻ khác: nghiêng về buổi nào tính buổi đó, đúng giữa (2345) = DUP. Chỉ để HIỆN; chọn người trực MXH vẫn theo shiftClass (phancong.js).
+ */
+export function lopCa(cas) {
+  if (!cas || !cas.length) return 'OFF';
+  const a = cas.slice().sort((x, y) => x - y), d = a[0], c = a[a.length - 1];
+  if (c - d !== a.length - 1) return 'GAY';
+  return a.length >= 5 || d + c === 7 ? 'DUP' : d + c < 7 ? 'SANG' : 'TOI';
+}
+
 /** Ai đang trong ca lúc này (phút trong ngày) */
 export function inShiftNow(day, min) {
   return Object.keys(day).filter(n => day[n].c === 'W' && day[n].ranges.some(r => min >= r[0] && min < r[1]));

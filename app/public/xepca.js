@@ -8,7 +8,7 @@
   const them = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
   const CHON = ['123', '456', '123456', '1234', '1235', '12345', '23456', '2456', ''];
   const gon = c => !c ? 'OFF' : c === '1235' ? '123-5' : c.length > 3 && '123456'.indexOf(c) >= 0 ? c[0] + '-' + c[c.length - 1] : c;
-  const mau = c => !c ? 'OFF' : c === '123' ? 'SANG' : c === '456' ? 'TOI' : c === '123456' ? 'DUP' : 'GAY';
+  const mau = c => !c ? 'OFF' : c === '123' || c === '1234' ? 'SANG' : c === '456' || c === '3456' ? 'TOI' : c.length >= 5 ? 'DUP' : 'GAY';   // như lopCa (roster.js)
   const CSS = `<style data-keep id="xccss">
 .xc-c{background:var(--a-card);border-radius:20px;box-shadow:var(--a-sh);margin-bottom:12px;padding:14px 16px;color:var(--a-ink)}.xc-c.t{padding:10px 8px}
 .xc-c h3{margin:0 0 4px;font-size:16px;font-weight:800}.xc-c p{margin:0;font-size:14px;line-height:1.5;color:var(--a-mut)}

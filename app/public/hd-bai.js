@@ -383,8 +383,8 @@
 
   T('qlich', 'Lịch làm việc', 'Xem cả siêu thị, xếp PG', q7, ql, 'ca', 'violet', B(
     mq('ca', 'Lịch làm việc'),
-    { o: '.sh.on [data-a3g=team]', t: 'Cả ST', d: 'Xem lịch cả tuần của mọi người.', b: 1 },
-    { o: '.ca-t', t: 'Đọc bảng', d: 'S sáng, T tối, Đ đúp, G gãy, gạch ngang là nghỉ. Cột đóng khung là hôm nay.', ms: 3000, b: H => H.dongBang(1) },
+    { o: '.sh.on [data-a3g=team]', t: 'Cả ST', d: 'Xem lịch cả tuần của nhân viên All In One và PG.', b: 1 },
+    { o: '.ca-t^', t: 'Đọc bảng', d: 'S sáng, T tối, Đ đúp, G gãy, gạch ngang là nghỉ. Cột đóng khung là hôm nay. Bảng PG nằm ngay dưới.', ms: 3000, b: H => H.dongBang(1) },
     { o: '.sh.on [data-a3g=dk]', t: 'Xếp, đăng ký lịch', d: 'Xem ai xin OFF và lịch PG tuần tới.', b: 1 },
     { o: ['[data-li=tab][data-t=nv]', '[data-li=tab][data-t=pg]'], t: 'Nhân viên hoặc PG', d: 'Mục NV: duyệt đơn OFF của bạn có doanh thu dự kiến dưới 100%. Mục PG: PG nào chưa chọn ca thì bạn xếp thay.', cho: '[data-li=tab]' }), { di: 'ca', mt: 'Lịch làm việc', tk: 'xep lich off pg' });
   T('qvtb', 'Nhờ DM hỗ trợ', 'Chuyển kho, giờ công, duyệt chứng từ', g4, ql, 'send', 'blue', B(
