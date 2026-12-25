@@ -67,6 +67,9 @@ function sql() {
   // bot LINE
   S.push(`INSERT OR REPLACE INTO line_chat(id,type,name,last,test) VALUES('Cmau1','group','Nhóm thử',${now},1),('Cmau2','group','Nhóm cửa hàng',${now},0);`);
   NV.slice(0, 4).forEach((n, i) => O('line_user', 'uid,name,staff,perm,first,last', 'Umau' + i, n, n, i ? 0 : 1, now - 9e8, now));
+  // Đã triển khai: 2 thông báo có nút Đã nắm
+  [[1, N(-1), 'Quy trình đổi trả mới: kiểm IMEI, chụp hình máy trước khi nhận lại hàng', N(-1) + ' 22:00'], [2, NAY, 'Khuyến mãi Noel: máy lạnh giảm thêm, áp dụng đến 31/12', NAY + ' 22:00']].forEach(([i, d, t, h]) => O('line_tb', 'id,day,n,hm,chat,by,byid,text,need,due,kind,del,at', i, d, i, '09:00', 'Cmau2', 'Anh', 'Uql', t, JSON.stringify(['Umau0', 'Umau1', 'Umau2', 'Umau3']), h, 'all', '', now));
+  [[1, 0, '09:12', 'ok'], [1, 1, '09:30', 'ok'], [1, 2, '22:15', 'late'], [1, 3, '10:05', 'ok'], [2, 0, '09:20', 'ok'], [2, 1, '09:41', 'ok']].forEach(([t, i, h, st]) => O('line_dn', 'tb,uid,day,hm,st', t, 'Umau' + i, t === 1 ? N(-1) : NAY, h, st));
   console.log(S.join('\n'));
 }
 

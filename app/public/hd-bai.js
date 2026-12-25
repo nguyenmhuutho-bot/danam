@@ -387,6 +387,13 @@
     { o: '.ca-t^', t: 'Đọc bảng', d: 'S sáng, T tối, Đ đúp, G gãy, gạch ngang là nghỉ. Cột đóng khung là hôm nay. Bảng PG nằm ngay dưới.', ms: 3000, b: H => H.dongBang(1) },
     { o: '.sh.on [data-a3g=dk]', t: 'Xếp, đăng ký lịch', d: 'Xem ai xin OFF và lịch PG tuần tới.', b: 1 },
     { o: ['[data-li=tab][data-t=nv]', '[data-li=tab][data-t=pg]'], t: 'Nhân viên hoặc PG', d: 'Mục NV: duyệt đơn OFF của bạn có doanh thu dự kiến dưới 100%. Mục PG: PG nào chưa chọn ca thì bạn xếp thay.', cho: '[data-li=tab]' }), { di: 'ca', mt: 'Lịch làm việc', tk: 'xep lich off pg' });
+  T('qdn', 'Đã triển khai', 'Thông báo LINE nào đã đăng, ai chưa nắm', q7, ql, 'mega', 'green', B(
+    mq('q_dn', 'Đã triển khai'),
+    { o: '.dn5-i^', t: 'Từng thông báo', d: 'Xanh là nắm đúng hạn, vàng là nắm trễ. Số bên phải là bao nhiêu bạn đã nắm.', cho: '.dn5-i', b: 1 },
+    { o: '[data-dn=nhac]', t: 'Nhắc bạn chưa nắm', d: 'App gửi thông báo riêng cho các bạn chưa bấm. Danh sách từng bạn nằm ngay dưới.', cho: '[data-dn=nhac]' },
+    { o: '[data-dn=copy]', t: 'Copy hình', d: 'Copy xong mở nhóm LINE rồi Dán.', b: H => H.dongBang(1) },
+    { o: '[data-dn=tab][data-k=nv]', t: 'Theo nhân viên', d: 'Trong tháng mỗi bạn nắm đúng hạn bao nhiêu, trễ mấy lần, bỏ mấy lần.', cho: '[data-dn=tab]', b: 1 },
+    { o: '[data-dn=nv]^', t: 'Xem 1 bạn', d: 'Bấm tên để xem bạn đó chưa nắm thông báo nào.', cho: '[data-dn=nv]' }), { di: 'q_dn', mt: 'Đã triển khai', tk: 'da nam thong bao line trien khai ai chua nam nhac' });
   T('qvtb', 'Nhờ DM hỗ trợ', 'Chuyển kho, giờ công, duyệt chứng từ', g4, ql, 'send', 'blue', B(
     mq('q_vtb', 'VTB - CV QL'),
     { o: '#vtKq', t: 'Yêu cầu đã gửi', d: 'App tự đọc bảng của vùng. DM trả lời thì app báo, quá 1 ngày chưa ai trả lời thì hiện đỏ.', cho: '#vtKq' },

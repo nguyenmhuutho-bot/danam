@@ -9,6 +9,7 @@ import { vpRows_ } from './gas/staff.js';
 
 import { norm, splitKeys, parseStaff, textMsg, lineApi, sendMsgs, locTag, dueTxt, short } from './line/core.js';
 import * as VP from './line/vp.js';
+import { dnRoutes } from './line/dn.js';
 import * as TB from './line/tb.js';
 import * as SO from './line/so.js';
 import { hieu, hieuNv } from './line/tn.js';
@@ -307,7 +308,7 @@ export function lineRoutes(H) {
     if (cfg.nhom.tb) for (const g of await TB.dueReport(X, t.date)) {
       const c = B.chats[g.chat] || {};
       if (c.tbrep) await sendMsgs(sec.token, 'push', { to: g.chat }, g.msgs);
-      await notify(env, { kind: 'tb', title: 'Chưa nắm thông báo · ' + (c.name || 'Nhóm'), body: g.text, url: '/#line', admin: true, staff: false });
+      await notify(env, { kind: 'tb', title: 'Chưa nắm thông báo · ' + (c.name || 'Nhóm'), body: g.text, url: '/#trienkhai', admin: true, staff: false });
     }
     if (cfg.nhom.tt) for (const c of Object.values(B.chats).filter(c => c.tt && c.ttrep)) {
       const S = await TB.ttStats(X, c.id, t.date, t.date), im = S.people.filter(p => !p.total && p.lam), top = S.people.filter(p => p.total).slice(0, 3), tot = S.people.reduce((s, p) => s + p.total, 0);
@@ -337,6 +338,7 @@ export function lineRoutes(H) {
   }
   const cleanErr = m => String(m || '').replace(/k=[\w-]+/g, 'k=…').slice(0, 200);
   return {
+    ...dnRoutes({ session, body, fail, notify, staffNames, once, cfgOf }),
     'GET /api/line': async (env, req, url) => { await session(env, req, 2); return info(env, url); },
     'POST /api/line/token': async (env, req, url) => {
       await session(env, req, 2); const b = await body(req), sec = await secOf(env), tok = String(b.token || '').replace(/\s+/g, '');

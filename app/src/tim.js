@@ -1,6 +1,7 @@
 // Ô tìm chung + Hồ sơ nhân viên (4.48.0). Giao diện: public/tim.js (window.TIM5).
 // Tìm: Sổ nhắc việc, Báo giá, Bảo hành khách, Công nợ, Tin nhắn khách, Khách tờ rơi, Quỹ ST, đơn giao chưa gán. Mỗi người chỉ ra đúng thứ mình được xem ở màn gốc.
 // Số / mã đơn: tìm thẳng trong D1. Chữ: đọc các dòng gần nhất (LAY) rồi so không dấu trong máy chủ vì SQLite không so được chữ có dấu.
+import { cuaNv } from './line/dn.js';
 import { Ctx, nowInfo_, addDays_ } from './gas/core.js';
 import { fold } from './gas/vesinh.js';
 import { vpRows_ } from './gas/staff.js';
@@ -104,7 +105,7 @@ export function timRoutes(H) {
         return { ds, cc, pc: pc || [], dk: dk || [], don };
       }
       const t2 = addDays_(t.date, -((new Date(t.date + 'T00:00:00Z').getUTCDay() + 6) % 7));
-      const [ma, may, lan, lich, vp, tien, cn, snv, bg, qst, kk, av] = await Promise.all([
+      const [ma, may, lan, lich, vp, tien, cn, snv, bg, qst, kk, av, dn] = await Promise.all([
         pg ? '' : safe('ma', async () => { const x = await maMap(env, staffNames, kvGet); return Object.keys(x).find(k => x[k] === n) || ''; }),
         safe('may', () => one(env, 'SELECT COUNT(*) n FROM devices d JOIN sessions s ON s.token=d.token WHERE s.name=?', n)),
         safe('lan', () => one(env, 'SELECT MAX(last) t FROM sessions WHERE name=?', n)),
@@ -116,10 +117,11 @@ export function timRoutes(H) {
         safe('bg', () => one(env, "SELECT COUNT(*) n, COALESCE(SUM(st='chot'),0) c, COALESCE(SUM(CASE WHEN st='chot' THEN tong ELSE 0 END),0) g FROM bg WHERE nv=? AND tao>=?", n, m0)),
         safe('qst', async () => { const L = await all(env, "SELECT id,st,tien,han FROM qst_gd WHERE nv=? AND st IN ('no','ung')", n); return { no: L.filter(g => g.st === 'no').reduce((a, g) => a + g.tien, 0), ung: L.filter(g => g.st === 'ung').reduce((a, g) => a + g.tien, 0), tre: L.some(g => g.st === 'no' && g.han && g.han < now()) }; }),
         safe('kk', () => one(env, 'SELECT COUNT(*) t, COALESCE(SUM(c.xong>0),0) x, MIN(k.han) han FROM kk_chia c JOIN kk_ky k ON k.id=c.ky WHERE k.dong=0 AND c.nv=?', n)),
-        safe('av', () => kvGet(env, 'av:' + n))
+        safe('av', () => kvGet(env, 'av:' + n)),
+        safe('dn', () => cuaNv(env, t, n, m))
       ]);
       const ql = ((await kvGet(env, 'tk_ql')) || []).some(x => String(x.n) === n);
-      return { n, pg, hang: pg ? String(pgc.hang || '') : '', ql, ma, av: av || '', nay: t.date, min: t.min, may: (may && may.n) || 0, lan: (lan && lan.t) || 0, lich: lich || [], vp: vp || [], tien, cn, snv, bg, qst, kk };
+      return { n, pg, hang: pg ? String(pgc.hang || '') : '', ql, ma, av: av || '', nay: t.date, min: t.min, may: (may && may.n) || 0, lan: (lan && lan.t) || 0, lich: lich || [], vp: vp || [], tien, cn, snv, bg, qst, kk, dn };
     }
   };
 }
