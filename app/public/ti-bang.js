@@ -19,6 +19,7 @@ async function ve() {
   $('tp').textContent = chua ? 'Làm nốt bước dưới đây' : g.dn ? 'Đang ngưng' : tt.lam ? (cho ? 'Chờ khoảng 1 phút' : hoa(viec) || (chay ? 'Đang trực' : 'Vẫn nhận lệnh từ app')) : tt.chu ? 'Máy kia tắt thì máy này thay' : '';
   $('ch').className = 'cham ' + (g.dn ? 'd' : chua || tt.loi || cho ? 'v' : tt.lam && chay ? 'x' : '');
   $('dn').hidden = !g.dn; $('quyen').hidden = tt.quyen !== false; $('cho').hidden = tt.san !== false; $('loi').hidden = !tt.loi; $('loit').textContent = tt.loi || '';
+  $('tm').hidden = chua || g.dn || tt.nap !== 0;
   $('so').hidden = $('nut').hidden = chua;
   const c = g['g:counts'] || {}; $('s1').textContent = c.date === nay ? Object.values(c.by || {}).reduce((a, b) => a + b, 0) : 0;
   $('s2').textContent = un.date === nay ? un.n || 0 : '--'; $('s2').className = un.date === nay && un.n ? 'co' : ''; $('s3').textContent = chay && g['g:nextScanAt'] ? gio(g['g:nextScanAt']) : '--:--';
@@ -41,6 +42,7 @@ document.addEventListener('click', async e => {
   if (v === 'dp' || v === 'dn') await chrome.tabs.create({ url: DP });
   else if (v === 'ct') await chrome.tabs.create({ url: 'chrome://extensions/?id=' + chrome.runtime.id });
   else if (v === 'cn') await chrome.tabs.create({ url: chrome.runtime.getURL('capnhat.html') });
+  else if (v === 'tm') await gui({ t: 'tm' });
   else if (v === 'mh') await gui({ t: 'dat', may: { moiHet: 1 } });
   else if (v === 'chinh') await gui({ t: 'chinh' });
   else await gui({ t: 'lenh', x: v });

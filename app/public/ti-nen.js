@@ -202,12 +202,14 @@ async function motNhip() {
   if (r.rev) ghi.rev = r.rev;
   if (Object.keys(ghi).length) await L.set(ghi);
   if (!r.lam && r.chu) await L.set({ 'g:mayNhip': { id: r.chu.id, at: Date.now() - r.chu.cach, t: r.chu.t || '', ten: r.chu.ten, w: 0 } });
+  // Vừa nhận cài đặt cũ từ Tampermonkey: tải lại trang máy chạy + trang Điều phối đang mở để ô nhập hiện đúng cài đặt đó
+  let napLai = false; if (r.nap && r.nap !== await lay('nap', 0)) { await L.set({ nap: r.nap }); napLai = true; for (const t of await chrome.tabs.query({ url: DP + '*' })) if (t.id !== await layP('tab', 0)) chrome.tabs.reload(t.id).catch(() => 0); }
   if (m.moiHet) { delete m.moiHet; await L.set({ may: m }); }
 
-  let moi = false; const code = await lay('code');
-  if (quyen && r.ma && (!code || code.ver !== r.ma) && !ban) { try { await napMa(r.ma); moi = await dangKy(); } catch (e) { if (!code) throw e; if ((await layP('dk', '')) !== code.ver) await dangKy(); } }
+  let moi = napLai; const code = await lay('code');
+  if (quyen && r.ma && (!code || code.ver !== r.ma) && !ban) { try { await napMa(r.ma); moi = (await dangKy()) || moi; } catch (e) { if (!code) throw e; if ((await layP('dk', '')) !== code.ver) await dangKy(); } }
   else if (quyen && code && (await layP('dk', '')) !== code.ver) await dangKy();
-  const sau = { ...tt, loi: '', ok: Date.now(), at: Date.now(), lam: !!r.lam, san: !!r.san, quyen, chu: r.chu || null, may: r.may || [], voMoi: r.vo && r.vo !== PB ? r.vo : '' };
+  const sau = { ...tt, loi: '', ok: Date.now(), at: Date.now(), lam: !!r.lam, san: !!r.san, quyen, nap: r.nap || 0, chu: r.chu || null, may: r.may || [], voMoi: r.vo && r.vo !== PB ? r.vo : '' };
   await P.set({ tt: sau });
   if (r.lam && r.san && quyen) {
     const tao = await layP('tao', 0), chet = tao && Date.now() - Math.max(tao, nm.at || 0) > 180000;   // khung đứng im 3 phút thì dựng lại
@@ -274,6 +276,7 @@ chrome.runtime.onMessage.addListener((m, s, tra) => {
   if (m.den) return;
   const V = {
     trang: () => trang(m, s), kham: () => kham(m), xhr: () => goiMang(m.o), goi: async () => nhip(), lenh: () => lenh(m.x), nhip: () => nhip(),
+    tm: async () => { const c = await cauHinh(); await chrome.tabs.create({ url: c.goc + '/api/cvql/s/' + c.ma + '/cvql.user.js' }); },
     mo: async () => { if (/^https:\/\//.test(m.url)) await chrome.tabs.create({ url: m.url }); },
     dat: async () => { await L.set({ may: { ...(await may()), ...m.may } }); if (m.may.kieu) await ngung(); await nhip(); },
     chinh: async () => { const c = await cauHinh(); await fetch(c.goc + '/api/cvql/may', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Cvql-Key': c.ma }, body: JSON.stringify({ chinh: (await may()).id }) }); await nhip(); },
