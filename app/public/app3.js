@@ -987,7 +987,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     if (btn.disabled) return; btn.disabled = true; const p = anhPng(html); p.catch(() => {});
     try { if (!navigator.clipboard || typeof ClipboardItem === 'undefined') throw 0; await navigator.clipboard.write([new ClipboardItem({ 'image/png': p })]); toast('Đã copy hình, mở LINE rồi Dán'); }   // đưa promise vào để iPhone giữ được thao tác bấm
     catch (e) {
-      try { const u = URL.createObjectURL(await p); sheet({ title: 'Nhấn giữ hình để sao chép', html: '<img src="' + u + '" alt="Hình kiểm quỹ" style="width:100%;border-radius:14px;display:block;-webkit-touch-callout:default">' }); }
+      try { const u = URL.createObjectURL(await p); sheet({ title: 'Nhấn giữ hình để sao chép', html: '<img src="' + u + '" alt="Hình vừa dựng" style="width:100%;border-radius:14px;display:block;-webkit-touch-callout:default">' }); }
       catch (er) { toast(er.message || 'Không dựng được hình', 'err'); }
     }
     btn.disabled = false;
@@ -1032,7 +1032,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     J('/api/cvql/quy').then(r => draw(r.tien)).catch(e => { s2.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; });
   }
   /** 4.31.1: trang lưu trên máy có thể là bản cũ chưa có file của màn mới → tự nạp rồi mở (VPP5, SNV, POP5, CNO, BGO dùng chung kiểu + ô ảnh, ô tiền của QST) */
-  const MOD = { KK: '/kk.js', QST: '/quyst.js', VPP5: '/vpp.js', SNV: '/nhacviec.js', CNO: '/congno.js', LNB: '/line.js', POP5: '/popup.js', BGO: '/baogia.js', PBH: '/baohanh.js', CCA: '/chotca.js', CKT: '/camket.js', XCA: '/xepca.js', KHT: '/kehoach.js', VTB: '/vtb.js', TIM5: '/tim.js', NTH: '/theodoi.js' }, modP = {};
+  const MOD = { KK: '/kk.js', QST: '/quyst.js', VPP5: '/vpp.js', SNV: '/nhacviec.js', CNO: '/congno.js', LNB: '/line.js', POP5: '/popup.js', BGO: '/baogia.js', PBH: '/baohanh.js', CCA: '/chotca.js', CKT: '/camket.js', XCA: '/xepca.js', KHT: '/kehoach.js', VTB: '/vtb.js', DNM: '/danam.js', TIM5: '/tim.js', NTH: '/theodoi.js' }, modP = {};
   const modOk = k => !!window[k] && (k !== 'QST' || !!QST.anhBox) && (k !== 'BGO' || !!BGO.css);   // quyst.js bản cũ chưa cho dùng chung ô ảnh → nạp lại
   const modLoad = k => modOk(k) ? Promise.resolve() : modP[k] = modP[k] || new Promise((ok, no) => { const s = document.createElement('script'); s.src = MOD[k] + '?t=' + Date.now(); const loi = () => { delete modP[k]; s.remove(); no(new Error('Mạng yếu, chưa tải được. Thử lại nhé.')); }; s.onload = () => modOk(k) ? ok() : loi(); s.onerror = loi; document.head.appendChild(s); });
   function modOpen(k, id) {
@@ -1041,14 +1041,14 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     (q ? modLoad('QST') : Promise.resolve()).then(() => g ? modLoad('BGO') : 0).then(() => modLoad(k)).then(() => window[k].open(id)).catch(e => toast(e.message, 'err'));
   }
   /** '/#qst=ABC' → 'ABC' */
-  const hashId = u => (/#(?:qst|vpp|snv|cn|bg|pbh|chotca|camket|vtb|kehoach|tr)=([\w-]+)/.exec(u) || [])[1] || '';
+  const hashId = u => (/#(?:qst|vpp|snv|cn|bg|pbh|chotca|camket|vtb|kehoach|trienkhai|tr)=([\w-]+)/.exec(u) || [])[1] || '';
   /** Mở màn theo link của thông báo (/#quy, /#cvql…); trả true nếu mở được */
   function openHash(u) {
     u = String(u || '');
     if (window.B4 && B4.open(u)) return true;
     if (window.CHAT && CHAT.open(u)) return true;
-    const M = [[/#quy/, quySheet], [/#cvqlcf/, cvqlCfgSheet], [/#cvql/, cvqlSheet], [/#gopy/, gopy], [/#pwreq/, pwqSheet], [/#vp/, vpSheet], [/#bh/, pgSales], [/#kk/, () => modOpen('KK')], [/#qst/, () => modOpen('QST', hashId(u))], [/#vpp/, () => modOpen('VPP5', hashId(u))], [/#snv/, () => modOpen('SNV', hashId(u))], [/#vtb/, () => modOpen('VTB', hashId(u))], [/#cn\b/, () => modOpen('CNO', hashId(u))], [/#bg\b/, () => modOpen('BGO', hashId(u))], [/#pbh\b/, () => modOpen('PBH', hashId(u))], [/#chotca/, () => modOpen('CCA', hashId(u))], [/#camket/, () => modOpen('CKT', hashId(u))], [/#tr=/, () => { const k = hashId(u) || 'nvh', T = { nvh: 'Tờ rơi', td: 'Tuyến của tôi', mk: 'Khách của tôi', rs: 'Roadshow' }; return lvl() < 2 ? trOpen(T[k] ? k : 'nvh', 'nv', T[k] || 'Tờ rơi') : trSheet(); }], [/#pcm/, () => modOpen('CCA')], [/#xepca/, () => modOpen('XCA')], [/#popup/, () => modOpen('POP5')], [/#kehoach/, () => modOpen('KHT', hashId(u))], [/#lichcf/, lichCfgSheet], [/#lich/, lichSheet], [/#line/, () => modOpen('LNB', /#line=hoc/.test(u) ? 'hoc' : '')]];
-    for (const [re, f] of M) if (re.test(u)) { if (re.source === '#quy' || re.source === '#cvql' || re.source === '#cvqlcf' || re.source === '#lichcf' || re.source === '#line' || re.source === '#xepca' || re.source === '#vtb' || re.source === '#kehoach') { if (lvl() < 2) return false; } f(); return true; }
+    const M = [[/#quy/, quySheet], [/#cvqlcf/, cvqlCfgSheet], [/#cvql/, cvqlSheet], [/#gopy/, gopy], [/#pwreq/, pwqSheet], [/#vp/, vpSheet], [/#bh/, pgSales], [/#kk/, () => modOpen('KK')], [/#qst/, () => modOpen('QST', hashId(u))], [/#vpp/, () => modOpen('VPP5', hashId(u))], [/#snv/, () => modOpen('SNV', hashId(u))], [/#vtb/, () => modOpen('VTB', hashId(u))], [/#cn\b/, () => modOpen('CNO', hashId(u))], [/#bg\b/, () => modOpen('BGO', hashId(u))], [/#pbh\b/, () => modOpen('PBH', hashId(u))], [/#chotca/, () => modOpen('CCA', hashId(u))], [/#camket/, () => modOpen('CKT', hashId(u))], [/#tr=/, () => { const k = hashId(u) || 'nvh', T = { nvh: 'Tờ rơi', td: 'Tuyến của tôi', mk: 'Khách của tôi', rs: 'Roadshow' }; return lvl() < 2 ? trOpen(T[k] ? k : 'nvh', 'nv', T[k] || 'Tờ rơi') : trSheet(); }], [/#trienkhai/, () => modOpen('DNM', hashId(u))], [/#pcm/, () => modOpen('CCA')], [/#xepca/, () => modOpen('XCA')], [/#popup/, () => modOpen('POP5')], [/#kehoach/, () => modOpen('KHT', hashId(u))], [/#lichcf/, lichCfgSheet], [/#lich/, lichSheet], [/#line/, () => modOpen('LNB', /#line=hoc/.test(u) ? 'hoc' : '')]];
+    for (const [re, f] of M) if (re.test(u)) { if (re.source === '#quy' || re.source === '#cvql' || re.source === '#cvqlcf' || re.source === '#lichcf' || re.source === '#line' || re.source === '#xepca' || re.source === '#vtb' || re.source === '#kehoach' || re.source === '#trienkhai') { if (lvl() < 2) return false; } f(); return true; }
     return false;
   }
   function cvqlCfgSheet() {
@@ -1189,6 +1189,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
         T('gv', 'Giao việc', 'send', 'indigo'),
         T('tbx', 'Tạo thông báo', 'tb', 'blue'),
         T('q_nt', 'Theo dõi tin', 'msg', 'green'),
+        T('q_dn', 'Đã triển khai', 'mega', 'green'),
         T('nh', 'Nhắc việc trễ', 'bellR', 'orange', B(teamLate(TK))),
         T('gnq', 'Ghi nhận', 'eye', 'teal'),
         T('vp', 'Vi phạm', 'alert', 'red', B(d.kn)),
@@ -1606,6 +1607,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     if (k === 'q_cca') return modOpen('CCA');
     if (k === 'q_ck') return modOpen('CKT');
     if (k === 'q_nt') return modOpen('NTH');
+    if (k === 'q_dn') return modOpen('DNM');
     if (k === 'q_xc') return modOpen('XCA');
     if (k === 'q_kh') return modOpen('KHT');
     if (k === 'q_vtb') return modOpen('VTB');
@@ -2283,7 +2285,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   const kcOf = x => conHot(x) ? ['alert', '#E11D48', '#FFE4E6'] : KIC[x.kind] || (x.due ? ['clip', '#EA580C', '#FFEDD5'] : x.sender ? ['mega', '#0B1B3F', '#E6EAF2'] : ['tb', '#1F6FEB', '#E8F0FE']);
   /** Công nợ: mỗi đơn 1 dòng "Huy · 6.900.000đ · …688575", đơn hết nợ ghi rõ tình trạng */
   const cnlHtml = x => '<div class="nt-cn">' + x.cnl.slice(0, 6).map(v => '<div class="' + (v.mo ? '' : 'x') + '"><b>' + esc(v.nv || 'Chưa rõ NV') + '</b><b class="s">' + Number(v.no || 0).toLocaleString('vi-VN') + 'đ</b><small>' + esc(v.mo ? 'đơn …' + v.ma.slice(-6) : v.t) + '</small></div>').join('') + (x.cnl.length > 6 ? '<small>và ' + (x.cnl.length - 6) + ' đơn nữa</small>' : '') + '</div>';
-  /** 4.81: thẻ "N bạn chưa chấm công": từng bạn đã chấm chưa, tin nhắc riêng đã đọc chưa */
+  /** 4.82: thẻ "N bạn chưa chấm công": từng bạn đã chấm chưa, tin nhắc riêng đã đọc chưa */
   const chlHtml = x => '<div class="nt-cn">' + x.chl.map(v => { const t = v.t && window.NTH ? NTH.dong(v.t)[0] : ''; return '<div class="' + (v.da ? 'x' : '') + '"><b>' + esc(v.nv) + '</b><b class="s">' + esc(v.ca) + '</b><small>' + esc(v.da ? 'Đã chấm công' : v.t ? 'Nhắc ' + String(new Date(v.t.at).getHours()).padStart(2, '0') + ':' + String(new Date(v.t.at).getMinutes()).padStart(2, '0') + ' · ' + t : 'Chưa nhắc bạn này') + '</small></div>'; }).join('') + '</div>';
   /** Nút làm ngay trên thẻ của quản lý */
   function ntNut(x) {
@@ -2596,7 +2598,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     b.hidden = lvl() >= 2;
   }
   /** 4.55: nút ? đầu trang = hướng dẫn chỉ từng bước ngay trên màn hình (hd.js, chỉ tải khi bấm). Sửa hd.js / hd-bai.js / hd-mau.json thì tăng HD_V. */
-  const HD_V = '4.81.0';
+  const HD_V = '4.82.0';
   function navHd() {
     const th = $('thB'); if (!th || $('hdTop')) return;
     const b = document.createElement('button'); b.type = 'button'; b.id = 'hdTop'; b.className = 'th-b'; b.dataset.a3 = 'hd'; b.setAttribute('aria-label', 'Hướng dẫn sử dụng'); b.setAttribute('aria-haspopup', 'dialog');
@@ -2839,7 +2841,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
 
   /* ---------------- API cho index.html ---------------- */
   window.APP3 = { ngay: t => innerWidth < 1024 ? ngGon(t || '') : t,
-    screen, sheet, lamMoi, gopy, ting, mod: modOpen, qtSheet, sysSet, share: () => shareSheet(),
+    screen, sheet, anhCopy, lamMoi, gopy, ting, mod: modOpen, qtSheet, sysSet, share: () => shareSheet(),
     J, ic, T, rowHtml, tileGo, lvl, fns: fnList, hit: mnHit, hash: openHash, my: k => myTask(k), pcm: () => pcmTasks(), inbox: () => IN.items, openNt: x => islOpen(x), renderCv: () => renderCv(), giao: giaoSheet, team: teamTask, tname: k => TNAME[k], staff: () => (hasS() && S.state && S.state.staff) || [], leads: () => tileGo('kh'), ovTodo: () => ovTodo().filter(t => t.k !== 'ov_ok'), ovRow: t => ovRow(t),
     dayStat() { const st = hasS() && S.state; if (!st) return null; let d = 0, n = 0; TK.forEach(k => { const x = teamTask(k); d += x.done; n += x.need; }); const late = {}; (st.alerts.late || []).forEach(l => l.names.forEach(x => { late[x.name] = 1; })); return { d, n, late: Object.keys(late).length, staff: st.staff.length }; }, viewer: (t, s2, ids, i) => viewer(t, s2, ids, i || 0), setMain: t => window.setTab && setTab(t),
     main(tab) {
@@ -2867,7 +2869,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     headerShrink(); if (window.UXFX) UXFX.ptr(() => !SHEETS.length && !document.querySelector('.fd,.pv,.urg,.co'), () => Promise.all([window.loadState ? window.loadState(true) : 0, loadInbox(), gyBadge(), window.B4 && B4.load ? B4.load() : 0]).then(() => { STK = null; AV = null; renderCv(); })); else ptr(); offline();
     renderCv(); loadInbox(); gyBadge(); pwqLoad(); vpCount(); pcmLoad(); ovLoad();
     if (/#pwreq/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pwqSheet, 400); }
-    if (/#(qst|vpp|snv|line|chotca|camket|xepca|popup|vtb|kehoach|tr=|cn\b|bg\b|pbh\b)/.test(location.hash)) { const u = location.hash; history.replaceState(null, '', '/'); setTimeout(() => openHash(u), 400); }
+    if (/#(qst|vpp|snv|line|chotca|camket|xepca|popup|vtb|kehoach|trienkhai|tr=|cn\b|bg\b|pbh\b)/.test(location.hash)) { const u = location.hash; history.replaceState(null, '', '/'); setTimeout(() => openHash(u), 400); }
     if (/#kk/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(() => modOpen('KK'), 400); }
     if (/#bh/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pgSales, 400); }
     if (/#cvql/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(cvqlSheet, 400); }

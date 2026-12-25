@@ -7,7 +7,7 @@ import { the, theTb } from './the.js';
 export const TB_DEF = { keys: { thongbao: ['#trienkhai', '#quytrinh', '#kienthuc', '#tk'], danam: ['#danam'], xoatb: ['#xoatb'], tuongtac: ['#tuongtac'] }, deadline: '22:00', report: '22:01', exSender: true };
 const MAXLEN = 1500;
 const all = async (env, sql, ...a) => (await env.DB.prepare(sql).bind(...a).all()).results || [];
-const tbRow = r => Object.assign(r, { need: JSON.parse(r.need || '[]') });
+export const tbRow = r => Object.assign(r, { need: JSON.parse(r.need || '[]') });
 const at = d => dm(d.slice(0, 10));
 export const dueOf = t => t.due.slice(0, 10) === t.day ? t.due.slice(11) : t.due.slice(11) + ' ' + at(t.due);
 
@@ -65,7 +65,7 @@ export async function onAck(X, id) {
   return true;
 }
 /** Tình trạng nhiều thông báo: [{ok,late,no,total,past}] */
-async function status(X, list) {
+export async function status(X, list) {
   if (!list.length) return [];
   const ids = list.map(t => t.id), chats = [...new Set(list.map(t => t.chat))], q = a => a.map(() => '?').join(',');
   const dn = []; for (let i = 0; i < ids.length; i += 80) dn.push(...await all(X.env, 'SELECT * FROM line_dn WHERE tb IN (' + q(ids.slice(i, i + 80)) + ')', ...ids.slice(i, i + 80)));

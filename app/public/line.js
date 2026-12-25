@@ -42,7 +42,7 @@
         (v.done ? '<span class="ln5-p g">Xong</span>' : '<button type="button" class="a3-btn sec sm" data-ln="viec" data-id="' + v.id + '">Đóng việc</button>') + '</div>'; };
     return '<div class="ln5-d"><button type="button" data-ln="day" data-n="-1" aria-label="Ngày trước">‹</button><b>' + (n.d === n.today ? 'Hôm nay ' : 'Ngày ') + dm(n.d) + '</b><button type="button" data-ln="day" data-n="1" aria-label="Ngày sau"' + (n.d >= n.today ? ' disabled' : '') + '>›</button></div>' +
       card('Việc giao, biên bản', n.viec.length ? n.viec.map(vr).join('') : '<p class="a3-mu">Chưa có việc nào. Trong nhóm, tag bot rồi nói: giao Vinh lau kính trước 18h</p>') +
-      card('Thông báo', n.tb.length ? n.tb.map(t => '<div class="ln5-r"><span class="ln5-t"><b>#' + t.n + ' · ' + esc(t.text.slice(0, 120)) + '</b><small>' + t.hm + ' · ' + esc(t.chat) + ' · hạn ' + han(t.due) + '</small></span><span class="ln5-p ' + (t.dn >= t.need ? 'g' : t.due < st ? 'r' : '') + '">' + t.dn + '/' + t.need + '</span></div>').join('') : '<p class="a3-mu">Không có thông báo nào trong ngày.</p>') +
+      card('Thông báo', n.tb.length ? n.tb.map(t => '<button type="button" class="ln5-r" data-ln="tb" data-id="' + t.id + '"><span class="ln5-t"><b>#' + t.n + ' · ' + esc(t.text.slice(0, 120)) + '</b><small>' + t.hm + ' · ' + esc(t.chat) + ' · hạn ' + han(t.due) + '</small></span><span class="ln5-p ' + (t.dn >= t.need ? 'g' : t.due < st ? 'r' : '') + '">' + (t.need ? t.dn + '/' + t.need : 'Chưa có ai') + '</span></button>').join('') : '<p class="a3-mu">Không có thông báo nào trong ngày.</p>') +
       (n.bc.length ? card('Báo cáo công việc', n.bc.map(b => '<div class="ln5-r"><span class="ln5-t"><b>' + esc(b.staff || b.line) + ' · ' + esc(b.label) + '</b><small>' + b.hm + ' · ' + esc(b.text) + '</small></span></div>').join('')) : '');
   }
   /* ---------- nhóm, tài khoản ---------- */
@@ -115,6 +115,7 @@
       try {
         switch (b.dataset.ln) {
           case 'seg': SEG = k; draw(); if (k === 'hoc') await hocLoad(); break;
+          case 'tb': A().mod('DNM', b.dataset.id); break;
           case 'day0': daySheet(null); break;
           case 'day1': daySheet(HO.la.filter(x => x.at === +b.dataset.at)[0]); break;
           case 'quen': if (await window.ask({ t: 'Quên câu này?', d: 'Bot sẽ hiểu lại như trước khi được dạy.', ok: 'Quên' })) { HO = await J('/api/line/hoc', { del: +b.dataset.id }); draw(); } break;

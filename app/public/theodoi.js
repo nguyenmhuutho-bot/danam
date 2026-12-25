@@ -1,4 +1,4 @@
-/* Theo dõi tin (4.81.0) — window.NTH: open(tên?) · dong(x) chữ trạng thái 1 dòng. Máy chủ: src/theodoi.js (GET /api/ntheo).
+/* Theo dõi tin (4.82.0) — window.NTH: open(tên?) · dong(x) chữ trạng thái 1 dòng. Máy chủ: src/theodoi.js (GET /api/ntheo).
    Quản lý xem từng nhân viên nhận tin gì, điện thoại đã hiện chưa, đọc lúc mấy giờ. Lớp CSS nt5- + dùng lại CSS tm5- của TIM5. */
 (function () {
   'use strict';

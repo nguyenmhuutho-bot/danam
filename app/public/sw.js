@@ -32,7 +32,7 @@ self.addEventListener('fetch', e => {
   })());
 });
 
-// 4.81: báo máy chủ "điện thoại đã hiện tin" / "đã bấm vào tin" để quản lý theo dõi. d.r = mã riêng của tin gửi cho người này
+// 4.82: báo máy chủ "điện thoại đã hiện tin" / "đã bấm vào tin" để quản lý theo dõi. d.r = mã riêng của tin gửi cho người này
 const bao = (r, b) => r ? fetch('/api/ntheo/hien', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ r, b: b ? 1 : 0 }), keepalive: true }).catch(() => {}) : Promise.resolve();
 self.addEventListener('push', e => {
   let d = {};

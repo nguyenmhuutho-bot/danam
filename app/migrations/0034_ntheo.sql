@@ -1,4 +1,4 @@
--- Theo dõi tin (4.81): mỗi dòng = 1 tin gửi cho 1 nhân viên. Không phụ thuộc notifs (thẻ tin có thể bị xoá, gộp).
+-- Theo dõi tin (4.82): mỗi dòng = 1 tin gửi cho 1 nhân viên. Không phụ thuộc notifs (thẻ tin có thể bị xoá, gộp).
 -- gui: NULL không rõ (tin cũ) · 0 máy chưa bật thông báo · 1 đã gửi tới điện thoại · -1 gửi lỗi | hien = điện thoại báo đã hiện | xem = đã đọc
 CREATE TABLE IF NOT EXISTS ntheo (
   id INTEGER PRIMARY KEY AUTOINCREMENT, nid INTEGER NOT NULL, who TEXT NOT NULL, at INTEGER NOT NULL,

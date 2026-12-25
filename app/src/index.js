@@ -41,7 +41,7 @@ import { popupRoutes } from './popup.js';
 import { traminRoutes } from './tramin.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.81.0';
+const VERSION = '4.82.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -241,7 +241,7 @@ export async function notify(env, o) {
   const r = o.feed === false ? { meta: { last_row_id: 0 } } : await env.DB.prepare('INSERT INTO notifs(at,kind,title,body,url,to_admin,to_staff,urgent,img,sender,due,need_img) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
     .bind(now(), kind, title, body, url, toAdmin, toStaff, o.urgent ? 1 : 0, clip(o.img, 200) || null, o.sender || null, o.due || null, o.need_img ? 1 : 0).run();
   const id = r.meta.last_row_id;
-  // 4.81: ghi sổ theo từng nhân viên (kể cả bạn chưa bật thông báo) để quản lý xem ai nhận, ai đọc
+  // 4.82: ghi sổ theo từng nhân viên (kể cả bạn chưa bật thông báo) để quản lý xem ai nhận, ai đọc
   let so = {};
   if (toStaff) {
     const ql = new Set(((await kvGet(env, 'tk_ql')) || []).map(x => String(x.n)));

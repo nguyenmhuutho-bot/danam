@@ -1,4 +1,4 @@
-// Theo dõi tin (4.81): mỗi tin gửi cho nhân viên ghi 1 dòng / người: gửi tới điện thoại chưa, điện thoại đã hiện chưa, đọc lúc nào.
+// Theo dõi tin (4.82): mỗi tin gửi cho nhân viên ghi 1 dòng / người: gửi tới điện thoại chưa, điện thoại đã hiện chưa, đọc lúc nào.
 // Quản lý xem ở Menu › Nhân viên › Theo dõi tin (public/theodoi.js). Bảng ntheo tách khỏi notifs vì nhiều thẻ tin bị xoá hoặc gộp.
 //   đọc (xem)  = bấm vào tin trong app (trigger trên nstat) hoặc bấm vào thông báo trên điện thoại (sw.js báo về)
 //   hiện (hien) = sw.js trên điện thoại báo về ngay lúc hiện thông báo, kèm mã r riêng của dòng đó
