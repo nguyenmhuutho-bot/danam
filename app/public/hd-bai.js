@@ -459,6 +459,11 @@
     { o: '.sh.on [data-a3g=qln]', t: 'Bot LINE', d: 'Trong nhóm LINE, tag bot rồi nói bình thường: "ai giữ tiền", "ai dưới 80% phản hồi cho anh", "nhắc công nợ". Bạn nhân viên được giao việc thì bấm Trả lời tin bot, ghi "xong".', b: 1 },
     { o: ['[data-ln=seg]^', '[data-ln=seg]'], t: 'Bốn mục', d: 'Nhật ký lệnh, các nhóm có bot, ghép tài khoản và cài đặt.', cho: '[data-ln=seg]' },
     { o: '[data-ln=sw][data-k="nhom.vp"]', t: 'Bật tắt việc của bot', d: 'Tắt việc nào thì bot không nhận việc đó nữa.' }), { di: 'q_bot', mt: 'BOT', tk: 'lenh nhom tag bot giai trinh ghi loi doanh so' });
+  T('qmnan', 'Bật tắt menu của NV và PG', 'Chọn chức năng nào nhân viên thấy', q8, ql, 'users', 'indigo', B(
+    mcf('mnan', 'Menu của NV và PG'),
+    { o: '.mna-h^', t: '2 cột công tắc', d: 'Cột NV cho nhân viên, cột PG cho PG. Mục nào PG không dùng thì ghi Không có.', cho: '.mna' },
+    { o: '[data-an=nv][data-k=q_pmh]', t: 'Tắt 1 chức năng', d: 'Gạt tắt là lưu ngay, ô đó mất khỏi trang Hôm nay của nhân viên. Gạt lại là hiện như cũ.' },
+    { t: 'Còn việc dở thì sao?', d: 'Việc đang giao vẫn hiện ở trang Hôm nay và vẫn được nhắc, nên không ai bị sót việc.' }), { di: 'mnan', mt: 'Menu của NV và PG', tk: 'an hien chuc nang cong tac' });
   T('qcf', 'Cài đặt chung', 'Nhắc việc, báo cáo, kết nối', q8, ql, 'gear', 'slate', B(
     mq('mncf', 'Cài đặt'),
     { o: '.sh.on [data-a3t=qtb]', t: 'Loại tin ai được nhận', d: 'Chọn loại tin nào gửi cho nhân viên, loại nào chỉ Quản lý nhận.' },

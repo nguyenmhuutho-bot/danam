@@ -4,6 +4,10 @@ import { Ctx, nowInfo_ } from './gas/core.js';
 import { vpRows_ } from './gas/staff.js';
 import { toroiToday } from './toroi.js';
 
+/** Ô menu được phép tắt (thêm ô mới thì thêm cả ở mnAnSheet trong public/app3.js). Truyền thông, Vệ sinh, Cuối ca, Cam kết luôn hiện vì có tính trễ. */
+const MN_AN = { pg: ['q_pop', 'q_pmh', 'tr', 'q_kk', 'q_qst', 'ca'] };
+MN_AN.nv = MN_AN.pg.concat('q_bg', 'q_pbh', 'q_snv', 'q_vpp');
+export const anOf = o => ({ nv: ((o || {}).nv || []).filter(k => MN_AN.nv.includes(k)), pg: ((o || {}).pg || []).filter(k => MN_AN.pg.includes(k)) });
 export function overviewRoutes(H) {
   const { session, kvGet, kvSet, fail, PGS, vtbDem } = H;
   const safe = async fn => { try { return await fn(); } catch (e) { console.warn('overview', e && e.message); return null; } };
@@ -37,6 +41,15 @@ export function overviewRoutes(H) {
       const cu = (await kvGet(env, 'gas_links')) || {};
       for (const k of ['kk', 'pmh', 'hd']) { if (!(k in b)) { if (cu[k]) o[k] = cu[k]; continue; } const u = String(b[k] || '').trim(); if (u && !/^https:\/\/script\.google\.com\/[\w\/.-]+(\?[\w=&.-]*)?$/.test(u)) fail(400, 'Link phải là link GAS dạng https://script.google.com/…/exec'); if (u) o[k] = u; }
       await kvSet(env, 'gas_links', o); return o;
+    },
+    /** 4.72: tắt bớt ô menu của NV / PG. kv mn_an = {nv: [khoá ô đang tắt], pg: [...]}; máy đọc qua /api/me › an. Chỉ ẩn ô, không khoá quyền. */
+    'GET /api/menuan': async (env, req) => { await session(env, req, 2); return anOf(await kvGet(env, 'mn_an')); },
+    'POST /api/menuan': async (env, req) => {
+      await session(env, req, 2);
+      const b = await req.json().catch(() => ({})), v = b.v, k = String(b.k || ''), o = anOf(await kvGet(env, 'mn_an'));
+      if (!MN_AN[v] || MN_AN[v].indexOf(k) < 0) fail(400, 'Mục này luôn hiện, không tắt được.');
+      o[v] = o[v].filter(x => x !== k).concat(b.on ? [] : [k]);
+      await kvSet(env, 'mn_an', o); return o;
     },
     /** 4.47: đếm lượt bấm từng ô menu của từng người. kv mn:<tên> = {n: tổng lượt, s: điểm giảm một nửa sau 14 ngày, t}. Trả điểm để xếp hàng "Hay dùng". */
     'POST /api/menu': async (env, req) => {

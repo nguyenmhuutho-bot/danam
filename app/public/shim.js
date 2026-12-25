@@ -11,7 +11,8 @@
   };
   const TOKEN = LS.get('tok');
   // Tài khoản quản lý (m.ql, 4.19.0): giao diện như ADMIN, không có việc hằng ngày; máy chủ vẫn giữ tên riêng
-  const meOf = m => ({ role: m.ql ? 'admin' : m.role, ql: !!m.ql, name: m.name, show: m.show || m.name, avatar: m.avatar || '', level: m.level, media: !!m.media, pg: !!m.pg, defaultPw: m.defaultPw });
+  const meOf = m => ({ role: m.ql ? 'admin' : m.role, ql: !!m.ql, name: m.name, show: m.show || m.name, avatar: m.avatar || '', level: m.level, media: !!m.media, pg: !!m.pg, an: m.an || null, defaultPw: m.defaultPw });
+  const anDoi = an => { if (!window.ME || JSON.stringify(window.ME.an || null) === JSON.stringify(an || null)) return; window.ME.an = an || null; LS.set('me58', JSON.stringify(window.ME)); if (window.APP3) APP3.renderCv(); };   // 4.72: quản lý bật / tắt ô menu
   let me = null;
   try { me = JSON.parse(LS.get('me58') || 'null'); } catch (e) {}
   window.ME = TOKEN ? me : null;
@@ -64,6 +65,7 @@
         LS.set('me58', JSON.stringify(me)); window.ME = me;
         if (!old || old.name !== me.name || old.level !== me.level || old.role !== me.role || !!old.media !== me.media || !!old.pg !== me.pg) location.reload();
         badge(m.unread);
+        if (old && JSON.stringify(old.an || null) !== JSON.stringify(me.an) && window.APP3) APP3.renderCv();
         if (window.__meChanged) window.__meChanged(me);
         if (m.defaultPw && !sessionStorage.getItem('pwLater')) firstPw();
       });
@@ -79,6 +81,11 @@
       st.textContent = '.bell58{position:relative;text-decoration:none}.bell58 b{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#FACC15;color:#3a2c00;font:700 10px/17px system-ui;text-align:center}';
       document.head.appendChild(st);
       badge(window.__unread || 0);
+    });
+    let luc = Date.now();   // app mở nền rồi mở lại: hỏi lại menu nào đang tắt (5 phút / lần)
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden || Date.now() - luc < 3e5 || (window.HD5 && HD5._t.M.on)) return; luc = Date.now();
+      fetch('/api/me', { headers: { Authorization: 'Bearer ' + TOKEN } }).then(r => r.ok ? r.json().then(m => anDoi(m.an)) : 0).catch(() => {});
     });
     navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', e => {
       if (e.data && e.data.t === 'push') fetch('/api/me', { headers: { Authorization: 'Bearer ' + TOKEN } }).then(r => r.json()).then(m => badge(m.unread)).catch(() => {});

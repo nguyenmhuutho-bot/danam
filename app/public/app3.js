@@ -1212,7 +1212,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   /** 4.48: mọi ô của người đang đăng nhập cho ô tìm: [{k, t, i, c, bg, go, dong}]; dong = đóng ô tìm trước khi mở (đổi tab chính) */
   function fnList() {
     const tab = (k, t, i, c, go) => T(k, t, i, c, { go, dong: true }), D = () => window.setTab && setTab('db');
-    const L = isAdmin() ? [].concat.apply([], mnGroups().map(g => g[1])).concat([T('q_bot', 'BOT', 'bot', 'blue'), T('mncf', 'Cài đặt', 'gear', 'slate'), T('q_xc', 'Xếp ca tự động', 'xep', 'green')], mnCfg().reduce((a, g) => a.concat(g[0] === 'Từng mục' ? g[1].map(t => Object.assign({}, t, { t: 'Cài đặt ' + t.t })) : g[1]), []), [T('acc', 'Tài khoản', 'user', 'slate', { go: () => $('meChip').click() })])
+    const L = isAdmin() ? [].concat.apply([], mnGroups().map(g => g[1])).concat([T('q_bot', 'BOT', 'bot', 'blue'), T('mncf', 'Cài đặt', 'gear', 'slate'), T('q_xc', 'Xếp ca tự động', 'xep', 'green')], mnCfg().reduce((a, g) => a.concat(g[0] === 'Từng mục' ? g[1].map(t => t.k === 'mnan' ? t : Object.assign({}, t, { t: 'Cài đặt ' + t.t })) : g[1]), []), [T('acc', 'Tài khoản', 'user', 'slate', { go: () => $('meChip').click() })])
       : [].concat.apply([], tiles().sec.map(g => g[2])).concat(ME().pg ? [] : [T('q_cn', 'Công nợ', 'bill', 'red')], [T('toi', 'Tôi', 'user', 'violet'), T('vp', 'Vi phạm của tôi', 'alert', 'red')]);
     L.push(tab('db', 'Số liệu', 'chart', 'indigo', D), T('gopy', 'Góp ý', 'msg', 'sky', { go: gopy }));
     return L.filter((t, i, a) => t && !t.soon && a.findIndex(x => x.k === t.k) === i).map(t => Object.assign({}, t, { go: t.go || (() => tileGo(t.k)) }));
@@ -1234,14 +1234,31 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     // đầu trang đã có ảnh + tên nên ở đây chỉ còn 2 nút (không lặp lại tên)
     const h = '<button type="button" class="tm5-bar" data-a3="tim">' + ic('tim') + '<span>Tìm mã đơn, SĐT, nhân viên…</span></button><div class="mn-me"><button type="button" data-act="menu">' + ic('user') + 'Tài khoản</button><button type="button" data-a3="gopy">' + ic('msg') + 'Góp ý' + (n ? '<em class="a3-bd">' + esc(n) + '</em>' : '') + '</button></div>' +
       sx('Hay dùng') + g4Html(mnTop(all)) + G.map(g => sx(g[0]) + g4Html(g[1])).join('') +
-      '<div class="ml">' + (isAdmin() ? '' : rowHtml(T('toi', 'Của tôi', 'user', 'violet', { sub: 'Lịch, vi phạm, ghi nhận' }))) + rowHtml(T('q_bot', 'BOT', 'bot', 'blue', { sub: 'Tin nhắn khách, LINE' })) + rowHtml(T('mncf', 'Cài đặt', 'gear', 'slate', { sub: '11 mục, gom 1 chỗ', badge: hreq })) + '</div>';
+      '<div class="ml">' + (isAdmin() ? '' : rowHtml(T('toi', 'Của tôi', 'user', 'violet', { sub: 'Lịch, vi phạm, ghi nhận' }))) + rowHtml(T('q_bot', 'BOT', 'bot', 'blue', { sub: 'Tin nhắn khách, LINE' })) + rowHtml(T('mncf', 'Cài đặt', 'gear', 'slate', { sub: '12 mục, gom 1 chỗ', badge: hreq })) + '</div>';
     if (el._h !== h) { el._h = h; el.innerHTML = h; }
   }
   /** Cài đặt: gom mọi cài đặt chung của app (cài đặt riêng của Quỹ ST, Báo giá, VPP… vẫn ở bánh răng trong màn đó) */
   function mnCfg() {
     return [['Nhắc việc · Thông báo', [T('qtb', 'Loại tin ai được nhận', 'tb', 'amber'), T('b4cf', 'Nhắc việc, vi phạm, báo cáo', 'clock', 'slate')]],
-      ['Từng mục', [T('lichcf', 'Lịch làm việc', 'ca', 'violet', { badge: (OV.d || {}).hreq || '' }), T('vsed', 'Sơ đồ vệ sinh', 'vs', 'teal'), T('qtr', 'Tờ rơi', 'map', 'green')]],
+      ['Từng mục', [T('mnan', 'Menu của NV và PG', 'users', 'indigo'), T('lichcf', 'Lịch làm việc', 'ca', 'violet', { badge: (OV.d || {}).hreq || '' }), T('vsed', 'Sơ đồ vệ sinh', 'vs', 'teal'), T('qtr', 'Tờ rơi', 'map', 'green')]],
       ['Kết nối', [T('qkn', 'Google, LINE, Telegram', 'gear', 'slate'), T('qfz', 'Facebook, Zalo', 'chat', 'blue'), T('qgm', 'Gemini AI', 'bot', 'indigo'), T('cvqlcf', 'CVQL, Tampermonkey', 'clip', 'ink'), T('qlk', 'Link trang ngoài app', 'cart', 'pink'), T('set', 'Hệ thống khác', 'gear', 'slate')]]];
+  }
+  /** 4.72: bật / tắt từng ô menu của NV và PG (kv mn_an). Dòng: [khoá, tên, icon, màu, PG có không]; thêm ô thì thêm cả MN_AN trong src/overview.js */
+  async function mnAnSheet() {
+    const G = [['Bán hàng', [['q_bg', 'Báo giá', 'tr', 'green'], ['q_pbh', 'Bảo hành khách', 'qt', 'teal'], ['q_pop', 'In popup giá', 'print', 'amber', 1], ['q_pmh', 'Phiếu mua hàng', 'cart', 'pink', 1], ['q_snv', 'Sổ nhắc việc', 'clock', 'violet']]],
+      ['Siêu thị', [['tr', 'Tờ rơi', 'map', 'green', 1], ['q_kk', 'Kiểm kê', 'clip', 'teal', 1], ['q_qst', 'Quỹ ST', 'cash', 'green', 1], ['q_vpp', 'Đặt VPP', 'box', 'indigo'], ['ca', 'Lịch làm việc', 'ca', 'violet', 1]]]];
+    const s = sheet({ title: 'Menu của NV và PG', html: '<div class="sk" style="height:320px"></div>' });
+    let D; try { D = await J('/api/menuan'); } catch (e) { s.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; return; }
+    const o = (v, r) => '<span class="mna-o">' + (v === 'nv' || r[4] ? '<input type="checkbox" class="a3-sw" data-an="' + v + '" data-k="' + r[0] + '"' + (D[v].indexOf(r[0]) < 0 ? ' checked' : '') + ' aria-label="' + esc(r[1]) + ', ' + v.toUpperCase() + ' thấy">' : '<small>Không có</small>') + '</span>';
+    s.body.innerHTML = '<style data-keep>.mna{display:flex;align-items:center;gap:10px;min-height:56px;border-top:1px solid var(--a-line)}.mna:first-child{border-top:0}.mna b{flex:1;min-width:0;font-size:15px}.mna .w{width:34px;height:34px;flex:none;border-radius:11px;display:grid;place-items:center;color:var(--tc);background:var(--tc-bg)}.mna .w .ic{width:19px;height:19px}.mna-o{width:58px;flex:none;display:grid;place-items:center;text-align:center}.mna-o small{font-size:12px;color:var(--a-mut)}.mna-h{display:flex;justify-content:flex-end;gap:10px;padding:0 14px 6px}.mna-h span{width:58px;text-align:center;font-weight:700;font-size:13px;color:var(--a-mut)}.mna-h b{flex:1;font-size:15px;color:var(--a-ink)}</style>' +
+      '<p class="a3-mu" style="margin:0 4px 14px">Tắt thì ô đó mất khỏi trang Hôm nay, ô tìm và Hướng dẫn. Dữ liệu giữ nguyên. Ai còn việc dở thì việc đó vẫn hiện và vẫn được nhắc.</p>' +
+      G.map(g => '<div class="mna-h"><b>' + g[0] + '</b><span>NV</span><span>PG</span></div><div class="a3c" style="padding:2px 14px">' + g[1].map(r => { const t = T(r[0], r[1], r[2], r[3]); return '<div class="mna" style="--tc:' + t.c + ';--tc-bg:' + t.bg + '"><span class="w">' + ic(t.i) + '</span><b>' + esc(t.t) + '</b>' + o('nv', r) + o('pg', r) + '</div>'; }).join('') + '</div>').join('') +
+      '<p class="a3-mu" style="margin:0 4px">Truyền thông, Vệ sinh, Cuối ca, Cam kết luôn hiện vì có tính trễ. Lịch làm việc tắt rồi vẫn xem được trong nút Tôi.</p>';
+    let hang = Promise.resolve();   // lưu lần lượt, bấm nhanh nhiều công tắc không đè nhau
+    s.body.addEventListener('change', e => {
+      const c = e.target.closest('[data-an]'); if (!c) return; const v = c.dataset.an, on = c.checked, ten = c.closest('.mna').querySelector('b').textContent; c.disabled = true;
+      hang = hang.then(() => J('/api/menuan', { v, k: c.dataset.k, on })).then(d => { if (window.ME) window.ME.an = d; toast((on ? 'Đã hiện ' : 'Đã ẩn ') + ten + ' với ' + v.toUpperCase()); }).catch(er => { c.checked = !on; toast(er.message, 'err'); }).then(() => { c.disabled = false; });
+    });
   }
   function mnCfgSheet() {
     return sheet({ title: 'Cài đặt', full: false, html: mnCfg().map(g => '<div class="sx"><h2>' + g[0] + '</h2></div><div class="ml">' + g[1].map(rowHtml).join('') + '</div>').join('') });
@@ -1289,6 +1306,8 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       T('nh', 'Nhắc NV', 'bellR', 'red'),
       T('gv', 'Giao việc', 'send', 'indigo'),
       T('bshare', 'Bài share', 'fb', 'blue')]]);
+    const an = (ME().an || {})[pg ? 'pg' : 'nv'] || [];   // 4.72: ô quản lý đã tắt (việc còn dở vẫn hiện trong danh sách việc)
+    if (an.length) sec.forEach(g => { if (g[0] !== 'Leader') g[2] = g[2].filter(t => an.indexOf(t.k) < 0); });
     return { sec };
   }
   let lastDone = null, CVSK = 0;
@@ -1438,6 +1457,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     if (A && (k === 'tt' || k === 'vs')) return ovTeamSheet(k === 'tt' ? 'Truyền thông hôm nay' : 'Vệ sinh hôm nay', k === 'tt' ? ['sang', 'chieu', 'tiktok'] : ['vesinh']);
     if (k === 'tt') return groupSheet('Truyền thông', sub(['sang', 'chieu', 'tiktok']));
     if (k === 'mncf') return mnCfgSheet();
+    if (k === 'mnan') return mnAnSheet();
     if (k === 'toi') return window.B4 && B4.toiSheet();
     if (k === 'b4cf') return window.B4 && B4.cfgSheet();
     if (k === 'vsed') return window.vsEdit && vsEdit();
@@ -2548,7 +2568,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     b.hidden = lvl() >= 2;
   }
   /** 4.55: nút ? đầu trang = hướng dẫn chỉ từng bước ngay trên màn hình (hd.js, chỉ tải khi bấm). Sửa hd.js / hd-bai.js / hd-mau.json thì tăng HD_V. */
-  const HD_V = '4.70.0';
+  const HD_V = '4.72.0';
   function navHd() {
     const th = $('thB'); if (!th || $('hdTop')) return;
     const b = document.createElement('button'); b.type = 'button'; b.id = 'hdTop'; b.className = 'th-b'; b.dataset.a3 = 'hd'; b.setAttribute('aria-label', 'Hướng dẫn sử dụng'); b.setAttribute('aria-haspopup', 'dialog');

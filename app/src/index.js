@@ -17,7 +17,7 @@ import { vtbRoutes } from './vtb.js';
 import { pcRoutes } from './phancong.js';
 import { vpRoutes } from './vipham.js';
 import { pgsRoute } from './pgsales.js';
-import { overviewRoutes } from './overview.js';
+import { overviewRoutes, anOf } from './overview.js';
 import { cvqlRoutes } from './cvql.js';
 
 import { dashRoutes, maMap } from './dash.js';
@@ -40,7 +40,7 @@ import { popupRoutes } from './popup.js';
 import { traminRoutes } from './tramin.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.71.0';
+const VERSION = '4.72.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -339,6 +339,7 @@ const routes = {
       media: s.role === 'admin' || ((await kvGet(env, 'media')) || []).includes(s.name),
       ql: s.role === 'staff' && !!(await qlAcc(env, s.name)),
       pg: s.role === 'staff' && !!((await kvGet(env, 'pg_cfg')) || {})[s.name],
+      an: anOf(await kvGet(env, 'mn_an')),
       unread: await unreadOf(env, s), endpoints: devs.map(d => d.endpoint), kinds: KINDS
     };
   },
