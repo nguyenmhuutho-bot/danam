@@ -21,6 +21,7 @@
     else if (m.t === 'xhr') hoi({ t: 'xhr', o: m.o }).then(r => bao('xhr', { i: m.i, r: r || { loi: 1 } }));
     else if (m.t === 'mo') hoi({ t: 'mo', url: m.url });
     else if (m.t === 'goi') hoi({ t: 'goi' });
+    else if (m.t === 'kham') hoi({ t: 'kham', ok: !!m.ok, d: m.d });
   }
   async function mo() {
     const vai = khung ? window.name.replace('k58-', '') : '';
@@ -32,6 +33,6 @@
       if (vung !== 'local') return;
       for (const k in c) if (k.startsWith('g:')) bao('doi', { k: k.slice(2), v: c[k].newValue });
     });
-    bao('chay', { st, vai: vai || (r.may ? 'may' : 'xem'), khung, ten: r.ten });
+    bao('chay', { st, vai: vai || r.vai || 'xem', khung, ten: r.ten });
   }
 })();

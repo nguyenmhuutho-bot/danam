@@ -1,38 +1,61 @@
 <!doctype html><html lang="vi"><meta charset="utf-8"><title>58250 - AI</title>
 <style>
-:root{--n:#0B1B3F;--v:#F5C451;--mo:#64748B;--vien:#E5E9F1;--nen:#F5F7FB;--the:#fff;--chu:#0F1B33;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--mo:#9FB0CC;--vien:#24375F;--nen:#0A1530;--the:#12224A;--chu:#EAF0FB}}
+@font-face{font-family:BVN;src:url(chu400.ttf);font-weight:400}@font-face{font-family:BVN;src:url(chu700.ttf);font-weight:700}
+:root{--navy:#0B1B3F;--vang:#F5C451;--nen:#fff;--mo:#5F6E88;--vien:#E8ECF3;--nhat:#F3F5FA;--chu:#0F1B33;--do:#D92D20;--donen:#FEF1F0;--cam:#B45309;--camnen:#FFF7E8;--xanh:#16A34A;--nut:#0B1B3F;--nutchu:#fff;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--nen:#0F1C3D;--mo:#9FB0CC;--vien:#22345C;--nhat:#182850;--chu:#EAF0FB;--do:#FF8A80;--donen:#3A1C2B;--cam:#F5C451;--camnen:#33301F;--nut:#F5C451;--nutchu:#1A1405;color-scheme:dark}}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;width:360px;background:var(--nen);color:var(--chu);font:14px/1.45 "Be Vietnam Pro","Segoe UI",system-ui,sans-serif}
-header{background:var(--n);color:#fff;padding:16px;display:flex;gap:12px;align-items:center}header img{width:44px;height:44px}
-h1{font-size:17px;line-height:1.3;margin:0}header p{margin:2px 0 0;font-size:13px;color:#C6D2EA}
-main{padding:12px;display:grid;gap:12px}.c{background:var(--the);border:1px solid var(--vien);border-radius:14px;padding:12px}
-.so{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:8px}.so b{display:block;font-size:22px;line-height:1.2;font-variant-numeric:tabular-nums}.so span{font-size:12px;color:var(--mo)}
-.h{display:flex;gap:8px}button{flex:1;min-height:42px;border:0;border-radius:11px;padding:8px 12px;font:600 14px/1.25 inherit;font-family:inherit;cursor:pointer;background:var(--n);color:#fff}
-button.p{background:var(--nen);color:var(--chu);border:1px solid var(--vien)}button.d{background:#DC2626}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--v);outline-offset:2px}
-button:disabled{opacity:.5;cursor:default}@media(prefers-color-scheme:dark){button:not(.p):not(.d){background:var(--v);color:#1A1405}}
-.b{border-color:#DC2626}.b b,.w b{display:block;margin-bottom:4px}.w{border-color:#D97706}.b p,.w p{margin:0 0 10px}
-.m{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--vien)}.m:first-of-type{border:0}.m span{color:var(--mo);font-size:13px;text-align:right}
-.nk{margin:0;padding:0;list-style:none;font-size:13px}.nk li{padding:6px 0;border-top:1px solid var(--vien);overflow-wrap:anywhere}.nk li:first-child{border:0;padding-top:0}
-details summary{cursor:pointer;font-weight:600}label{display:block;margin-top:12px;font-size:13px;color:var(--mo)}input[type=text],select{width:100%;height:40px;margin-top:4px;border:1px solid var(--vien);border-radius:10px;padding:0 10px;font:inherit;background:var(--nen);color:var(--chu)}
-label.t{display:flex;align-items:center;gap:10px;color:var(--chu);font-size:14px}label.t input{width:20px;height:20px;accent-color:#16A34A}small{color:var(--mo);font-size:12px}
+body{margin:0;width:348px;background:var(--nen);color:var(--chu);font:400 14px/1.5 BVN,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible,input:focus-visible{outline:2px solid var(--vang);outline-offset:2px}svg{display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dau{background:var(--navy);color:#fff;padding:16px 16px 18px}
+.hang{display:flex;align-items:center;gap:12px}.hang img{width:44px;height:44px;flex:none}.hang div{flex:1;min-width:0}
+h1{font-size:17px;line-height:1.3;font-weight:700;margin:0}.hang p{margin:1px 0 0;font-size:13px;line-height:1.4;color:#B9C6E2;display:flex;align-items:center;gap:7px}
+.cham{width:8px;height:8px;border-radius:50%;background:#7C8CAF;flex:none}.cham.x{background:#4ADE80}.cham.v{background:var(--vang)}.cham.d{background:#FF6B5E}
+.bt{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;margin-right:-8px}.bt:hover{background:#ffffff1a}
+.so{display:grid;grid-template-columns:repeat(3,1fr);margin-top:16px}.so b{display:block;font-size:28px;line-height:1.15;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.so span{font-size:12.5px;color:#B9C6E2}.so div+div{border-left:1px solid #ffffff24;padding-left:16px}.so .co{color:var(--vang)}
+main{padding:14px 16px 16px;display:grid;gap:14px}
+.nut{display:flex;gap:10px}.chinh,.phu{flex:1;min-height:46px;border-radius:12px;font-weight:700;font-size:14.5px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px}
+.chinh{background:var(--nut);color:var(--nutchu)}.phu{background:var(--nhat)}.chinh:active,.phu:active{transform:scale(.98)}.dung{color:var(--do);background:var(--donen)}button:disabled{opacity:.55;cursor:default}
+.bao{border-radius:14px;padding:12px 14px;background:var(--camnen)}.bao.d{background:var(--donen)}.bao b{display:block;color:var(--cam)}.bao.d b{color:var(--do)}.bao p{margin:2px 0 0;font-size:13px;line-height:1.5}.bao .nut{margin-top:10px}.bao .chinh,.bao .phu{min-height:42px;font-size:14px}.bao .phu{background:var(--nen)}
+.len{display:flex;align-items:center;gap:12px;border-radius:14px;padding:8px 8px 8px 14px;background:var(--camnen);font-size:13.5px}.len span{flex:1;font-weight:700}.len .chinh{flex:none;min-height:40px;padding:0 16px;font-size:14px}
+h2{font-size:12.5px;font-weight:700;color:var(--mo);margin:0 0 2px}
+ul{margin:0;padding:0;list-style:none}li{display:grid;grid-template-columns:40px 1fr;gap:8px;padding:8px 0;font-size:13.5px;line-height:1.45}li+li{border-top:1px solid var(--vien)}li time{color:var(--mo);font-variant-numeric:tabular-nums}li span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}li.d span{color:var(--do)}
+.may{display:flex;align-items:center;gap:9px;padding:8px 0;font-size:13.5px}.may+.may{border-top:1px solid var(--vien)}.may b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.may span{color:var(--mo);font-size:13px}.may .cham{background:#A9B4C9}.may .cham.x{background:var(--xanh)}.may .cham.d{background:var(--do)}
+#cd .dau{padding-bottom:16px}#cd .bt{margin:0 0 0 -8px}
+.o>label,.o>b{display:block;font-size:13px;font-weight:700;margin-bottom:6px}.o input[type=text]{width:100%;height:46px;border:1px solid var(--vien);border-radius:12px;padding:0 14px;background:var(--nhat)}
+.gat{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-weight:700;cursor:pointer}.gat input{appearance:none;width:46px;height:28px;border-radius:14px;background:#A9B4C9;position:relative;margin:0;cursor:pointer;transition:background .15s}.gat input::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}.gat input:checked{background:var(--xanh)}.gat input:checked::after{transform:translateX(18px)}
+.chon{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--nhat)}.chon button{min-height:40px;border-radius:9px;font-size:13.5px}.chon button[aria-pressed=true]{background:var(--nut);color:var(--nutchu);font-weight:700}
+.dong{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;text-align:left;border-top:1px solid var(--vien)}.dong:last-child{border-bottom:1px solid var(--vien)}.dong svg{color:var(--mo)}
+.nho{font-size:12.5px;line-height:1.5;color:var(--mo);margin:6px 0 0}.pb{text-align:center;margin:0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<header><img src="icon128.png" alt=""><div><h1 id="td">Đang xem…</h1><p id="tp"></p></div></header>
-<main>
-  <section class="c b" id="dn" hidden><b>MWG cần đăng nhập</b><p>Đăng nhập xong ở trang vừa mở là máy tự chạy tiếp.</p><div class="h"><button data-v="dn">Đăng nhập</button></div></section>
-  <section class="c w" id="quyen" hidden><b>Còn 1 bước cài đặt</b><p>Bấm nút dưới, bật <b style="display:inline">Cho phép tập lệnh người dùng</b> trong trang chi tiết, rồi quay lại đây.</p><div class="h"><button data-v="ct">Mở trang chi tiết</button></div></section>
-  <section class="c w" id="cho" hidden><b>Chưa có cài đặt gán đơn</b><p>Đang dùng script Tampermonkey thì mở trang Điều phối 1 lần, cài đặt cũ tự chuyển sang.</p><div class="h"><button data-v="dp">Mở trang Điều phối</button><button class="p" data-v="mh">Dùng cài đặt mới</button></div></section>
-  <section class="c w" id="loi" hidden><b>Có lỗi</b><p id="loit" style="margin:0"></p></section>
-  <section class="c so" id="so"><div><b id="s1">0</b><span>Đã gán</span></div><div><b id="s2">0</b><span>Chưa gán</span></div><div><b id="s3">--:--</b><span>Quét tới</span></div></section>
-  <div class="h" id="nut"><button id="bd" data-v="start">Bắt đầu</button><button id="dg" class="d" data-v="stop" hidden>Dừng</button><button class="p" data-v="now">Quét ngay</button></div>
-  <section class="c" id="nk"><ul class="nk" id="log"></ul></section>
-  <section class="c" id="ms"></section>
-  <details class="c"><summary>Cài đặt máy này</summary>
-    <label>Tên máy<input type="text" id="ten" maxlength="40" placeholder="Ví dụ: Máy kho"></label>
-    <label class="t"><input type="checkbox" id="mo"><span>Cho máy này chạy</span></label>
-    <label>Cách chạy<select id="kieu"><option value="khung">Chạy ngầm, không mở tab</option><option value="tab">Dùng 1 tab ghim (khi chạy ngầm bị lỗi)</option></select></label>
-    <div class="h" style="margin-top:12px"><button class="p" data-v="chinh">Đặt làm máy chính</button><button class="p" data-v="dp">Cài đặt gán đơn</button></div>
-    <p style="margin:10px 0 0"><small>Cài đặt gán đơn nằm trên trang Điều phối, sửa ở máy nào cũng dùng chung.</small></p>
-  </details>
-  <small id="pb" style="text-align:center"></small>
-</main><script src="bang.js"></script></html>
+<body>
+<div id="tr">
+  <div class="dau">
+    <div class="hang"><img src="icon128.png" alt=""><div><h1 id="td">Đang xem…</h1><p><i class="cham" id="ch"></i><span id="tp"></span></p></div>
+      <button class="bt" data-v="cd" aria-label="Cài đặt máy này"><svg width="21" height="21" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div>
+    <div class="so" id="so"><div><b id="s2">--</b><span>Chưa gán</span></div><div><b id="s1">0</b><span>Đã gán</span></div><div><b id="s3">--:--</b><span>Quét tới</span></div></div>
+  </div>
+  <main>
+    <div class="len" id="bm" hidden><span id="bmt"></span><button class="chinh" data-v="cn">Cập nhật</button></div>
+    <div class="bao d" id="dn" hidden><b>MWG cần đăng nhập</b><p>Đăng nhập xong là máy tự chạy tiếp.</p><div class="nut"><button class="chinh" data-v="dn">Đăng nhập</button></div></div>
+    <div class="bao" id="quyen" hidden><b>Còn 1 bước cài đặt</b><p>Mở trang chi tiết, bật “Cho phép tập lệnh người dùng” rồi quay lại đây.</p><div class="nut"><button class="chinh" data-v="ct">Mở trang chi tiết</button></div></div>
+    <div class="bao" id="cho" hidden><b>Chưa có cài đặt gán đơn</b><p>Đang dùng script Tampermonkey thì mở trang Điều phối 1 lần, cài đặt cũ tự chuyển sang.</p><div class="nut"><button class="chinh" data-v="dp">Mở Điều phối</button><button class="phu" data-v="mh">Cài đặt mới</button></div></div>
+    <div class="bao" id="loi" hidden><b>Chưa kết nối được</b><p id="loit"></p></div>
+    <div class="nut" id="nut"><button class="chinh" id="bd" data-v="start"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>Bắt đầu</button><button class="phu dung" id="dg" data-v="stop" hidden><svg width="18" height="18" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Dừng</button><button class="phu" data-v="now"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg>Quét ngay</button></div>
+    <section id="nk"><h2>Vừa làm</h2><ul id="log"></ul></section>
+    <section id="ms"><h2>Các máy</h2><div id="msd"></div></section>
+  </main>
+</div>
+<div id="cd" hidden>
+  <div class="dau"><div class="hang"><button class="bt" data-v="ve" aria-label="Quay lại"><svg width="21" height="21" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div><h1>Cài đặt máy này</h1></div></div></div>
+  <main>
+    <div class="o"><label for="ten">Tên máy</label><input type="text" id="ten" maxlength="40" placeholder="Ví dụ: Máy kho"></div>
+    <label class="gat">Cho máy này chạy<input type="checkbox" id="mo" role="switch"></label>
+    <div class="o"><b>Cách chạy</b><div class="chon"><button data-k="khung">Chạy ngầm</button><button data-k="tab">1 tab ghim</button></div><p class="nho" id="kt"></p></div>
+    <div><button class="dong" data-v="dp">Cài đặt gán đơn<svg width="18" height="18" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button class="dong" data-v="chinh"><span id="mc">Đặt làm máy chính</span></button></div>
+    <p class="nho pb" id="pb"></p>
+  </main>
+</div>
+<script src="bang.js"></script></body></html>

@@ -19,7 +19,16 @@ async function may() {
 function boc(ds) {
   const goc = (location.ancestorOrigins || [])[0] || '', khung = self !== top;
   if (khung && !(location.ancestorOrigins.length === 1 && goc.startsWith('chrome-extension://'))) return;
+  const LOI = [], ghiLoi = x => { if (LOI.length < 14) LOI.push(String(x).slice(0, 220)); }, duong = u => { try { const x = new URL(u, location.href); return x.host + x.pathname; } catch (e) { return ''; } };
   if (khung) {
+    // Trang tự hỏi "mình có đang nằm trong trang khác không": trả lời là không
+    for (const [k, v] of [['parent', window], ['frameElement', null]]) try { Object.defineProperty(window, k, { configurable: true, get: () => v, set() {} }); } catch (e) {}
+    // Ghi lỗi kỹ thuật để dò khi trang không chịu chạy trong khung (chỉ tên lỗi, đường dẫn, mã trả về; không ghi nội dung)
+    addEventListener('error', e => ghiLoi(e.message ? 'js ' + e.message + ' @' + duong(e.filename) + ':' + e.lineno : 'tai ' + duong((e.target && (e.target.src || e.target.href)) || '')), true);
+    addEventListener('unhandledrejection', e => ghiLoi('hua ' + ((e.reason && e.reason.message) || e.reason)));
+    const mo = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function (m, u) { this.addEventListener('loadend', () => { if (!this.status || this.status >= 400) ghiLoi('xhr ' + this.status + ' ' + duong(u)); }); return mo.apply(this, arguments); };
+    const nap = window.fetch; window.fetch = (...a) => nap.apply(window, a).then(x => { if (!x.ok) ghiLoi('fetch ' + x.status + ' ' + duong(x.url)); return x; }, e => { ghiLoi('fetch 0 ' + duong((a[0] && a[0].url) || a[0]) + ' ' + e.message); throw e; });
     // Khung ẩn không được vẽ: các tín hiệu gắn với khung hình không bao giờ tới, thay bằng đồng hồ
     const st = setTimeout.bind(window), so = new Map(); let n = 0;
     window.requestAnimationFrame = f => { const i = ++n; so.set(i, st(() => { so.delete(i); f(performance.now()); }, 16)); return i; };
@@ -83,6 +92,15 @@ function boc(ds) {
       try { x.f(G); } catch (e) { console.error('[58250]', e); }
     });
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', lam, { once: true }); else lam();
+    if (d.vai === 'may' && location.pathname.startsWith('/Delivery/CoordinateDeliveryList')) kham();
+  }
+  /** Trang Điều phối có nạp đủ không: có nút Tìm kiếm + danh sách kho */
+  function kham() {
+    const t0 = Date.now(), q = s => document.querySelector(s), h = setInterval(() => {
+      const ds = q('#ddlOutputStoreID'), nut = !!q('[ng-click="PMSaleOrderGetAllByDelivery()"]'), ok = nut && !!ds && ds.options.length > 1;
+      if (!ok && Date.now() - t0 < 45000) return; clearInterval(h);
+      gui({ t: 'kham', ok, d: ok ? { ms: Date.now() - t0 } : { khung, tieuDe: document.title.slice(0, 80), xong: document.readyState, nut, oKho: ds ? ds.options.length : -1, ng: !!window.angular, jq: !!window.jQuery, app: !!q('[ng-app],.ng-scope'), chu: (document.body ? document.body.innerText : '').length, khungCon: document.querySelectorAll('iframe').length, script: document.scripts.length, rong: innerWidth, loi: LOI } });
+    }, 1000);
   }
 }
 
@@ -105,7 +123,7 @@ async function dangKy() {
 }
 const coQuyen = async () => { try { await chrome.userScripts.getScripts(); return true; } catch (e) { return false; } };
 
-/* ---------- khung ẩn / tab dự phòng ---------- */
+/* ---------- khung ẩn / cửa sổ thu nhỏ / tab ghim ---------- */
 async function coKhung() { return (await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] })).length > 0; }
 async function luatKhung() {
   // Chỉ gỡ lệnh cấm nhúng cho khung ẩn của tiện ích (tabId -1), tab của người dùng giữ nguyên
@@ -113,8 +131,28 @@ async function luatKhung() {
     action: { type: 'modifyHeaders', responseHeaders: ['x-frame-options', 'content-security-policy'].map(header => ({ header, operation: 'remove' })) },
     condition: { requestDomains: MIEN, resourceTypes: ['sub_frame'], tabIds: [-1] } }] });
 }
-async function mayTab() { const id = await layP('tab', 0); if (!id) return null; try { return await chrome.tabs.get(id); } catch (e) { return null; } }
+async function mayTab(k = 'tab') { const id = await layP(k, 0); if (!id) return null; try { return await chrome.tabs.get(id); } catch (e) { return null; } }
+async function dongTab(k = 'tab') { const t = await mayTab(k); if (t) await chrome.tabs.remove(t.id).catch(() => 0); await P.remove(k); }
+/** Trang MWG không chịu chạy trong khung ẩn (đã khám 2 lần) thì chạy ở 1 cửa sổ thu nhỏ; bản mới của tiện ích thì thử lại khung ẩn */
+const cachChay = async m => m.kieu === 'tab' ? 'tab' : (await lay('hong', '')) === PB ? 'cua' : 'khung';
+async function moCua(k, url) {
+  const w = await chrome.windows.create({ url, type: 'popup', state: 'minimized', focused: false }), t = (w.tabs || [])[0] || (await chrome.tabs.query({ windowId: w.id }))[0];
+  if (w.state !== 'minimized') await chrome.windows.update(w.id, { state: 'minimized' }).catch(() => 0);
+  await P.set({ [k]: t.id }); await chrome.tabs.update(t.id, { autoDiscardable: false }).catch(() => 0);
+}
+/** Mở lại Chrome có thể hiện lại cửa sổ thu nhỏ của lần trước: đóng đi, máy tự mở cái mới */
+async function donCua() {
+  for (const w of await chrome.windows.getAll({ populate: true, windowTypes: ['popup'] })) if (w.tabs.length === 1 && [DP, PC].some(u => (w.tabs[0].url || w.tabs[0].pendingUrl || '').startsWith(u))) await chrome.windows.remove(w.id).catch(() => 0);
+}
 async function chay(kieu, lich, moi) {
+  if (kieu === 'cua') {
+    if (await coKhung()) await chrome.offscreen.closeDocument().catch(() => 0);
+    const t = await mayTab(); if (t && moi) { await P.set({ tao: Date.now() }); await chrome.tabs.update(t.id, { url: DP }); }
+    if (!t) { await P.set({ tao: Date.now() }); await moCua('tab', DP); }
+    if (!lich) await dongTab('tabL'); else if (!(await mayTab('tabL'))) await moCua('tabL', PC);
+    return;
+  }
+  await dongTab('tabL');
   if (kieu === 'tab') {
     const t = await mayTab();
     if (!t) { const n = await chrome.tabs.create({ url: DP, active: false, pinned: true }); await P.set({ tab: n.id, tao: Date.now() }); }
@@ -128,7 +166,7 @@ async function chay(kieu, lich, moi) {
 }
 async function ngung() {
   if (await coKhung()) await chrome.offscreen.closeDocument().catch(() => 0);
-  const t = await mayTab(); if (t) { await chrome.tabs.remove(t.id).catch(() => 0); await P.remove('tab'); }
+  await dongTab(); await dongTab('tabL');
 }
 
 /* ---------- nhịp 30 giây ---------- */
@@ -174,7 +212,7 @@ async function motNhip() {
   if (r.lam && r.san && quyen) {
     const tao = await layP('tao', 0), chet = tao && Date.now() - Math.max(tao, nm.at || 0) > 180000;   // khung đứng im 3 phút thì dựng lại
     const thu = dn && Date.now() - Math.max(tao, dn) > 600000;                                          // chưa đăng nhập: 10 phút thử lại
-    await chay(m.kieu, !!r.xc, moi || chet || thu);
+    await chay(await cachChay(m), !!r.xc, moi || chet || thu);
   } else await ngung();
 }
 chrome.storage.onChanged.addListener(async (c, vung) => {
@@ -209,11 +247,22 @@ async function goiMang(o) {
   catch (e) { return e.name === 'TimeoutError' ? { het: 1 } : { loi: 1 }; }
 }
 async function trang(m, s) {
-  const tt = await layP('tt', {}), md = await may(), la = !!s.tab && s.tab.id === await layP('tab', 0), laMay = m.vai === 'may' || la;
+  const tt = await layP('tt', {}), md = await may(), la = !!s.tab && s.tab.id === await layP('tab', 0), laL = !!s.tab && s.tab.id === await layP('tabL', 0), laMay = m.vai === 'may' || la;
   const auth = /^authkey\./.test(m.host);
   if (laMay) { if (auth) { await P.set({ auth: Date.now() }); setTimeout(ktDn, 25000); } else { await P.remove('auth'); if (m.host.startsWith('logistic') && await lay('dn', 0)) { await L.set({ dn: 0 }); nhip(); } } }
-  else if (s.tab && !auth && m.host.startsWith('logistic') && await lay('dn', 0)) { await L.set({ dn: 0 }); await P.set({ tao: 0 }); const t = await layP('tt', {}); if (t.lam) await chay(md.kieu, false, true); nhip(); }   // vừa đăng nhập xong ở tab thường
-  return { san: !!tt.san || (await lay('rev', 0)) > 0, may: la, ten: md.ten };
+  else if (s.tab && !auth && m.host.startsWith('logistic') && await lay('dn', 0)) { await L.set({ dn: 0 }); await P.set({ tao: 0 }); const t = await layP('tt', {}); if (t.lam) await chay(await cachChay(md), false, true); nhip(); }   // vừa đăng nhập xong ở tab thường
+  return { san: !!tt.san || (await lay('rev', 0)) > 0, vai: la ? 'may' : laL ? 'lich' : '', ten: md.ten };
+}
+/** Kết quả khám trang Điều phối */
+async function kham(m) {
+  const md = await may(), cach = await cachChay(md);
+  if (m.ok) { await P.set({ kham: { ok: 1, at: Date.now() }, khamLan: 0 }); return; }
+  const lan = (await layP('khamLan', 0)) + 1; await P.set({ kham: { ok: 0, at: Date.now() }, khamLan: lan });
+  const c = await cauHinh();
+  if (lan < 4) await fetch(c.goc + '/api/cvql/may', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Cvql-Key': c.ma }, body: JSON.stringify({ kham: { ...m.d, cach, lan, pb: PB, cr: (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1] } }) }).catch(() => 0);
+  if (cach !== 'khung') return;
+  if (lan < 2) return chay('khung', false, true);
+  await L.set({ hong: PB }); await P.set({ khamLan: 0 }); await ngung(); await nhip();
 }
 /** Máy chạy đứng ở trang đăng nhập quá 25 giây = hết phiên */
 async function ktDn() { const a = await layP('auth', 0); if (a && Date.now() - a >= 24000 && !(await lay('dn', 0))) { await L.set({ dn: Date.now() }); nhip(); } }
@@ -224,7 +273,7 @@ async function lenh(t) {
 chrome.runtime.onMessage.addListener((m, s, tra) => {
   if (m.den) return;
   const V = {
-    trang: () => trang(m, s), xhr: () => goiMang(m.o), goi: async () => nhip(), lenh: () => lenh(m.x), nhip: () => nhip(),
+    trang: () => trang(m, s), kham: () => kham(m), xhr: () => goiMang(m.o), goi: async () => nhip(), lenh: () => lenh(m.x), nhip: () => nhip(),
     mo: async () => { if (/^https:\/\//.test(m.url)) await chrome.tabs.create({ url: m.url }); },
     dat: async () => { await L.set({ may: { ...(await may()), ...m.may } }); if (m.may.kieu) await ngung(); await nhip(); },
     chinh: async () => { const c = await cauHinh(); await fetch(c.goc + '/api/cvql/may', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Cvql-Key': c.ma }, body: JSON.stringify({ chinh: (await may()).id }) }); await nhip(); },
@@ -234,5 +283,6 @@ chrome.runtime.onMessage.addListener((m, s, tra) => {
 });
 const batDau = () => { chrome.alarms.create('nhip', { periodInMinutes: 0.5 }); nhip(); };
 chrome.alarms.onAlarm.addListener(async () => { await ktDn(); nhip(); });
-chrome.runtime.onStartup.addListener(async () => { await L.set({ dn: 0 }); batDau(); }); chrome.runtime.onInstalled.addListener(batDau);
+chrome.runtime.onStartup.addListener(async () => { await L.set({ dn: 0 }); await donCua().catch(() => 0); batDau(); });
+chrome.runtime.onInstalled.addListener(async () => { await donCua().catch(() => 0); batDau(); const v = await lay('vuaLen'); if (v) { await L.remove('vuaLen'); await chrome.tabs.create({ url: chrome.runtime.getURL('capnhat.html') }); } });
 chrome.alarms.get('nhip').then(a => { if (!a) batDau(); });

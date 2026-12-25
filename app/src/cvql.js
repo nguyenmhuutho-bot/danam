@@ -50,8 +50,9 @@ export function cvqlRoutes(H) {
   return {
     /** Link cài + tự cập nhật script (Tampermonkey gọi). Nội dung script chỉ nằm trong kv cvql_src, không nằm trong repo */
     _userscript: async (env, req, url) => {
-      const m = /^\/api\/cvql\/s\/([0-9a-f]{20,64})\/(cvql\.user\.js|tienich\.zip)$/.exec(url.pathname);
+      const m = /^\/api\/cvql\/s\/([0-9a-f]{20,64})\/(cvql\.user\.js|tienich\.zip|tienich\.json)$/.exec(url.pathname);
       if (!m || m[1] !== (await kvGet(env, 'cvql_key'))) return new Response('Link không đúng hoặc đã đổi mã. Lấy link mới trong app › Menu › Cài đặt › CVQL.', { status: 403, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      if (m[2] === 'tienich.json') return new Response(await MC.goi(env, url.origin, m[1], await H.lichKey(env), true), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
       if (m[2] === 'tienich.zip') return new Response(await MC.goi(env, url.origin, m[1], await H.lichKey(env)), { headers: { 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="58250-AI-' + VO_VER + '.zip"', 'Cache-Control': 'no-store' } });
       const js = await kvGet(env, 'cvql_src');
       if (!js) return new Response('Chưa có script.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });

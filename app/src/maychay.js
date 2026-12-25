@@ -3,9 +3,10 @@
 // Máy đang làm im quá 150 giây (tắt máy, mất mạng) hoặc hết đăng nhập thì máy khác thay; tiện ích tự ngưng ở giây 100.
 // Cài đặt + trạng thái dùng chung ở bảng cvql_kho (migration 0033), đi cùng lượt báo.
 const SONG = 150000;
-export const VO_VER = '1.0.1';     // = version trong public/ti-manifest.json; sửa phần vỏ thì tăng cả 2
+export const VO_VER = '1.1.0';     // = version trong public/ti-manifest.json; sửa phần vỏ thì tăng cả 2
 export const LICH_VER = '1.7';     // = @version script lịch trong lich.js; sửa script lịch thì tăng cả 2
-const VO = ['manifest.json', 'nen.js', 'cau.js', 'khung.html', 'khung.js', 'bang.html', 'bang.js', 'icon16.png', 'icon32.png', 'icon48.png', 'icon128.png'];
+const CHU = { 'chu400.ttf': 'bvn400.ttf', 'chu700.ttf': 'bvn700.ttf' };   // font dùng chung với báo giá
+const VO = ['manifest.json', 'nen.js', 'cau.js', 'khung.html', 'khung.js', 'bang.html', 'bang.js', 'capnhat.html', 'capnhat.js', 'chu400.ttf', 'chu700.ttf', 'icon16.png', 'icon32.png', 'icon48.png', 'icon128.png'];
 
 /** Chọn máy làm: còn báo + cho phép chạy; ưu tiên còn đăng nhập, rồi máy chính, rồi máy đang làm */
 export function chonMay(ds, chinh, chu, now) {
@@ -61,6 +62,7 @@ export function mayChay({ kvGet, kvSet, notify, fail, nowInfo_ }) {
     },
     async nhip(env, b) {
       if (b.hoi) return { ok: true, may: await this.dangLam(env) };
+      if (b.kham) { const s = JSON.stringify(b.kham); if (s.length < 6000) await kvSet(env, 'cvql_kham', [{ at: now(), ...b.kham }, ...((await kvGet(env, 'cvql_kham')) || [])].slice(0, 6)); return { ok: true }; }
       if (b.chinh) return this.chinh(env, { chinh: b.chinh });
       const id = clip(b.id, 20); if (!/^[0-9a-f-]{6,20}$/.test(id)) fail(400, 'Thiếu mã máy.');
       const t = now(), ds = (await kvGet(env, 'cvql_may')) || {}, cu = ds[id] || {}, h = new Date(t + 7 * 36e5).getUTCHours();
@@ -93,10 +95,12 @@ export function mayChay({ kvGet, kvSet, notify, fail, nowInfo_ }) {
     /** Lần đầu: script Tampermonkey đang chạy gửi cài đặt lên để tiện ích dùng tiếp, có rồi thì thôi */
     async nap(env, b) { if (await coKho(env)) return { ok: true, co: 1 }; return { ok: true, n: await ghiKho(env, { ...(b.ds || {}), daCai: 1 }, 'tm', true) }; },
     /** Gói tiện ích kèm sẵn mã của cửa hàng */
-    async goi(env, origin, ma, lich) {
+    async goi(env, origin, ma, lich, json) {
       const lay = async f => new Uint8Array(await (await env.ASSETS.fetch(new Request('https://a/' + f))).arrayBuffer()), e = new TextEncoder();
-      const tep = await Promise.all(VO.map(async f => ['58250-AI/' + f, await lay('ti-' + f)]));
+      const tep = await Promise.all(VO.map(async f => ['58250-AI/' + f, await lay(CHU[f] || 'ti-' + f)]));
       tep.push(['58250-AI/cauhinh.json', e.encode(JSON.stringify({ goc: origin, ma, lich }))]);
+      // Nút Cập nhật trong tiện ích: cùng bộ tệp, dạng JSON
+      if (json) return JSON.stringify({ ver: VO_VER, tep: Object.fromEntries(tep.map(([t, d]) => { let s = ''; for (let i = 0; i < d.length; i += 8192) s += String.fromCharCode(...d.subarray(i, i + 8192)); return [t.split('/')[1], btoa(s)]; })) });
       return zip(tep);
     }
   };
