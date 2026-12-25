@@ -11,23 +11,18 @@ function nhatKy(L) {
   }
   return ra;
 }
-const PCA = 'https://office.thegioididong.com/quan-ly-phan-ca', TICH = '<svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-/** 4 bước phải xong lần lượt thì máy mới gán đơn. s: x xong · g đang làm · k kẹt · c chờ; d = dòng ngắn dưới mốc; l, m, v, n = hộp báo kẹt (tiêu đề, cách xử lý, nút) */
-function cacBuoc(g, tt, kham, nm, chay, hong) {
-  const n = new Date(), ngay = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
-  const pc = g['g:phanca'] || {}, ca = ((pc.days || {})[ngay] || []).length, loiCa = String(g['g:phancaErr'] || ''), canCa = g['g:usePC'] !== false, dangCa = /phân ca/.test(nm.t || ''), dh = g.dnh || {}, hetL = dh.l && !dh.l.s, hetO = canCa && dh.o && !dh.o.s && !ca, kho = 'kho ' + (g['g:kho'] || '1896');
-  const B = [
-    g.dn || hetL || hetO ? { s: 'k', d: hetL || g.dn ? 'Chưa vào' : 'Còn thiếu', l: 'Cần đăng nhập ' + (hetL || g.dn ? 'Điều phối' : '') + ((hetL || g.dn) && hetO ? ' và ' : '') + (hetO ? 'Phân ca' : ''), m: 'Đăng nhập xong là máy tự làm tiếp.', nut: (hetL || g.dn ? [['dn', 'Mở Điều phối']] : []).concat(hetO ? [['dnc', 'Mở Phân ca']] : []) } : (dh.l && dh.l.s) || (kham && kham.ok) ? { s: 'x', d: 'Đã vào' } : { s: 'g', d: 'Đang xem' },
-    kham && kham.ok ? { s: 'x', d: hoa(kho) } : kham ? { s: 'k', d: 'Chưa nạp', l: 'Trang Điều phối chưa nạp được', m: 'Không thấy ' + kho + '. Máy đang tự thử lại.', v: 'dp', n: 'Mở trang để xem' } : { s: 'g', d: 'Đang mở' },
-    !canCa ? { s: 'x', d: 'Thêm tay' } : dangCa ? { s: 'g', d: 'Đang đọc' } : ca ? { s: 'x', d: ca + ' người' }
-      : /đăng nhập/i.test(loiCa) ? { s: 'k', d: 'Hết phiên', l: 'Trang phân ca cần đăng nhập', m: 'Đăng nhập xong là máy tự lấy ca.', v: 'dnc', n: 'Đăng nhập' }
-        : loiCa ? { s: 'k', d: 'Chưa đọc được', l: 'Chưa lấy được ca hôm nay', m: 'Có ca thì máy mới gán đơn.', v: 'pc', n: 'Lấy lại ca' } : { s: 'g', d: 'Chưa lấy' },
-    !chay ? { s: 'c', d: 'Đang dừng' } : hong ? { s: 'k', d: 'Quét lỗi', l: 'Lần quét gần nhất bị lỗi', m: 'Máy sẽ tự thử lại.', v: 'now', n: 'Quét lại ngay' } : { s: 'x', d: g['g:dryRun'] ? 'Chạy thử' : 'Đang trực' }];
-  ['Đăng nhập', 'Điều phối', 'Lấy ca', 'Gán đơn'].forEach((t, j) => { B[j].t = t; });
-  // Bước trước chưa xong thì bước sau chỉ chờ
-  let i = B.findIndex(b => b.s !== 'x'); if (i < 0) i = 4;
-  B.forEach((b, j) => { if (j > i && !(j === 2 && b.s === 'x')) { b.s = 'c'; b.d = 'Chờ'; } });
-  return { B, i };
+const TICH = '<svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+/** 4 nơi đăng nhập, kèm luôn kết quả lấy được ở đó. s: x xong · g đang xem · k kẹt; d = dòng ngắn dưới mốc. Trả thêm hộp báo kẹt {l tiêu đề, m cách xử lý, v nút, n chữ nút} */
+function cacNoi(g, kham, nm, hong) {
+  const pc = g['g:phanca'] || {}, ca = ((pc.days || {})[new Date().toLocaleDateString('sv')] || []).length, loiCa = String(g['g:phancaErr'] || ''), canCa = g['g:usePC'] !== false, D = g.dnh || {}, kho = 'kho ' + (g['g:kho'] || '1896');
+  const N = [['l', 'Điều phối'], ['o', 'Phân ca'], ['c', 'Công'], ['k', 'Kiểm quỹ']].map(([h, t]) => ({ h, t, ...((h === 'l' && g.dn) || (D[h] && !D[h].s) ? { s: 'k', d: 'Chưa vào', cv: 1 } : !D[h] ? { s: 'g', d: 'Đang xem' } : { s: 'x', d: 'Đã vào' }) })), [L, O] = N;
+  if (L.s === 'x') Object.assign(L, kham && kham.ok ? { d: hoa(kho) } : kham ? { s: 'k', d: 'Chưa nạp' } : { s: 'g', d: 'Đang mở' });
+  if (O.s === 'x' && canCa) Object.assign(O, /phân ca/.test(nm.t || '') ? { s: 'g', d: 'Đang đọc' } : ca ? { d: ca + ' người' } : loiCa ? { s: 'k', d: 'Chưa có ca' } : { s: 'g', d: 'Chờ lấy ca' });
+  const cv = N.filter(x => x.cv), ket = cv.length ? { l: 'Cần đăng nhập ' + cv.map(x => x.t).join(', '), m: 'Đăng nhập xong nơi này, máy tự qua nơi kế.', v: 'az', n: 'Đăng nhập' }
+    : L.s === 'k' ? { l: 'Trang Điều phối chưa nạp được', m: 'Không thấy ' + kho + '. Máy đang tự thử lại.', v: 'dp', n: 'Mở trang để xem' }
+      : O.s === 'k' ? { l: 'Chưa lấy được ca hôm nay', m: 'Có ca thì máy mới gán đơn.', v: 'pc', n: 'Lấy lại ca' }
+        : hong ? { l: 'Lần quét gần nhất bị lỗi', m: 'Máy sẽ tự thử lại.', v: 'now', n: 'Quét lại ngay' } : null;
+  return { N, ket, chan: [L, O].find(x => x.s !== 'x') };   // chan: chưa gán đơn được vì nơi này
 }
 /** 1 dãy mốc nối nhau: ds [{s, t dòng đậm, d dòng nhỏ, h chú thích, nay}], cot = số mốc mỗi hàng. Không đổi thì không vẽ lại (vòng xoay khỏi giật) */
 function veMoc(o, ds, cot, chuSo) {
@@ -70,20 +65,18 @@ function veDong(D) {
 }
 const veNut = (o, L) => { const k = JSON.stringify(L); if (o._k === k) return; o._k = k; o.replaceChildren(...L.map(([v, n]) => { const b = the('button', 'chinh', n); b.dataset.v = v; return b; })); };
 async function ve() {
-  const g = await chrome.storage.local.get(['g:running', 'g:dryRun', 'g:unSeen', 'g:nextScanAt', 'g:counts', 'g:logs', 'g:mayNhip', 'g:mayViec', 'g:phanca', 'g:phancaErr', 'g:usePC', 'g:kho', 'g:moc', 'g:interval', 'g:workOn', 'g:workFrom', 'g:workTo', 'g:cv_cfg', 'g:cv_report_cong', 'g:cv_report_tien', 'g:cv_report_maycu', 'dn', 'dnh', 'may']), { tt = {}, kham } = await chrome.storage.session.get(['tt', 'kham']);
+  const g = await chrome.storage.local.get(['g:running', 'g:dryRun', 'g:unSeen', 'g:nextScanAt', 'g:counts', 'g:logs', 'g:mayNhip', 'g:mayViec', 'g:phanca', 'g:phancaErr', 'g:usePC', 'g:kho', 'g:moc', 'g:interval', 'g:workOn', 'g:workFrom', 'g:workTo', 'g:cv_cfg', 'g:cv_report_cong', 'g:cv_report_tien', 'g:cv_report_maycu', 'dn', 'dnh', 'may']), { tt = {}, kham, az } = await chrome.storage.session.get(['tt', 'kham', 'az']);
   const pb = chrome.runtime.getManifest().version, chay = !!g['g:running'], nm = g['g:mayNhip'] || {}, nay = new Date().toLocaleDateString('vi-VN'), un = g['g:unSeen'] || {}, may = g.may || {}, tenChu = (tt.chu && tt.chu.ten) || 'Máy khác', chua = tt.quyen === false || tt.san === false;
   const viec = nm.t || g['g:mayViec'], cho = tt.lam && !g.dn && !kham;   // trang MWG đang mở, chưa khám xong
   // Có chạy mà không quét được thì phải nói ra, không ghi "Đang gán đơn"
   const cuoi = String((g['g:logs'] || []).find(x => /\|(gan|un)\]/.test(x)) || ''), hong = !cho && tt.lam && chay && !g.dn && ((kham && !kham.ok) || (/Lỗi quét|Không kiểm tra được/.test(cuoi) && kham && cuoi.slice(1, 6) >= gio(kham.at)));
-  const { B, i } = cacBuoc(g, tt, kham, nm, chay, hong), ket = tt.lam && !chua && i < 3; $('buoc').hidden = chua || !tt.lam; if (!$('buoc').hidden) veMoc($('buoc'), B.map(b => ({ s: b.s, t: b.t, d: b.d })), 4, 1);
-  const kb = !$('buoc').hidden && B.find(b => b.s === 'k'); $('ket').hidden = !kb; if (kb) { $('kett').textContent = kb.l; $('ketd').textContent = kb.m; veNut($('ketn'), kb.nut || [[kb.v, kb.n]]); }
-  // Chưa chặn việc gán đơn nhưng việc sau sẽ kẹt: nhắc trước
-  const dh = g.dnh || {}, sau = [['o', 'dnc', 'Phân ca'], ['c', 'dnq', 'Công, Máy cũ'], ['k', 'dnk', 'Kiểm quỹ']].filter(x => dh[x[0]] && !dh[x[0]].s && !(kb && kb.nut && kb.nut.some(y => y[0] === x[1])));
-  $('dnc').hidden = chua || !sau.length; if (sau.length) { $('dnct').textContent = 'Chưa đăng nhập ' + sau.map(x => x[2]).join(' và '); veNut($('dncn'), sau.map(x => [x[1], sau.length > 1 ? x[2] : 'Đăng nhập ' + x[2]])); }
+  const { N, ket: kb, chan } = cacNoi(g, kham, nm, hong), ket = tt.lam && !chua && chan, du = N.filter(x => !x.cv && x.s !== 'g').length;
+  $('dn').hidden = chua || !tt.lam; if (!$('dn').hidden) { veMoc($('buoc'), N.map(b => ({ s: b.s, t: b.t, d: b.d })), 4); $('dns').textContent = N.some(x => x.cv) ? 'Còn thiếu ' + N.filter(x => x.cv).length + ' nơi' : du === 4 ? 'Đủ 4 nơi' : 'Đang xem'; $('dns').className = N.some(x => x.cv) ? 'thieu' : du === 4 ? 'du' : ''; }
+  $('ket').hidden = $('dn').hidden || !kb; if (kb) { $('kett').textContent = kb.l; $('ketd').textContent = kb.m; veNut($('ketn'), [[kb.v, kb.n]]); }
   $('tl').hidden = chua; if (!chua) veDong(cacDong(g, tt, nay, chay));
-  $('td').textContent = chua ? 'Chưa cài xong' : tt.lam ? (ket ? (B[i].s === 'k' ? 'Chưa gán được đơn' : 'Đang chuẩn bị') : hong ? 'Chưa quét được đơn' : chay ? (g['g:dryRun'] ? 'Đang chạy thử' : 'Đang gán đơn') : 'Đã dừng') : tt.chu ? tenChu + ' đang chạy' : may.mo === 0 ? 'Máy này đang tắt' : 'Đang khởi động';
-  $('tp').textContent = chua ? 'Làm nốt bước dưới đây' : tt.lam ? (ket ? (B[i].s === 'k' ? 'Kẹt ở bước ' : 'Đang làm bước ') + (i + 1) + '/4' : hong ? 'Đang tự thử lại' : hoa(viec) || (chay ? 'Đang trực' : 'Vẫn nhận lệnh từ app')) : tt.chu ? 'Máy kia tắt thì máy này thay' : '';
-  $('ch').className = 'cham ' + (hong || (ket && B[i].s === 'k') ? 'd' : chua || tt.loi || ket ? 'v' : tt.lam && chay ? 'x' : '');
+  $('td').textContent = chua ? 'Chưa cài xong' : tt.lam ? (az && az.bd ? 'Chờ đăng nhập đủ 4 nơi' : ket ? (ket.s === 'k' ? 'Chưa gán được đơn' : 'Đang chuẩn bị') : hong ? 'Chưa quét được đơn' : chay ? (g['g:dryRun'] ? 'Đang chạy thử' : 'Đang gán đơn') : 'Đã dừng') : tt.chu ? tenChu + ' đang chạy' : may.mo === 0 ? 'Máy này đang tắt' : 'Đang khởi động';
+  $('tp').textContent = chua ? 'Làm nốt bước dưới đây' : tt.lam ? (az && az.bd ? 'Đủ là tự bắt đầu' : ket ? (ket.s === 'k' ? 'Kẹt ở ' : 'Đang mở ') + ket.t : hong ? 'Đang tự thử lại' : hoa(viec) || (chay ? 'Đang trực' : 'Vẫn nhận lệnh từ app')) : tt.chu ? 'Máy kia tắt thì máy này thay' : '';
+  $('ch').className = 'cham ' + (hong || (ket && ket.s === 'k') ? 'd' : chua || tt.loi || ket ? 'v' : tt.lam && chay ? 'x' : '');
   $('quyen').hidden = tt.quyen !== false; $('cho').hidden = tt.san !== false; $('loi').hidden = !tt.loi; $('loit').textContent = tt.loi || '';
   $('tm').hidden = chua || g.dn || tt.nap !== 0;
   $('so').hidden = $('nut').hidden = chua;
@@ -93,20 +86,16 @@ async function ve() {
   const L = nhatKy(g['g:logs'] || []); $('nk').hidden = chua || !L.length;
   $('log').replaceChildren(...L.map(x => { const li = the('li', x.d ? 'd' : ''), s = the('span', '', x.c); s.title = x.c; li.append(the('time', '', x.g), s); return li; }));
   const ds = tt.may || [], toi = ds.find(m => m.id === may.id) || {}; $('ms').hidden = chua || ds.length < 2;   // chỉ có 1 máy thì khỏi liệt kê
-  $('msd').replaceChildren(...ds.map(m => { const d = the('div', 'may'); d.append(the('i', 'cham ' + (m.song && m.dn ? 'd' : m.lam ? 'x' : '')), the('b', '', m.ten + (m.id === may.id ? ' (máy này)' : '')), the('span', '', !m.song ? 'Tắt, ' + xa(m.cach) : m.dn ? 'Cần đăng nhập' : m.lam ? 'Đang chạy' : m.mo ? 'Đang chờ' : 'Không cho chạy')); return d; }));
+  $('msd').replaceChildren(...ds.map(m => { const d = the('div', 'may'); const t = the('div'); t.append(the('b', '', m.ten + (m.id === may.id ? ' (máy này)' : '')), the('span', '', !m.song ? 'Tắt, ' + xa(m.cach) : m.dn ? 'Cần đăng nhập' : m.lam ? 'Đang chạy' : m.mo ? 'Đang chờ, sẵn sàng thay' : 'Không cho chạy')); d.append(the('i', 'cham ' + (m.song && m.dn ? 'd' : m.lam ? 'x' : '')), t, the('em', m.chinh ? 'c1' : '', m.chinh ? 'Chính' : 'Phụ')); return d; }));
   if (document.activeElement !== $('ten')) $('ten').value = may.ten || ''; $('mo').checked = may.mo !== 0;
-  const k = may.kieu || 'khung'; document.querySelectorAll('[data-k]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
-  $('kt').textContent = k === 'tab' ? 'Máy làm ở 1 tab ghim, đừng đóng tab đó.' : 'Máy làm ở 1 cửa sổ thu nhỏ, không chiếm tab nào. Lỡ đóng thì máy tự mở lại.';
   $('mc').textContent = toi.chinh ? 'Đang là máy chính' : 'Đặt làm máy chính'; $('mc').parentNode.disabled = !!toi.chinh;
   $('pb').textContent = 'Phiên bản ' + pb; $('bm').hidden = !tt.voMoi; $('bmt').textContent = 'Có bản mới ' + (tt.voMoi || '');
 }
 document.addEventListener('click', async e => {
-  const k = e.target.closest('[data-k]'); if (k) { await gui({ t: 'dat', may: { kieu: k.dataset.k } }); return ve(); }
   const b = e.target.closest('[data-v]'); if (!b) return; const v = b.dataset.v;
   if (v === 'cd' || v === 've') { $('tr').hidden = v === 'cd'; $('cd').hidden = v !== 'cd'; return; }
   b.disabled = true;
-  const noi = { dn: 'l', dnc: 'o', dnq: 'c', dnk: 'k' }[v];
-  if (noi) { const r = await gui({ t: 'dnMay', h: noi }); if (r && r.cho) { $('loi').hidden = false; $('loit').textContent = 'Máy đang làm dở việc cuối ngày, đợi xong rồi bấm lại.'; return; } }
+  if (v === 'az') await gui({ t: 'az' });
   else if (v === 'dp') await chrome.tabs.create({ url: DP });
   else if (v === 'ct') await chrome.tabs.create({ url: 'chrome://extensions/?id=' + chrome.runtime.id });
   else if (v === 'cn') await chrome.tabs.create({ url: chrome.runtime.getURL('capnhat.html') });
