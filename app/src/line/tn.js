@@ -2,6 +2,8 @@
 // hieu(câu, {staff, tagged, now, ctx, gt}) → {k: 'xem'|'loc'|'mon'|'nv'|'doi'|'gt'|'lenh'|'gui'|'gan'|'duyet'|'nhac'|'huy'|'hoilai', …} hoặc null (nhờ AI đọc, xem ai.js).
 import { fold, norm, parseStaff, parseDue, findDay } from './core.js';
 import { hieuHd } from './hd.js';
+import { hieuSo } from './pt.js';
+import { addDays_ } from '../gas/core.js';
 
 const GTW = '(?:giai trinh|phan hoi|tra loi|giai thich|bao cao lai|bao lai|rep)';
 /** Câu đòi trả lời */
@@ -190,6 +192,8 @@ export function hieu(raw, o) {
   if (mem && !new RegExp('giai trinh|vi sao|tai sao|ly do').test(s0)) { s = s0.slice(mem[0].length); t = t.slice(mem[0].length > t.length ? 0 : mem[0].length); }
   else if (!veKhach) { const d = catDoi(goc, now); if (d.doi) { doi = true; due = d.due; t = d.rest; s = norm(t).replace(/[,;!?]+/g, ' ').replace(/\s+/g, ' ').trim(); } }
   const ng = ngayOf(s, now && now.date), fd = now ? findDay(t, now.date) : null, P = /bao gia|so nhac|nhac viec|dinh ky|ke hoach|gop y/.test(s) ? null : phanTram(s), kq = r => Object.assign(r, doi ? { doi: 1, due, nd: r.nd || t } : {});
+  // câu phân tích: ngành hàng, còn thiếu, dự kiến tối nay, môn cần đẩy, so 2 ngày / 2 bạn, nhiều ngày
+  const pt = doi && co ? null : hieuSo(s, N, P, now); if (pt && (!doi || pt.cd === 'conthieu' || pt.cd === 'nhieungay')) return kq(pt);
   // thi đua 1 môn: "thi đua máy lạnh ai còn 0%"
 const sm = s.replace(/\b(sieu thi|nhan vien)\b/g, 'nv');
   if ((m = /(?:thi dua|\bmon)\s+(.+?)(?=\s+(?:ai|ban nao|nhung ai|con|duoi|tren|chua|hom|thang|thi)\b|$)/.exec(sm)) && (m[1] = m[1].replace(PHUMON, ' ').replace(/\s+/g, ' ').trim()) && !/^(ai|con|duoi|tren|chua|hom|thang|nhan vien|nv|sao|the nao|cua|toi dau|dat)\b/.test(m[1]) && !co) { const z = /(\d{1,3})\s*%/.exec(s); return kq({ k: 'mon', mon: m[1], op: /tren|hon|dat\b/.test(s) && !/chua|duoi/.test(s) ? '>' : '<', so: z ? (+z[1] || 1) : /chua ban|bang 0|con 0/.test(s) ? 1 : 100 }); }
@@ -216,6 +220,8 @@ const sm = s.replace(/\b(sieu thi|nhan vien)\b/g, 'nv');
   if (ctx && (m = /^(?:the\s+)?con\s+(.+)$|^(hom qua|thang nay|hom nay|mai|ngay mai)(?: thi sao| sao)?$/.exec(s))) {
     const x = (m[1] || m[2]).replace(/\s*(thi sao|sao|the nao)$/, ''), g = ngayOf(x);
     if (ctx.k === 'loc' && (!chuDe(x) || /^(thang nay|hom nay|luy ke)$/.test(x))) return { k: 'loc', d: fd && g === 'nay' ? fd.date : g, op: ctx.op, so: ctx.so };
+    if (ctx.cd === 'nganh' && !hieuSo(x, { ten: [] }, null, now)) return { k: 'xem', cd: 'nganh', a: '', d: g === 'thang' ? 'thang' : g === 'qua' ? addDays_(now.date, -1) : fd && fd.date < now.date ? fd.date : now.date };
+    if (ctx.cd === 'conthieu' && /^(thang nay|hom nay)$/.test(x)) return { k: 'xem', cd: 'conthieu', a: '', ky: g === 'thang' ? 'thang' : 'nay' };
     if (ctx.cd === 'lich') return { k: 'xem', cd: 'lich', a: x };
     if (/^hom qua$/.test(x) && (ctx.cd === 'realtime' || ctx.cd === 'cuoingay')) return { k: 'loc', d: 'qua', op: 'het', so: 0 };
     if (/^thang/.test(x) && ctx.cd === 'realtime') return { k: 'xem', cd: 'doso', a: '' };

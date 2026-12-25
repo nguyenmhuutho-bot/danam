@@ -2,7 +2,7 @@
 // AI chỉ trả về tên việc + phần trích từ câu. docAi() kiểm lại tên người, mã số, giờ hạn, nội dung với dữ liệu thật rồi mới đổi sang dạng o của lam(). Ngoài danh sách = từ chối.
 import { norm, fold, dm, dueTxt, nm } from './core.js';
 import { timTen } from './tn.js';
-import { addDays_, dateLabel_ } from '../gas/core.js';
+import { addDays_, dateLabel_, isoDow_ } from '../gas/core.js';
 import { HOI } from './so.js';
 import { HD } from './hd.js';
 
@@ -86,6 +86,10 @@ export function docAi(r, q, E) {
     if (muc === 'doso' && ten.length) return { k: 'nv', ten };
     if (muc === 'lich') o.a = ten.length ? ten[0] + (ng === 'tuan sau' ? ' tuần sau' : '') : /^tuan/.test(ng) ? ng : iso ? iso.slice(8) + '/' + iso.slice(5, 7) : '';
     if (muc === 'vipham' || muc === 'tuongtac') o.a = muc === 'vipham' && ten.length ? ten[0] + (ng === 'tuan' ? ' tuan' : '') : ng === 'hom qua' ? 'homqua' : ng === 'hom nay' ? 'homnay' : /^(tuan|tuan truoc|thang truoc)$/.test(ng) ? ng : '';
+    if (muc === 'soban' && ten.length < 2) return HL('So những bạn nào với nhau?');
+    if (muc === 'nganh') o.d = /^thang/.test(ng) ? 'thang' : iso && iso <= now.date ? iso : now.date; if (muc === 'conthieu') o.ky = /^thang/.test(ng) ? 'thang' : 'nay';
+    if (muc === 'sosanh') { o.d = now.date; o.d2 = iso && iso < now.date ? iso : addDays_(now.date, -1); }
+    if (muc === 'nhieungay') { const t2 = addDays_(now.date, 1 - isoDow_(now.date)), tr = ng === 'tuan truoc'; Object.assign(o, { tu: tr ? addDays_(t2, -7) : t2, den: tr ? addDays_(t2, -1) : now.date, nhan: tr ? 'TUẦN TRƯỚC' : 'TUẦN NÀY', op: r.op === 'top' || r.op === 'bot' ? r.op : 'het', so: r.op === 'top' || r.op === 'bot' ? Math.min(40, so || 3) : 0 }); }
     if (muc === 'phancong') o.a = ng === 'tuan sau' ? 'sau' : iso; if (muc === 'tuan') o.a = ng === 'tuan truoc' ? 'truoc' : ''; return o;
   };
   if (v === 'xem') return xem() || HL('Muốn xem mục nào? Nói "em làm được gì" để xem các mục.');
@@ -94,7 +98,7 @@ export function docAi(r, q, E) {
   if (v === 'mo') return co(MO, muc) ? { k: 'mo', m: muc } : { k: 'ngoai' };
   if (v === 'giaitrinh') {
     if (ten.length) return { k: 'doi', ten, due, nd: ndOk ? nd : C.nd || q, so: 0 }; if (nhom) return { k: 'doi', nhom, due, nd: ndOk ? nd : q };
-    const o = r.op ? loc() : xem(); if (o && o.k === 'hoilai') return o; return o && (o.k === 'loc' || o.k === 'xem') && ['lich', 'phancong', 'tuan', 'gopy', 'kehoach', 'vtb', 'viec', 'tuongtac', 'danam', 'ctnv', 'duyet', 'bg'].indexOf(o.cd) < 0 ? Object.assign(o, { doi: 1, due, nd: ndOk ? nd : q }) : HL('Cần bạn nào giải trình?');
+    const o = r.op ? loc() : xem(); if (o && o.k === 'hoilai') return o; return o && (o.k === 'loc' || o.k === 'xem') && ['lich', 'phancong', 'tuan', 'gopy', 'kehoach', 'vtb', 'viec', 'tuongtac', 'danam', 'ctnv', 'duyet', 'bg', 'nganh', 'toinay', 'monday', 'sosanh', 'soban'].indexOf(o.cd) < 0 ? Object.assign(o, { doi: 1, due, nd: ndOk ? nd : q }) : HL('Cần bạn nào giải trình?');
   }
   if (v === 'xemgiaitrinh') { const act = ['chua', 'roi', 'tong', 'dong', 'bo'].indexOf(muc) >= 0 ? muc : 'tong'; if (act === 'bo') return ten.length ? { k: 'gt', act, ten } : HL('Bỏ qua bạn nào?'); return { k: 'gt', act }; }
   if (v === 'loi' || v === 'nhacnho') { if (!ten.length) return HL('Ghi cho bạn nào?'); if (!ndOk) return HL('Ghi ' + ten.join(', ') + ' lỗi gì?'); return { k: 'lenh', key: v === 'loi' ? 'loi' : 'nhac', args: nd, tg: ten, due }; }

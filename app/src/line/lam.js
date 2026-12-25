@@ -3,6 +3,7 @@
 import { nm, textMsg, sendMsgs, norm, short, dueTxt } from './core.js';
 import { the } from './the.js';
 import { XEM, loc, mon, nguoi, choDuyet, thuNgay } from './xem.js';
+import { PTCD } from './pt.js';
 import * as GT from './gt.js';
 import * as VP from './vp.js';
 import * as TB from './tb.js';
@@ -15,6 +16,7 @@ import { addDays_ } from '../gas/core.js';
 
 const TAG_MAX = 20, NHOMLENH = { quy: 'cv', don: 'cv', maycu: 'cv', cong: 'cv', cvql: 'cv', doso: 'so', realtime: 'so', cuoingay: 'so', ctnv: 'so', lich: 'lich', vipham: 'vp', tuongtac: 'tt', danam: 'tb', viec: 'giao' },
   LENHNHOM = { giao: 'giao', xong: 'giao', trienkhai: 'tb', xoatb: 'tb', xemtb: 'tb', chay: 'cv', anh: 'so', fbthem: 'fb', fbxem: 'fb', fbxoa: 'fb', xoaloi: 'vp', loi: 'vp', nhac: 'vp', tre: 'vp', xlkl: 'vp' };
+PTCD.forEach(k => { NHOMLENH[k] = 'so'; });
 export const TEN_CA = { all: 'cả siêu thị', now: 'các bạn đang trong ca', sang: 'ca sáng', toi: 'ca tối', nv: 'nhân viên', pg: 'PG', ca1: 'Ca 1', ca2: 'Ca 2', ca3: 'Ca 3', ca4: 'Ca 4', ca5: 'Ca 5', ca6: 'Ca 6' };
 
 /** Gắn các hàm trả lời vào ngữ cảnh: X.tag(chữ có nm()), X.tra(kết quả XEM, câu tag) */

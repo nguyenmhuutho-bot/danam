@@ -48,15 +48,16 @@ function dong(r) {
 
 export function the(k, c) {
   const rows = (k.rows || []).slice(0, 14), du = (k.rows || []).length - rows.length, L = [];
+  if (k.canh) L.push(B([T(k.canh, { size: '11px', weight: 'bold', color: MAU.v[0] })], { backgroundColor: MAU.v[1], cornerRadius: '7px', paddingAll: '5px', paddingStart: '8px', margin: '7px' }));
   if (k.note) L.push(T(k.note, { size: '11px', color: MUT, margin: '6px' }));
   if (k.o) for (let i = 0; i < k.o.length; i += 2) L.push(B(k.o.slice(i, i + 2).map(x => B([T(x[0], { size: '15px', weight: 'bold', color: MAU[x[2] || 'n'][0], adjustMode: 'shrink-to-fit', wrap: false }), T(x[1], { size: '10.5px', color: '#4A5468' })], { flex: 1, cornerRadius: '9px', paddingAll: '6px', paddingStart: '9px', backgroundColor: MAU[x[2] || 'n'][1] })), { layout: 'horizontal', spacing: '6px', margin: i ? '6px' : '7px' }));
   rows.forEach((r, i) => { if (i || k.o) L.push({ type: 'separator', color: '#EEF1F5', margin: i ? 'none' : '7px' }); L.push(dong(r)); });
   if (du > 0 || k.more) L.push({ type: 'separator', color: '#EEF1F5' }, T(k.more || 'và ' + du + ' ' + (k.dv || 'bạn') + ' nữa', { size: '10.5px', color: MUT, align: 'center', margin: '5px' }));
-  if (!L.length) L.push(T(k.trong || 'Không có gì cần xử lý.', { size: '12px', color: MUT, margin: '6px' }));
+  if (!L.length || k.trong && k.rows && !k.rows.length) L.push(T(k.trong || 'Không có gì cần xử lý.', { size: '12px', color: MUT, margin: '6px' }));
   const bt = (k.btns || []).slice(0, 2).filter(x => x.h || c.origin), b = { type: 'bubble', size: 'kilo', header: dau(k, c), body: B(L, { paddingStart: '12px', paddingEnd: '12px', paddingTop: '2px', paddingBottom: bt.length ? '4px' : '9px', backgroundColor: '#FFFFFF' }) };
   if (bt.length) b.footer = B(bt.map((x, i) => B([T(x.l, { size: '11.5px', weight: 'bold', align: 'center', color: i ? '#0B1B3F' : '#FFFFFF', wrap: false })], { flex: 1, cornerRadius: '8px', paddingAll: '7px', backgroundColor: i ? '#EEF1F7' : '#0B1B3F', action: x.h ? hoi(x.l, x.h) : { type: 'uri', label: x.l.slice(0, 20), uri: c.origin + (x.u || '/') } })), { layout: 'horizontal', spacing: '6px', paddingStart: '12px', paddingEnd: '12px', paddingTop: '3px', paddingBottom: '10px', backgroundColor: '#FFFFFF' });
   const alt = k.t + ': ' + k.big + (k.sub ? ' (' + k.sub + ')' : '');
-  return setFB({ type: 'flex', altText: alt.slice(0, 380), contents: b }, { type: 'text', text: [alt].concat(k.note || [], (k.o || []).map(x => x[1] + ': ' + x[0]), rows.map(r => '• ' + r.n + (r.v ? ': ' + r.v : '') + (r.s ? ' (' + r.s + ')' : '')), du > 0 ? 'và ' + du + ' nữa' : []).join('\n').slice(0, 4900) });
+  return setFB({ type: 'flex', altText: alt.slice(0, 380), contents: b }, { type: 'text', text: [alt].concat(k.canh || [], k.note || [], (k.o || []).map(x => x[1] + ': ' + x[0]), rows.map(r => '• ' + r.n + (r.v ? ': ' + r.v : '') + (r.s ? ' (' + r.s + ')' : '')), du > 0 ? 'và ' + du + ' nữa' : []).join('\n').slice(0, 4900) });
 }
 
 /* ---------- hình vòng tròn % (PNG dựng tại chỗ, máy LINE tải về) ---------- */
