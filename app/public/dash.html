@@ -2970,6 +2970,18 @@ const Norm = {
   ten: s => String(s==null?'':s).replace(/\s+/g,' ').trim(),
   getP(o,p){ return p.reduce((a,k)=>a==null?undefined:a[k], o); },
   setP(o,p,v){ let a=o; for(let i=0;i<p.length-1;i++) a=a[p[i]]; a[p[p.length-1]] = v; },
+  /* Ảnh ghi "7.449" (= 7449 tr) mà AI trả 7.449: nhân lại 1000. Tiền trên ảnh tổng quan luôn là số nguyên, tiền từng dòng nhiều nhất 1 số lẻ. */
+  nghin: v => Math.round(v*1000),
+  suaNghin(tb){
+    const d = tb.data, dong = (r,f) => { if(r && r[f]!=null && Math.abs(r[f])<100 && Math.abs(r[f]*10-Math.round(r[f]*10))>1e-6) r[f] = Norm.nghin(r[f]); };
+    const t = tb.loai==='st_tong_quan' && d.tong_quan;
+    if(t && t.quy_ngay!=null){
+      ['dt_qd','dt_du_kien','target','tb3t','cung_ky','lnqd_dat','lnqd_target','dt_tra_gop','so_bill','so_khach'].forEach(f=>{ const v = t[f]; if(v!=null && Math.abs(v)<100 && (!Number.isInteger(v) || (v>0 && ['dt_du_kien','target','tb3t','cung_ky'].includes(f)))) t[f] = Norm.nghin(v); });
+    }
+    if(tb.loai==='st_nganh_hang'){ (d.nganh_hang||[]).concat(d.nganh_tong||[]).forEach(r=>{ dong(r,'dt'); dong(r,'tb3t'); }); }
+    if(tb.loai==='st_nhan_vien') (d.nhan_vien_ds||[]).forEach(r=>dong(r,'dt'));
+    if(tb.loai==='nhan_vien') dong(d.nhan_vien,'dt_tr');
+  },
   /* chuẩn hóa số, tên; trả về số trường không đọc được thành số */
   chuanHoa(tb){
     const d = tb.data, loi = [];
@@ -2988,6 +3000,7 @@ const Norm = {
         d[k].forEach(r=>{ const cur = r.ma && STATE.nv[r.ma]; if(cur && chuanTen(cur.ten)!==chuanTen(r.ten)){ r.tenGoc = r.ten; } });
       }
     }
+    Norm.suaNghin(tb);
     return loi;
   },
   chay(S){
