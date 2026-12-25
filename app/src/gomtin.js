@@ -32,6 +32,7 @@ export function gomTin(items, S) {
       }
     } else if (x.kind === 'bc4' && /^Script CVQL ngừng/.test(x.title || '')) { x.gk = 'cvql:ngung'; x.loi = 1; x.ok = S.seen > x.at; }
     else if (x.kind === 'err' && /sheet công nợ/.test(x.title || '')) { x.gk = 'err:cn'; x.ok = !S.cnErr; }
+    else if (x.kind === 'cham' && /chưa chấm công$/.test(x.title || '')) x.ok = !!S.cham && S.cham.at > x.at && !(S.cham.con || []).length;
     else if (laCn(x)) {
       x.gk = 'cn';
       const ma = [...new Set(String(x.body || '').match(MA) || [])], con = /đơn nữa/.test(x.body || '');
@@ -48,9 +49,9 @@ export async function gomInbox(env, kvGet, items) {
   try {
     const co = k => items.some(x => x.kind === k), ma = [...new Set(items.filter(laCn).flatMap(x => String(x.body || '').match(MA) || []))].slice(0, 300);
     const may = co('cvql') || co('bc4');
-    const [don, tien, seen, cs, R] = await Promise.all([may ? kvGet(env, 'cvql_don') : null, may ? kvGet(env, 'cvql_tien') : null, may ? kvGet(env, 'cvql_seen') : 0, co('err') ? kvGet(env, 'cn_st') : null,
+    const [don, tien, seen, cs, cham, R] = await Promise.all([may ? kvGet(env, 'cvql_don') : null, may ? kvGet(env, 'cvql_tien') : null, may ? kvGet(env, 'cvql_seen') : 0, co('err') ? kvGet(env, 'cn_st') : null, co('cham') ? kvGet(env, 'cham_ngay') : null,
       ma.length ? env.DB.prepare('SELECT mdh,nv,no,st,het,han,nop FROM cn_don WHERE mdh IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ma)).all() : null]);
     const cn = {}; ((R && R.results) || []).forEach(v => { cn[v.mdh] = v; });
-    return gomTin(items, { don, tien, seen: +seen || 0, cn, cnErr: !!(cs && cs.err), now: Date.now() });
+    return gomTin(items, { don, tien, cham, seen: +seen || 0, cn, cnErr: !!(cs && cs.err), now: Date.now() });
   } catch (e) { console.error('gomtin', e && e.message); return items; }
 }

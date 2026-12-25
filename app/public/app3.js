@@ -1056,10 +1056,14 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     let d = null;
     const draw = () => {
       s2.body.innerHTML = '<div class="a3c"><b>Kết nối script</b><p class="a3-mu" style="margin:4px 0 10px">Script lần cuối báo về: <b>' + esc(cvqAgo(d.seen)) + '</b></p>' +
-        '<ol class="li-ol"><li>Trên máy tính, mở Tampermonkey › script <b>CVQL - 1896</b> bản 4.9.0 trở lên.</li><li>Mở bảng script (trang Điều phối) › <b>Cài đặt</b> › <b>Thông báo</b>, dán link bên dưới vào ô <b>Link app 58250</b> rồi bấm <b>Lưu</b>.</li></ol>' +
+        (d.ver ? '<p style="margin:0 0 10px;line-height:1.45">Trên máy tính, mở link này bằng Chrome rồi bấm <b>Cập nhật</b> (hoặc Cài lại). Chỉ làm 1 lần, sau này script tự lên bản mới.</p>' +
+        '<input class="a3-in" readonly value="' + esc(d.cai) + '" id="cqCai"><button class="a3-btn sm" data-cc="cai" style="width:100%;margin:10px 0 14px">' + ic('clip') + 'Chép link cài script ' + esc(d.ver) + '</button>' : '') +
+        '<p class="a3-mu" style="margin:0 0 8px">Máy mới cài lần đầu: mở bảng script (trang Điều phối) › <b>Cài đặt</b> › <b>Thông báo</b>, dán link dưới đây vào ô <b>Link app 58250</b> rồi bấm <b>Lưu</b>.</p>' +
         '<input class="a3-in" readonly value="' + esc(d.link) + '" id="cqLink">' +
         '<div class="a3-row" style="gap:8px;margin-top:10px"><button class="a3-btn sm" data-cc="copy" style="flex:1">' + ic('clip') + 'Chép link</button><button class="a3-btn sec sm" data-cc="renew" style="flex:1">' + ic('key') + 'Đổi mã mới</button></div>' +
-        '<p class="a3-mu" style="margin:10px 0 0;font-size:13px">Đổi mã mới thì link cũ hết dùng được, phải dán lại link mới vào script.</p></div>' +
+        '<p class="a3-mu" style="margin:10px 0 0;font-size:13px">Đổi mã mới thì link cũ hết dùng được, phải cài lại script bằng link cài mới và dán lại link app.</p></div>' +
+        '<div class="a3c" style="margin-top:12px"><label style="display:flex;align-items:center;gap:12px"><span style="flex:1"><b>Nhắc nhân viên chấm công</b><small class="a3-mu" style="display:block;margin-top:4px">Quá 30 phút sau giờ vào ca mà chưa chấm thì nhắc bạn đó, tối đa 2 lần. Tắt thì chỉ báo quản lý.</small></span><input type="checkbox" class="a3-sw" id="cqCham"' + (d.cham ? ' checked' : '') + '></label>' +
+        '<p class="a3-mu" style="margin:10px 0 0;font-size:13px">Đọc bảng chấm công lần cuối: ' + esc(d.chamAt ? cvqAgo(d.chamAt) : 'chưa có') + '</p></div>' +
         '<div class="a3c" style="margin-top:12px"><b>Chạy từ xa</b><p class="a3-mu" style="margin:4px 0 10px">Script chạy ngay trên máy tính (cần mở trang Điều phối), xong báo kết quả về đây.</p>' +
         '<div class="a3-chips"><button class="a3-chip" data-cc="run" data-k="cong">Xác nhận công</button><button class="a3-chip" data-cc="run" data-k="tien">Kiểm quỹ</button><button class="a3-chip" data-cc="run" data-k="maycu">Máy cũ</button><button class="a3-chip" data-cc="run" data-k="all">Cả 3 việc</button></div></div>' +
         cvqQueueHtml(d.q);
@@ -1067,9 +1071,11 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     s2.body.addEventListener('click', async e => {
       const b = e.target.closest('[data-cc]'); if (!b) return;
       if (b.dataset.cc === 'copy') { try { await navigator.clipboard.writeText(d.link); toast('Đã chép link'); } catch (er) { const i = s2.body.querySelector('#cqLink'); i.select(); toast('Chạm giữ ô link để chép'); } return; }
-      if (b.dataset.cc === 'renew') { if (!(await window.ask({ icon: '🔑', t: 'Đổi mã CVQL?', d: 'Link cũ hết dùng được. Anh phải dán link mới vào script trên máy tính.', ok: 'Đổi mã' }))) return; try { d.link = (await J('/api/cvql/key', {})).link; draw(); toast('Đã đổi mã'); } catch (er) { toast(er.message, 'err'); } return; }
+      if (b.dataset.cc === 'cai') { try { await navigator.clipboard.writeText(d.cai); toast('Đã chép link cài'); } catch (er) { s2.body.querySelector('#cqCai').select(); toast('Chạm giữ ô link để chép'); } return; }
+      if (b.dataset.cc === 'renew') { if (!(await window.ask({ icon: '🔑', t: 'Đổi mã CVQL?', d: 'Link cũ hết dùng được. Anh phải cài lại script bằng link cài mới và dán link app mới vào script trên máy tính.', ok: 'Đổi mã' }))) return; try { Object.assign(d, await J('/api/cvql/key', {})); draw(); toast('Đã đổi mã'); } catch (er) { toast(er.message, 'err'); } return; }
       if (b.dataset.cc === 'run') { const k = b.dataset.k; try { d.q = (await J('/api/cvql/run', { keys: k === 'all' ? ['cong', 'tien', 'maycu'] : [k] })).q; toast('Đã gửi lệnh, script chạy trong khoảng 30 giây'); draw(); } catch (er) { toast(er.message, 'err'); } }
     });
+    s2.body.addEventListener('change', async e => { if (e.target.id !== 'cqCham') return; const o = e.target; try { d.cham = (await J('/api/cvql/chamcfg', { mo: o.checked ? 1 : 0 })).mo; toast(d.cham ? 'Đã bật nhắc nhân viên' : 'Đã tắt, chỉ báo quản lý'); } catch (er) { o.checked = !o.checked; toast(er.message, 'err'); } });
     J('/api/cvql').then(r => { d = r; draw(); }).catch(e => { s2.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; });
   }
   /* ---------- Tổng quan ADMIN (3.10) ---------- */
@@ -2237,7 +2243,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     const hot = !x.ok && ((x.urgent && !x.closed && Date.now() - x.at < 864e5) || ((x.kind === 'err' || x.kind === 'nghi') && Date.now() - x.at < 864e5));
     const chung = x.sender || x.kind === 'msg' || x.kind === 'tb' || x.kind === 'dangbai';
     return hot ? 'khan' : x.loi ? 'xl' : x.kind === 'cvql' || x.kind === 'quy' || x.kind === 'cn' ? 'tien'
-      : ['chat', 'vp', 'gn', 'bc', 'lich', 'kk', 'qst', 'snv', 'bg', 'pbh', 'bot', 'cca', 'ck', 'vtb', 'kh', 'err'].indexOf(x.kind) >= 0 || /#(pwreq|vp|gn|gopy|lich|chat)/.test(x.url || '') ? 'xl' : chung ? 'chung' : 'bc';
+      : ['chat', 'vp', 'gn', 'bc', 'lich', 'kk', 'qst', 'snv', 'bg', 'pbh', 'bot', 'cca', 'ck', 'vtb', 'kh', 'err', 'cham'].indexOf(x.kind) >= 0 || /#(pwreq|vp|gn|gopy|lich|chat)/.test(x.url || '') ? 'xl' : chung ? 'chung' : 'bc';
   }
   /** 4.64: quản lý xem 1 thẻ cho các tin cùng khoá (gk do máy chủ gắn, src/gomtin.js). Tin khẩn còn mở đứng trước, không thì tin mới nhất; tin cũ hơn nằm trong x.old */
   const conHot = x => !!x.urgent && !x.closed && !x.ok;
@@ -2261,7 +2267,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     sang: ['share', '#1F6FEB', '#E8F0FE'], chieu: ['share', '#7C3AED', '#EEE8FD'], dangbai: ['fb', '#1877F2', '#E7F0FF'], vesinh: ['vs', '#0E9F8E', '#DDF7F2'],
     summary: ['chart', '#7C3AED', '#EEE8FD'], bc4: ['chart', '#7C3AED', '#EEE8FD'], tt: ['chart', '#7C3AED', '#EEE8FD'], watch: ['chart', '#7C3AED', '#EEE8FD'], bc: ['clip', '#4F46E5', '#E8E7FD'],
     rem: ['clock', '#D97706', '#FEF1D6'], nhac: ['clock', '#D97706', '#FEF1D6'], vp: ['alert', '#EA580C', '#FFEDD5'], gn: ['alert', '#EA580C', '#FFEDD5'],
-    cvql: ['box', '#EA580C', '#FFEDD5'], quy: ['cash', '#16A34A', '#DCFCE7'], err: ['alert', '#E11D48', '#FFE4E6'], lich: ['ca', '#7C3AED', '#EEE8FD'],
+    cham: ['clock', '#D97706', '#FEF1D6'], cvql: ['box', '#EA580C', '#FFEDD5'], quy: ['cash', '#16A34A', '#DCFCE7'], err: ['alert', '#E11D48', '#FFE4E6'], lich: ['ca', '#7C3AED', '#EEE8FD'],
     nghi: ['bed', '#475569', '#E2E8F0'], pgs: ['cart', '#DB2777', '#FCE4EF'], dk: ['clip', '#0E9F8E', '#DDF7F2'], kk: ['clip', '#0E9F8E', '#DDF7F2'], qst: ['cash', '#16A34A', '#DCFCE7'], snv: ['clock', '#D97706', '#FEF1D6'], ck: ['trophy', '#D97706', '#FEF1D6'], cn: ['bill', '#DC2626', '#FEE2E2'], bg: ['bill', '#16A34A', '#DCFCE7'], pbh: ['qt', '#0E7490', '#CFFAFE'], bot: ['clip', '#16A34A', '#DCFCE7'], vtb: ['send', '#1F6FEB', '#E8F0FE'], kh: ['clip', '#0B1B3F', '#E6EAF2'], cca: ['lock', '#0B1B3F', '#E6EAF2'] };
   const kcOf = x => conHot(x) ? ['alert', '#E11D48', '#FFE4E6'] : KIC[x.kind] || (x.due ? ['clip', '#EA580C', '#FFEDD5'] : x.sender ? ['mega', '#0B1B3F', '#E6EAF2'] : ['tb', '#1F6FEB', '#E8F0FE']);
   /** Công nợ: mỗi đơn 1 dòng "Huy · 6.900.000đ · …688575", đơn hết nợ ghi rõ tình trạng */
