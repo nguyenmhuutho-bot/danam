@@ -328,8 +328,12 @@ export function b4Routes(H) {
     if (c.silent) {
       const seen = await kvGet(env, 'cvql_seen'), al = await kvGet(env, 'b4_silent');
       if (seen && t.min > 8 * 60 && t.min < 22 * 60 && now() - seen > MAY_IM && now() - seen < 14 * 36e5 && al !== seen) {
-        await kvSet(env, 'b4_silent', seen);
-        await toQL(env, { kind: 'bc4', title: 'Không máy nào chạy MWG ' + Math.round((now() - seen) / 60000) + ' phút', body: 'Đang ngưng gán đơn. Mở Chrome trên máy quản lý hoặc trưởng ca là tự chạy lại.', url: '/#cvqlcf' }, true);
+        // Máy đang mở, chỉ thiếu đăng nhập: maychay.js đã báo người trong ca, sau 30 phút vẫn chưa ai đăng nhập mới báo cả hai
+        const dn = Object.values((await kvGet(env, 'cvql_may')) || {}).some(m => m.mo && m.dn && now() - m.at < 150000), ph = Math.round((now() - seen) / 60000);
+        if (!dn || ph >= 30) {
+          await kvSet(env, 'b4_silent', seen);
+          await toQL(env, { kind: 'bc4', title: 'Không máy nào chạy MWG ' + ph + ' phút', body: 'Đang ngưng gán đơn. ' + (dn ? 'Máy đang mở nhưng chưa ai đăng nhập.' : 'Mở Chrome trên máy quản lý hoặc trưởng ca là tự chạy lại.'), url: '/#cvqlcf' }, true);
+        }
       }
     }
     // 5. Báo cáo QL

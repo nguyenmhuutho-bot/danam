@@ -62,6 +62,36 @@ export function mayChay({ kvGet, kvSet, notify, fail, nowInfo_ }) {
     return Object.keys(ds).map(id => ({ id, ten: ds[id].ten || 'Máy chưa đặt tên', cach: t - ds[id].at, song: t - ds[id].at < SONG, dn: ds[id].dn || 0, mo: ds[id].mo, t: ds[id].t || '', pb: ds[id].pb, lam: d.id === id && t - d.at < SONG, chinh: id === chinh, ma: (C[id] || {}).ma || '', nguoi: (C[id] || {}).ten || '', ca: (C[id] || {}).t || '' })).sort((a, b) => b.lam - a.lam || a.cach - b.cach);
   };
 
+  /** Quản lý (tài khoản ADMIN) + trưởng ca: { n: '@admin' | tên, ma: [mã NV], in }. in = đang trong ca, tính từ 15 phút trước giờ vào */
+  const nguoiQl = async env => {
+    const t = nowInfo_(), tk = (await kvGet(env, 'tk_ql')) || [], ten = ((await env.DB.prepare('SELECT name FROM acct WHERE role>=2').all()).results || []).map(r => r.name);
+    const q = ((await env.DB.prepare("SELECT user FROM llv_mwg WHERE day=? AND dept LIKE 'BP Quản Lý%'").bind(t.date).all()).results || []).map(r => String(r.user));
+    const P = [{ n: '@admin', ma: q }, ...ten.map(n => ({ n, ma: tk.filter(x => x.n === n && x.ma).map(x => String(x.ma)) }))], R = await rosterCodes(env, t.date, P.flatMap(p => p.ma));
+    return P.map(p => ({ ...p, in: p.ma.some(m => (R[m] || []).some(r => t.min >= r[0] - 15 && t.min < r[1])) }));
+  };
+  const NOI = { o: 'Phân ca', c: 'Công, Máy cũ', k: 'Kiểm quỹ' };
+  /** Máy hết đăng nhập: báo người ĐANG TRONG CA (anh chốt 25/12). Đổi ca mà vẫn chưa đăng nhập thì người vào ca được báo tiếp; mỗi người 1 lần cho mỗi nơi.
+   *  x.bn = {nơi: [đã báo ai]}, nơi: l Điều phối (máy ngưng hẳn) · o Phân ca · c Công, Máy cũ · k Kiểm quỹ */
+  async function baoDn(env, id, x, ds, C, nho) {
+    const thieu = [...(x.dn ? ['l'] : []), ...new Set(x.dk)]; x.bn = Object.fromEntries(thieu.map(k => [k, x.bn[k] || []]));
+    const t = now(), h = new Date(t + 7 * 36e5).getUTCHours(); if (!x.mo || h < 7 || h >= 22 || !(thieu.length || nho.length)) return;
+    const P = await nguoiQl(env), c = C[id] || {}, chu = P.find(p => p.ma.includes(String(c.ma))), trong = P.filter(p => p.in), { d } = await chuOf(env);
+    const khac = Object.keys(ds).find(k => k !== id && ds[k].mo && !ds[k].dn && t - ds[k].at < SONG), lam = d.id === id && t - d.at < SONG;
+    const ql = trong.length ? trong : P;                       // không ai trong ca (hoặc chưa có lịch) thì báo cả hai
+    const chuCa = chu && (chu.in || c.sap) ? [chu] : null;
+    // Đang ngưng hẳn: mọi người trong ca. Còn máy khác làm: chỉ chủ máy này, và chỉ khi chủ trong ca
+    const ai = k => (k === 'l' || !lam) && khac ? chuCa || (chu ? [] : ql) : k === 'l' ? ql : chuCa || ql;
+    const gui = (p, tin) => notify(env, { kind: 'cvql', url: '/#cvqlcf', ...tin, ...(p.n === '@admin' ? { admin: true, staff: false } : { admin: false, staff: [p.n], force: true }) });
+    const cho = 'Bấm biểu tượng 58250 trên Chrome của ' + (x.ten || 'máy chạy') + ', chọn Đăng nhập', may = x.ten || 'Máy chạy MWG', G = new Map();
+    for (const k of thieu) for (const p of ai(k)) if (!x.bn[k].includes(p.n)) { x.bn[k].push(p.n); G.set(p, [...(G.get(p) || []), k]); }
+    for (const [p, L] of G) {
+      if (L.includes('l')) await gui(p, { title: may + ' cần đăng nhập', body: khac ? (ds[khac].ten || 'Máy khác') + ' đang chạy thay. ' + cho : 'Đang ngưng gán đơn. ' + cho + (p !== chu ? '. Hoặc mở Chrome trên máy của bạn để chạy thay' : '') });
+      else await gui(p, { title: may + ' cần đăng nhập ' + L.map(k => NOI[k]).join(' và '), body: cho });
+      G.set(p, 1);
+    }
+    if (nho.length) for (const p of ai(nho[0])) if (!G.has(p)) await gui(p, { title: 'Sắp tới giờ ' + nho.map(k => ({ ...NOI, o: 'lấy ca' })[k]).join(' và ') + ' mà chưa đăng nhập', body: cho });
+  }
+
   /** Dòng thời gian cho bảng tiện ích: kiểm quỹ sau mỗi ca (b4.js quyTick) + công nợ hôm nay (congno.js) */
   async function dongTG(env) {
     const L = await env.DB.prepare("SELECT k,v FROM kv WHERE k IN ('b4_quy','cn_st')").all(), K = {}; (L.results || []).forEach(x => { K[x.k] = JSON.parse(x.v); });
@@ -102,19 +132,11 @@ export function mayChay({ kvGet, kvSet, notify, fail, nowInfo_ }) {
       if (b.kham) { const s = JSON.stringify(b.kham); if (s.length < 6000) await kvSet(env, 'cvql_kham', [{ at: now(), ...b.kham }, ...((await kvGet(env, 'cvql_kham')) || [])].slice(0, 6)); return { ok: true }; }
       if (b.chinh) return this.chinh(env, { chinh: b.chinh });
       const id = clip(b.id, 20); if (!/^[0-9a-f-]{6,20}$/.test(id)) fail(400, 'Thiếu mã máy.');
-      const t = now(), ds = (await kvGet(env, 'cvql_may')) || {}, cu = ds[id] || {}, h = new Date(t + 7 * 36e5).getUTCHours();
-      const x = ds[id] = { ten: clip(b.ten, 40), at: t, mo: b.mo ? 1 : 0, dn: b.dn ? cu.dn || t : 0, bao: b.dn ? cu.bao || 0 : 0, pb: clip(b.pb, 12), t: clip(b.t, 80), ban: b.ban ? 1 : 0, dk: String(b.dk || '').replace(/[^ock]/g, '') };
-      // Phân ca (o) hoặc Công, Kiểm quỹ (c) hết đăng nhập: báo 1 lần lúc vừa hết; Điều phối đi theo b.dn ở dưới
-      const moiHet = [...x.dk].filter(k => !(cu.dk || '').includes(k)); if (moiHet.length && !(h >= 7 && h < 22)) x.dk = cu.dk || '';
-      else if (moiHet.length && x.mo) await notify(env, { kind: 'cvql', title: (x.ten || 'Máy chạy MWG') + ' cần đăng nhập ' + moiHet.map(k => ({ o: 'Phân ca', c: 'Công, Máy cũ', k: 'Kiểm quỹ' })[k]).join(' và '), body: 'Bấm biểu tượng 58250 trên Chrome của máy đó, chọn Đăng nhập', url: '/#cvqlcf', admin: true, staff: false });
-      const nho = [...new Set(String(b.nho || '').replace(/[^ock]/g, ''))]; if (nho.length && !moiHet.length && x.mo && h >= 7 && h < 22) await notify(env, { kind: 'cvql', title: 'Sắp tới giờ ' + nho.map(k => ({ o: 'lấy ca', c: 'Công, Máy cũ', k: 'Kiểm quỹ' })[k]).join(' và ') + ' mà chưa đăng nhập', body: 'Bấm biểu tượng 58250 trên Chrome của ' + (x.ten || 'máy chạy') + ', chọn Đăng nhập', url: '/#cvqlcf', admin: true, staff: false });
+      const t = now(), ds = (await kvGet(env, 'cvql_may')) || {}, cu = ds[id] || {};
+      const x = ds[id] = { ten: clip(b.ten, 40), at: t, mo: b.mo ? 1 : 0, dn: b.dn ? cu.dn || t : 0, bn: cu.bn || {}, pb: clip(b.pb, 12), t: clip(b.t, 80), ban: b.ban ? 1 : 0, dk: String(b.dk || '').replace(/[^ock]/g, '') };
       for (const k of Object.keys(ds)) if (t - ds[k].at > 30 * 864e5) delete ds[k];
-      if (x.dn && !x.bao && x.mo && h >= 7 && h < 22) {
-        x.bao = 1;
-        const khac = Object.keys(ds).find(k => k !== id && ds[k].mo && !ds[k].dn && t - ds[k].at < SONG);
-        const tin = { kind: 'cvql', title: (x.ten || 'Máy chạy MWG') + ' cần đăng nhập', body: (khac ? (ds[khac].ten || 'Máy khác') + ' đang chạy thay. ' : 'Đang ngưng gán đơn. ') + 'Bấm biểu tượng 58250 trên Chrome của máy đó, chọn Đăng nhập', url: '/#cvqlcf' }; await notify(env, { ...tin, admin: true, staff: false });
-        if (!khac) { const tc = ((await env.DB.prepare('SELECT name FROM acct WHERE role>=2').all()).results || []).map(r => r.name); if (tc.length) await notify(env, { ...tin, admin: false, staff: tc, force: true }); }   // không còn máy nào làm: báo cả trưởng ca
-      }
+      const C = await caMay(env);
+      await baoDn(env, id, x, ds, C, [...new Set(String(b.nho || '').replace(/[^ock]/g, ''))]);
       await kvSet(env, 'cvql_may', ds);
       if (b.moiHet && !(await coKho(env))) await ghiKho(env, { daCai: 1 }, id);
       const san = await coKho(env);
@@ -125,7 +147,7 @@ export function mayChay({ kvGet, kvSet, notify, fail, nowInfo_ }) {
       if (san) await ghiKho(env, b.day, id);
 
       // Ai được làm: máy đang làm tự nhả khi có máy hợp hơn (đang dở việc thì làm xong mới nhả), máy mới nhận ở nhịp sau
-      const { raw, d } = await chuOf(env), con = t - d.at < SONG && !!d.id, C = await caMay(env), nen = chonMay(ds, (await kvGet(env, 'cvql_chinh')) || '', con && !d.nha ? d.id : '', t, trongCa(C));
+      const { raw, d } = await chuOf(env), con = t - d.at < SONG && !!d.id, nen = chonMay(ds, (await kvGet(env, 'cvql_chinh')) || '', con && !d.nha ? d.id : '', t, trongCa(C));
       let lam = false;
       if (con && d.id === id) {
         if (nen === id || (b.ban && x.mo && !x.dn)) lam = await datChu(env, raw, { id, at: t }); else await datChu(env, raw, { id: '', at: 0 });
