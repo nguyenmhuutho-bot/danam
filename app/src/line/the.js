@@ -60,6 +60,29 @@ export function the(k, c) {
   return setFB({ type: 'flex', altText: alt.slice(0, 380), contents: b }, { type: 'text', text: [alt].concat(k.canh || [], k.note || [], (k.o || []).map(x => x[1] + ': ' + x[0]), rows.map(r => '• ' + r.n + (r.v ? ': ' + r.v : '') + (r.s ? ' (' + r.s + ')' : '')), du > 0 ? 'và ' + du + ' nữa' : []).join('\n').slice(0, 4900) });
 }
 
+/** Thẻ thông báo cả nhóm (4.78.0): đầu navy + loa vàng, nội dung, người đăng, nút Đã nắm. Nội dung nhiều dòng mà dòng đầu ngắn thì dòng đầu in đậm.
+ * o = {n, han, text, by, pic, luc, rieng: số bạn được tag, action} */
+export function theTb(o, c) {
+  const x = String(o.text).trim(), i = x.indexOf('\n'), dau1 = i > 0 && i <= 60 ? x.slice(0, i).trim() : '', con = dau1 ? x.slice(i + 1).trim() : x, L = [];
+  if (dau1) L.push(T(dau1, { size: '15px', weight: 'bold', color: '#0B1B3F' }));
+  L.push(T(con, { size: '14px', margin: dau1 ? '4px' : 'none' }));
+  const co = /^https:\/\//.test(o.pic || '');
+  L.push({ type: 'separator', color: '#EEF1F5', margin: '12px' }, B([
+    B([co ? { type: 'image', url: o.pic, size: 'full', aspectRatio: '1:1', aspectMode: 'cover' } : T((String(o.by)[0] || '•').toUpperCase(), { size: '12px', weight: 'bold', align: 'center', color: '#0B1B3F', wrap: false })], { width: '28px', height: '28px', cornerRadius: '14px', flex: 0, justifyContent: 'center', backgroundColor: '#EEF1F7' }),
+    B([T(o.by, { size: '12.5px', weight: 'bold', wrap: false }), T(o.luc, { size: '10.5px', color: MUT, wrap: false })], { flex: 1, justifyContent: 'center' })], { layout: 'horizontal', spacing: '9px', alignItems: 'center', margin: '9px' }));
+  const loa = c.origin ? [B([{ type: 'image', url: c.origin + '/bot-loa.png', size: 'full', aspectRatio: '1:1', aspectMode: 'fit' }], { position: 'absolute', offsetEnd: '10px', offsetTop: '7px', width: '62px', height: '62px' })] : [];
+  const nut = B([B([
+    { type: 'filler' }, B([T('✓', { size: '13px', weight: 'bold', color: '#12805C', align: 'center', wrap: false })], { width: '22px', height: '22px', cornerRadius: '11px', backgroundColor: '#FFFFFF', flex: 0, justifyContent: 'center' }),
+    T('Đã nắm', { size: '16px', weight: 'bold', color: '#FFFFFF', flex: 0, wrap: false, gravity: 'center' }), { type: 'filler' }], { layout: 'horizontal', spacing: '9px', alignItems: 'center', justifyContent: 'center', cornerRadius: '23px', paddingTop: '11px', paddingBottom: '11px', background: { type: 'linearGradient', angle: '180deg', startColor: '#22B981', endColor: '#138A62' } })],
+  { cornerRadius: '24px', backgroundColor: '#0B5E43', paddingBottom: '3px', action: o.action });
+  return { type: 'flex', altText: ('Thông báo #' + o.n + ': ' + x).slice(0, 380), contents: { type: 'bubble', size: 'mega',
+    header: B([tron(110, { offsetEnd: '-26px', offsetTop: '-26px' }), tron(40, { offsetEnd: '74px', offsetTop: '40px' }),
+      B([T('THÔNG BÁO #' + o.n, { size: '11px', weight: 'bold', color: '#F0CF7A' }), T('Nắm trước ' + o.han, { size: '20px', weight: 'bold', color: '#FFFFFF', margin: '2px', adjustMode: 'shrink-to-fit', wrap: false }), T(o.rieng ? 'Dành cho ' + o.rieng + ' bạn được tag' : 'Đọc xong bấm nút bên dưới', { size: '11px', color: PH, margin: '1px' })], c.origin ? { paddingEnd: '66px' } : {})].concat(loa),
+    { paddingAll: '14px', paddingTop: '11px', paddingBottom: '12px', background: { type: 'linearGradient', angle: '135deg', startColor: '#0B1B3F', endColor: '#1F4080' } }),
+    body: B(L, { paddingAll: '14px', paddingBottom: '8px', backgroundColor: '#FFFFFF' }),
+    footer: B([nut], { paddingStart: '14px', paddingEnd: '14px', paddingTop: '4px', paddingBottom: '14px', backgroundColor: '#FFFFFF' }) } };
+}
+
 /* ---------- hình vòng tròn % (PNG dựng tại chỗ, máy LINE tải về) ---------- */
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 const crc = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };

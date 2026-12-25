@@ -180,7 +180,7 @@ function fxRow(r) {
 export function bubble(card) {
   const b = {
     type: 'bubble', size: 'kilo',
-    header: { type: 'box', layout: 'vertical', ...(card.color && card.color !== C.navy ? { backgroundColor: card.color } : { background: { type: 'linearGradient', angle: '135deg', startColor: '#0B1B3F', endColor: '#1F4080' } }), paddingAll: '10px', contents: [fxText(card.title, { color: '#ffffff', weight: 'bold', size: '13px' })].concat(card.sub ? [fxText(card.sub, { color: '#E2E8F0', size: '10.5px', margin: '1px' })] : []) },
+    header: { type: 'box', layout: 'vertical', background: { type: 'linearGradient', angle: '135deg', startColor: '#0B1B3F', endColor: '#1F4080' }, paddingAll: '12px', paddingTop: '10px', paddingBottom: '10px', contents: [[104, '-28px', '-34px'], [38, '56px', '24px']].map(x => ({ type: 'box', layout: 'vertical', contents: [{ type: 'filler' }], position: 'absolute', width: x[0] + 'px', height: x[0] + 'px', cornerRadius: x[0] / 2 + 'px', backgroundColor: '#FFFFFF0D', offsetEnd: x[1], offsetTop: x[2] })).concat(fxText(String(card.title).replace(/^[^\p{L}\p{N}#]+/u, ''), { color: '#F0CF7A', weight: 'bold', size: '14px' }), card.sub ? fxText(card.sub, { color: '#C9D5EA', size: '11px', margin: '1px' }) : []) },
     body: { type: 'box', layout: 'vertical', paddingAll: '10px', spacing: 'none', contents: (card.rows.length ? card.rows : [{ note: 'Chưa có dữ liệu.' }]).slice(0, 90).map(fxRow) }
   };
   const f = (card.btns || []).filter(x => x.action).map(x => ({ type: 'button', style: 'primary', height: 'sm', flex: 1, color: C.navy, action: x.action }));   // chỉ còn nút Đã nắm, không có nút ra lệnh

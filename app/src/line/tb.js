@@ -1,9 +1,10 @@
 // Bot LINE · thông báo có nút "Đã nắm", đếm tương tác trong nhóm.
 import { addDays_, toMin_ } from '../gas/core.js';
 import { rosterRange } from '../roster.js';
-import { C, dm, nm, norm, short, lr, parseDue, period, ymOf, monthEnd, flexMsg, fxText, textMsg, findDay } from './core.js';
+import { dm, nm, norm, short, parseDue, period, ymOf, monthEnd, textMsg, findDay } from './core.js';
+import { the, theTb } from './the.js';
 
-export const TB_DEF = { keys: { thongbao: ['#trienkhai', '#quytrinh', '#kienthuc', '#tk'], danam: ['#danam'], xoatb: ['#xoatb'], tuongtac: ['#tuongtac'] }, btn: '👍 Đã nắm (bấm vào)', title: '❗ THÔNG BÁO | TRIỂN KHAI', color: '#db0000', deadline: '22:00', report: '22:01', exSender: true };
+export const TB_DEF = { keys: { thongbao: ['#trienkhai', '#quytrinh', '#kienthuc', '#tk'], danam: ['#danam'], xoatb: ['#xoatb'], tuongtac: ['#tuongtac'] }, deadline: '22:00', report: '22:01', exSender: true };
 const MAXLEN = 1500;
 const all = async (env, sql, ...a) => (await env.DB.prepare(sql).bind(...a).all()).results || [];
 const tbRow = r => Object.assign(r, { need: JSON.parse(r.need || '[]') });
@@ -35,13 +36,11 @@ export async function post(X, args) {
   return X.reply([tbFlex(X, t)]);
 }
 export function tbFlex(X, t) {
-  const cfg = X.tb, lbl = String(cfg.btn || '👍 Đã nắm').slice(0, 20);
-  const action = X.cfg.liff && cfg.liffId ? { type: 'uri', label: lbl, uri: 'https://liff.line.me/' + cfg.liffId + '?dn=' + t.id } : { type: 'postback', label: lbl, data: 'dn=' + t.id, displayText: '👍 Đã nắm #' + t.n };
-  return { type: 'flex', altText: (cfg.title + ' #' + t.n + ': ' + t.text).slice(0, 380), contents: { type: 'bubble', size: 'mega',
-    header: { type: 'box', layout: 'vertical', backgroundColor: cfg.color || C.red, paddingAll: '14px', contents: [fxText(cfg.title + ' #' + t.n, { color: '#ffffff', weight: 'bold', size: 'md' })] },
-    body: { type: 'box', layout: 'vertical', paddingAll: '14px', spacing: 'md', contents: [fxText(t.text), fxText('👤 ' + t.by + ' · ' + t.hm + ' ' + dm(t.day) + ' · Hạn ' + dueOf(t), { size: 'xxs', color: C.mut })] },
-    footer: { type: 'box', layout: 'vertical', paddingAll: '10px', contents: [{ type: 'button', style: 'primary', color: '#06C755', height: 'sm', action }] } } };
+  const cfg = X.tb, action = X.cfg.liff && cfg.liffId ? { type: 'uri', label: 'Đã nắm', uri: 'https://liff.line.me/' + cfg.liffId + '?dn=' + t.id } : { type: 'postback', label: 'Đã nắm', data: 'dn=' + t.id, displayText: 'Đã nắm #' + t.n };
+  return theTb({ n: t.n, han: dueOf(t), text: t.text, by: t.by, pic: hinh(X, X.uid), luc: 'Đăng lúc ' + t.hm + ' ' + dm(t.day), rieng: t.kind === 'tag' ? t.need.length : 0, action }, X);
 }
+const hinh = (X, uid) => { const u = X.book.users[uid]; return u && /^https:\/\//.test(u.pic || '') ? u.pic : ''; };
+const nguoi = (X, u) => ({ n: X.who(u), pic: hinh(X, u) });
 export const tbGet = async (env, id) => { const r = await env.DB.prepare('SELECT * FROM line_tb WHERE id=?').bind(id).first(); return r ? tbRow(r) : null; };
 /** Ghi 1 lượt bấm → {st:'ok'|'late', isNew} hoặc {err} */
 export async function ack(env, t, uid, now, exSender) {
@@ -85,13 +84,12 @@ export async function dem(env, t, uid, now) {
   const U = A.length ? await all(env, 'SELECT uid,name,staff,pic FROM line_user WHERE uid IN (' + A.map(() => '?').join(',') + ')', ...A.map(a => a.uid)) : [];
   return { da: S.ok.length + S.late.length, can: S.total, ban: A.map(a => U.find(u => u.uid === a.uid)).filter(Boolean).map(u => ({ t: u.staff || u.name || '', p: u.pic || '' })) };
 }
+const CHUA_AI = 'Bot chưa biết bạn nào trong nhóm này. Bạn nào nhắn 1 tin trong nhóm hoặc bấm Đã nắm là bot tính.';
+/** Thẻ 1 thông báo: ai chưa nắm trước, rồi trễ, rồi đúng hạn */
 function statusCard(X, t, S) {
-  const rows = [], done = S.ok.length + S.late.length, tm = a => X.who(a.uid) + ' ' + a.hm + (a.day !== t.day ? ' ' + dm(a.day) : '');
-  if (S.ok.length) rows.push({ note: '✅ Đúng hạn (' + S.ok.length + ')', c: C.grn }, { note: S.ok.map(tm).join(' · '), c: C.ink });
-  if (S.late.length) rows.push({ note: '⏰ Trễ (' + S.late.length + ')', c: C.amb }, { note: S.late.map(tm).join(' · '), c: C.ink });
-  if (S.no.length) rows.push({ note: (S.past ? '❌ Không nắm (' : '⏳ Chưa nắm (') + S.no.length + ')', c: C.red }, { note: S.no.map(X.who).join(' · '), c: C.ink });
-  if (!S.total) rows.push({ note: 'Chưa biết thành viên nào của nhóm này. Ai nhắn 1 tin là bot nhận ra.' });
-  return { title: '#' + t.n + ' · ' + short(t.text, 28), sub: 'Đã nắm ' + done + '/' + S.total + ' · Hạn ' + dueOf(t), color: S.total && done === S.total ? C.grn : '#334155', rows, foot: t.hm + ' ' + dm(t.day) + ' · ' + t.by };
+  const done = S.ok.length + S.late.length, du = S.total && done === S.total, tm = a => a.hm + (a.day !== t.day ? ' ' + dm(a.day) : '');
+  const rows = S.no.map(u => Object.assign(nguoi(X, u), { v: S.past ? 'không nắm' : 'chưa', c: S.past ? 'd' : 'v' })).concat(S.late.map(a => Object.assign(nguoi(X, a.uid), { v: tm(a), c: 'v', s: 'trễ' })), S.ok.map(a => Object.assign(nguoi(X, a.uid), { v: tm(a), c: 'x' })));
+  return the({ t: 'THÔNG BÁO #' + t.n, big: S.total ? (du ? 'Đủ ' + done + ' bạn' : done + '/' + S.total + ' đã nắm') : 'Chưa có ai nắm', sub: 'Hạn ' + dueOf(t) + ' · ' + t.by + ' đăng ' + t.hm, xanh: du, mood: !S.total ? '' : du ? 'tim' : S.past ? 'gian' : 'lo', note: short(t.text, 160), rows, trong: CHUA_AI }, X);
 }
 const list = async (env, w, ...a) => (await all(env, "SELECT * FROM line_tb WHERE del='' AND " + w + ' ORDER BY day,n', ...a)).map(tbRow);
 /** thông báo 1 · thông báo 2 hôm qua */
@@ -99,28 +97,24 @@ export async function one(X, n, rest) {
   const d = findDay(rest || '', X.now.date), date = d ? d.date : X.now.date;
   const t = (await list(X.env, 'day=? AND chat=? AND n=?', date, X.chat, n))[0];
   if (!t) return d || (await list(X.env, 'day=? AND chat=?', date, X.chat)).length ? X.say('🔎 Không có thông báo #' + n + ' ngày ' + dm(date) + '.') : X.say('Hôm nay nhóm này chưa có thông báo nào.');
-  return X.reply([flexMsg([statusCard(X, t, (await status(X, [t]))[0])])]);
+  return X.reply([statusCard(X, t, (await status(X, [t]))[0])]);
 }
 /** args: '' hôm nay · 3/12 · thang [11] */
 export async function danam(X, args) {
-  if (/^thang/.test(norm(args))) return X.reply([flexMsg([await monthCard(X, ymOf(args, X.now.date))])]);
+  if (/^thang/.test(norm(args))) return X.reply([await monthCard(X, ymOf(args, X.now.date))]);
   const d = findDay(args || '', X.now.date), date = d ? d.date : X.now.date, L = await list(X.env, 'day=? AND chat=?', date, X.chat);
   if (!L.length) return X.say('Ngày ' + dm(date) + ' nhóm này chưa có thông báo nào.');
-  const SS = await status(X, L), rows = [];
-  L.forEach((t, i) => { const S = SS[i], done = S.ok.length + S.late.length; if (i) rows.push({ sep: true });
-    rows.push(lr('#' + t.n + ' · ' + short(t.text, 26), done + '/' + S.total, S.total && done === S.total ? C.grn : S.past ? C.red : C.ink, true));
-    rows.push(S.no.length ? { note: (S.past ? '❌ ' : '⏳ ') + S.no.map(X.who).join(', '), c: S.past ? C.red : C.mut } : { note: '✅ Tất cả đã nắm', c: C.grn }); });
-  return X.reply([flexMsg([{ title: '📢 THÔNG BÁO ' + dm(date), sub: X.chatName() + ' · nói "thông báo ' + L[0].n + '" để xem chi tiết', color: '#334155', rows, foot: 'Cập nhật ' + X.now.hm }])]);
+  const SS = await status(X, L), dn = S => S.ok.length + S.late.length, thieu = SS.filter(S => S.no.length), nguoiChua = new Set(thieu.flatMap(S => S.no)).size, coAi = SS.some(S => S.total), du = coAi && !thieu.length;
+  const rows = L.map((t, i) => { const S = SS[i], d1 = dn(S); return { n: short(t.text.split('\n')[0], 40), i: String(t.n), v: S.total ? d1 + '/' + S.total : '', c: !S.total ? 'm' : d1 === S.total ? 'x' : S.past ? 'd' : 'v', p: S.total ? d1 * 100 / S.total : null, s: S.no.length ? (S.past ? 'Không nắm: ' : 'Chưa: ') + S.no.map(X.who).join(', ') : S.total ? 'Mọi người đã nắm' : 'Chưa có ai nắm · hạn ' + dueOf(t) }; });
+  return X.reply([the({ t: 'THÔNG BÁO ' + dm(date), big: thieu.length ? nguoiChua + ' bạn chưa nắm' : du ? 'Đã nắm hết' : L.length + ' thông báo', sub: X.chatName() + ' · lúc ' + X.now.hm, xanh: du, mood: thieu.some(S => S.past) ? 'gian' : thieu.length ? 'lo' : du ? 'tim' : '', note: coAi ? '' : CHUA_AI, rows, dv: 'thông báo', more: L.length > 14 ? '' : 'Xem từng bạn: tag bot ghi "thông báo ' + L[0].n + '"' }, X)]);
 }
 async function monthCard(X, ym) {
   const L = await list(X.env, 'due>=? AND due<=? AND chat=?', ym + '-01', ym + '-31 99', X.chat), SS = await status(X, L), P = {};
   SS.forEach(S => { const put = (u, k) => { const p = P[u] = P[u] || { u, ok: 0, late: 0, no: 0, pend: 0 }; p[k]++; }; S.ok.forEach(a => put(a.uid, 'ok')); S.late.forEach(a => put(a.uid, 'late')); S.no.forEach(u => put(u, S.past ? 'no' : 'pend')); });
   const A = Object.values(P).map(p => Object.assign(p, { linked: X.linked(p.u), pct: p.ok + p.late + p.no ? Math.round(p.ok * 100 / (p.ok + p.late + p.no)) : null })).sort((a, b) => (b.pct == null ? -1 : b.pct) - (a.pct == null ? -1 : a.pct) || a.no - b.no || X.who(a.u).localeCompare(X.who(b.u), 'vi'));
-  const h = (t, f, al) => ({ t, flex: f, align: al || 'center', c: C.mut, size: 'xs' }), rows = [{ cols: [h('Nhân viên', 4, 'start'), h('✅', 1), h('⏰', 1), h('❌', 1), h('%', 2, 'end')] }];
-  A.filter(p => p.linked).slice(0, 30).forEach(p => rows.push({ cols: [{ t: X.who(p.u), flex: 4 }, { t: String(p.ok), flex: 1, align: 'center', c: C.grn }, { t: String(p.late), flex: 1, align: 'center', c: p.late ? C.amb : C.mut }, { t: String(p.no), flex: 1, align: 'center', c: p.no ? C.red : C.mut }, { t: p.pct == null ? '—' : p.pct + '%', flex: 2, align: 'end', b: true, c: p.pct == null ? C.mut : p.pct >= 90 ? C.grn : p.pct >= 70 ? C.amb : C.red }] }));
-  const o = A.filter(p => !p.linked); if (o.length) rows.push({ sep: true }, { note: 'Chưa ghép tên: ' + o.map(p => X.who(p.u) + ' ' + (p.ok + p.late) + '/' + (p.ok + p.late + p.no + p.pend)).join(' · ') });
-  if (!A.length) rows.push({ note: 'Tháng này chưa có thông báo nào.' });
-  return { title: '📊 ĐÃ NẮM · THÁNG ' + +ym.slice(5) + '/' + ym.slice(0, 4), sub: L.length + ' thông báo · ' + X.chatName(), color: '#334155', rows, foot: '✅ đúng hạn ⏰ trễ ❌ không nắm · % = đúng hạn / đã qua hạn' };
+  const co = A.filter(p => p.linked), la = A.filter(p => !p.linked), qua = co.filter(p => p.pct != null), tb = qua.length ? Math.round(qua.reduce((a, p) => a + p.pct, 0) / qua.length) : null;
+  const rows = co.map(p => Object.assign(nguoi(X, p.u), { v: p.pct == null ? 'chưa tới hạn' : p.pct + '%', c: p.pct == null ? 'm' : p.pct >= 90 ? 'x' : p.pct >= 70 ? 'v' : 'd', p: p.pct, s: [p.ok ? p.ok + ' đúng hạn' : '', p.late ? p.late + ' trễ' : '', p.no ? p.no + ' không nắm' : '', p.pend ? p.pend + ' đang chờ' : ''].filter(Boolean).join(' · ') }));
+  return the({ t: 'ĐÃ NẮM · THÁNG ' + +ym.slice(5) + '/' + ym.slice(0, 4), big: tb == null ? L.length + ' thông báo' : tb + '% đúng hạn', sub: (tb == null ? '' : L.length + ' thông báo · ') + X.chatName(), mood: tb == null ? '' : tb >= 90 ? 'tim' : tb >= 70 ? 'lo' : 'gian', note: la.length ? 'Chưa ghép tên: ' + la.map(p => X.who(p.u) + ' ' + (p.ok + p.late) + '/' + (p.ok + p.late + p.no + p.pend)).join(' · ') : '', rows, trong: L.length ? CHUA_AI : 'Tháng này chưa có thông báo nào.' }, X);
 }
 /** xoá thông báo 2 */
 export async function xoa(X, args) {
@@ -136,12 +130,11 @@ export async function dueReport(X, date) {
   return Object.values(by).filter(g => g.SS.some(S => S.no.length)).map(g => {
     const cards = g.L.slice(0, 10).map((t, i) => statusCard(X, t, g.SS[i])), lines = [], plainL = [];
     g.L.forEach((t, i) => { const S = g.SS[i]; if (!S.no.length) return; lines.push('#' + t.n + ' (' + short(t.text, 20) + '): ' + S.no.map(u => nm(X.who(u))).join(' ')); plainL.push('#' + t.n + ' ' + short(t.text, 40) + ': ' + S.no.map(X.who).join(', ')); });
-    return { chat: g.chat, msgs: [flexMsg(cards), textMsg('⏳ CHƯA NẮM THÔNG BÁO\n' + lines.join('\n'), X.map)], text: plainL.join('\n') };
+    return { chat: g.chat, msgs: [cards.length === 1 ? cards[0] : { type: 'flex', altText: 'Chưa nắm thông báo', contents: { type: 'carousel', contents: cards.map(m => m.contents) } }, textMsg('CHƯA NẮM THÔNG BÁO\n' + lines.join('\n'), X.map)], text: plainL.join('\n') };
   });
 }
 
 /* ================== TƯƠNG TÁC ================== */
-const ICON = { text: '💬', image: '🖼', sticker: '😀', video: '🎬', file: '📎', audio: '🎙', location: '📍' };
 export const ttAdd = (env, day, chat, uid, ty) => env.DB.prepare('INSERT INTO line_tt(day,chat,uid,ty,n) VALUES(?,?,?,?,1) ON CONFLICT(day,chat,uid,ty) DO UPDATE SET n=n+1').bind(day, chat, uid, ty).run();
 /** Thống kê theo ca: ngày OFF không tính; "im" = ngày có đi làm mà không nhắn tin nào. chat=null: gộp mọi nhóm có đếm */
 export async function ttStats(X, chat, from, to) {
@@ -151,27 +144,23 @@ export async function ttStats(X, chat, from, to) {
   const ex = {}; mem.forEach(m => { if (m.ex) ex[m.uid] = 1; });
   const P = {}, get = u => P[u] = P[u] || { uid: u, name: X.who(u), staff: X.staffOf(u), total: 0, by: {}, days: {}, lam: 0, im: 0, off: false };
   mem.filter(m => m.inn && !m.ex).forEach(m => get(m.uid));
-  rowsT.forEach(r => { if (ex[r.uid]) return; const p = get(r.uid); p.by[r.ty] = (p.by[r.ty] || 0) + r.n; if (ICON[r.ty]) { p.total += r.n; p.days[r.day] = 1; } });
+  rowsT.forEach(r => { if (ex[r.uid]) return; const p = get(r.uid); p.by[r.ty] = (p.by[r.ty] || 0) + r.n; if (LOAI[r.ty]) { p.total += r.n; p.days[r.day] = 1; } });
   const ros = from <= to ? await rosterRange(env, from, to) : {};
   Object.values(P).forEach(p => { if (!p.staff) return; let co = 0; for (const d in ros) { const x = ros[d][p.staff]; if (!x) continue; co++; if (x.c === 'W') { p.lam++; if (!p.days[d]) p.im++; } } p.off = !!co && !p.lam; });
   return { from, to, people: Object.values(P).filter(p => p.staff).sort((a, b) => b.total - a.total || a.im - b.im || a.name.localeCompare(b.name, 'vi')), other: Object.values(P).filter(p => !p.staff && p.total).sort((a, b) => b.total - a.total) };
 }
-export function ttCard(S, label, chatName, day) {
-  const rows = [], medal = ['🥇', '🥈', '🥉'];
-  S.people.slice(0, 25).forEach((p, i) => {
-    const im = !p.total && p.lam > 0, r = p.total ? p.total + ' tin' : p.off ? 'nghỉ' : p.lam ? '0 tin' : '0 tin';
-    rows.push(lr((p.total && i < 3 ? medal[i] : (i + 1) + '.') + ' ' + p.name, r, im ? C.red : p.off && !p.total ? C.mut : i < 3 && p.total ? C.grn : C.ink, true));
-    const det = Object.keys(ICON).filter(k => p.by[k]).map(k => ICON[k] + p.by[k]).join(' ') + (!day && p.im ? '  · im ' + p.im + '/' + p.lam + ' ngày làm' : ''); if (det) rows.push({ note: '   ' + det, c: C.mut });
-  });
-  if (S.other.length) rows.push({ sep: true }, { note: 'Chưa ghép tên: ' + S.other.map(p => p.name + ' ' + p.total).join(' · ') });
-  if (!rows.length) rows.push({ note: 'Chưa có tương tác nào.' });
-  return { title: '💬 TƯƠNG TÁC · ' + label.toUpperCase(), sub: chatName + ' · ' + S.people.concat(S.other).reduce((s, p) => s + p.total, 0) + ' tin', color: '#1f4e9e', rows, foot: 'Đỏ = có ca mà im lặng · nghỉ thì không tính' };
+const LOAI = { text: 'chữ', image: 'ảnh', sticker: 'sticker', video: 'video', file: 'tệp', audio: 'ghi âm', location: 'vị trí' };
+export function ttCard(X, S, label, chatName, day) {
+  const im = S.people.filter(p => !p.total && p.lam > 0), top = Math.max(1, ...S.people.map(p => p.total)), tong = S.people.concat(S.other).reduce((s, p) => s + p.total, 0);
+  const rows = S.people.map((p, i) => Object.assign(nguoi(X, p.uid), { hang: p.total && i < 3 ? i + 1 : 0, v: p.total ? p.total + ' tin' : p.off ? 'nghỉ' : '0 tin', c: !p.total && p.lam > 0 ? 'd' : p.off && !p.total ? 'm' : i < 3 && p.total ? 'x' : 'n', p: p.total ? p.total * 100 / top : null,
+    s: Object.keys(LOAI).filter(k => p.by[k]).map(k => p.by[k] + ' ' + LOAI[k]).concat(!day && p.im ? ['im ' + p.im + '/' + p.lam + ' ngày làm'] : []).join(' · ') }));
+  return the({ t: 'TƯƠNG TÁC · ' + label.toUpperCase(), big: im.length ? im.length + ' bạn im lặng' : tong + ' tin', sub: chatName + (im.length ? ' · ' + tong + ' tin' : ''), mood: im.length ? 'lo' : tong ? 'tim' : '', note: S.other.length ? 'Chưa ghép tên: ' + S.other.map(p => p.name + ' ' + p.total).join(' · ') : '', rows, trong: 'Chưa có tương tác nào.' }, X);
 }
 export async function tuongtac(X, args) {
   const P = period(args, X.now.date, 'homnay'); if (!P) return X.say('⚠️ VD: "tương tác hôm qua", "tương tác tuần", "tương tác tháng 1"');
   const g = /^[CR]/.test(X.chat) ? X.chats[X.chat] : null;
   if (g && !g.tt) return X.say('Nhóm này chưa bật đếm tương tác. Bật ở app › Menu › BOT › Bot LINE.');
-  return X.reply([flexMsg([ttCard(await ttStats(X, g ? X.chat : null, P.from, P.to), P.label, g ? X.chatName() : 'Mọi nhóm có đếm', P.day)])]);
+  return X.reply([ttCard(X, await ttStats(X, g ? X.chat : null, P.from, P.to), P.label, g ? X.chatName() : 'Mọi nhóm có đếm', P.day)]);
 }
 
 export { monthEnd };

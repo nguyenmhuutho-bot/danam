@@ -6,6 +6,7 @@ import { renderTpl_ } from '../gas/auto.js';
 import { rosterDay } from '../roster.js';
 import * as google from '../google.js';
 import { C, dm, nm, norm, short, parseStaff, parseMany, parseDue, dueTxt, period, flexMsg, lineContent, lh3, monthEnd } from './core.js';
+import { the } from './the.js';
 import { ttStats } from './tb.js';
 import { loiMoi } from './gt.js';
 
@@ -218,8 +219,8 @@ async function viecDone(X, v, ql, moiAnh) {
 export async function viecList(X) {
   const L = X.me.perm ? await openOf(X, '') : X.me.staff ? await openOf(X, ' AND staff=?', X.me.staff) : [], t = X.now.date + ' ' + X.now.hm;
   if (!L.length) return X.say('Không có việc nào đang chờ.');
-  const rows = []; L.slice(0, 25).forEach((v, i) => { if (i) rows.push({ sep: true }); rows.push({ cols: [{ t: '#' + v.id + ' · ' + v.staff, flex: 5, b: true }, { t: dueTxt(v.due, X.now.date), flex: 4, align: 'end', b: true, c: v.due < t ? C.red : C.grn, size: 'xs' }] }, { note: short(v.text, 140), c: C.ink }); });
-  return X.reply([flexMsg([{ title: 'VIỆC ĐANG CHỜ · ' + L.length, sub: 'Chữ đỏ = quá hạn', rows, foot: 'Xong thì nói: việc + số + xong' }])]);
+  const tre = L.filter(v => v.due < t).length;
+  return X.reply([the({ t: 'VIỆC ĐANG CHỜ', big: L.length + ' việc', sub: tre ? tre + ' việc quá hạn' : 'Chưa việc nào quá hạn', mood: tre ? 'gian' : 'lo', rows: L.map(v => ({ n: '#' + v.id + ' ' + v.staff, i: v.staff[0], pic: X.pic && X.pic[v.staff] || '', v: dueTxt(v.due, X.now.date), c: v.due < t ? 'd' : 'n', s: short(v.text, 140) })), dv: 'việc', more: L.length > 14 ? '' : 'Xong thì tag bot ghi: việc ' + L[0].id + ' xong' }, X)]);
 }
 
 /* ================== HỒ SƠ 1 NGƯỜI ================== */

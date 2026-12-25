@@ -238,7 +238,7 @@ const sm = s.replace(/\b(sieu thi|nhan vien)\b/g, 'nv');
   if (cd === 'tuan') return { k: 'xem', cd, a: /^tuan truoc|cua tuan truoc/.test(s) ? 'truoc' : '' };
   if (cd === 'hoiquy') return { k: 'hoilai', t: 'Anh hỏi quỹ nào? Nói "tiền NV giữ" hoặc "quỹ siêu thị".' };
   if (cd === 'lich') return { k: 'xem', cd, a: /tuan sau/.test(s) ? 'tuan sau' : /tuan truoc/.test(s) ? 'tuan truoc' : /tuan/.test(s) ? 'tuan' : fd ? fd.date.slice(8) + '/' + fd.date.slice(5, 7) : '' };
-  if (cd === 'vipham' || cd === 'tuongtac') return { k: 'xem', cd, a: /tuan truoc/.test(s) ? 'tuan truoc' : /tuan/.test(s) ? 'tuan' : (m = /thang \d+/.exec(s)) ? m[0] : /thang truoc/.test(s) ? 'thang truoc' : /hom qua/.test(s) ? 'homqua' : /hom nay/.test(s) ? 'homnay' : '' };
+  if (cd === 'vipham' || cd === 'tuongtac') return { k: 'xem', cd, a: /tuan truoc/.test(s) ? 'tuan truoc' : /tuan/.test(s) ? 'tuan' : (m = /thang \d+/.exec(s)) ? m[0] : /thang truoc/.test(s) ? 'thang truoc' : /hom qua/.test(s) ? 'homqua' : /hom nay/.test(s) ? 'homnay' : cd === 'tuongtac' && /\bthang\b/.test(s) ? 'thang' : '' };
   if ((cd === 'realtime' || cd === 'cuoingay') && (ng === 'qua' || fd && fd.date < now.date)) return { k: 'loc', d: ng === 'qua' ? 'qua' : fd.date, op: 'het', so: 0 };
   if (cd) return { k: 'xem', cd, a: '', chu: /bao nhieu|duoc nhieu|toi dau|may phan tram/.test(s) && !/\bai\b|\bban nao\b/.test(s) ? 1 : 0 };
   if (/^(help|lenh|huong dan|tro giup|lam duoc gi|biet lam gi|bot lam duoc gi)$/.test(s)) return { k: 'lenh', key: 'help', args: '' };
