@@ -181,8 +181,8 @@ export const XEM = {
     return { the: { t: 'KIỂM KÊ', big: x + '/' + t + ' nhóm', sub: (x === t ? 'Đã xong hết' : (qua ? 'Đã quá hạn ' : 'Hạn ') + luc(X, han)), xanh: x === t, mood: x === t ? 'tim' : qua ? 'gian' : '', rows: L.map(n => Object.assign(tenPic(X, n), { v: P[n].x + '/' + P[n].n, c: P[n].x === P[n].n ? 'x' : qua ? 'd' : 'v', p: P[n].x / P[n].n * 100 })) }, ai: con, nd: 'kiểm kê nhóm còn lại', loi: Object.fromEntries(con.map(n => [n, 'còn ' + (P[n].n - P[n].x) + ' nhóm'])), kind: 'kk', url: '/#kk' };
   },
   async toroi(X) {
-    const T = await X.H.toroiToday(X.env); if (!T) return { t: 'Tờ rơi chưa có dữ liệu.' };
-    return { the: { t: 'TỜ RƠI HÔM NAY', big: T.route + ' tuyến xong', sub: 'Lúc ' + X.now.hm, o: [[String(T.ppl), 'Người có phát', T.ppl ? 'x' : 'm'], [String(T.photo), 'Ảnh đã nộp', 'n'], [String(T.rs), 'Roadshow xong', 'n'], [String(T.dup), 'Ảnh trùng', T.dup ? 'd' : 'x']] }, ai: [] };
+    const T = await X.H.toroiToday(X.env); if (!T || !T.dot) return { t: 'Hiện không có đợt tờ rơi nào.' }; const D = T.dot;
+    return { the: { t: 'TỜ RƠI · ' + D.ten.toUpperCase(), big: D.n ? D.x + '/' + D.n + ' tuyến xong' : D.sp + ' điểm phát còn lại', sub: D.han ? (D.tre ? 'Đã quá hạn ' : 'Hạn ') + D.han.slice(8, 10) + '/' + D.han.slice(5, 7) : 'Chưa đặt hạn', xanh: D.n > 0 && D.x === D.n, o: [[String(T.ppl), 'Có phát hôm nay', T.ppl ? 'x' : 'm'], [String(T.photo), 'Ảnh hôm nay', 'n'], [String(D.sp), 'Điểm phát còn', 'n'], [String(T.dup), 'Ảnh trùng', T.dup ? 'd' : 'x']] }, ai: [] };
   },
   async vpp(X) {
     const V = await X.goi('GET /api/vpp'), S = {}; (V.sp || []).forEach(s => { S[s.id] = s; }); const L = ((V.don && V.don.ct) || []).filter(c => c.sl > 0 && S[c.sp]), s = L.reduce((a, c) => a + c.sl * S[c.sp].gia, 0), cho = (V.cu || []).filter(d => d.st === 'dat').length;

@@ -114,6 +114,7 @@ class Tr {
   async put(col, id, ver, data) {
     await this.db.prepare('INSERT INTO tr_doc(col,id,ver,d) VALUES(?,?,?,?) ON CONFLICT(col,id) DO UPDATE SET ver=excluded.ver, d=excluded.d')
       .bind(col, String(id), ver, data == null ? null : JSON.stringify(data)).run();
+    if (col === 'lead' || col === 'staff') await this.quenViec();
   }
   /** from (ms) = chỉ cần dòng có at ≥ from: lọc theo ver (giờ máy chủ lúc ghi, luôn ≥ at; trừ hao 1 ngày cho máy lệch giờ) để khỏi đọc cả bảng. Nơi gọi vẫn tự lọc at. */
   async readCol(col, from) {
@@ -211,7 +212,7 @@ class Tr {
     }
     if (bad) throw new Error('Telegram báo lỗi: ' + bad);
   }
-  /** Danh sách việc ở trang Hôm nay (kv tr_viec, nhớ 10 phút) phải tính lại */
+  /** Danh sách việc ở trang Hôm nay (kv tr_viec) phải tính lại */
   async quenViec() { await this.db.prepare("DELETE FROM kv WHERE k='tr_viec'").run(); }
   async num(k, def) { const v = await this.prop(k); return v == null || v === '' ? def : Number(v); }
 }
@@ -674,7 +675,6 @@ const F = {
     if (d.memo != null) o.smemo = String(d.memo).slice(0, 300);
     o.updAt = now();
     await T.put('lead', id, await T.nextVer(), o);
-    if (d.kq) await T.quenViec();
     return leadMy(Object.assign({ id }, o));
   },
   /** Quản lý: ai còn khách quá 24 giờ chưa gọi */
@@ -702,7 +702,7 @@ const F = {
     T.needAdmin();
     const o = await T.get('lead', id);
     if (!o) return { ok: true };
-    await T.db.prepare("DELETE FROM tr_doc WHERE col='lead' AND id=?").bind(String(id)).run();
+    await T.db.prepare("DELETE FROM tr_doc WHERE col='lead' AND id=?").bind(String(id)).run(); await T.quenViec();
     if (o.cid && o.rid) await leadCount(T, o.cid, o.rid, o);
     return { ok: true };
   },
@@ -775,24 +775,37 @@ async function chuaGoi(env) {
     .bind(Math.max(GOI_TU, now() - 30 * DAY)).all()).results || [];
   return r.map(x => { x.staffId = x.s; return { staffId: x.s, at: +x.at, han: hanGoi(x) }; }).filter(x => x.han);
 }
-/** Việc tờ rơi chưa xong của cả nhóm, gom sẵn vào kv 10 phút 1 lần (sửa đợt / tuyến / khách thì tính lại ngay).
- *  ds: [tên app, ngày, 0 tuyến | 1 điểm phát, tên điểm, giờ, 1 = phải làm lại] · goi: { tên app: [hạn gọi (ms)] } */
+/** Việc tờ rơi chưa xong của cả nhóm, gom sẵn vào kv `tr_viec`. Chỉ đọc lại dữ liệu tờ rơi khi có người sửa đợt / tuyến / khách (quenViec),
+ *  sang ngày mới, hoặc đã quá 1 giờ: không có đợt phát thì gần như không tốn lượt đọc D1.
+ *  ds: [tên app, ngày, 0 tuyến | 1 điểm phát, tên điểm, giờ, 1 = phải làm lại, hạn của đợt] · goi: { tên app: [hạn gọi (ms)] }
+ *  dot: [{ ten, bd, han, het = ngày cuối (hạn hoặc điểm phát sau hạn), n tuyến, x tuyến xong, sp điểm phát chưa xong }] */
 export async function trViec(env, day) {
   const c = await env.DB.prepare("SELECT v FROM kv WHERE k='tr_viec'").first().then(r => r && JSON.parse(r.v)).catch(() => null);
-  if (c && c.goi && c.day === day && now() - c.at < 600e3) return c;
+  if (c && c.goi && c.dot && c.day === day && now() - c.at < 3600e3) return c;
   const doc = async (sql, ...a) => ((await env.DB.prepare(sql).bind(...a).all()).results || []).map(r => { try { return Object.assign(JSON.parse(r.d), { id: r.id }); } catch (e) { return null; } }).filter(Boolean);
-  const m = await tenTr(env), ten = i => m.app[i] || m.ten[i] || '', ds = [], goi = {};
+  const m = await tenTr(env), ten = i => m.app[i] || m.ten[i] || '', ds = [], goi = {}, dot = [];
   const cs = (await doc("SELECT id,d FROM tr_doc WHERE col='campaigns' AND d IS NOT NULL")).filter(x => (x.plan || x.spots) && (!x.deadline || x.deadline >= addDays_(day, -30)));
   for (const x of cs) {
+    const D = { ten: x.name || 'Đợt phát', bd: x.start || '', han: x.deadline || '', het: x.deadline || '', n: 0, x: 0, sp: 0 }; dot.push(D);
     const tk = {}; (await doc("SELECT id,d FROM tr_doc WHERE col='track' AND d IS NOT NULL AND id>=? AND id<?", x.id + '__', x.id + '_`')).forEach(y => { tk[y.id] = y; });
-    Object.keys(x.plan || {}).forEach(r => { const p = x.plan[r] || {}, y = tk[x.id + '__' + r] || {}, d = p.day || x.deadline; if (p.staff && d && Object.keys(p.items || {}).length && !routeDone(p, y)) ds.push([ten(p.staff), d, 0, '', '', y.rv && y.rv.s === 'lai' ? 1 : 0]); });
-    Object.keys(x.spots || {}).forEach(k => { const p = x.spots[k] || {}, y = tk[x.id + '__spot-' + k] || {}; if (!p.date || (y.items && y.items.p && y.items.p.st === 'da')) return; (p.staffIds || []).forEach(i => ds.push([ten(i), p.date, 1, p.name || 'Điểm phát', p.t0 || '', 0])); });
+    Object.keys(x.plan || {}).forEach(r => {
+      const p = x.plan[r] || {}, y = tk[x.id + '__' + r] || {}, d = p.day || x.deadline; if (!p.staff || !Object.keys(p.items || {}).length) return;
+      D.n++; if (routeDone(p, y)) { D.x++; return; }
+      if (d) ds.push([ten(p.staff), d, 0, '', '', y.rv && y.rv.s === 'lai' ? 1 : 0, D.han]);
+    });
+    Object.keys(x.spots || {}).forEach(k => {
+      const p = x.spots[k] || {}, y = tk[x.id + '__spot-' + k] || {}; if (!p.date) return; if (p.date > D.het) D.het = p.date;
+      if (y.items && y.items.p && y.items.p.st === 'da') return;
+      D.sp++; (p.staffIds || []).forEach(i => ds.push([ten(i), p.date, 1, p.name || 'Điểm phát', p.t0 || '', 0, D.han]));
+    });
   }
   (await chuaGoi(env)).forEach(x => { const n = ten(x.staffId); if (n) (goi[n] = goi[n] || []).push(x.han); });
-  const o = { at: now(), day, ds, goi };
+  const o = { at: now(), day, ds, goi, dot };
   await env.DB.prepare('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind('tr_viec', JSON.stringify(o)).run();
   return o;
 }
+/** Việc phải xong đúng hôm nay: tuyến của đợt có HẠN là hôm nay, điểm phát hẹn hôm nay. Ngày khác thì không nhắc. */
+export const viecHan = (V, day) => V.ds.filter(x => x[0] && (x[2] ? x[1] === day : x[6] === day));
 /** Quản lý vừa giao / đổi / bắt làm lại → báo đúng người */
 async function baoViec(T, ops, logs) {
   const m = await tenTr(T.env), ns = ids => [...new Set((ids || []).map(i => m.app[i]).filter(Boolean))];
@@ -820,13 +833,13 @@ async function baoViec(T, ops, logs) {
     }
   }
 }
-/** Đầu ca: việc tờ rơi hôm nay (tuyến, tuyến trễ, điểm phát, khách phải gọi). Trước khi hết ca 2 giờ: còn thì nhắc 1 lần nữa. Mỗi người tối đa 2 tin/ngày. */
+/** Nhắc NV: tuyến chỉ nhắc đúng ngày HẠN của đợt, điểm phát đúng ngày hẹn, khách phải gọi. Đầu ca 1 tin, trước khi hết ca 2 giờ còn thì 1 tin nữa. */
 async function nhacCa(env, notify, ni) {
   const p = ni.hm.split(':').map(Number), min = p[0] * 60 + p[1], day = ni.date;
   if (min < 450 || min > 1290) return;
   const V = await trViec(env, day), het = Date.parse(day + 'T23:59:59+07:00'), W = {};
-  const o = n => W[n] = W[n] || { nay: 0, tre: 0, lai: 0, diem: [], goi: 0, gap: 0 };
-  V.ds.forEach(x => { if (!x[0] || x[1] > day || (x[2] && x[1] < day)) return; const w = o(x[0]); if (x[2]) w.diem.push(x[3] + (x[4] ? ' lúc ' + x[4] : '')); else if (x[5]) w.lai++; else if (x[1] < day) w.tre++; else w.nay++; });
+  const o = n => W[n] = W[n] || { nay: 0, lai: 0, diem: [], goi: 0, gap: 0 };
+  viecHan(V, day).forEach(x => { const w = o(x[0]); if (x[2]) w.diem.push(x[3] + (x[4] ? ' lúc ' + x[4] : '')); else if (x[5]) w.lai++; else w.nay++; });
   Object.keys(V.goi).forEach(n => V.goi[n].forEach(h => { if (h > het) return; const w = o(n); w.goi++; if (h < now() + 3 * 3600e3) w.gap++; }));
   const L = Object.keys(W); if (!L.length) return;
   const kv = await env.DB.prepare("SELECT v FROM kv WHERE k='tr_nhac'").first().then(r => r && JSON.parse(r.v)).catch(() => null), st = kv && kv.day === day ? kv : { day, a: {}, b: {} };
@@ -838,11 +851,23 @@ async function nhacCa(env, notify, ni) {
     const g = r && r.ranges && r.ranges.length ? r.ranges : [[510, 1050]], vao = Math.min(...g.map(x => x[0])), ra = Math.max(...g.map(x => x[1]));
     const k = !st.a[n] && min >= vao && min < ra - 120 ? 'a' : !st.b[n] && min >= ra - 120 && min < ra ? 'b' : '';
     if (!k) continue;
-    const pt = w.nay + w.tre + w.lai, L2 = [w.lai && w.lai + ' tuyến phải làm lại', w.tre && w.tre + ' tuyến trễ ngày', w.nay && w.nay + ' tuyến hôm nay', w.diem.length && w.diem.join(', '), w.goi && 'gọi lại ' + w.goi + ' khách' + (w.gap ? ' (sắp quá 24 giờ)' : '')].filter(Boolean);
+    const pt = w.nay + w.lai, L2 = [w.lai && w.lai + ' tuyến phải làm lại', w.nay && w.nay + ' tuyến', w.diem.length && w.diem.join(', '), w.goi && 'gọi lại ' + w.goi + ' khách' + (w.gap ? ' (sắp quá 24 giờ)' : '')].filter(Boolean);
     st[k][n] = 1; if (k === 'b') st.a[n] = 1; gui++;
-    await notify(env, { kind: 'tr', title: k === 'a' ? (pt || w.diem.length ? 'Hôm nay bạn phát tờ rơi' : 'Gọi lại ' + w.goi + ' khách hôm nay') : 'Tờ rơi: còn việc chưa xong', body: L2.join(' · '), url: '/#tr=' + (pt || w.diem.length ? 'nvh' : 'mk'), staff: [n], admin: false, replace: false });
+    await notify(env, { kind: 'tr', title: k === 'a' ? (pt || w.diem.length ? (pt ? 'Tờ rơi: hôm nay là hạn chót' : 'Hôm nay bạn phát tờ rơi') : 'Gọi lại ' + w.goi + ' khách hôm nay') : 'Tờ rơi: còn việc chưa xong', body: L2.join(' · '), url: '/#tr=' + (pt || w.diem.length ? 'nvh' : 'mk'), staff: [n], admin: false, replace: false });
   }
   if (gui) await env.DB.prepare('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind('tr_nhac', JSON.stringify(st)).run();
+}
+
+/** 17:00 ngày hạn của đợt: báo quản lý đã tới đâu, còn ai (1 tin). Ngày khác không báo. */
+async function baoHan(env, notify, ni) {
+  if (ni.hm < '17:00' || ni.hm > '21:30') return;
+  const V = await trViec(env, ni.date), D = V.dot.filter(x => x.han === ni.date && x.n); if (!D.length) return;
+  const kv = await env.DB.prepare("SELECT v FROM kv WHERE k='tr_han'").first(); if (kv && kv.v === ni.date) return;
+  await env.DB.prepare('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind('tr_han', ni.date).run();
+  const w = {}; V.ds.forEach(x => { if (!x[2] && x[6] === ni.date) w[x[0] || 'Chưa rõ'] = (w[x[0] || 'Chưa rõ'] || 0) + 1; });
+  const con = Object.keys(w).sort((a, b) => w[b] - w[a]).map(n => n + ' ' + w[n]).join(', '), n = D.reduce((s, x) => s + x.n, 0), xg = D.reduce((s, x) => s + x.x, 0);
+  let ql = []; try { ql = (JSON.parse((await env.DB.prepare("SELECT v FROM kv WHERE k='tk_ql'").first() || {}).v || '[]')).map(x => x.n); } catch (e) { }
+  await notify(env, { kind: 'tr', title: D.map(x => x.ten).join(', ') + ': ' + (xg === n ? 'đã phát xong ' + n + ' tuyến' : xg + '/' + n + ' tuyến xong, hạn hôm nay'), body: con ? 'Còn: ' + con : 'Tất cả đã xong.', url: '/#tr=ks', staff: ql, admin: true });
 }
 
 /* ================== DỮ LIỆU BẢN ĐỒ /api/trmap?f=<core|streets|roofs0..3|roadgraph|info>&v=<bản> ================== */
@@ -876,18 +901,21 @@ export function toroiRoute(H) {
   };
 }
 
-/** Tổng quan ADMIN: số việc tờ rơi hôm nay */
+/** Tổng quan quản lý + bot LINE. Lấy từ bản gom sẵn (trViec); chỉ khi ĐANG có đợt chưa xong mới đếm ảnh hôm nay (nhớ 5 phút). Không có đợt: { dot: null }. */
 export async function toroiToday(env) {
-  const T = new Tr(env, { level: 2, role: 'admin' });
-  if (!(await env.DB.prepare('SELECT 1 FROM tr_doc LIMIT 1').first().catch(() => null))) return null;
-  const from = dayStart(today());
-  const logs = (await T.readCol('log', from)).filter(l => Number(l.at) >= from);
-  const photos = (await T.readCol('photos', from)).filter(p => Number(p.at) >= from && !p.gone);
-  const who = new Set(logs.map(l => l.staffId).concat(photos.map(p => p.staffId)).filter(Boolean));
-  return {
-    route: logs.filter(l => l.kind === 'route-done').length, rs: logs.filter(l => l.kind === 'roadshow-done').length,
-    photo: photos.length, dup: photos.filter(p => p.dup && p.dup.length && !p.okDup).length, ppl: who.size
-  };
+  const day = today(), V = await trViec(env, day), con = x => x.x < x.n || x.sp;
+  const mo = V.dot.filter(x => x.het >= day && (!x.bd || x.bd <= day)).sort((a, b) => a.het < b.het ? -1 : 1), cu = V.dot.filter(x => x.het < day && x.x < x.n).sort((a, b) => a.het < b.het ? 1 : -1);
+  const D = mo.find(con) || mo[0] || cu[0]; if (!D) return { dot: null };
+  const o = { dot: { ten: D.ten, han: D.han, n: D.n, x: D.x, sp: D.sp, tre: !!D.han && D.han < day && D.x < D.n }, photo: 0, dup: 0, ppl: 0 };
+  if (!(D.het >= day && con(D))) return o;
+  const kv = await env.DB.prepare("SELECT v FROM kv WHERE k='tr_nay'").first().then(r => r && JSON.parse(r.v)).catch(() => null);
+  let A = kv && kv.day === day && now() - kv.at < 300e3 ? kv : null;
+  if (!A) {
+    const r = await env.DB.prepare("SELECT COUNT(*) n, COUNT(DISTINCT NULLIF(json_extract(d,'$.staffId'),'')) p, SUM(CASE WHEN json_array_length(d,'$.dup')>0 AND json_extract(d,'$.okDup') IS NULL THEN 1 ELSE 0 END) t FROM tr_doc WHERE ver>=? AND +col='photos' AND d IS NOT NULL AND json_extract(d,'$.gone') IS NULL AND json_extract(d,'$.at')>=?").bind(dayStart(day), dayStart(day)).first();
+    A = { day, at: now(), n: +r.n || 0, p: +r.p || 0, t: +r.t || 0 };
+    await env.DB.prepare('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind('tr_nay', JSON.stringify(A)).run();
+  }
+  return Object.assign(o, { photo: A.n, dup: A.t, ppl: A.p });
 }
 /** Hẹn giờ (cron 5 phút): nhắc việc theo ca bằng thông báo app, dọn ảnh cũ, Telegram (nếu có cài). */
 export async function toroiCron(env, notify) {
@@ -896,7 +924,7 @@ export async function toroiCron(env, notify) {
   const ni = nowInfo_(), hh = Number(ni.hm.slice(0, 2)), day = ni.date;
   const once = async (k, fn) => { if ((await T.prop(k)) === day) return; await T.setProp(k, day); try { await fn(); } catch (e) { console.warn(k + ': ' + e.message); } };
   if (hh >= 1 && hh <= 5) await once('PH_CLEAN_LAST', () => cleanPhotos(T));
-  if (notify) { try { await nhacCa(env, notify, ni); } catch (e) { console.warn('tr nhac: ' + e.message); } }
+  if (notify) { try { await nhacCa(env, notify, ni); } catch (e) { console.warn('tr nhac: ' + e.message); } try { await baoHan(env, notify, ni); } catch (e) { console.warn('tr han: ' + e.message); } }
   if (!(await T.tgReady())) return;
   const m = await T.num('TG_MORNING', -1), nu = await T.num('TG_NUDGE', -1), dl = await T.num('TG_DAILY', -1);
   if (m >= 0 && hh === m) return once('TG_MORNING_LAST', async () => { const t = await morningText(T); if (t) await T.tgSend(t); });

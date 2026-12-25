@@ -3622,7 +3622,7 @@ function sysCard(b){const el=document.createElement("div");el.className="card";e
   const t=SYS.tg,on=t.on;const K=[["dup","⚠️ Ảnh trùng"],["track","✅ Hoàn tất tuyến"],["survey","📝 Khảo sát"],["roadshow","📣 Roadshow"],["admin","⚙️ Thay đổi của quản lý"]];
   el.innerHTML=`<div class="ch">⚙️ Hệ thống<span class="spacer"></span></div><div class="cb">
     <div class="links" style="margin-bottom:12px"><a class="btn sm" href="${esc(SYS.folderUrl)}" target="_blank" rel="noopener">📁 Ảnh trên Drive</a></div>
-    <p class="note" style="margin:0 0 10px">Nhân viên được nhắc bằng thông báo của app: đầu ca, trước khi hết ca 2 giờ, lúc được giao tuyến và lúc phải làm lại.</p>
+    <p class="note" style="margin:0 0 10px">Nhân viên được nhắc bằng thông báo của app: ngày hạn của đợt (đầu ca và trước khi hết ca 2 giờ), lúc được giao tuyến và lúc phải làm lại.</p>
     <h4 style="margin:6px 0">📨 Gửi thêm vào Telegram (không bắt buộc)</h4>
     <ol class="steps note" style="margin:0 0 8px"><li>Trên Telegram mở <b>@BotFather</b>, gõ <code>/newbot</code>, đặt tên → nhận token.</li><li>Dán token vào ô dưới, bấm Lưu.</li><li>Nhắn 1 tin bất kỳ cho bot (hoặc thêm bot vào nhóm quản lý), bấm <b>Tìm chat ID</b>.</li><li>Bấm Gửi thử.</li></ol>
     <div class="form"><label>Token bot<input id="syTok" type="password" autocomplete="off" placeholder="${t.hasToken?"Đã lưu ✓ (để trống = giữ)":"123456:ABC…"}"></label>

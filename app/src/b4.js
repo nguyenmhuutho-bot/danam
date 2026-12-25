@@ -5,7 +5,7 @@ import { getConfig_, readPosts_, daysRecs_, computeAlerts_, vpRows_, chuaMo_ } f
 import { rosterRange, rosterDay } from './roster.js';
 import { maMap } from './dash.js';
 import { chatStats } from './chat.js';
-import { trViec, tenTr } from './toroi.js';
+import { trViec, viecHan, tenTr } from './toroi.js';
 
 const now = () => Date.now();
 const clip = (s, n) => String(s == null ? '' : s).trim().slice(0, n);
@@ -405,7 +405,7 @@ export function b4Routes(H) {
     dk.forEach(x => { const m = x.people.filter(p => !p.done); if (m.length) L.push(x.name + ' chưa xong: ' + m.map(p => short(p.n)).join(', ')); });
     try { const pg = await PGS.overview(env); L.push('PG: ' + pg.don + ' đơn' + (pg.chua.length ? ' · chưa đơn: ' + pg.chua.map(short).join(', ') : '')); } catch (e) {}
     try { const nv = SNV ? await SNV._bc(env) : ''; if (nv) L.push(nv); } catch (e) { console.warn('bc snv', e && e.message); }
-    try { const v = await trViec(env, t.date), w = {}, g = Object.keys(v.goi).filter(n => v.goi[n].some(h => h < now())); v.ds.forEach(x => { if (x[0] && x[1] <= t.date) w[x[0]] = (w[x[0]] || 0) + 1; }); const k = Object.keys(w); if (k.length) L.push('Tờ rơi chưa phát xong: ' + k.map(n => short(n) + ' ' + w[n]).join(', ')); if (g.length) L.push('Khách tờ rơi quá 24 giờ chưa gọi: ' + g.map(n => short(n) + ' ' + v.goi[n].filter(h => h < now()).length).join(', ')); } catch (e) { console.warn('bc tr', e && e.message); }
+    try { const v = await trViec(env, t.date), w = {}, g = Object.keys(v.goi).filter(n => v.goi[n].some(h => h < now())); viecHan(v, t.date).forEach(x => { w[x[0]] = (w[x[0]] || 0) + 1; }); const k = Object.keys(w); if (k.length) L.push('Tờ rơi chưa phát xong: ' + k.map(n => short(n) + ' ' + w[n]).join(', ')); if (g.length) L.push('Khách tờ rơi quá 24 giờ chưa gọi: ' + g.map(n => short(n) + ' ' + v.goi[n].filter(h => h < now()).length).join(', ')); } catch (e) { console.warn('bc tr', e && e.message); }
     try { const ck = CK ? await CK._bc(env) : ''; if (ck) L.push(ck); } catch (e) { console.warn('bc ck', e && e.message); }
     try { const cn = CN ? await CN._bc(env) : ''; if (cn) L.push(cn); } catch (e) { console.warn('bc cn', e && e.message); }
     const tien = await kvGet(env, 'cvql_tien');

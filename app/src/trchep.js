@@ -14,7 +14,7 @@ export async function chepCron(env) {
   if (Date.now() > HET) return;
   const r = await env.DB.prepare("SELECT v FROM kv WHERE k='tr_chep'").first(), s = r ? JSON.parse(r.v) : null;
   if (!s || !s.on) return;
-  if (s.luot && s.i === 0 && s.start === 2 && Date.now() - s.xong < 30 * 60e3) return;   // xong 1 lượt thì nghỉ 30 phút
+  if (s.luot && s.i === 0 && s.start === 2 && Date.now() - s.xong < 12 * 3600e3) return;   // xong 1 lượt thì nghỉ 12 giờ (4.86: từ 24/12 không còn dòng mới, trước đó 30 phút)
   const luu = () => env.DB.prepare('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind('tr_chep', JSON.stringify(s)).run();
   const G = new Ctx(env, { level: 2, role: 'admin' }), col = COT[s.i];
   s.at = Date.now(); s.n = s.n || {};
