@@ -47,7 +47,7 @@ export async function soNV(X, d) {
   return { t: nay ? 'HÔM NAY' : d === 'qua' ? 'HÔM QUA ' + dm(day) : 'NGÀY ' + dm(day), gio, st: { dt: st, tg: tgST, p: pc(st, tgST) }, ds, day };
 }
 const hut = x => x.tg == null ? '' : (x.dk != null ? x.dk : x.dt) >= x.tg ? 'vượt ' + r0((x.dk != null ? x.dk : x.dt) - x.tg) + ' tr' : 'thiếu ' + r0(x.tg - (x.dk != null ? x.dk : x.dt)) + ' tr';
-const dongNV = (X, x, S) => Object.assign(tenPic(X, x.app || x.n), x.chua ? { v: 'chưa vào ca', c: 'm', s: x.chua } : { v: x.p == null ? '–' : x.p + '%', c: clsP(x.p), p: x.p, s: S.thang ? 'Dự kiến ' + r0(x.dk) + ' / ' + r0(x.tg) + ' tr · ' + hut(x) : r0(x.dt) + (x.tg == null ? '' : ' / ' + r0(x.tg)) + ' tr · ' + hut(x) });
+const dongNV = (X, x, S) => Object.assign(tenPic(X, x.app || x.n), x.chua ? { v: 'chưa vào ca', c: 'm', s: x.chua } : { v: x.p == null ? '–' : x.p + '%', c: clsP(x.p), p: x.p, s: S.thang ? r0(x.dk) + (x.tg == null ? '' : '/' + r0(x.tg)) + ' tr' : r0(x.dt) + (x.tg == null ? ' tr' : '/' + r0(x.tg) + ' tr · ' + hut(x).replace(/ tr$/, '')) });
 const seg = L => [L.filter(x => x.p != null && x.p < 80).length, L.filter(x => x.p >= 80 && x.p < 100).length, L.filter(x => x.p >= 100).length];
 
 /** Lọc theo %: {d, op: '<' '>' 'bot' 'top' 'het', so} */

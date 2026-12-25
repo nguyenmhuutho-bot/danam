@@ -175,19 +175,19 @@ export const hoi = (label, cau) => ({ type: 'postback', label: String(label).sli
 export const fxText = (t, o) => Object.assign({ type: 'text', text: String(t == null || t === '' ? ' ' : t).slice(0, 2000), wrap: true, size: 'sm', color: C.ink }, o || {});
 export const lr = (l, r, c, b) => ({ cols: [{ t: l, flex: 5, b }, { t: r, flex: 4, align: 'end', c, b: true }] });
 function fxRow(r) {
-  if (r.sep) return { type: 'separator', margin: 'md', color: C.line };
-  if (r.note != null) return fxText(r.note, { size: 'xs', color: r.c || C.mut, margin: 'xs' });
-  return { type: 'box', layout: 'horizontal', spacing: 'sm', margin: 'sm', contents: r.cols.map(c => fxText(c.t, { flex: c.flex || 1, align: c.align || 'start', color: c.c || C.ink, weight: c.b ? 'bold' : 'regular', size: c.size || 'sm' })) };
+  if (r.sep) return { type: 'separator', margin: '6px', color: C.line };
+  if (r.note != null) return fxText(r.note, { size: '11px', color: r.c || C.mut, margin: '2px' });
+  return { type: 'box', layout: 'horizontal', spacing: '5px', margin: '4px', contents: r.cols.map(c => fxText(c.t, { flex: c.flex || 1, align: c.align || 'start', color: c.c || C.ink, weight: c.b ? 'bold' : 'regular', size: c.size === 'xs' ? '10.5px' : '12px' })) };
 }
 export function bubble(card) {
   const b = {
-    type: 'bubble', size: 'mega',
-    header: { type: 'box', layout: 'vertical', ...(card.color && card.color !== C.navy ? { backgroundColor: card.color } : { background: { type: 'linearGradient', angle: '135deg', startColor: '#0B1B3F', endColor: '#1F4080' } }), paddingAll: '14px', contents: [fxText(card.title, { color: '#ffffff', weight: 'bold', size: 'md' })].concat(card.sub ? [fxText(card.sub, { color: '#E2E8F0', size: 'xs', margin: 'xs' })] : []) },
-    body: { type: 'box', layout: 'vertical', paddingAll: '14px', spacing: 'none', contents: (card.rows.length ? card.rows : [{ note: 'Chưa có dữ liệu.' }]).slice(0, 90).map(fxRow) }
+    type: 'bubble', size: 'kilo',
+    header: { type: 'box', layout: 'vertical', ...(card.color && card.color !== C.navy ? { backgroundColor: card.color } : { background: { type: 'linearGradient', angle: '135deg', startColor: '#0B1B3F', endColor: '#1F4080' } }), paddingAll: '10px', contents: [fxText(card.title, { color: '#ffffff', weight: 'bold', size: '13px' })].concat(card.sub ? [fxText(card.sub, { color: '#E2E8F0', size: '10.5px', margin: '1px' })] : []) },
+    body: { type: 'box', layout: 'vertical', paddingAll: '10px', spacing: 'none', contents: (card.rows.length ? card.rows : [{ note: 'Chưa có dữ liệu.' }]).slice(0, 90).map(fxRow) }
   };
   const f = (card.btns || []).map(x => ({ type: 'button', style: x.main ? 'primary' : 'secondary', height: 'sm', flex: 1, action: x.action || hoi(x.label, x.h) })).map((x, i) => (card.btns[i].main ? Object.assign(x, { color: C.navy }) : x));
   const foot = card.foot ? [fxText(card.foot, { size: 'xxs', color: C.mut, align: 'center' })] : [];
-  if (f.length || foot.length) b.footer = { type: 'box', layout: 'vertical', spacing: 'sm', paddingAll: '10px', contents: (f.length ? [{ type: 'box', layout: 'horizontal', spacing: 'sm', contents: f }] : []).concat(foot) };
+  if (f.length || foot.length) b.footer = { type: 'box', layout: 'vertical', spacing: '5px', paddingAll: '8px', contents: (f.length ? [{ type: 'box', layout: 'horizontal', spacing: 'sm', contents: f }] : []).concat(foot) };
   return b;
 }
 export const flexMsg = cards => ({ type: 'flex', altText: (cards.map(c => c.title).join(' · ') || 'Báo cáo').slice(0, 380), contents: cards.length === 1 ? bubble(cards[0]) : { type: 'carousel', contents: cards.slice(0, 12).map(bubble) } });

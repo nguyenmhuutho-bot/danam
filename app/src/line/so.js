@@ -92,9 +92,9 @@ async function dosoMsgs(X, rep, R, cf) {
 const monName = m => m.n + '. ' + String(m.ten || '').toUpperCase() + (m.sl ? ' (SL)' : '') + (m.sao ? ' ★' : '');
 function monMenu(R, V) {
   const M = R.mons, pages = []; for (let i = 0; i < M.length && pages.length < 11; i += 12) pages.push(M.slice(i, i + 12));
-  const B = pages.map((ms, p) => ({ type: 'bubble', size: 'mega',
-    header: { type: 'box', layout: 'vertical', backgroundColor: C.navy, paddingAll: '14px', contents: [fxText('📋 CHỌN MÔN XEM CHI TIẾT' + (pages.length > 1 ? ' (' + (p + 1) + '/' + pages.length + ')' : ''), { color: '#ffffff', weight: 'bold', size: 'md' }), fxText('Bấm 1 môn, hoặc nói "thi đua" + tên môn', { color: '#E2E8F0', size: 'xs', margin: 'xs' })] },
-    body: { type: 'box', layout: 'vertical', paddingAll: '10px', spacing: 'xs', contents: ms.map(m => ({ type: 'box', layout: 'horizontal', paddingAll: '8px', cornerRadius: '8px', backgroundColor: '#F4F7FC', spacing: 'sm', alignItems: 'center', action: hoi('Môn ' + m.n, 'thi đua môn số ' + m.n), contents: [fxText(monName(m), { flex: 7, weight: 'bold' }), fxText(fmt('dk', m.dk), { flex: 2, weight: 'bold', align: 'end', color: mau(m.dk, V) }), fxText('›', { flex: 0, size: 'md', color: C.mut, align: 'end' })] })) } }));
+  const B = pages.map((ms, p) => ({ type: 'bubble', size: 'kilo',
+    header: { type: 'box', layout: 'vertical', backgroundColor: C.navy, paddingAll: '10px', contents: [fxText('📋 CHỌN MÔN XEM CHI TIẾT' + (pages.length > 1 ? ' (' + (p + 1) + '/' + pages.length + ')' : ''), { color: '#ffffff', weight: 'bold', size: '13px' }), fxText('Bấm 1 môn, hoặc nói "thi đua" + tên môn', { color: '#E2E8F0', size: '10.5px', margin: '1px' })] },
+    body: { type: 'box', layout: 'vertical', paddingAll: '8px', spacing: '3px', contents: ms.map(m => ({ type: 'box', layout: 'horizontal', paddingAll: '5px', cornerRadius: '7px', backgroundColor: '#F4F7FC', spacing: 'sm', alignItems: 'center', action: hoi('Môn ' + m.n, 'thi đua môn số ' + m.n), contents: [fxText(monName(m), { flex: 7, weight: 'bold', size: '11.5px' }), fxText(fmt('dk', m.dk), { flex: 2, size: '11.5px', weight: 'bold', align: 'end', color: mau(m.dk, V) }), fxText('›', { flex: 0, size: '13px', color: C.mut, align: 'end' })] })) } }));
   return { type: 'flex', altText: '📋 Chọn môn xem chi tiết (' + M.length + ' môn)', contents: B.length === 1 ? B[0] : { type: 'carousel', contents: B } };
 }
 function monCard(R, V, m) {
