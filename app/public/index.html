@@ -41,7 +41,7 @@ try { if (!localStorage.getItem('tok')) { document.documentElement.classList.add
 <script src="/xepca.js?v=4.64.1"></script>
 <script src="/vtb.js?v=4.60.0"></script>
 <script src="/line.js?v=4.52.0"></script>
-<script src="/popup.js?v=4.54.0"></script>
+<script src="/popup.js?v=4.68.1"></script>
 <script src="/chat.js?v=4.47.0"></script>
 <script src="/ux-tabbar.js?v=4.46.0"></script>
 <base target="_top">
@@ -385,14 +385,14 @@ details.alert:not([open]) .alert-h{border-radius:0}
 .ask-b{width:100%;max-width:360px;background:#fff;border-radius:18px;padding:13.5px 12px 10.5px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.25);transform:scale(.94);transition:transform .15s}
 .ask.show .ask-b{transform:scale(1)}
 .ask-ic{width:52px;height:52px;border-radius:50%;margin:0 auto 6.5px;display:grid;place-items:center;font-size:21.5px;background:#e8f0fe}
-.ask-b.dg .ask-ic{background:#fde8ea}
+.ask-b.ask-dg .ask-ic{background:#fde8ea}
 .ask-t{font-weight:800;font-size:16px;color:var(--ink);line-height:1.35;overflow-wrap:anywhere}
 .ask-d{font-size:12.5px;color:#475569;margin-top:4px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
 .ask-bt{display:flex;gap:6.5px;margin-top:10.5px}
 .ask-bt button{flex:1;border:0;border-radius:12px;padding:8px 6.5px;font:inherit;font-weight:800;font-size:13.5px;min-height:46px;cursor:pointer}
 .ask-no{background:#eef2f7;color:#334155}
 .ask-ok{background:#06C755;color:#fff}
-.ask-b.dg .ask-ok{background:#c0283a}
+.ask-b.ask-dg .ask-ok{background:#c0283a}
 #busy{position:fixed;inset:0;z-index:70;background:rgba(237,241,247,.82);display:grid;place-items:center}
 .busy-box{background:#fff;border-radius:18px;padding:14.5px 17.5px;box-shadow:var(--shadow);text-align:center;font-weight:700;min-width:220px}
 .spin{width:36px;height:36px;border-radius:50%;border:4px solid var(--blue-soft);border-top-color:var(--blue);margin:0 auto 8px;animation:sp .8s linear infinite}
@@ -788,7 +788,7 @@ function ask(o) {
   return new Promise(res => {
     const w = document.createElement('div');
     w.className = 'ask';
-    w.innerHTML = '<div class="ask-b' + (o.danger ? ' dg' : '') + '" role="dialog" aria-modal="true"><div class="ask-ic">' + (o.icon || '❔') + '</div>' +
+    w.innerHTML = '<div class="ask-b' + (o.danger ? ' ask-dg' : '') + '" role="dialog" aria-modal="true"><div class="ask-ic">' + (o.icon || '❔') + '</div>' +
       '<div class="ask-t"></div>' + (o.d ? '<div class="ask-d"></div>' : '') +
       '<div class="ask-bt"><button type="button" class="ask-no">' + (o.no || 'Huỷ') + '</button><button type="button" class="ask-ok"></button></div></div>';
     w.querySelector('.ask-t').textContent = o.t || 'Xác nhận?';
