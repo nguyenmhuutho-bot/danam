@@ -82,6 +82,12 @@ async function status(X, list) {
     return { ok, late, no, total: ok.length + late.length + no.length, past: X.now.date + ' ' + X.now.hm >= t.due };
   });
 }
+/** Trang Đã nắm: mấy bạn đã bấm / tổng, kèm hình 3 bạn bấm gần nhất (trừ mình) */
+export async function dem(env, t, uid, now) {
+  const S = (await status({ env, now, who: String }, [t]))[0], A = [...S.ok, ...S.late].filter(a => a.uid !== uid).sort((a, b) => (b.day + b.hm).localeCompare(a.day + a.hm)).slice(0, 3);
+  const U = A.length ? await all(env, 'SELECT uid,name,staff,pic FROM line_user WHERE uid IN (' + A.map(() => '?').join(',') + ')', ...A.map(a => a.uid)) : [];
+  return { da: S.ok.length + S.late.length, can: S.total, ban: A.map(a => U.find(u => u.uid === a.uid)).filter(Boolean).map(u => ({ t: u.staff || u.name || '', p: u.pic || '' })) };
+}
 function statusCard(X, t, S) {
   const rows = [], done = S.ok.length + S.late.length, tm = a => X.who(a.uid) + ' ' + a.hm + (a.day !== t.day ? ' ' + dm(a.day) : '');
   if (S.ok.length) rows.push({ note: '✅ Đúng hạn (' + S.ok.length + ')', c: C.grn }, { note: S.ok.map(tm).join(' · '), c: C.ink });

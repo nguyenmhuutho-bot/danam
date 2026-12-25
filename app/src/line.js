@@ -406,7 +406,10 @@ export function lineRoutes(H) {
           if (m.j && m.j.userId === uid) await env.DB.batch([env.DB.prepare('INSERT OR IGNORE INTO line_user(uid,name,pic,first,last) VALUES(?,?,?,?,?)').bind(uid, m.j.displayName || j.name || '', m.j.pictureUrl || '', now(), now()), env.DB.prepare('INSERT OR IGNORE INTO line_mem(chat,uid,inn,last) VALUES(?,?,1,?)').bind(t.chat, uid, now())]);
         }
         const a = await TB.ack(env, t, uid, nowInfo_(), c.exSender), u = await env.DB.prepare('SELECT staff,name FROM line_user WHERE uid=?').bind(uid).first() || {};
-        return tra(Object.assign({ n: t.n, text: short(t.text, 120), name: u.staff || u.name || j.name || 'Bạn' }, a));
+        // ảnh LINE đổi thì lưu lại cho hình ở trang Đã nắm + thẻ bot
+        if (/^https:\/\//.test(j.picture || '')) await env.DB.prepare('UPDATE line_user SET pic=?1 WHERE uid=?2 AND pic<>?1').bind(String(j.picture).slice(0, 400), uid).run();
+        const d = a.err ? {} : await TB.dem(env, t, uid, nowInfo_()).catch(() => ({}));
+        return tra(Object.assign({ n: t.n, text: short(t.text, 120), name: u.staff || u.name || j.name || 'Bạn' }, d, a));
       } catch (e) { if (!e.status) console.error('line ack', e && e.stack || e); return tra({ error: e.status ? e.message : 'App đang lỗi, thử lại sau ít phút.' }, e.status || 500); }
     },
     /** Hình vòng tròn % trên thẻ 1 người (máy LINE tải về, không cần đăng nhập, không có dữ liệu) */

@@ -20,6 +20,6 @@ export async function docMa(K, env, token, aud, luc) {
   if (p.iss !== 'https://access.line.me' || String(p.aud) !== String(aud) || !(p.exp * 1000 > (luc || Date.now()) - 6e4)) return { sai: 1 };
   const k = await khoa(K, env, String(h.kid)); if (!k) return null;
   const key = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: k.x, y: k.y }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
-  return await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, s, new TextEncoder().encode(t[0] + '.' + t[1])) ? { sub: p.sub, name: p.name || '' } : { sai: 1 };
+  return await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, s, new TextEncoder().encode(t[0] + '.' + t[1])) ? { sub: p.sub, name: p.name || '', picture: p.picture || '' } : { sai: 1 };
 }
 export const _quen = () => { nho = null; };
