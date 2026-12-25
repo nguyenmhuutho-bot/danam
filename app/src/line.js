@@ -15,6 +15,7 @@ import { hieu } from './line/tn.js';
 import { the, vong } from './line/the.js';
 import * as AI from './line/ai.js';
 import * as GT from './line/gt.js';
+import { timMon } from './line/xem.js';
 import { docMa } from './line/token.js';
 import { lam, gan1, docCtx, luuCtx, TEN_CA } from './line/lam.js';
 
@@ -234,6 +235,7 @@ export function lineRoutes(H) {
     if (/^((alo|hello|hi|chao|hey|e|nay|test|bot|em|oi|a lo|nhe|nha|a|ban|buoi (sang|trua|chieu|toi))\s*)+$/.test(cn) || /^(alo |bot |em )*(co )?(nhan|thay|doc|nghe) (duoc )?(tin( nhan)?|anh|chi)( cua (anh|chi|minh))?( noi)?( chua| khong| ko| k)?$/.test(cn) || /^(bot |em )*(co (do|day)|con (do|day|song)|dau roi)( khong| ko| k| chu)?$/.test(cn)) { X.chiXem = 1; return X.say('Dạ, bot nhận được rồi. Cần gì cứ nói, ví dụ: "có gì cần xử lý", "ai giữ tiền", "ai dưới 80%".'); }
     if (/^(alo |bot |em |the )*(co the |biet |giup |lam duoc |la )*(lam duoc |lam |giup duoc |giup |biet )*(nhung |cac )?(viec |cai )?(gi|nhung gi|ai)( vay| the| cho anh| khong| nhi| a)*$/.test(cn) && /\b(lam|giup|biet|em la|bot la)\b/.test(cn)) { X.chiXem = 1; return X.say('Dạ, bot làm được mấy việc này, cứ tag bot rồi nói bình thường:\n\nXem số: "có gì cần xử lý" · "ai giữ tiền" · "công nợ" · "doanh số hôm nay" · "so tuần này với tuần trước" · "lịch mai" · "Vũ hôm nay sao rồi"\n\nXem việc: "khách hẹn chưa gọi" · "ai báo giá nhiều" · "việc định kỳ ai chưa làm" · "mai ai trực MXH" · "kế hoạch tháng" · "đơn vùng chưa trả lời" · "góp ý mới"\n\nĐòi giải trình: "ai dưới 80% phản hồi cho anh" · "ai chưa giải trình?"\n\nGhi lỗi, giao việc: "ghi lỗi Vũ quên lau quầy" · "giao Linh lau kính trước 18h"\n\nNhắc, gửi: "nhắc nộp tiền" · "gửi ca tối: 21h họp nhanh"\n\nThông báo có nút Đã nắm: "tạo thông báo: nội dung, hạn 17h"\n\nDuyệt, gán: "đơn chờ duyệt" · "gán 688575 cho Vũ"\n\nLỡ tay: "huỷ". Câu lạ bot tự đọc hiểu, gửi nhiều người thì hiện nút Gửi để xem lại.'); }
     const gt = await GT.mo(X); let o = hieu(t || 'thế nào', { staff: X.staff, tagged: X.tagged, now: X.now, ctx, gt: gt.length > 0 });
+    if (!o && !moi && !X.tagged.length) o = await timMon(X, t);
     const sua = moi && /^((a|ah|uh|u|thoi|khoan|the|em|ma|ok) )*(bo|khoi|tru|them|doi|sua|chi|thay|ghi them|gui them|khong gui|dung gui|gui (ca|cho))\b/.test(sc);   // đang chờ bấm Gửi mà nói thêm = sửa tin đó
     if (o && !sua && !AI.ngo(t, o)) return chay(X, o, t);
     const A = await AI.hieuAi(X, t, ctx, gt.length > 0, moi ? cho.o : null); if (A.loi || !A.o) { if (o && !sua) return chay(X, o, t); await ghiLa(X.env, t, A.loi ? 'AI lỗi' : 'không rõ'); X.chiXem = 1; await X.say('Bot chưa hiểu câu này. Thử nói: "có gì cần xử lý", "ai giữ tiền", "ai dưới 80%". Gõ #help để xem hết.'); return luuCtx(X); }

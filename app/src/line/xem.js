@@ -75,6 +75,14 @@ export async function mon(X, o) {
   return { the: { t: 'THI ĐUA · ' + ten[i], big: L.length ? L.length + ' bạn' : 'Không ai', sub: (o.op === '>' ? 'từ ' + o.so + '%' : o.so <= 1 ? 'còn 0%' : 'dưới ' + o.so + '%') + ' · dự kiến tháng' + (C.denHetNgay ? ', số đến ' + C.denHetNgay : ''), xanh: o.op !== '>' && !L.length, mood: o.op === '>' || !L.length ? 'tim' : L[0].p < 80 ? 'gian' : 'lo', seg: seg(ds), rows: L.map(x => Object.assign(tenPic(X, x.app || x.n), { v: x.p + '%', c: clsP(x.p), p: x.p, s: 'Đã bán ' + f1(x.b).replace(/,0$/, '') + (x.tg ? ' / ' + f1(x.tg).replace(/,0$/, '') : '') })), btns: [{ l: 'Hỏi lý do', h: 'yêu cầu giải trình' }, { l: 'Ảnh chi tiết', h: '#ctnv' }] },
     ai: L.map(x => x.app).filter(Boolean), nd: 'thi đua ' + ten[i] + (o.so <= 1 ? ' còn 0%' : ' chưa đạt'), url: '/#db' };
 }
+/** Nói trống tên môn ("Sim + Vas sao rồi e"): cả câu chỉ có tên 1 môn + chữ hỏi thì ra môn đó, còn chữ khác thì thôi */
+export async function timMon(X, cau) {
+  const g = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9% ]/g, ' ').replace(/\s+/g, ' ').trim(), W = g(cau).split(' ').filter(Boolean); if (!W.length || W.length > 12) return null;
+  const r = await X.env.DB.prepare("SELECT d FROM dash_doc WHERE path='meta/chiTietNV' AND del=0").first().catch(() => null), T = r ? (JSON.parse(r.d).mons || []) : []; let hit = null;
+  T.forEach(m => { const ten = typeof m === 'string' ? m : m.ten || ''; [ten].concat(ten.split(/[,/&()]/)).forEach(p => { const w = g(p).split(' ').filter(Boolean); if (w.length && w.join('').length > 2 && w.every(x => W.indexOf(x) >= 0) && (!hit || w.length > hit.w.length)) hit = { ten, w }; }); }); if (!hit) return null;
+  const con = W.filter(x => hit.w.indexOf(x) < 0).join(' ').replace(/\b(hang|mon|thi dua|nganh|sao|roi|the nao|nhu nao|ra|ai|ban nao|nhung|chua|dat|con|dang|duoc|ban|bao nhieu|may|toi dau|hom nay|thang nay|thang|luy ke|nay|xem|cho|cua|minh|st|sieu thi|nv|nhan vien|anh|chi|em|e|a|vay|the|nhe|nha|nhi|bot|oi|thap|yeu|duoi|tren|phan tram|\d+%?)\b/g, '').replace(/[% ]/g, ''); if (con) return null;
+  const z = /(\d{1,3})\s*%/.exec(cau); return { k: 'mon', mon: hit.ten, op: '<', so: z ? +z[1] || 1 : 100 };
+}
 /** Thẻ 1 người: vòng tròn % hôm nay + 4 ô */
 export async function nguoi(X, n) {
   const { env, now } = X, S = await soNV(X, 'nay'), K = await X.H.B4._nv(env, n).catch(() => null), ros = (await rosterDay(env, now.date))[n], x = (S.ds || []).find(y => y.app === n), vp = (await vpLive(X, now.date.slice(0, 7) + '-01')).filter(v => v.staff === n && v.date.slice(0, 7) === now.date.slice(0, 7) && v.type !== 'nhac').length, W = await viecNo(X, n);

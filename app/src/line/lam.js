@@ -62,12 +62,13 @@ export async function lam(X, o, goc, runKey) {
     if (o.k === 'loc' || o.k === 'nv') return chan();
     if (o.k !== 'xem' || NV_DUOC.indexOf(o.cd) < 0) return o.k === 'lenh' && o.key === 'help' ? runKey('#help', '') : chan();
   }
-  const tat = o.k === 'xem' && NHOMLENH[o.cd]; if (tat && !X.cfg.nhom[tat]) return X.say('Phần này đang tắt trong cài đặt Bot LINE.');
-  if (['xem', 'loc', 'mon', 'nv', 'hoilai', 'ngoai', 'mo'].indexOf(o.k) >= 0 || o.k === 'gt' && ['chua', 'roi', 'ai', 'tre', 'tong'].indexOf(o.act) >= 0) X.chiXem = 1;   // chỉ xem thì không cần chữ [Thử]
+  const tat = o.k === 'dem' ? 'vp' : o.k === 'xem' && NHOMLENH[o.cd]; if (tat && !X.cfg.nhom[tat]) return X.say('Phần này đang tắt trong cài đặt Bot LINE.');
+  if (['xem', 'loc', 'mon', 'nv', 'dem', 'hoilai', 'ngoai', 'mo'].indexOf(o.k) >= 0 || o.k === 'gt' && ['chua', 'roi', 'ai', 'tre', 'tong'].indexOf(o.act) >= 0) X.chiXem = 1;   // chỉ xem thì không cần chữ [Thử]
   if (o.k === 'hoilai') return X.say(o.t);
   if (o.k === 'ngoai') return X.say(HU);
   if (o.k === 'mo') return X.reply([the({ t: 'LÀM TRONG APP', big: MO[o.m][0], sub: 'Việc này bot không làm trong LINE được', trong: 'Bấm nút dưới để mở đúng màn trong app.', btns: [{ l: 'Mở app', u: MO[o.m][1] }] }, X)]);
   if (o.k === 'gt') { if (o.act === 'ghi') return ghiLoi(X); return GT.hoi(X, o); }
+  if (o.k === 'dem') { await X.nho({ k: 'xem', cd: 'vipham', ng: o.ten }); return VP.dem(X, o); }
   if (o.k === 'loc' || o.k === 'mon') {
     const K = o.k === 'mon' ? await mon(X, o) : await loc(X, o); await X.nho({ k: o.k, cd: 'realtime', d: o.d, op: o.op, so: o.so });
     return o.doi && K.ai && K.ai.length ? doi(X, K.ai, K.nd, o.due, K) : X.tra(K);
@@ -104,7 +105,7 @@ async function lenh(X, o, runKey) {
   if (o.key === 'giao') return VP.giao(X, o.args); if (o.key === 'trienkhai') return TB.post(X, o.args); if (o.key === 'xoaloi') return VP.del(X, o.args); if (o.key === 'chay') return SO.cvql(X, 'chay', o.args);
   const m = { loi: t => t.id === 'loi' || (t.id !== 'nhac' && /^lỗi/i.test(t.label)), nhac: t => t.id === 'nhac' || /nhắc nhở/i.test(t.label), tre: t => /trễ|muộn/i.test(t.label) || t.keys.some(k => /tre/i.test(k)), xlkl: t => /xlkl|kỷ luật/i.test(t.label) || t.keys.some(k => /xlkl/i.test(k)) }[o.key];
   const type = X.types.find(m) || X.types.find(t => t.id === 'loi') || X.types[0]; if (!type) return X.say('Chưa bật loại ghi nhận nào.');
-  if (o.doi) X.doi = { due: o.due }; const r = await VP.record(X, type, o.args);
+  if (o.dem != null) X.dem = o.dem; if (o.doi) X.doi = { due: o.due }; const r = await VP.record(X, type, o.args);
   if (o.doi && r && r.ok && X.vua && X.vua.vp) X.vua.gt = await GT.tao(X, X.vua.ten, short(X.vua.nd, 160), o.due, r.mids); return r;
 }
 /** "ai chưa giải trình thì ghi lỗi" */

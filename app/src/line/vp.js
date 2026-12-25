@@ -45,6 +45,7 @@ export async function record(X, type, args) {
     if (need) await viecNew(X, { kind: 'bb', staff: n, text: 'Nộp biên bản ' + type.label + ': ' + p.content, due, vp: id });
     else await X.notify({ kind: 'gn', title: type.label + ' #' + id, body: p.content, url: '/#vp', staff: [n], admin: false, force: true }).catch(e => console.warn('vp notify', e && e.message));
   }
+  if (X.dem != null) for (const n of p.staff) out.push('🔢 ' + await demTxt(X, n, X.dem, 'thang'));
   await X.tamSet('anh:' + X.uid, { t: 'vp', id: ids[0], ids }, EVID_MIN * 60); X.vua = { vp: ids, ten: p.staff, nd: p.content };
   return X.say((nhieu ? now.hm + ' · ' + dm(now.date) + '\n' + type.icon + ' ' + type.label + ' · ' + ids.length + ' người\nNội dung: ' + p.content + '\n\n' : '') + out.join('\n') + (need ? '\n📝 Biên bản: nộp trước ' + dueTxt(due, now.date) + '. Gõ #bb rồi gửi ảnh.' : '') + (X.doi ? '\nCần giải trình. ' + loiMoi(X.doi.due, X) : ''));
 }
@@ -53,6 +54,14 @@ function bbDue(X, content) {
   const d = parseDue(content, X.now, X.cfg.bbGio); if (d) return d.due;
   return (X.now.min >= toMin_(X.cfg.bbGio) - 30 ? addDays_(X.now.date, 1) : X.now.date) + ' ' + X.cfg.bbGio;
 }
+/** Đếm trong sổ: người n, nội dung có đủ các chữ {tu}; trễ = muộn, không tính dòng máy tự ghi */
+async function demTxt(X, n, tu, ky) {
+  const P = period(ky, X.now.date, 'thang'), w = norm(tu).split(' ').filter(x => x && !/^(di|lam)$/.test(x)), co = (c, x) => /^(tre|muon)$/.test(x) ? /\b(tre|muon)\b/.test(c) : (' ' + c).indexOf(' ' + x) >= 0;
+  const L = (await vpLive(X, P.from)).filter(v => v.staff === n && v.byId !== 'auto' && v.date >= P.from && v.date <= P.to && w.every(x => co(norm(v.content + ' ' + v.label), x)));
+  const g = !w.length ? 'lỗi' : w.every(x => /^(tre|muon)$/.test(x)) ? 'lỗi đi trễ' : 'lỗi này', kt = P.label.replace(/^T/, 't');
+  return L.length ? nm(n) + ' ' + g + ' ' + L.length + ' lần trong ' + kt + ':\n' + L.slice(-8).map(v => '• ' + dm(v.date) + ' ' + v.time + ' · ' + short(v.content, 60)).join('\n') : nm(n) + ' chưa có ' + g + ' nào trong ' + kt + '.';
+}
+export async function dem(X, o) { const out = []; for (const n of o.ten.slice(0, 5)) out.push(await demTxt(X, n, o.tu, o.ky)); X.tagged = []; return X.say(out.join('\n\n')); }
 /** #xoaloi 12 · #xoaloi Vũ nội dung */
 export async function del(X, args) {
   args = String(args || '').trim();
