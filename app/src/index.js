@@ -40,7 +40,7 @@ import { popupRoutes } from './popup.js';
 import { traminRoutes } from './tramin.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.75.0';
+const VERSION = '4.76.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -574,7 +574,8 @@ const PC = pcRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, cuo
 Object.keys(PC).forEach(k => { if (k[0] !== '_') routes[k] = PC[k]; });
 const PGS = pgsRoute({ session, kvGet, kvSet, staffNames, notify });
 Object.assign(routes, overviewRoutes({ session, kvGet, kvSet, fail, PGS, vtbDem: env => VTB._dem(env) }));
-Object.assign(routes, cvqlRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail }));
+const CVQL = cvqlRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail });
+Object.assign(routes, CVQL);
 const V3 = v3Routes({ weekView: LICH._weekView, session, body, kvGet, kvSet, notify, pushTo, staffNames, whoOf, visibleSql, fail, clip, unreadOf, resolveName, ADMIN_NAME });
 Object.keys(V3).forEach(k => { if (k[0] !== '_') routes[k] = V3[k]; });
 const TR = toroiRoute({ session, notify });
@@ -635,6 +636,7 @@ export default {
     }
     if (url.pathname === '/api/google/callback') return googleCallback(env, url);
     if (url.pathname.startsWith('/api/lich/s/')) return LICH._userscript(env, req, url);
+    if (url.pathname.startsWith('/api/cvql/s/')) return CVQL._userscript(env, req, url);
     const h = routes[req.method + ' ' + url.pathname];
     if (!h) return json({ error: 'Không có API này.' }, 404);
     try {

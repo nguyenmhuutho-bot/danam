@@ -5,6 +5,7 @@
 import { maMap } from './dash.js';
 import { rosterDay, rosterCodes, caNow } from './roster.js';
 import { nowInfo_ } from './gas/core.js';
+import { chamCong } from './chamcong.js';
 
 const now = () => Date.now();
 const clip = (s, n) => String(s == null ? '' : s).slice(0, n);
@@ -40,7 +41,22 @@ export function cvqlRoutes(H) {
   const nameOf = async env => { const m = await maMap(env, staffNames, kvGet); return code => m[String(code || '').replace(/\D/g, '')] || ''; };
   const queue = async env => ((await kvGet(env, 'cvql_q')) || []).filter(c => now() - c.at < 2 * 864e5);
 
+  const CC = chamCong({ kvGet, kvSet, notify, nameOf, nowInfo_ });
+
   return {
+    /** Link cài + tự cập nhật script (Tampermonkey gọi). Nội dung script chỉ nằm trong kv cvql_src, không nằm trong repo */
+    _userscript: async (env, req, url) => {
+      const m = /^\/api\/cvql\/s\/([0-9a-f]{20,64})\/cvql\.user\.js$/.exec(url.pathname);
+      if (!m || m[1] !== (await kvGet(env, 'cvql_key'))) return new Response('Link không đúng hoặc đã đổi mã. Lấy link mới trong app › Menu › Cài đặt › CVQL.', { status: 403, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      const js = await kvGet(env, 'cvql_src');
+      if (!js) return new Response('Chưa có script.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      const u = url.origin + url.pathname;
+      return new Response(js.replace(/^(\/\/ @version .*)$/m, '$1\n// @updateURL    ' + u + '\n// @downloadURL  ' + u), { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' } });
+    },
+    /** Ai đã chấm công hôm nay (đọc từ trang phân ca) */
+    'POST /api/cvql/cham': async (env, req) => CC.nhan(env, await script(env, req)),
+    /** Bật / tắt nhắc nhân viên chấm công */
+    'POST /api/cvql/chamcfg': async (env, req) => { await session(env, req, 2); const b = await body(req); await kvSet(env, 'cham_cfg', { mo: b.mo ? 1 : 0 }); return { ok: true, mo: b.mo ? 1 : 0 }; },
     /* ---------- script gọi (mã X-Cvql-Key) ---------- */
     'POST /api/cvql/ping': async (env, req) => { await script(env, req); return { ok: true }; },
     /** Tin báo của script (xác nhận công, kết quả CVQL, đơn chưa gán, lỗi…) → chỉ ADMIN */
@@ -92,7 +108,7 @@ export function cvqlRoutes(H) {
         c.st = 'dang'; c.taken = now(); out.push(c);
       });
       await kvSet(env, 'cvql_q', q);
-      return { cmds: out };
+      return { cmds: out, ver: (await kvGet(env, 'cvql_ver')) || '' };
     },
     /** Kết quả 1 lệnh. Gán đơn: báo NV được gán + ADMIN; bỏ đơn đã gán khỏi danh sách */
     'POST /api/cvql/res': async (env, req) => {
@@ -154,7 +170,8 @@ export function cvqlRoutes(H) {
       const k = await key(env);
       return {
         don: (await kvGet(env, 'cvql_don')) || null, q: (await queue(env)).slice(-15).reverse(), seen: (await kvGet(env, 'cvql_seen')) || 0,
-        tien: (await kvGet(env, 'cvql_tien')) || null, link: url.origin + '/?cvql=' + k
+        tien: (await kvGet(env, 'cvql_tien')) || null, link: url.origin + '/?cvql=' + k,
+        cai: url.origin + '/api/cvql/s/' + k + '/cvql.user.js', ver: (await kvGet(env, 'cvql_ver')) || '', cham: (await CC.cfg(env)).mo, chamAt: ((await kvGet(env, 'cham_ngay')) || {}).at || 0
       };
     },
     /** Chi tiết kiểm quỹ gần nhất + NV đã xem tin chưa */
@@ -174,7 +191,7 @@ export function cvqlRoutes(H) {
       }
       return { tien: t };
     },
-    'POST /api/cvql/key': async (env, req, url) => { await session(env, req, 2); return { link: url.origin + '/?cvql=' + (await key(env, true)) }; },
+    'POST /api/cvql/key': async (env, req, url) => { await session(env, req, 2); const k = await key(env, true); return { link: url.origin + '/?cvql=' + k, cai: url.origin + '/api/cvql/s/' + k + '/cvql.user.js' }; },
     /** Gán đơn: codes = mã đơn, staff = mã NV */
     'POST /api/cvql/gan': async (env, req) => {
       const s = await session(env, req, 2), b = await body(req);

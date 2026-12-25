@@ -5,7 +5,7 @@
     Dùng lại cho(), mode(), dien(), viTri(), read(), oCa(), oVt(), mau()… của script. Chuỗi String.raw: viết như JS thường, không dùng dấu huyền và ${ } bên trong. */
 export const TU_CHAY = String.raw`
   /* ---------- 1.4: tự chạy theo lệnh từ app ---------- */
-  const PB = '1.5', SS = 'xc58lenh';
+  const PB = '1.6', SS = 'xc58lenh';
   const TAB = sessionStorage.getItem('xc58tab') || (() => { const t = Math.random().toString(36).slice(2, 12); sessionStorage.setItem('xc58tab', t); return t; })();
   let BAN = false;
   const goi = (method, path, data) => new Promise((ok, no) => GM_xmlhttpRequest({ method, url: API.replace('/lich/import', path), headers: { 'Content-Type': 'application/json', 'X-Lich-Key': KEY }, data: data ? JSON.stringify(data) : undefined, timeout: 30000,
@@ -109,7 +109,8 @@ export const TU_CHAY = String.raw`
   /** Số ô ca khác với lịch cần có */
   function lechCa(T) { let n = 0; T.ds.forEach(d => Object.keys(T.days[d]).forEach(u => { for (let c = 0; c < 6; c++) { const i = oCa(u, d, c), on = T.days[d][u].indexOf(String(c + 1)) >= 0; if (i ? co(i) !== on : on) n++; } })); return n; }
   async function nghe() {
-    if (BAN) return; BAN = true; let L = null;
+    if (BAN || document.documentElement.hasAttribute('data-cvql-ve')) return; BAN = true;   // script CVQL chỉ ghé đọc rồi rời trang: đừng nhận lệnh ở tab này
+    let L = null;
     try { const j = await goi('GET', '/xc/cho?t=' + TAB + '&v=' + PB); L = j.lenh || null; } catch (e) { /* lượt sau hỏi lại */ } finally { BAN = false; }
     if (L) chay(L);
   }
