@@ -10,22 +10,6 @@ export const short = (t, n) => { const s = String(t).replace(/\s+/g, ' ').trim()
 /* ---------- chữ ---------- */
 export const fold = c => String(c).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
 export const norm = s => fold(s == null ? '' : s).replace(/\s+/g, ' ').trim();
-export const normKey = k => fold(String(k).replace(/^＃/, '#')).replace(/\s+/g, '');
-/** Khớp lệnh ở đầu tin (không phân biệt hoa/thường, dấu, khoảng trắng): "#nhắc nhở Đạt …" với "#nhacnho" → "Đạt …"; không khớp → null */
-export function matchKey(text, key) {
-  const k = normKey(key); if (!k) return null;
-  let i = 0, j = 0;
-  while (i < text.length && j < k.length) {
-    const ch = text.charAt(i);
-    if (/\s/.test(ch)) { i++; continue; }
-    const f = fold(ch === '＃' ? '#' : ch);
-    if (f !== k.substr(j, f.length)) return null;
-    j += f.length; i++;
-  }
-  if (j < k.length) return null;
-  if (i < text.length && !/\s/.test(text.charAt(i))) return null;
-  return text.slice(i).trim();
-}
 /** Danh sách lệnh sạch; ô GAS cũ có "#trecv #tredeadline" dính nhau thì tách ra */
 export const splitKeys = a => [].concat(a || []).flatMap(k => String(k).split(/[\s,;]+(?=[#＃])/)).map(k => k.trim().replace(/^＃/, '#')).filter(k => /^#\S/.test(k));
 
@@ -184,6 +168,9 @@ export function locTag(msg, mem, names) {
   const m = Object.assign({}, msg, { text, substitution: subs }); FALLBACK.set(m, FALLBACK.get(msg)); return m;
 }
 
+/** Nút / dòng bấm: gửi 1 câu nói cho bot qua postback */
+export const hoi = (label, cau) => ({ type: 'postback', label: String(label).slice(0, 20), data: 'h=' + String(cau).slice(0, 280), displayText: String(cau).slice(0, 280) });
+
 /* ---------- thẻ Flex: card = {title, sub, color, rows:[{cols:[{t,flex,align,c,b,size}]}|{note,c}|{sep}], foot, btns} ---------- */
 export const fxText = (t, o) => Object.assign({ type: 'text', text: String(t == null || t === '' ? ' ' : t).slice(0, 2000), wrap: true, size: 'sm', color: C.ink }, o || {});
 export const lr = (l, r, c, b) => ({ cols: [{ t: l, flex: 5, b }, { t: r, flex: 4, align: 'end', c, b: true }] });
@@ -198,7 +185,7 @@ export function bubble(card) {
     header: { type: 'box', layout: 'vertical', ...(card.color && card.color !== C.navy ? { backgroundColor: card.color } : { background: { type: 'linearGradient', angle: '135deg', startColor: '#0B1B3F', endColor: '#1F4080' } }), paddingAll: '14px', contents: [fxText(card.title, { color: '#ffffff', weight: 'bold', size: 'md' })].concat(card.sub ? [fxText(card.sub, { color: '#E2E8F0', size: 'xs', margin: 'xs' })] : []) },
     body: { type: 'box', layout: 'vertical', paddingAll: '14px', spacing: 'none', contents: (card.rows.length ? card.rows : [{ note: 'Chưa có dữ liệu.' }]).slice(0, 90).map(fxRow) }
   };
-  const f = (card.btns || []).map(x => ({ type: 'button', style: x.main ? 'primary' : 'secondary', height: 'sm', flex: 1, action: x.action || { type: 'message', label: x.label.slice(0, 20), text: x.text } })).map((x, i) => (card.btns[i].main ? Object.assign(x, { color: C.navy }) : x));
+  const f = (card.btns || []).map(x => ({ type: 'button', style: x.main ? 'primary' : 'secondary', height: 'sm', flex: 1, action: x.action || hoi(x.label, x.h) })).map((x, i) => (card.btns[i].main ? Object.assign(x, { color: C.navy }) : x));
   const foot = card.foot ? [fxText(card.foot, { size: 'xxs', color: C.mut, align: 'center' })] : [];
   if (f.length || foot.length) b.footer = { type: 'box', layout: 'vertical', spacing: 'sm', paddingAll: '10px', contents: (f.length ? [{ type: 'box', layout: 'horizontal', spacing: 'sm', contents: f }] : []).concat(foot) };
   return b;

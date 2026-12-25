@@ -264,96 +264,31 @@
     return {
       install: `<div class="tb-c banner"><b>📲 Để nhận thông báo trên iPhone</b><ol>
         <li>Mở trang này bằng <b>Safari</b></li><li>Bấm nút <b>Chia sẻ</b> ⬆️ ở dưới</li>
-        <li>Chọn <b>Thêm vào MH chính</b> → Thêm</li><li>Mở app <b>58250 • ĐMX</b> từ màn hình chính, bấm <b>Bật thông báo</b></li></ol></div>`,
+        <li>Chọn <b>Thêm vào MH chính</b> → Thêm</li><li>Mở app <b>1896 Công việc</b> từ màn hình chính, bấm <b>Bật thông báo</b></li></ol></div>`,
       unsupported: `<div class="tb-c banner">Máy/trình duyệt này không hỗ trợ thông báo đẩy. iPhone cần iOS 16.4 trở lên.</div>`,
-      denied: `<div class="tb-c banner">🔕 Thông báo đang bị chặn. Vào <b>Cài đặt › Thông báo › 58250 • ĐMX</b> bật <b>Cho phép</b>, rồi mở lại app.</div>`,
+      denied: `<div class="tb-c banner">🔕 Thông báo đang bị chặn. Vào <b>Cài đặt › Thông báo › 1896 Công việc</b> bật <b>Cho phép</b>, rồi mở lại app.</div>`,
       default: `<div class="tb-c banner"><b>🔔 Chưa bật thông báo trên máy này</b><p class="mu" style="margin:4px 0 10px">Bật để nhận tin ngay cả khi đã tắt app.</p><button class="b" id="tbPushGo">Bật thông báo</button></div>`,
       on: ''
     }[st];
   }
   function renderPush() { if (P.kind === 'menu') drawMenu(); else if (P.kind === 'bell') drawBell(); }
   function u8(b64) { const s = b64.replace(/-/g, '+').replace(/_/g, '/'); const bin = atob(s + '==='.slice((s.length + 3) % 4)); return Uint8Array.from(bin, c => c.charCodeAt(0)); }
-  /** Đăng ký máy này nhận tin (đã được cho phép). */
-  async function dangKy() {
-    const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error('App chưa tải xong, thử lại sau vài giây.')), 15000))]);
-    let sub = await reg.pushManager.getSubscription();
-    if (sub) {
-      const k = sub.options && sub.options.applicationServerKey;
-      const same = k && btoa(String.fromCharCode(...new Uint8Array(k))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') === T.boot.vapid;
-      if (!same) { await sub.unsubscribe(); sub = null; }
-    }
-    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(T.boot.vapid) });
-    await api('/api/subscribe', sub.toJSON());
-    SUB = sub; if (!T.me.endpoints.includes(sub.endpoint)) T.me.endpoints.push(sub.endpoint);
-    try { localStorage.removeItem('tbTat'); } catch (e) {}
-  }
   async function enablePush(btn) {
     await busy(btn, async () => {
       const perm = await Notification.requestPermission();
       if (perm !== 'granted') { renderPush(); throw new Error('Chưa cho phép thông báo.'); }
-      await dangKy();
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (sub) {
+        const k = sub.options && sub.options.applicationServerKey;
+        const same = k && btoa(String.fromCharCode(...new Uint8Array(k))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') === T.boot.vapid;
+        if (!same) { await sub.unsubscribe(); sub = null; }
+      }
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(T.boot.vapid) });
+      await api('/api/subscribe', sub.toJSON());
+      SUB = sub; T.me.endpoints.push(sub.endpoint);
       renderPush(); toast('Đã bật thông báo');
     });
-  }
-
-  /* ---------- 4.70.0: app đã cài mà chưa bật thông báo → hộp yêu cầu bật, hiện lại mỗi lần mở app ----------
-     iPhone chỉ cho hỏi quyền khi người dùng tự bấm nút, nên phải có hộp này trước hộp "Cho phép" của máy. */
-  const YC = { el: null, hoan: 0, ban: false, st: '' };
-  const HOAN = 30 * 60000;   // "Để sau": quay lại app sau 30 phút thì hỏi lại (mở app mới thì hỏi ngay)
-  const dtDaCai = () => standalone && (isIOS || /Android/.test(navigator.userAgent));
-  const xemMau = () => !!(window.HD5 && HD5._t && HD5._t.M.on);
-  async function yeuCau() {
-    if (!T.token || !dtDaCai() || YC.ban || xemMau()) return;
-    YC.ban = true;
-    try {
-      await ensureMe();
-      if (pushState() === 'default' && Notification.permission === 'granted') {   // máy đã cho phép nhưng mất đăng ký: tự nối lại, trừ khi vừa tự tắt trong app
-        let tat = null; try { tat = localStorage.getItem('tbTat'); } catch (e) {}
-        if (!tat) await dangKy().catch(() => {});
-      }
-      const st = pushState();
-      if (st === 'on' || st === 'unsupported') { if (YC.el) { ycDong(); if (st === 'on') toast('Đã bật thông báo'); } return; }
-      if (YC.el ? YC.st !== st : Date.now() > YC.hoan) ycVe(st);
-    } catch (e) {} finally { YC.ban = false; }   // mất mạng: thôi, lần sau hỏi
-  }
-  function ycDong() { if (YC.el) YC.el.remove(); YC.el = null; }
-  function ycVe(st, loi) {
-    ycDong(); YC.st = st;
-    const chan = st === 'denied', w = YC.el = document.createElement('div'); w.id = 'yc58';
-    w.innerHTML = `<style data-keep>
-body:has(>.urg) #yc58,body:has(#pw58) #yc58{display:none}
-#yc58{position:fixed;inset:0;z-index:9997;background:rgba(10,26,58,.62);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto;font-family:"Be Vietnam Pro",system-ui,sans-serif}
-#yc58 .yb{width:100%;max-width:360px;margin:auto;background:#fff;border-radius:22px;padding:24px 20px 18px;color:#0B1324;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35)}
-#yc58 .yi{width:68px;height:68px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:#0B1B3F;color:#F5C330}
-#yc58 .yi svg{width:36px;height:36px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-#yc58 h3{margin:0 0 6px;font-size:20px;line-height:1.3;font-weight:800}
-#yc58 p{margin:0;color:#52607A;font-size:15px;line-height:1.5}
-#yc58 ol{margin:12px 0 0;padding:12px 14px 12px 34px;text-align:left;background:#F1F4F9;border-radius:14px;font-size:15px;line-height:1.5}
-#yc58 li+li{margin-top:6px}
-#yc58 .ye{color:#C81E2B;font-size:14px;margin-top:10px}
-#yc58 button{display:block;width:100%;min-height:50px;border:0;border-radius:14px;font:inherit;font-size:16px;font-weight:700;margin-top:18px;background:#0B1B3F;color:#fff}
-#yc58 button:disabled{opacity:.55}
-#yc58 button.sau{min-height:44px;margin-top:6px;background:none;color:#52607A;font-size:15px}
-html[data-theme=dark] #yc58 .yb{background:#15171C;color:#F5F6FA;box-shadow:0 0 0 1px #262A33}html[data-theme=dark] #yc58 p,html[data-theme=dark] #yc58 button.sau{color:#A9B0BD}html[data-theme=dark] #yc58 ol{background:#0B0C10}html[data-theme=dark] #yc58 .ye{color:#FF8A93}html[data-theme=dark] #yc58 button.ok{background:#F5C330;color:#111}
-</style><div class="yb" role="dialog" aria-modal="true" aria-labelledby="ycT"><div class="yi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5a2.2 2.2 0 0 0 4 0"/></svg></div>
-<h3 id="ycT">${chan ? 'Thông báo đang bị tắt' : 'Bật thông báo để nhận việc'}</h3>
-${chan ? `<p>Bật lại trong cài đặt của điện thoại:</p><ol>${isIOS ? '<li>Mở <b>Cài đặt</b> của iPhone, chọn <b>Thông báo</b></li><li>Chọn <b>58250 • ĐMX</b></li><li>Bật <b>Cho phép thông báo</b>, rồi quay lại app</li>' : '<li>Nhấn giữ biểu tượng app, chọn <b>Thông tin ứng dụng</b></li><li>Chọn <b>Thông báo</b> rồi bật lên</li><li>Quay lại app</li>'}</ol>`
-    : '<p>App báo việc được giao, việc sắp tới hạn và lịch làm, kể cả khi đã tắt màn hình. Bấm nút dưới rồi chọn <b>Cho phép</b>.</p>'}
-${loi ? '<p class="ye" role="alert"></p>' : ''}<button type="button" class="ok">${chan ? 'Đã bật, kiểm tra lại' : loi ? 'Thử lại' : 'Bật thông báo'}</button>${chan || loi ? '<button type="button" class="sau">Để sau</button>' : ''}</div>`;
-    if (loi) w.querySelector('.ye').textContent = loi;
-    w.querySelector('.ok').onclick = async e => {
-      const b = e.currentTarget;
-      if (chan) { if (Notification.permission === 'denied') return ycVe('denied', 'Máy vẫn đang tắt thông báo của app. Nếu vừa bật xong, vuốt tắt hẳn app rồi mở lại.'); }
-      b.disabled = true; YC.ban = true;
-      try {
-        const q = await Notification.requestPermission();   // phải gọi ngay trong lần bấm
-        if (q === 'denied') return ycVe('denied');
-        if (q !== 'granted') return ycVe('default', 'Bạn chưa chọn Cho phép.');
-        await dangKy(); ycDong(); renderPush(); toast('Đã bật thông báo');
-      } catch (x) { ycVe('default', 'Chưa bật được: ' + (x.message || 'lỗi máy')); } finally { YC.ban = false; }
-    };
-    const sau = w.querySelector('.sau'); if (sau) sau.onclick = () => { YC.hoan = Date.now() + HOAN; ycDong(); };
-    document.body.appendChild(w); w.querySelector('.ok').focus({ preventScroll: true });
   }
 
   /* ---------- ADMIN ---------- */
@@ -691,9 +626,8 @@ ${loi ? '<p class="ye" role="alert"></p>' : ''}<button type="button" class="ok">
       await busy(b, async () => {
         await api('/api/unsubscribe', { endpoint: SUB.endpoint });
         T.me.endpoints = T.me.endpoints.filter(x => x !== SUB.endpoint);
-        await SUB.unsubscribe().catch(() => {}); SUB = null; try { localStorage.setItem('tbTat', '1'); } catch (er) {} drawMenu();
+        await SUB.unsubscribe().catch(() => {}); SUB = null; drawMenu();
       });
-      if (pushState() !== 'on') { YC.hoan = 0; popClose(); setTimeout(yeuCau, 400); }   // vừa tắt: yêu cầu bật lại
     } else if (m === 'out') {
       if (!(await confirmAsk('Đăng xuất khỏi máy này? Máy sẽ không nhận thông báo nữa.'))) return;
       try { await api('/api/logout', {}); } catch (er) {}
@@ -706,10 +640,8 @@ ${loi ? '<p class="ye" role="alert"></p>' : ''}<button type="button" class="ok">
   const isOpen = () => { const h = $('tab-bell'); return h && !h.hidden; };
   function onNew() { refreshBadge(); if (T.me && T.sub === 'feed' && isOpen()) loadFeed(true); }
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.t === 'push') onNew(); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { onNew(); yeuCau(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) onNew(); });
   setInterval(() => { if (!document.hidden) onNew(); }, 60000);
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', yeuCau); else yeuCau();
 
   window.TB = { open, bell, menu, close: popClose };
 })();

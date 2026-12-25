@@ -21,15 +21,15 @@ export async function vpLive(X, from) {
   return (await X.vpRows({ from: from && from > lo ? from : lo })).filter(v => !v.deleted);
 }
 export async function record(X, type, args) {
-  const key = (type.keys || [])[0] || '#loi', p = parseMany(args, X.tagged, X.staff);
-  const vd = '\nVD: ' + key + ' ' + (X.staff[0] || 'Vũ') + ' quên lau quầy';
+  const p = parseMany(args, X.tagged, X.staff);
+  const vd = '\nVD: "' + (type.id === 'nhac' ? 'ghi nhắc nhở ' : 'ghi lỗi ') + (X.staff[0] || 'Vũ') + ' quên lau quầy"';
   if (p.err) return X.say('⚠️ ' + p.err + vd);
   if (!p.content) return X.say('⚠️ Thiếu nội dung.' + vd);
   if (p.content.length > 500) return X.say('⚠️ Nội dung quá dài (tối đa 500 ký tự).');
   if (p.staff.length > 10) return X.say('⚠️ Mỗi lệnh tối đa 10 người.');
   if (await X.once('vp:' + X.uid + ':' + type.id + ':' + p.staff.join() + ':' + norm(p.content), 120)) return;
   const { G, now } = X, ym = now.date.slice(0, 7), by = X.me.staff || X.me.name || 'LINE', nhieu = p.staff.length > 1, need = bbOn(X, type), due = need ? bbDue(X, p.content) : '';
-  const all = (await vpLive(X, ym + '-01')).filter(v => v.date.slice(0, 7) === ym), tpl = ((await G.jsonProp('BOT_TPL', {})) || {}).rec || REC_DEF, ids = [], out = [];
+  const all = (await vpLive(X, ym + '-01')).filter(v => v.date.slice(0, 7) === ym), tpl = ((await G.jsonProp('BOT_TPL', {})) || {}).rec || REC_DEF, ids = [], out = [], bb = {};
   for (const n of p.staff) {
     const r = await G.db.prepare("SELECT MAX(CAST(json_extract(c,'$[0]') AS INTEGER)) m FROM rows WHERE sheet=?").bind(X.VP).first();
     const id = ((r && r.m) || 0) + 1, live = all.filter(v => v.staff === n), cnt = {};
@@ -42,12 +42,13 @@ export async function record(X, type, args) {
     out.push((nhieu ? '#' + id + ' · ' + nm(n) + ' · Tháng ' + thang + ': ' + tk : renderTpl_(tpl, {
       icon: type.icon, loai: type.label, ma: String(id), tag: nm(n), nguoi: n, noi_dung: p.content, nguoi_ghi: by, gio: now.hm, ngay: dm(now.date), thang, thong_ke: tk, phut_anh: String(EVID_MIN)
     })) + lai);
-    if (need) await viecNew(X, { kind: 'bb', staff: n, text: 'Nộp biên bản ' + type.label + ': ' + p.content, due, vp: id });
+    if (need) bb[n] = (await viecNew(X, { kind: 'bb', staff: n, text: 'Nộp biên bản ' + type.label + ': ' + p.content, due, vp: id })).id;
     else await X.notify({ kind: 'gn', title: type.label + ' #' + id, body: p.content, url: '/#vp', staff: [n], admin: false, force: true }).catch(e => console.warn('vp notify', e && e.message));
   }
   if (X.dem != null) for (const n of p.staff) out.push('🔢 ' + await demTxt(X, n, X.dem, 'thang'));
   await X.tamSet('anh:' + X.uid, { t: 'vp', id: ids[0], ids }, EVID_MIN * 60); X.vua = { vp: ids, ten: p.staff, nd: p.content };
-  return X.say((nhieu ? now.hm + ' · ' + dm(now.date) + '\n' + type.icon + ' ' + type.label + ' · ' + ids.length + ' người\nNội dung: ' + p.content + '\n\n' : '') + out.join('\n') + (need ? '\n📝 Biên bản: nộp trước ' + dueTxt(due, now.date) + '. Gõ #bb rồi gửi ảnh.' : '') + (X.doi ? '\nCần giải trình. ' + loiMoi(X.doi.due, X) : ''));
+  const kq = await X.say((nhieu ? now.hm + ' · ' + dm(now.date) + '\n' + type.icon + ' ' + type.label + ' · ' + ids.length + ' người\nNội dung: ' + p.content + '\n\n' : '') + out.join('\n') + (need ? '\n📝 Biên bản: nộp trước ' + dueTxt(due, now.date) + '. Bấm Trả lời tin này ghi "nộp biên bản" rồi gửi ảnh.' : '') + (X.doi ? '\nCần giải trình. ' + loiMoi(X.doi.due, X) : ''));
+  await nhoTin(X, kq, bb); return kq;
 }
 export const bbOn = (X, type) => (X.cfg.bb || []).indexOf(type.id) >= 0 || (!X.cfg.bb && /xlkl/i.test(type.label));
 function bbDue(X, content) {
@@ -62,10 +63,10 @@ async function demTxt(X, n, tu, ky) {
   return L.length ? nm(n) + ' ' + g + ' ' + L.length + ' lần trong ' + kt + ':\n' + L.slice(-8).map(v => '• ' + dm(v.date) + ' ' + v.time + ' · ' + short(v.content, 60)).join('\n') : nm(n) + ' chưa có ' + g + ' nào trong ' + kt + '.';
 }
 export async function dem(X, o) { const out = []; for (const n of o.ten.slice(0, 5)) out.push(await demTxt(X, n, o.tu, o.ky)); X.tagged = []; return X.say(out.join('\n\n')); }
-/** #xoaloi 12 · #xoaloi Vũ nội dung */
+/** xoá lỗi 12 · xoá lỗi Vũ quên lau quầy */
 export async function del(X, args) {
   args = String(args || '').trim();
-  if (!args) return X.say('⚠️ VD: #xoaloi 12 hoặc #xoaloi Vũ quên lau quầy');
+  if (!args) return X.say('⚠️ Xoá ghi nhận nào? VD: "xoá lỗi 12" hoặc "xoá lỗi Vũ quên lau quầy"');
   const rows = (await X.vpRows({ from: addDays_(X.now.date, -120) })).filter(v => !v.deleted).sort((a, b) => b.id - a.id);
   const idm = /^#?(\d+)$/.exec(args); let hit = null;
   if (idm) hit = rows.filter(v => v.id === +idm[1])[0];
@@ -73,9 +74,9 @@ export async function del(X, args) {
     const p = parseStaff(args, X.tagged, X.staff); if (p.err) return X.say('⚠️ ' + p.err);
     const c = norm(p.content), mine = rows.filter(v => v.staff === p.staff);
     hit = mine.filter(v => norm(v.content) === c)[0] || (c && mine.filter(v => norm(v.content).indexOf(c) >= 0)[0]);
-    if (!hit && !c && mine[0]) return X.say('🔎 Ghi nhận gần nhất của ' + p.staff + ':\n' + mine.slice(0, 5).map(v => '#' + v.id + ' · ' + dm(v.date) + ' · ' + v.label + ': ' + short(v.content, 60)).join('\n') + '\nGõ #xoaloi + mã số để xoá.');
+    if (!hit && !c && mine[0]) return X.say('🔎 Ghi nhận gần nhất của ' + p.staff + ':\n' + mine.slice(0, 5).map(v => '#' + v.id + ' · ' + dm(v.date) + ' · ' + v.label + ': ' + short(v.content, 60)).join('\n') + '\nNói "xoá lỗi ' + mine[0].id + '" để xoá.');
   }
-  if (!hit) return X.say('🔎 Không thấy ghi nhận khớp. Gõ #vipham Tên để xem mã số.');
+  if (!hit) return X.say('🔎 Không thấy ghi nhận khớp. Nói "lỗi của Vũ" để xem mã số.');
   await vpMark(X.G, hit._row, 'Xoá bởi ' + (X.me.staff || X.me.name || 'LINE') + ' · ' + X.now.hm + ' ' + X.now.date);
   await X.env.DB.prepare('UPDATE line_viec SET done=2, donet=? WHERE vp=? AND done=0').bind(X.now.date + ' ' + X.now.hm, hit.id).run();
   return X.say('🗑 Đã xoá #' + hit.id + ' · ' + hit.staff + ' · ' + hit.content);
@@ -96,7 +97,7 @@ export async function vipham(X, args) {
   const rows = [{ cols: [{ t: 'Nhân viên', flex: 4, c: C.mut, size: 'xs', b: true }].concat(types.map(t => ({ t: t.icon, flex: 2, align: 'center', size: 'xs' }))).concat([{ t: 'Cộng dồn', flex: 3, align: 'end', c: C.mut, size: 'xs', b: true }]) }, { sep: true }];
   if (!L.length) rows.push({ note: 'Chưa có vi phạm nào.', c: C.grn });
   L.forEach(s => rows.push({ cols: [{ t: s.n, flex: 4, b: s.t > 0, c: s.t ? C.ink : C.mut }].concat(types.map(t => ({ t: String(s.c[t.id] || 0), flex: 2, align: 'center', c: s.c[t.id] ? C.red : C.mut, b: !!s.c[t.id] }))).concat([{ t: String(s.all), flex: 3, align: 'end', c: C.mut }]) }));
-  return X.reply([flexMsg([{ title: 'SỔ VI PHẠM · ' + P.label.toUpperCase(), sub: types.map(t => t.icon + ' ' + t.label + ' ' + L.reduce((m, s) => m + (s.c[t.id] || 0), 0)).join(' · '), color: '#8a2a45', rows, foot: '#vipham Tên · #vipham tuan · #vipham thang 1' }])]);
+  return X.reply([flexMsg([{ title: 'SỔ VI PHẠM · ' + P.label.toUpperCase(), sub: types.map(t => t.icon + ' ' + t.label + ' ' + L.reduce((m, s) => m + (s.c[t.id] || 0), 0)).join(' · '), color: '#8a2a45', rows, foot: 'Nói: lỗi của Vũ · vi phạm tuần này · vi phạm tháng 1' }])]);
 }
 function vpCard(staff, types, rowsAll, P) {
   const ic = {}; types.concat([AUTO_TYPE]).forEach(t => { ic[t.id] = t.icon; });
@@ -106,7 +107,7 @@ function vpCard(staff, types, rowsAll, P) {
     if (i) rows.push({ sep: true });
     rows.push({ cols: [{ t: (ic[v.type] || '•') + ' ' + v.label + ' · #' + v.id, flex: 5, b: true, c: C.red }, { t: dm(v.date) + ' ' + v.time, flex: 3, align: 'end', c: C.mut, size: 'xs' }] }, { note: v.content + (v.files.length ? '  📎' + v.files.length : '') + '  — ' + v.by, c: C.ink });
   });
-  return { title: staff.toUpperCase() + ' · ' + P.label, sub: types.map(t => t.icon + ' ' + L.filter(v => v.type === t.id).length).join(' · ') + ' · cộng dồn ' + rowsAll.length, color: '#8a2a45', rows, foot: 'Xoá ghi nhận sai: #xoaloi <mã số>' };
+  return { title: staff.toUpperCase() + ' · ' + P.label, sub: types.map(t => t.icon + ' ' + L.filter(v => v.type === t.id).length).join(' · ') + ' · cộng dồn ' + rowsAll.length, color: '#8a2a45', rows, foot: 'Ghi sai thì nói: xoá lỗi + mã số' };
 }
 
 /* ================== ẢNH ================== */
@@ -119,7 +120,7 @@ async function saveLineImg(X, mid, pre) {
   const f = await lineContent(X.token, mid), png = /png/.test(f.mime);
   return google.upload(X.G, await evidFolder(X.G, X.now), pre + '_' + X.now.date + '_' + X.now.stamp + '_' + crypto.randomUUID().slice(0, 4) + (png ? '.png' : '.jpg'), png ? 'image/png' : 'image/jpeg', f.bytes, true);
 }
-/** Có ảnh trong nhóm: gắn vào ghi nhận / việc đang chờ; người còn việc chờ thì nhớ mã ảnh 10 phút để gõ #bb / #xong sau cũng được. true = đã dùng ảnh này */
+/** Có ảnh trong nhóm: gắn vào ghi nhận / việc đang chờ; người còn việc chờ thì nhớ mã ảnh 10 phút để báo xong / nộp biên bản sau cũng được. true = đã dùng ảnh này */
 export async function image(X) {
   const m = X.ev.message, w = await X.tamGet('anh:' + X.uid), set = m.imageSet, last = !set || !set.total || +set.index === +set.total;
   if (!w) {
@@ -147,7 +148,7 @@ export async function image(X) {
   return true;
 }
 
-/* ================== VIỆC THEO DÕI (biên bản, #giao) ================== */
+/* ================== VIỆC THEO DÕI (biên bản, giao việc) ================== */
 export async function viecNew(X, o) {
   const by = X.me.staff || X.me.name || 'Quản lý', due = o.due;
   let nid = 0;
@@ -158,9 +159,13 @@ export async function viecNew(X, o) {
   const r = await X.env.DB.prepare('INSERT INTO line_viec(kind,staff,by,byid,chat,text,due,at,nid,vp) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(o.kind, o.staff, by, X.uid, X.chat, o.text, due, Date.now(), nid, o.vp || 0).run();
   return { id: r.meta.last_row_id, due };
 }
-/** #giao Vinh, Nhi lau kính trước 18h */
+/** Nhớ tin bot vừa gửi là của việc nào {tên: số việc}: NV bấm Trả lời tin đó ghi "xong" là đúng việc, không cần số */
+const nhoTin = async (X, r, m) => { if (r && r.mids && r.mids[0] && Object.keys(m).length) await X.tamSet('mid:' + r.mids[0], m, 3 * 86400); };
+/** NV còn việc / biên bản đang chờ không */
+export const coViec = async (X, kind) => !!(X.me.staff && await X.env.DB.prepare('SELECT 1 FROM line_viec WHERE done=0 AND staff=?' + (kind ? ' AND kind=?' : '') + ' LIMIT 1').bind(...[X.me.staff].concat(kind || [])).first());
+/** giao Vinh, Nhi lau kính trước 18h */
 export async function giao(X, args) {
-  const vd = '\nVD: #giao ' + (X.staff[1] || 'Vinh') + ' dán lại keo bàn đón khách trước 18h';
+  const vd = '\nVD: "giao ' + (X.staff[1] || 'Vinh') + ' dán lại keo bàn đón khách trước 18h"';
   const p = parseMany(args, X.tagged, X.staff); if (p.err) return X.say('⚠️ ' + p.err + vd);
   const d = parseDue(p.content, X.now, '22:00'), text = (d ? d.rest : p.content).trim();
   if (!text) return X.say('⚠️ Thiếu nội dung việc.' + vd);
@@ -170,7 +175,8 @@ export async function giao(X, args) {
   if (due <= X.now.date + ' ' + X.now.hm) return X.say('⚠️ Hạn ' + dueTxt(due, X.now.date) + ' đã qua.' + vd);
   for (const n of p.staff) L.push({ n, v: await viecNew(X, { kind: 'giao', staff: n, text, due }) });
   X.vua = { viec: L.map(x => x.v.id) };
-  return X.say('📌 Giao việc ' + L.map(x => '#' + x.v.id + ' · ' + nm(x.n)).join(', ') + '\n' + text + '\nHạn ' + dueTxt(due, X.now.date) + (d ? '' : ' (chưa ghi hạn, lấy mặc định)') + '\nXong thì gõ #xong rồi gửi ảnh.');
+  const kq = await X.say('📌 Giao việc ' + L.map(x => '#' + x.v.id + ' · ' + nm(x.n)).join(', ') + '\n' + text + '\nHạn ' + dueTxt(due, X.now.date) + (d ? '' : ' (chưa ghi hạn, lấy mặc định)') + '\nXong thì bấm Trả lời tin này ghi "xong", có ảnh thì gửi kèm.');
+  await nhoTin(X, kq, Object.fromEntries(L.map(x => [x.n, x.v.id]))); return kq;
 }
 async function openOf(X, where, ...a) { await syncApp(X.env); return (await X.env.DB.prepare('SELECT * FROM line_viec WHERE done=0' + where + ' ORDER BY due, id').bind(...a).all()).results || []; }
 /** NV bấm Hoàn tất trong app → việc bên LINE cũng xong */
@@ -179,7 +185,7 @@ export async function syncApp(env) {
     "files=COALESCE((SELECT s.files FROM nstat s WHERE s.nid=line_viec.nid AND s.who=line_viec.staff AND s.files IS NOT NULL),files) " +
     'WHERE done=0 AND nid>0 AND EXISTS(SELECT 1 FROM nstat s WHERE s.nid=line_viec.nid AND s.who=line_viec.staff AND s.done IS NOT NULL)').run();
 }
-/** #bb · #xong [số] · quản lý: #xong Vinh / #xong 12 (đóng giúp) */
+/** NV báo xong / nộp biên bản (args = số việc hoặc trống) · quản lý đóng giúp: "Vinh xong rồi", "việc 12 xong" */
 export async function xong(X, args, only) {
   const a = String(args || '').trim(), num = /^#?(\d+)\b/.exec(a); let L = [], ql = false;
   if (X.me.perm && !num && (a || X.tagged.length)) { const p = parseStaff(a, X.tagged, X.staff); if (p.err) return X.say('⚠️ ' + p.err); L = await openOf(X, ' AND staff=?', p.staff); ql = true; }
@@ -187,10 +193,10 @@ export async function xong(X, args, only) {
   else { if (!X.me.staff) return X.say('⚠️ Tài khoản LINE của bạn chưa ghép tên nhân viên. Báo quản lý ghép trong app.'); L = await openOf(X, ' AND staff=?', X.me.staff); }
   if (only) L = L.filter(v => v.kind === only);
   if (!L.length) return X.say(only === 'bb' ? 'Không có biên bản nào đang chờ nộp.' : 'Không có việc nào đang chờ' + (num ? ' với số #' + num[1] : '') + '.');
-  if (L.length > 1) return X.say('Đang có ' + L.length + ' việc chờ, gõ #xong + số:\n' + L.map(v => '#' + v.id + ' · ' + short(v.text, 60) + ' (hạn ' + dueTxt(v.due, X.now.date) + ')').join('\n'));
+  if (L.length > 1) return X.say('Đang có ' + L.length + ' việc chờ, việc nào xong thì nói "việc ' + L[0].id + ' xong":\n' + L.map(v => '#' + v.id + ' · ' + short(v.text, 60) + ' (hạn ' + dueTxt(v.due, X.now.date) + ')').join('\n'));
   const v = L[0];
   if (ql) return viecDone(X, v, X.me.staff || 'Quản lý');
-  // ảnh vừa gửi trước khi gõ lệnh
+  // ảnh vừa gửi trước khi báo xong
   const im = await X.tamList('img:' + X.uid + ':');
   for (const x of im.slice(0, EVID_MAX)) {
     try { const id = await saveLineImg(X, x.v, 'VIEC' + v.id); await X.env.DB.prepare("UPDATE line_viec SET files=json_insert(files,'$[#]',?) WHERE id=?").bind(id, v.id).run(); } catch (e) { console.warn('viec img', e && e.message); }
@@ -208,12 +214,12 @@ async function viecDone(X, v, ql, moiAnh) {
   if (!ql) await X.notify({ kind: 'bot', title: v.staff + (v.kind === 'bb' ? ' đã nộp biên bản' : ' đã xong việc') + (late ? ' (trễ)' : ''), body: v.text, url: '/#tb', img: (f && f.f) || '', admin: true, staff: false });
   return X.say((late ? '✅ Đã xong, trễ hạn ' : '✅ Đã xong ') + '#' + v.id + ' · ' + nm(v.staff) + '\n' + short(v.text, 120) + (ql ? '\n(' + ql + ' xác nhận)' : moiAnh ? '\nCó ảnh thì gửi luôn trong ' + NOP_MIN + ' phút.' : ''));
 }
-/** #viec: việc đang chờ (quản lý thấy hết, NV thấy của mình) */
+/** Việc đang chờ (quản lý thấy hết, NV thấy của mình) */
 export async function viecList(X) {
   const L = X.me.perm ? await openOf(X, '') : X.me.staff ? await openOf(X, ' AND staff=?', X.me.staff) : [], t = X.now.date + ' ' + X.now.hm;
   if (!L.length) return X.say('Không có việc nào đang chờ.');
   const rows = []; L.slice(0, 25).forEach((v, i) => { if (i) rows.push({ sep: true }); rows.push({ cols: [{ t: '#' + v.id + ' · ' + v.staff, flex: 5, b: true }, { t: dueTxt(v.due, X.now.date), flex: 4, align: 'end', b: true, c: v.due < t ? C.red : C.grn, size: 'xs' }] }, { note: short(v.text, 140), c: C.ink }); });
-  return X.reply([flexMsg([{ title: 'VIỆC ĐANG CHỜ · ' + L.length, sub: 'Chữ đỏ = quá hạn', rows, foot: 'Xong: #xong + số · Quản lý đóng giúp: #xong Tên' }])]);
+  return X.reply([flexMsg([{ title: 'VIỆC ĐANG CHỜ · ' + L.length, sub: 'Chữ đỏ = quá hạn', rows, foot: 'Xong thì nói: việc + số + xong' }])]);
 }
 
 /* ================== HỒ SƠ 1 NGƯỜI ================== */
@@ -227,12 +233,8 @@ export function caTxt(x) {
 const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 function gop(r) { const o = []; (r || []).slice().sort((a, b) => a[0] - b[0]).forEach(x => { const l = o[o.length - 1]; if (l && l[1] >= x[0]) l[1] = Math.max(l[1], x[1]); else o.push(x.slice()); }); return o.map(x => hm(x[0]) + '–' + hm(x[1])).join(' + '); }
 export async function hoso(X, args) {
-  let n = '';
-  if (X.me.perm) { if (!String(args || '').trim() && !X.tagged.length) return X.say('⚠️ VD: #nv ' + (X.staff[0] || 'Vũ')); const p = parseStaff(args, X.tagged, X.staff); if (p.err) return X.say('⚠️ ' + p.err); n = p.staff; }
-  else {
-    n = X.me.staff; if (!n) return X.say('⚠️ Tài khoản LINE của bạn chưa ghép tên nhân viên.');
-    if (X.tagged.length || String(args || '').trim()) { const p = parseStaff(args, X.tagged, X.staff); if (p.staff !== n) return X.say('⛔ Bạn chỉ xem được hồ sơ của mình: #nv'); }
-  }
+  if (!String(args || '').trim() && !X.tagged.length) return X.say('⚠️ Hồ sơ bạn nào? VD: "hồ sơ ' + (X.staff[0] || 'Vũ') + '"');
+  const p = parseStaff(args, X.tagged, X.staff); if (p.err) return X.say('⚠️ ' + p.err); const n = p.staff;
   const { env, G, H, now } = X, ym = now.date.slice(0, 7), rows = [];
   const ln = (l, r, c) => rows.push({ cols: [{ t: l, flex: 3, c: C.mut }, { t: r, flex: 6, c: c || C.ink, b: true, align: 'end' }] });
   const day = await rosterDay(env, now.date), mai = (await rosterDay(env, addDays_(now.date, 1)))[n];

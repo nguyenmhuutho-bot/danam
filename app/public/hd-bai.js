@@ -454,11 +454,11 @@
     { o: '.chSec summary@@Máy trả lời', t: 'Máy trả lời', d: 'Bật tắt máy, và ô Dạy máy: mỗi dòng 1 điều muốn máy nói đúng.', cho: '.chSec', b: H => { const d = H.$q('.chSec summary@@Máy trả lời'); if (d && !d.parentElement.open) d.click(); } },
     { o: '#cfTeach', t: 'Dạy máy', d: 'Ghi như đang dặn nhân viên mới. Không ghi giá.', cho: '#cfTeach' },
     { o: '[data-c=aiT]', t: 'Thử hỏi máy', d: 'Gõ câu khách hay hỏi, bấm Thử để xem máy đáp thế nào trước khi lưu.' }), { di: 'q_bot', mt: 'BOT', tk: 'facebook zalo ai', tra: { 'POST /api/chat/import': { st: '', n: {} } } });
-  T('qline', 'Bot LINE', 'Lệnh trong nhóm LINE', q8, ql, 'bot', 'green', B(
+  T('qline', 'Bot LINE', 'Tag bot trong nhóm LINE', q8, ql, 'bot', 'green', B(
     mq('q_bot', 'BOT'),
-    { o: '.sh.on [data-a3g=qln]', t: 'Bot LINE', d: 'Trong nhóm LINE, tag bot rồi nói bình thường: "ai giữ tiền", "ai dưới 80% phản hồi cho anh", "nhắc công nợ". Lệnh dấu # vẫn dùng được.', b: 1 },
+    { o: '.sh.on [data-a3g=qln]', t: 'Bot LINE', d: 'Trong nhóm LINE, tag bot rồi nói bình thường: "ai giữ tiền", "ai dưới 80% phản hồi cho anh", "nhắc công nợ". Bạn nhân viên được giao việc thì bấm Trả lời tin bot, ghi "xong".', b: 1 },
     { o: ['[data-ln=seg]^', '[data-ln=seg]'], t: 'Bốn mục', d: 'Nhật ký lệnh, các nhóm có bot, ghép tài khoản và cài đặt.', cho: '[data-ln=seg]' },
-    { o: '[data-ln=sw][data-k="nhom.vp"]', t: 'Bật tắt nhóm lệnh', d: 'Bật nhóm nào thì app trả lời nhóm đó. Tắt thì bot cũ trả lời.' }), { di: 'q_bot', mt: 'BOT', tk: 'lenh nhom #loi #doso tag bot giai trinh' });
+    { o: '[data-ln=sw][data-k="nhom.vp"]', t: 'Bật tắt việc của bot', d: 'Tắt việc nào thì bot không nhận việc đó nữa.' }), { di: 'q_bot', mt: 'BOT', tk: 'lenh nhom tag bot giai trinh ghi loi doanh so' });
   T('qcf', 'Cài đặt chung', 'Nhắc việc, báo cáo, kết nối', q8, ql, 'gear', 'slate', B(
     mq('mncf', 'Cài đặt'),
     { o: '.sh.on [data-a3t=qtb]', t: 'Loại tin ai được nhận', d: 'Chọn loại tin nào gửi cho nhân viên, loại nào chỉ Quản lý nhận.' },

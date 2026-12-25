@@ -1,6 +1,6 @@
 // Bot LINE · thẻ Flex kiểu mới (anh chốt mẫu 24/12): đầu thẻ navy chuyển màu, số to, nhân vật theo mức đạt, dòng từng người có thanh tiến độ, 2 nút.
 // the({t, big, sub, mood: 'gian'|'lo'|'tim', xanh, seg:[đỏ,vàng,xanh], ring:{p,c}, rows, more, o, btns, note}) → tin Flex kèm bản chữ dự phòng.
-import { setFB } from './core.js';
+import { setFB, hoi } from './core.js';
 
 export const MAU = { d: ['#D92D20', '#FDECEA'], v: ['#B7791F', '#FDF4DF'], x: ['#12805C', '#E3F5EC'], n: ['#0B1B3F', '#EEF1F7'], m: ['#5B6577', '#EEF1F7'] };
 const RC = { d: '#FF6B5E', v: '#F0CF7A', x: '#4ADE9C' }, HANG = ['#F4C542', '#C9D1DC', '#D9985F'], MUT = '#5B6577', INK = '#1B2333', PH = '#C9D5EA';
@@ -41,8 +41,6 @@ function dong(r) {
   if (r.s) G.push(T(r.s, { size: '12px', color: MUT, margin: r.p != null ? '4px' : '2px' }));
   return B([av, B(G, { flex: 1, justifyContent: 'center' })], Object.assign({ layout: 'horizontal', spacing: '11px', alignItems: 'center', paddingTop: '11px', paddingBottom: '11px' }, r.h ? { action: hoi(r.n, r.h) } : {}));
 }
-/** Nút / dòng bấm: gửi câu hỏi cho bot qua postback (không hiện thêm chữ lạ trong nhóm) */
-const hoi = (label, cau) => ({ type: 'postback', label: String(label).slice(0, 20), data: 'h=' + String(cau).slice(0, 280), displayText: String(cau).slice(0, 280) });
 
 export function the(k, c) {
   const rows = (k.rows || []).slice(0, 10), du = (k.rows || []).length - rows.length, L = [];

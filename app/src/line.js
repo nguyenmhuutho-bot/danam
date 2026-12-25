@@ -7,11 +7,11 @@
 import { Ctx, nowInfo_, toMin_, UserErr } from './gas/core.js';
 import { vpRows_ } from './gas/staff.js';
 
-import { norm, matchKey, normKey, splitKeys, parseStaff, textMsg, lineApi, sendMsgs, locTag, dueTxt, short } from './line/core.js';
+import { norm, splitKeys, parseStaff, textMsg, lineApi, sendMsgs, locTag, dueTxt, short } from './line/core.js';
 import * as VP from './line/vp.js';
 import * as TB from './line/tb.js';
 import * as SO from './line/so.js';
-import { hieu } from './line/tn.js';
+import { hieu, hieuNv } from './line/tn.js';
 import { the, vong } from './line/the.js';
 import * as AI from './line/ai.js';
 import * as GT from './line/gt.js';
@@ -20,11 +20,10 @@ import { docMa } from './line/token.js';
 import { lam, gan1, docCtx, luuCtx, TEN_CA } from './line/lam.js';
 
 export const NHOM = {
-  vp: 'Ghi nhận vi phạm (#loi, #nhacnho, #tre, #xlkl, #vipham, #xoaloi)', tt: 'Đếm tương tác (#tuongtac)', tb: 'Thông báo Đã nắm (#trienkhai, #danam, #1)', bc: 'Báo cáo cuối ngày (#leadngay, #leadhinhanh, #cvkho, #cvtn): bot gửi link mở Cuối ca trong app',
-  so: 'Đổ số (#doso, #realtime, #cuoingay, #ctnv)', lich: 'Lịch làm việc (#llv)', giao: 'Giao việc, biên bản (#giao, #xong, #bb, #viec)', hoi: 'Tag @bot rồi nói tự nhiên, xem số, nhắc việc, giải trình (#homnay, #congno, #nhac, #gui, #duyet, #nv…)', cv: 'CVQL (#cvql, #quy, #maycu, #chaycvql)',
-  viec: 'Tình hình việc (#baocao, #share, #vesinh, #tiktok, #trethang)', fb: 'Bài cần share (#FBsang, #FBchieu, #FB, #xoaFB)'
+  hoi: 'Xem số, nhắc việc, giải trình (nói tự nhiên với bot)', vp: 'Ghi lỗi, sổ vi phạm', giao: 'Giao việc, biên bản', tb: 'Thông báo có nút Đã nắm', tt: 'Đếm tương tác trong nhóm', so: 'Doanh số, thi đua', lich: 'Lịch làm việc', cv: 'CVQL (tiền giữ, đơn, máy cũ)', fb: 'Bài cần share',
+  viec: 'Tính việc hằng ngày vào hồ sơ (Bật khi nhân viên đã nộp share, vệ sinh, TikTok trên app)'
 };
-const CFG_DEF = { tu: '2027-01-01', nhom: { vp: 1, tt: 1, tb: 1, bc: 1, so: 1, lich: 1, giao: 1, hoi: 1, cv: 1, viec: 0, fb: 0 }, bbGio: '22:00', nhacLine: 1, liff: 1 };
+const CFG_DEF = { tu: '2027-01-01', nhom: { vp: 1, tt: 1, tb: 1, so: 1, lich: 1, giao: 1, hoi: 1, cv: 1, viec: 0, fb: 1 }, bbGio: '22:00', nhacLine: 1, liff: 1 };
 const TTL = 60000, UID = /^U[0-9a-f]{32}$/;
 const now = () => Date.now();
 const all = async (env, sql, ...a) => (await env.DB.prepare(sql).bind(...a).all()).results || [];
@@ -76,56 +75,15 @@ export function lineRoutes(H) {
       }
       r.mids = ((r.j || {}).sentMessages || []).map(x => x.id).filter(Boolean); return r;
     };
+    X.help0 = () => X.reply([textMsg(NVGOI, X.map)]); X.help = () => { X.chiXem = base.chiXem = 1; return X.say(HELP); }; X.toi = () => { base.chiXem = 1; return toi(X); };
     X.say = (t, quick) => X.reply([textMsg((base.test && !base.chiXem && !/^[⚠️🔎]/u.test(t) ? '[Thử] ' : '') + t, X.map)], quick);
     return gan1(X);
   }
 
-  /* ================== BẢNG LỆNH ================== */
-  function cmdList(X) {
-    const L = [], add = (g, keys, run, perm) => splitKeys(keys).forEach(k => L.push({ k, g, run, perm })), sys = X.bot.sys || {}, S = (k, d) => (Array.isArray(sys[k]) && sys[k].length ? sys[k] : d);
-    X.types.forEach(t => add('vp', t.keys, a => VP.record(X, t, a), 1));
-    add('vp', S('vipham', ['#vipham']), a => VP.vipham(X, a), 1); add('vp', S('xoaloi', ['#xoaloi']), a => VP.del(X, a), 1);
-    add('tt', X.tb.keys.tuongtac, a => TB.tuongtac(X, a), 1);
-    add('tb', X.tb.keys.thongbao, a => TB.post(X, a), 1); add('tb', X.tb.keys.danam, a => TB.danam(X, a), 1); add('tb', X.tb.keys.xoatb, a => TB.xoa(X, a), 1);
-    X.bct.forEach(t => add('bc', t.keys, a => TB.baocao(X, t, a))); if (X.bct.length) add('bc', X.bcXoa, a => TB.xoabc(X, a, X.bct));
-    Object.keys(X.doso).forEach(r => { if (X.doso[r].on) add('so', X.doso[r].keys, a => cool('doso:' + r, a, () => SO.doso(X, r, a))); });
-    add('lich', ['#llv', '#lich'], a => cool('llv', a, () => SO.lich(X, a)));
-    add('giao', ['#giao', '#giaoviec'], a => VP.giao(X, a), 1); add('giao', ['#xong'], a => VP.xong(X, a)); add('giao', ['#bb', '#bienban'], a => VP.xong(X, a, 'bb')); add('giao', ['#viec'], () => VP.viecList(X));
-    add('hoi', ['#hoi'], a => noi(X, a), 1); add('hoi', ['#nv', '#hoso'], a => VP.hoso(X, a));
-    // lệnh xem + làm mới (4.66.0): cùng đường với câu nói tự nhiên
-    [['homnay', '#homnay'], ['congno', '#congno'], ['quyst', '#quyst'], ['don', '#don'], ['event', '#event'], ['pg', '#pg'], ['khach', '#khach'], ['cuoica', '#cuoica'], ['kiemke', '#kiemke'], ['toroi', '#toroi'], ['vpp', '#vpp'], ['camket', '#camket'], ['chuyencan', '#chuyencan'], ['snv', '#nhacviec'], ['bg', '#baogia'], ['dk', '#dinhky'], ['phancong', '#phancong'], ['kehoach', '#kehoach'], ['vtb', '#vtb'], ['tuan', '#sotuan'], ['gopy', '#gopy']].forEach(c => add('hoi', [c[1]], () => chay(X, { k: 'xem', cd: c[0], a: '', ten: X.tagged.length ? X.tagged : undefined }, c[1]), 1));
-    add('hoi', ['#nhac'], a => noi(X, 'nhắc ' + a), 1); add('hoi', ['#gui'], a => noi(X, 'gửi ' + a), 1); add('hoi', ['#gan'], a => noi(X, 'gán ' + a), 1); add('hoi', ['#huy'], () => noi(X, 'huỷ'), 1);
-    add('hoi', ['#duyet'], a => a ? noi(X, 'duyệt ' + a) : chay(X, { k: 'xem', cd: 'duyet' }, ''), 1); add('hoi', ['#giaitrinh'], a => a ? noi(X, a + ' giải trình') : chay(X, { k: 'gt', act: 'chua' }, ''), 1);
-    const cv = [['xem', '#cvql'], ['maycu', '#maycu'], ['cong', '#xncong'], ['chay', '#chaycvql']]; cv.forEach(c => add('cv', [c[1]], a => cool('cv:' + c[0], a, () => SO.cvql(X, c[0], a)), 1)); add('cv', ['#quy', '#tienmat'], () => chay(X, { k: 'xem', cd: 'quy', a: '', ten: X.tagged.length ? X.tagged : undefined }, ''), 1);
-    (Array.isArray(X.bot.cmds) && X.bot.cmds.length ? X.bot.cmds : SO.CMDS_DEF).filter(c => c.on !== false).forEach(c => add('viec', c.keys, a => cool('v:' + c.id, a, () => SO.viec(X, c))));
-    const fk = { fbsang: S('fbsang', ['#FBsang', '#fbs']), fbchieu: S('fbchieu', ['#FBchieu', '#fbc']), fb: S('fb', ['#FB']), xoafb: S('xoafb', ['#xoaFB']) };
-    add('fb', fk.fbsang, a => SO.fbAdd(X, 'sang', a, fk)); add('fb', fk.fbchieu, a => SO.fbAdd(X, 'chieu', a, fk)); add('fb', fk.fb, a => cool('fb', a, () => SO.fbList(X))); add('fb', fk.xoafb, a => SO.fbDel(X, a, fk));
-    add('', S('help', ['#help', '#lenh']), a => cool('help', a, () => help(X))); add('', S('toi', ['#toi']), () => toi(X));
-    /** 30 giây chỉ trả lời 1 lần cho cùng 1 lệnh trong cùng nhóm (người ra lệnh thì luôn trả lời) */
-    async function cool(id, a, f) { if (!X.me.perm && await X.once('cd:' + X.chat + ':' + id + ':' + norm(a), 30)) return; return f(); }
-    return L.sort((a, b) => normKey(b.k).length - normKey(a.k).length);
-  }
-  const help = X => {
-    const on = X.cfg.nhom, L = ['🤖 LỆNH BOT'], P = X.me.perm, k = a => splitKeys(a)[0] || '';
-    const sec = (t, a) => { if (a.length) L.push('', t, ...a); };
-    if (on.so) sec('📊 Doanh số', ['#doso · #realtime · #cuoingay · #ctnv', '#doso Tên: số của 1 người']);
-    sec('📅 Lịch, việc', [on.lich ? '#llv · #llv mai · #llv tuan · #llv Tên' : '', on.viec ? '#baocao · #share · #vesinh · #tiktok · #trethang' : '', on.fb ? '#FBsang / #FBchieu link tên bài · #FB · #xoaFB sang 2' : '', on.giao ? '#viec: việc đang chờ của bạn' : '', on.giao ? '#xong hoặc #bb rồi gửi ảnh: báo xong việc, nộp biên bản' : ''].filter(Boolean));
-    if (on.bc) {
-      const a = X.bct.filter(t => TB.CUOICA[t.id]), b = X.bct.filter(t => !TB.CUOICA[t.id]);
-      if (a.length) sec('📝 Cuối ca', [a.map(t => t.keys[0]).join(' · ') + ': link mở Cuối ca trong app']);
-      if (b.length) sec('📝 Báo cáo công việc', [b.map(t => t.keys[0]).join(' · ') + ' + nội dung', X.bcXoa[0] + ': xoá báo cáo vừa gửi']);
-    }
-    if (P) {
-      if (on.vp) sec('🔒 Ghi nhận', X.types.map(t => t.keys.join(' · ') + ' Tên nội dung: ' + t.icon + ' ' + t.label).concat(['#vipham [Tên | tuan | thang 1] · #xoaloi mã số']));
-      if (on.giao) sec('📌 Giao việc', ['#giao Tên việc trước 18h', '#xong Tên: đóng việc giúp']);
-      if (on.tb) sec('📢 Thông báo', [k(X.tb.keys.thongbao) + ' nội dung hạn 17:00', '#1 · #danam · #danam thang · #xoatb 2']);
-      if (on.hoi) sec('💬 Tag @bot rồi nói tự nhiên', ['ai dưới 80% phản hồi cho anh', 'ai giữ tiền · công nợ · có gì cần xử lý', 'Vũ hôm nay sao rồi · Vũ sao thấp vậy', 'ghi lỗi Vũ quên lau quầy · nhắc nộp tiền', 'gửi ca tối: 21h họp nhanh', 'ai chưa giải trình · huỷ']);
-      if (on.hoi) sec('⚡ Xem nhanh', ['#homnay · #congno · #quyst · #don · #event · #pg · #khach', '#cuoica · #kiemke · #toroi · #vpp · #camket · #chuyencan', '#nhacviec · #baogia · #dinhky · #phancong', '#kehoach · #vtb · #sotuan · #gopy', '#nhac · #gui · #gan · #duyet · #giaitrinh · #huy']);
-      sec('🔎 Tra cứu', [on.hoi ? '#nv Tên: hồ sơ 1 người' : '', on.tt ? '#tuongtac [homqua | tuan | thang 1]' : '', on.cv ? '#cvql · #quy · #maycu · #xncong · #chaycvql' : ''].filter(Boolean));
-    } else if (on.hoi) L.push('', '#nv: hồ sơ của bạn');
-    L.push('', '#toi: tài khoản LINE của bạn');
-    return X.reply([textMsg(L.join('\n'), X.map)]);
-  };
+  /** Lệnh dấu # đã bỏ (anh chốt 25/12). Chỉ còn nút trên thẻ cũ gửi '#nv Tên', '#ctnv 3'; ai tag bot mà quen tay gõ # thì bỏ dấu đi, hiểu như câu thường */
+  const boThang = t => String(t).trim().replace(/^[#＃]\s*(nv|hoso)(?=\s|$)/i, 'hồ sơ').replace(/^[#＃]\s*vipham(?=\s|$)/i, 'sổ vi phạm').replace(/^[#＃]\s*baocao(?=\s|$)/i, 'bảng việc hằng ngày').replace(/^[#＃]\s*ctnv(?=\s+\d)/i, 'thi đua môn số').replace(/^[#＃]\s*ctnv(?=\s|$)/i, 'thi đua chi tiết').replace(/^[#＃]\s*(?=\d)/, 'thông báo ').replace(/^[#＃]+\s*/, '');
+  const HELP = 'Dạ, bot làm được mấy việc này, cứ tag bot rồi nói bình thường:\n\nXem số: "có gì cần xử lý" · "ai giữ tiền" · "công nợ" · "doanh số hôm nay" · "ảnh realtime" · "thi đua chi tiết" · "so tuần này với tuần trước" · "Vũ hôm nay sao rồi" · "hồ sơ Vũ"\n\nXem việc: "lịch mai" · "việc đang chờ" · "khách hẹn chưa gọi" · "việc định kỳ ai chưa làm" · "mai ai trực MXH" · "bài share hôm nay" · "tương tác tuần"\n\nĐòi giải trình: "ai dưới 80% phản hồi cho anh" · "ai chưa giải trình?"\n\nGhi lỗi: "ghi lỗi Vũ quên lau quầy" · "vi phạm tuần này" · "xoá lỗi 12"\n\nGiao việc: "giao Linh lau kính trước 18h" · "Linh xong việc rồi"\n\nNhắc, gửi: "nhắc nộp tiền" · "gửi ca tối: 21h họp nhanh"\n\nThông báo có nút Đã nắm: "tạo thông báo: nội dung, hạn 17h" · "ai chưa nắm" · "thông báo 1" · "xoá thông báo 2"\n\nDuyệt, gán, quét: "đơn chờ duyệt" · "gán 688575 cho Vũ" · "quét lại quỹ"\n\nLỡ tay: "huỷ". Câu lạ bot tự đọc hiểu, gửi nhiều người thì hiện nút Gửi để xem lại.';
+  const NVGOI = 'Bot chỉ nhận lệnh của quản lý. Việc của bạn thì tag bot ghi: "em xong" (gửi kèm ảnh), "nộp biên bản" hoặc "việc của em". Xem số, xem lịch thì mở app nhé.';
   const toi = X => X.say('👤 ' + (X.me.name || 'Bạn') + '\nNhân viên: ' + (X.me.staff ? X.me.staff + ' ✅' : 'chưa ghép, nhờ quản lý ghép trong app') + '\nQuyền ra lệnh: ' + (X.me.perm ? 'có ✅' : 'không'));
 
   /* ================== WEBHOOK ================== */
@@ -170,7 +128,7 @@ export function lineRoutes(H) {
       const da = String((ev.postback || {}).data || '');
       if (/^h=/.test(da)) {   // nút, dòng bấm trên thẻ kiểu mới = 1 câu nói với bot
         if (!cfg.nhom.hoi || await once(env, 'nut:' + uid + ':' + da, 3)) return true;
-        const X = await mkCtx(env, base), t = da.slice(2); await bcCfg(X); if (/^#/.test(t)) return chayLenh(X, sec, cfg, t); await noi(X, t); return true;
+        const X = await mkCtx(env, base), t = boThang(da.slice(2)); await noi(X, t); return true;
       }
       const m = /(?:^|&)dn=(\d+)/.exec(da); if (!m) return false;
       const X = await mkCtx(env, base); return TB.onAck(X, +m[1]);
@@ -184,53 +142,39 @@ export function lineRoutes(H) {
     }
     // bỏ phần @tag, nhớ người được tag
     let text = String(m.text || ''), goi = false; ((m.mention && m.mention.mentionees) || []).slice().sort((a, b) => b.index - a.index).forEach(x => { if (x.isSelf) { goi = true; text = text.slice(0, x.index) + ' ' + text.slice(x.index + x.length); return; } if (x.userId) { base.tagUids.unshift(x.userId); const s = (B.users[x.userId] || {}).staff; if (s) base.tagged.unshift(s); } text = text.slice(0, x.index) + ' ' + text.slice(x.index + x.length); });
-    text = text.trim(); const isCmd = /^[#＃]/.test(text);
-    const tuNhien = !isCmd && cfg.nhom.hoi && (dm1 ? !!base.me.perm : goi);
-    if (!isCmd && tt) await TB.ttAdd(env, today, chat, uid, 'text');
-    if (!isCmd && !tuNhien && !(m.quotedMessageId && base.me.staff && cfg.nhom.hoi)) return true;
+    text = text.trim();
+    const tuNhien = cfg.nhom.hoi && (dm1 || goi), q = m.quotedMessageId || '';   // tin gõ dấu # mà không tag bot = tin thường, bot im
+    if (tt) await TB.ttAdd(env, today, chat, uid, 'text');
+    if (!tuNhien && !(q && base.me.staff && cfg.nhom.hoi)) return true;
     const X = await mkCtx(env, base);
-    if (!isCmd) {
-      // NV bấm Trả lời vào tin của bot, hoặc tag bot khi đang bị hỏi = giải trình
-      if (!base.me.perm && text && await GT.nhan(X, text, m.quotedMessageId || '', goi)) return true;
-      if (base.me.perm && m.quotedMessageId && !goi && text && await GT.nhan(X, text, m.quotedMessageId, false)) return true;
-      if (!tuNhien) return true;
-      await bcCfg(X); await noi(X, text); return true;
+    if (base.me.perm) {
+      if (q && !goi && text && await GT.nhan(X, text, q, false)) return true;
+      if (tuNhien) await noi(X, boThang(text)); return true;
     }
-    await bcCfg(X); return chayLenh(X, sec, cfg, text);
+    return nhanVien(X, boThang(text), q, tuNhien);
   }
-  async function bcCfg(X) {
-    const bc = (await X.G.jsonProp('BC_CFG', {})) || {};
-    X.bct = bc.on === false ? [] : (bc.types || []).filter(t => t.on !== false).map(t => Object.assign({}, t, { keys: splitKeys(t.keys) })).filter(t => t.keys.length); X.bcXoa = splitKeys(bc.xoa || ['#xoabc']); if (!X.bcXoa.length) X.bcXoa = ['#xoabc'];
-  }
-  /** Chạy 1 lệnh # */
-  async function chayLenh(X, sec, cfg, text) {
-    const L = cmdList(X); let hit = null, args = '';
-    for (const c of L) { const a = matchKey(text, c.k); if (a !== null) { hit = c; args = a; break; } }
-    if (!hit) {
-      const n = /^[#＃]\s*(\d{1,3})(?:\s+(.*))?$/.exec(text);
-      if (n && cfg.nhom.tb && !X.me.perm) { await X.say('⛔ Bạn chưa có quyền dùng lệnh này.'); return true; }
-      if (n && cfg.nhom.tb) { const r = await TB.one(X, +n[1], n[2] || ''); return r !== null || !sec.gas; }
-      return false;   // lệnh lạ: để GAS (nếu còn) xử lý
-    }
-    if (hit.g && !cfg.nhom[hit.g]) return false;
-    if (hit.perm && !X.me.perm) { await X.say('⛔ Bạn chưa có quyền dùng lệnh này.'); return true; }
-    await hit.run(args); if (X.vua || X.ctxMoi) await luuCtx(X);
-    if (X.err) console.error('line reply ' + hit.k + ': ' + X.err);
+  /** Nhân viên: báo xong việc, nộp biên bản, xem việc của mình, trả lời giải trình. goi = có tag bot hoặc nhắn riêng; không thì phải bấm Trả lời đúng tin của bot */
+  async function nhanVien(X, t, q, goi) {
+    const V = !X.tagged.length && hieuNv(t), nop = V && (V.k === 'xong' || V.k === 'bb'), w = nop && q ? await X.tamGet('mid:' + q) : null, id = w && w[X.me.staff] || 0, xong = () => VP.xong(X, id || V.so || '', V.k === 'bb' && !id ? 'bb' : '');
+    if (nop && X.cfg.nhom.giao && (id || goi && await VP.coViec(X, V.k === 'bb' ? 'bb' : ''))) { await xong(); return true; }
+    if (t && await GT.nhan(X, t, q, goi && !(V && !nop))) return true;
+    if (!goi) return true;
+    if (V && (V.k === 'toi' || X.cfg.nhom.giao)) { if (V.k === 'toi') await X.toi(); else if (V.k === 'viec') await VP.viecList(X); else await xong(); return true; }
+    if (!await X.once('nvtag:' + X.chat + ':' + X.uid, 600)) { await X.help0(); }
     return true;
   }
   /** Chạy kết quả đã hiểu; lỗi nghiệp vụ của app thì nói lại cho người hỏi */
   async function chay(X, o, goc) {
-    const runKey = async (k, a) => { const c = cmdList(X).find(x => normKey(x.k) === normKey(k)); return c ? c.run(a || '') : null; };
-    try { await lam(X, o, goc, runKey); } catch (e) { if (!e || !(e.status || e instanceof UserErr)) throw e; await X.say(e.message); }
+    try { await lam(X, o, goc); } catch (e) { if (!e || !(e.status || e instanceof UserErr)) throw e; await X.say(e.message); }
     await luuCtx(X); if (X.err) console.error('line noi: ' + X.err); return true;
   }
   /** Câu nói tự nhiên: nhận bằng từ khoá trước, câu lạ nhờ AI chọn việc rồi kiểm lại (ai.js); AI đoán gửi cho nhiều người thì phải bấm Gửi */
   async function noi(X, text) {
-    // chỉ quản lý được tag bot ra lệnh (anh chốt 25/12); NV chỉ dùng tag để trả lời giải trình
-    if (!X.me.perm) return await X.once('nvtag:' + X.chat + ':' + X.uid, 600) ? null : ((X.chiXem = 1), X.say('Bot chỉ nhận lệnh của quản lý. Xem số của bạn trong app nhé.'));
+    // chỉ quản lý được ra lệnh, hỏi số (anh chốt 25/12). NV đi đường nhanVien(); tới đây chỉ khi NV bấm nút trên thẻ
+    if (!X.me.perm) return await X.once('nvtag:' + X.chat + ':' + X.uid, 600) ? null : X.help0();
     let t = String(text || '').trim(); const kt = /[\s,(]*(đừng|không cần|khỏi|không|ko|k) tag( tên| ai)?[).]*/i; if (kt.test(t)) { X.kotag = true; t = t.replace(kt, ' ').trim(); }
     if (X.tagUids.length && !X.tagged.length) return X.say('Người vừa tag chưa ghép tên nhân viên. Vào app › Bot LINE › Tài khoản để ghép.');
-    if (!t && !X.tagged.length) return X.say('Dạ, bot nghe. Ví dụ: "có gì cần xử lý", "ai giữ tiền", "ai dưới 80%". Gõ #help để xem hết.');
+    if (!t && !X.tagged.length) return X.say('Dạ, bot nghe. Ví dụ: "có gì cần xử lý", "ai giữ tiền", "ai dưới 80%". Nói "em làm được gì" để xem hết.');
     const ctx = await docCtx(X), sc = norm(t).replace(/[?!.,]+/g, ' ').replace(/\s+/g, ' ').trim(); X.ctxCu = ctx;
     // việc AI đoán đang chờ bấm Gửi
     const cho = ctx && ctx.cho && now() - ctx.cho.at < 18e5 ? ctx.cho : null, nut = /^(gui|bo) di ma (\w{4})$/.exec(sc);
@@ -243,12 +187,12 @@ export function lineRoutes(H) {
     // chào hỏi, hỏi bot làm được gì, thử xem bot có nhận tin không
     const cn = norm(t).replace(/[?!.,~]+/g, ' ').replace(/\s+/g, ' ').trim();
     if (/^((alo|hello|hi|chao|hey|e|nay|test|bot|em|oi|a lo|nhe|nha|a|ban|buoi (sang|trua|chieu|toi))\s*)+$/.test(cn) || /^(alo |bot |em )*(co )?(nhan|thay|doc|nghe) (duoc )?(tin( nhan)?|anh|chi)( cua (anh|chi|minh))?( noi)?( chua| khong| ko| k)?$/.test(cn) || /^(bot |em )*(co (do|day)|con (do|day|song)|dau roi)( khong| ko| k| chu)?$/.test(cn)) { X.chiXem = 1; return X.say('Dạ, bot nhận được rồi. Cần gì cứ nói, ví dụ: "có gì cần xử lý", "ai giữ tiền", "ai dưới 80%".'); }
-    if (/^(alo |bot |em |the )*(co the |biet |giup |lam duoc |la )*(lam duoc |lam |giup duoc |giup |biet )*(nhung |cac )?(viec |cai )?(gi|nhung gi|ai)( vay| the| cho anh| khong| nhi| a)*$/.test(cn) && /\b(lam|giup|biet|em la|bot la)\b/.test(cn)) { X.chiXem = 1; return X.say('Dạ, bot làm được mấy việc này, cứ tag bot rồi nói bình thường:\n\nXem số: "có gì cần xử lý" · "ai giữ tiền" · "công nợ" · "doanh số hôm nay" · "so tuần này với tuần trước" · "lịch mai" · "Vũ hôm nay sao rồi"\n\nXem việc: "khách hẹn chưa gọi" · "ai báo giá nhiều" · "việc định kỳ ai chưa làm" · "mai ai trực MXH" · "kế hoạch tháng" · "đơn vùng chưa trả lời" · "góp ý mới"\n\nĐòi giải trình: "ai dưới 80% phản hồi cho anh" · "ai chưa giải trình?"\n\nGhi lỗi, giao việc: "ghi lỗi Vũ quên lau quầy" · "giao Linh lau kính trước 18h"\n\nNhắc, gửi: "nhắc nộp tiền" · "gửi ca tối: 21h họp nhanh"\n\nThông báo có nút Đã nắm: "tạo thông báo: nội dung, hạn 17h"\n\nDuyệt, gán: "đơn chờ duyệt" · "gán 688575 cho Vũ"\n\nLỡ tay: "huỷ". Câu lạ bot tự đọc hiểu, gửi nhiều người thì hiện nút Gửi để xem lại.'); }
+    if (/^(alo |bot |em |the )*(co the |biet |giup |lam duoc |la )*(lam duoc |lam |giup duoc |giup |biet )*(nhung |cac )?(viec |cai )?(gi|nhung gi|ai)( vay| the| cho anh| khong| nhi| a)*$/.test(cn) && /\b(lam|giup|biet|em la|bot la)\b/.test(cn)) { X.chiXem = 1; return X.help(); }
     const gt = await GT.mo(X); let o = hieu(t || 'thế nào', { staff: X.staff, tagged: X.tagged, now: X.now, ctx, gt: gt.length > 0 });
     if (!o && !moi && !X.tagged.length) o = await timMon(X, t);
     const sua = moi && /^((a|ah|uh|u|thoi|khoan|the|em|ma|ok) )*(bo|khoi|tru|them|doi|sua|chi|thay|ghi them|gui them|khong gui|dung gui|gui (ca|cho))\b/.test(sc);   // đang chờ bấm Gửi mà nói thêm = sửa tin đó
     if (o && !sua && !AI.ngo(t, o)) return chay(X, o, t);
-    const A = await AI.hieuAi(X, t, ctx, gt.length > 0, moi ? cho.o : null); if (A.loi || !A.o) { if (o && !sua) return chay(X, o, t); await ghiLa(X.env, t, A.loi ? 'AI lỗi' : 'không rõ'); X.chiXem = 1; await X.say('Bot chưa hiểu câu này. Thử nói: "có gì cần xử lý", "ai giữ tiền", "ai dưới 80%". Gõ #help để xem hết.'); return luuCtx(X); }
+    const A = await AI.hieuAi(X, t, ctx, gt.length > 0, moi ? cho.o : null); if (A.loi || !A.o) { if (o && !sua) return chay(X, o, t); await ghiLa(X.env, t, A.loi ? 'AI lỗi' : 'không rõ'); X.chiXem = 1; await X.say('Bot chưa hiểu câu này. Thử nói: "có gì cần xử lý", "ai giữ tiền", "ai dưới 80%". Nói "em làm được gì" để xem hết.'); return luuCtx(X); }
     o = A.o; await ghiLa(X.env, t, o); if (!AI.canBam(o)) return chay(X, o, t);
     const id = Math.random().toString(36).slice(2, 6).padEnd(4, '0'); X.ctxMoi.cho = { id, o, at: now(), kt: X.kotag ? 1 : 0 }; await X.reply([the(AI.theCho(X, o, id, TEN_CA), X)]); return luuCtx(X);
   }
@@ -332,7 +276,7 @@ export function lineRoutes(H) {
     const r = await notify(env, { kind: 'bot', title, body: v.text, url: '/#tb', staff: [v.staff], admin: false, force: true, feed: false });
     if (r.sent || !cfg.nhacLine) return;
     const u = await env.DB.prepare('SELECT uid FROM line_user WHERE staff=?').bind(v.staff).first();
-    if (u) await sendMsgs(sec.token, 'push', { to: u.uid }, [{ type: 'text', text: '⏰ ' + title + '\n' + v.text + (v.kind === 'bb' ? '\nGõ #bb rồi gửi ảnh biên bản vào đây.' : '\nXong thì gõ #xong rồi gửi ảnh.') }]);
+    if (u) await sendMsgs(sec.token, 'push', { to: u.uid }, [{ type: 'text', text: '⏰ ' + title + '\n' + v.text + (v.kind === 'bb' ? '\nGửi ảnh biên bản vào đây rồi ghi "nộp biên bản".' : '\nXong thì ghi "xong" vào đây, có ảnh thì gửi kèm.') }]);
   }
 
   /* ================== CÀI ĐẶT TRONG APP ================== */

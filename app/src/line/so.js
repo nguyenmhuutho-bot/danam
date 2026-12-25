@@ -6,7 +6,7 @@ import { rosterRange } from '../roster.js';
 import { shiftClass } from '../phancong.js';
 import * as google from '../google.js';
 import { maMap } from '../dash.js';
-import { C, dm, nm, norm, lr, flexMsg, bubble, fxText, textMsg, findDay, mondayOf, lh3 } from './core.js';
+import { C, dm, nm, norm, lr, flexMsg, bubble, fxText, textMsg, findDay, mondayOf, lh3, hoi } from './core.js';
 
 export const f1 = v => v == null || !isFinite(+v) ? '–' : (Math.round(+v * 10) / 10).toFixed(1).replace('.', ',');
 const baseN = n => String(n).replace(/\s*\(.*\)\s*$/, '');
@@ -90,30 +90,30 @@ async function dosoMsgs(X, rep, R, cf) {
 }
 /* #ctnv: danh sách môn bấm được + thẻ từng môn */
 const monName = m => m.n + '. ' + String(m.ten || '').toUpperCase() + (m.sl ? ' (SL)' : '') + (m.sao ? ' ★' : '');
-function monMenu(R, cf, V) {
-  const key = cf.keys[0], M = R.mons, pages = []; for (let i = 0; i < M.length && pages.length < 11; i += 12) pages.push(M.slice(i, i + 12));
+function monMenu(R, V) {
+  const M = R.mons, pages = []; for (let i = 0; i < M.length && pages.length < 11; i += 12) pages.push(M.slice(i, i + 12));
   const B = pages.map((ms, p) => ({ type: 'bubble', size: 'mega',
-    header: { type: 'box', layout: 'vertical', backgroundColor: C.navy, paddingAll: '14px', contents: [fxText('📋 CHỌN MÔN XEM CHI TIẾT' + (pages.length > 1 ? ' (' + (p + 1) + '/' + pages.length + ')' : ''), { color: '#ffffff', weight: 'bold', size: 'md' }), fxText('Bấm 1 môn · hoặc gõ ' + key + ' số / tên môn', { color: '#E2E8F0', size: 'xs', margin: 'xs' })] },
-    body: { type: 'box', layout: 'vertical', paddingAll: '10px', spacing: 'xs', contents: ms.map(m => ({ type: 'box', layout: 'horizontal', paddingAll: '8px', cornerRadius: '8px', backgroundColor: '#F4F7FC', spacing: 'sm', alignItems: 'center', action: { type: 'message', label: ('Môn ' + m.n).slice(0, 20), text: key + ' ' + m.n }, contents: [fxText(monName(m), { flex: 7, weight: 'bold' }), fxText(fmt('dk', m.dk), { flex: 2, weight: 'bold', align: 'end', color: mau(m.dk, V) }), fxText('›', { flex: 0, size: 'md', color: C.mut, align: 'end' })] })) } }));
+    header: { type: 'box', layout: 'vertical', backgroundColor: C.navy, paddingAll: '14px', contents: [fxText('📋 CHỌN MÔN XEM CHI TIẾT' + (pages.length > 1 ? ' (' + (p + 1) + '/' + pages.length + ')' : ''), { color: '#ffffff', weight: 'bold', size: 'md' }), fxText('Bấm 1 môn, hoặc nói "thi đua" + tên môn', { color: '#E2E8F0', size: 'xs', margin: 'xs' })] },
+    body: { type: 'box', layout: 'vertical', paddingAll: '10px', spacing: 'xs', contents: ms.map(m => ({ type: 'box', layout: 'horizontal', paddingAll: '8px', cornerRadius: '8px', backgroundColor: '#F4F7FC', spacing: 'sm', alignItems: 'center', action: hoi('Môn ' + m.n, 'thi đua môn số ' + m.n), contents: [fxText(monName(m), { flex: 7, weight: 'bold' }), fxText(fmt('dk', m.dk), { flex: 2, weight: 'bold', align: 'end', color: mau(m.dk, V) }), fxText('›', { flex: 0, size: 'md', color: C.mut, align: 'end' })] })) } }));
   return { type: 'flex', altText: '📋 Chọn môn xem chi tiết (' + M.length + ' môn)', contents: B.length === 1 ? B[0] : { type: 'carousel', contents: B } };
 }
-function monCard(R, cf, V, m) {
-  const key = cf.keys[0], M = R.mons, i = M.indexOf(m), h = (t, f) => ({ t, flex: f, align: f === 5 ? 'start' : 'end', c: C.mut, size: 'xs' });
+function monCard(R, V, m) {
+  const M = R.mons, i = M.indexOf(m), h = (t, f) => ({ t, flex: f, align: f === 5 ? 'start' : 'end', c: C.mut, size: 'xs' });
   const row = (n, x, b, red) => ({ cols: [{ t: n, flex: 5, b: b || red, c: red ? C.red : C.ink }, { t: x.kq || '–', flex: 3, align: 'end', b }, { t: x.tg || '–', flex: 3, align: 'end', b }, { t: fmt('dk', x.dk), flex: 3, align: 'end', b: true, c: mau(x.dk, V) }] });
-  const nv = m.nv || [], bt = (l, t, main) => ({ label: l, text: t, main }), btns = [];
-  if (i > 0) btns.push(bt('◀ Môn ' + M[i - 1].n, key + ' ' + M[i - 1].n)); btns.push(bt('☰ Menu', key + ' menu', 1)); if (i < M.length - 1) btns.push(bt('Môn ' + M[i + 1].n + ' ▶', key + ' ' + M[i + 1].n));
+  const nv = m.nv || [], bt = (l, t, main) => ({ label: l, h: t, main }), btns = [];
+  if (i > 0) btns.push(bt('◀ Môn ' + M[i - 1].n, 'thi đua môn số ' + M[i - 1].n)); btns.push(bt('☰ Menu', 'danh sách môn', 1)); if (i < M.length - 1) btns.push(bt('Môn ' + M[i + 1].n + ' ▶', 'thi đua môn số ' + M[i + 1].n));
   return { type: 'flex', altText: ('🎯 ' + monName(m) + ' · % DK ' + fmt('dk', m.dk)).slice(0, 380), contents: bubble({ title: '🎯 ' + monName(m), sub: (R.monDen ? 'Lũy kế đến ' + R.monDen + ' · ' : '') + 'NV đạt ' + nv.filter(x => x.dk != null && x.dk >= V.red).length + '/' + nv.length, rows: [{ cols: [h('Nhân viên', 5), h('Kết quả', 3), h('Target', 3), h('% DK', 3)] }, row('TỔNG ST', m, true), { sep: true }].concat(nv.map(x => row(label(x, V), x, false, x.dk != null && x.dk < V.red))), btns }) };
 }
-function monFind(R, cf, V, args) {
-  const a = norm(args), M = R.mons, key = cf.keys[0];
+function monFind(R, V, args) {
+  const a = norm(args), M = R.mons;
   if (!M.length) return [{ type: 'text', text: '📭 Bộ số hôm nay chưa có số từng môn. Bấm "Gửi lên bot" lại ở Dashboard › Chi tiết NV.' }];
-  if (/^(menu|mon|ds)$/.test(a)) return [monMenu(R, cf, V)];
+  if (/^(menu|mon|ds)$/.test(a)) return [monMenu(R, V)];
   let hit = /^\d+$/.test(a) ? M.filter(m => m.n === +a) : [];
   if (!/^\d+$/.test(a)) { const w = a.split(' '); hit = M.filter(m => { const t = ' ' + norm(m.ten) + ' ' + norm(m.goc); return w.every(x => t.indexOf(' ' + x) >= 0); }); const ex = hit.filter(m => norm(m.ten) === a || norm(m.goc) === a); if (ex.length === 1) hit = ex; }
-  if (hit.length === 1) return [monCard(R, cf, V, hit[0])];
-  return [{ type: 'text', text: hit.length ? '🔎 Có ' + hit.length + ' môn khớp:\n' + hit.slice(0, 15).map(monName).join('\n') + '\nGõ ' + key + ' + số môn.' : '🔎 Không thấy môn "' + args.trim() + '". Chọn trong danh sách:' }, monMenu(R, cf, V)];
+  if (hit.length === 1) return [monCard(R, V, hit[0])];
+  return [{ type: 'text', text: hit.length ? '🔎 Có ' + hit.length + ' môn khớp:\n' + hit.slice(0, 15).map(monName).join('\n') + '\nNói "thi đua môn số ' + hit[0].n + '" để xem.' : '🔎 Không thấy môn "' + args.trim() + '". Chọn trong danh sách:' }, monMenu(R, V)];
 }
-/** #ctnv lấy thẳng số Chi tiết NV trong app (meta/chiTietNV), không cần bấm "Gửi lên bot" */
+/** Thi đua chi tiết lấy thẳng số Chi tiết NV trong app (meta/chiTietNV), không cần bấm "Gửi lên bot" */
 async function ctApp(X) {
   const r = await X.env.DB.prepare("SELECT d FROM dash_doc WHERE path='meta/chiTietNV' AND del=0").first().catch(() => null), D = r ? JSON.parse(r.d || '{}') : {}; if (!Array.isArray(D.mons) || !D.mons.length) return null;
   const q = v => v == null || !isFinite(+v) ? '–' : String(Math.round(+v * 10) / 10).replace('.', ','), N = D.nv || [];
@@ -146,11 +146,11 @@ export async function doso(X, rep, args) {
   }
   if (!B[rep] && rep === 'ct') {
     const R = await ctApp(X); if (!R) return X.say('📭 Chưa có số chi tiết nhân viên. Tải ảnh lũy kế NV lên Dashboard trước.'); const V = await view(X.G, 'ct');
-    if (who) return X.reply(monFind(R, cf.ct, V, args)); const c = nvCard('ct', null, R.nvt, V); return X.reply([flexMsg([Object.assign(c, { sub: 'Lũy kế đến ' + R.monDen, foot: 'Bấm môn bên dưới để xem từng người' })]), monMenu(R, cf.ct, V)]);
+    if (who) return X.reply(monFind(R, V, args)); const c = nvCard('ct', null, R.nvt, V); return X.reply([flexMsg([Object.assign(c, { sub: 'Lũy kế đến ' + R.monDen, foot: 'Bấm môn bên dưới để xem từng người' })]), monMenu(R, V)]);
   }
   if (!B[rep]) { const m = await dosoApp(X, rep); return m ? X.reply([m]) : X.say('📭 Chưa có số ' + REP[rep].name + ' hôm nay.'); }
   const R = await readBatch(X.G, B[rep]);
-  if (rep === 'ct' && who) return X.reply(monFind(R, cf.ct, await view(X.G, 'ct'), args));
+  if (rep === 'ct' && who) return X.reply(monFind(R, await view(X.G, 'ct'), args));
   const M = await dosoMsgs(X, rep, R, cf[rep]); return M.length ? X.reply(M) : X.say('📭 Bộ số ' + REP[rep].name + ' hôm nay chưa có ảnh / thẻ.');
 }
 
@@ -159,7 +159,7 @@ export async function lich(X, args) {
   const a = norm(args), t = X.now.date; let d = t, wk = '';
   if (/^(ca )?tuan( nay)?$/.test(a)) wk = mondayOf(t); else if (/^tuan ?sau$/.test(a)) wk = addDays_(mondayOf(t), 7); else if (/^tuan ?truoc$/.test(a)) wk = addDays_(mondayOf(t), -7);
   else if (/^mai$/.test(a.replace('ngay ', ''))) d = addDays_(t, 1); else if (/^homqua$/.test(a)) d = addDays_(t, -1);
-  else if (a && !/^hom ?nay$/.test(a)) { const f = findDay(args, t); if (f) d = f.date; else { const p = X.parse(args); if (p && !p.err) return lichNv(X, p.staff, p.content); return X.say('⚠️ VD: #llv · #llv mai · #llv tuan · #llv 25/12 · #llv Vũ'); } }
+  else if (a && !/^hom ?nay$/.test(a)) { const f = findDay(args, t); if (f) d = f.date; else { const p = X.parse(args); if (p && !p.err) return lichNv(X, p.staff, p.content); return X.say('⚠️ VD: "lịch hôm nay", "lịch mai", "lịch tuần", "lịch 25/12", "lịch Vũ"'); } }
   const from = wk || d, to = wk ? addDays_(wk, 6) : d, ros = await rosterRange(X.env, from, to), pc = {};
   for (const w of new Set([mondayOf(from), mondayOf(to)])) pc[w] = (await X.H.kvGet(X.env, 'pc:' + w)) || {};
   const nhom = day => { const o = { SANG: [], TOI: [], DUP: [], GAY: [], OFF: [], ps: [], pc: [], pk: [], po: [] }; Object.keys(day || {}).sort((x, y) => x.localeCompare(y, 'vi')).forEach(n => { const x = day[n]; if (!x.pg) (o[shiftClass(x.cas)] || o.OFF).push(n); else { const g = x.kind === 'G' ? n + ' gãy' : n; if (x.am) o.ps.push(g); if (x.pm) o.pc.push(g); if (x.c === 'ST') o.pk.push(n); if (x.c === 'OFF') o.po.push(n); } }); return o; };
@@ -175,7 +175,7 @@ export async function lich(X, args) {
   add(NV); if (PG.some(y => o[y[1]].length)) { rows.push({ sep: true }); add(PG); }
   const mx = ((P.mxh || {})[d] || {}).n, img = P.img || []; if (mx || img.length) rows.push({ sep: true });
   if (mx) rows.push({ cols: [{ t: 'MXH', flex: 3, b: true, c: '#9a3412' }, { t: mx, flex: 7 }] }); if (img.length) rows.push({ cols: [{ t: 'Hình ảnh', flex: 3, b: true, c: '#9a3412' }, { t: img.join(', '), flex: 7 }] });
-  return X.reply([flexMsg([{ title: 'LỊCH LÀM VIỆC · ' + dateLabel_(d).toUpperCase(), sub: d === t ? 'Hôm nay' : d === addDays_(t, 1) ? 'Ngày mai' : '', rows, btns: [{ label: 'Ngày mai', text: '#llv mai' }, { label: 'Cả tuần', text: '#llv tuan' }] }])]);
+  return X.reply([flexMsg([{ title: 'LỊCH LÀM VIỆC · ' + dateLabel_(d).toUpperCase(), sub: d === t ? 'Hôm nay' : d === addDays_(t, 1) ? 'Ngày mai' : '', rows, btns: [{ label: 'Ngày mai', h: 'lịch mai' }, { label: 'Cả tuần', h: 'lịch tuần này' }] }])]);
 }
 async function lichNv(X, n, rest) {
   const wk = /sau/.test(norm(rest)) ? addDays_(mondayOf(X.now.date), 7) : mondayOf(X.now.date), ros = await rosterRange(X.env, wk, addDays_(wk, 6)), rows = [];
@@ -185,7 +185,6 @@ async function lichNv(X, n, rest) {
 
 /* ================== TÌNH HÌNH VIỆC HẰNG NGÀY ================== */
 const IC = { sang: '🌤', chieu: '🌇', vesinh: '🧹', tiktok: '🎵' }, COL = { sang: '#b45309', chieu: '#9a3412', vesinh: '#0f766e', tiktok: C.navy };
-export const CMDS_DEF = [{ id: 'baocao', keys: ['#baocao', '#bc'], flex: 'summary', tag: true }, { id: 'share', keys: ['#share', '#sh'], flex: 'share', tag: true }, { id: 'vesinh', keys: ['#vesinh', '#vs'], flex: 'vesinh', img: 'vesinh', tag: true }, { id: 'tiktok', keys: ['#tiktok', '#tt'], flex: 'tiktok', tag: true }, { id: 'tre', keys: ['#trethang'], flex: 'tre' }];
 export async function viec(X, cmd) {
   const { G, now } = X, cfg = await getConfig_(G), posts = await readPosts_(G), recs = annotate_(cfg, await readDayR_(G, now.date), posts, now.date), al = computeAlerts_(cfg, recs, now.min), fx = cmd.flex, ks = fx === 'summary' ? TASK_KEYS : fx === 'share' ? ['sang', 'chieu'] : TASK_KEYS.indexOf(fx) >= 0 ? [fx] : [];
   const xong = x => !!x && !(x.missing && x.missing.length), lam = k => cfg.staff.filter(n => !(recs[n] && (recs[n].nghi || (k === 'vesinh' && recs[n].stk)))), late = k => (al.late.filter(x => x.key === k)[0] || { names: [] }).names, msgs = [];
@@ -220,21 +219,21 @@ export function parsePosts(args) {
 }
 async function postTxt(X, sh) { const P = visiblePosts_(await readPosts_(X.G)), cfg = await getConfig_(X.G); return (sh ? [sh] : ['sang', 'chieu']).map(s => (s === 'sang' ? '🌤 CA SÁNG' : '🌇 CA CHIỀU') + ' (hạn ' + cfg.tasks[s].deadline + ')\n' + (P[s].length ? P[s].map((p, i) => (i + 1) + '. ' + p.title + '\n' + p.url).join('\n') : 'Chưa có bài.')).join('\n\n'); }
 export const fbList = async X => X.say(await postTxt(X));
-export async function fbAdd(X, sh, args, keys) {
-  const cfg = await getConfig_(X.G), t = cfg.tasks[sh], key = keys[sh === 'sang' ? 'fbsang' : 'fbchieu'][0];
-  if (X.now.min >= toMin_(t.deadline)) return X.say('⛔ Đã quá hạn ' + t.label.toLowerCase() + ' (' + t.deadline + ').' + (sh === 'sang' && X.now.min < toMin_(cfg.tasks.chieu.deadline) ? ' Đăng vào ca chiều: ' + keys.fbchieu[0] + ' link tên bài' : ' Hôm nay không nhận thêm bài.'));
-  const it = parsePosts(args); if (!it.length) return X.say('⚠️ Thiếu link. VD: ' + key + ' https://facebook.com/... Tên bài');
+export async function fbAdd(X, sh, args) {
+  const cfg = await getConfig_(X.G), t = cfg.tasks[sh = sh || (X.now.min < toMin_(cfg.tasks.sang.deadline) ? 'sang' : 'chieu')];
+  if (X.now.min >= toMin_(t.deadline)) return X.say('⛔ Đã quá hạn ' + t.label.toLowerCase() + ' (' + t.deadline + ').' + (sh === 'sang' && X.now.min < toMin_(cfg.tasks.chieu.deadline) ? ' Nói "thêm bài share ca chiều" + link để đăng vào ca chiều.' : ' Hôm nay không nhận thêm bài.'));
+  const it = parsePosts(args); if (!it.length) return X.say('⚠️ Thiếu link. VD: "thêm bài share ca ' + (sh === 'sang' ? 'sáng' : 'chiều') + ' https://facebook.com/... Tên bài"');
   const vis = visiblePosts_(await readPosts_(X.G))[sh], have = new Set(vis.map(p => urlKey(p.url))); let n = vis.length, add = 0, dup = 0, full = false;
-  for (const x of it) { const k = urlKey(x.url); if (have.has(k)) { dup++; continue; } if (n >= POST_MAX) { full = true; break; } if (x.url.length > 600) continue; have.add(k); n++; await admin1AddPost(X.G, sh, (x.title || 'Bài ' + n).slice(0, 200), x.url); add++; }
+  for (const x of it) { const k = urlKey(x.url); if (have.has(k)) { dup++; continue; } if (n >= POST_MAX) { full = true; break; } if (x.url.length > 600) continue; have.add(k); n++; if (!X.test) await admin1AddPost(X.G, sh, (x.title || 'Bài ' + n).slice(0, 200), x.url); add++; }
   return X.say([add ? '✅ Đã thêm ' + add + ' bài · ' + CA[sh] : '', dup ? 'ℹ️ ' + dup + ' bài đã có, không thêm lại' : '', full ? '⚠️ Tối đa ' + POST_MAX + ' bài / ca' : ''].filter(Boolean).join('\n') + '\n\n' + await postTxt(X, sh));
 }
-export async function fbDel(X, args, keys) {
-  const m = String(args).match(/https?:\/\/\S+/i), sm = /^(sang|s|chieu|c)\s*(\d+)$/.exec(norm(args).replace(/^ca\s+/, '')), k0 = keys.xoafb[0];
-  if (!m && !sm) return X.say('⚠️ VD: ' + k0 + ' sang 2 · ' + k0 + ' <link>');
+export async function fbDel(X, args) {
+  const m = String(args).match(/https?:\/\/\S+/i), sm = /^(sang|s|chieu|c)\s*(\d+)$/.exec(norm(args).replace(/^ca\s+/, ''));
+  if (!m && !sm) return X.say('⚠️ Gỡ bài nào? VD: "gỡ bài share sáng 2" hoặc "gỡ bài share" + link');
   const P = visiblePosts_(await readPosts_(X.G)); let sh = '', p = null;
   if (m) ['sang', 'chieu'].forEach(s => P[s].forEach(x => { if (!p && urlKey(x.url) === urlKey(m[0])) { p = x; sh = s; } })); else { sh = /^c/.test(sm[1]) ? 'chieu' : 'sang'; p = P[sh][+sm[2] - 1]; }
-  if (!p) return X.say('🔎 Không thấy bài đó. Gõ ' + keys.fb[0] + ' để xem số thứ tự.');
-  await admin1DeletePost(X.G, p.id); return X.say('🗑 Đã gỡ bài ' + CA[sh] + ': ' + p.title + '\n\n' + await postTxt(X, sh));
+  if (!p) return X.say('🔎 Không thấy bài đó. Nói "bài share hôm nay" để xem số thứ tự.');
+  if (!X.test) await admin1DeletePost(X.G, p.id); return X.say('🗑 Đã gỡ bài ' + CA[sh] + ': ' + p.title + '\n\n' + await postTxt(X, sh));
 }
 
 /* ================== CVQL ================== */
@@ -245,7 +244,7 @@ export async function cvql(X, which, args) {
   const { env, H } = X, g = k => H.kvGet(env, k), seen = (await g('cvql_seen')) || 0, on = Date.now() - seen < 5 * 6e4, may = seen ? (on ? '🟢 Máy CVQL đang mở' : '⚪ Máy CVQL nghỉ từ ' + hmd(seen)) : '⚪ Chưa thấy máy CVQL';
   if (which === 'chay') {
     const a = norm(args); let ks = Object.keys(CV).filter(k => CV[k][1].test(a)); const ds = /don|giao/.test(a); if (!a || /tat ca|het/.test(a)) ks = Object.keys(CV);
-    if (!ks.length && !ds) return X.say('⚠️ VD: #chaycvql · #chaycvql quỹ · #chaycvql công · #chaycvql máy cũ · #chaycvql đơn');
+    if (!ks.length && !ds) return X.say('⚠️ VD: "quét lại quỹ", "quét lại công", "quét lại máy cũ", "quét lại đơn"');
     const q = ((await g('cvql_q')) || []).filter(c => Date.now() - c.at < 1728e5);
     if (q.some(c => c.t === (ds ? 'ds' : 'run') && c.st === 'cho' && Date.now() - c.at < 18e5 && (ds || ks.every(k => (c.keys || []).indexOf(k) >= 0)))) return X.say('⏳ Lệnh này đang chờ máy nhận.\n' + may);
     q.push({ id: 'l' + Date.now().toString(36), t: ds ? 'ds' : 'run', keys: ks, by: X.me.staff || X.me.name || 'LINE', at: Date.now(), st: 'cho' }); await H.kvSet(env, 'cvql_q', q.slice(-40));
@@ -255,7 +254,7 @@ export async function cvql(X, which, args) {
   if (which !== 'quy') { const L = (D && D.list) || []; rows.push(lr('Đơn chưa gán', D ? String(L.length) : '–', L.length ? C.red : C.grn, true)); if (D) rows.push({ note: 'Lúc ' + hmd(D.at) + (L.length ? ' · ' + L.slice(0, 6).map(o => o.code).join(', ') : '') }); rows.push({ sep: true }); }
   if (which === 'xem' || which === 'quy') { const L = ((T && T.holders) || []).slice().sort((a, b) => (+b.amt || 0) - (+a.amt || 0)); rows.push(lr('NV đang giữ tiền', T ? (L.length ? L.length + ' người · ' + tr(T.total || L.reduce((s, h) => s + (+h.amt || 0), 0)) : 'không ai') : '–', L.length ? C.red : C.grn, true)); if (T) rows.push({ note: 'Lúc ' + hmd(T.at) }); L.slice(0, which === 'quy' ? 25 : 5).forEach(h => rows.push(lr(h.app || String(h.name || '').split(/\s+/).pop(), tr(h.amt), C.ink))); }
   if (which === 'maycu' || which === 'cong') { const n = (await env.DB.prepare("SELECT title,body,at FROM notifs WHERE kind='cvql' AND at>? ORDER BY id DESC LIMIT 40").bind(Date.now() - 2 * 864e5).all()).results || [], x = n.filter(y => (which === 'maycu' ? /máy cũ/i : /công/i).test(y.title + ' ' + y.body))[0]; rows.length = 0; rows.push(x ? { note: x.title + (x.body ? '\n' + x.body : ''), c: C.ink } : { note: 'Chưa có kết quả ' + CV[which][0].toLowerCase() + ' trong 2 ngày qua.' }); if (x) rows.push({ note: 'Lúc ' + hmd(x.at) }); }
-  return X.reply([flexMsg([{ title: which === 'quy' ? 'KIỂM QUỸ' : which === 'maycu' ? 'MÁY CŨ' : which === 'cong' ? 'XÁC NHẬN CÔNG' : 'CVQL', sub: may, rows, btns: [{ label: 'Chạy lại', text: '#chaycvql' + (which === 'quy' ? ' quỹ' : which === 'maycu' ? ' máy cũ' : which === 'cong' ? ' công' : '') }] }])]);
+  return X.reply([flexMsg([{ title: which === 'quy' ? 'KIỂM QUỸ' : which === 'maycu' ? 'MÁY CŨ' : which === 'cong' ? 'XÁC NHẬN CÔNG' : 'CVQL', sub: may, rows, btns: [{ label: 'Chạy lại', h: 'quét lại' + (which === 'quy' ? ' quỹ' : which === 'maycu' ? ' máy cũ' : which === 'cong' ? ' công' : '') }] }])]);
 }
 
 /** Các mục xem được: mô tả cho AI chọn (ai.js); số liệu luôn lấy từ app */

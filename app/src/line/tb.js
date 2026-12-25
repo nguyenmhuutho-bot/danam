@@ -1,8 +1,7 @@
-// Bot LINE · thông báo có nút "Đã nắm" (#trienkhai, #1, #danam, #xoatb), đếm tương tác (#tuongtac), báo cáo công việc (#leadngay, #hinhanh, #kho, #thungan, #xoabc).
+// Bot LINE · thông báo có nút "Đã nắm", đếm tương tác trong nhóm.
 import { addDays_, toMin_ } from '../gas/core.js';
-import { renderTpl_ } from '../gas/auto.js';
 import { rosterRange } from '../roster.js';
-import { C, dm, nm, norm, short, lr, parseDue, period, ymOf, monthEnd, flexMsg, fxText, matchKey, textMsg, findDay } from './core.js';
+import { C, dm, nm, norm, short, lr, parseDue, period, ymOf, monthEnd, flexMsg, fxText, textMsg, findDay } from './core.js';
 
 export const TB_DEF = { keys: { thongbao: ['#trienkhai', '#quytrinh', '#kienthuc', '#tk'], danam: ['#danam'], xoatb: ['#xoatb'], tuongtac: ['#tuongtac'] }, btn: '👍 Đã nắm (bấm vào)', title: '❗ THÔNG BÁO | TRIỂN KHAI', color: '#db0000', deadline: '22:00', report: '22:01', exSender: true };
 const MAXLEN = 1500;
@@ -12,18 +11,16 @@ const at = d => dm(d.slice(0, 10));
 export const dueOf = t => t.due.slice(0, 10) === t.day ? t.due.slice(11) : t.due.slice(11) + ' ' + at(t.due);
 
 /* ================== THÔNG BÁO ================== */
-/** #trienkhai nội dung [hạn 17:00] [@tag] */
+/** tạo thông báo: nội dung [hạn 17:00] [@tag] (args giữ xuống dòng gốc) */
 export async function post(X, args) {
-  const cfg = X.tb, key = cfg.keys.thongbao[0] || '#trienkhai';
-  if (!/^[CR]/.test(X.chat)) return X.say('⚠️ Lệnh này dùng trong nhóm để cả nhóm bấm Đã nắm.');
-  const raw = String(X.ev.message.text || '').replace(/\r/g, '').trim(); let content = null;   // giữ xuống dòng gốc
-  for (const k of cfg.keys.thongbao) { content = matchKey(raw, k); if (content !== null) break; }
-  content = String(content === null ? args || '' : content).trim();
+  const cfg = X.tb;
+  if (!/^[CR]/.test(X.chat)) return X.say('⚠️ Nói câu này trong nhóm để cả nhóm bấm Đã nắm.');
+  let content = String(args || '').trim();
   // hạn viết ở cuối: "… hạn 17:00", "… hạn 17:00 6/12"
   const now = X.now; let due = (now.min >= toMin_(cfg.deadline) ? addDays_(now.date, 1) : now.date) + ' ' + cfg.deadline;
   const m = /(?:^|\s)(hạn|han|deadline)(?=[\s:]*(\d|hôm nay|ngày mai|mai|thứ|chủ nhật|cn))[^\n]{3,40}$/i.exec(content);
   if (m) { const p = parseDue(content.slice(m.index).replace(/deadline/i, 'hạn'), now, cfg.deadline); if (p && !p.rest) { due = p.due; content = content.slice(0, m.index).trim().replace(/[\s,.\-–]+$/, ''); } }
-  if (!content) return X.say('⚠️ Thiếu nội dung.\nVD: ' + key + ' Quy trình trả góp mới, đọc kỹ giúp anh. Hạn 17:00');
+  if (!content) return X.say('⚠️ Thiếu nội dung.\nVD: "tạo thông báo: Quy trình trả góp mới, đọc kỹ giúp anh. Hạn 17:00"');
   if (content.length > MAXLEN) return X.say('⚠️ Nội dung quá dài (tối đa ' + MAXLEN + ' ký tự).');
   if (await X.once('tb:' + X.uid + ':' + norm(content), 120)) return;
   const men = ((X.ev.message.mention || {}).mentionees) || [];
@@ -97,14 +94,14 @@ function statusCard(X, t, S) {
   return { title: '#' + t.n + ' · ' + short(t.text, 28), sub: 'Đã nắm ' + done + '/' + S.total + ' · Hạn ' + dueOf(t), color: S.total && done === S.total ? C.grn : '#334155', rows, foot: t.hm + ' ' + dm(t.day) + ' · ' + t.by };
 }
 const list = async (env, w, ...a) => (await all(env, "SELECT * FROM line_tb WHERE del='' AND " + w + ' ORDER BY day,n', ...a)).map(tbRow);
-/** #1 · #2 25/12 */
+/** thông báo 1 · thông báo 2 hôm qua */
 export async function one(X, n, rest) {
   const d = findDay(rest || '', X.now.date), date = d ? d.date : X.now.date;
   const t = (await list(X.env, 'day=? AND chat=? AND n=?', date, X.chat, n))[0];
-  if (!t) return d || (await list(X.env, 'day=? AND chat=?', date, X.chat)).length ? X.say('🔎 Không có thông báo #' + n + ' ngày ' + dm(date) + '.') : null;
+  if (!t) return d || (await list(X.env, 'day=? AND chat=?', date, X.chat)).length ? X.say('🔎 Không có thông báo #' + n + ' ngày ' + dm(date) + '.') : X.say('Hôm nay nhóm này chưa có thông báo nào.');
   return X.reply([flexMsg([statusCard(X, t, (await status(X, [t]))[0])])]);
 }
-/** #danam · #danam 3/12 · #danam thang [11] */
+/** args: '' hôm nay · 3/12 · thang [11] */
 export async function danam(X, args) {
   if (/^thang/.test(norm(args))) return X.reply([flexMsg([await monthCard(X, ymOf(args, X.now.date))])]);
   const d = findDay(args || '', X.now.date), date = d ? d.date : X.now.date, L = await list(X.env, 'day=? AND chat=?', date, X.chat);
@@ -113,7 +110,7 @@ export async function danam(X, args) {
   L.forEach((t, i) => { const S = SS[i], done = S.ok.length + S.late.length; if (i) rows.push({ sep: true });
     rows.push(lr('#' + t.n + ' · ' + short(t.text, 26), done + '/' + S.total, S.total && done === S.total ? C.grn : S.past ? C.red : C.ink, true));
     rows.push(S.no.length ? { note: (S.past ? '❌ ' : '⏳ ') + S.no.map(X.who).join(', '), c: S.past ? C.red : C.mut } : { note: '✅ Tất cả đã nắm', c: C.grn }); });
-  return X.reply([flexMsg([{ title: '📢 THÔNG BÁO ' + dm(date), sub: X.chatName() + ' · gõ #1 để xem chi tiết', color: '#334155', rows, foot: 'Cập nhật ' + X.now.hm }])]);
+  return X.reply([flexMsg([{ title: '📢 THÔNG BÁO ' + dm(date), sub: X.chatName() + ' · nói "thông báo ' + L[0].n + '" để xem chi tiết', color: '#334155', rows, foot: 'Cập nhật ' + X.now.hm }])]);
 }
 async function monthCard(X, ym) {
   const L = await list(X.env, 'due>=? AND due<=? AND chat=?', ym + '-01', ym + '-31 99', X.chat), SS = await status(X, L), P = {};
@@ -125,9 +122,9 @@ async function monthCard(X, ym) {
   if (!A.length) rows.push({ note: 'Tháng này chưa có thông báo nào.' });
   return { title: '📊 ĐÃ NẮM · THÁNG ' + +ym.slice(5) + '/' + ym.slice(0, 4), sub: L.length + ' thông báo · ' + X.chatName(), color: '#334155', rows, foot: '✅ đúng hạn ⏰ trễ ❌ không nắm · % = đúng hạn / đã qua hạn' };
 }
-/** #xoatb 2 */
+/** xoá thông báo 2 */
 export async function xoa(X, args) {
-  const n = +String(args || '').replace(/\D/g, ''); if (!n) return X.say('⚠️ VD: #xoatb 2');
+  const n = +String(args || '').replace(/\D/g, ''); if (!n) return X.say('⚠️ Xoá thông báo số mấy? VD: "xoá thông báo 2"');
   const t = (await list(X.env, 'day=? AND chat=? AND n=?', X.now.date, X.chat, n))[0]; if (!t) return X.say('🔎 Hôm nay không có thông báo #' + n + '.');
   await X.env.DB.prepare('UPDATE line_tb SET del=? WHERE id=?').bind(X.now.hm + ' ' + X.now.date + ' · ' + (X.me.staff || X.me.name || ''), t.id).run();
   return X.say('🗑 Đã gỡ thông báo #' + n + ': ' + short(t.text, 60));
@@ -171,39 +168,10 @@ export function ttCard(S, label, chatName, day) {
   return { title: '💬 TƯƠNG TÁC · ' + label.toUpperCase(), sub: chatName + ' · ' + S.people.concat(S.other).reduce((s, p) => s + p.total, 0) + ' tin', color: '#1f4e9e', rows, foot: 'Đỏ = có ca mà im lặng · nghỉ thì không tính' };
 }
 export async function tuongtac(X, args) {
-  const P = period(args, X.now.date, 'homnay'); if (!P) return X.say('⚠️ VD: #tuongtac · #tuongtac homqua · #tuongtac tuan · #tuongtac thang 1 · #tuongtac 3/1');
+  const P = period(args, X.now.date, 'homnay'); if (!P) return X.say('⚠️ VD: "tương tác hôm qua", "tương tác tuần", "tương tác tháng 1"');
   const g = /^[CR]/.test(X.chat) ? X.chats[X.chat] : null;
   if (g && !g.tt) return X.say('Nhóm này chưa bật đếm tương tác. Bật ở app › Menu › BOT › Bot LINE.');
   return X.reply([flexMsg([ttCard(await ttStats(X, g ? X.chat : null, P.from, P.to), P.label, g ? X.chatName() : 'Mọi nhóm có đếm', P.day)])]);
 }
 
-/* ================== BÁO CÁO CÔNG VIỆC ================== */
-const BC_REPLY = '{icon} Đã nhận báo cáo {loai}\n{tag} · {gio} {ngay}\nNội dung: {noi_dung}';
-/** 4 báo cáo cuối ngày nay làm ở màn Cuối ca trong app: bot chỉ gửi link, không ghi nhận (tránh 1 việc báo 2 nơi) */
-export const CUOICA = { leadngay: ['ld', 'Leader ngày'], leadhinhanh: ['ha', 'Leader hình ảnh'], cvkho: ['kho', 'Kho'], cvtn: ['tn', 'Thu ngân'] };
-export async function baocao(X, t, args) {
-  const cc = CUOICA[t.id];
-  if (cc) {
-    if (await X.once('cca:' + X.uid + ':' + t.id, 30)) return;
-    const o = await X.env.DB.prepare("SELECT v FROM kv WHERE k='origin'").first(); let u = ''; try { u = JSON.parse(o.v); } catch (e) {}
-    return X.say('Báo cáo ' + cc[1] + ' nay làm trong app, mục Cuối ca. Tick xong rồi bấm Gửi báo cáo là được, không cần nhắn ở đây.' + (u ? '\n' + u + '/#chotca=' + cc[0] : ''));
-  }
-  const text = String(args || '').trim(), key = t.keys[0];
-  if (!text) return X.say('⚠️ Thiếu nội dung.\nVD: ' + key + ' ' + (t.vd || 'Em hoàn tất công việc ạ'));
-  if (text.length > 1000) return X.say('⚠️ Nội dung quá dài (tối đa 1000 ký tự).');
-  if (await X.once('bc:' + X.uid + ':' + t.id + ':' + norm(text), 120)) return;
-  const who = X.me.staff || X.me.name || 'Nhân viên', loai = String(t.name).replace(/[:\s]+$/, '');
-  await X.env.DB.prepare('INSERT INTO line_bc(day,hm,ty,label,staff,line,uid,chat,text,at) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(X.now.date, X.now.hm, t.id, loai, X.me.staff || '', X.me.name || '', X.uid, X.chat, text, Date.now()).run();
-  await X.notify({ kind: 'bc', title: loai + ' · ' + who, body: text, url: '/#line' }).catch(e => console.warn('bc notify', e && e.message));
-  return X.say(renderTpl_(t.reply || BC_REPLY, { icon: t.icon || '📝', loai, tag: X.me.staff ? nm(X.me.staff) : who, nguoi: who, gio: X.now.hm, ngay: dm(X.now.date), noi_dung: text.replace(/[.\s]+$/, '') }));
-}
-/** #xoabc [lệnh]: tự xoá báo cáo vừa gửi trong 10 phút */
-export async function xoabc(X, args, types) {
-  const a = norm(args).replace(/^#/, ''), ty = a ? types.filter(t => t.keys.some(k => norm(k).replace(/^#/, '') === a))[0] : null;
-  if (a && !ty) return X.say('🔎 Không có loại báo cáo "' + args.trim() + '".');
-  const r = await X.env.DB.prepare("SELECT * FROM line_bc WHERE uid=? AND del='' AND at>?" + (ty ? ' AND ty=?' : '') + ' ORDER BY id DESC LIMIT 1').bind(...[X.uid, Date.now() - 6e5].concat(ty ? [ty.id] : [])).first();
-  if (!r) return X.say('🔎 Không có báo cáo nào của bạn trong 10 phút qua.');
-  await X.env.DB.prepare('UPDATE line_bc SET del=? WHERE id=?').bind(X.now.hm + ' ' + X.now.date, r.id).run();
-  return X.say('🗑 Đã xoá báo cáo ' + r.label + ' lúc ' + r.hm + '.');
-}
 export { monthEnd };

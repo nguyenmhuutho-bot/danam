@@ -2625,8 +2625,8 @@ async function guiBot(spec, btn){
     let cards = []; try{ cards = botCards(spec); }catch(e){ console.warn('botCards', e); }
     const base = genBase(spec), ten = base.startsWith('nv:') ? ((STATE.nv[base.slice(3)]||{}).ten||'') : '';
     await mcpNS.callTool('Google Drive','create_file',{ title:`${goc}cards.json`, parentId:folder, textContent:JSON.stringify({v:1, key, name:ten, gui:new Date().toISOString(), cards, cot:(key==='rt'||key==='cn') ? cotRT() : undefined, tag:(()=>{ try{ return botTag(spec); }catch(e){ return []; } })(), nvt:(()=>{ try{ return botNvRows(spec); }catch(e){ console.warn('botNvRows', e); return []; } })(), mons:(()=>{ try{ return botMons(spec); }catch(e){ console.warn('botMons', e); return undefined; } })(), monDen:(genBase(spec).startsWith('ct') && STATE.ctnv && STATE.ctnv.denHetNgay) || undefined, gio:(()=>{ const s0 = genBase(spec); const D = (s0==='rt'||s0==='cn') ? bcnDoc(s0==='rt'?'realtime':'cuoiNgay') : null; return (D && D.gio) || ''; })()}), contentMimeType:'application/json', disableConversionToGoogleType:true },{cache:false});
-    const lenh = {st:'#doso', rt:'#realtime', cn:'#cuoingay', ct:'#ctnv'}[key] || ('#doso '+(ten.split(' ').pop()||''));
-    bao(`✔ Đã gửi lên bot lúc ${g.hm} (${n} ảnh + ${cards.length} thẻ). Trong nhóm LINE gõ ${lenh} để xem.`);
+    const lenh = {st:'ảnh lũy kế', rt:'ảnh realtime', cn:'ảnh cuối ngày', ct:'thi đua chi tiết'}[key] || ('ảnh doanh số '+(ten.split(' ').pop()||''));
+    bao(`✔ Đã gửi lên bot lúc ${g.hm} (${n} ảnh + ${cards.length} thẻ). Trong nhóm LINE, tag bot rồi nói "${lenh}" để xem.`);
   }catch(e){
     const t = loiDrive(e);
     if(/không thấy thư mục/.test(t)){ botFolderId = null; }

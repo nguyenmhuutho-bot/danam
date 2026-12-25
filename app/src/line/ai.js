@@ -26,12 +26,13 @@ Chữ [SO1], [SO2]… là số đã che, giữ nguyên.
 "viec" là 1 trong các chữ sau:
 - xem: xem số liệu, tình hình 1 mục ("muc"). muc:
 ${Object.keys(HOI).map(k => '    ' + k + ': ' + HOI[k]).join('\n')}
-- loc: lọc nhân viên theo % doanh thu ("op": "<" dưới, ">" từ, "bot" thấp nhất, "top" cao nhất, "het" tất cả; "so": số % hoặc số người; "ngay": hom nay | hom qua | thang | YYYY-MM-DD)
+- loc: lọc nhân viên theo % doanh thu ("op": "<" dưới, ">" từ, "bot" thấp nhất, "top" cao nhất, "het" tất cả; "so": số % hoặc số người; câu có "hôm nay" thì ngay = hom nay dù có chữ dự kiến, "luỹ kế" thì ngay = thang; "ngay": hom nay | hom qua | thang | YYYY-MM-DD)
 - giaitrinh: đòi người ta giải trình, trả lời, nói lý do. Kèm "ten", hoặc "nhom", hoặc "muc" (những bạn đang vướng ở mục đó), hoặc "op" + "so" + "ngay" (những bạn dưới bao nhiêu %)
 - xemgiaitrinh: hỏi về các yêu cầu giải trình đang mở ("muc": chua ai chưa trả lời | roi ai trả lời rồi | tong tất cả | dong đóng lại | bo bỏ qua "ten")
 - loi: ghi lỗi, ghi vi phạm cho "ten", "nd" là lỗi gì
 - nhacnho: ghi 1 lần nhắc nhở vào sổ cho "ten", chỉ khi câu nói rõ là ghi nhắc nhở
 - giao: giao 1 việc cho "ten", "nd" là việc gì, "han" nếu có
+- xong: xác nhận "ten" đã làm xong việc được giao hoặc đã nộp biên bản, đóng việc đó giúp
 - nhac: nhắc làm việc. Nhắc về 1 mục thì "muc" (công nợ, giữ tiền, vệ sinh…), nhắc việc riêng thì "ten" + "nd"
 - gui: gửi, nhắn, dặn, báo 1 tin cho "ten" hoặc "nhom" (all cả siêu thị | now đang trong ca | sang ca sáng | toi ca tối, ca chiều | nv | pg | ca1…ca6), "nd" là nội dung tin
 - thongbao: đăng thông báo cho cả nhóm LINE bấm Đã nắm, "nd", "han" nếu có
@@ -85,7 +86,7 @@ export function docAi(r, q, E) {
     if (muc === 'vipham' || muc === 'tuongtac') o.a = muc === 'vipham' && ten.length ? ten[0] + (ng === 'tuan' ? ' tuan' : '') : ng === 'hom qua' ? 'homqua' : ng === 'hom nay' ? 'homnay' : /^(tuan|tuan truoc|thang truoc)$/.test(ng) ? ng : '';
     if (muc === 'phancong') o.a = ng === 'tuan sau' ? 'sau' : iso; if (muc === 'tuan') o.a = ng === 'tuan truoc' ? 'truoc' : ''; return o;
   };
-  if (v === 'xem') return xem() || HL('Muốn xem mục nào? Gõ #help để xem các mục.');
+  if (v === 'xem') return xem() || HL('Muốn xem mục nào? Nói "em làm được gì" để xem các mục.');
   if (v === 'loc') return loc() || HL('Lọc theo bao nhiêu phần trăm?');
   if (v === 'mo') return co(MO, muc) ? { k: 'mo', m: muc } : { k: 'ngoai' };
   if (v === 'giaitrinh') {
@@ -95,6 +96,7 @@ export function docAi(r, q, E) {
   if (v === 'xemgiaitrinh') { const act = ['chua', 'roi', 'tong', 'dong', 'bo'].indexOf(muc) >= 0 ? muc : 'tong'; if (act === 'bo') return ten.length ? { k: 'gt', act, ten } : HL('Bỏ qua bạn nào?'); return { k: 'gt', act }; }
   if (v === 'loi' || v === 'nhacnho') { if (!ten.length) return HL('Ghi cho bạn nào?'); if (!ndOk) return HL('Ghi ' + ten.join(', ') + ' lỗi gì?'); return { k: 'lenh', key: v === 'loi' ? 'loi' : 'nhac', args: nd, tg: ten, due }; }
   if (v === 'giao') { if (!ten.length) return HL('Giao cho bạn nào?'); if (!ndOk) return HL('Giao ' + ten.join(', ') + ' việc gì?'); return { k: 'lenh', key: 'giao', args: nd + hanChu, tg: ten }; }
+  if (v === 'xong') return ten.length === 1 ? { k: 'lenh', key: 'xong', args: '', tg: ten } : HL('Việc của bạn nào đã xong?');
   if (v === 'thongbao') return ndOk ? { k: 'lenh', key: 'trienkhai', args: nd + (due ? ', hạn ' + due.slice(11) + ' ' + dm(due.slice(0, 10)) : '') } : HL('Thông báo nội dung gì?');
   if (v === 'gui') { if (!ten.length && !nhom) return HL('Gửi cho ai? Nói tên, hoặc: ca sáng, ca tối, cả siêu thị.'); return ndOk ? { k: 'gui', to: ten.length ? ten : nhom, nd: nd + (due && !/\d/.test(nd) ? hanChu : '') } : HL('Gửi nội dung gì?'); }
   if (v === 'nhac') { if (co(HOI, muc) && !(ten.length && ndOk && ['quy', 'congno', 'kiemke', 'camket', 'snv', 'dk', 'cuoica'].indexOf(muc) < 0)) return { k: 'nhac', cd: muc, ten, nd: ndOk ? nd : '' }; if (!ten.length) return HL('Nhắc ai, việc gì?'); return ndOk ? { k: 'nhac', cd: '', ten, nd } : HL('Nhắc ' + ten.join(', ') + ' việc gì?'); }
@@ -110,7 +112,7 @@ export function ngo(t, o) {
   if (!o || ['xem', 'nv', 'loc'].indexOf(o.k) < 0) return false; const s = norm(t).replace(/tin nhan|nhan vien|khach nhan|nhan nhieu|nhan tin (cho|chua)/g, ' ');
   return /\b(nhan|gui|dan|keu|nhac|bao|hoi|giuc|thuc) (giup |ho |dum |lai )?(anh |em |chi )?(cho |voi )?(may (dua|ban|em)|cac|ca|moi|tui|nhung|team|dua|ban|anh em)\b/.test(s) && !/gui (kiem quy|bao cao|so|lich|doanh)/.test(s) || /\b(tao|soan|dang|viet) (giup |cho )?(anh |chi )?(1 |mot |cai )*(tin|thong bao|bai)\b/.test(s) || /\b(pho bien|truyen dat|nhan nhu|loan bao|noi lai (cho|voi))\b/.test(s) || s.split(' ').length > 22;
 }
-export const HU = 'Việc này ngoài app, bot không làm được. Bot chỉ xem số, nhắc, giao việc, thông báo trong app của siêu thị. Gõ #help để xem hết.';
+export const HU = 'Việc này ngoài app, bot không làm được. Bot chỉ xem số, nhắc, giao việc, thông báo trong app của siêu thị. Nói "em làm được gì" để xem hết.';
 
 /** Hỏi Gemini. → {o} hoặc {loi: 1} */
 export async function hieuAi(X, q, ctx, gt, cho) {
