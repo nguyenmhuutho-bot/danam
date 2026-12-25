@@ -6,6 +6,7 @@ import { maMap } from './dash.js';
 import { rosterDay, rosterCodes, caNow } from './roster.js';
 import { nowInfo_ } from './gas/core.js';
 import { chamCong } from './chamcong.js';
+import { mayChay, VO_VER } from './maychay.js';
 
 const now = () => Date.now();
 const clip = (s, n) => String(s == null ? '' : s).slice(0, n);
@@ -41,18 +42,27 @@ export function cvqlRoutes(H) {
   const nameOf = async env => { const m = await maMap(env, staffNames, kvGet); return code => m[String(code || '').replace(/\D/g, '')] || ''; };
   const queue = async env => ((await kvGet(env, 'cvql_q')) || []).filter(c => now() - c.at < 2 * 864e5);
 
+  const MC = mayChay({ kvGet, kvSet, notify, fail, nowInfo_ });
+  /** Như script() nhưng không ghi "script còn sống": máy đứng chờ cũng gọi */
+  const maDung = async (env, req) => { const k = req.headers.get('X-Cvql-Key') || ''; if (!k || k !== (await kvGet(env, 'cvql_key'))) fail(403, 'Mã CVQL đã đổi. Tải lại tiện ích trong app › Menu › Cài đặt › CVQL.'); return body(req); };
   const CC = chamCong({ kvGet, kvSet, notify, nameOf, nowInfo_ });
 
   return {
     /** Link cài + tự cập nhật script (Tampermonkey gọi). Nội dung script chỉ nằm trong kv cvql_src, không nằm trong repo */
     _userscript: async (env, req, url) => {
-      const m = /^\/api\/cvql\/s\/([0-9a-f]{20,64})\/cvql\.user\.js$/.exec(url.pathname);
+      const m = /^\/api\/cvql\/s\/([0-9a-f]{20,64})\/(cvql\.user\.js|tienich\.zip)$/.exec(url.pathname);
       if (!m || m[1] !== (await kvGet(env, 'cvql_key'))) return new Response('Link không đúng hoặc đã đổi mã. Lấy link mới trong app › Menu › Cài đặt › CVQL.', { status: 403, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      if (m[2] === 'tienich.zip') return new Response(await MC.goi(env, url.origin, m[1], await H.lichKey(env)), { headers: { 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="58250-AI-' + VO_VER + '.zip"', 'Cache-Control': 'no-store' } });
       const js = await kvGet(env, 'cvql_src');
       if (!js) return new Response('Chưa có script.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       const u = url.origin + url.pathname;
       return new Response(js.replace(/^(\/\/ @version .*)$/m, '$1\n// @updateURL    ' + u + '\n// @downloadURL  ' + u), { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' } });
     },
+    /** Tiện ích Chrome báo nhịp, nhận quyền làm + cài đặt chung; {hoi:1} = script Tampermonkey hỏi có tiện ích đang làm không */
+    'POST /api/cvql/may': async (env, req) => MC.nhip(env, await maDung(env, req)),
+    'POST /api/cvql/kho': async (env, req) => MC.nap(env, await maDung(env, req)),
+    /** Chọn máy chính / bỏ máy cũ */
+    'POST /api/cvql/mayset': async (env, req) => { await session(env, req, 2); return MC.chinh(env, await body(req)); },
     /** Ai đã chấm công hôm nay (đọc từ trang phân ca) */
     'POST /api/cvql/cham': async (env, req) => CC.nhan(env, await script(env, req)),
     /** Bật / tắt nhắc nhân viên chấm công */
@@ -171,7 +181,7 @@ export function cvqlRoutes(H) {
       return {
         don: (await kvGet(env, 'cvql_don')) || null, q: (await queue(env)).slice(-15).reverse(), seen: (await kvGet(env, 'cvql_seen')) || 0,
         tien: (await kvGet(env, 'cvql_tien')) || null, link: url.origin + '/?cvql=' + k,
-        cai: url.origin + '/api/cvql/s/' + k + '/cvql.user.js', ver: (await kvGet(env, 'cvql_ver')) || '', cham: (await CC.cfg(env)).mo, chamAt: ((await kvGet(env, 'cham_ngay')) || {}).at || 0
+        cai: url.origin + '/api/cvql/s/' + k + '/cvql.user.js', ver: (await kvGet(env, 'cvql_ver')) || '', cham: (await CC.cfg(env)).mo, may: await MC.xem(env), vo: VO_VER, chamAt: ((await kvGet(env, 'cham_ngay')) || {}).at || 0
       };
     },
     /** Chi tiết kiểm quỹ gần nhất + NV đã xem tin chưa */

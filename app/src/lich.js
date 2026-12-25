@@ -220,7 +220,7 @@ export function lichRoutes(H) {
     return `// ==UserScript==
 // @name         Gửi lịch MWG lên app 58250
 // @namespace    dmx58250
-// @version      1.6
+// @version      1.7
 // @description  Trang Quản lý phân ca: điền lịch đã duyệt trong app 58250, chọn ca Kho, Thu ngân, gửi bảng ca lên app; tự chạy khi bấm Cập nhật lên MWG trong app.
 // @updateURL    ${origin}/api/lich/s/${k}/mwg.user.js
 // @downloadURL  ${origin}/api/lich/s/${k}/mwg.user.js
@@ -231,6 +231,7 @@ export function lichRoutes(H) {
 // ==/UserScript==
 (function () {
   'use strict';
+  if (typeof K58 === 'undefined' && document.documentElement.hasAttribute('data-k58')) return;   // đã có tiện ích Chrome 58250 làm thay
   const API = ${JSON.stringify(origin + '/api/lich/import')}, KEY = ${JSON.stringify(k)};
   const iso = s => { const m = /(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/.exec(s || ''); return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : ''; };
   function read() {
@@ -589,6 +590,7 @@ ${TU_CHAY}})();
       const k = await lichKey(env, url.searchParams.get('renew') === '1');
       return { cfg: await pgCfg(env), names: await staffNames(env), hDef: Object.assign({}, H_DEF, (await kvGet(env, 'pg_hdef')) || {}), hreq: (await kvGet(env, 'pg_hreq')) || {}, install: url.origin + '/api/lich/s/' + k + '/mwg.user.js' };
     },
+    _key: env => lichKey(env),
     _userscript: async (env, req, url) => {
       const m = /^\/api\/lich\/s\/([0-9a-f]{20,})\/mwg\.user\.js$/.exec(url.pathname);
       if (!m || m[1] !== (await kvGet(env, 'lich_key'))) return new Response('Link cài đặt đã hết hạn. Vào app › Menu › Cài đặt › Lịch làm việc lấy link mới.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });

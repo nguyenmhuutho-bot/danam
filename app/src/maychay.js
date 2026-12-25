@@ -1,0 +1,103 @@
+// Tiện ích Chrome "58250 - AI" (4.79.0): nhiều máy cùng cài, mỗi lúc chỉ MỘT máy làm việc.
+// Mỗi máy báo 30 giây/lần (POST /api/cvql/may). Quyền làm nằm ở kv cvql_chu {id, at}, đổi bằng so sánh rồi ghi nên 2 máy không cùng nhận.
+// Máy đang làm im quá 150 giây (tắt máy, mất mạng) hoặc hết đăng nhập thì máy khác thay; tiện ích tự ngưng ở giây 100.
+// Cài đặt + trạng thái dùng chung ở bảng cvql_kho (migration 0033), đi cùng lượt báo.
+const SONG = 150000;
+export const VO_VER = '1.0.0';     // = version trong public/ti-manifest.json; sửa phần vỏ thì tăng cả 2
+export const LICH_VER = '1.7';     // = @version script lịch trong lich.js; sửa script lịch thì tăng cả 2
+const VO = ['manifest.json', 'nen.js', 'cau.js', 'khung.html', 'khung.js', 'bang.html', 'bang.js'];
+
+/** Chọn máy làm: còn báo + cho phép chạy; ưu tiên còn đăng nhập, rồi máy chính, rồi máy đang làm */
+export function chonMay(ds, chinh, chu, now) {
+  const L = Object.keys(ds).filter(i => ds[i].mo && now - ds[i].at < SONG);
+  const d = i => (ds[i].dn ? 0 : 4) + (i === chinh ? 2 : 0) + (i === chu ? 1 : 0);
+  return L.sort((a, b) => d(b) - d(a) || (a < b ? -1 : 1))[0] || '';
+}
+
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc = b => { let c = -1; for (const x of b) c = CRC[(c ^ x) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; };
+/** Gói .zip không nén; tệp: [tên, Uint8Array] */
+export function zip(tep) {
+  const e = new TextEncoder(), ra = [], muc = []; let vt = 0;
+  const so = (...a) => { const b = []; for (const [v, n] of a) for (let i = 0; i < n; i++) b.push((v >>> (8 * i)) & 255); return Uint8Array.from(b); };
+  for (const [ten, d] of tep) {
+    const t = e.encode(ten), c = crc(d), chung = [[20, 2], [0x800, 2], [0, 2], [0, 2], [0x5B99, 2], [c, 4], [d.length, 4], [d.length, 4], [t.length, 2], [0, 2]];
+    const h = so([0x04034b50, 4], ...chung); muc.push(so([0x02014b50, 4], [20, 2], ...chung, [0, 2], [0, 2], [0, 2], [0, 4], [vt, 4]), t);
+    ra.push(h, t, d); vt += h.length + t.length + d.length;
+  }
+  const cd = muc.reduce((a, x) => a + x.length, 0);
+  return new Blob([...ra, ...muc, so([0x06054b50, 4], [0, 4], [tep.length, 2], [tep.length, 2], [cd, 4], [vt, 4], [0, 2])]);
+}
+
+export function mayChay({ kvGet, kvSet, notify, fail, nowInfo_ }) {
+  const now = () => Date.now(), clip = (s, n) => String(s == null ? '' : s).slice(0, n);
+  const chuOf = async env => { const r = await env.DB.prepare("SELECT v FROM kv WHERE k='cvql_chu'").first(); return { raw: r ? r.v : null, d: r ? JSON.parse(r.v) : { id: '', at: 0 } }; };
+  const datChu = async (env, raw, d) => {
+    const v = JSON.stringify(d);
+    if (raw === null) return (await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES('cvql_chu',?)").bind(v).run()).meta.changes === 1;
+    return (await env.DB.prepare("UPDATE kv SET v=? WHERE k='cvql_chu' AND v=?").bind(v, raw).run()).meta.changes === 1;
+  };
+  const coKho = async env => !!(await env.DB.prepare('SELECT 1 x FROM cvql_kho LIMIT 1').first());
+  const ghiKho = async (env, ds, id, moi) => {
+    const ks = Object.keys(ds || {}).filter(k => k.length < 80).slice(0, 400), t = now(); if (!ks.length) return 0;
+    const lenh = ks.map(k => env.DB.prepare(moi ? 'INSERT OR IGNORE INTO cvql_kho(k,v,m,rev) VALUES(?,?,?,?)' : 'INSERT INTO cvql_kho(k,v,m,rev) VALUES(?,?,?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, m=excluded.m, rev=excluded.rev').bind(k, JSON.stringify(ds[k] === undefined ? null : ds[k]), id, t)).filter((_, i) => JSON.stringify(ds[ks[i]] ?? null).length < 9e5);
+    for (let i = 0; i < lenh.length; i += 80) await env.DB.batch(lenh.slice(i, i + 80));
+    return ks.length;
+  };
+  const xem = async env => {
+    const ds = (await kvGet(env, 'cvql_may')) || {}, { d } = await chuOf(env), t = now(), chinh = (await kvGet(env, 'cvql_chinh')) || '';
+    return Object.keys(ds).map(id => ({ id, ten: ds[id].ten || 'Máy chưa đặt tên', cach: t - ds[id].at, song: t - ds[id].at < SONG, dn: ds[id].dn || 0, mo: ds[id].mo, t: ds[id].t || '', pb: ds[id].pb, lam: d.id === id && t - d.at < SONG, chinh: id === chinh })).sort((a, b) => b.lam - a.lam || a.cach - b.cach);
+  };
+
+  return {
+    xem, kho: coKho,
+    /** Có tiện ích đang làm không (script Tampermonkey hỏi để tự nhường) */
+    async dangLam(env) { const x = (await xem(env)).find(m => m.lam); return x ? x.ten : ''; },
+    async chinh(env, b) {
+      const ds = (await kvGet(env, 'cvql_may')) || {};
+      if (b.xoa && ds[b.xoa]) { delete ds[b.xoa]; await kvSet(env, 'cvql_may', ds); }
+      if (b.chinh !== undefined) await kvSet(env, 'cvql_chinh', ds[b.chinh] ? b.chinh : '');
+      return { ok: true, may: await xem(env) };
+    },
+    async nhip(env, b) {
+      if (b.hoi) return { ok: true, may: await this.dangLam(env) };
+      if (b.chinh) return this.chinh(env, { chinh: b.chinh });
+      const id = clip(b.id, 20); if (!/^[0-9a-f-]{6,20}$/.test(id)) fail(400, 'Thiếu mã máy.');
+      const t = now(), ds = (await kvGet(env, 'cvql_may')) || {}, cu = ds[id] || {}, h = new Date(t + 7 * 36e5).getUTCHours();
+      const x = ds[id] = { ten: clip(b.ten, 40), at: t, mo: b.mo ? 1 : 0, dn: b.dn ? cu.dn || t : 0, bao: b.dn ? cu.bao || 0 : 0, pb: clip(b.pb, 12), t: clip(b.t, 80) };
+      for (const k of Object.keys(ds)) if (t - ds[k].at > 30 * 864e5) delete ds[k];
+      if (x.dn && !x.bao && x.mo && h >= 7 && h < 22) {
+        x.bao = 1;
+        const khac = Object.keys(ds).find(k => k !== id && ds[k].mo && !ds[k].dn && t - ds[k].at < SONG);
+        await notify(env, { kind: 'cvql', title: (x.ten || 'Máy chạy MWG') + ' cần đăng nhập', body: (khac ? (ds[khac].ten || 'Máy khác') + ' đang chạy thay. ' : 'Đang ngưng gán đơn. ') + 'Bấm biểu tượng 58250 trên Chrome của máy đó, chọn Đăng nhập', url: '/#cvqlcf', admin: true, staff: false });
+      }
+      await kvSet(env, 'cvql_may', ds);
+      if (b.moiHet && !(await coKho(env))) await ghiKho(env, { daCai: 1 }, id);
+      const san = await coKho(env);
+      if (san) await ghiKho(env, b.day, id);
+
+      // Ai được làm: máy đang làm tự nhả khi có máy hợp hơn (đang dở việc thì làm xong mới nhả), máy mới nhận ở nhịp sau
+      const { raw, d } = await chuOf(env), con = t - d.at < SONG && !!d.id, nen = chonMay(ds, (await kvGet(env, 'cvql_chinh')) || '', con ? d.id : '', t);
+      let lam = false;
+      if (con && d.id === id) {
+        if (nen === id || (b.ban && x.mo && !x.dn)) lam = await datChu(env, raw, { id, at: t }); else await datChu(env, raw, { id: '', at: 0 });
+      } else if (!con && nen === id && san) lam = await datChu(env, raw, { id, at: t });
+      if (lam) await kvSet(env, 'cvql_seen', t);
+
+      const rev = +b.rev || 0, rs = san ? (await env.DB.prepare('SELECT k,v,rev,m FROM cvql_kho WHERE rev > ? ORDER BY rev LIMIT 500').bind(rev ? rev - 3000 : 0).all()).results || [] : [], kho = {};
+      rs.forEach(r => { if (!rev || r.m !== id) kho[r.k] = JSON.parse(r.v); });
+      const ver = (await kvGet(env, 'cvql_ver')) || '', xc = await kvGet(env, 'xc_lenh'), c2 = await chuOf(env), cm = c2.d.id && ds[c2.d.id];
+      return { ok: true, lam, san, rev: rs.length ? rs[rs.length - 1].rev : rev, kho, ver, ma: ver + '-' + LICH_VER, vo: VO_VER, xc: lam && xc && (xc.st === 'cho' || xc.st === 'chay') ? 1 : 0,
+        chu: cm ? { id: c2.d.id, ten: cm.ten, cach: t - c2.d.at, t: cm.t } : null, may: await xem(env) };
+    },
+    /** Lần đầu: script Tampermonkey đang chạy gửi cài đặt lên để tiện ích dùng tiếp, có rồi thì thôi */
+    async nap(env, b) { if (await coKho(env)) return { ok: true, co: 1 }; return { ok: true, n: await ghiKho(env, { ...(b.ds || {}), daCai: 1 }, 'tm', true) }; },
+    /** Gói tiện ích kèm sẵn mã của cửa hàng */
+    async goi(env, origin, ma, lich) {
+      const lay = async f => new Uint8Array(await (await env.ASSETS.fetch(new Request('https://a/' + f))).arrayBuffer()), e = new TextEncoder();
+      const tep = await Promise.all(VO.map(async f => ['58250-AI/' + f, await lay('ti-' + f)]));
+      tep.push(['58250-AI/icon.png', await lay('icon-192.png')], ['58250-AI/cauhinh.json', e.encode(JSON.stringify({ goc: origin, ma, lich }))]);
+      return zip(tep);
+    }
+  };
+}
