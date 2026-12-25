@@ -228,7 +228,8 @@ export async function notify(env, o) {
   const cfg = await kindCfg(env);
   const toAdmin = o.admin === false ? 0 : (cfg.admin[kind] || o.admin === true ? 1 : 0);
   let toStaff = '', names = null;
-  if (!KINDS[kind].admin) {
+  // Loại chỉ dành cho quản lý: vẫn gửi được cho trưởng ca khi nêu đích danh (force + tên)
+  if (!KINDS[kind].admin || (o.force && Array.isArray(o.staff))) {
     if (Array.isArray(o.staff)) { names = (o.force || cfg.staff[kind]) ? o.staff.map(String).filter(Boolean) : []; toStaff = names.length ? '|' + names.join('|') + '|' : ''; }
     else if (o.staff === true || (o.staff === undefined && cfg.staff[kind])) toStaff = '*';
   }

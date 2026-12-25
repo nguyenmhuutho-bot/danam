@@ -31,7 +31,7 @@ export function gomTin(items, S) {
         const viec = String(x.title).replace(/^CVQL lỗi:\s*/i, '').split(' · ').map(p => p.split(':')[0].trim()).filter(Boolean);
         x.ok = viec.length > 0 && viec.every(v => /^Quỹ$/i.test(v) ? !!T && T.at > x.at : items.some(y => y.at > x.at && y.kind === 'cvql' && /^CVQL xong/i.test(y.title) && y.title.indexOf(v + ':') >= 0));
       }
-    } else if (x.kind === 'bc4' && /^Script CVQL ngừng/.test(x.title || '')) { x.gk = 'cvql:ngung'; x.loi = 1; x.ok = S.seen > x.at; }
+    } else if (x.kind === 'bc4' && /^(Script CVQL ngừng|Không máy nào chạy MWG)/.test(x.title || '')) { x.gk = 'cvql:ngung'; x.loi = 1; x.ok = S.seen > x.at; }
     else if (x.kind === 'err' && /sheet công nợ/.test(x.title || '')) { x.gk = 'err:cn'; x.ok = !S.cnErr; }
     else if (x.kind === 'cham' && /chưa chấm công$/.test(x.title || '')) {
       // từng bạn: đã chấm chưa, tin nhắc riêng gửi / đọc tới đâu (sổ ntheo trong cùng ngày)
