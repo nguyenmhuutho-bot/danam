@@ -1,16 +1,16 @@
 {
   "manifest_version": 3,
   "name": "58250 - AI",
-  "version": "1.1.4",
+  "version": "1.2.0",
   "description": "Tự gán đơn, lấy ca, nhắc chấm công, kiểm quỹ, công, máy cũ và xếp lịch MWG. Chạy ngầm, không cần mở tab.",
   "minimum_chrome_version": "135",
   "icons": { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png" },
   "action": { "default_popup": "bang.html", "default_icon": { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png" }, "default_title": "58250 - AI" },
-  "permissions": ["offscreen", "declarativeNetRequest", "storage", "unlimitedStorage", "alarms", "userScripts"],
+  "permissions": ["storage", "unlimitedStorage", "alarms", "userScripts"],
   "host_permissions": ["https://*.thegioididong.com/*", "https://*.tgdd.vn/*", "https://*.dienmayxanh.com/*", "https://*.dmx.vn/*", "https://ntfy.sh/*", "https://*.workers.dev/*"],
   "background": { "service_worker": "nen.js" },
   "content_scripts": [{
     "matches": ["https://logistic.thegioididong.com/*", "https://office.thegioididong.com/*", "https://portal.thegioididong.com/*", "https://newinsite.thegioididong.com/*", "https://authkey.tgdd.vn/*", "https://accounting.dienmayxanh.com/*", "https://authkey.dmx.vn/*"],
-    "js": ["cau.js"], "all_frames": true, "run_at": "document_start"
+    "js": ["cau.js"], "all_frames": false, "run_at": "document_start"
   }]
 }

@@ -33,7 +33,7 @@ export function cvqlRoutes(H) {
   async function script(env, req) {
     const k = req.headers.get('X-Cvql-Key') || '';
     if (!k || k !== (await kvGet(env, 'cvql_key'))) fail(403, 'Mã CVQL không đúng. Vào app › Menu › Cài đặt › CVQL lấy link mới rồi dán vào script.');
-    await kvSet(env, 'cvql_seen', now());
+    if (now() - ((await kvGet(env, 'cvql_seen')) || 0) > 50000) await kvSet(env, 'cvql_seen', now());   // máy hỏi 5 giây/lần: đừng ghi mỗi lượt
     return body(req);
   }
   const toAdmin = (env, title, b, url) => notify(env, { kind: 'cvql', title: clip(title, 200), body: clip(b, 3000), url: url || '/#cvql', admin: true, staff: false });
@@ -113,13 +113,13 @@ export function cvqlRoutes(H) {
     /** Script hỏi lệnh mới: trả lệnh đang chờ và đánh dấu "đang chạy" */
     'POST /api/cvql/poll': async (env, req) => {
       await script(env, req);
-      const q = await queue(env), out = [];
+      const q = await queue(env), out = []; let doi = 0;
       q.forEach(c => {
-        if (c.st !== 'cho') return;
+        if (c.st !== 'cho') return; doi = 1;
         if (now() - c.at > CMD_MAX) { c.st = 'loi'; c.note = 'Quá 30 phút script không nhận lệnh (máy / trang Điều phối tắt?)'; return; }
         c.st = 'dang'; c.taken = now(); out.push(c);
       });
-      await kvSet(env, 'cvql_q', q);
+      if (doi) await kvSet(env, 'cvql_q', q);
       return { cmds: out, ver: (await kvGet(env, 'cvql_ver')) || '' };
     },
     /** Kết quả 1 lệnh. Gán đơn: báo NV được gán + ADMIN; bỏ đơn đã gán khỏi danh sách */

@@ -4,10 +4,10 @@
 // Cài đặt + trạng thái dùng chung ở bảng cvql_kho (migration 0033), đi cùng lượt báo.
 import { QUY_E } from './b4.js';
 const SONG = 150000;
-export const VO_VER = '1.1.4';     // = version trong public/ti-manifest.json; sửa phần vỏ thì tăng cả 2
+export const VO_VER = '1.2.0';     // = version trong public/ti-manifest.json; sửa phần vỏ thì tăng cả 2
 export const LICH_VER = '1.7';     // = @version script lịch trong lich.js; sửa script lịch thì tăng cả 2
 const CHU = { 'chu400.ttf': 'bvn400.ttf', 'chu700.ttf': 'bvn700.ttf' };   // font dùng chung với báo giá
-const VO = ['manifest.json', 'nen.js', 'cau.js', 'khung.html', 'khung.js', 'bang.html', 'bang.js', 'capnhat.html', 'capnhat.js', 'chu400.ttf', 'chu700.ttf', 'icon16.png', 'icon32.png', 'icon48.png', 'icon128.png'];
+const VO = ['manifest.json', 'nen.js', 'cau.js', 'bang.html', 'bang.js', 'capnhat.html', 'capnhat.js', 'chu400.ttf', 'chu700.ttf', 'icon16.png', 'icon32.png', 'icon48.png', 'icon128.png'];
 
 /** Chọn máy làm: còn báo + cho phép chạy; ưu tiên còn đăng nhập, rồi máy chính, rồi máy đang làm */
 export function chonMay(ds, chinh, chu, now) {
@@ -90,6 +90,7 @@ export function mayChay({ kvGet, kvSet, notify, fail, nowInfo_ }) {
       // Phân ca (o) hoặc Công, Kiểm quỹ (c) hết đăng nhập: báo 1 lần lúc vừa hết; Điều phối đi theo b.dn ở dưới
       const moiHet = [...x.dk].filter(k => !(cu.dk || '').includes(k)); if (moiHet.length && !(h >= 7 && h < 22)) x.dk = cu.dk || '';
       else if (moiHet.length && x.mo) await notify(env, { kind: 'cvql', title: (x.ten || 'Máy chạy MWG') + ' cần đăng nhập ' + moiHet.map(k => ({ o: 'Phân ca', c: 'Công, Máy cũ', k: 'Kiểm quỹ' })[k]).join(' và '), body: 'Bấm biểu tượng 58250 trên Chrome của máy đó, chọn Đăng nhập', url: '/#cvqlcf', admin: true, staff: false });
+      const nho = [...new Set(String(b.nho || '').replace(/[^ock]/g, ''))]; if (nho.length && !moiHet.length && x.mo && h >= 7 && h < 22) await notify(env, { kind: 'cvql', title: 'Sắp tới giờ ' + nho.map(k => ({ o: 'lấy ca', c: 'Công, Máy cũ', k: 'Kiểm quỹ' })[k]).join(' và ') + ' mà chưa đăng nhập', body: 'Bấm biểu tượng 58250 trên Chrome của ' + (x.ten || 'máy chạy') + ', chọn Đăng nhập', url: '/#cvqlcf', admin: true, staff: false });
       for (const k of Object.keys(ds)) if (t - ds[k].at > 30 * 864e5) delete ds[k];
       if (x.dn && !x.bao && x.mo && h >= 7 && h < 22) {
         x.bao = 1;
