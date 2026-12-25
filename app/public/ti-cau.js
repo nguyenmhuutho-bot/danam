@@ -23,12 +23,12 @@
     else if (m.t === 'goi') hoi({ t: 'goi' });
     else if (m.t === 'kham') hoi({ t: 'kham', ok: !!m.ok, d: m.d, do: khung && window.name === 'k58-do' });
   }
-  // MWG có 3 nơi đăng nhập riêng: l Điều phối · o Phân ca · c Công, Kiểm quỹ, Máy cũ. Trang đăng nhập thì xem nó sẽ đưa về đâu
-  const noi = u => (/logistic\.thegioididong/.test(u) ? 'l' : /office\.thegioididong/.test(u) ? 'o' : /newinsite\.thegioididong|accounting\.dienmayxanh/.test(u) ? 'c' : '');
+  // MWG có 4 nơi đăng nhập riêng: l Điều phối · o Phân ca · c Công, Máy cũ · k Kiểm quỹ (accounting, đăng nhập theo từng tab). Trang đăng nhập thì xem nó sẽ đưa về đâu
+  const noi = u => (/logistic\.thegioididong/.test(u) ? 'l' : /office\.thegioididong/.test(u) ? 'o' : /newinsite\.thegioididong/.test(u) ? 'c' : /accounting\.dienmayxanh/.test(u) ? 'k' : '');
   const auth = /^authkey\./.test(location.host);
   let dh = ''; if (auth) { let u = location.search; for (let i = 0; i < 3; i++) try { u = decodeURIComponent(u); } catch (e) { break; } dh = noi((u.match(/redirect_uri=https?:\/\/([^/&]+)/) || [])[1] || u) || (/dmx\.vn$/.test(location.host) ? 'c' : ''); } else dh = noi(location.host);
   // Đứng yên ở trang đăng nhập 4 giây = chưa đăng nhập; ở lại được trang làm việc 5 giây = đã đăng nhập (đang tự chuyển trang thì chưa tính)
-  if (tren && dh) setTimeout(() => { if (auth) hoi({ t: 'dnh', h: dh, s: 0 }); else if (!/login|dang-nhap|signin|authen/i.test(location.pathname)) hoi({ t: 'dnh', h: dh, s: 1 }); }, auth ? 4000 : 5000);
+  if (tren && dh) setTimeout(() => { if (auth) hoi({ t: 'dnh', h: dh, s: 0 }); else if (!/login|dang-nhap|signin|authen/i.test(location.pathname)) hoi({ t: 'dnh', h: dh, s: 1 }); }, auth ? (/prompt=login/.test(location.search) ? 0 : 4000) : 5000);
   async function mo() {
     const vai = khung ? window.name.replace('k58-', '') : '';
     const r = await hoi({ t: 'trang', vai, host: location.host, dh });
