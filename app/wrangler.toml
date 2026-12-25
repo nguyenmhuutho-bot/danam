@@ -18,6 +18,11 @@ database_name = "dmx58250"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
 
+# Bot LINE tự gọi lại chính Worker này cho từng mục số liệu / từng việc: mỗi lượt gọi có riêng 50 truy vấn D1 (src/line.js › X.xa)
+[[services]]
+binding = "TU"
+service = "dmx58250"
+
 [triggers]
 # * * * * *: nhắc tin nhắn khách chờ (src/chat.js) · 20:00 UTC = 03:00 giờ VN: dọn thông báo cũ, thiết bị hỏng · */5: nhắc việc / báo trễ / tổng kết (src/gas/auto.js)
 crons = ["0 20 * * *", "*/5 * * * *", "* * * * *"]

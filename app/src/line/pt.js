@@ -9,7 +9,7 @@ import { clsP, moodP } from './the.js';
 const r0 = v => Math.round(+v || 0).toLocaleString('de-DE'), so1 = v => (Math.round(+v * 10) / 10).toLocaleString('de-DE'), pc = (a, b) => !(b > 0) ? null : a >= b ? Math.round(a / b * 100) : Math.floor(a / b * 100 + 1e-9);
 const dmy = s => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s || ''); return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : ''; };
 const MO = 450, DONG = 1320, phut = g => { const m = /^(\d{1,2}):(\d{2})/.exec(g || ''); return m ? +m[1] * 60 + +m[2] : null; };   // giờ bán 07:30–22:00 (giống Event)
-export const PTCD = ['tdst', 'nganh', 'conthieu', 'toinay', 'monday', 'sosanh', 'soban', 'nhieungay'];
+export const PTCD = ['tdst', 'nganh', 'conthieu', 'toinay', 'monday', 'sosanh', 'soban', 'nhieungay', 'dien'];
 
 /** Số Realtime cũ từ 90 phút trong giờ bán → câu nhắc up ảnh mới */
 export function cuGio(gio, now) {
@@ -149,5 +149,14 @@ export const PT = {
     const max = L.length ? L[0].dt : 0; if (o.ten && o.ten.length) L = L.filter(x => o.ten.indexOf(x.app) >= 0); else if (o.op === 'bot') { L = L.slice(-o.so).reverse(); hang = 0; } else if (o.op === 'top') L = L.slice(0, o.so);
     return { the: { t: 'DOANH THU · ' + o.nhan, big: L.length === 1 ? L[0].n : o.op === 'het' || !L.length ? r0(st) + ' tr' : o.op === 'top' ? 'Top ' + L.length : L.length + ' bạn thấp nhất', sub: dm(o.tu) + '–' + dm(o.den) + ': cả siêu thị ' + r0(st) + ' tr' + dd, canh: cu, note: co.length < n ? 'Mới có số ' + co.length + '/' + n + ' ngày (' + co.map(dm).join(', ') + ').' : '', rows: L.map(x => Object.assign(pic(X, x.app || x.n), { hang: hang ? x.h : 0, v: r0(x.dt) + ' tr', c: hang ? 'n' : 'v', p: max ? x.dt / max * 100 : 0, s: x.k ? 'TB ' + so1(x.dt / x.k) + ' tr/ngày bán' : 'chưa có số' })), trong: 'Chưa có số từng bạn trong khoảng này.' },
       ai: o.op === 'het' ? [] : L.map(x => x.app).filter(Boolean), cau: o.op === 'top' ? 'Làm tốt lắm.' : 'Doanh thu ' + o.nhan.toLowerCase() + ' còn thấp, cố lên nhé.', nd: 'doanh thu ' + o.nhan.toLowerCase() + ' còn thấp' };
+  },
+  /** Doanh thu từng ngày, 7 ngày đã qua + hôm nay: cả siêu thị hoặc 1 bạn */
+  async dien(X, o) {
+    const E = await nen(X), t = X.now.date, tu = addDays_(t, -7), W = {}, n = (o.ten || [])[0] || '', ma = n ? Object.keys(E.M).find(m => E.M[m] === n) : '', so = S => n ? S.nv[ma] : S.st, tg = (n ? E.tg(ma) : +E.L.targetThang || null);
+    ((await X.env.DB.prepare('SELECT k,v FROM kv WHERE k>=? AND k<=?').bind('wk:' + tu, 'wk:' + addDays_(t, -1)).all()).results || []).forEach(r => { try { const w = JSON.parse(r.v); if (w.st != null) W[r.k.slice(3)] = { st: +w.st, nv: Object.fromEntries(Object.keys(w.nv || {}).map(m => [m, +w.nv[m].dt || 0])) }; } catch (e) {} });
+    const D = []; for (let d = tu; d <= t; d = addDays_(d, 1)) { const S = d === t ? await ngaySo(X, E, d) : W[d]; if (!S || n && so(S) == null) continue; D.push({ d, v: so(S), gio: d === t && !S.xong ? S.gio || '?' : '', cu: d === t ? canh(X, S) : '' }); }
+    if (!D.length) return { t: (n || 'Siêu thị') + ' chưa có số từng ngày. App lưu từ 21/12.' };
+    const Q = D.filter(x => x.d < t && (!n || x.v > 0)), tb = Q.length ? Q.reduce((a, x) => a + x.v, 0) / Q.length : null, tn = tg ? tg / E.tong : null, max = Math.max(...D.map(x => x.v), 1), thu = d => { const i = isoDow_(d); return i === 7 ? 'CN' : 'T' + (i + 1); };
+    return { the: { t: 'TỪNG NGÀY · ' + (n || 'SIÊU THỊ').toUpperCase(), big: tb == null ? '–' : 'TB ' + (n ? so1(tb) : r0(tb)) + ' tr/ngày', sub: 'Trung bình ' + Q.length + ' ngày đã qua có bán' + (tn ? ' · target mỗi ngày ' + (n ? so1(tn) : r0(tn)) + ' tr' : ''), canh: (D[D.length - 1] || {}).cu || '', rows: D.slice().reverse().map(x => ({ n: thu(x.d) + ' ' + dm(x.d) + (x.gio ? ' (tới ' + x.gio + ')' : x.d === t ? ' (hôm nay)' : ''), v: (n ? so1(x.v) : r0(x.v)) + ' tr', c: tn ? clsP(pc(x.v, tn)) : 'n', p: x.v / max * 100, s: tn ? pc(x.v, tn) + '% target ngày' : '' })), dv: 'ngày' }, ai: [] };
   }
 };

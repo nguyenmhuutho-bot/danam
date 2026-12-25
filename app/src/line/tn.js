@@ -49,6 +49,7 @@ export function catDoi(text, now, chat) {
 }
 
 const CHUDE = [
+  ['chamcong', /cham cong/], ['doctin', /(doc|xem) (het )?(tin|thong bao)( app| trong app| cua app)?\b(?! nhan)/], ['baohanh', /(phieu|thong tin|so) bao hanh|bao hanh khach|^bao hanh$/],
   ['gopy', /gop y/], ['snv', /so nhac|nhac viec|khach hen|hen khach/], ['dk', /dinh ky/], ['kehoach', /ke hoach/], ['vtb', /\bvtb\b|don (nho )?vung|vung (tra loi|chua|da|rep)|nho vung/],
   ['phancong', /phan cong|8 ?nttt|\bmxh\b|\bbcnb\b|ai (la |lam )?leader/], ['tuan', /(so sanh|so voi).*tuan|\bso (voi )?(2 |hai )?tuan|tuan nay (so|ban|doanh|tang|giam)|tuan truoc (ban|doanh)|tang truong/],
   ['homnay', /can xu ly|tinh hinh|co gi (moi|can|khong|ko|k|chua|gap)|^co gi$|hom nay co gi|tong hop|tong quan|viec gi (dang|can)/],
@@ -167,7 +168,7 @@ export function hieu(raw, o) {
   if (/\bgan\b/.test(s0) && /\d{4,}/.test(s0) && !/chua gan/.test(s0)) return { k: 'gan', ma: s0.match(/\d{4,}/g), ten: N.ten, err: N.err };
   if (!co && /^giao viec\b.*\b(chua|sao|sao roi)$/.test(s0)) return { k: 'xem', cd: 'viec', a: '' };
   if (!co && !N.err && /^giao việc\s/i.test(t) && (m = sau(/^giao viec(\s+cho)?\s+/)) && m.trim().length > 1 && !/^(đơn|hàng|điện)/i.test(m) && !/\b(chua|sao|gi|khong|ko)$|^(hom|tuan|thang|dang|con)\b/.test(norm(m))) return { k: 'hoilai', t: 'Giao cho bạn nào?', r: { viec: 'giao', ten: [], nd: m.trim() } };
-  if ((m = sau(/^(giao viec|giao|phan cong)(\s+cho)?\s+/)) !== null && !/^(hang|don|dien)\b/.test(norm(m)) && (co || N.err || /^giao viec/.test(s0))) return { k: 'lenh', key: 'giao', args: m };
+  if ((m = sau(/^(giao viec|giao|phan cong)(\s+cho)?\s+/)) !== null && !/^(đơn|hàng|điện|(hang|don|dien)(?![a-z]))/i.test(m) && (co || N.err || /^giao viec/.test(s0))) return { k: 'lenh', key: 'giao', args: m };
   if (/^trien khai\b/.test(s0)) { const r = String(raw).normalize('NFC').replace(/\r/g, ''), i = /trien khai\s*:?\s*/.exec(fold(r)); return { k: 'lenh', key: 'trienkhai', args: (i ? r.slice(i.index + i[0].length) : '').trim() }; }
   if ((m = sau(/^(gui( tin| thong bao)?|thong bao|nhan tin|nhan(?=\s+(cho|voi|ca|tat))|dan)(\s+(cho|toi|den))?\s+/)) !== null) {
     const g = /^(ca toi|ca chieu|ca sang|ca [1-6]|tat ca( moi nguoi| nhan vien)?|ca (st|sieu thi|nhom|team)|moi nguoi|(moi nguoi |cac ban )?(dang )?trong ca|nv(?=\s*:)|pg(?=\s*:))\s*[:,\-–]?\s*/.exec(fold(m));
