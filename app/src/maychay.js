@@ -112,7 +112,8 @@ export function mayChay({ kvGet, kvSet, notify, fail, nowInfo_ }) {
       if (x.dn && !x.bao && x.mo && h >= 7 && h < 22) {
         x.bao = 1;
         const khac = Object.keys(ds).find(k => k !== id && ds[k].mo && !ds[k].dn && t - ds[k].at < SONG);
-        await notify(env, { kind: 'cvql', title: (x.ten || 'Máy chạy MWG') + ' cần đăng nhập', body: (khac ? (ds[khac].ten || 'Máy khác') + ' đang chạy thay. ' : 'Đang ngưng gán đơn. ') + 'Bấm biểu tượng 58250 trên Chrome của máy đó, chọn Đăng nhập', url: '/#cvqlcf', admin: true, staff: false });
+        const tin = { kind: 'cvql', title: (x.ten || 'Máy chạy MWG') + ' cần đăng nhập', body: (khac ? (ds[khac].ten || 'Máy khác') + ' đang chạy thay. ' : 'Đang ngưng gán đơn. ') + 'Bấm biểu tượng 58250 trên Chrome của máy đó, chọn Đăng nhập', url: '/#cvqlcf' }; await notify(env, { ...tin, admin: true, staff: false });
+        if (!khac) { const tc = ((await env.DB.prepare('SELECT name FROM acct WHERE role>=2').all()).results || []).map(r => r.name); if (tc.length) await notify(env, { ...tin, admin: false, staff: tc, force: true }); }   // không còn máy nào làm: báo cả trưởng ca
       }
       await kvSet(env, 'cvql_may', ds);
       if (b.moiHet && !(await coKho(env))) await ghiKho(env, { daCai: 1 }, id);

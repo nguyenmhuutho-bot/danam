@@ -27,6 +27,7 @@ function docGop(env) {
   };
   return Object.assign({}, env, { goc: env.goc || env, DB: { prepare: sql => st(sql, []), batch: l => D.batch(l.map(x => x.__s || x)) } });
 }
+const MAY_IM = 6 * 60000;
 export function b4Routes(H) {
   const { session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP, SNV, CN, BG, PBH, CCA, CK, KH } = H;
   const cfgOf = async env => Object.assign({}, CFG_DEF, (await kvGet(env, 'b4_cfg')) || {});
@@ -242,7 +243,7 @@ export function b4Routes(H) {
     if (don && t.date === new Date(don.at + 7 * 36e5).toISOString().slice(0, 10) && don.list.length) out.push({ k: 'don', t: 'Đơn giao chưa gán', v: don.list.length, sub: '', go: 'cvql' });
     try { const pg = await PGS.overview(env); if (t.min >= 15 * 60 && pg.chua.length) out.push({ k: 'pg', t: 'PG chưa có đơn', v: pg.chua.length, sub: pg.chua.map(short).join(', '), go: 'bh' }); } catch (e) {}
     const seen = await kvGet(env, 'cvql_seen');
-    if (seen && t.min > 8 * 60 && t.min < 21 * 60 + 45 && now() - seen > 15 * 60000 && now() - seen < 14 * 36e5) out.push({ k: 'sil', t: 'Script CVQL không chạy', v: Math.round((now() - seen) / 60000) + "'", sub: 'Kiểm tra máy tính ở quầy', go: 'cvqlcf' });
+    if (seen && t.min > 8 * 60 && t.min < 22 * 60 && now() - seen > MAY_IM && now() - seen < 14 * 36e5) out.push({ k: 'sil', t: 'Không máy nào chạy MWG', v: Math.round((now() - seen) / 60000) + "'", sub: 'Mở Chrome trên máy chạy', go: 'cvqlcf' });
     const rs = (await rsDocs(env)).filter(x => !x.done && x.date < t.date && x.date >= addDays_(t.date, -7));
     if (rs.length) out.push({ k: 'rs', t: 'Roadshow chưa hoàn tất', v: rs.length, sub: rs.map(x => x.date.slice(8) + '/' + x.date.slice(5, 7)).join(', '), go: 'rs' });
     const gq = await all(env, "SELECT name,loi FROM gn WHERE st='' AND due!='' AND due<?", t.date + ' ' + t.hm);
@@ -323,12 +324,12 @@ export function b4Routes(H) {
     }
     // 3. Kiểm quỹ theo ca
     if (c.quy) try { await quyTick(env, c, t); } catch (e) { console.warn('quy', e); }
-    // 4. Script CVQL im > 15 phút trong giờ làm
+    // 4. Cả 2 máy chạy MWG đều im > 6 phút (máy kia thay mất ~3 phút): báo cả quản lý + trưởng ca, kể cả ngoài ca
     if (c.silent) {
       const seen = await kvGet(env, 'cvql_seen'), al = await kvGet(env, 'b4_silent');
-      if (seen && t.min > 8 * 60 && t.min < 21 * 60 + 45 && now() - seen > 15 * 60000 && now() - seen < 14 * 36e5 && al !== seen) {
+      if (seen && t.min > 8 * 60 && t.min < 22 * 60 && now() - seen > MAY_IM && now() - seen < 14 * 36e5 && al !== seen) {
         await kvSet(env, 'b4_silent', seen);
-        await toQL(env, { kind: 'bc4', title: 'Script CVQL ngừng ' + Math.round((now() - seen) / 60000) + ' phút', body: 'Kiểm tra máy tính ở quầy (trang Điều phối còn mở không).', url: '/' }, true);
+        await toQL(env, { kind: 'bc4', title: 'Không máy nào chạy MWG ' + Math.round((now() - seen) / 60000) + ' phút', body: 'Đang ngưng gán đơn. Mở Chrome trên máy quản lý hoặc trưởng ca là tự chạy lại.', url: '/#cvqlcf' }, true);
       }
     }
     // 5. Báo cáo QL
