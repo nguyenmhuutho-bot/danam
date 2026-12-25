@@ -111,7 +111,12 @@ export function eligiblePosts_(posts, shift, date, deadline) {
 function missingOf_(rec, eligible, date) {
   return eligible.filter(p => rec.posts ? rec.posts.indexOf(p.id) < 0 : !!(p.at && p.at > date + ' ' + (rec.upd || rec.time)));
 }
+/** Ngày mở việc báo cáo cho NV (anh chốt 25/12): 28/12/2026 làm thử, 01/01/2027 tính thật từ 0. Ngày trước mốc: không giao, không nhắc, không tính trễ.
+ *  Máy thử (tools/hd) đặt globalThis.MO_THU để chạy ngày cũ. */
+export const MO_VIEC = '2026-12-28', NAM_MOI = '2027-01-01';
+export function chuaMo_(date) { return date < (globalThis.MO_THU || (nowInfo_().date < NAM_MOI ? MO_VIEC : NAM_MOI)); }
 export function annotate_(cfg, recs, posts, date) {
+  if (chuaMo_(date)) cfg.staff.forEach(n => { (recs[n] = recs[n] || {}).mo = 1; });
   SHIFT_KEYS.forEach(k => {
     const el = eligiblePosts_(posts, k, date, cfg.tasks[k].deadline);
     Object.keys(recs).forEach(n => { const x = recs[n][k]; if (x) x.missing = missingOf_(x, el, date).map(p => p.id); });
@@ -144,7 +149,7 @@ export function computeAlerts_(cfg, recs, nowMin) {
     const dl = toMin_(t.deadline), names = [];
     cfg.staff.forEach(n => {
       const r = recs[n] || {};
-      if (r.nghi) return;
+      if (r.nghi || r.mo) return;
       if (r.stk && STK_FREE_.indexOf(t.key) >= 0) return;
       const x = r[t.key];
       if (!x) { if (nowMin >= dl) names.push({ name: n, note: 'chưa nộp' }); }
@@ -164,6 +169,7 @@ export async function getState(G) {
   const posts = await readPosts_(G);
   const recs = annotate_(cfg, await readDayR_(G, now.date), posts, now.date);
   return {
+    mo: chuaMo_(now.date) ? MO_VIEC : '',   // việc báo cáo chưa mở: trang ghi "Mở từ 28/12"
     title: APP_TITLE, date: now.date, dateLabel: dateLabel_(now.date), nowMin: now.min, nowHm: now.hm,
     staff: cfg.staff, tasks: cfg.tasks, posts: visiblePosts_(posts), records: recs,
     alerts: computeAlerts_(cfg, recs, now.min), cleanMax: CLEAN_MAX_IMAGES, keepDays: KEEP_DAYS
@@ -192,6 +198,7 @@ export async function submitTask(G, name, task, ids) {
   ids = (Array.isArray(ids) ? ids : []).map(String).filter(id => /^[\w-]{10,}$/.test(id));
   ids = ids.filter((id, i) => ids.indexOf(id) === i);
   const now = nowInfo_(), t = cfg.tasks[task];
+  if (chuaMo_(now.date)) fail('Mở nộp từ thứ 2, 28/12. Hôm nay bạn xem trước giao diện nha.');
   if (now.min < toMin_(t.open)) fail(t.label + ' chưa mở (mở lúc ' + t.open + ').');
   if (!ids.length) fail('Chưa có ảnh.');
   const todayFolder = await drive.dayFolder(G, now.date);
@@ -226,6 +233,7 @@ export async function submitLink(G, name, text) {
   const cfg = await getConfig_(G);
   checkName_(cfg, name); checkSelf_(G, name);
   const now = nowInfo_(), t = cfg.tasks.tiktok;
+  if (chuaMo_(now.date)) fail('Mở nộp từ thứ 2, 28/12. Hôm nay bạn xem trước giao diện nha.');
   if (now.min < toMin_(t.open)) fail(t.label + ' chưa mở (mở lúc ' + t.open + ').');
   text = String(text || '').trim();
   if (!text) fail('Vui lòng dán link.');

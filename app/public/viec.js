@@ -52,8 +52,8 @@ html[data-theme=dark] .vi5-cta{background:#F5C330;color:#0B1B3F}html[data-theme=
 
   /** Mọi việc của tôi: {k khoá, t tên, s dòng phụ, ms hạn, tre, cho (chưa mở), ca (tính theo ngày), xong giờ xong, a thuộc tính mở, b thuộc tính nút nhanh, i icon nút, l chữ nút lớn} */
   function gom() {
-    const L = [], now = Date.now(), nay = ngay(now), S5 = window.S && S.state, d = (window.B4 && B4.data && B4.data()) || {}, off = !!(S5 && S.me && (S5.records[S.me] || {}).nghi), add = x => L.push(x);
-    ['sang', 'chieu', 'tiktok', 'vesinh'].forEach(k => {
+    const L = [], now = Date.now(), nay = ngay(now), S5 = typeof S !== 'undefined' && S.state, d = (window.B4 && B4.data && B4.data()) || {}, off = !!(S5 && S.me && (S5.records[S.me] || {}).nghi), add = x => L.push(x);
+    if (!(S5 && S5.mo)) ['sang', 'chieu', 'tiktok', 'vesinh'].forEach(k => {
       const x = A().my(k); if (!x || x.cls === 'off') return; const tk = k === 'tiktok';
       add({ k, t: A().tname(k), s: TSUB[k], ms: luc(nay, x.deadline), tre: x.cls === 'late', cho: x.cls === 'wait' ? x.open : '', xong: x.cls === 'done' ? (x.rec && (x.rec.upd || x.rec.time)) || 'xong' : '', a: 'data-a3="cta" data-go="task:' + k + '"', b: x.cls === 'wait' ? '' : 'data-a3="cta" data-go="' + (tk ? 'task:' : 'cam:') + k + '"', i: tk ? 'ttb' : 'cam', l: tk ? 'Gửi link TikTok' : 'Nộp ảnh ' + A().tname(k).toLowerCase() });
     });
@@ -91,7 +91,7 @@ html[data-theme=dark] .vi5-cta{background:#F5C330;color:#0B1B3F}html[data-theme=
     }
     (d.rs || []).forEach((x, i) => add({ k: 'rs' + i + x.date, t: 'Roadshow', s: 'Xem tuyến, báo hoàn tất', ms: luc(x.date, x.time), ca: !x.time, bd: !!x.time, xong: x.done ? 'xong' : '', a: 'data-b4="rs"', l: 'Mở roadshow' }));
     const N = x => ngay(x.ms) <= nay || x.tre, D = L.filter(x => !x.xong), f = (a, b) => sx(a) - sx(b), sx = x => x.ca && ngay(x.ms) === nay ? luc(nay, '20:00') : x.ms;   // việc với khách, tờ rơi (cả ngày) xếp trước việc cuối ca
-    const o = { tre: D.filter(x => x.tre).sort(f), nay: D.filter(x => !x.tre && N(x)).sort(f), sap: D.filter(x => !N(x) && x.ms < now + 7 * NGAY).sort(f), xong: L.filter(x => x.xong).sort((a, b) => String(b.xong).localeCompare(String(a.xong))), off, tai: !(window.B4 && B4.data && B4.data()) };
+    const o = { tre: D.filter(x => x.tre).sort(f), nay: D.filter(x => !x.tre && N(x)).sort(f), sap: D.filter(x => !N(x) && x.ms < now + 7 * NGAY).sort(f), xong: L.filter(x => x.xong).sort((a, b) => String(b.xong).localeCompare(String(a.xong))), off, mo: !!(S5 && S5.mo), tai: !(window.B4 && B4.data && B4.data()) };
     o.d = o.xong.length; o.n = o.d + o.tre.length + o.nay.length; o.dau = o.tre[0] || o.nay.find(x => !x.cho) || o.nay[0] || null; return o;
   }
 
@@ -106,7 +106,7 @@ html[data-theme=dark] .vi5-cta{background:#F5C330;color:#0B1B3F}html[data-theme=
   /** Danh sách (gọi sau gom()) */
   function html(o) {
     css(); O = o; const now = Date.now(); let h = nhom('Quá hạn', o.tre, 'tre', now) + nhom('Hôm nay', o.nay, '', now);
-    if (!h) h = o.tai ? '' : '<div class="vi5-0"><i>' + A().ic('check') + '</i><span><b>' + (o.d ? 'Xong hết việc hôm nay' : o.off ? 'Hôm nay bạn nghỉ' : 'Hôm nay chưa có việc') + '</b>' + (o.off && !o.d ? 'Không có việc nào đang chờ bạn.' : 'Có việc mới app sẽ báo.') + '</span></div>';
+    if (!h) h = o.tai ? '' : '<div class="vi5-0"><i>' + A().ic('check') + '</i><span><b>' + (o.d ? 'Xong hết việc hôm nay' : o.mo ? 'Thứ 2, 28/12 bắt đầu làm' : o.off ? 'Hôm nay bạn nghỉ' : 'Hôm nay chưa có việc') + '</b>' + (o.mo && !o.d ? 'Mấy hôm nay bạn xem trước cho quen. Bấm dấu ? ở đầu trang để app chỉ từng bước.' : o.off && !o.d ? 'Không có việc nào đang chờ bạn.' : 'Có việc mới app sẽ báo.') + '</span></div>';
     h += nhom('Sắp tới', o.sap, '', now);
     if (o.tai) h += '<div class="sk" style="height:58px;margin:12px 14px"></div>';
     if (o.d) h += '<button type="button" class="vi5-d" data-vi-mo aria-expanded="' + mo + '"><i>' + A().ic('check') + '</i><span><b>Đã xong ' + o.d + '</b>' + o.xong.map(x => esc(x.t)).join(', ') + '</span>' + A().ic('chev') + '</button>' + (mo ? o.xong.map(x => dong(x, now)).join('') : '');

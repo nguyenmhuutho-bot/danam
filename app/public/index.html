@@ -21,9 +21,9 @@ try { if (!localStorage.getItem('tok')) { document.documentElement.classList.add
 <script src="/ux-btn.js"></script>
 <script src="/ux-upload.js"></script>
 <script src="/tb.js?v=4.70.0"></script>
-<script src="/app3.js?v=4.70.0"></script>
+<script src="/app3.js?v=4.71.0"></script>
 <script src="/vs-edit.js"></script>
-<script src="/viec.js?v=4.65.0"></script>
+<script src="/viec.js?v=4.71.0"></script>
 <script src="/tim.js?v=4.62.0"></script>
 <script src="/b4.js?v=4.62.0"></script>
 <script src="/ev.js?v=4.28.0"></script>
@@ -852,6 +852,7 @@ function maxImgs(task) { return task === 'vesinh' ? S.state.cleanMax : 60; }
 /** Trạng thái 1 việc của 1 người */
 function missN(rec) { return rec && rec.missing ? rec.missing.length : 0; }
 function taskStatus(t, rec, isOff, nowMin) {
+  if (!rec && !isOff && S.state && S.state.mo) return { cls: 'wait', txt: 'Mở từ 28/12' };   // chưa tới ngày mở việc
   const open = toMin(t.open), dl = toMin(t.deadline);
   if (rec && missN(rec)) return nowMin >= dl ? { cls: 'late', txt: 'Thiếu ' + missN(rec) + ' bài' } : { cls: 'open', txt: 'Cần bổ sung ' + missN(rec) };
   if (rec && toMin(rec.time) >= dl) return { cls: 'late', txt: 'Nộp trễ ' + rec.time };
@@ -1128,7 +1129,7 @@ function myState(k, st, myRec) {
   }
   const s = taskStatus(t, rec, false, st.nowMin);
   if (s.cls === 'late') return { cls: 'late', txt: rec ? s.txt : 'Quá hạn', icon: '⏰' };
-  if (s.cls === 'wait') return { cls: 'wait', txt: 'Chưa mở', icon: '🔒' };
+  if (s.cls === 'wait') return { cls: 'wait', txt: st.mo ? 'Mở từ 28/12' : 'Chưa mở', icon: '🔒' };
   return { cls: 'open', txt: rec ? s.txt : 'Đang mở', icon: '⏳' };
 }
 function renderToday(st, myRec) {

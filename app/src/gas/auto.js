@@ -7,7 +7,7 @@
  * Mẫu tin, giờ hạn, lời nhắc đọc từ cấu hình đã chép từ GAS (TPL, TASKS, REM_IDS/REM_*, TAG_FMT, PUSH_SW).
  */
 import { TASK_KEYS, SHIFT_KEYS, APP_TITLE, nowInfo_, toMin_, dateLabel_, isoDow_ } from './core.js';
-import { getConfig_, readDayR_, readPosts_, visiblePosts_, annotate_, computeAlerts_, hidePosts_, monthLate_ } from './staff.js';
+import { getConfig_, readDayR_, readPosts_, visiblePosts_, annotate_, computeAlerts_, hidePosts_, monthLate_, chuaMo_ } from './staff.js';
 
 const MARK_ = '\u200b';
 export const nm_ = name => '\u0001' + name + '\u0002';
@@ -209,7 +209,7 @@ export async function runAuto(G, notify, opt = {}) {
   if (!test) {
     await G.setProp('APP_CRON_LAST', now.date + ' ' + now.hm);
     try { await hidePosts_(G, now); } catch (e) { console.warn('Ẩn bài', e); }
-    if ((await G.prop('APP_AUTO')) === '0') return [];
+    if ((await G.prop('APP_AUTO')) === '0' || chuaMo_(now.date)) return [];
   }
   const cfg = await getConfig_(G);
   let sent = (await G.jsonProp('APP_SENT', {})) || {};

@@ -855,7 +855,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       const s = window.myState(k, st, r);
       return { n, s, rec: r[k] };
     });
-    const need = list.filter(x => x.s.cls !== 'off');
+    const need = list.filter(x => x.s.cls !== 'off' && !(st.mo && !x.rec));
     return { done: need.filter(x => x.s.cls === 'done').length, need: need.length, list };
   }
   function ringSvg(p, r) {
@@ -1309,7 +1309,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       let d = 0, n = 0; TK.forEach(k => { const x = teamTask(k); d += x.done; n += x.need; });
       const lateP = {}; (st.alerts.late || []).forEach(l => l.names.forEach(x => { lateP[x.name] = 1; }));
       const late = Object.keys(lateP).length;   // 4.11: đếm người, không đếm lượt
-      const sub = late ? late + ' người quá hạn' : n && d === n ? 'Cả nhóm đã xong hết' : (n ? Math.round(d / n * 100) : 0) + '% hoàn thành', cls = late ? 'bad' : n && d === n ? 'ok' : '';
+      const sub = st.mo && !n ? 'Việc báo cáo mở từ thứ 2, 28/12' : late ? late + ' người quá hạn' : n && d === n ? 'Cả nhóm đã xong hết' : (n ? Math.round(d / n * 100) : 0) + '% hoàn thành', cls = late ? 'bad' : n && d === n ? 'ok' : '';
       if (lvl() >= 2) {
         const off = st.staff.filter(x => (st.records[x] || {}).nghi).length, pg = OV.d && OV.d.pg;
         const stat = (k, v, lb, c) => '<button type="button" class="hx-s' + (c ? ' ' + c : '') + '" data-a3t="' + k + '"><b data-odo="hx-' + lb + '">' + v + '</b><span>' + lb + '</span></button>';
@@ -1349,11 +1349,11 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       const xep = ['q_bg', 'q_pbh', 'q_pop', 'q_pmh', 'q_snv', 'q_qst', 'q_kk', 'q_vpp', 'tr', 'q_ck', 'ca', 'tt', 'vs', 'q_cca'], cc = xep.map(k => ds[k]).filter(Boolean).concat(Object.keys(ds).filter(k => xep.indexOf(k) < 0).map(k => ds[k])), ld = TL.find(g => g[0] === 'Leader');
       if (!st) { el.innerHTML = pc + V.cho() + sx('Công cụ') + g4Html(cc); return; }   // chưa có dữ liệu: khung chờ đúng bố cục mới, không nháy bố cục cũ
       const cu = V.chup(), o = V.gom(), B5 = window.B4;
-      const con = o.n - o.d, sub = o.tre.length ? o.tre.length + ' việc quá hạn' : !con ? o.tai ? 'Đang tải việc của bạn' : (o.d ? 'Xuất sắc! Xong hết việc hôm nay' : o.off ? (st.records[S.me].nghi.lich ? 'OFF theo lịch' : 'Đã báo nghỉ') : '') : o.dau.cho ? o.dau.t + ' mở lúc ' + o.dau.cho : 'Tiếp theo: ' + o.dau.t;
+      const con = o.n - o.d, sub = o.tre.length ? o.tre.length + ' việc quá hạn' : !con ? o.tai ? 'Đang tải việc của bạn' : (o.d ? 'Xuất sắc! Xong hết việc hôm nay' : o.mo ? 'Việc báo cáo mở từ thứ 2, 28/12' : o.off ? (st.records[S.me].nghi.lich ? 'OFF theo lịch' : 'Đã báo nghỉ') : '') : o.dau.cho ? o.dau.t + ' mở lúc ' + o.dau.cho : 'Tiếp theo: ' + o.dau.t;
       ldChip(pcmTasks());
       const xs4 = TK.map(myTask).filter(x => x && x.cls !== 'off').map(x => x.cls === 'done').concat(pcmTasks().map(x => !!x.done)), rec4 = st.records[S.me] || {};
       const nv = B5 && B5.phan ? B5.phan() : {};
-      el.innerHTML = heroHtml(o.d, o.n, 'Hôm nay của bạn', o.off && !o.n ? 'Ngày nghỉ' : con ? 'Còn ' + con + ' việc' : o.tai ? 'Đang tải…' : o.n ? 'Đã xong hết' : 'Chưa có việc', sub, o.tre.length ? 'bad' : !con && o.d && !o.tai ? 'ok' : '', null) +
+      el.innerHTML = heroHtml(o.d, o.n, 'Hôm nay của bạn', o.mo && !o.n ? 'Làm quen app' : o.off && !o.n ? 'Ngày nghỉ' : con ? 'Còn ' + con + ' việc' : o.tai ? 'Đang tải…' : o.n ? 'Đã xong hết' : 'Chưa có việc', sub, o.tre.length ? 'bad' : !con && o.d && !o.tai ? 'ok' : '', null) +
         V.html(o) + V.mai(nv.mai) + sx('Công cụ') + g4Html(cc) + (ld ? sx('Leader') + g4Html(ld[2]) : '') +
         sx('Tháng này') + (nv.ev || '') + (window.UXFX && !rec4.nghi && xs4.length ? flameHtml(xs4.every(Boolean)) : '') + (nv.mon || '');
       if (lastDone !== null && o.d > lastDone && !con && !o.tai) setTimeout(() => { confetti(true); tone([[784, .15], [1046, .15], [1318, .15], [1568, .5, .22]]); }, 450);

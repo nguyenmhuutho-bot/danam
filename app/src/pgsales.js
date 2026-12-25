@@ -3,6 +3,7 @@
 // PG = tài khoản app được đánh dấu PG (kv pg_cfg) → chỉ nhập + xem của mình. ADMIN (cấp 2) xem hết + cài đặt. Bỏ PIN, bỏ NTFY.
 // Ca PG lấy từ Lịch làm việc của app (bảng llv_pg). Dữ liệu cũ chép 1 lần từ Sheet "Báo cáo bán hàng PG - ĐMX" (appImport).
 import { Ctx, nowInfo_, addDays_ } from './gas/core.js';
+import { chuaMo_ } from './gas/staff.js';
 import * as google from './google.js';
 
 const VER = 'app-1.0';
@@ -232,7 +233,7 @@ export function pgsRoute(H) {
   /** 15:00 & 19:00: nhắc PG có ca hôm nay (theo Lịch làm việc) mà chưa có đơn */
   async function cron(env) {
     const t = nowInfo_(), h = Math.floor(t.min / 60);
-    if (h !== 15 && h !== 19) return;
+    if ((h !== 15 && h !== 19) || chuaMo_(t.date)) return;
     const k = 'pgsnhac:' + t.date + ':' + h; if (await kvGet(env, k)) return;
     await kvSet(env, k, now());
     const P = await people(env), L = await lich(env, t.date, t.date);
@@ -260,7 +261,7 @@ export function pgsRoute(H) {
     const r = await env.DB.prepare('SELECT COUNT(DISTINCT ma) n, COALESCE(SUM(gia),0) g FROM pg_don WHERE day=?').bind(t.date).first();
     const co = new Set(((await env.DB.prepare('SELECT DISTINCT pg FROM pg_don WHERE day=?').bind(t.date).all()).results || []).map(x => x.pg));
     const ca = P.pgs.filter(n => caOf(L, t.date, n).tt === 'lam');
-    return { don: (r && r.n) || 0, tien: (r && r.g) || 0, ca: ca.length, co: ca, chua: ca.filter(n => !co.has(n)) };
+    return { don: (r && r.n) || 0, tien: (r && r.g) || 0, ca: ca.length, co: ca, mo: chuaMo_(t.date) ? 1 : 0, chua: chuaMo_(t.date) ? [] : ca.filter(n => !co.has(n)) };
   }
   return { route, cron, overview };
 }

@@ -6,6 +6,7 @@
 //  - Tuần đã qua: giữ nguyên (không bốc lại). Chỉ NV siêu thị (không tính PG).
 // Lưu: kv `pc:<thứ 2>` = { mxh: { 'YYYY-MM-DD': { n, cas, m (ADMIN chọn), note } }, img: [tên], at }
 import { nowInfo_, addDays_, Ctx } from './gas/core.js';
+import { chuaMo_ } from './gas/staff.js';
 import * as google from './google.js';
 import { rosterRange, rosterDay } from './roster.js';
 import { mondayOf, appNameOf } from './lich.js';
@@ -198,7 +199,7 @@ export function pcRoutes(H) {
       }
     });
     if (t.min >= 20 * 60 && t.min <= 22 * 60) await once('tmr', async () => {
-      const d2 = addDays_(t.date, 1);
+      const d2 = addDays_(t.date, 1); if (chuaMo_(d2)) return;
       for (const x of await dutiesOn(env, d2)) {
         if (x.k === 'mxh') await push(x, 'Ngày mai bạn là Leader ngày', 'Ngày ' + dm(d2) + ' bạn trực BCNB - MXH cả ngày, gửi báo cáo ở Cuối ca.');
         else if (mondayOf(d2) === d2) await push(x, 'Tuần sau bạn là Leader hình ảnh', 'Mỗi ngày đi làm tuần ' + dm(d2) + ' – ' + dm(addDays_(d2, 6)) + ': chụp 5 khu siêu thị, kiểm tra 8NTTT, gửi báo cáo ở Cuối ca.');

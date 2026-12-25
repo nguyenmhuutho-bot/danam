@@ -1,7 +1,7 @@
 // Bản 3.0: Thông báo (Đã xem / Hoàn tất, khẩn, hẹn giờ, mẫu tin, gửi theo ca), Giao việc, Góp ý, Ca làm việc, chuỗi ngày.
 import { gomInbox } from './gomtin.js';
 import { Ctx, nowInfo_, addDays_, noAccent, TASK_KEYS } from './gas/core.js';
-import { getConfig_ } from './gas/staff.js';
+import { getConfig_, chuaMo_ } from './gas/staff.js';
 import { tgSend_, lineSend_ } from './gas/auto.js';
 import * as google from './google.js';
 import { rosterDay, rosterRange, pickGroup } from './roster.js';
@@ -155,6 +155,7 @@ export function v3Routes(H) {
         if (set && set.has('nghi')) continue;           // ngày nghỉ: không tính, không đứt
         if (ro && ro.c === 'OFF' && !(set && TASK_KEYS.some(k => set.has(k)))) continue;   // OFF theo lịch
         if (ro && ro.c === 'ST' && set && TASK_KEYS.every(k => k === 'vesinh' || set.has(k))) { s++; continue; }   // ST khác: không cần vệ sinh
+        if (chuaMo_(d)) break;
         if (!set) { if (i <= 1) continue; break; }       // hôm qua chưa có dữ liệu: bỏ qua 1 ngày
         if (TASK_KEYS.every(k => set.has(k))) s++;
         else break;
