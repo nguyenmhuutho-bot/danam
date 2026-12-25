@@ -29,6 +29,7 @@ export function loiDan(o) {
   if (!o) return ''; const gui = x => 'Dạ, em gửi {a} ' + x + ' ạ.';
   if (o.doi) return 'Dạ, em gửi {a} danh sách và nhắn các bạn phản hồi ngay ạ.';
   if (o.k === 'doi') return 'Dạ, em nhắn ' + (o.ten && o.ten.length === 1 ? 'bạn' : 'các bạn') + ' phản hồi ngay ạ.';
+  if (o.k === 'tag') return 'Dạ, em nhắn ' + (Array.isArray(o.to) && o.to.length === 1 ? 'bạn' : 'các bạn') + ' ngay ạ.';
   if (o.k === 'loc') return gui(o.d === 'thang' ? 'doanh số tháng này' : o.d === 'qua' ? 'doanh số hôm qua' : o.d === 'nay' ? 'doanh số hôm nay' : 'doanh số ngày ' + String(o.d).slice(8) + '/' + String(o.d).slice(5, 7));
   if (o.k === 'mon') return gui('thi đua môn này'); if (o.k === 'nv') return gui(o.ten.length === 1 ? 'thông tin của ' + o.ten[0] : 'số của ' + o.ten.length + ' bạn');
   if (o.k === 'xem') return gui(MUC[o.cd] || 'thông tin'); if (o.k === 'dem') return 'Dạ, em kiểm tra rồi ạ.'; if (o.k === 'gt') return o.act === 'chua' && o.nhac ? 'Dạ, em nhắc lại các bạn ngay ạ.' : 'Dạ, em gửi {a} tình hình giải trình ạ.';

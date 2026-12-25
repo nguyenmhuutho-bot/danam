@@ -33,7 +33,7 @@ export async function post(X, args) {
   const by = X.me.staff || X.me.name || 'Quản lý';
   const r = await X.env.DB.prepare('INSERT INTO line_tb(day,n,hm,chat,by,byid,text,need,due,kind,at) SELECT ?1, COALESCE((SELECT MAX(n) FROM line_tb WHERE day=?1 AND chat=?3),0)+1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10 RETURNING id,n').bind(now.date, now.hm, X.chat, by, X.uid, content, JSON.stringify(need), due, kind, Date.now()).first();
   const t = { id: r.id, n: r.n, day: now.date, hm: now.hm, chat: X.chat, by, text: content, need, due, kind };
-  return X.reply([tbFlex(X, t)]);
+  X.vua = { tb: r.n, tbid: r.id }; return X.reply([tbFlex(X, t)]);
 }
 export function tbFlex(X, t) {
   const cfg = X.tb, action = X.cfg.liff && cfg.liffId ? { type: 'uri', label: 'Đã nắm', uri: 'https://liff.line.me/' + cfg.liffId + '?dn=' + t.id } : { type: 'postback', label: 'Đã nắm', data: 'dn=' + t.id, displayText: 'Đã nắm #' + t.n };
