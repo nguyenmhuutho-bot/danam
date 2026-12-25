@@ -8,6 +8,7 @@ import * as VP from './vp.js';
 import * as TB from './tb.js';
 import * as SO from './so.js';
 import { MO, HU } from './ai.js';
+import { huongDan } from './hd.js';
 import { rosterDay, pickGroup } from '../roster.js';
 import { maMap } from '../dash.js';
 import { addDays_ } from '../gas/core.js';
@@ -58,6 +59,7 @@ export async function lam(X, o, goc) {
   if (['xem', 'loc', 'mon', 'nv', 'dem', 'hoilai', 'ngoai', 'mo'].indexOf(o.k) >= 0 || o.k === 'lenh' && ['anh', 'fbxem', 'xemtb', 'trethang', 'anhvs', 'sovp', 'bangviec'].indexOf(o.key) >= 0 || o.k === 'gt' && ['chua', 'roi', 'ai', 'tre', 'tong'].indexOf(o.act) >= 0) X.chiXem = 1;   // chỉ xem thì không cần chữ [Thử]
   if (o.k === 'hoilai') return X.say(o.t);
   if (o.k === 'ngoai') return X.say(HU);
+  if (o.k === 'hd') return huongDan(X, o);
   if (o.k === 'mo') return X.reply([the({ t: 'LÀM TRONG APP', big: MO[o.m][0], sub: 'Việc này bot không làm trong LINE được', trong: 'Bấm nút dưới để mở đúng màn trong app.', btns: [{ l: 'Mở app', u: MO[o.m][1] }] }, X)]);
   if (o.k === 'gt') { if (o.act === 'ghi') return ghiLoi(X); return GT.hoi(X, o); }
   if (o.k === 'dem') { await X.nho({ k: 'xem', cd: 'vipham', ng: o.ten }); return VP.dem(X, o); }

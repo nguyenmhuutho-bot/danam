@@ -1,6 +1,7 @@
 // Bot LINE · hiểu câu nói tự nhiên bằng từ khoá (không đọc ghi dữ liệu, không gọi AI). Thử: node app/tools/thu-line.mjs
 // hieu(câu, {staff, tagged, now, ctx, gt}) → {k: 'xem'|'loc'|'mon'|'nv'|'doi'|'gt'|'lenh'|'gui'|'gan'|'duyet'|'nhac'|'huy'|'hoilai', …} hoặc null (nhờ AI đọc, xem ai.js).
 import { fold, norm, parseStaff, parseDue, findDay } from './core.js';
+import { hieuHd } from './hd.js';
 
 const GTW = '(?:giai trinh|phan hoi|tra loi|giai thich|bao cao lai|bao lai|rep)';
 /** Câu đòi trả lời */
@@ -107,6 +108,9 @@ export function hieu(raw, o) {
   const goc = t, s0 = norm(t).replace(/[,;!?]+/g, ' ').replace(/\s+/g, ' ').trim(); if (!s0) return null;
   const N = timTen(t, tagged, staff), co = N.ten.length > 0, doi1 = new RegExp(GTW).test(s0);
   const nhom = () => { const m = /\b(ca toi|ca chieu|ca sang|ca [1-6]|tat ca|ca (?:st|sieu thi|nhom|team)|moi nguoi|(?:dang )?trong ca)\b/.exec(s0); if (!m) return ''; const x = m[1]; return x === 'ca toi' || x === 'ca chieu' ? 'toi' : x === 'ca sang' ? 'sang' : /ca [1-6]/.test(x) ? 'ca' + x.slice(3) : /trong ca/.test(x) ? 'now' : 'all'; };
+
+  /* ---------- hướng dẫn cách làm (gửi hình từng bước) ---------- */
+  const hd = hieuHd(s0, N, nhom()); if (hd) return hd; if (ctx && ctx.k === 'hd' && s0.split(' ').length < 6) { const b = hieuHd('huong dan ' + s0, { ten: N.ten, con: N.con }, ''); if (b && b.bai) return Object.assign(b, { ten: N.ten.length ? N.ten : ctx.ng || [] }); }
 
   /* ---------- thông báo theo số, môn theo số, tài khoản ---------- */
   let tm;

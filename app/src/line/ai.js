@@ -4,6 +4,7 @@ import { norm, fold, dm, dueTxt, nm } from './core.js';
 import { timTen } from './tn.js';
 import { addDays_, dateLabel_ } from '../gas/core.js';
 import { HOI } from './so.js';
+import { HD } from './hd.js';
 
 /** Màn chỉ làm được trong app: bot gửi nút mở đúng màn */
 export const MO = { popup: ['In popup giá', '/#popup'], xepca: ['Xếp ca tự động', '/#xepca'], bg: ['Lập báo giá', '/#bg'], kiemke: ['Kiểm kê', '/#kk'], vpp: ['Đặt VPP', '/#vpp'], quyst: ['Quỹ siêu thị', '/#qst'], lich: ['Lịch làm việc', '/#lich'], phancong: ['Phân công', '/#pc'], baohanh: ['Bảo hành khách', '/#pbh'], toroi: ['Tờ rơi', '/#tr=ks'], cuoica: ['Cuối ca', '/#chotca'], camket: ['Cam kết', '/#camket'], snv: ['Sổ nhắc việc', '/#snv'], congno: ['Công nợ', '/#cn'], khach: ['Tin nhắn khách', '/#chat'], kehoach: ['Kế hoạch tháng', '/#kehoach'], vtb: ['VTB - CV QL', '/#vtb'], solieu: ['Số liệu', '/#db'], line: ['Cài đặt Bot LINE', '/#line'] };
@@ -38,6 +39,7 @@ ${Object.keys(HOI).map(k => '    ' + k + ': ' + HOI[k]).join('\n')}
 - thongbao: đăng thông báo cho cả nhóm LINE bấm Đã nắm, "nd", "han" nếu có
 - gan: gán đơn giao "ma" cho "ten"
 - duyet, tuchoi: duyệt hoặc từ chối đơn OFF / khiếu nại đang chờ ("muc": off | kn, "ten", "nd" là lý do từ chối, "so": mã khiếu nại)
+- huongdan: gửi hình hướng dẫn cách làm 1 việc trong app cho "ten" (bạn làm sai, chưa biết làm, quản lý bảo chỉ lại). muc: ${Object.keys(HD).map(k => k + ' ' + HD[k][0]).join(' | ')}
 - huy: gỡ việc bot vừa làm
 - mo: việc phải mở app mới làm được, "muc": ${Object.keys(MOT).map(k => k + ' ' + MOT[k]).join(' | ')}
 - hoi: thuộc việc bot làm được nhưng câu còn thiếu hoặc có 2 cách hiểu; "hoi" = 1 câu hỏi lại thật ngắn, không xưng hô
@@ -69,7 +71,7 @@ export function docAi(r, q, E) {
     const g = goc1(n); if (fq.indexOf(' ' + g + ' ') < 0) { la.push(x); continue; }
     if (E.staff.filter(y => goc1(y) === g).length > 1) return HL(T.err || 'Có nhiều bạn tên ' + x.replace(/\s*\(.*$/, '') + '. Ghi kèm 3 số cuối mã hoặc tag thẳng bạn đó.'); ten.push(n);
   }
-  const canTen = ['loi', 'nhacnho', 'giao', 'gui', 'gan', 'giaitrinh', 'nhac'].indexOf(v) >= 0; if (canTen && la.length) return HL('Chưa rõ "' + la.join(', ') + '" là bạn nào. Gõ lại tên hoặc tag thẳng bạn đó.');
+  const canTen = ['loi', 'nhacnho', 'giao', 'gui', 'gan', 'giaitrinh', 'nhac', 'huongdan'].indexOf(v) >= 0; if (canTen && la.length) return HL('Chưa rõ "' + la.join(', ') + '" là bạn nào. Gõ lại tên hoặc tag thẳng bạn đó.');
   /* nội dung: phải lấy từ câu */
   const nd = chuoi(r.nd, 1500), W = tu(nd), nguon = new Set(tu(q + ' ' + (C.nd || '') + ' ' + ((cho && cho.nd) || ''))), ndOk = W.length > 0 && W.filter(w => nguon.has(w)).length / W.length >= 0.7;
   /* hạn */
@@ -88,6 +90,7 @@ export function docAi(r, q, E) {
   };
   if (v === 'xem') return xem() || HL('Muốn xem mục nào? Nói "em làm được gì" để xem các mục.');
   if (v === 'loc') return loc() || HL('Lọc theo bao nhiêu phần trăm?');
+  if (v === 'huongdan') return co(HD, muc) ? { k: 'hd', bai: muc, ten, nhom, s: norm(HD[muc][0]) } : { k: 'hd', bai: '', ten, la: 1 };
   if (v === 'mo') return co(MO, muc) ? { k: 'mo', m: muc } : { k: 'ngoai' };
   if (v === 'giaitrinh') {
     if (ten.length) return { k: 'doi', ten, due, nd: ndOk ? nd : C.nd || q, so: 0 }; if (nhom) return { k: 'doi', nhom, due, nd: ndOk ? nd : q };
@@ -110,7 +113,7 @@ export const canBam = o => o.k === 'gui' ? !Array.isArray(o.to) || o.to.length >
 /** Câu có chữ ra lệnh mà từ khoá lại hiểu thành câu xem số → nên để AI đọc lại */
 export function ngo(t, o) {
   if (!o || ['xem', 'nv', 'loc'].indexOf(o.k) < 0) return false; const s = norm(t).replace(/tin nhan|nhan vien|khach nhan|nhan nhieu|nhan tin (cho|chua)/g, ' ');
-  return /\b(nhan|gui|dan|keu|nhac|bao|hoi|giuc|thuc) (giup |ho |dum |lai )?(anh |em |chi )?(cho |voi )?(may (dua|ban|em)|cac|ca|moi|tui|nhung|team|dua|ban|anh em)\b/.test(s) && !/gui (kiem quy|bao cao|so|lich|doanh)/.test(s) || /\b(tao|soan|dang|viet) (giup |cho )?(anh |chi )?(1 |mot |cai )*(tin|thong bao|bai)\b/.test(s) || /\b(pho bien|truyen dat|nhan nhu|loan bao|noi lai (cho|voi))\b/.test(s) || s.split(' ').length > 22;
+  return /\b(nhan|gui|dan|keu|nhac|bao|hoi|giuc|thuc) (giup |ho |dum |lai )?(anh |em |chi )?(cho |voi )?(may (dua|ban|em)|cac|ca|moi|tui|nhung|team|dua|ban|anh em)\b/.test(s) && !/gui (kiem quy|bao cao|so|lich|doanh)/.test(s) || /\b(tao|soan|dang|viet) (giup |cho )?(anh |chi )?(1 |mot |cai )*(tin|thong bao|bai)\b/.test(s) || /\b(pho bien|truyen dat|nhan nhu|loan bao|noi lai (cho|voi))\b/.test(s) || /\b(huong dan|(chi|bay|day) (lai|cho|giup|dum))\b/.test(s) || s.split(' ').length > 22;
 }
 export const HU = 'Việc này ngoài app, bot không làm được. Bot chỉ xem số, nhắc, giao việc, thông báo trong app của siêu thị. Nói "em làm được gì" để xem hết.';
 
