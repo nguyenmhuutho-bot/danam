@@ -150,7 +150,7 @@ async function ganDon(X, o) {
 }
 async function theDuyet(X) {
   const L = await choDuyet(X); if (!L.length) return X.say('Không có đơn nào chờ duyệt.');
-  const c = L.slice(0, 10).map(x => the({ t: x.t.toUpperCase(), big: x.n, sub: x.loai === 'off' ? 'Chưa đạt 100% nên cần duyệt' : '', note: x.s || 'Duyệt thì bạn được nghỉ ngày này, từ chối thì đi làm bình thường.', trong: ' ', btns: x.loai === 'off' ? [{ l: 'Duyệt', h: 'duyệt ' + x.h }, { l: 'Từ chối', h: 'từ chối ' + x.h }] : [{ l: 'Chấp nhận', h: 'duyệt ' + x.h }, { l: 'Xem trong app', u: '/#vp' }] }, X));
+  const c = L.slice(0, 10).map(x => the({ t: x.t.toUpperCase(), big: x.n, sub: x.loai === 'off' ? 'Chưa đạt 100% nên cần duyệt' : '', note: x.s || 'Duyệt thì bạn được nghỉ ngày này, từ chối thì đi làm bình thường.', rows: [], trong: 'Tag bot ghi: "duyệt ' + x.h + '" hoặc "từ chối ' + x.h + (x.loai === 'off' ? '"' : ': lý do"') + '.' }, X));
   if (c.length === 1) return X.reply(c); return X.reply([Object.assign({}, c[0], { altText: L.length + ' đơn chờ duyệt', contents: { type: 'carousel', contents: c.map(m => m.contents) } })]);
 }
 async function duyet(X, o) {

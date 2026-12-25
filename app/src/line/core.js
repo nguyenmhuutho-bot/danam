@@ -168,8 +168,6 @@ export function locTag(msg, mem, names) {
   const m = Object.assign({}, msg, { text, substitution: subs }); FALLBACK.set(m, FALLBACK.get(msg)); return m;
 }
 
-/** Nút / dòng bấm: gửi 1 câu nói cho bot qua postback */
-export const hoi = (label, cau) => ({ type: 'postback', label: String(label).slice(0, 20), data: 'h=' + String(cau).slice(0, 280), displayText: String(cau).slice(0, 280) });
 
 /* ---------- thẻ Flex: card = {title, sub, color, rows:[{cols:[{t,flex,align,c,b,size}]}|{note,c}|{sep}], foot, btns} ---------- */
 export const fxText = (t, o) => Object.assign({ type: 'text', text: String(t == null || t === '' ? ' ' : t).slice(0, 2000), wrap: true, size: 'sm', color: C.ink }, o || {});
@@ -185,7 +183,7 @@ export function bubble(card) {
     header: { type: 'box', layout: 'vertical', ...(card.color && card.color !== C.navy ? { backgroundColor: card.color } : { background: { type: 'linearGradient', angle: '135deg', startColor: '#0B1B3F', endColor: '#1F4080' } }), paddingAll: '10px', contents: [fxText(card.title, { color: '#ffffff', weight: 'bold', size: '13px' })].concat(card.sub ? [fxText(card.sub, { color: '#E2E8F0', size: '10.5px', margin: '1px' })] : []) },
     body: { type: 'box', layout: 'vertical', paddingAll: '10px', spacing: 'none', contents: (card.rows.length ? card.rows : [{ note: 'Chưa có dữ liệu.' }]).slice(0, 90).map(fxRow) }
   };
-  const f = (card.btns || []).map(x => ({ type: 'button', style: x.main ? 'primary' : 'secondary', height: 'sm', flex: 1, action: x.action || hoi(x.label, x.h) })).map((x, i) => (card.btns[i].main ? Object.assign(x, { color: C.navy }) : x));
+  const f = (card.btns || []).filter(x => x.action).map(x => ({ type: 'button', style: 'primary', height: 'sm', flex: 1, color: C.navy, action: x.action }));   // chỉ còn nút Đã nắm, không có nút ra lệnh
   const foot = card.foot ? [fxText(card.foot, { size: 'xxs', color: C.mut, align: 'center' })] : [];
   if (f.length || foot.length) b.footer = { type: 'box', layout: 'vertical', spacing: '5px', paddingAll: '8px', contents: (f.length ? [{ type: 'box', layout: 'horizontal', spacing: 'sm', contents: f }] : []).concat(foot) };
   return b;
