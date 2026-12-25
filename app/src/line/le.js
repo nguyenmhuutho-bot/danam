@@ -5,7 +5,7 @@ const ICON = /^(?:[\p{Extended_Pictographic}\u2139\uFE0F\u200D]+\s*)+/u, HOI = /
 
 /** Câu đơn của bot → câu lễ phép. loi = câu mở đầu khi phần sau là danh sách hoặc tin tag nhân viên */
 export function lePhep(t, a, staff, loi, giuBot) {
-  t = String(t || ''); a = a || 'anh'; const g = s => s.replace(/\{a\}/g, a), dau = g(loi || 'Dạ, em gửi {a} ạ.');
+  t = String(t || ''); a = a || 'Anh'; const g = s => s.replace(/\{a\}/g, a), dau = g(loi || 'Dạ, em gửi {a} ạ.');
   const em = s => giuBot ? s : s.replace(/(?<!tag )(?<![\p{L}\d])([Bb])ot(?![\p{L}\d])(?! LINE)/gu, (m, b) => b === 'B' ? 'Em' : 'em');
   const A = s => s.replace(/(^|[.?!:]\s)Anh (?=\p{L})/gu, (m, x) => x + a[0].toUpperCase() + a.slice(1) + ' ');
   const i0 = t.indexOf('\n'), d1 = i0 < 0 ? t : t.slice(0, i0);
@@ -15,7 +15,7 @@ export function lePhep(t, a, staff, loi, giuBot) {
   const m = /^([\s\S]*?)([.?!]+)(?=\s|$)/.exec(t), nl = t.indexOf('\n'); let c = m && (nl < 0 || m[0].length <= nl) ? m[1] : nl < 0 ? t : t.slice(0, nl), q = m && c === m[1] ? m[2] : '', con = t.slice(c.length + q.length);
   if (/^ví dụ:/i.test(c)) return 'Dạ, ' + a + ' nói theo mẫu này giúp em ạ. ' + em(t);
   const ten = (staff || []).some(n => { const k = n.replace(/\s*\(.*$/, ''); return c === k || c.startsWith(k + ' ') || c.startsWith(k + ',') || c.startsWith(k + ':'); });
-  const thuong = s => ten || /^\p{Lu}{2}|^\p{Lu}[\s.]|^(Event|Realtime|Dashboard|App|Facebook|Zalo|Gemini)/u.test(s) ? s : s[0].toLowerCase() + s.slice(1);
+  const thuong = s => ten || s.startsWith(a + ' ') || /^\p{Lu}{2}|^\p{Lu}[\s.]|^(Event|Realtime|Dashboard|App|Facebook|Zalo|Gemini)/u.test(s) ? s : s[0].toLowerCase() + s.slice(1);
   if (/\?/.test(q) && /^hồ sơ\s/i.test(c)) c = a + ' muốn xem ' + thuong(c); else if (/\?/.test(q) && HOI.test(c)) c = a + ' muốn ' + thuong(c); else if (/\?/.test(q) && /^(muốn|cần)\s/i.test(c)) c = a + ' ' + thuong(c);
   else if (/^(đã(?! quá)|vừa|chưa (gán|rõ|hiểu|thấy)|không (thấy|có (đơn|việc|yêu cầu|biên bản)))(?!\p{L})/iu.test(c)) c = 'em ' + thuong(c).replace(/^không có/, 'kiểm tra thì không có'); else if (/^thiếu\s/i.test(c)) c = 'em còn ' + thuong(c); else c = thuong(c);
   // câu sau là lời chỉ cách làm: "Nói …" → "Anh nói …"

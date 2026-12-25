@@ -67,7 +67,7 @@ export function lineRoutes(H) {
     });
     X.vpRows = o => vpRows_({ rows: (s, q) => G.rows(X.VP, q) }, o);
     // cách gọi người đang ra lệnh: chủ app = anh, trưởng ca = anh/chị; đổi ở kv line_cfg.xung {tên: 'anh'}
-    X.a = (cfg.xung || {})[X.me.staff] || (X.me.perm && ql.indexOf(X.me.staff) < 0 && nv.indexOf(X.me.staff) < 0 ? 'anh' : 'anh/chị');
+    X.a = (cfg.xung || {})[X.me.staff] || (X.me.perm && ql.indexOf(X.me.staff) < 0 && nv.indexOf(X.me.staff) < 0 ? 'Anh' : 'Anh/Chị'); X.a = X.a[0].toUpperCase() + X.a.slice(1);   // anh dặn 25/12: chữ Anh luôn viết hoa
     X.reply = async (msgs, quick) => {
       if (X.sent) return { ok: false }; X.sent = 1; msgs = msgs.filter(Boolean);
       // nói với quản lý: thẻ, hình luôn có 1 câu mở đầu; truoc = câu xin lỗi khi vừa được dạy lại
