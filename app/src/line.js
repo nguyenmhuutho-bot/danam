@@ -17,6 +17,8 @@ import { the, vong } from './line/the.js';
 import * as AI from './line/ai.js';
 import * as GT from './line/gt.js';
 import { timMon } from './line/xem.js';
+import * as DOC from './line/doc.js';
+import * as DE from './line/de.js';
 import { docMa } from './line/token.js';
 import { lam, gan1, docCtx, luuCtx, huy, TEN_CA } from './line/lam.js';
 import { lePhep } from './line/le.js';
@@ -89,7 +91,7 @@ export function lineRoutes(H) {
 
   /** Lệnh dấu # đã bỏ (anh chốt 25/12). Chỉ còn nút trên thẻ cũ gửi '#nv Tên', '#ctnv 3'; ai tag bot mà quen tay gõ # thì bỏ dấu đi, hiểu như câu thường */
   const boThang = t => String(t).trim().replace(/^[#＃]\s*(nv|hoso)(?=\s|$)/i, 'hồ sơ').replace(/^[#＃]\s*vipham(?=\s|$)/i, 'sổ vi phạm').replace(/^[#＃]\s*baocao(?=\s|$)/i, 'bảng việc hằng ngày').replace(/^[#＃]\s*ctnv(?=\s+\d)/i, 'thi đua môn số').replace(/^[#＃]\s*ctnv(?=\s|$)/i, 'thi đua chi tiết').replace(/^[#＃]\s*(?=\d)/, 'thông báo ').replace(/^[#＃]+\s*/, '');
-  const HELP = 'Dạ, bot làm được mấy việc này ạ. Chỉ cần tag bot rồi nói bình thường:\n\nXem số: "có gì cần xử lý" · "ai giữ tiền" · "công nợ" · "doanh số hôm nay" · "ảnh realtime" · "thi đua chi tiết" · "so tuần này với tuần trước" · "Vũ hôm nay sao rồi" · "hồ sơ Vũ"\n\nPhân tích số: "hôm nay còn thiếu bao nhiêu" · "Vũ cần bán bao nhiêu mỗi ngày" · "tối nay dự kiến được bao nhiêu" · "môn nào cần đẩy" · "Vũ yếu môn nào" · "ngành hàng hôm nay" · "ngành nào yếu tháng này" · "hôm nay so với hôm qua" · "so Vũ với Linh" · "tuần này ai bán nhiều nhất" · "3 ngày qua ai thấp nhất"\n\nXem việc: "lịch mai" · "việc đang chờ" · "khách hẹn chưa gọi" · "việc định kỳ ai chưa làm" · "mai ai trực MXH" · "bài share hôm nay" · "tương tác tuần"\n\nĐòi giải trình: "ai dưới 80% phản hồi cho anh" · "ai chưa giải trình?"\n\nGhi lỗi: "ghi lỗi Vũ quên lau quầy" · "vi phạm tuần này" · "xoá lỗi 12"\n\nGiao việc: "giao Linh lau kính trước 18h" · "Linh xong việc rồi"\n\nNhắc, gửi: "nhắc nộp tiền" · "gửi ca tối: 21h họp nhanh"\n\nHướng dẫn bằng hình: "hướng dẫn lại Vũ cách làm Báo giá" · "có những mục hướng dẫn nào"\n\nThông báo có nút Đã nắm: "tạo thông báo: nội dung, hạn 17h" · "ai chưa nắm" · "thông báo 1" · "xoá thông báo 2"\n\nDuyệt, gán, quét: "đơn chờ duyệt" · "gán 688575 cho Vũ" · "quét lại quỹ"\n\nDạy bot: "sai rồi, ý anh là thông báo" · "nhớ nhé, chốt sổ là kiểm quỹ" · "em đã học gì" · "quên câu 3"\n\nLỡ tay: "huỷ". Câu lạ bot tự đọc hiểu, gửi nhiều người thì bot cho xem trước, tag bot ghi "ok" mới gửi.';
+  const HELP = 'Dạ, bot làm được mấy việc này ạ. Chỉ cần tag bot rồi nói bình thường:\n\nXem số: "có gì cần xử lý" · "ai giữ tiền" · "công nợ" · "doanh số hôm nay" · "ảnh realtime" · "thi đua chi tiết" · "so tuần này với tuần trước" · "Vũ hôm nay sao rồi" · "hồ sơ Vũ"\n\nPhân tích số: "hôm nay còn thiếu bao nhiêu" · "Vũ cần bán bao nhiêu mỗi ngày" · "tối nay dự kiến được bao nhiêu" · "môn nào cần đẩy" · "Vũ yếu môn nào" · "ngành hàng hôm nay" · "ngành nào yếu tháng này" · "hôm nay so với hôm qua" · "so Vũ với Linh" · "tuần này ai bán nhiều nhất" · "3 ngày qua ai thấp nhất"\n\nXem việc: "lịch mai" · "việc đang chờ" · "khách hẹn chưa gọi" · "việc định kỳ ai chưa làm" · "mai ai trực MXH" · "bài share hôm nay" · "tương tác tuần"\n\nĐòi giải trình: "ai dưới 80% phản hồi cho anh" · "ai chưa giải trình?"\n\nGhi lỗi: "ghi lỗi Vũ quên lau quầy" · "vi phạm tuần này" · "xoá lỗi 12"\n\nGiao việc: "giao Linh lau kính trước 18h" · "Linh xong việc rồi"\n\nGọi, nhắc, gửi: "tag ca chiều dọn rạp" · "nhắc nộp tiền" · "gửi ca tối: 21h họp nhanh"\n\nHướng dẫn bằng hình: "hướng dẫn lại Vũ cách làm Báo giá" · "có những mục hướng dẫn nào"\n\nThông báo có nút Đã nắm: "tạo thông báo: nội dung, hạn 17h" · "ai chưa nắm" · "thông báo 1" · "xoá thông báo 2"\n\nDuyệt, gán, quét: "đơn chờ duyệt" · "gán 688575 cho Vũ" · "quét lại quỹ"\n\nDạy bot: "sai rồi, ý anh là thông báo" · "nhớ nhé, chốt sổ là kiểm quỹ" · "em đã học gì" · "quên câu 3"\n\nLỡ tay: "huỷ". Cứ nói bình thường, bot đọc cả câu rồi làm luôn.';
   const NVGOI = 'Bot chỉ nhận lệnh của quản lý. Việc của bạn thì tag bot ghi: "em xong" (gửi kèm ảnh), "nộp biên bản" hoặc "việc của em". Xem số, xem lịch thì mở app nhé.';
   const toi = X => X.say('👤 ' + (X.me.name || 'Bạn') + '\nNhân viên: ' + (X.me.staff ? X.me.staff + ' ✅' : 'chưa ghép, nhờ quản lý ghép trong app') + '\nQuyền ra lệnh: ' + (X.me.perm ? 'có ✅' : 'không'));
 
@@ -173,7 +175,7 @@ export function lineRoutes(H) {
     try { await lam(X, o, goc); } catch (e) { if (!e || !(e.status || e instanceof UserErr)) throw e; await X.say(e.message); }
     await luuCtx(X); if (X.err) console.error('line noi: ' + X.err); return true;
   }
-  /** Câu nói tự nhiên: nhận bằng từ khoá trước, câu lạ nhờ AI chọn việc rồi kiểm lại (ai.js); AI đoán gửi cho nhiều người thì phải bấm Gửi */
+  /** Câu nói tự nhiên: nhận bằng từ khoá trước, câu lạ nhờ AI chọn việc rồi kiểm lại (ai.js); AI đoán xong là làm luôn, không hỏi lại */
   async function noi(X, text) {
     // chỉ quản lý được ra lệnh, hỏi số (anh chốt 25/12). NV đi đường nhanVien(); tới đây chỉ khi NV bấm nút trên thẻ
     if (!X.me.perm) return await X.once('nvtag:' + X.chat + ':' + X.uid, 600) ? null : X.help0();
@@ -206,15 +208,15 @@ export function lineRoutes(H) {
     if (gn && gn.d === 1 && !X.tagged.length) { const g = hieu(gn.x.la, { staff: X.staff, tagged: [], now: X.now }); if (g && ['xem', 'loc', 'mon'].indexOf(g.k) >= 0 && !g.doi && !AI.ngo(gn.x.la, g)) return chay(X, g, t); }
     const sua = moi && /^((a|ah|uh|u|thoi|khoan|the|em|ma|ok) )*(bo|khoi|tru|them|doi|sua|chi|thay|ghi them|gui them|khong gui|dung gui|gui (ca|cho))\b/.test(sc);   // đang chờ bấm Gửi mà nói thêm = sửa tin đó
     const noiTiep = hoi && !moi && t.split(/\s+/).length <= 12 && (!o || ['nv', 'hoilai'].indexOf(o.k) >= 0), cau = noiTiep ? hoi.q + '\n(Bot hỏi lại: ' + hoi.h + '; trả lời: ' + (t || X.tagged.join(', ')) + ')' : t;
-    if (o && !sua && !noiTiep && !gn && !AI.ngo(t, o)) return t2 && AI.canBam(o) ? xemTruoc(X, o) : chay(X, o, t);
-    const A = await AI.hieuAi(X, cau, ctx, gt.length > 0, moi ? cho.o : null); if (A.loi || !A.o) { if (o && !sua && !(gn && gn.d === 1)) return t2 && AI.canBam(o) ? xemTruoc(X, o) : chay(X, o, t); await ghiLa(X.env, t, A.loi ? 'AI lỗi' : 'không rõ'); X.chiXem = 1; await X.say('Bot chưa hiểu câu này. Thử nói: "có gì cần xử lý", "ai giữ tiền", "ai dưới 80%". Nói "em làm được gì" để xem hết.'); return luuCtx(X); }
-    o = A.o; await ghiLa(X.env, t, o); if (!AI.canBam(o)) return chay(X, o, o.k === 'hoilai' && noiTiep ? hoi.q + '\n' + t : t);
+    if (!sua && !noiTiep && !gn && DOC.chac(t, o, X.tagged, X.staff)) { await ghiLa(X.env, t, o, 1); return t2 && AI.canBam(o) ? xemTruoc(X, o) : chay(X, o, t); }
+    const A = await DOC.docCau(X, cau, o, ctx, gt.length > 0, moi ? cho.o : null); if (!A.o) { await ghiLa(X.env, t, A.loi ? 'AI lỗi' : 'không rõ'); X.chiXem = 1; await X.say('Bot chưa hiểu câu này. Thử nói: "có gì cần xử lý", "ai giữ tiền", "ai dưới 80%". Nói "em làm được gì" để xem hết.'); return luuCtx(X); }
+    o = A.o; await ghiLa(X.env, t, o, A.ai ? 2 : 3); if (!AI.canBam(o)) return chay(X, o, o.k === 'hoilai' && noiTiep ? hoi.q + '\n' + t : t);
     return xemTruoc(X, o);
   }
   async function xemTruoc(X, o) {
     const id = Math.random().toString(36).slice(2, 6).padEnd(4, '0'); X.ctxMoi.cho = { id, o, at: now(), kt: X.kotag ? 1 : 0 }; X.loi = 'Dạ, {a} xem giúp em nội dung, đúng ý thì ghi "ok" để em gửi ạ.'; X.chiXem = 1; await X.reply([the(AI.theCho(X, o, id, TEN_CA), X)]); return luuCtx(X);
   }
-  /** Quản lý dạy bot (hoc.js). Chỉ học cách hiểu câu, việc gửi nhiều người vẫn hiện Xem trước */
+  /** Quản lý dạy bot (hoc.js). Chỉ học cách hiểu câu, không tự thêm việc mới */
   async function dayBot(X, d, L, ctx) {
     X.chiXem = 1; const by = X.me.staff || X.me.name || '', luu = x => { const M = HOC.them(L, Object.assign({ by, at: now() }, x)); return M ? kvSet(X.env, 'line_hoc', M).then(() => 1) : 0; }, day = 'Đã học đủ ' + HOC.HOC_MAX + ' câu. Bỏ bớt ở app › Menu › BOT › Bot LINE › Dạy bot rồi dạy thêm.';
     if (d.k === 'ds') return X.say(L.length ? 'Đã học ' + L.length + ' câu.\n' + L.slice(-25).map(x => x.id + '. "' + short(x.q.replace(/\s+/g, ' '), 60) + '" là ' + short(x.la, 60)).join('\n') + '\nBỏ câu nào thì tag bot ghi "quên câu ' + L[L.length - 1].id + '".' : 'Chưa được dạy câu nào. Ví dụ: "nhớ nhé, chốt sổ là kiểm quỹ", hoặc khi bot hiểu sai thì ghi "sai rồi, ý anh là…".');
@@ -252,8 +254,8 @@ export function lineRoutes(H) {
   }
   /** Sổ tin LINE từ chối (kv line_loi, 20 lần gần nhất): bot im thì đọc ở đây trước */
   async function ghiLoi(env, chat, r) { const L = (await kvGet(env, 'line_loi')) || []; L.push({ at: now(), c: String(chat).slice(-6), code: r.code, m: String(r.msg || '').slice(0, 300) }); await kvSet(env, 'line_loi', L.slice(-20)); }
-  /** Sổ câu lạ (kv line_la, 60 câu gần nhất, đã che số) để dạy thêm từ khoá */
-  async function ghiLa(env, q, kq) { try { const L = (await kvGet(env, 'line_la')) || []; L.push({ at: now(), q: AI.che(q).s.slice(0, 300), kq }); await kvSet(env, 'line_la', L.slice(-60)); } catch (e) { console.warn('line_la', e && e.message); } }
+  /** Sổ câu quản lý nói với bot (kv line_la, 300 câu gần nhất, đã che số): m = 1 từ khoá làm ngay · 2 AI đọc · 3 AI lỗi nên theo từ khoá. Đọc để biết câu nào hiểu sai mà sửa */
+  async function ghiLa(env, q, kq, m) { try { const L = (await kvGet(env, 'line_la')) || []; L.push({ at: now(), q: AI.che(q).s.slice(0, 300), kq: kq && typeof kq === 'object' ? Object.assign({}, kq, { r: undefined }) : kq, m: m || 0 }); await kvSet(env, 'line_la', L.slice(-300)); } catch (e) { console.warn('line_la', e && e.message); } }
 
   /** Người / nhóm mới: lấy tên từ LINE, nhớ là thành viên. Mỗi người 6 tiếng ghi 1 lần. */
   async function seen(env, sec, B, src, chat, uid) {
@@ -440,6 +442,8 @@ export function lineRoutes(H) {
     'GET /api/line/vong': async (env, req, url) => new Response(await vong(url.searchParams.get('p'), url.searchParams.get('c')), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=31536000, immutable' } }),
     _hook: hook,
     _cron: cron,
+    /** Mỗi phút: tự chấm bộ câu thử bằng AI thật khi đổi bản (de.js) */
+    _cham: env => DE.cham(env, H),
     _clean: async env => { const d = new Date(now() + 252e5 - 400 * 864e5).toISOString().slice(0, 10); await env.DB.batch([env.DB.prepare('DELETE FROM line_tam WHERE het<?').bind(now()), env.DB.prepare('DELETE FROM line_tt WHERE day<?').bind(d), env.DB.prepare('DELETE FROM line_dn WHERE tb IN (SELECT id FROM line_tb WHERE day<?)').bind(d), env.DB.prepare('DELETE FROM line_tb WHERE day<?').bind(d), env.DB.prepare('DELETE FROM line_gtn WHERE gt IN (SELECT id FROM line_gt WHERE at<?)').bind(now() - 90 * 864e5), env.DB.prepare('DELETE FROM line_gt WHERE at<?').bind(now() - 90 * 864e5), env.DB.prepare('DELETE FROM line_bc WHERE day<?').bind(d)]); },
     _handle: handle
   };

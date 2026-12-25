@@ -1,5 +1,5 @@
 // Bot LINE · hiểu câu nói tự nhiên bằng từ khoá (không đọc ghi dữ liệu, không gọi AI). Thử: node app/tools/thu-line.mjs
-// hieu(câu, {staff, tagged, now, ctx, gt}) → {k: 'xem'|'loc'|'mon'|'nv'|'doi'|'gt'|'lenh'|'gui'|'gan'|'duyet'|'nhac'|'huy'|'hoilai', …} hoặc null (nhờ AI đọc, xem ai.js).
+// hieu(câu, {staff, tagged, now, ctx, gt}) → {k: 'xem'|'loc'|'mon'|'nv'|'doi'|'gt'|'lenh'|'gui'|'tag'|'gan'|'duyet'|'nhac'|'huy'|'hoilai', …} hoặc null (nhờ AI đọc, xem ai.js).
 import { fold, norm, parseStaff, parseDue, findDay } from './core.js';
 import { hieuHd } from './hd.js';
 import { hieuSo } from './pt.js';
@@ -13,7 +13,7 @@ const DAU = /^(noi|cho|bao)\s+(cho\s+)?(anh|chi|em|toi)\s+(nghe|biet|xem|ro|hoi)
 const DEM = /^(?:(?:bot|em|e|ban)\s+(?:oi\s*)?[,:]?\s*)+|^(?:hey|alo|ê)\s+/;
 const DUOI = /(?:\s+(?:giup|dum|gium|ho)(?:\s+(?:anh|chi|em|a|e))?|\s+cho\s+(?:anh|chi|em)|\s+(?:nhe|nha|nhi|voi|di em|em oi|em|a|ạ|di))+$/;
 /** Chữ dễ nhầm với tên người khi gõ không dấu / trùng chữ */
-const NHAM = /^(ly do|danh sach|danh gia|thu ngan|thu may|thu [2-7]\b|thu (hai|ba|tu|nam|sau|bay)\b|thu tien|thu no|lan (nay|truoc|sau|dau)|an toan|nhi dong|hoa don|vinh danh|hien (tai|nay|dang|gio)|ha gia|minh (la|hoi|can)|phuc vu|chi (tiet|tieu)|binh (luan|thuong)|hanh (dong|chinh)|chau a|ngan hang|tu van|hong biet|linh kien|linh dong|linh hoat)/;
+const NHAM = /^(ly do|danh sach|danh gia\b|thu ngan|thu may|thu [2-7]\b|thu (hai|ba|tu|nam|sau|bay)\b|thu tien|thu no|lan (nay|truoc|sau|dau)|an toan|nhi dong|hoa don|vinh danh|hien (tai|nay|dang|gio)|ha gia|minh (la|hoi|can)|phuc vu|chi (tiet|tieu)|binh (luan|thuong)|hanh (dong|chinh)|chau a|ngan hang|tu van|hong biet|linh kien|linh dong|linh hoat)/;
 
 /** Tên nhân viên nằm ở bất kỳ đâu trong câu → {ten: [], con: phần chữ còn lại, err} */
 export function timTen(text, tagged, staff) {
@@ -150,6 +150,13 @@ export function hieu(raw, o) {
   const lenh = (key, args) => { const d = catDoi(args, now, true); return { k: 'lenh', key, args: d.rest, doi: d.doi, due: d.due }; };
   if ((m = sau(/^(xoa|huy|go|bo)\s+(ghi nhan\s+)?(loi|vi pham|bien ban)(\s+(cua|cho|so))?\s*/)) !== null) return { k: 'lenh', key: 'xoaloi', args: m };
   if ((m = sau(/^(ghi nhan|ghi|phat|bat)\s+(xlkl|xu ly ky luat|bien ban)(\s+cho)?\s*/)) !== null) return lenh('xlkl', m);
+  // "tag giúp anh ca chiều dọn rạp" · "gọi Vũ, Linh ra quầy": tag tên trong nhóm kèm lời nhắn
+  if (!doi1 && (m = sau(/^(tag|goi|keu)(\s+(ten|giup|ho|dum|anh|chi|em|cho|cac ban|may ban|may dua|nhung ban|tat ca(?= ca )|nhan vien|nguoi))*\s+/)) !== null) {
+    const g = /^(ca toi|ca chieu|ca sang|ca [1-6]|tat ca( moi nguoi| nhan vien)?|ca (st|sieu thi|nhom|team|nha)|moi nguoi|(dang )?trong ca|pg)(?![a-z])( (hom nay|nay))?\s*[:,\-–]?\s*/.exec(fold(m)), nd = x => x.replace(/^[\s:,\-–]+/, '').replace(/^(là|nói|nhắc|bảo|rằng|để|vào|lại)(\s+là)?\s+/i, '').trim();
+    if (g) { const x = g[1], to = x === 'ca toi' || x === 'ca chieu' ? 'toi' : x === 'ca sang' ? 'sang' : /^ca [1-6]$/.test(x) ? 'ca' + x.slice(3) : /trong ca/.test(x) ? 'now' : x === 'pg' ? 'pg' : 'all'; return { k: 'tag', to, nd: nd(m.slice(g[0].length)) }; }
+    if (tagged.length) return { k: 'tag', to: N.ten, nd: nd(m) };
+    const p = co ? tenDau(m, staff) : null; if (p) return { k: 'tag', to: p.ten, nd: nd(p.con) };
+  }
   if ((m = sau(/^(ghi nhan nhac nho|ghi nhac nho|nhac nho)(\s+cho)?\s*/)) !== null && (co || !m)) return lenh('nhac', m);
   if ((m = sau(/^(ghi nhan|ghi|phat|bat)\s+(loi|vi pham)(\s+cho)?\s*/)) !== null && !/^(gi|nao)\b/.test(norm(m))) return lenh('loi', m);
   if (co && (m = sau(/^(ghi nhan|ghi|phat)(\s+cho)?\s+/)) !== null) return lenh(/\b(tre|muon)\b/.test(s0) ? 'tre' : 'loi', m.replace(/\s+lỗi\s+/i, ' '));
@@ -291,7 +298,7 @@ function loiTen(t, N, tagged, staff) {
 /** Tên ở đầu câu (1 hoặc nhiều, cách nhau dấu phẩy / và) → {ten, con} */
 function tenDau(t, staff) {
   const ten = []; let r = t;
-  for (let i = 0; i < 15; i++) { const p = parseStaff(r.replace(/^([^\s:]+(?:\s+\(?\d+\)?)?):/, '$1 '), null, staff); if (p.err) break; ten.push(p.staff); r = p.content; const m = /^(,|\+|&|và\s|va\s)\s*/i.exec(r); if (!m || parseStaff(r.slice(m[0].length).replace(/^([^\s:]+):/, '$1 '), null, staff).err) break; r = r.slice(m[0].length); }
+  for (let i = 0; i < 15; i++) { const p = parseStaff(r.replace(/^([^\s:]+(?:\s+\(?\d+\)?)?):/, '$1 '), null, staff); if (p.err) break; ten.push(p.staff); r = p.content; const m = /^(,|\+|&|và\s|va\s|với\s|voi\s)\s*/i.exec(r); if (!m || parseStaff(r.slice(m[0].length).replace(/^([^\s:]+):/, '$1 '), null, staff).err) break; r = r.slice(m[0].length); }
   return ten.length ? { ten: [...new Set(ten)], con: r.replace(/^[\s:,\-–]+/, '') } : null;
 }
 /** Câu hỏi gốc bỏ tên ở đầu: "Vũ sao thấp vậy" → "sao thấp vậy" */

@@ -79,7 +79,8 @@ export async function lam(X, o, goc) {
   if (o.k === 'xem') return xem(X, o);
   if (o.k === 'lenh') { if (o.tg) X.tagged = o.tg; return lenh(X, o); }
   if (o.k === 'nhac') return nhac(X, o);
-  if (o.k === 'gui') return gui(X, o);
+  if (o.k === 'tag' && !X.rieng) return tagNhom(X, o);
+  if (o.k === 'gui' || o.k === 'tag') return gui(X, o);
   if (o.k === 'gan') return ganDon(X, o);
   if (o.k === 'duyet') return duyet(X, o);
   if (o.k === 'huy') return huy(X);
@@ -134,6 +135,12 @@ async function nhac(X, o) {
   if (K.api && !X.test) await K.api(ai).catch(e => console.warn('nhac', e && e.message)); else for (const n of ai.slice(0, 40)) await guiApp(X, n, 'Quản lý nhắc: ' + nd, loi[n] ? 'Bạn ' + loi[n] + '.' : 'Vào app làm giúp nhé.', K.kind || 'rem', K.url || '/');
   X.vua = { gui: 1 }; return X.tag('Đã nhắc qua app. Các bạn ' + nd + ' giúp nhé:\n' + ai.map(n => nm(n) + (loi[n] ? ': ' + loi[n] : '')).join('\n'));
 }
+/** tag ca chiều dọn rạp: gọi tên trong nhóm kèm lời nhắn, không gửi thông báo app */
+async function tagNhom(X, o) {
+  const nhom = !Array.isArray(o.to), ai = nhom ? await nhomNguoi(X, o.to) : o.to, nd = String(o.nd || '').trim(); if (!ai.length) return X.say('Hôm nay không có ai thuộc ' + TEN_CA[o.to] + '.');
+  if (await X.once('tag:' + X.uid + ':' + norm(nd) + ':' + ai.join(), 60)) { X.chiXem = 1; return X.say('Vừa nhắn các bạn câu này rồi.'); } X.chiXem = 1; X.kotag = false; const ch = ai.filter(n => !X.map[n]); await X.nho({ k: 'tag', cd: '', ng: ai, nd });
+  return X.tag(ai.map(nm).join(' ') + '\n' + (nd ? 'Quản lý nhắn: ' + nd : 'Quản lý gọi các bạn.') + (ch.length ? '\n(Chưa ghép LINE: ' + ch.join(', ') + ')' : ''));
+}
 /** gửi ca tối: … · gửi Vũ, Linh: … */
 async function gui(X, o) {
   const nd = String(o.nd || '').trim(), nhom = !Array.isArray(o.to), ai = nhom ? await nhomNguoi(X, o.to) : o.to; if (!nd) return X.say('Gửi nội dung gì? Ví dụ: "gửi ca tối: 21h họp nhanh ở quầy".'); if (!ai.length) return X.say('Hôm nay không có ai thuộc ' + TEN_CA[o.to] + '.');
@@ -171,6 +178,7 @@ async function huy(X, im) {
   if (v.viec) { await D.batch(v.viec.map(i => D.prepare('UPDATE line_viec SET done=2, donet=? WHERE id=? AND done=0').bind(t, i))); L.push('Đã huỷ việc giao ' + v.viec.map(i => '#' + i).join(', ')); }
   if (v.gt) { await GT.dong(X, [v.gt]); L.push('Đã đóng yêu cầu giải trình'); }
   if (v.gan) { const q = (await X.H.kvGet(X.env, 'cvql_q')) || [], h = q.find(c => c.id === v.cvql); if (X.test) L.push('Đã gỡ lệnh gán đơn'); else if (h && h.st === 'cho') { await X.H.kvSet(X.env, 'cvql_q', q.filter(c => c !== h)); L.push('Đã gỡ lệnh gán đơn, máy chưa chạy'); } else L.push('Máy CVQL đã nhận lệnh gán, không gỡ được. Gán lại cho bạn khác nếu cần'); }
+  if (v.tbid) { await D.prepare("UPDATE line_tb SET del=? WHERE id=? AND (del IS NULL OR del='')").bind(X.now.hm + ' ' + X.now.date + ' · ' + (X.me.staff || X.me.name || ''), v.tbid).run(); L.push('Đã gỡ thông báo ' + v.tb + ', tin trong nhóm vẫn còn'); }
   if (v.gui) L.push('Thông báo hoặc kết quả duyệt đã gửi đi rồi, không rút lại được'); await X.tamDel(k);
   return im ? L.join('. ') + '.' : X.say(L.join('.\n') + '.');
 }

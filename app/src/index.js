@@ -663,7 +663,7 @@ export default {
   },
 
   async scheduled(ev, env, ctx) {
-    if (ev.cron === MIN_CRON) { try { if (await donCron(env, { kvGet, kvSet, google, notify })) return; } catch (e) { console.error('don', e); } try { await CHAT._cron(env); } catch (e) { console.error('chat', e); } try { await chepCron(env); } catch (e) { console.error('chep', e); } return; }
+    if (ev.cron === MIN_CRON) { try { if (await donCron(env, { kvGet, kvSet, google, notify })) return; } catch (e) { console.error('don', e); } try { await CHAT._cron(env); } catch (e) { console.error('chat', e); } try { await LINE._cham(env); } catch (e) { console.error('line cham', e); } try { await chepCron(env); } catch (e) { console.error('chep', e); } return; }
     if (ev.cron !== CLEAN_CRON) {   // mỗi 5 phút: nhắc việc / báo trễ / tổng kết
       try { await PC._leads(env, true); } catch (e) { console.error('pclead', e); }
       try { await runAuto(new Ctx(env), notify); } catch (e) { console.error('auto', e); }

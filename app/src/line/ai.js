@@ -35,6 +35,7 @@ ${Object.keys(HOI).map(k => '    ' + k + ': ' + HOI[k]).join('\n')}
 - giao: giao 1 việc cho "ten", "nd" là việc gì, "han" nếu có
 - xong: xác nhận "ten" đã làm xong việc được giao hoặc đã nộp biên bản, đóng việc đó giúp
 - nhac: nhắc làm việc. Nhắc về 1 mục thì "muc" (công nợ, giữ tiền, vệ sinh…), nhắc việc riêng thì "ten" + "nd"
+- tag: tag tên, gọi, kêu các bạn trong nhóm kèm lời nhắn hoặc việc cần làm ngay. Câu có chữ tag, gọi, kêu mà không nói giao việc thì chọn tag. "ten" hoặc "nhom" như gui, "nd" là việc hoặc lời nhắn
 - gui: gửi, nhắn, dặn, báo 1 tin cho "ten" hoặc "nhom" (all cả siêu thị | now đang trong ca | sang ca sáng | toi ca tối, ca chiều | nv | pg | ca1…ca6), "nd" là nội dung tin
 - thongbao: đăng thông báo cho cả nhóm LINE bấm Đã nắm, "nd" giữ nguyên xuống dòng, "han" nếu có. Câu là nội dung, chương trình, có khi kèm hạn, mà không nhắc tên ai và không có chữ giao thì chọn thongbao
 - gan: gán đơn giao "ma" cho "ten"
@@ -42,19 +43,27 @@ ${Object.keys(HOI).map(k => '    ' + k + ': ' + HOI[k]).join('\n')}
 - huongdan: gửi hình hướng dẫn cách làm 1 việc trong app cho "ten" (bạn làm sai, chưa biết làm, quản lý bảo chỉ lại). muc: ${Object.keys(HD).map(k => k + ' ' + HD[k][0]).join(' | ')}
 - huy: gỡ việc bot vừa làm
 - mo: việc phải mở app mới làm được, "muc": ${Object.keys(MOT).map(k => k + ' ' + MOT[k]).join(' | ')}
-- hoi: thuộc việc bot làm được nhưng câu còn thiếu hoặc có 2 cách hiểu; "hoi" = 1 câu hỏi lại thật ngắn, không xưng hô
 - ngoai: không nằm trong các việc trên (thời tiết, kiến thức chung, chuyện phiếm, tính toán, viết văn, dịch, tin tức…)
 
-Trả đúng 1 JSON: {"viec":"","muc":"","ten":[],"nhom":"","nd":"","han":"","ngay":"","op":"","so":0,"ma":[],"hoi":""}
+Trả đúng 1 JSON: {"viec":"","muc":"","ten":[],"nhom":"","nd":"","han":"","ngay":"","op":"","so":0,"ma":[]}
 Luật:
 - "ten" chỉ gồm người câu này nhắc tới, hoặc người ở câu trước khi câu này nói tiếp ("mấy bạn đó", "bỏ Linh ra"). Không ai được nhắc tới thì để [].
 - "nd" chép lại chữ trong câu, chỉ bỏ phần gọi bot, tên người nhận và phần hạn; được sửa chính tả, không thêm ý.
 - "han" dạng YYYY-MM-DD HH:MM, chỉ khi câu có nói giờ hoặc ngày hạn.
 - "ngay" với xem: YYYY-MM-DD, hoặc: hom nay | hom qua | tuan | tuan truoc | tuan sau | thang | thang truoc.
-- Hỏi để biết thì dùng xem / loc. Chỉ chọn việc ghi, gửi, nhắc, giao khi câu ra lệnh rõ.
+- Đọc hết câu rồi mới chọn. Có chữ "ca chiều", "ca tối", "ca sáng" chưa chắc là hỏi lịch: đi kèm một việc phải làm thì đó là người nhận.
+- Hỏi để biết thì dùng xem / loc. Bảo ai làm gì thì dùng tag, giao, nhac, gui, giaitrinh.
+- KHÔNG được hỏi lại. Câu có 2 cách hiểu thì chọn cách hợp lý nhất với một quản lý siêu thị. Bảo làm việc mà không nói ai làm thì để "ten" [] và "nhom" "now".
 - Câu có đoạn (Bot hỏi lại: …; trả lời: …) thì ghép câu trả lời vào câu đầu thành 1 việc đủ ý, "nd" không chép đoạn trong ngoặc đó.
 - Câu có đoạn (Quản lý sửa lại cách hiểu: …) thì làm theo ý sửa đó, nội dung vẫn lấy từ câu đầu, "nd" không chép đoạn trong ngoặc.
-- Phân vân thì dùng hoi.
+Ví dụ:
+"tag giúp anh ca chiều dọn rạp" → {"viec":"tag","nhom":"toi","nd":"dọn rạp"}
+"kêu mấy đứa ca sáng ra phụ xuống hàng" → {"viec":"tag","nhom":"sang","nd":"ra phụ xuống hàng"}
+"ai rảnh ra quầy thu ngân phụ với" → {"viec":"tag","nhom":"now","nd":"ai rảnh ra quầy thu ngân phụ với"}
+"mai cả nhà đi sớm 15 phút nha" → {"viec":"tag","nhom":"all","nd":"mai đi sớm 15 phút"}
+"chiều nay ai làm" → {"viec":"xem","muc":"lich","ngay":"hom nay"}
+"tiền nong mấy đứa sao rồi" → {"viec":"xem","muc":"quy"}
+"nay bán buôn sao em" → {"viec":"xem","muc":"realtime"}
 ${X.mau ? 'Quản lý đã dạy, gặp câu tương tự thì hiểu theo:\n' + X.mau + '\n' : ''}${cu.length ? 'Các câu trước (cũ tới mới): ' + JSON.stringify(cu) + '\n' : ''}${C.ng && C.ng.length ? 'Người ở câu trước: ' + C.ng.join(', ') + '\n' : ''}${gt ? 'Đang có yêu cầu giải trình chưa đóng.\n' : ''}${cho ? 'Đang chờ quản lý bấm Gửi (nếu câu này sửa lại thì trả về việc đó đầy đủ sau khi sửa): ' + JSON.stringify(cho) + '\n' : ''}Câu cần đọc: ${JSON.stringify(q)}`;
 }
 
@@ -71,9 +80,10 @@ export function docAi(r, q, E) {
     const n = E.staff.find(y => y === x) || E.staff.filter(y => fold(y) === fold(x))[0]; if (!n) { la.push(x); continue; }
     if (T.ten.indexOf(n) >= 0 || truoc.indexOf(n) >= 0) { ten.push(n); continue; }
     const g = goc1(n); if (fq.indexOf(' ' + g + ' ') < 0) { la.push(x); continue; }
-    if (E.staff.filter(y => goc1(y) === g).length > 1) return HL(T.err || 'Có nhiều bạn tên ' + x.replace(/\s*\(.*$/, '') + '. Ghi kèm 3 số cuối mã hoặc tag thẳng bạn đó.'); ten.push(n);
+    const cung = E.staff.filter(y => goc1(y) === g); if (cung.length > 1 && ['tag', 'gui', 'nhac', 'giaitrinh', 'huongdan'].indexOf(v) >= 0) { cung.forEach(y => { if (ten.indexOf(y) < 0) ten.push(y); }); continue; }   // trùng tên: lời nhắn thì gọi cả hai
+    if (cung.length > 1) return HL(T.err || 'Có nhiều bạn tên ' + x.replace(/\s*\(.*$/, '') + '. Ghi kèm 3 số cuối mã hoặc tag thẳng bạn đó.'); ten.push(n);
   }
-  const canTen = ['loi', 'nhacnho', 'giao', 'gui', 'gan', 'giaitrinh', 'nhac', 'huongdan'].indexOf(v) >= 0; if (canTen && la.length) return HL('Chưa rõ "' + la.join(', ') + '" là bạn nào. Gõ lại tên hoặc tag thẳng bạn đó.');
+  const canTen = ['loi', 'nhacnho', 'giao', 'gui', 'tag', 'gan', 'giaitrinh', 'nhac', 'huongdan'].indexOf(v) >= 0; if (canTen && la.length) return HL('Chưa rõ "' + la.join(', ') + '" là bạn nào. Gõ lại tên hoặc tag thẳng bạn đó.');
   /* nội dung: phải lấy từ câu */
   const nd = chuoi(r.nd, 1500), W = tu(nd), nguon = new Set(tu(q + ' ' + (C.nd || '') + ' ' + ((cho && cho.nd) || ''))), ndOk = W.length > 0 && W.filter(w => nguon.has(w)).length / W.length >= 0.7;
   /* hạn */
@@ -104,11 +114,12 @@ export function docAi(r, q, E) {
   }
   if (v === 'xemgiaitrinh') { const act = ['chua', 'roi', 'tong', 'dong', 'bo'].indexOf(muc) >= 0 ? muc : 'tong'; if (act === 'bo') return ten.length ? { k: 'gt', act, ten } : HL('Bỏ qua bạn nào?'); return { k: 'gt', act }; }
   if (v === 'loi' || v === 'nhacnho') { if (!ten.length) return HL('Ghi cho bạn nào?'); if (!ndOk) return HL('Ghi ' + ten.join(', ') + ' lỗi gì?'); return { k: 'lenh', key: v === 'loi' ? 'loi' : 'nhac', args: nd, tg: ten, due }; }
-  if (v === 'giao' && !ten.length && ndOk && !nhom && !/\b(giao|phan cong)\b/.test(norm(q))) return { k: 'lenh', key: 'trienkhai', args: nd + hanTb };   // có nội dung, không nhắc ai = thông báo cả nhóm (còn phải bấm ok)
+  if (v === 'giao' && !ten.length && ndOk && !nhom && (due || /\n/.test(q) || nd.length > 70) && !/\b(giao|phan cong)\b/.test(norm(q))) return { k: 'lenh', key: 'trienkhai', args: nd + hanTb };   // có nội dung, không nhắc ai = thông báo cả nhóm; câu ngắn không hạn thì gọi các bạn trong ca (dòng dưới)
+  if (v === 'tag' || (v === 'giao' || v === 'nhac' && !co(HOI, muc)) && !ten.length && ndOk) return { k: 'tag', to: ten.length ? ten : nhom || (C.ng && C.ng.length && /\b(may (ban|dua) (do|nay|kia)|(tui|bon|cac ban) (do|nay)|nhung ban do)\b/.test(fq) ? C.ng : 'now'), nd: ndOk ? nd + (due && !/\d/.test(nd) ? hanChu : '') : '' };   // không nói ai thì gọi các bạn đang trong ca
   if (v === 'giao') { if (!ten.length) return HL('Giao cho bạn nào?'); if (!ndOk) return HL('Giao ' + ten.join(', ') + ' việc gì?'); return { k: 'lenh', key: 'giao', args: nd + hanChu, tg: ten }; }
   if (v === 'xong') return ten.length === 1 ? { k: 'lenh', key: 'xong', args: '', tg: ten } : HL('Việc của bạn nào đã xong?');
   if (v === 'thongbao') return ndOk ? { k: 'lenh', key: 'trienkhai', args: nd + hanTb } : HL('Thông báo nội dung gì?');
-  if (v === 'gui') { if (!ten.length && !nhom) return HL('Gửi cho ai? Nói tên, hoặc: ca sáng, ca tối, cả siêu thị.'); return ndOk ? { k: 'gui', to: ten.length ? ten : nhom, nd: nd + (due && !/\d/.test(nd) ? hanChu : '') } : HL('Gửi nội dung gì?'); }
+  if (v === 'gui') { return ndOk ? { k: 'gui', to: ten.length ? ten : nhom || 'now', nd: nd + (due && !/\d/.test(nd) ? hanChu : '') } : HL('Gửi nội dung gì?'); }
   if (v === 'nhac') { if (co(HOI, muc) && !(ten.length && ndOk && ['quy', 'congno', 'kiemke', 'camket', 'snv', 'dk', 'cuoica'].indexOf(muc) < 0)) return { k: 'nhac', cd: muc, ten, nd: ndOk ? nd : '' }; if (!ten.length) return HL('Nhắc ai, việc gì?'); return ndOk ? { k: 'nhac', cd: '', ten, nd } : HL('Nhắc ' + ten.join(', ') + ' việc gì?'); }
   if (v === 'gan') { const ma = [].concat(r.ma || []).map(x => String(x).replace(/\D/g, '')).filter(x => x.length >= 4 && String(q).replace(/[\s.]/g, '').indexOf(x) >= 0); if (!ma.length) return HL('Gán đơn nào? Gõ 6 số cuối mã đơn.'); return { k: 'gan', ma, ten }; }
   if (v === 'duyet' || v === 'tuchoi') return { k: 'duyet', ok: v === 'duyet', loai: muc === 'kn' || muc === 'off' ? muc : '', ten, so: new RegExp('(^|\\D)' + so + '(\\D|$)').test(q) ? so : 0, het: /\b(het|tat ca|ca)\b/.test(norm(q)), ly: v === 'tuchoi' && ndOk ? nd : '' };
@@ -123,8 +134,8 @@ export function ghepTen(hoi, ten, E) {
   const r = hoi.r; if (!r || !ten.length || [].concat(r.ten || []).length || !r.viec || r.viec === 'hoi') return null;
   return docAi(Object.assign({}, r, { ten }), hoi.q + '\n' + ten.join(', '), Object.assign({}, E, { tagged: ten }));
 }
-/** Việc AI chọn mà gửi tới nhiều người (hoặc ghi, duyệt hàng loạt) thì phải bấm Gửi mới đi */
-export const canBam = o => o.k === 'gui' ? !Array.isArray(o.to) || o.to.length > 1 : o.k === 'nhac' ? o.ten.length !== 1 : o.k === 'doi' ? !!o.nhom || o.ten.length > 1 : (o.k === 'loc' || o.k === 'xem') ? !!o.doi : o.k === 'lenh' ? o.key === 'trienkhai' : o.k === 'duyet' ? !!o.het : false;
+/** Bot làm luôn, không bắt xác nhận (anh chốt 25/12). Riêng duyệt / từ chối HẾT đơn do AI đoán thì vẫn chờ chữ ok */
+export const canBam = o => o.k === 'duyet' && !!o.het;
 
 /** Câu có chữ ra lệnh mà từ khoá lại hiểu thành câu xem số → nên để AI đọc lại */
 export function ngo(t, o) {
@@ -134,10 +145,10 @@ export function ngo(t, o) {
 export const HU = 'Việc này ngoài app, bot không làm được. Bot chỉ xem số, nhắc, giao việc, thông báo trong app của siêu thị. Nói "em làm được gì" để xem hết.';
 
 /** Hỏi Gemini. → {o} hoặc {loi: 1} */
-export async function hieuAi(X, q, ctx, gt, cho) {
+export async function hieuAi(X, q, ctx, gt, cho, ms) {
   if (X.mau) X.mau = che(X.mau).s; const M = che(q.slice(0, 1200)), c2 = cho ? { ten: cho.ten || (Array.isArray(cho.to) ? cho.to : cho.tg), nd: cho.nd || cho.args } : null; let r;
   const sach = o => o == null ? o : JSON.parse(che(JSON.stringify(o)).s), C = sach(ctx ? { q: ctx.q, ng: ctx.ng } : null);
-  try { r = await Promise.race([X.H.DASH._gemini(X.env, cauLenh(X, M.s, C, gt, cho && sach(cho)), '', '', 2).then(x => x.r), new Promise((a, b) => setTimeout(() => b(new Error('quá 20 giây')), 20000))]); } catch (e) { console.warn('line ai', e && e.message); return { loi: 1 }; }
+  try { r = await Promise.race([X.H.DASH._gemini(X.env, cauLenh(X, M.s, C, gt, cho && sach(cho)), '', '', 2).then(x => x.r), new Promise((a, b) => setTimeout(() => b(new Error('quá giờ')), ms || 20000))]); } catch (e) { console.warn('line ai', e && e.message); return { loi: 1 }; }
   if (r && typeof r === 'object') { ['nd', 'hoi'].forEach(k => { r[k] = M.mo(r[k]); }); r.ma = [].concat(r.ma || []).map(M.mo); }
   const o = docAi(r, q, { staff: X.staff, tagged: X.tagged, now: X.now, ctx, gt, cho: c2 }); if (o && o.k === 'hoilai') o.r = r; return { o, r, che: M.s };
 }
