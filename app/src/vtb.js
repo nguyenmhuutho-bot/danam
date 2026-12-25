@@ -1,5 +1,5 @@
 // VTB - CV QL (24/12, app 4.60.0): việc của Quản lý, Trưởng ca (cấp 2) với vùng: nhờ DM (Google Form điền sẵn), mẫu báo cáo nội bộ, tra cứu, theo dõi DM trả lời.
-// Không bảng D1. kv: vtb {src, goc, mau, viec, dm, ten, lk} mẫu đang dùng · vtb_cu bản trước (để trả lại) · vtb_kt lần kiểm tra Sheet, Form gần nhất · vtb_kq đơn của siêu thị mình trong bảng kết quả.
+// Không bảng D1. kv: vtb {src, goc, mau, viec, dm, ten, lk, dmoi (đầu mối liên hệ), sdt} mẫu đang dùng · vtb_cu bản trước (để trả lại) · vtb_kt lần kiểm tra Sheet, Form gần nhất · vtb_kq đơn của siêu thị mình trong bảng kết quả.
 // Mẫu, link, tên + mã người của vùng CHỈ nằm trong kv, KHÔNG ghi vào code (repo công khai). App không tự gửi form: chỉ mở form đã điền sẵn, người bấm Gửi.
 import { Ctx, nowInfo_ } from './gas/core.js';
 import * as google from './google.js';
@@ -37,6 +37,24 @@ export function docDm(V) {
     d.nhom[d.nhom.length - 1][1].push(ct + (k.ng >= 0 && mot(r[k.ng]) ? ' - ' + mot(r[k.ng], 60) : ''));
   });
   return L.length ? L : null;
+}
+/** Sheet đầu mối liên hệ (cột Liên hệ, Nhóm công việc, Việc phụ trách, Bảng 1…) → {tu: ngày áp dụng, nguoi: [{ten, tinh, nhom}], chung: nhóm việc theo tỉnh, bang: [{ten, tinh}]}. nhom = [[tên nhóm, [việc]]] */
+export function docDmoi(V) {
+  const i = (V || []).slice(0, 12).findIndex(r => (r || []).some(c => fold(c) === 'lien he') && r.some(c => /^viec phu trach/.test(fold(c)))); if (i < 0) return null;
+  const H = V[i].map(fold), c = { a: H.indexOf('lien he'), n: H.findIndex(h => /^nhom/.test(h)), v: H.findIndex(h => /^viec phu trach/.test(h)) }, o = { tu: '', nguoi: [], chung: [], bang: [] };
+  const d = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(V.slice(0, i).flat().join(' ')); if (d) o.tu = d[3] + '-' + d[2].padStart(2, '0') + '-' + d[1].padStart(2, '0');
+  const cb = H.map((h, j) => /^bang \d/.test(h) ? j : -1).filter(j => j >= 0); cb.forEach(j => o.bang.push({ ten: mot(V[i][j], 40), tinh: [] }));
+  const ng = t => { let p = o.nguoi.find(x => giong(x.ten, t)); if (!p) o.nguoi.push(p = { ten: t, tinh: [], nhom: [] }); return p; };
+  let phan = '', ai = '';
+  V.slice(i + 1).forEach(r => {
+    r = r || []; const a = mot(r[c.a], 120), n = c.n < 0 ? '' : mot(r[c.n], 80), v = txt(r[c.v], 2000);
+    if (a && !n && !v) { const f = fold(a); phan = /tinh/.test(f) && /push/.test(f) ? 'tinh' : /viec chung/.test(f) ? 'chung' : 'nguoi'; ai = ''; }
+    if (phan === 'tinh') cb.forEach((j, k) => { const t = mot(r[j], 40); if (t) o.bang[k].tinh.push(t); });
+    if (!v) return; if (a) ai = a; if (!ai) return;
+    if (phan === 'tinh') { ng(ai).tinh.push(...mot(v).replace(/•/g, '').split(/\s+-\s+|,/).map(x => x.trim()).filter(Boolean)); return; }
+    const L = v.split(/[•\n]/).map(x => mot(x, 300)).filter(Boolean); (phan === 'chung' ? o.chung : ng(ai).nhom).push([n || 'Việc khác', L]);
+  });
+  return o.nguoi.length ? o : null;
 }
 /** Người nhận: danh sách kế toán theo tỉnh thì chỉ giữ dòng Đà Nẵng */
 export function gonNn(s) {
@@ -104,6 +122,8 @@ export function oForm(q) {
   return o;
 }
 
+const dauMoiMo = o => new Date(now() + 7 * GIO).toISOString().slice(0, 10) >= (o.tu || '');
+
 /* ================= so sánh, áp dụng ================= */
 const TEN = { nn: 'Người nhận', qd: 'Quy định', td: 'Tiêu đề', vd: 'Nội dung mẫu', nc: 'Nội dung cần có' };
 /** So bản mới đọc với bản đang dùng → [{id, ten, loai: doi|moi|bo, dong: [[tên mục, cũ, mới]], lam(D)}]. Phần nào chưa có mốc thì lấy luôn làm mốc (đã khớp lúc nạp). */
@@ -123,7 +143,12 @@ export function soSanh(D, S, F) {
     });
     Object.keys(G.mau).filter(k => !S.mau[k]).forEach(k => R.push({ id: 'm:' + k, ten: (D.mau.find(m => m.gk === k) || {}).n || tenDep(G.mau[k].ten), loai: 'bo', dong: [['Không còn trong sheet', 'Bỏ mẫu này khỏi app', '']], lam: d => { d.mau = d.mau.filter(m => m.gk !== k); delete d.goc.mau[k]; } }));
   }
-  if (S && S.dm) {
+  if (S && S.dmoi) {
+    const p = o => [o.tu && 'Áp dụng từ ' + o.tu.split('-').reverse().join('/')].concat(o.nguoi.flatMap(x => [x.tinh.length && x.ten + ', tỉnh: ' + x.tinh.join(', ')].concat(x.nhom.flatMap(n => n[1].map(v => x.ten + ', ' + n[0] + ': ' + v)))), o.chung.flatMap(n => n[1].map(v => 'Theo tỉnh, ' + n[0] + ': ' + v)), o.bang.map(b => b.ten + ': ' + b.tinh.join(', '))).filter(Boolean);
+    const a = G.dmoi ? p(G.dmoi) : [], b = p(S.dmoi), fa = a.map(fold), fb = b.map(fold), bo = a.filter((x, i) => fb.indexOf(fa[i]) < 0), th = b.filter((x, i) => fa.indexOf(fb[i]) < 0);
+    if (bo.length || th.length) R.push({ id: 'dmoi', ten: 'Đầu mối liên hệ', loai: G.dmoi ? 'doi' : 'moi', dong: [[(th.length ? 'Thêm ' + th.length : '') + (th.length && bo.length ? ', ' : '') + (bo.length ? 'bỏ ' + bo.length : '') + ' dòng', bo.join('\n'), th.join('\n')]], lam: d => { d.goc.dmoi = S.dmoi; d.dmoi = clone(S.dmoi); } });
+  }
+  if (S && S.dm && !(D.dmoi && dauMoiMo(D.dmoi))) {   // đầu mối mới đã áp dụng thì bỏ qua bảng DM cũ trong sheet mẫu
     if (!G.dm) G.dm = S.dm;
     const p = L => L.flatMap((d, i) => ['DM ' + (i + 1) + (d.ten ? ' ' + d.ten : '')].concat(d.nhom.flatMap(n => n[1].map(v => n[0] + ': ' + v)))), a = p(G.dm), b = p(S.dm), fa = a.map(fold), fb = b.map(fold);
     const bo = a.filter((x, i) => fb.indexOf(fa[i]) < 0), th = b.filter((x, i) => fa.indexOf(fb[i]) < 0);
@@ -179,7 +204,7 @@ export function docKq(tab, V, ma) {
 
 export function vtbRoutes(H) {
   const { session, body, kvGet, kvSet, fail, toQL, kpi } = H;
-  const D0 = { src: {}, goc: {}, mau: [], viec: [], dm: [], ten: [], lk: [] };
+  const D0 = { src: {}, goc: {}, mau: [], viec: [], dm: [], ten: [], lk: [], dmoi: null, sdt: {} };
   const lay = async env => Object.assign(clone(D0), (await kvGet(env, 'vtb')) || {});
   /** Mã + tên NV siêu thị mình theo lịch MWG (2 tháng gần nhất) */
   const nvs = async env => (await env.DB.prepare('SELECT user, full, dept, MAX(day) d FROM llv_mwg WHERE day>=? GROUP BY user').bind(new Date(now() - 60 * NGAY).toISOString().slice(0, 10)).all()).results || [];
@@ -204,13 +229,19 @@ export function vtbRoutes(H) {
     const o = { mau: null, dm: null }; T.forEach(t => { if (!o.mau) o.mau = docMau(t.v); if (!o.dm) o.dm = docDm(t.v); });
     if (!o.mau) fail(400, 'Sheet này không có bảng mẫu (cần cột Người nhận báo cáo và Tiêu đề).'); return o;
   }
+  async function docDauMoi(env, link) {
+    const id = idSheet(link); if (!id) fail(400, 'Dán đúng link Google Sheet đầu mối liên hệ.');
+    let T; try { T = await tabs(env, id); } catch (e) { fail(400, loiGg(e, 'Sheet đầu mối')); }
+    for (const t of T) { const o = docDmoi(t.v); if (o) return o; }
+    fail(400, 'Sheet đầu mối không có bảng cần đọc (cần cột Liên hệ và Việc phụ trách).');
+  }
   async function docF(link) {
     if (!okForm(link)) fail(400, 'Dán đúng link Google Form (docs.google.com/forms hoặc forms.gle).');
     const r = await fetch(link.replace(/\/(edit|viewform|formResponse).*$/, '/viewform'), { headers: { 'accept-language': 'vi' } }), F = r.ok && docForm(await r.text(), r.url);
     if (!F) fail(400, 'Không đọc được form này. Form phải mở công khai và có câu chọn Loại công việc.'); return F;
   }
   const xemR = R => R.map(({ lam, ...x }) => Object.assign(x, { dong: x.dong.map(d => d.map(s => String(s || '').slice(0, 900))) }));
-  async function doc(env, D, sheet, form) { const [S, F] = await Promise.all([docSheet(env, sheet), docF(form)]); return soSanh(D, S, F); }
+  async function doc(env, D, sheet, form, dm) { const [S, F, M] = await Promise.all([docSheet(env, sheet), docF(form), dm ? docDauMoi(env, dm) : null]); S.dmoi = M; return soSanh(D, S, F); }
 
   /* ---------- theo dõi kết quả ---------- */
   const cho = x => (x.st === 'cho' || x.st === 'dang') && !x.ngoai, tre = x => cho(x) && now() - x.t >= NGAY;
@@ -235,7 +266,7 @@ export function vtbRoutes(H) {
   async function kiem(env, g) {
     let k = (await kvGet(env, 'vtb_kt')) || {}; if (now() - (k.at || 0) < g * GIO) return k;
     const D = await lay(env); if (!D.src.sheet) return k; const dau = !D.goc.mau || !D.goc.form;
-    try { const R = await doc(env, D, D.src.sheet, D.src.form); k = { at: now(), n: R.length, ten: R.slice(0, 8).map(x => x.ten) }; if (dau) await kvSet(env, 'vtb', D); } catch (e) { k = { at: now(), n: 0, err: e.message }; }
+    try { const R = await doc(env, D, D.src.sheet, D.src.form, D.src.dm); k = { at: now(), n: R.length, ten: R.slice(0, 8).map(x => x.ten) }; if (dau) await kvSet(env, 'vtb', D); } catch (e) { k = { at: now(), n: 0, err: e.message }; }
     await kvSet(env, 'vtb_kt', k); return k;
   }
   async function cron(env) {
@@ -262,18 +293,18 @@ export function vtbRoutes(H) {
     'POST /api/vtb/kiem': async (env, req) => {
       await session(env, req, 2); return kiem(env, 6);
     },
-    /** {sheet, form} → danh sách chỗ đổi, chưa thay gì */
+    /** {sheet, form, dm} → danh sách chỗ đổi, chưa thay gì */
     'POST /api/vtb/doc': async (env, req) => {
-      await session(env, req, 2); const b = await body(req), D = await lay(env), dau = !D.goc.mau || !D.goc.form, R = await doc(env, D, mot(b.sheet, 400), mot(b.form, 400));
+      await session(env, req, 2); const b = await body(req), D = await lay(env), dau = !D.goc.mau || !D.goc.form, R = await doc(env, D, mot(b.sheet, 400), mot(b.form, 400), mot(b.dm, 400));
       if (dau && D.src.sheet && idSheet(b.sheet) === idSheet(D.src.sheet) && mot(b.form, 400) === D.src.form) await kvSet(env, 'vtb', D);
-      if (!R.length) { D.src = { sheet: mot(b.sheet, 400), form: mot(b.form, 400), at: now() }; await kvSet(env, 'vtb', D); await kvSet(env, 'vtb_kt', { at: now(), n: 0 }); }
+      if (!R.length) { D.src = { sheet: mot(b.sheet, 400), form: mot(b.form, 400), dm: mot(b.dm, 400), at: now() }; await kvSet(env, 'vtb', D); await kvSet(env, 'vtb_kt', { at: now(), n: 0 }); }
       return { ds: xemR(R) };
     },
-    /** {sheet, form, ids} → đọc lại rồi áp dụng các chỗ được chọn; giữ bản trước để trả lại */
+    /** {sheet, form, dm, ids} → đọc lại rồi áp dụng các chỗ được chọn; giữ bản trước để trả lại */
     'POST /api/vtb/apdung': async (env, req) => {
-      await session(env, req, 2); const b = await body(req), D = await lay(env), cu = clone(D), sheet = mot(b.sheet, 400), form = mot(b.form, 400), R = await doc(env, D, sheet, form), on = [].concat(b.ids || []).map(String);
+      await session(env, req, 2); const b = await body(req), D = await lay(env), cu = clone(D), sheet = mot(b.sheet, 400), form = mot(b.form, 400), dm = mot(b.dm, 400), R = await doc(env, D, sheet, form, dm), on = [].concat(b.ids || []).map(String);
       const chon = R.filter(x => x.bat || on.indexOf(x.id) >= 0); if (!chon.length) fail(400, 'Chọn ít nhất 1 chỗ để thay.');
-      chon.forEach(x => x.lam(D)); D.src = { sheet, form, at: now() };
+      chon.forEach(x => x.lam(D)); D.src = { sheet, form, dm, at: now() };
       await kvSet(env, 'vtb_cu', cu); await kvSet(env, 'vtb', D); await kvSet(env, 'vtb_kt', { at: now(), n: R.length - chon.length });
       return { n: chon.length };
     },
@@ -285,6 +316,12 @@ export function vtbRoutes(H) {
       const td = doi(b.td).replace(/\n/g, ' '), nd = doi(b.nd); if (!td || !nd) fail(400, 'Tiêu đề và nội dung không được để trống.');
       const truoc = k => (m.td + m.nd).indexOf('{' + k + '}') >= 0;
       Object.assign(m, { nn: txt(b.nn), qd: dongQd(b.qd), td, nd, f: F.filter(f => dung[f.k] || !truoc(f.k)) }); await kvSet(env, 'vtb', D); return { mau: m };
+    },
+    /** Số điện thoại (Zalo) của 1 đầu mối, trống = xoá */
+    'POST /api/vtb/sdt': async (env, req) => {
+      await session(env, req, 2); const b = await body(req), D = await lay(env), p = D.dmoi && D.dmoi.nguoi.find(x => giong(x.ten, b.ten)); if (!p) fail(404, 'Không có đầu mối này.');
+      const so = mot(b.sdt, 30).replace(/\D/g, '').replace(/^84(?=\d{9}$)/, '0'); if (so && !/^0\d{9}$/.test(so)) fail(400, 'Số điện thoại phải đủ 10 số, bắt đầu bằng 0.');
+      D.sdt = D.sdt || {}; if (so) D.sdt[fold(p.ten)] = so; else delete D.sdt[fold(p.ten)]; await kvSet(env, 'vtb', D); return { sdt: D.sdt };
     },
     'POST /api/vtb/ten': async (env, req) => { await session(env, req, 2); const b = await body(req), D = await lay(env), i = +b.i; if (!D.dm[i]) fail(400, 'Không có DM này.'); D.ten[i] = mot(b.ten, 80); await kvSet(env, 'vtb', D); return {}; }
   };

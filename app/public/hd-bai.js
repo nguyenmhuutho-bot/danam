@@ -401,6 +401,12 @@
     { o: ['label[for=vt_ngay]', '#vt_ngay'], t: 'Nhập thông tin', d: 'Ô nào thiếu thì trong phần Xem trước tô đỏ.', cho: '#vt_ngay', f: H => H.dien('#vt_ngay', '2026-12-29') },
     { o: '.vt-3', t: 'Copy từng phần', d: 'Copy Người nhận, Tiêu đề, Nội dung rồi dán sang BCNB.' },
     { o: '[data-vt=sua]', t: 'Sửa mẫu', d: 'Muốn đổi câu chữ, người nhận thì bấm đây. Vùng đổi link thì bấm Cập nhật ở cuối màn trước.' }), { di: 'q_vtb', mt: 'VTB - CV QL', tk: 'vtb bcnb nghi phep thoi viec thuyen chuyen hop dong off copy' });
+  T('qvtd', 'Đầu mối liên hệ', 'Việc này hỏi DM nào', g4, ql, 'user', 'teal', B(
+    mq('q_vtb', 'VTB - CV QL'),
+    { o: '[data-vt=tab][data-i="2"]', t: 'Đầu mối', d: 'Danh sách DM và việc từng người phụ trách.', cho: '[data-vt=tab]', b: 1 },
+    { o: '.vt-dh.me', t: 'DM của siêu thị mình', d: 'Phép, xác nhận công, tuyển dụng thì hỏi người phụ trách tỉnh.', cho: '.vt-dh.me' },
+    { o: '[data-vt=so]^', t: 'Số điện thoại', d: 'Nhập số 1 lần là có nút Gọi và Zalo.' },
+    { o: '#vtQ', t: 'Tìm theo việc', d: 'Gõ việc cần hỏi, ví dụ công nợ, app chỉ ra người liên hệ.', f: H => H.dien('#vtQ', 'công nợ') }), { di: 'q_vtb', mt: 'VTB - CV QL', tk: 'vtb dau moi lien he dm so dien thoai zalo bang thi dua' });
   T('qxc', 'Xếp ca tự động', 'App chia ca tuần sau, bạn sửa và duyệt', q7, ql, 'ca', 'indigo', B(
     mq('ca', 'Lịch làm việc'),
     { o: '.sh.on [data-a3g=q_xc]', t: 'Xếp ca tự động', d: 'Nằm trong Lịch làm việc.', cho: '.sh.on [data-a3g=q_xc]', b: 1 },
