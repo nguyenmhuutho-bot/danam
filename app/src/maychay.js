@@ -3,9 +3,9 @@
 // Máy đang làm im quá 150 giây (tắt máy, mất mạng) hoặc hết đăng nhập thì máy khác thay; tiện ích tự ngưng ở giây 100.
 // Cài đặt + trạng thái dùng chung ở bảng cvql_kho (migration 0033), đi cùng lượt báo.
 const SONG = 150000;
-export const VO_VER = '1.0.0';     // = version trong public/ti-manifest.json; sửa phần vỏ thì tăng cả 2
+export const VO_VER = '1.0.1';     // = version trong public/ti-manifest.json; sửa phần vỏ thì tăng cả 2
 export const LICH_VER = '1.7';     // = @version script lịch trong lich.js; sửa script lịch thì tăng cả 2
-const VO = ['manifest.json', 'nen.js', 'cau.js', 'khung.html', 'khung.js', 'bang.html', 'bang.js'];
+const VO = ['manifest.json', 'nen.js', 'cau.js', 'khung.html', 'khung.js', 'bang.html', 'bang.js', 'icon16.png', 'icon32.png', 'icon48.png', 'icon128.png'];
 
 /** Chọn máy làm: còn báo + cho phép chạy; ưu tiên còn đăng nhập, rồi máy chính, rồi máy đang làm */
 export function chonMay(ds, chinh, chu, now) {
@@ -96,7 +96,7 @@ export function mayChay({ kvGet, kvSet, notify, fail, nowInfo_ }) {
     async goi(env, origin, ma, lich) {
       const lay = async f => new Uint8Array(await (await env.ASSETS.fetch(new Request('https://a/' + f))).arrayBuffer()), e = new TextEncoder();
       const tep = await Promise.all(VO.map(async f => ['58250-AI/' + f, await lay('ti-' + f)]));
-      tep.push(['58250-AI/icon.png', await lay('icon-192.png')], ['58250-AI/cauhinh.json', e.encode(JSON.stringify({ goc: origin, ma, lich }))]);
+      tep.push(['58250-AI/cauhinh.json', e.encode(JSON.stringify({ goc: origin, ma, lich }))]);
       return zip(tep);
     }
   };
