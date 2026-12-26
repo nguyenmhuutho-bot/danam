@@ -65,15 +65,18 @@
   const veAnh = async src => { const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); return c; };
   const cheAnh = (cv, l) => { const c = cv.getContext('2d'); c.fillStyle = '#0B1B3F'; l.forEach(([a, b]) => c.fillRect(0, Math.floor(a), cv.width, Math.ceil(b - a))); return cv; };
 
+  const camDau = on => { try { on ? localStorage.setItem('pbhCam', Date.now()) : localStorage.removeItem('pbhCam'); } catch (e) {} };
   /** Chụp / chọn ảnh → đọc → mở phần nhập đã điền sẵn */
   function chupPhieu(may, after) {
     const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; if (may) f.capture = 'environment'; f.style.display = 'none'; document.body.appendChild(f);
-    const doc = boDoc(); doc.catch(() => {}); f.oncancel = () => f.remove();
-    f.onchange = async () => { const y = f.files[0]; f.remove(); if (y) docPhieu(y, doc, after); }; f.click();
+    // Mở máy ảnh lúc app đang giữ nhiều bộ nhớ thì iPhone tự tải lại app, mất ảnh: trả bộ đọc chữ trước, có ảnh rồi mới nạp lại. Dấu pbhCam để lần mở sau biết mà báo (app3.js)
+    const cham = () => camDau(0), bo = () => { removeEventListener('pointerdown', cham, true); f.remove(); }; tatDoc(); camDau(1);
+    setTimeout(() => addEventListener('pointerdown', cham, { capture: true, once: true }), 0); f.oncancel = () => { bo(); camDau(0); };
+    f.onchange = () => { const y = f.files[0]; bo(); if (!y) return camDau(0); const doc = boDoc(); doc.catch(() => {}); docPhieu(y, doc, after); }; f.click();
   }
   async function docPhieu(tepAnh, doc, after) {
     let dong = false; const B = ['Đọc tên, số điện thoại trên máy này', 'Che thông tin khách', 'Đọc mã đơn, ngày, sản phẩm'];
-    const s = sheet('Đọc phiếu', '<div class="pbh-dg"></div><div id="pbh-b">' + B.map(b => '<div class="pbh-bu"><i>' + ic('check') + '</i>' + b + '</div>').join('') + '</div><div class="bg4-lk"><button type="button" class="qs-lk" data-tay>Nhập tay luôn</button></div>', { onClose: () => { dong = true; } });
+    const s = sheet('Đọc phiếu', '<div class="pbh-dg"></div><div id="pbh-b">' + B.map(b => '<div class="pbh-bu"><i>' + ic('check') + '</i>' + b + '</div>').join('') + '</div><div class="bg4-lk"><button type="button" class="qs-lk" data-tay>Nhập tay luôn</button></div>', { onClose: () => { dong = true; camDau(0); tatDoc(); s.body.querySelectorAll('canvas').forEach(c => { c.width = c.height = 0; }); } });
     const q = x => s.body.querySelector(x), buoc = n => s.body.querySelectorAll('.pbh-bu').forEach((b, i) => { b.className = 'pbh-bu' + (i < n ? ' ok' : i === n ? ' on' : ''); }), V = { kh: { ten: '', sdt: '' }, mdh: '', ngay: '', sp: [], canh: [] };
     const xong = async o => { if (dong) return; s.close(); await wait(220); lapSheet(null, after, Object.assign(V, o)); }; q('[data-tay]').onclick = () => xong({ canh: [], tay: 1 }); buoc(0);
     try {
@@ -99,17 +102,24 @@
   }
 
   /* ================= Màn chính ================= */
-  let MAIN = null, D = null, SEG = '';
+  let MAIN = null, D = null, SEG = '', LAI = 0;
   const load = async () => { D = await J('/api/pbh'); }, reload = () => load().then(() => MAIN && MAIN.draw()).catch(e => toast(e.message, 'err'));
   const canHoi = (g, nay) => g.gui && g.hoi && g.hoi <= nay, sau = r => { reload(); xemSheet(r.id, reload, r); };
   const pill = (g, nay) => !g.gui ? '<span class="qs-p y">Chưa gửi</span>' : canHoi(g, nay) ? '<span class="qs-p r">Hỏi thăm</span>' : '<span class="qs-p g">Đã gửi</span>';
   const dong = (g, nay, nv) => '<button type="button" class="qs-g" data-pb="xem" data-id="' + esc(g.id) + '"><span class="qs-t"><b>' + esc(g.ten) + '</b><small>' + esc([nv ? short(g.nv) : '', 'mua ' + dm(g.ngay), g.mon].filter(Boolean).join(' · ')) + '</small></span><span class="qs-r">' + pill(g, nay) + '</span></button>';
   const nhom = (l, nay, nv) => [['Cần hỏi thăm', g => canHoi(g, nay)], ['Chưa gửi khách', g => !g.gui], ['Đã gửi', g => g.gui && !canHoi(g, nay)]].map(([t, f]) => { const x = l.filter(f); return x.length ? H3(t + ' · ' + x.length) + box(x.map(g => dong(g, nay, nv))) : ''; }).join('');
-  const nhap = () => { try { const n = JSON.parse(localStorage.getItem('pbhN')); return n && Date.now() - n.at < 2 * 864e5 ? n : null; } catch (e) { return null; } }, giuNhap = V => { try { V ? localStorage.setItem('pbhN', JSON.stringify(Object.assign({ at: Date.now() }, V))) : localStorage.removeItem('pbhN'); } catch (e) {} };
+  /** Phiếu dở: mỗi phiếu 1 bản riêng (khoá nk), giữ 2 ngày, tối đa 10. Chụp lại đúng đơn cũ hoặc cùng báo giá thì thay bản cũ */
+  const nhap = () => { try { const n = JSON.parse(localStorage.getItem('pbhN')); return (Array.isArray(n) ? n : n ? [Object.assign(n, { nk: 'cu', luc: n.at })] : []).filter(x => x && x.nk && x.kh && x.sp && Date.now() - x.at < 2 * 864e5); } catch (e) { return []; } };
+  const ghiNhap = l => { try { l.length ? localStorage.setItem('pbhN', JSON.stringify(l.slice(0, 10))) : localStorage.removeItem('pbhN'); } catch (e) {} };
+  const boNhap = nk => ghiNhap(nhap().filter(x => x.nk !== nk));
+  const giuNhap = V => ghiNhap([Object.assign({}, V, { at: Date.now() })].concat(nhap().filter(x => x.nk !== V.nk && !(V.mdh && x.mdh === V.mdh) && !(V.bg && x.bg === V.bg))));
+  const lucT = t => { const d = new Date(t + 7 * 3600e3).toISOString(); return d.slice(11, 16) + (d.slice(0, 10) === VN() ? '' : ' ngày ' + dm(d)); };
+  const tenNhap = x => x.kh.ten.trim() || sdtT(so(x.kh.sdt)) || 'Chưa có tên khách';
+  const nhapHtml = l => l.length ? H3('Phiếu đang dở · ' + l.length) + box(l.map(x => '<div class="qs-g"><button type="button" class="qs-t" style="text-align:left;color:inherit;min-height:44px;padding:0" data-pb="nhap" data-id="' + esc(x.nk) + '"><b>' + esc(tenNhap(x)) + '</b><small>' + esc([(x.doc ? 'chụp ' : 'nhập ') + lucT(x.luc), (x.sp.find(y => y.ten) || {}).ten].filter(Boolean).join(' · ')) + '</small></button><button type="button" class="qs-lk" style="margin:0" data-pb="bonhap" data-id="' + esc(x.nk) + '" aria-label="Bỏ phiếu dở của ' + esc(tenNhap(x)) + '">Bỏ</button></div>')) : '';
 
   /** id: mã phiếu, hoặc 'bg-<mã báo giá>' = lập từ báo giá khách đã chốt */
   async function open(id) {
-    css(); const tu = /^bg-(.+)$/.exec(id || ''), di = () => { if (tu) tuBaoGia(tu[1]); else if (id) xemSheet(id, reload); };
+    LAI = id === 'lai' ? 1 : 0; if (LAI) id = ''; css(); const tu = /^bg-(.+)$/.exec(id || ''), di = () => { if (tu) tuBaoGia(tu[1]); else if (id) xemSheet(id, reload); };
     if (MAIN && MAIN.el.isConnected && MAIN.el.classList.contains('on')) { await reload(); return di(); }
     SEG = ''; const s = A().sheet({ title: 'Bảo hành cho khách', html: '<div class="sk" style="height:150px"></div>', onClose: () => { if (MAIN === s) MAIN = null; tatDoc(); fresh(); } });
     MAIN = s; s.draw = () => { const y = s.body.scrollTop; s.body.innerHTML = mainHtml(); s.body.scrollTop = y; };
@@ -121,8 +131,8 @@
   }
   function mainHtml() {
     const d = D, seg = d.ql ? SEG || 'ca' : 'toi', l = seg === 'ca' ? d.ca : d.ds, n = nhap();
-    return '<div class="pbh-ch"><button type="button" class="on" data-pb="chup">' + ic('cam') + 'Chụp phiếu</button><button type="button" data-pb="anh">' + ic('img') + 'Chọn ảnh đã chụp</button></div>' +
-      '<div class="bg4-lk" style="margin:0 0 12px"><button type="button" class="qs-lk" data-pb="tay">' + (n ? 'Nhập tiếp phiếu đang dở' : 'Nhập tay') + '</button></div>' +
+    return (LAI ? '<p class="qs-al">' + ic('alert') + '<span>Điện thoại vừa tải lại app nên ảnh phiếu vừa chụp bị mất. Chụp lại giúp em nhé.</span></p>' : '') + '<div class="pbh-ch"><button type="button" class="on" data-pb="chup">' + ic('cam') + 'Chụp phiếu</button><button type="button" data-pb="anh">' + ic('img') + 'Chọn ảnh đã chụp</button></div>' +
+      '<div class="bg4-lk" style="margin:0 0 12px"><button type="button" class="qs-lk" data-pb="tay">Nhập tay</button></div>' + nhapHtml(n) +
       (d.ql ? '<div class="a3-seg"><button type="button" class="' + (seg === 'ca' ? 'on' : '') + '" data-pb="seg" data-s="ca">Cả siêu thị</button><button type="button" class="' + (seg === 'toi' ? 'on' : '') + '" data-pb="seg" data-s="toi">Của tôi</button></div>' : '') +
       '<input class="a3-in" type="search" id="pbhQ" autocomplete="off" placeholder="' + (d.ql ? 'Tìm SĐT, tên khách, mã đơn, tên máy' : 'Khách gọi lại: nhập SĐT hoặc mã đơn') + '" aria-label="Tìm phiếu bảo hành"><div id="pbhR"></div>' +
       '<div id="pbhT">' + (l.length ? nhom(l, d.nay, seg === 'ca') : '<div class="a3-empty">' + ic('qt') + 'Chưa có phiếu nào.<br>Chụp phiếu bán hàng, app điền sẵn và ra ảnh bảo hành để gửi khách.</div>') + '</div>';
@@ -134,7 +144,9 @@
   }
   function click(e) {
     const b = e.target.closest('[data-pb]'); if (!b) return; const a = b.dataset.pb;
-    if (a === 'chup' || a === 'anh') return chupPhieu(a === 'chup', sau); if (a === 'tay') { const n = nhap(); return lapSheet(null, sau, n || { kh: { ten: '', sdt: '' }, mdh: '', ngay: VN(), sp: [], canh: [] }); }
+    if (a === 'chup' || a === 'anh') { LAI = 0; return chupPhieu(a === 'chup', sau); } if (a === 'tay') return lapSheet(null, sau, { kh: { ten: '', sdt: '' }, mdh: '', ngay: VN(), sp: [], canh: [] });
+    if (a === 'nhap') { const n = nhap().find(x => x.nk === b.dataset.id); return n ? lapSheet(null, sau, Object.assign(n, { mo: 1 })) : MAIN.draw(); }
+    if (a === 'bonhap') { const n = nhap().find(x => x.nk === b.dataset.id); return window.ask({ t: 'Bỏ phiếu đang dở' + (n ? ' của ' + tenNhap(n) : '') + '?', d: 'Phiếu này chưa tạo ảnh. Cần lại thì chụp lại.', ok: 'Bỏ' }).then(o => { if (o) { boNhap(b.dataset.id); if (MAIN) MAIN.draw(); } }); }
     if (a === 'xem') return xemSheet(b.dataset.id, reload); if (a === 'seg') { SEG = b.dataset.s; MAIN.body.scrollTop = 0; return MAIN.draw(); }
   }
 
@@ -143,9 +155,10 @@
   /** v = phiếu đang sửa · V0 = dữ liệu điền sẵn (từ ảnh, báo giá, bản nháp) */
   function lapSheet(v, after, V0) {
     const V = v ? { sua: v.sua, kh: Object.assign({}, v.kh), mdh: v.mdh, ngay: v.ngay, sp: v.sp.map(x => Object.assign({ tt: 'co' }, x, { them: x.them.slice() })), canh: [] } : V0; if (!V.sp.length) V.sp.push(spMoi()); if (!V.ngay) V.ngay = V.doc ? '' : VN();
+    if (!v && !V.nk) { V.nk = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); V.luc = Date.now(); }
     V.toi = V.toi || { ten: short(D && D.me), sdt: '' }; let xong = false; const can = !v && !(D && D.toi), canh = (V.canh || []).filter(k => k !== 'xuat');
     const inp = (k, lb, at, val) => '<label class="a3-lb" for="pbh-' + k + '">' + lb + '</label><input class="a3-in' + (canh.indexOf(k) >= 0 ? ' pbh-xl' : '') + '" id="pbh-' + k + '" data-k="' + k + '" autocomplete="off" ' + at + ' value="' + esc(val) + '">';
-    const loi = V.doc && canh.length ? 'Đã đọc phiếu. Xem lại ô viền vàng: máy chưa đọc chắc.' : V.doc ? 'Đã đọc phiếu, so lại 1 lần rồi tạo ảnh.' : '';
+    const loi = V.mo ? 'Phiếu đang dở của ' + tenNhap(V) + ', ' + (V.doc ? 'chụp ' : 'nhập ') + lucT(V.luc) + '.' + (canh.length ? ' Xem lại ô viền vàng.' : '') : V.doc && canh.length ? 'Đã đọc phiếu. Xem lại ô viền vàng: máy chưa đọc chắc.' : V.doc ? 'Đã đọc phiếu, so lại 1 lần rồi tạo ảnh.' : '';
     const s = sheet(v ? 'Sửa phiếu bảo hành' : 'Bảo hành cho khách', (loi ? '<p class="qs-al"' + (canh.length ? '' : ' style="background:#DCFCE7;color:#14532D"') + '>' + ic(canh.length ? 'alert' : 'check') + '<span>' + loi + (canh.indexOf('tong') >= 0 ? ' Tổng tiền các món chưa khớp phiếu, có thể đọc thiếu món.' : '') + '</span></p>' : '') +
       H3('Khách và đơn hàng') + '<div class="bg4-sp">' + inp('sdt', 'Số điện thoại mua hàng', 'inputmode="tel" maxlength="15" placeholder="10 số"', V.kh.sdt) + inp('ten', 'Tên khách', 'maxlength="80"', V.kh.ten) + inp('mdh', 'Mã đơn (không bắt buộc)', 'maxlength="20" autocapitalize="characters" placeholder="01896SO + 11 số"', V.mdh) + inp('ngay', 'Ngày mua', 'type="date" max="' + VN() + '"', V.ngay) + '<p class="bg4-nt" style="margin:8px 0 0">Ảnh gửi khách chỉ ghi ngày mua và bảo hành mấy năm, không ghi ngày hết hạn.</p></div>' +
       H3('Sản phẩm') + '<div id="pbh-sp"></div><div id="pbh-qua"></div><button type="button" class="bg4-add" data-l="them">' + ic('plus') + 'Thêm sản phẩm</button>' +
@@ -182,10 +195,10 @@
       if (a === 'luu') Q().run(b, async () => {
         const sp = V.sp.filter(y => y.ten.trim()), th = sp.find(y => !y.th && y.dmx && y.tt !== 'cho'); if (sp.some(y => y.tt === 'cho')) throw new Error('Đang tra hạn bảo hành, chờ vài giây nhé.'); if (th) throw new Error('Chọn thời hạn bảo hành của ' + th.ten + '.');
         const r = await J('/api/pbh/luu', { id: v ? v.id : '', sua: V.sua, kh: V.kh, mdh: V.mdh, ngay: V.ngay, sp: sp.map(y => ({ ten: y.ten, sl: y.sl, th: y.th, them: y.them, pk: y.pk, dmx: y.dmx, kd: y.kd })), bg: V.bg, toi: can ? V.toi : undefined });
-        if (can && D) D.toi = V.toi; xong = true; if (!v) giuNhap(null); s.close(); await wait(200); after(r);
+        if (can && D) D.toi = V.toi; xong = true; if (!v) boNhap(V.nk); s.close(); await wait(200); after(r);
       });
     });
-    veSp(); V.sp.filter(x => x.tt === 'cho' && x.ten).forEach(tra); khachCu();
+    veSp(); V.sp.filter(x => x.tt === 'cho' && x.ten).forEach(tra); khachCu(); if (V.doc) giu();   // vừa đọc xong là giữ ngay, app có bị tải lại cũng không mất
   }
 
   /* ================= Vẽ ảnh gửi khách (rộng 1080, cao theo nội dung) ================= */
