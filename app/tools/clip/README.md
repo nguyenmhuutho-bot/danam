@@ -1,0 +1,12 @@
+# Clip hướng dẫn cho nhân viên, PG (MP4 dọc 1080×1920, có giọng đọc)
+
+Chạy trong 1 thư mục tạm (T = `app/tools/clip`), hình + tiếng + video KHÔNG đưa vào repo:
+
+1. Máy thử: `bash app/tools/hd/may-thu.sh <thư mục> 8799` (cổng khác thì đặt biến `MT=http://localhost:<cổng>`).
+2. Giọng: `python -m venv tts && tts/bin/pip install vieneu faster-whisper pillow` (VieNeu-TTS, miễn phí, chạy tại máy; chạy lần đầu bỏ dòng `HF_HUB_OFFLINE` trong doc.py để tải mô hình).
+3. Hình: `node T/chup.mjs nv a` (từng bước của mọi bài trong hd-bai.js) · `node T/phu.mjs` rồi `node T/hinh.mjs` (hộp bật thông báo, màn hoàn tất, hình minh hoạ iPhone + LINE).
+4. Lời: sửa `kb-nv.mjs` (`*chữ*` tô vàng, `{hiện|đọc}` khi chữ hiện khác chữ đọc), `node T/kb-nv.mjs` ra nv1–nv3.json.
+5. Đọc: `python T/doc.py "Kim Thanh" 0 1 nv1.json nv2.json nv3.json` (tự nghe lại, chưa rõ thì đọc lại; câu đã có thì bỏ qua) → `python T/tieng.py "Kim Thanh" nv1`.
+6. Dựng: `node T/dung.mjs nv1 anh 3,20,60` xem thử vài khung (thư mục k/) → `node T/dung.mjs nv1` ra nv1.mp4.
+
+LINE giới hạn độ dài mỗi video nên giữ mỗi phần dưới 5 phút.
