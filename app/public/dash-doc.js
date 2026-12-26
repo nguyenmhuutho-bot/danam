@@ -132,7 +132,7 @@ const vn = lui => new Date(Date.now()+7*36e5-(lui||0)*864e5).toISOString();
 const thangCua = kind => vn(kind==='rt'?0:1).slice(0,7);
 const tongDem = d => d ? (d.dat||0)+(d.canDich||d.can_dich||0)+(d.chuaDat||d.chua_dat||0) : 0;
 function layKhoa(th){
-  const D = (STATE.khoaThang||{})[th], ng = (D && D.nganh) || {}; if(D && D.chot) return JSON.parse(JSON.stringify(D));
+  const D = (STATE.khoaThang||{})[th], ng = (D && D.nganh) || {}; if(D && (D.chot || D.mo)) return JSON.parse(JSON.stringify(D));
   const L = STATE.luyKe||{}, T = STATE.thiDua||{}, m = /^\d{1,2}\/(\d{1,2})/.exec(String(L.denHetNgay||'')), rows = stRows();   // chưa có sổ khoá: danh sách đang lưu của đúng tháng này, đủ số môn thì khoá luôn
   if(m && +m[1]===+th.slice(5) && rows.length>=5 && tongDem(T.dem)===rows.length) return { mon:rows.map(r=>({t:r.ten,l:r.loai,g:r.tg})), chot:true, nganh:{...ng} };
   return { mon:[], chot:false, nganh:{...ng} };
@@ -243,7 +243,7 @@ function gopNganh(S){
 /* Sau khi ghi số: chốt danh sách môn của tháng (chỉ khi đủ số môn ghi trên ảnh) */
 async function chotKhoa(S){
   const K = S._K; if(!K) return; delete S._K;
-  if(!K.chot && S.bang.some(t=>t.loai==='st_thi_dua')){ const rows = stRows(), n = tongDem((STATE.thiDua||{}).dem); if(rows.length>=5 && n===rows.length){ K.mon = rows.map(r=>({t:r.ten,l:r.loai,g:r.tg})); K.chot = true; S.cho.push({ id:'c'+S.cho.length, loai:'khoa', nhan:`Danh sách ${n} môn tháng ${+S.khoa.slice(5)}`, truong:'', hoi:'Danh sách này giữ cả tháng', mon:rows.map(r=>r.ten+(r.tg!=null?' · '+RT(r.tg):'')), ds:[{v:'co',t:'Đúng rồi'},{v:'khong',t:'Sai, đọc lại ở ảnh sau'}] }); logP(S,`Khoá danh sách ${n} môn thi đua tháng ${+S.khoa.slice(5)}`); } }
+  if(!K.chot && S.bang.some(t=>t.loai==='st_thi_dua')){ const rows = stRows(), n = tongDem((STATE.thiDua||{}).dem); if(rows.length>=5 && n===rows.length){ K.mon = rows.map(r=>({t:r.ten,l:r.loai,g:r.tg})); K.chot = true; delete K.mo; S.cho.push({ id:'c'+S.cho.length, loai:'khoa', nhan:`Danh sách ${n} môn tháng ${+S.khoa.slice(5)}`, truong:'', hoi:'Danh sách này giữ cả tháng', mon:rows.map(r=>r.ten+(r.tg!=null?' · '+RT(r.tg):'')), ds:[{v:'co',t:'Đúng rồi'},{v:'khong',t:'Sai, đọc lại ở ảnh sau'}] }); logP(S,`Khoá danh sách ${n} môn thi đua tháng ${+S.khoa.slice(5)}`); } }
   delete K.tong; if(K.chot || Object.keys(K.nganh||{}).length) await luuKhoa(S.khoa,K);
 }
 
@@ -277,7 +277,7 @@ async function soiCaNhan(S, its){
 }
 /* ================= Thiếu dòng: giữ số cũ, báo đỏ ================= */
 /* Sang ngày mới là bộ số cũ bị thay. Ảnh lần này thiếu môn / thiếu bạn thì lấy lại số cũ của đúng dòng đó (cùng tháng) và đánh dấu còn thiếu */
-function nhoCu(S){ if(S.kind!=='st') return null; const m = /^(\d{1,2})\/(\d{1,2})/.exec(String((STATE.luyKe||{}).denHetNgay||'')); return m ? JSON.parse(JSON.stringify({den:m[0], th:+m[2], rows:(STATE.thiDua||{}).rows||[], nv:STATE.nv})) : null; }
+function nhoCu(S){ if(S.kind!=='st') return null; if(S._K && S._K.mo && STATE.thiDua && S.bang.some(t=>t.loai==='st_thi_dua')) STATE.thiDua.rows = []; const m = /^(\d{1,2})\/(\d{1,2})/.exec(String((STATE.luyKe||{}).denHetNgay||'')); return m ? JSON.parse(JSON.stringify({den:m[0], th:+m[2], rows:(STATE.thiDua||{}).rows||[], nv:STATE.nv})) : null; }
 async function giuCu(S, C){
   if(!C || !S.khoa || C.th!==+S.khoa.slice(5) || S.cheDo!=='moi') return; const K = S._K || layKhoa(S.khoa), co = l => S.bang.some(t=>t.loai===l && t.ketQua==='ok');
   if(co('st_thi_dua') && K.chot){ const rows = (STATE.thiDua||{}).rows||[], them = K.mon.filter(m=>!rows.some(r=>chuanTen(r[0])===chuanTen(m.t))).map(m=>C.rows.find(r=>chuanTen(r[0])===chuanTen(m.t))).filter(Boolean); if(them.length){ await luuDoc('meta/thiDuaLuyKe','thiDua',{rows:rows.concat(them.map(r=>[...r.slice(0,7), r[7]||C.den]))}); logP(S,'Ảnh thiếu môn, tạm giữ số cũ: '+them.map(r=>r[0]).join(', ')); } }
@@ -311,9 +311,9 @@ async function chon(S, c, v){
   if(c.loai==='so' && tb){ const r = (tb.data[ARR[tb.loai]]||[]).find(x=>khoaDong(tb,x)===c.k); if(!r) throw new Error('không thấy dòng này'); r[c.f] = v; await lam(tb); }
   if(c.loai==='mon' && tb && v){ const k = ARR[tb.loai]; tb.data[k] = (tb.data[k]||[]).filter(x=>x.ten!==v).concat({...c.r, ten:v}); await lam(tb); }
   if(c.loai==='nv' && tb && v){ if(tb.loai==='nhan_vien') tb.data.nhan_vien = c.r; else (tb.data.nhan_vien_ds = tb.data.nhan_vien_ds||[]).push(c.r); await lam(tb); }
-  if(c.loai==='doi' && v==='co'){ const th = S.khoa||thangCua(S.kind); for(const d of c.dong){ const t = S.bang.find(x=>x.id===d.tb); if(t) (t.data[ARR[t.loai]] = t.data[ARR[t.loai]]||[]).push(d.r); } const K = layKhoa(th); K.mon = []; K.chot = false; S._K = K; S.khoa = th;
+  if(c.loai==='doi' && v==='co'){ const th = S.khoa||thangCua(S.kind); for(const d of c.dong){ const t = S.bang.find(x=>x.id===d.tb); if(t) (t.data[ARR[t.loai]] = t.data[ARR[t.loai]]||[]).push(d.r); } const K = layKhoa(th); K.mon = []; K.chot = false; delete K.mo; S._K = K; S.khoa = th;
     if(S.kind==='st'){ if(STATE.thiDua) STATE.thiDua.rows = []; } for(const t of S.bang.filter(x=>/^st_thi_dua/.test(x.loai))) await lam(t); await luuKhoa(th,K); await chotKhoa(S); }
-  if(c.loai==='khoa' && v==='khong') await luuKhoa(S.khoa||thangCua(S.kind), {mon:[], chot:false, nganh:{}});
+  if(c.loai==='khoa' && v==='khong') await luuKhoa(S.khoa||thangCua(S.kind), {mon:[], chot:false, mo:1, nganh:{}});   // mo = lần up tới đọc lại cả danh sách
   c.xong = 1; delete c.cat; delete c.mon; await luuPhien(S); if(S.kind!=='rt' && STATE.ctnv) await tuLayDataCTNV(); renderAll(); vePhien();
 }
 document.addEventListener('click', e=>{ const t = e.target.closest('[data-d5]'); if(t) mo(t.dataset.d5); });
