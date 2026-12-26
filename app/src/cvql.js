@@ -52,6 +52,8 @@ export function cvqlRoutes(H) {
     const D = (await kvGet(env, 'cvql_don')) || {};
     return { id: 'a' + now().toString(36), t: 'gan', codes, staff, sname: ((D.staff || []).find(x => x.code === staff) || {}).name || '', by, at: now(), st: 'cho' };
   };
+  /** Đơn từng NV của hôm nay (bản hôm qua thì bỏ) */
+  const donNv = async env => { const V = await kvGet(env, 'cvql_nv'); return V && new Date(V.at + 7 * 36e5).toISOString().slice(0, 10) === nowInfo_().date ? V : null; };
   const CC = chamCong({ kvGet, kvSet, notify, nameOf, nowInfo_ });
 
   return {
@@ -127,6 +129,13 @@ export function cvqlRoutes(H) {
       await kvSet(env, 'cvql_don', { at: now(), kho: clip(b.kho, 10), list, staff });
       return { ok: true };
     },
+    /** Đơn từng NV đang có (mọi đơn đã gán của lượt quét) */
+    'POST /api/cvql/nvdon': async (env, req) => {
+      const b = await script(env, req);
+      const list = (Array.isArray(b.list) ? b.list : []).slice(0, 400).map(o => ({ code: clip(o.code, 40), nv: clip(o.nv, 12).replace(/\D/g, ''), nn: clip(o.nn, 60), gio: clip(o.gio, 10), ng: clip(o.ng, 8), kx: clip(o.kx, 60), addr: clip(o.addr, 200), x: o.x ? 1 : 0 })).filter(o => o.code && o.nv);
+      await kvSet(env, 'cvql_nv', { at: now(), list });
+      return { ok: true };
+    },
     /** Script hỏi lệnh mới: trả lệnh đang chờ và đánh dấu "đang chạy" */
     'POST /api/cvql/poll': async (env, req) => {
       await script(env, req);
@@ -151,6 +160,9 @@ export function cvqlRoutes(H) {
       D.list.forEach(o => { info[o.code] = o; });
       const het = ok.concat(bad.filter(x => /không còn thấy đơn|đơn đã /.test(x.err || ''))).map(x => x.code);   // đơn người khác gán rồi, đã giao, đã huỷ cũng bỏ khỏi danh sách
       if (het.length) { D.list = D.list.filter(o => !het.includes(o.code)); await kvSet(env, 'cvql_don', D); }
+      // Cộng ngay vào số đơn của người được gán, không đợi lượt quét sau
+      const V = ok.length ? await donNv(env) : null;
+      if (V) { const co = new Set(ok.map(x => x.code)); V.list = V.list.filter(o => !co.has(o.code)).concat(ok.map(x => { const o = info[x.code] || {}; return { code: clip(x.code, 40), nv: clip(x.staff, 12), nn: clip(x.name, 60), gio: o.gio || '', ng: '', kx: o.kx || '', addr: o.addr || '', x: 0 }; })); await kvSet(env, 'cvql_nv', V); }
       // NV được gán: mỗi người 1 tin, liệt kê giờ giao + mã đơn + địa chỉ
       const nm = await nameOf(env), per = {};
       ok.forEach(x => { (per[x.staff] = per[x.staff] || []).push(x); });
@@ -197,8 +209,10 @@ export function cvqlRoutes(H) {
     /* ---------- ADMIN trong app ---------- */
     'GET /api/cvql': async (env, req, url) => {
       await session(env, req, 2);
-      const k = await key(env);
+      const k = await key(env), V = await donNv(env);
+      if (V) { const nm = await nameOf(env), t = V.ten = {}; V.list.forEach(o => { const n = nm(o.nv); if (n) t[o.nv] = n; }); }
       return {
+        nv: V,
         don: (await kvGet(env, 'cvql_don')) || null, q: (await queue(env)).slice(-15).reverse(), seen: (await kvGet(env, 'cvql_seen')) || 0,
         tien: (await kvGet(env, 'cvql_tien')) || null, link: url.origin + '/?cvql=' + k,
         cai: url.origin + '/api/cvql/s/' + k + '/cvql.user.js', ver: (await kvGet(env, 'cvql_ver')) || '', cham: (await CC.cfg(env)).mo, may: await MC.xem(env), giao: await MC.giaoOf(env), mql: await MC.ql(env), vo: VO_VER, chamAt: ((await kvGet(env, 'cham_ngay')) || {}).at || 0

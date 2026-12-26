@@ -331,7 +331,8 @@
   T('qgh', 'Gán đơn giao', 'Đơn tới giờ mà chưa có người giao', q5, ql, 'send', 'orange', B(
     mq('q_gh', 'Giao hàng'),
     { o: '[data-cq=o]^', t: 'Chọn đơn', d: 'Chạm từng đơn, hoặc bấm Chọn hết.', cho: '[data-cq=o]', b: 1 },
-    { o: '.sh.on .a3-chips@@90101', t: 'Chọn người giao', d: 'Danh sách là nhân viên đang trong ca.', b: '[data-cq=nv]' },
+    { o: '.sh.on .cq-n:not([disabled])^', t: 'Xem đơn đang có', d: 'Số đơn chưa giao của từng bạn. Bấm vào để xem giờ, mã đơn, địa chỉ.', b: 1 },
+    { o: '.sh.on .cq-p[data-cq=nv]^', t: 'Chọn người giao', d: 'Bạn nào đang có đơn cùng phường với đơn vừa chọn thì nằm trên cùng.', b: 1 },
     { o: '[data-cq=gan]', t: 'Gán đơn', d: 'Máy tính ở siêu thị sẽ gán giúp, xong thì báo người giao. Máy tính phải đang mở.' }), { di: 'q_gh', mt: 'Giao hàng', tk: 'don chua gan cvql' });
   T('qcn', 'Theo dõi công nợ', 'Đơn đã xuất mà chưa thu đủ tiền', q5, ql, 'bill', 'red', B(
     mq('q_cn', 'Công nợ'),

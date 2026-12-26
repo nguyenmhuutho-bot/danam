@@ -564,6 +564,17 @@ html[data-theme=dark] .ov-v.ok{background:rgba(34,197,94,.18);color:#4ADE80}html
 .cq-o .cq-ck{width:26px;height:26px;border-radius:8px;flex:none;display:grid;place-items:center;box-shadow:inset 0 0 0 2px var(--a-line);color:transparent}
 .cq-o .cq-ck .ic{width:16px;height:16px;stroke-width:3}
 .cq-o.on .cq-ck{background:var(--a-blue);box-shadow:none;color:#fff}html[data-theme=dark] .cq-o.on .cq-ck{color:#111}
+.cq-r{display:flex;align-items:stretch}.cq-r+.cq-r,.cq-ct+.cq-r{border-top:1px solid var(--a-line)}
+.cq-r>.cq-p{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 4px 10px 14px;text-align:left;color:var(--a-ink)}
+.cq-p .cq-ck{width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;box-shadow:inset 0 0 0 2px var(--a-line);color:transparent}.cq-p .cq-ck .ic{width:14px;height:14px;stroke-width:3.4}
+.cq-r.on .cq-ck{background:var(--a-blue);box-shadow:none;color:#fff}html[data-theme=dark] .cq-r.on .cq-ck{color:#111}.cq-r.on{background:var(--a-bsoft)}
+.cq-p>span:last-child{min-width:0;flex:1}.cq-p b{font-size:15px;font-weight:700}.cq-p b i{font:600 12px/1 "Be Vietnam Pro",sans-serif;color:var(--a-mut);margin:0 6px;font-style:normal}
+.cq-p small{display:block;margin-top:3px;font-size:12px;line-height:1.4;font-weight:600;color:var(--a-mut)}
+.cq-p em{display:inline-block;font:700 12px/1 "Be Vietnam Pro",sans-serif;padding:4px 8px;border-radius:8px;margin-top:3px;background:var(--a-gsoft);color:#15803D}html[data-theme=dark] .cq-p em{color:#4ADE80}
+.cq-n{flex:none;min-width:86px;padding:0 10px 0 6px;display:flex;align-items:center;justify-content:flex-end;gap:4px;color:var(--a-ink);font-size:12px;font-weight:700}
+.cq-n b{font:800 24px/1 "Big Shoulders","Be Vietnam Pro",sans-serif}.cq-n .ic{width:16px;height:16px;flex:none;color:var(--a-mut);transition:transform .2s}.cq-n.mo .ic{transform:rotate(90deg)}.cq-n.k0{color:var(--a-mut)}
+.cq-ct{padding:2px 14px 10px;background:var(--a-bg)}.cq-d{padding:10px 0;font-size:12px;line-height:1.45;font-weight:600;color:var(--a-mut)}.cq-d+.cq-d{border-top:1px solid var(--a-line)}
+.cq-d b{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:14px;color:var(--a-ink)}.cq-d span{display:block;margin-top:2px}.cq-d em{font:700 12px/1 "Be Vietnam Pro",sans-serif;padding:4px 7px;border-radius:7px;background:var(--a-osoft);color:var(--a-or)}.cq-d em.ok{background:var(--a-gsoft);color:#15803D}html[data-theme=dark] .cq-d em.ok{color:#4ADE80}.cq-d.x b{color:var(--a-mut)}
 .a3-lk{font-size:13px;font-weight:800;color:var(--a-ink);text-decoration:underline}
 /* 3.10: một tông cho mọi màn — nút chính navy (tối: vàng kim chữ đậm), nút phụ trung tính, bỏ xanh dương sáng */
 :root:root:root{--a-blue:#0B1B3F;--a-blue2:#16295A;--a-bsoft:#EEF0F5;--blue:#0B1B3F;--blue-soft:#EEF0F5}
@@ -937,31 +948,57 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   }
   function cvqlSheet() {
     const s2 = sheet({ title: 'Đơn giao chưa gán', html: '<div class="sk" style="height:160px"></div>' });
-    const st = { d: null, sel: new Set(), nv: '' };
+    const st = { d: null, sel: new Set(), nv: '', mo: new Set() };
+    /** 4.94: phường trong địa chỉ ("… ,Phường Cẩm Lệ" → "Cẩm Lệ"), pk = khoá so sánh không dấu */
+    const ph = a => { const m = [...String(a || '').normalize('NFC').matchAll(/(?:Phường|Xã|Đặc khu)\s+([^,(]+)/gi)].pop(); return m ? m[1].trim() : ''; };
+    const pk = a => ph(a).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const gn = o => (o.ng ? o.ng.split('/').reverse().map(x => x.padStart(2, '0')).join('') : '0') + (o.gio || '99').padStart(5, '0');
+    /** Đơn của từng bạn: bạn đang ca trước, rồi bạn ngoài ca đang có đơn; người ngoài siêu thị gom 1 dòng cuối. Bạn đã có đơn cùng phường với đơn đang chọn thì lên đầu */
+    const nguoi = (D, V, list) => {
+      const L = {}, them = (c, o) => L[c] = Object.assign(L[c] || { c, ds: [], o: 9e3 + Object.keys(L).length }, o);
+      ((D && D.staff) || []).forEach((x, i) => them(x.code, { n: x.name || x.code, i: x.info || '', o: i, ca: 1 }));
+      const chon = new Set(list.filter(o => st.sel.has(o.code)).map(o => pk(o.addr)).filter(Boolean)), la = [];
+      ((V && V.list) || []).forEach(o => { const t = (V.ten || {})[o.nv]; if (!L[o.nv] && !t) return la.push(o); if (!L[o.nv]) them(o.nv, { n: t }); L[o.nv].ds.push(o); });
+      const R = Object.values(L); R.forEach(x => { x.cho = x.ds.filter(o => !o.x); x.xong = x.ds.length - x.cho.length; x.cung = x.cho.filter(o => chon.has(pk(o.addr))).length; });
+      if (la.length) R.push({ c: '', n: 'Người ngoài siêu thị', ds: la, cho: la.filter(o => !o.x), xong: la.filter(o => o.x).length, cung: 0, o: 1e6 });
+      return R.sort((a, b) => (b.cung > 0) - (a.cung > 0) || b.cung - a.cung || a.o - b.o);
+    };
+    const nvHtml = (D, V, list) => {
+      const R = nguoi(D, V, list); if (!R.length) return '';
+      const theo = c => { const g = {}; c.forEach(o => { const p = ph(o.addr) || 'Chưa rõ phường'; g[p] = (g[p] || 0) + 1; }); return Object.keys(g).sort((a, b) => g[b] - g[a]).map(p => p + ' ' + g[p]).join(' · '); };
+      return '<div class="ml">' + R.map(x => {
+        const mo = st.mo.has(x.c) && x.ds.length, on = x.c && st.nv === x.c, phu = [x.ca || !x.c ? '' : 'Ngoài ca', theo(x.cho), x.xong ? x.xong + ' đã xong' : ''].filter(Boolean).join(' · ') || (V ? x.i : 'Chưa có số đơn');
+        const ten = '<b>' + esc(x.n) + (x.c ? '<i>' + esc(x.c) + '</i>' : '') + '</b>' + (x.cung ? '<em>Cùng phường</em>' : '') + '<small>' + esc(phu) + '</small>';
+        return '<div class="cq-r' + (on ? ' on' : '') + '">' + (x.c && list.length ? '<button type="button" class="cq-p" data-cq="nv" data-c="' + esc(x.c) + '" aria-pressed="' + !!on + '"><span class="cq-ck">' + ic('check') + '</span><span>' + ten + '</span></button>' : '<div class="cq-p"><span>' + ten + '</span></div>') +
+          (V ? '<button type="button" class="cq-n' + (x.cho.length ? '' : ' k0') + (mo ? ' mo' : '') + '" data-cq="xem" data-c="' + esc(x.c) + '" aria-expanded="' + !!mo + '" aria-label="' + esc('Xem ' + x.cho.length + ' đơn của ' + x.n) + '"' + (x.ds.length ? '' : ' disabled') + '><b>' + x.cho.length + '</b> đơn' + (x.ds.length ? ic('chev') : '') + '</button>' : '') + '</div>' +
+          (mo ? '<div class="cq-ct">' + x.ds.slice().sort((a, b) => a.x - b.x || gn(a).localeCompare(gn(b))).map(o => '<div class="cq-d' + (o.x ? ' x' : '') + '"><b>' + esc((o.gio || '--:--') + (o.ng ? ' ' + o.ng : '') + ' · ' + o.code) + '<em' + (o.x ? ' class="ok">Đã xong' : '>Chưa giao') + '</em></b>' + (o.addr || !o.x ? '<span>' + esc(o.addr || 'Chưa xem được địa chỉ') + '</span>' : '') + (o.kx ? '<span>Kho ' + esc(o.kx) + '</span>' : '') + (!x.c ? '<span>NV ' + esc(o.nv + (o.nn ? ' - ' + o.nn : '')) + '</span>' : '') + '</div>').join('') + '</div>' : '');
+      }).join('') + '</div>';
+    };
     const draw = () => {
-      const d = st.d, D = d.don, list = D ? D.list : [];
+      const d = st.d, V = d.nv, soLuc = V ? 'Số đơn lúc ' + when(V.at) : 'Chưa có số đơn, bấm Quét lại', D = d.don, list = D ? D.list : [];
       const old = D && Date.now() - D.at > 3 * 3600e3;
       let h = '<p class="a3-mu" style="margin:0 4px 12px">Script: <b>' + esc(cvqAgo(d.seen)) + '</b>' + (D ? ' · danh sách lúc ' + esc(when(D.at)) : '') + (old ? ' (đã cũ, bấm Quét lại)' : '') + '</p>';
       if (!list.length) h += '<div class="a3-empty">' + ic('check') + (D ? 'Không có đơn nào chưa gán.' : 'Chưa nhận danh sách từ script. Mở trang Điều phối trên máy tính có cài script.') + '</div>';
       else {
         h += '<div class="sx"><h2>' + list.length + ' đơn</h2><button type="button" class="a3-lk" data-cq="all">' + (st.sel.size === list.length ? 'Bỏ chọn' : 'Chọn hết') + '</button></div><div class="ml">' +
           list.map(o => '<button type="button" class="mr ov cq-o' + (st.sel.has(o.code) ? ' on' : '') + '" data-cq="o" data-c="' + esc(o.code) + '"><span class="cq-ck">' + ic('check') + '</span><span class="ov-t"><b>' + esc((o.gio || '--:--') + ' · ' + o.code) + '</b>' + (o.nvb ? '<small class="cq-nv">NVBH: ' + esc(o.nvb) + '</small>' : '') + '<small class="cq-ad">' + esc((o.kx ? 'Kho ' + o.kx : '') + (o.kx && o.addr ? ' · ' : '') + (o.addr || '')) + '</small>' + (o.ld ? '<small class="cq-ad">' + esc(o.ld) + '</small>' : '') + '</span></button>').join('') + '</div>';
-        h += '<div class="sx"><h2>Giao cho</h2><span>NV đang ca</span></div><div class="a3-chips" style="margin:0 2px 10px">' +
-          (D.staff || []).map(x => '<button type="button" class="a3-chip' + (st.nv === x.code ? ' on' : '') + '" data-cq="nv" data-c="' + esc(x.code) + '">' + esc(x.name || x.code) + '<small style="font-weight:600;opacity:.7;margin-left:6px">' + esc(x.code) + '</small></button>').join('') + '</div>' +
-          '<input class="a3-in" id="cqNv" inputmode="numeric" placeholder="Hoặc nhập mã NV khác" value="' + esc((D.staff || []).some(x => x.code === st.nv) ? '' : st.nv) + '">' +
+        h += '<div class="sx"><h2>Giao cho</h2><span>' + esc(soLuc) + '</span></div>' + nvHtml(D, V, list) +
+          '<input class="a3-in" id="cqNv" inputmode="numeric" style="margin-top:10px" placeholder="Hoặc nhập mã NV khác" value="' + esc((D.staff || []).some(x => x.code === st.nv) ? '' : st.nv) + '">' +
           '<button class="a3-btn" data-cq="gan" style="margin-top:12px"' + (st.sel.size ? '' : ' disabled') + '>' + ic('send') + 'Gán ' + (st.sel.size || '') + ' đơn</button>';
       }
+      if (!list.length && V) h += '<div class="sx"><h2>Đơn từng bạn</h2><span>' + esc(soLuc) + '</span></div>' + nvHtml(D, V, list);
       h += '<button class="a3-btn sec" data-cq="ds" style="margin-top:10px">' + ic('rise') + 'Quét lại đơn chưa gán</button>' + cvqQueueHtml(d.q);
       s2.body.innerHTML = h;
     };
-    const load = () => J('/api/cvql').then(d => { st.d = d; const have = new Set((d.don ? d.don.list : []).map(o => o.code)); [...st.sel].forEach(c => { if (!have.has(c)) st.sel.delete(c); }); draw(); }).catch(e => { s2.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; });
-    s2.body.addEventListener('input', e => { if (e.target.id === 'cqNv') { st.nv = e.target.value.replace(/\D/g, ''); s2.body.querySelectorAll('[data-cq=nv]').forEach(b => b.classList.remove('on')); } });
+    const load = () => J('/api/cvql').then(d => { st.d = d; const have = new Set((d.don ? d.don.list : []).map(o => o.code)); [...st.sel].forEach(c => { if (!have.has(c)) st.sel.delete(c); }); if ((document.activeElement || {}).id !== 'cqNv') draw(); }).catch(e => { s2.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; });
+    s2.body.addEventListener('input', e => { if (e.target.id === 'cqNv') { st.nv = e.target.value.replace(/\D/g, ''); s2.body.querySelectorAll('.cq-r.on').forEach(b => b.classList.remove('on')); } });
     s2.body.addEventListener('click', async e => {
       const b = e.target.closest('[data-cq]'); if (!b) return;
       const a = b.dataset.cq;
       if (a === 'o') { st.sel.has(b.dataset.c) ? st.sel.delete(b.dataset.c) : st.sel.add(b.dataset.c); return draw(); }
       if (a === 'all') { const l = st.d.don.list; if (st.sel.size === l.length) st.sel.clear(); else l.forEach(o => st.sel.add(o.code)); return draw(); }
       if (a === 'nv') { st.nv = b.dataset.c; return draw(); }
+      if (a === 'xem') { const c = b.dataset.c; st.mo.has(c) ? st.mo.delete(c) : st.mo.add(c); return draw(); }
       if (a === 'gan') {
         if (!st.nv) return toast('Chọn NV giao hoặc nhập mã NV', 'err');
         try { const r = await J('/api/cvql/gan', { codes: [...st.sel], staff: st.nv }); st.d.q = r.q; st.sel.clear(); toast('Đã gửi lệnh gán, script sẽ gán trong khoảng 30 giây'); draw(); } catch (er) { toast(er.message, 'err'); }
@@ -2602,7 +2639,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     b.hidden = lvl() >= 2;
   }
   /** 4.55: nút ? đầu trang = hướng dẫn chỉ từng bước ngay trên màn hình (hd.js, chỉ tải khi bấm). Sửa hd.js / hd-bai.js / hd-mau.json thì tăng HD_V. */
-  const HD_V = '4.92.3';
+  const HD_V = '4.94.0';
   function navHd() {
     const th = $('thB'); if (!th || $('hdTop')) return;
     const b = document.createElement('button'); b.type = 'button'; b.id = 'hdTop'; b.className = 'th-b'; b.dataset.a3 = 'hd'; b.setAttribute('aria-label', 'Hướng dẫn sử dụng'); b.setAttribute('aria-haspopup', 'dialog');
