@@ -64,7 +64,7 @@ function the(s, t) {   // thẻ mở đầu, đầu mục, ghi nhớ
 }
 function ve(T) {
   let j = C.findIndex(s => T < s.t1); if (j < 0) j = C.length - 1; const s = C[j], t = T - s.t0;
-  if (s.k === 'canh') { const M = C.filter(q => q.k === 'canh' && q.i === s.i); V.tm = (T - M[0].t0) / (M[M.length - 1].t1 - M[0].t0); canh(s, C[j - 1], t); if (/^p\/(home|hoi|khoa|caidat|line|dn_)/.test(s.f)) { x.font = F(600, 26); x.fillStyle = 'rgba(169,185,220,.9)'; x.textAlign = 'center'; x.fillText('Hình minh hoạ, máy của bạn có thể khác một chút', W / 2, HH - 34); x.textAlign = 'left'; } } else the(s, t);
+  if (s.k === 'canh') { const M = C.filter(q => q.k === 'canh' && q.i === s.i); V.tm = (T - M[0].t0) / (M[M.length - 1].t1 - M[0].t0); canh(s, C[j - 1], t); if (/^p\/(home\.|hoi|khoa|caidat|line|dn_)/.test(s.f)) { x.font = F(600, 26); x.fillStyle = 'rgba(169,185,220,.9)'; x.textAlign = 'center'; x.fillText('Hình minh hoạ, máy của bạn có thể khác một chút', W / 2, HH - 34); x.textAlign = 'left'; } } else the(s, t);
   let l = s.loi.findIndex(q => T < q.t1 + .12); if (l < 0) l = s.loi.length - 1; const L = s.loi[l], a = l ? ra((T - s.loi[l - 1].t1 - .12) / .2) : ra((t - .05) / .25);
   if (s.k === 'canh') phude(L.h, CY, 340, a); else if (s.k !== 'the') phude(L.h, s.k === 'ket' ? 1120 : 1560, 300, a);
   // nối thẻ bằng mờ dần
