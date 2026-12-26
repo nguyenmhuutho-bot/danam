@@ -88,9 +88,9 @@
     { o: '[data-pb=chup]', t: 'Chụp phiếu bán hàng', d: 'Chụp rõ cả phiếu, app tự đọc mã đơn, ngày và sản phẩm. Tên và số điện thoại khách được che trước khi gửi đi đọc.' },
     { o: '[data-pb=tay]', t: 'Hoặc nhập tay', d: 'Phiếu mờ, máy không đọc được thì bấm vào đây.', b: 1 },
     { o: ['#pbh-sdt', 'label[for=pbh-sdt]', '#pbh-ten'], t: 'Khách', d: 'Kiểm lại số điện thoại và tên khách.', f: H => { H.dien('#pbh-sdt', '0905000113'); H.dien('#pbh-ten', 'Chị Lan'); } },
-    { o: ['.pbh-cx,[data-cx="1"]', '[data-cx="0"]'], t: 'Đã xuất hàng chưa?', d: 'Bảo hành tính từ ngày xuất hàng. Chưa xuất thì chọn Chưa xuất, app nhắc bạn chốt ngày sau.' },
+    { o: ['#pbh-ngay'], t: 'Ngày mua', d: 'Kiểm lại ngày mua trên phiếu, ngày này in trên ảnh gửi khách.' },
     { o: ['#pbh-sp [data-s=ten]'], t: 'Sản phẩm', d: 'Ghi tên kèm mã máy. App tìm hạn bảo hành theo mã, không có thì bạn chọn số tháng.', f: H => H.dien('#pbh-sp [data-s=ten]', 'Nồi cơm Toshiba RC-18') },
-    { o: '[data-l=luu]', t: 'Tạo ảnh gửi khách', d: 'App ra 1 ảnh có ngày hết hạn. Bấm Gửi Zalo khách, vào khung chat chỉ việc Dán.' }), { mt: 'Bảo hành khách', tk: 'phieu ban hang doi tra' });
+    { o: '[data-l=luu]', t: 'Tạo ảnh gửi khách', d: 'App ra 1 ảnh ghi ngày mua và bảo hành mấy năm. Bấm Gửi Zalo khách, vào khung chat chỉ việc Dán.' }), { mt: 'Bảo hành khách', tk: 'phieu ban hang doi tra' });
   T('q_pop', 'In popup giá', 'Chụp bảng giá, chọn khổ, bấm In', g3, ['nv', 'pg', 'ql'], 'print', 'amber', B(
     mo('q_pop', 'In popup giá'),
     { o: '[data-x=anh]', t: 'Chụp bảng giá', d: 'Chụp hoặc chọn ảnh bảng giá, máy đọc tên và giá. Không có ảnh thì dùng tab Từ Excel hoặc Gõ / Dán.' },

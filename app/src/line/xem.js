@@ -139,8 +139,8 @@ export const XEM = {
   },
   /** Phiếu bảo hành khách 30 ngày (không nêu tên, SĐT khách) */
   async baohanh(X) {
-    const L = await all(X.env, "SELECT nv, COUNT(*) n, SUM(gui=0 AND cx=1) g, SUM(cx=0) x FROM pbh WHERE st='mo' AND sua>? GROUP BY nv ORDER BY n DESC", Date.now() - 30 * 864e5), S = L.reduce((a, x) => [a[0] + x.n, a[1] + x.g, a[2] + x.x], [0, 0, 0]);
-    return { the: { t: 'BẢO HÀNH KHÁCH · 30 NGÀY', big: S[0] + ' phiếu', sub: S[1] + ' phiếu chưa gửi khách · ' + S[2] + ' phiếu chờ chốt ngày xuất', rows: L.map(x => Object.assign(tenPic(X, x.nv), { v: String(x.n), c: x.g ? 'v' : 'x', s: x.g || x.x ? [x.g ? x.g + ' chưa gửi khách' : '', x.x ? x.x + ' chưa chốt ngày xuất' : ''].filter(Boolean).join(', ') : 'đã gửi hết' })), trong: 'Chưa có phiếu nào.' }, ai: L.filter(x => x.g).map(x => x.nv).filter(n => X.staff.indexOf(n) >= 0), nd: 'gửi thông tin bảo hành cho khách', url: '/#pbh' };
+    const L = await all(X.env, "SELECT nv, COUNT(*) n, SUM(gui=0) g FROM pbh WHERE st='mo' AND sua>? GROUP BY nv ORDER BY n DESC", Date.now() - 30 * 864e5), S = L.reduce((a, x) => [a[0] + x.n, a[1] + x.g], [0, 0]);
+    return { the: { t: 'BẢO HÀNH KHÁCH · 30 NGÀY', big: S[0] + ' phiếu', sub: S[1] + ' phiếu chưa gửi khách', rows: L.map(x => Object.assign(tenPic(X, x.nv), { v: String(x.n), c: x.g ? 'v' : 'x', s: x.g ? x.g + ' chưa gửi khách' : 'đã gửi hết' })), trong: 'Chưa có phiếu nào.' }, ai: L.filter(x => x.g).map(x => x.nv).filter(n => X.staff.indexOf(n) >= 0), nd: 'gửi thông tin bảo hành cho khách', url: '/#pbh' };
   },
   ...PT,
   async homnay(X) {

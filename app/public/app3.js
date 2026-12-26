@@ -202,6 +202,7 @@ html.a3-anim body > header.top,html.a3-anim body > main{transition:transform .5s
 .a3-btn.sm{min-height:44px;width:auto;padding:0 14px;font-size:14px;border-radius:13px}
 .a3-btn .ic{width:20px;height:20px}
 .a3-in,.a3-ta,.a3-sel{width:100%;min-height:48px;border:1px solid var(--a-line);border-radius:14px;background:var(--a-card);color:var(--a-ink);font:inherit;font-size:16px;padding:10px 12px}
+.a3-in[type=date],.a3-in[type=time],.a3-in[type=datetime-local]{-webkit-appearance:none;appearance:none;box-sizing:border-box;min-width:0;max-width:100%;text-align:left}.a3-in::-webkit-date-and-time-value{text-align:left}
 .a3-ta{min-height:110px;resize:vertical;line-height:1.45}
 .a3-lb{display:block;font-size:13px;font-weight:700;color:var(--a-mut);margin:12px 2px 6px}
 .a3-chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -2601,7 +2602,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     b.hidden = lvl() >= 2;
   }
   /** 4.55: nút ? đầu trang = hướng dẫn chỉ từng bước ngay trên màn hình (hd.js, chỉ tải khi bấm). Sửa hd.js / hd-bai.js / hd-mau.json thì tăng HD_V. */
-  const HD_V = '4.82.0';
+  const HD_V = '4.92.0';
   function navHd() {
     const th = $('thB'); if (!th || $('hdTop')) return;
     const b = document.createElement('button'); b.type = 'button'; b.id = 'hdTop'; b.className = 'th-b'; b.dataset.a3 = 'hd'; b.setAttribute('aria-label', 'Hướng dẫn sử dụng'); b.setAttribute('aria-haspopup', 'dialog');

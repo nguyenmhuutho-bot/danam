@@ -54,8 +54,8 @@ export function timRoutes(H) {
         bg: async () => pg ? [] : (await nguon(env, Q, { bang: 'bg', lay_: 'id,so,nv,ten,sdt,cty,sp,tong,st,sua', cot: ['so', 'sdt'], xep: 'sua', max: LAY.bg, dk: cua('nv', bgMe), chu: r => r.ten + ' ' + r.cty + ' ' + js(r.sp, []).map(p => p.ten).join(' ') }))
           .map(r => ({ id: r.id, t: r.ten, x: { so: r.so, st: r.st, nv: r.nv, mon: js(r.sp, []).slice(0, 2).map(p => p.ten).join(', ') }, tien: r.tong, sdt: r.sdt, u: '/#bg=' + r.id, at: r.sua })),
         // NV gõ đủ SĐT / mã đơn thì ra cả phiếu của người khác, giống màn Bảo hành khách
-        pbh: async () => pg ? [] : (await nguon(env, Q, { bang: 'pbh', lay_: 'id,nv,ten,sdt,mdh,ngay,xuat,cx,sp,sua', cot: ['sdt', 'mdh'], xep: 'sua', max: LAY.pbh, loc: "st='mo'", dk: ql ? null : ['(nv=? OR sdt=? OR mdh=?)', bgMe, Q.so || '-', Q.so || '-'], chu: r => r.ten + ' ' + js(r.sp, []).map(p => p.ten).join(' ') }))
-          .map(r => ({ id: r.id, t: r.ten, x: { nv: r.nv, cx: r.cx, xuat: r.xuat, mon: js(r.sp, []).slice(0, 2).map(p => p.ten).join(', ') }, sdt: r.sdt, u: '/#pbh=' + r.id, at: r.sua })),
+        pbh: async () => pg ? [] : (await nguon(env, Q, { bang: 'pbh', lay_: 'id,nv,ten,sdt,mdh,ngay,sp,sua', cot: ['sdt', 'mdh'], xep: 'sua', max: LAY.pbh, loc: "st='mo'", dk: ql ? null : ['(nv=? OR sdt=? OR mdh=?)', bgMe, Q.so || '-', Q.so || '-'], chu: r => r.ten + ' ' + js(r.sp, []).map(p => p.ten).join(' ') }))
+          .map(r => ({ id: r.id, t: r.ten, x: { nv: r.nv, ngay: r.ngay, mon: js(r.sp, []).slice(0, 2).map(p => p.ten).join(', ') }, sdt: r.sdt, u: '/#pbh=' + r.id, at: r.sua })),
         cn: async () => pg ? [] : (await nguon(env, Q, { bang: 'cn_don', lay_: 'mdh,khach,nv,nvt,no,st,het,han,xuat', cot: ['mdh'], xep: 'dau', max: LAY.cn, dk: cua('nv', me), chu: r => r.khach + ' ' + (ql ? r.nvt : '') }))
           .map(r => ({ id: r.mdh, t: r.khach || r.mdh, x: { st: r.st, het: r.het, han: r.han, nv: r.nv || r.nvt, mdh: r.mdh }, tien: r.no, u: '/#cn=' + r.mdh, at: r.xuat })),
         don: async () => {

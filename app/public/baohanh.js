@@ -8,13 +8,11 @@
   const sdtT = s => String(s || '').replace(/^(\d{4})(\d{3})(\d{3})$/, '$1 $2 $3'), kd = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
   const phone = () => /iPhone|iPad|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
   const wait = ms => new Promise(r => setTimeout(r, ms)), fresh = () => window.B4 && B4.load && B4.load(), VN = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
-  const congNgay = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
-  const congThang = (d, n) => { const [y, m, g] = d.split('-').map(Number), c = new Date(Date.UTC(y, m - 1 + n, 1)), cuoi = new Date(Date.UTC(c.getUTCFullYear(), c.getUTCMonth() + 1, 0)).getUTCDate(); c.setUTCDate(Math.min(g, cuoi)); return c.toISOString().slice(0, 10); };
-  const DAU = 30, HOTLINE = '1900 232 465', namT = n => n % 12 || n < 24 ? n + ' tháng' : n / 12 + ' năm';
+  const HOTLINE = '1900 232 465', namT = n => n % 12 || n < 24 ? n + ' tháng' : n / 12 + ' năm';
   /** Hàng không bảo hành, đổi trả tại ĐMX (web ghi chỉ bảo hành tại hãng) */
   const DUNGCU = s => /^(bo )?(noi (?!com|chien|ap suat|lau dien|nau)|chao|dao |keo |thot|binh (giu nhiet|nuoc)|ly |ca |hop |to |chen |dia |muong|gia do|cay lau|quat giay)/.test(kd(s).toLowerCase());
 
-  const CSS = '<style data-keep id="pbhcss">.pbh-cx>div{display:flex;gap:8px}.pbh-cx .a3-in{flex:1;min-width:0;margin:0}.pbh-cx .a3-btn{flex:none;width:auto;margin:0;padding:0 18px}' +
+  const CSS = '<style data-keep id="pbhcss">' +
     '.pbh-ch{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}.pbh-ch button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:104px;border-radius:20px;font-size:15.5px;font-weight:800;background:var(--a-card);color:var(--a-ink);box-shadow:inset 0 0 0 1.5px var(--a-line)}.pbh-ch button.on{background:#0B1B3F;color:#fff;box-shadow:none}html[data-theme=dark] .pbh-ch button.on{background:#F5C330;color:#0B1B3F}.pbh-ch .ic{width:28px;height:28px}' +
     '.pbh-dg{position:relative;border-radius:16px;overflow:hidden;background:#0B1B3F;margin-bottom:12px;touch-action:pan-y}.pbh-dg>img,.pbh-dg>canvas{display:block;width:100%;height:auto;max-height:58vh;object-fit:contain}.pbh-qt{position:absolute;left:0;right:0;top:0;height:64px;margin-top:-64px;background:linear-gradient(transparent,rgba(245,195,48,.55));animation:pbhq 1.6s linear infinite}@keyframes pbhq{to{top:calc(100% + 64px)}}@media (prefers-reduced-motion:reduce){.pbh-qt{animation:none;top:50%}}' +
     '.pbh-bu{display:flex;align-items:center;gap:10px;min-height:36px;font-size:15px;font-weight:700;color:var(--a-mut)}.pbh-bu i{flex:none;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--a-line);display:grid;place-items:center;color:#fff}.pbh-bu .ic{width:14px;height:14px;display:none}.pbh-bu.on{color:var(--a-ink)}.pbh-bu.on i{box-shadow:inset 0 0 0 3px #F5B800}.pbh-bu.ok{color:var(--a-ink)}.pbh-bu.ok i{background:#16A34A;box-shadow:none}.pbh-bu.ok .ic{display:block}' +
@@ -83,7 +81,7 @@
       let k = null; try { const d = await Promise.race([doc.catch(() => boDoc()), wait(45000).then(() => { throw new Error('lâu quá'); })]); k = timKhach(await d(cv), cv.height); } catch (e) { console.warn('đọc chữ', e); } if (dong) return;
       if (k) { V.kh.ten = k.ten; V.kh.sdt = k.sdt; } else { V.tuNhap = 1; k = { che: await cheTay(s, cv) }; if (dong) return; } buoc(1); cheAnh(cv, k.che); await wait(350); buoc(2);
       const r = await J('/api/pbh/doc', { img: cv.toDataURL('image/jpeg', .85) }); if (dong) return; buoc(3); await wait(250);
-      const canh = r.canh.slice(); if (!V.kh.ten) canh.push('ten'); if (!/^0\d{9}$/.test(V.kh.sdt)) canh.push('sdt'); xong({ mdh: r.mdh, ngay: r.ngay, xuat: r.xuat, cx: r.cx, sp: r.sp.map(x => spMoi(x)), qua: r.qua, canh, doc: 1 });
+      const canh = r.canh.slice(); if (!V.kh.ten) canh.push('ten'); if (!/^0\d{9}$/.test(V.kh.sdt)) canh.push('sdt'); xong({ mdh: r.mdh, ngay: r.ngay, sp: r.sp.map(x => spMoi(x)), qua: r.qua, canh, doc: 1 });
     } catch (e) { if (dong) return; toast(e.message, 'err'); xong({ canh: ['sp'], tay: 1 }); }
   }
   /** Máy không thấy dòng tên, SĐT: người bán kéo khung che lên chỗ đó. Trả về vùng che theo điểm ảnh */
@@ -103,10 +101,10 @@
   /* ================= Màn chính ================= */
   let MAIN = null, D = null, SEG = '';
   const load = async () => { D = await J('/api/pbh'); }, reload = () => load().then(() => MAIN && MAIN.draw()).catch(e => toast(e.message, 'err'));
-  const canHoi = (g, nay) => g.cx && g.gui && g.hoi && g.hoi <= nay, canXuat = (g, nay) => !g.cx && g.hoi && g.hoi <= nay, sau = r => { reload(); xemSheet(r.id, reload, r); };
-  const pill = (g, nay) => canXuat(g, nay) ? '<span class="qs-p r">Chốt ngày xuất</span>' : !g.gui ? '<span class="qs-p y">Chưa gửi</span>' : !g.cx ? '<span class="qs-p y">Chờ xuất</span>' : canHoi(g, nay) ? '<span class="qs-p r">Hỏi thăm</span>' : '<span class="qs-p g">Đã gửi</span>';
-  const dong = (g, nay, nv) => '<button type="button" class="qs-g" data-pb="xem" data-id="' + esc(g.id) + '"><span class="qs-t"><b>' + esc(g.ten) + '</b><small>' + esc([nv ? short(g.nv) : '', g.cx ? 'mua ' + dm(g.ngay) : g.xuat ? 'hẹn giao ' + dm(g.xuat) : 'chưa hẹn giao', g.mon].filter(Boolean).join(' · ')) + '</small></span><span class="qs-r">' + pill(g, nay) + '</span></button>';
-  const nhom = (l, nay, nv) => [['Cần chốt ngày xuất', g => canXuat(g, nay)], ['Cần hỏi thăm', g => canHoi(g, nay)], ['Chưa gửi khách', g => !g.gui && !canXuat(g, nay)], ['Chờ xuất hàng', g => !g.cx && g.gui && !canXuat(g, nay)], ['Đã gửi', g => g.cx && g.gui && !canHoi(g, nay)]].map(([t, f]) => { const x = l.filter(f); return x.length ? H3(t + ' · ' + x.length) + box(x.map(g => dong(g, nay, nv))) : ''; }).join('');
+  const canHoi = (g, nay) => g.gui && g.hoi && g.hoi <= nay, sau = r => { reload(); xemSheet(r.id, reload, r); };
+  const pill = (g, nay) => !g.gui ? '<span class="qs-p y">Chưa gửi</span>' : canHoi(g, nay) ? '<span class="qs-p r">Hỏi thăm</span>' : '<span class="qs-p g">Đã gửi</span>';
+  const dong = (g, nay, nv) => '<button type="button" class="qs-g" data-pb="xem" data-id="' + esc(g.id) + '"><span class="qs-t"><b>' + esc(g.ten) + '</b><small>' + esc([nv ? short(g.nv) : '', 'mua ' + dm(g.ngay), g.mon].filter(Boolean).join(' · ')) + '</small></span><span class="qs-r">' + pill(g, nay) + '</span></button>';
+  const nhom = (l, nay, nv) => [['Cần hỏi thăm', g => canHoi(g, nay)], ['Chưa gửi khách', g => !g.gui], ['Đã gửi', g => g.gui && !canHoi(g, nay)]].map(([t, f]) => { const x = l.filter(f); return x.length ? H3(t + ' · ' + x.length) + box(x.map(g => dong(g, nay, nv))) : ''; }).join('');
   const nhap = () => { try { const n = JSON.parse(localStorage.getItem('pbhN')); return n && Date.now() - n.at < 2 * 864e5 ? n : null; } catch (e) { return null; } }, giuNhap = V => { try { V ? localStorage.setItem('pbhN', JSON.stringify(Object.assign({ at: Date.now() }, V))) : localStorage.removeItem('pbhN'); } catch (e) {} };
 
   /** id: mã phiếu, hoặc 'bg-<mã báo giá>' = lập từ báo giá khách đã chốt */
@@ -144,21 +142,16 @@
   const spMoi = x => ({ ten: x && x.ten || '', sl: x && x.sl || 1, th: 0, them: [], pk: '', dmx: x && x.ten && DUNGCU(x.ten) ? 0 : 1, kd: '', tt: x && x.ten ? 'cho' : '' });
   /** v = phiếu đang sửa · V0 = dữ liệu điền sẵn (từ ảnh, báo giá, bản nháp) */
   function lapSheet(v, after, V0) {
-    const V = v ? { sua: v.sua, kh: Object.assign({}, v.kh), mdh: v.mdh, ngay: v.ngay, xuat: v.xuat, cx: v.cx, sp: v.sp.map(x => Object.assign({ tt: 'co' }, x, { them: x.them.slice() })), canh: [] } : V0; if (!V.sp.length) V.sp.push(spMoi()); if (!V.ngay) V.ngay = V.doc ? '' : VN(); if (V.cx == null) V.cx = 1; if (V.cx && !V.xuat) V.xuat = V.ngay;
-    V.toi = V.toi || { ten: short(D && D.me), sdt: '' }; let xong = false; const can = !v && !(D && D.toi), canh = V.canh || [];
+    const V = v ? { sua: v.sua, kh: Object.assign({}, v.kh), mdh: v.mdh, ngay: v.ngay, sp: v.sp.map(x => Object.assign({ tt: 'co' }, x, { them: x.them.slice() })), canh: [] } : V0; if (!V.sp.length) V.sp.push(spMoi()); if (!V.ngay) V.ngay = V.doc ? '' : VN();
+    V.toi = V.toi || { ten: short(D && D.me), sdt: '' }; let xong = false; const can = !v && !(D && D.toi), canh = (V.canh || []).filter(k => k !== 'xuat');
     const inp = (k, lb, at, val) => '<label class="a3-lb" for="pbh-' + k + '">' + lb + '</label><input class="a3-in' + (canh.indexOf(k) >= 0 ? ' pbh-xl' : '') + '" id="pbh-' + k + '" data-k="' + k + '" autocomplete="off" ' + at + ' value="' + esc(val) + '">';
     const loi = V.doc && canh.length ? 'Đã đọc phiếu. Xem lại ô viền vàng: máy chưa đọc chắc.' : V.doc ? 'Đã đọc phiếu, so lại 1 lần rồi tạo ảnh.' : '';
     const s = sheet(v ? 'Sửa phiếu bảo hành' : 'Bảo hành cho khách', (loi ? '<p class="qs-al"' + (canh.length ? '' : ' style="background:#DCFCE7;color:#14532D"') + '>' + ic(canh.length ? 'alert' : 'check') + '<span>' + loi + (canh.indexOf('tong') >= 0 ? ' Tổng tiền các món chưa khớp phiếu, có thể đọc thiếu món.' : '') + '</span></p>' : '') +
-      H3('Khách và đơn hàng') + '<div class="bg4-sp">' + inp('sdt', 'Số điện thoại mua hàng', 'inputmode="tel" maxlength="15" placeholder="10 số"', V.kh.sdt) + inp('ten', 'Tên khách', 'maxlength="80"', V.kh.ten) + inp('mdh', 'Mã đơn (không bắt buộc)', 'maxlength="20" autocapitalize="characters" placeholder="01896SO + 11 số"', V.mdh) + inp('ngay', 'Ngày mua', 'type="date" max="' + VN() + '"', V.ngay) + '<div id="pbh-xu"></div></div>' +
+      H3('Khách và đơn hàng') + '<div class="bg4-sp">' + inp('sdt', 'Số điện thoại mua hàng', 'inputmode="tel" maxlength="15" placeholder="10 số"', V.kh.sdt) + inp('ten', 'Tên khách', 'maxlength="80"', V.kh.ten) + inp('mdh', 'Mã đơn (không bắt buộc)', 'maxlength="20" autocapitalize="characters" placeholder="01896SO + 11 số"', V.mdh) + inp('ngay', 'Ngày mua', 'type="date" max="' + VN() + '"', V.ngay) + '<p class="bg4-nt" style="margin:8px 0 0">Ảnh gửi khách chỉ ghi ngày mua và bảo hành mấy năm, không ghi ngày hết hạn.</p></div>' +
       H3('Sản phẩm') + '<div id="pbh-sp"></div><div id="pbh-qua"></div><button type="button" class="bg4-add" data-l="them">' + ic('plus') + 'Thêm sản phẩm</button>' +
       (can ? H3('In tên bạn trên ảnh') + '<div class="bg4-sp"><p class="bg4-nt" style="margin:0">Khách cần thì gọi số này. Chỉ nhập 1 lần.</p>' + inp('tten', 'Tên của bạn', 'maxlength="60"', V.toi.ten) + inp('tsdt', 'Số điện thoại của bạn', 'inputmode="tel" maxlength="15" placeholder="10 số"', V.toi.sdt) + '</div>' : '') +
       '<div class="bg4-ft"><div><p id="pbh-n"></p><button type="button" class="bg4-ok" data-l="luu">' + (v ? 'Lưu' : 'Tạo ảnh gửi khách') + '</button></div></div>', { full: true, onClose: () => { if (!xong && !v) { giu(); if (MAIN) MAIN.draw(); } } });
     const q = x => s.body.querySelector(x), giu = () => { if (!v && (V.kh.sdt || V.kh.ten || V.sp.some(x => x.ten))) giuNhap(V); };
-    /** Bảo hành tính từ ngày xuất hàng: khách mua trước giao sau thì chọn Chưa xuất */
-    const veXu = () => {
-      q('#pbh-xu').innerHTML = '<label class="a3-lb">Giao hàng</label><div class="a3-seg" style="margin-bottom:4px">' + [[1, 'Đã xuất hàng'], [0, 'Chưa xuất']].map(([k, t]) => '<button type="button" class="' + (V.cx === k ? 'on' : '') + '" data-cx="' + k + '" aria-pressed="' + (V.cx === k) + '">' + t + '</button>').join('') + '</div>' +
-        (V.cx ? inp('xuat', 'Ngày xuất hàng', 'type="date" max="' + VN() + '"', V.xuat) : inp('xuat', 'Ngày hẹn giao (chưa hẹn thì để trống)', 'type="date" min="' + VN() + '"', V.xuat)) + '<p class="bg4-nt" style="margin:8px 0 0">' + (V.cx ? 'Bảo hành tính từ ngày xuất hàng, không tính từ ngày mua.' : 'Ảnh ghi thời hạn "tính từ ngày xuất hàng". Tới ngày giao app nhắc bạn chốt ngày rồi gửi lại ảnh có ngày hết hạn.') + '</p>';
-    };
     const tinh = () => { const n = V.sp.filter(x => x.ten).length, cho = V.sp.filter(x => x.tt === 'cho').length, th = V.sp.filter(x => x.ten && x.tt !== 'cho' && !x.th && x.dmx).length; q('#pbh-n').textContent = cho ? 'Đang tra hạn bảo hành…' : th ? 'Chọn thời hạn cho ' + th + ' món' : n + ' sản phẩm'; };
     const spH = (x, i) => '<div class="bg4-sp" data-i="' + i + '"><div class="bg4-sh"><span>Sản phẩm ' + (i + 1) + (x.sl > 1 ? ' · ' + x.sl + ' cái' : '') + '</span>' + (V.sp.length > 1 ? '<button type="button" data-l="bo" aria-label="Bỏ sản phẩm ' + (i + 1) + '">' + ic('x') + '</button>' : '') + '</div>' +
       '<input class="a3-in" data-s="ten" maxlength="160" autocomplete="off" aria-label="Tên sản phẩm" placeholder="Tên và mã máy, VD: Bình đun AVA KES4149" value="' + esc(x.ten) + '">' +
@@ -175,7 +168,7 @@
     };
     s.body.addEventListener('input', e => {
       const t = e.target, c = t.closest('.bg4-sp[data-i]'), x = c && V.sp[+c.dataset.i];
-      if (t.dataset.k) { const k = t.dataset.k; t.classList.remove('pbh-xl'); if (k === 'tten') V.toi.ten = t.value; else if (k === 'tsdt') V.toi.sdt = t.value; else if (k === 'ten' || k === 'sdt') V.kh[k] = t.value; else { if (k === 'ngay' && V.cx && V.xuat === V.ngay) { V.xuat = q('#pbh-xuat').value = t.value; } V[k] = t.value; } if (k === 'sdt') khachCu(); }
+      if (t.dataset.k) { const k = t.dataset.k; t.classList.remove('pbh-xl'); if (k === 'tten') V.toi.ten = t.value; else if (k === 'tsdt') V.toi.sdt = t.value; else if (k === 'ten' || k === 'sdt') V.kh[k] = t.value; else V[k] = t.value; if (k === 'sdt') khachCu(); }
       else if (t.dataset.s === 'th') { x.th = Math.min(300, +so(t.value) || 0); x.tay = 1; c.querySelectorAll('[data-th]').forEach(b => { const o = +b.dataset.th === x.th; b.classList.toggle('on', o); b.setAttribute('aria-pressed', o); }); tinh(); }
       else if (t.dataset.s) x[t.dataset.s] = t.value; else if (t.dataset.dmx != null) { x.dmx = t.checked ? 1 : 0; x.tay = 1; veSp(); } giu();
     });
@@ -183,17 +176,16 @@
     let tK = 0; const khachCu = async () => { const m = so(V.kh.sdt), t = ++tK; if (!/^0\d{9}$/.test(m) || V.kh.ten.trim()) return; const r = await J('/api/pbh/khach?sdt=' + m).catch(() => null); if (t === tK && r && r.ten && !V.kh.ten.trim()) { V.kh.ten = r.ten; q('#pbh-ten').value = r.ten; giu(); } };
     s.body.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return; const c = b.closest('.bg4-sp[data-i]'), x = c && V.sp[+c.dataset.i], a = b.dataset.l;
-      if (b.dataset.cx != null) { V.cx = +b.dataset.cx; V.xuat = V.cx ? VN() : ''; canh.splice(0, canh.length, ...canh.filter(k => k !== 'xuat')); veXu(); return giu(); }
       if (b.dataset.th != null) { x.th = +b.dataset.th; x.tay = 1; veSp(); return giu(); } if (b.dataset.qua != null) { const n = spMoi(V.qua.splice(+b.dataset.qua, 1)[0]); V.sp.push(n); tra(n); return giu(); }
       if (a === 'botm') { x.them.splice(+b.dataset.j, 1); x.tay = 1; veSp(); return giu(); } if (a === 'bo') { V.sp.splice(V.sp.indexOf(x), 1); veSp(); return giu(); }
       if (a === 'them') { V.sp.push(spMoi()); veSp(); const l = s.body.querySelectorAll('.bg4-sp[data-i]'), el = l[l.length - 1]; el.scrollIntoView({ block: 'center' }); el.querySelector('[data-s=ten]').focus({ preventScroll: true }); return giu(); }
       if (a === 'luu') Q().run(b, async () => {
         const sp = V.sp.filter(y => y.ten.trim()), th = sp.find(y => !y.th && y.dmx && y.tt !== 'cho'); if (sp.some(y => y.tt === 'cho')) throw new Error('Đang tra hạn bảo hành, chờ vài giây nhé.'); if (th) throw new Error('Chọn thời hạn bảo hành của ' + th.ten + '.');
-        const r = await J('/api/pbh/luu', { id: v ? v.id : '', sua: V.sua, kh: V.kh, mdh: V.mdh, ngay: V.ngay, xuat: V.xuat, cx: V.cx, sp: sp.map(y => ({ ten: y.ten, sl: y.sl, th: y.th, them: y.them, pk: y.pk, dmx: y.dmx, kd: y.kd })), bg: V.bg, toi: can ? V.toi : undefined });
+        const r = await J('/api/pbh/luu', { id: v ? v.id : '', sua: V.sua, kh: V.kh, mdh: V.mdh, ngay: V.ngay, sp: sp.map(y => ({ ten: y.ten, sl: y.sl, th: y.th, them: y.them, pk: y.pk, dmx: y.dmx, kd: y.kd })), bg: V.bg, toi: can ? V.toi : undefined });
         if (can && D) D.toi = V.toi; xong = true; if (!v) giuNhap(null); s.close(); await wait(200); after(r);
       });
     });
-    veXu(); veSp(); V.sp.filter(x => x.tt === 'cho' && x.ten).forEach(tra); khachCu();
+    veSp(); V.sp.filter(x => x.tt === 'cho' && x.ten).forEach(tra); khachCu();
   }
 
   /* ================= Vẽ ảnh gửi khách (rộng 1080, cao theo nội dung) ================= */
@@ -210,30 +202,28 @@
     // đầu ảnh
     const dau = 262; o4(0, 0, W, dau, DAM); let lx = L; ['dmx', 'tgdd'].forEach(n => { const im = T.IMG[n], h = 58, w = im.width * h / im.height, x = lx; O.push(k => { k.save(); k.beginPath(); if (k.roundRect) k.roundRect(x, 38, w, h, 9); else k.rect(x, 38, w, h); k.clip(); k.drawImage(im, x, 38, w, h); k.restore(); }); lx += w + 14; });
     chu(L, 178, 'Thông tin bảo hành', 800, 66, '#fff'); chu(L, 228, 'Điện Máy Xanh 07 Lê Văn Hiến, Đà Nẵng', 400, 29, '#C9DAE6'); y = dau + 32;
-    // khách | ngày mua, ngày xuất. Mọi hạn bảo hành tính từ X = ngày xuất hàng; chưa xuất (cx = 0) thì chỉ ghi thời hạn, không ghi ngày
-    const X = g.cx ? g.xuat : '', P = [];
-    if (X && X !== g.ngay) P.push(['Ngày xuất hàng', X], 'Mua ' + dmy(g.ngay)); else if (X) P.push(['Ngày mua, xuất hàng', X]); else { P.push(['Ngày mua', g.ngay]); if (g.xuat) P.push('Hẹn giao ' + dmy(g.xuat)); } if (g.mdh) P.push('Đơn ' + g.mdh);
+    // khách | ngày mua. KHÔNG ghi ngày hết hạn ở bất kỳ chỗ nào (anh chốt 26/12), chỉ ghi ngày mua + bảo hành mấy năm
+    const P = [['Ngày mua', g.ngay]]; if (g.mdh) P.push('Đơn ' + g.mdh);
     const y1 = y; doan(L, [['Khách hàng']], 540, 28, 40, MO); doan(L, [[g.kh.ten, 700]], 540, 34, 46); doan(L, [[sdtT(g.kh.sdt)]], 540, 30, 44); const y2 = y;
     chu(R, y1 + 30, P[0][0], 400, 28, MO, 'right'); chu(R, y1 + 75, dmy(P[0][1]), 700, 34, I, 'right'); P.slice(1).forEach((t, i) => chu(R, y1 + 118 + i * 40, t, 400, 27, I, 'right')); y = Math.max(y2, y1 + 90 + (P.length - 1) * 40) + 22; net(y); y += 2;
     // từng máy
     g.sp.forEach(x => {
       y += 26; doan(L, [[x.ten + (x.sl > 1 ? ' (' + x.sl + '\u00a0cái)' : ''), 700]], R - L, 38, 50); y += 12; const h = 128; o4(L, y, R - L, h, '#E8F5FC', 16);
-      if (x.th && !X) { chu(L + 28, y + 43, 'Bảo hành chính hãng', 400, 27, MO); chu(L + 28, y + 103, namT(x.th), 800, 58, LAM); chu(R - 28, y + 98, 'tính từ ngày xuất hàng', 600, 29, DAM, 'right'); }
-      else if (x.th) { chu(L + 28, y + 43, 'Bảo hành chính hãng đến', 400, 27, MO); chu(L + 28, y + 103, dmy(congThang(X, x.th)), 800, 58, LAM); chu(R - 28, y + 98, namT(x.th), 700, 34, DAM, 'right'); }
+      if (x.th) { chu(L + 28, y + 43, 'Bảo hành chính hãng', 400, 27, MO); chu(L + 28, y + 103, namT(x.th), 800, 58, LAM); chu(R - 28, y + 98, 'tính từ ngày xuất hàng', 600, 29, DAM, 'right'); }
       else { chu(L + 28, y + 43, 'Bảo hành theo hãng', 400, 27, MO); chu(L + 28, y + 95, 'Liên hệ trung tâm bảo hành hãng', 700, 38, LAM); }
-      y += h + 12; x.them.forEach(t => doan(L, [[t.n + ': ', 600, I], [namT(t.th) + (X ? ', đến ' + dmy(congThang(X, t.th)) : '')]], R - L, 28, 42, MO)); if (x.pk) doan(L, [['Phụ kiện: ', 600, I], [x.pk]], R - L, 28, 42, MO); if (x.kd) doan(L, [[x.kd]], R - L, 28, 42, MO); y += 18; net(y); y += 2;
+      y += h + 12; x.them.forEach(t => doan(L, [[t.n + ': ', 600, I], [namT(t.th)]], R - L, 28, 42, MO)); if (x.pk) doan(L, [['Phụ kiện: ', 600, I], [x.pk]], R - L, 28, 42, MO); if (x.kd) doan(L, [[x.kd]], R - L, 28, 42, MO); y += 18; net(y); y += 2;
     });
     // quyền lợi khi lỗi
-    const co = g.sp.filter(x => x.dmx), hang = g.sp.filter(x => !x.dmx), muc = t => { y += 28; doan(L, [[t, 700]], R - L, 32, 44, LAM); }, hai = (a, b, runs) => { y += 14; const t = y; doan(L, [[a, 700]], 300, 30, 43); doan(L, [[b]], 300, 26, 37, MO); const c = y; y = t; doan(L + 316, runs, R - L - 316, 30, 43); y = Math.max(y, c) + 14; };
+    const co = g.sp.filter(x => x.dmx), hang = g.sp.filter(x => !x.dmx), muc = t => { y += 28; doan(L, [[t, 700]], R - L, 32, 44, LAM); }, hai = (a, b, runs) => { y += 14; const t = y; doan(L, [[a, 700]], 300, 30, 43); if (b) doan(L, [[b]], 300, 26, 37, MO); const c = y; y = t; doan(L + 316, runs, R - L - 316, 30, 43); y = Math.max(y, c) + 14; };
     if (co.length) {
       muc('Khi máy lỗi do nhà sản xuất'); if (hang.length) doan(L, [['Áp dụng cho: ', 600, I], [co.map(x => x.ten).join(', ') + '.']], R - L, 27, 39, MO);
-      hai('30 ngày đầu', X ? 'đến ' + dmy(congNgay(X, DAU)) : 'từ ngày xuất hàng', [['Đổi máy mới cùng model, '], ['miễn phí', 700], ['.']]); o4(L, y, R - L, 1, '#E1E9EE');
-      hai('Đến tháng 12', X ? 'đến ' + dmy(congThang(X, 12)) : 'từ ngày xuất hàng', [['Bảo hành '], ['miễn phí, xong trong 15 ngày', 700], ['. Hoặc đổi máy cùng model, bù 10% giá trị hóa đơn mỗi tháng.']]);
-      if (co.some(x => x.th > 12 || x.them.some(t => t.th > 12))) { o4(L, y, R - L, 1, '#E1E9EE'); hai('Từ tháng 13', X ? 'đến hết hạn ở trên' : 'đến hết thời hạn', [['Bảo hành theo chính sách của hãng.']]); }
+      hai('30 ngày đầu', '', [['Đổi máy mới cùng model, '], ['miễn phí', 700], ['.']]); o4(L, y, R - L, 1, '#E1E9EE');
+      hai('Đến tháng 12', '', [['Bảo hành '], ['miễn phí, xong trong 15 ngày', 700], ['. Hoặc đổi máy cùng model, bù 10% giá trị hóa đơn mỗi tháng.']]);
+      if (co.some(x => x.th > 12 || x.them.some(t => t.th > 12))) { o4(L, y, R - L, 1, '#E1E9EE'); hai('Từ tháng 13', 'đến hết thời hạn', [['Bảo hành theo chính sách của hãng.']]); }
     }
     if (hang.length) { muc('Bảo hành tại hãng'); doan(L, [[hang.map(x => x.ten).join(', '), 600, I], [': lỗi do nhà sản xuất thì liên hệ trung tâm bảo hành của hãng, siêu thị không đổi trả.']], R - L, 28, 41, MO); }
     muc('Quý khách lưu ý'); const gach = runs => { const t = y; doan(L + 32, runs, R - L - 32, 28, 41); O.push(k => { k.fillStyle = LAM; k.beginPath(); k.arc(L + 11, t + 20.5, 5, 0, 7); k.fill(); }); y += 5; };
-    gach(X ? [['Thời hạn bảo hành, đổi trả tính từ ngày xuất hàng ' + dmy(X) + '.', 600]] : [['Thời hạn bảo hành, đổi trả tính từ ngày xuất hàng, ', 600], ['không tính từ ngày mua. Sau khi giao, người tư vấn gửi lại ảnh có ngày hết hạn cụ thể.']]);
+    gach([['Thời hạn bảo hành, đổi trả tính từ ngày xuất hàng. ', 600], ['Ngày chính xác xem tại dienmayxanh.com/bao-hanh.']]);
     gach([['Giữ số điện thoại mua hàng. ', 600], ['Bảo hành, đổi trả cần mã xác nhận gửi về số này.']]);
     if (co.length) { gach([['Giữ thùng hộp, phụ kiện. Máy đổi trả phải còn nguyên vẹn, không trầy xước, cấn móp, bể vỡ.']]); gach([['Đổi máy nguyên thùng hộp: thêm 20% giá trị hóa đơn.']]); gach([['Trả hàng hoàn tiền: phí 20% trong tháng đầu, từ tháng 2 thêm 10% mỗi tháng.']]); }
     if (co.some(x => /tivi|ti vi|dien thoai|laptop|may tinh|dong ho|camera|loa |tai nghe|may loc nuoc/.test(kd(x.ten).toLowerCase()))) gach([['Lỗi phần mềm: khắc phục lỗi, không đổi máy.']]); y += 36;
@@ -255,11 +245,10 @@
     };
     const draw = v => {
       const y = s.body.scrollTop; g = v; const hoi = canHoi(v, v.nay);
-      s.body.innerHTML = '<div class="bg4-hd"><span>' + esc(short(v.chu)) + ' · ' + (!v.cx ? 'chưa xuất hàng' : v.xuat === v.ngay ? 'mua ' + dmy(v.ngay) : 'xuất ' + dmy(v.xuat)) + '</span>' + pill(v, v.nay) + '</div>' + (hoi ? '<div class="qs-al">' + ic('clock') + '<span>Gọi hỏi thăm khách trước ' + dmy(congNgay(v.xuat, DAU)) + ': sau ngày này máy lỗi không còn được đổi mới miễn phí.</span></div>' : '') +
-        (v.cx ? '' : '<div class="qs-al">' + ic('clock') + '<span>' + (v.xuat ? 'Hẹn giao ' + dmy(v.xuat) + '. ' : 'Chưa có ngày giao. ') + 'Ảnh dưới chưa ghi ngày hết hạn.' + (v.cua ? ' Hàng xuất rồi thì chốt ngày để ra ảnh chính thức.' : '') + '</span></div>' + (v.cua ? '<div class="bg4-sp pbh-cx"><label class="a3-lb" for="pbh-cn" style="margin-top:0">Ngày xuất hàng</label><div><input class="a3-in" type="date" id="pbh-cn" min="' + v.ngay + '" max="' + v.nay + '" value="' + (v.xuat && v.xuat <= v.nay ? v.xuat : v.nay) + '"><button type="button" class="a3-btn" data-a="xuat">Chốt ngày</button></div></div>' : '')) +
+      s.body.innerHTML = '<div class="bg4-hd"><span>' + esc(short(v.chu)) + ' · ' + 'mua ' + dmy(v.ngay) + '</span>' + pill(v, v.nay) + '</div>' + (hoi ? '<div class="qs-al">' + ic('clock') + '<span>Sắp hết 30 ngày đầu đổi mới miễn phí. Gọi hỏi thăm khách, máy có lỗi thì báo sớm.</span></div>' : '') +
         '<div id="pbh-g"></div><button type="button" class="pbh-an" aria-label="Phóng to ảnh"><div class="sk" style="height:460px"></div></button>' +
         '<div class="a3-chips" style="margin-bottom:12px">' + (v.cua ? (hoi ? '<button type="button" class="a3-chip" data-a="hoi" style="min-height:44px">Đã hỏi thăm khách</button>' : '') + '<button type="button" class="a3-chip" data-a="sua" style="min-height:44px">Sửa</button><button type="button" class="a3-chip" data-a="bo" style="min-height:44px">Xoá phiếu</button>' : '') + '</div>' +
-        '<div class="a3c">' + kv('Khách', esc(v.kh.ten)) + kv('Điện thoại', '<a class="bg4-ck" href="tel:' + esc(v.kh.sdt) + '">' + esc(sdtT(v.kh.sdt)) + '</a>') + kv('Mã đơn', esc(v.mdh)) + kv('Ngày mua', dmy(v.ngay)) + kv(v.cx ? 'Ngày xuất' : 'Hẹn giao', v.xuat ? dmy(v.xuat) : '') + kv('Hỏi thăm', v.cx && v.hoi && !hoi ? dm(v.hoi) : '') + '</div>' + H3('Lịch sử') + '<ul class="qs-ls">' + v.ls.map(l => '<li>' + esc(l) + '</li>').join('') + '</ul>' +
+        '<div class="a3c">' + kv('Khách', esc(v.kh.ten)) + kv('Điện thoại', '<a class="bg4-ck" href="tel:' + esc(v.kh.sdt) + '">' + esc(sdtT(v.kh.sdt)) + '</a>') + kv('Mã đơn', esc(v.mdh)) + kv('Ngày mua', dmy(v.ngay)) + kv('Hỏi thăm', v.hoi && !hoi ? dm(v.hoi) : '') + '</div>' + H3('Lịch sử') + '<ul class="qs-ls">' + v.ls.map(l => '<li>' + esc(l) + '</li>').join('') + '</ul>' +
         '<div class="bg4-gf"><button type="button" class="a3-btn" data-a="zalo" disabled>' + ic('chat') + 'Gửi Zalo khách</button><button type="button" class="a3-btn sec" data-a="anh" disabled>' + ic('img') + (phone() ? 'Chia sẻ ảnh' : 'Tải ảnh') + '</button></div>';
       s.body.scrollTop = y; dung();
     };
@@ -278,7 +267,6 @@
       if (e.target.closest('.pbh-an') && F) { const z = sheet('Ảnh gửi khách', '<div class="bg4-zo"></div>', { full: true }); return z.body.firstChild.appendChild(hinh(g)); }
       const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'zalo') return Q().run(b, zalo); if (a === 'anh') return Q().run(b, chia);
       if (a === 'sua') { const mo = () => lapSheet(g, r => { doi = true; draw(r); if (r.gui) toast('Đã lưu, gửi lại ảnh mới cho khách nhé'); }); return D ? mo() : load().then(mo).catch(x => toast(x.message, 'err')); }
-      if (a === 'xuat') return Q().run(b, async () => { const cu = g.gui, r = await J('/api/pbh/act', { id: g.id, a, ngay: q('#pbh-cn').value }); doi = true; draw(r); s.body.scrollTop = 0; toast(cu ? 'Đã chốt, gửi lại ảnh này cho khách' : 'Đã chốt, gửi ảnh này cho khách'); });
       if (a === 'hoi') return Q().run(b, async () => { const r = await J('/api/pbh/act', { id: g.id, a }); doi = true; draw(r); toast('Đã lưu'); });
       if (a === 'bo') Q().run(b, async () => { if (!(await window.ask({ t: 'Xoá phiếu của ' + g.kh.ten + '?', d: 'Khách gọi lại sẽ không còn tra được phiếu này trong app.', ok: 'Xoá' }))) return; await J('/api/pbh/act', { id: g.id, a }); doi = true; toast('Đã xoá'); s.close(); });
     });
@@ -287,10 +275,10 @@
 
   /* ---------- trang Hôm nay: chỉ hiện khi có khách cần hỏi thăm ---------- */
   function row(x) {
-    if (!x || !x.n) return ''; css(); const g = x.g, m = x.n === 1, h = x.n - x.x, cho = m && !g.cx;
-    const t = m ? (cho ? 'Chốt ngày xuất: ' : 'Hỏi thăm ') + esc(g.ten) : !x.x ? 'Hỏi thăm ' + h + ' khách đã mua' : !h ? 'Chốt ngày xuất cho ' + x.x + ' khách' : 'Bảo hành: ' + x.n + ' khách cần xử lý', c = m ? esc(g.mon) + (cho ? ', tới ngày giao' : ', sắp hết 30 ngày đổi mới') : !x.x ? 'Sắp hết 30 ngày đổi mới' : !h ? 'Giao xong thì gửi ảnh có hạn bảo hành' : x.x + ' chốt ngày xuất, ' + h + ' hỏi thăm';
+    if (!x || !x.n) return ''; css(); const g = x.g, m = x.n === 1;
+    const t = m ? 'Hỏi thăm ' + esc(g.ten) : 'Hỏi thăm ' + x.n + ' khách đã mua', c = m ? esc(g.mon) + ', sắp hết 30 ngày đổi mới' : 'Sắp hết 30 ngày đổi mới';
     return '<button type="button" class="qs-row" data-pbh-open="' + (m ? esc(g.id) : '1') + '"><span class="pbh-i">' + ic('qt') + '</span><span class="qs-t"><b>' + t + '</b><small>' + c + '</small></span>' + ic('chev', 'ic chev') + '</button>';
   }
   document.addEventListener('click', e => { const b = e.target.closest('[data-pbh-open]'); if (b) open(b.dataset.pbhOpen === '1' ? '' : b.dataset.pbhOpen); });
-  window.PBH = { open, row, _t: { timKhach, boDoc, hinh, congThang, DUNGCU, veAnh, cheAnh, pdfJs } };
+  window.PBH = { open, row, _t: { timKhach, boDoc, hinh, DUNGCU, veAnh, cheAnh, pdfJs } };
 })();
