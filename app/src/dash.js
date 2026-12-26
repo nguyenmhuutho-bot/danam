@@ -15,11 +15,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /** Mã NV MWG → tên tài khoản app (NV siêu thị, không gồm PG). Tự ghép theo lịch MWG, ADMIN sửa tay được (kv ma_nv). */
 const MWG = new WeakMap();   // danh sách mã + tên theo lịch MWG, nhớ 60 giây trong máy chủ (đỡ đọc cả bảng llv_mwg mỗi lần)
+async function dsMwg(env) {
+  const goc = (env.goc || env).DB; let c = MWG.get(goc);   // env.goc: bản gộp câu hỏi của b4.js
+  if (!c || Date.now() - c.at > 60000) { c = { at: Date.now(), rows: (await env.DB.prepare('SELECT user, MAX(name) AS name, MAX(full) AS ht FROM llv_mwg GROUP BY user').all()).results || [] }; MWG.set(goc, c); }
+  return c.rows;
+}
 export async function maMap(env, staffNames, kvGet) {
   const names = await staffNames(env), pg = (await kvGet(env, 'pg_cfg')) || {};
-  const goc = (env.goc || env).DB; let c = MWG.get(goc);   // env.goc: bản gộp câu hỏi của b4.js
-  if (!c || Date.now() - c.at > 60000) { c = { at: Date.now(), rows: (await env.DB.prepare('SELECT user, MAX(name) AS name FROM llv_mwg GROUP BY user').all()).results || [] }; MWG.set(goc, c); }
-  const rows = c.rows;
+  const rows = await dsMwg(env);
   const m = {};
   rows.forEach(r => { const n = appNameOf(names, r.user, r.name); if (n && !pg[n]) m[String(r.user)] = n; });
   const ov = (await kvGet(env, 'ma_nv')) || {};
@@ -47,8 +50,10 @@ function hangCua(docs, ma) {
   };
 }
 /** Tên môn trên ảnh cá nhân → đúng tên môn trong danh sách siêu thị (st), không khớp chắc thì null */
-const ck = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/tin dung/g, 'td').replace(/\bva\b/g, ' ').replace(/[^a-z0-9]+/g, '');
-export const khopMon = st => t => { const k = ck(t); const e = st.find(x => ck(x) === k); if (e) return e; if (k.length < 4) return null; const ds = st.filter(x => { const m = ck(x); return m.includes(k) || k.includes(m); }); return ds.length === 1 ? ds[0] : null; };
+export const ck = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/tin dung/g, 'td').replace(/\bva\b/g, ' ').replace(/[^a-z0-9]+/g, '');
+export const khopMon = st => t => { const k = ck(t); const e = st.find(x => ck(x) === k); if (e) return e; if (k.length < 4) return null; const ds = st.filter(x => { const m = ck(x); return m.includes(k) || k.includes(m); }); if (ds.length === 1) return ds[0]; const gan = ds.length || k.length < 10 ? [] : st.filter(x => lechChu(ck(x), k) <= Math.floor(k.length * 0.12)); return gan.length === 1 ? gan[0] : null; };
+/** Số chữ lệch giữa 2 tên (AI đọc "Tủ Hút Âm" thay cho "Hút Âm") */
+function lechChu(a, b) { let d = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const n = [i]; for (let j = 1; j <= b.length; j++) n[j] = Math.min(d[j] + 1, n[j - 1] + 1, d[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); d = n; } return d[b.length]; }
 /* Bảng tổng cả team cho NV (chỉ số tổng): tên, DT, target, % dự kiến, số môn thi đua đạt/gần/báo động.
    Thi đua ghép về danh sách môn ST (ảnh NV hay tách 1 môn thành nhiều mảnh); môn chưa có số = 0%. */
 function teamCua(docs, nv, tgOf, pDK) {
@@ -160,10 +165,12 @@ export function dashRoutes(H) {
       await session(env, req, 2);
       const b = await body(req), ops = Array.isArray(b.ops) ? b.ops : [];
       if (!ops.length || ops.length > 200) fail(400, 'Không có gì để ghi.');
-      const t = now(), st = [];
+      const t = now(), st = [], ds = ops.some(o => o && o.d && /^nhanVien\//.test(String(o.p || ''))) ? await dsMwg(env).catch(() => []) : [];
       for (const o of ops) {
         const p = String(o.p || '');
         if (!PATH_OK.test(p)) fail(400, 'Đường dẫn không hợp lệ: ' + p);
+        // AI đọc dấu trong tên mỗi lần một kiểu (Thuỷ, Thuỳ, Thuý): cùng tên thì viết theo lịch làm việc MWG
+        if (o.d && o.d.ten && p.startsWith('nhanVien/')) { const x = ds.find(r => 'nhanVien/' + r.user === p); if (x && x.ht && ck(x.ht) === ck(o.d.ten)) o.d.ten = x.ht; }
         const d = o.d == null ? null : JSON.stringify(o.d);
         if (d && d.length > 900000) fail(400, 'Dữ liệu quá lớn: ' + p);
         st.push(env.DB.prepare('INSERT INTO dash_doc(path,d,at,del) VALUES(?,?,?,?) ON CONFLICT(path) DO UPDATE SET d=excluded.d, at=excluded.at, del=excluded.del')

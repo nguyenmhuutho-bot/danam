@@ -4,7 +4,7 @@
 // tdnv = ảnh chụp thi đua lũy kế từng NV (thiDuaNV, % dự kiến) lúc cron chạy trong ngày đó (NV chỉ có số lũy kế).
 // So sánh theo TRUNG BÌNH MỖI NGÀY có số (tuần cuối tháng ngắn, tuần đang chạy chưa đủ ngày). Mọi người xem được cả team.
 import { nowInfo_, addDays_ } from './gas/core.js';
-import { maMap } from './dash.js';
+import { maMap, ck } from './dash.js';
 
 const r1 = v => v == null ? null : Math.round(v * 10) / 10;
 const num = v => v == null || v === '' || !isFinite(+v) ? null : +v;
@@ -65,15 +65,15 @@ export function tuanRoutes(H) {
     const out = {}; rs.forEach(r => { try { out[r.k.slice(3)] = JSON.parse(r.v); } catch (e) {} });
     return out;
   }
-  /** Gộp 1 tuần: tổng + số ngày có số + trung bình/ngày */
-  function sum(W, D) {
+  /** Gộp 1 tuần: tổng + số ngày có số + trung bình/ngày. tenM: mỗi môn 1 tên (ảnh đọc dấu mỗi ngày một kiểu: Hút Ẩm / Hút Ấm / Hút Âm) */
+  function sum(W, D, tenM) {
     const ds = Object.keys(D).filter(d => D[d].st != null).sort();
     const n = ds.length, S = { n, dates: ds, st: 0, nganh: {}, nv: {}, ct: {}, tdnv: null };
     ds.forEach(d => {
       const x = D[d]; S.st += x.st;
       Object.keys(x.nganh || {}).forEach(k => { const o = S.nganh[k] = S.nganh[k] || { dt: 0, sl: 0 }; o.dt += x.nganh[k].dt || 0; o.sl += x.nganh[k].sl || 0; });
       Object.keys(x.nv || {}).forEach(k => { const o = S.nv[k] = S.nv[k] || { dt: 0, sl: 0, n: 0, ten: '' }; o.dt += x.nv[k].dt || 0; o.sl += x.nv[k].sl || 0; o.n++; if (x.nv[k].ten) o.ten = x.nv[k].ten; });
-      Object.keys(x.ct || {}).forEach(k => { const o = S.ct[k] = S.ct[k] || { th: 0, tg: 0, loai: x.ct[k].loai }; o.th += x.ct[k].th || 0; o.tg += x.ct[k].tg || 0; });
+      Object.keys(x.ct || {}).forEach(k => { const t = tenM(k), o = S.ct[t] = S.ct[t] || { th: 0, tg: 0, loai: x.ct[k].loai }; o.th += x.ct[k].th || 0; o.tg += x.ct[k].tg || 0; });
     });
     const tdd = Object.keys(D).filter(d => D[d].tdnv).sort(); if (tdd.length) S.tdnv = D[tdd[tdd.length - 1]].tdnv;
     return S;
@@ -84,7 +84,9 @@ export function tuanRoutes(H) {
 
   async function view(env, s, W) {
     await capture(env).catch(e => console.warn('tuan cap', e && e.message));
-    const P = prevWeek(W), A = sum(P, await days(env, P)), B = sum(W, await days(env, W));
+    const P = prevWeek(W), DA = await days(env, P), DB = await days(env, W), ten = {}, tenM = k => ten[ck(k)] = ten[ck(k)] || k;
+    (((await docOf(env, 'meta/thiDuaLuyKe')) || {}).rows || []).forEach(r => { if (r && r[0]) tenM(String(r[0])); });
+    const A = sum(P, DA, tenM), B = sum(W, DB, tenM);
     const mm = await maMap(env, staffNames, kvGet).catch(() => ({}));
     const meMa = s.role === 'admin' ? '' : (Object.keys(mm).find(k => mm[k] === s.name) || '');
     const nganh = [...new Set(Object.keys(B.nganh).concat(Object.keys(A.nganh)))].map(k => {
