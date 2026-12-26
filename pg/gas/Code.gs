@@ -4,7 +4,24 @@
  * Cấu hình bí mật (ID Sheet, topic NTFY, mật khẩu Admin) nằm trong Script Properties,
  * KHÔNG ghi trong file này (repo công khai).
  ************************************************************/
-const APP_VER = '4.4.0';
+const APP_VER = '4.5.0';
+// Từ 01/01/2027 trang GAS này khoá, PG nhập đơn trong app 58250 (xem trước trang khoá: thêm ?khoa=1 vào link).
+// Khoá nằm ở file này, KHÔNG đặt trong Index.html vì app 58250 dùng chung giao diện đó.
+const KHOA_TU = '2027-01-01T00:00:00+07:00', APP_58250 = 'https://dmx58250.nguyenmhuutho.workers.dev';
+function daKhoa_() { return Date.now() >= new Date(KHOA_TU).getTime(); }
+function khoa_() { if (daKhoa_()) throw new Error('Trang này đã khoá từ 01/01/2027. Mở app 58250 › Bán hàng để nhập đơn.'); }
+function trangKhoa_() {
+  return HtmlService.createHtmlOutput('<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><style>' +
+    '*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#f4f5f7;color:#0B1B3F;font:16px/1.55 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px}' +
+    '.the{width:100%;max-width:440px;background:#fff;border-radius:20px;padding:24px 20px;box-shadow:0 2px 14px rgba(11,27,63,.1)}h1{font-size:22px;line-height:1.3;margin:0 0 8px}p{margin:0 0 14px;color:#4a5568}' +
+    '.nut{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:14px;background:#0B1B3F;color:#fff;font-weight:700;text-decoration:none;margin:12px 0}.nut.phu{background:#fff;color:#0B1B3F;border:1.5px solid #c9d1e0}' +
+    '</style></head><body><div class="the"><h1>Báo cáo bán hàng đã chuyển sang app 58250</h1>' +
+    '<p>Từ 01/01/2027 trang này không nhập đơn được nữa. Mở app 58250, đăng nhập bằng tên của bạn rồi bấm <b>Bán hàng</b> ở thanh dưới.</p>' +
+    '<a class="nut" href="' + APP_58250 + '/#bh" target="_top">Mở app 58250</a>' +
+    '<a class="nut phu" href="' + APP_58250 + '/cai" target="_top">Cài app lên điện thoại</a>' +
+    '<p style="margin:0">Cài xong thì xoá biểu tượng cũ. Chưa đăng nhập được thì báo quản lý.</p></div></body></html>')
+    .setTitle('Đã chuyển sang app 58250').addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
+}
 
 const CONFIG = {
   SHEET_NAME: 'Báo cáo bán hàng PG - ĐMX',  // tìm Sheet theo tên nếu chưa lưu ID
@@ -74,7 +91,8 @@ function xemLinkSheet() {
 }
 
 // ===== WEB APP =====
-function doGet() {
+function doGet(e) {
+  if (daKhoa_() || (e && e.parameter && e.parameter.khoa === '1')) return trangKhoa_();
   const out = (typeof LOADER !== 'undefined' && LOADER && LOADER.html)
     ? HtmlService.createHtmlOutput(LOADER.html().replace('<head>', '<head><script>window.VIA_LOADER=1</script>'))
     : HtmlService.createHtmlOutputFromFile('Index');
@@ -168,7 +186,7 @@ function docNV_() {
     }));
 }
 
-function appLayDanhSach() {
+function appLayDanhSach() { khoa_();
   damBao_();
   const all = docNV_();
   const ds = all.filter(n => !n.nghi);
@@ -196,7 +214,7 @@ function docNhom_() {
 }
 
 // ===== LƯU BÁO CÁO =====
-function appLuuBaoCao(d) {
+function appLuuBaoCao(d) { khoa_();
   if (!d || !d.pg) throw new Error('Chưa chọn tên PG');
   if (!d.nvBan) throw new Error('Chưa chọn NV bán hàng');
   if (!d.spChinh || !d.spChinh.ten) throw new Error('Chưa nhập sản phẩm chính');
@@ -271,7 +289,7 @@ function xoaDon_(maDon) {
 }
 
 // ===== ĐƠN CỦA PG =====
-function appDonCuaToi(pg) {
+function appDonCuaToi(pg) { khoa_();
   const hn = homNay_();
   const han = CONFIG.PHUT_DUOC_XOA * 60000;
   const now = Date.now();
@@ -279,7 +297,7 @@ function appDonCuaToi(pg) {
     .map(d => Object.assign(d, { xoaDuoc: now - d.ms < han, conLai: Math.max(0, Math.ceil((han - (now - d.ms)) / 60000)) }));
 }
 
-function appPgXoaDon(pg, maDon) {
+function appPgXoaDon(pg, maDon) { khoa_();
   const don = docDon_(r => r[2] === maDon)[0];
   if (!don) throw new Error('Không tìm thấy đơn');
   if (don.pg !== pg) throw new Error('Đơn này không phải của bạn');
@@ -349,7 +367,7 @@ function trangThaiCa_(lich, ymd, ten) {
 
 // ===== THỐNG KÊ =====
 // tuNgay, denNgay: 'yyyy-MM-dd'; ky: 'ngay' | '7ngay' | 'thang' | 'tuy'
-function appLayThongKe(tuNgay, denNgay, ky) {
+function appLayThongKe(tuNgay, denNgay, ky) { khoa_();
   damBao_();
   const hn = homNay_();
   const tu = tuNgay || hn, den = denNgay && denNgay >= tu ? denNgay : tu;
@@ -469,7 +487,7 @@ function bangLich_(all, pgDangLam, lich, lichTu, den, hn) {
   }));
 }
 /** Bảng lịch theo dõi cho khoảng tu..den (tối đa LICH_MAX_NGAY ngày cuối). */
-function appLichTheoDoi(tuNgay, denNgay) {
+function appLichTheoDoi(tuNgay, denNgay) { khoa_();
   damBao_();
   const hn = homNay_();
   const den = denNgay || hn;
@@ -510,13 +528,13 @@ function kiemTraPin_(pin) {
   cache.remove('pin_sai');
 }
 
-function appAdminDangNhap(pin) {
+function appAdminDangNhap(pin) { khoa_();
   kiemTraPin_(pin);
   return { nv: docNV_(), nhom: docNhom_() };
 }
 
 // list: [{ten, icon, chinh, them}] theo đúng thứ tự hiển thị
-function appAdminLuuNhom(pin, list) {
+function appAdminLuuNhom(pin, list) { khoa_();
   kiemTraPin_(pin);
   const seen = {};
   list.forEach(n => {
@@ -542,7 +560,7 @@ function appAdminLuuNhom(pin, list) {
 }
 
 // list: [{ten, vaiTro, ctNgay, ctThang, nghi}]
-function appAdminLuuNV(pin, list) {
+function appAdminLuuNV(pin, list) { khoa_();
   kiemTraPin_(pin);
   const ten = {};
   list.forEach(n => {
@@ -569,17 +587,17 @@ function appAdminLuuNV(pin, list) {
   return { nv: docNV_() };
 }
 
-function appAdminLayDon(pin, ngayYmd) {
+function appAdminLayDon(pin, ngayYmd) { khoa_();
   kiemTraPin_(pin);
   return docDon_(r => ymd_(r[0]) === ngayYmd);
 }
 
-function appAdminXoaDon(pin, maDon) {
+function appAdminXoaDon(pin, maDon) { khoa_();
   kiemTraPin_(pin);
   return xoaDon_(maDon);
 }
 
-function appAdminDoiPin(pin, pinMoi) {
+function appAdminDoiPin(pin, pinMoi) { khoa_();
   kiemTraPin_(pin);
   if (!/^\d{4,8}$/.test(String(pinMoi))) throw new Error('Mật khẩu mới phải là 4–8 chữ số');
   props_().setProperty('ADMIN_PIN', String(pinMoi));
@@ -587,7 +605,7 @@ function appAdminDoiPin(pin, pinMoi) {
 }
 
 // Hệ thống: phiên bản, NTFY, link Sheet, tình trạng lịch PG
-function appAdminHeThong(pin) {
+function appAdminHeThong(pin) { khoa_();
   kiemTraPin_(pin);
   const lich = lichPG_();
   const ngay = Object.keys(lich).sort();
@@ -600,21 +618,21 @@ function appAdminHeThong(pin) {
       : 'Chưa đọc được lịch PG (file "' + CONFIG.LLV_NAME + '", tab Luu_Tru_PG)'
   };
 }
-function appAdminLuuNtfy(pin, topic) {
+function appAdminLuuNtfy(pin, topic) { khoa_();
   kiemTraPin_(pin);
   topic = String(topic || '').trim();
   if (topic && !/^[\w-]{6,64}$/.test(topic)) throw new Error('Topic chỉ gồm chữ không dấu, số, - và _ (6–64 ký tự)');
   if (topic) props_().setProperty('NTFY_TOPIC', topic); else props_().deleteProperty('NTFY_TOPIC');
   return appAdminHeThong(pin);
 }
-function appAdminTestNtfy(pin) {
+function appAdminTestNtfy(pin) { khoa_();
   kiemTraPin_(pin);
   if (!props_().getProperty('NTFY_TOPIC')) throw new Error('Chưa nhập topic NTFY');
   guiNtfy_('Test PG DMX', 'Kết nối NTFY OK ✅ (bản ' + APP_VER + ')', 'white_check_mark');
   return true;
 }
 // Xoá bộ nhớ lịch PG để đọc lại ngay
-function appAdminTaiLaiLich(pin) {
+function appAdminTaiLaiLich(pin) { khoa_();
   kiemTraPin_(pin);
   CacheService.getScriptCache().remove('LLV_PG');
   return appAdminHeThong(pin);
@@ -622,6 +640,7 @@ function appAdminTaiLaiLich(pin) {
 
 // ===== NTFY =====
 function guiBaoCaoCuoiNgay() {
+  if (daKhoa_()) return;
   const d = homNay_();
   const tk = appLayThongKe(d, d, 'ngay');
   let msg = `Tổng doanh thu: ${tien_(tk.tongAll)}` + (tk.tongCT ? ` / CT ${tien_(tk.tongCT)} (${Math.round(tk.tongAll / tk.tongCT * 100)}%)` : '') + '\n\n';
@@ -635,6 +654,7 @@ function guiBaoCaoCuoiNgay() {
 }
 
 function nhacChuaCoDon() {
+  if (daKhoa_()) return;
   const d = homNay_();
   const tk = appLayThongKe(d, d, 'ngay');
   const gio = Utilities.formatDate(new Date(), CONFIG.TZ, 'HH:mm');
