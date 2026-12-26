@@ -22,7 +22,7 @@ for j,t in enumerate(L):
     for k in range(3):
         a=np.asarray(v.infer(t,voice=g),dtype='float32').squeeze(); d=len(a)/48000; cps=len(t)/d
         s,_=m.transcribe(soxr.resample(a,48000,16000),language='vi',beam_size=1); h=' '.join(x.text.strip() for x in s)
-        r=difflib.SequenceMatcher(None,N(t),N(h)).ratio()-(.15 if cps<8 or cps>19 else 0)
+        r=difflib.SequenceMatcher(None,N(t),N(h)).ratio()-(.15 if cps<8 or cps>23 else 0)
         if r>best[0]: best=(r,a,h,cps)
         if r>=.85: break
     v.save(best[1],p); print(f'{best[0]:.2f} {best[3]:.0f}c/s lần{k+1} | {t} || {best[2] if best[0]<.9 else ""}',flush=True)

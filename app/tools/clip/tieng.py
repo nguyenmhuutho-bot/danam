@@ -14,7 +14,7 @@ for c in C:
         if i: out.append(lang(.28*Q)); T+=len(out[-1])/SR
         a=doc(l['d']); out.append(a); T+=len(a)/SR; l['t1']=T
     sau={'mo':.6,'the':.45,'ket':.9,'canh':.72 if c.get('cham') else .38*Q}[c['k']]
-    if Q<1: sau=max(sau,(2.1 if c.get('cham') else 1.8)-(T-c['t0']))   # cảnh quá ngắn thì không kịp nhìn
+    if Q<1: sau=max(sau,(1.85 if c.get('cham') else 1.6)-(T-c['t0']))   # cảnh quá ngắn thì không kịp nhìn
     if c['k']=='canh' and c['cham']: tap.append(T+sau-.62)
     if c is C[-1]: sau=1.8
     out.append(lang(sau)); T+=len(out[-1])/SR; c['t1']=T

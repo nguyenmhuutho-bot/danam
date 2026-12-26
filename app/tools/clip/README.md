@@ -9,6 +9,6 @@ Chạy trong 1 thư mục tạm (T = `app/tools/clip`), hình + tiếng + video 
 5. Đọc: `python T/doc.py "Kim Thanh" 0 1 nv1.json nv2.json nv3.json` (tự nghe lại, chưa rõ thì đọc lại; câu đã có thì bỏ qua) → `python T/tieng.py "Kim Thanh" nv1`.
 6. Dựng: `node T/dung.mjs nv1 anh 3,20,60` xem thử vài khung (thư mục k/) → `node T/dung.mjs nv1` ra nv1.mp4.
 
-Bản gửi nhân viên (anh chốt 26/12: giọng nam, đọc nhanh gấp đôi, khoảng 1 phút, chức năng dễ hiểu thì chỉ lướt) = `kb-ngan.mjs` → nv.json, giọng "Đức Trí", `python T/tieng.py "Đức Trí" nv 2`. `kb-nv.mjs` là bản dài 3 phần, giữ để lấy ý.
+Bản gửi nhân viên (anh chốt 26/12: giọng nam thanh, đọc nhanh, lời ngắn mà đủ ý, dưới 1 phút) = `kb-ngan.mjs` → nv.json, giọng "Minh Đức" (167 Hz), `python T/tieng.py "Minh Đức" nv 1.6`. Đức Trí quá trầm (99 Hz), Minh Triết nhoè chữ. `kb-nv.mjs` là bản dài 3 phần, giữ để lấy ý.
 
 LINE giới hạn độ dài mỗi video nên giữ mỗi phần dưới 5 phút.
