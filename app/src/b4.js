@@ -10,7 +10,11 @@ import { trViec, viecHan, tenTr } from './toroi.js';
 const now = () => Date.now();
 const clip = (s, n) => String(s == null ? '' : s).trim().slice(0, n);
 const TNAME = { sang: 'Share sáng', chieu: 'Share chiều', tiktok: 'TikTok', vesinh: 'Vệ sinh' };
-export const QUY_E = ['12:00', '15:00', '18:00', '21:00', '22:00'];
+/** Giờ kiểm quỹ (anh chốt 26/12, 4.97.1). Đi theo cặp: lần đầu nhắc nộp, lần sau (QUY_SO) còn giữ mà đã hết ca từ 30 phút thì ghi lỗi */
+export const QUY_E = ['14:45', '15:30', '21:00', '21:45'];
+const QUY_SO = { '15:30': '14:45', '21:45': '21:00' };
+/** Phút hết hiệu lực của 1 mốc: tới mốc kế tiếp, muộn nhất 105 phút (máy tắt lâu thì bỏ mốc đó) */
+export const quyHet = E => { const e = toMin_(E), k = QUY_E[QUY_E.indexOf(E) + 1]; return Math.min(e + 105, k ? toMin_(k) : 1440); };
 const CFG_DEF = { nhac: true, autovp: true, vpTu: '2027-01-01' /* anh chốt 23/12: tự ghi vi phạm tính từ năm sau */, quy: true, bc: true, silent: true, ql: '', bigCash: 20000000 };
 const LOI = ['Tác phong', 'Đồng phục', 'Điện thoại', 'Thái độ với khách', 'Vệ sinh khu', 'Đi trễ / về sớm', 'Khác'];
 const tr = v => (Math.round(v / 1e5) / 10).toLocaleString('vi-VN') + ' tr';
@@ -347,7 +351,7 @@ export function b4Routes(H) {
     if (S.k.length !== n0) await kvSet(env, 'b4_sent', S);
   }
 
-  /* kiểm quỹ: kết ca +15' chạy kiểm quỹ (script CVQL); +45' kiểm lại; người hết ca vẫn giữ → vi phạm + báo QL */
+  /* kiểm quỹ đúng các giờ QUY_E (script CVQL); lần sau của cặp mà người đã hết ca vẫn giữ → vi phạm + báo QL */
   async function quyTick(env, c, t) {
     let Q = (await kvGet(env, 'b4_quy')) || {};
     if (Q.date !== t.date) Q = { date: t.date, e: {}, bad: [] };
@@ -363,28 +367,25 @@ export function b4Routes(H) {
     let ch = false;
     for (const E of QUY_E) {
       const e = toMin_(E), s = Q.e[E] = Q.e[E] || {};
-      if (t.min < e + 15 || t.min > e + 120) continue;
+      if (t.min < e || t.min >= quyHet(E)) continue;
       if (!s.q1) { s.q1 = await run(); ch = true; continue; }
-      if (!s.r1) { const r = res(s.q1); if (r) { s.r1 = r; ch = true;
-        const tot = r.reduce((a, h) => a + h.amt, 0);
-        if (E === '22:00' && tot > c.bigCash) await toQL(env, { title: 'Sau đóng cửa còn ' + tr(tot) + ' chưa nộp', body: r.slice(0, 5).map(h => short(h.n) + ' ' + tr(h.amt)).join(', '), url: '/#quy' }, true);
-      } continue; }
-      if (!s.r1.length) continue;
-      if (!s.q2 && t.min >= e + 45) { s.q2 = await run(); ch = true; continue; }
-      if (s.q2 && !s.done) {
-        const r = res(s.q2); if (!r) continue;
-        s.done = 1; ch = true;
-        const day = await rosterDay(env, t.date);
-        const ended = n => E === '22:00' || (day[n] && day[n].ranges.length && Math.max(...day[n].ranges.map(x => x[1])) <= e);
-        const bad = r.filter(h => h.app && ended(h.app) && s.r1.some(x => x.n === h.n));
-        for (const b of bad) {
-          if (Q.bad.some(x => x.n === b.n)) continue;
-          Q.bad.push(b);
-          await addVp(new Ctx(env), { staff: b.app, type: 'loi', label: 'Nộp tiền', content: 'Hết ca ' + E + ' vẫn giữ ' + tr(b.amt) + ' sau 45 phút' });
-          await notify(env, { kind: 'quy', title: 'Ghi lỗi: chưa nộp tiền', body: 'Bạn còn giữ ' + tr(b.amt) + ' sau khi hết ca. Nộp ngay về siêu thị.', url: '/#tb', admin: false, staff: [b.app], force: true });
-        }
-        if (bad.length) await toQL(env, { title: bad.length + ' NV hết ca vẫn giữ tiền', body: bad.map(b => short(b.n) + ' ' + tr(b.amt)).join(', '), url: '/#quy' });
+      if (s.r1) continue;
+      const r = res(s.q1); if (!r) continue;
+      s.r1 = r; ch = true;
+      const tot = r.reduce((a, h) => a + h.amt, 0);
+      if (E === QUY_E[QUY_E.length - 1] && tot > c.bigCash) await toQL(env, { title: E + ' còn ' + tr(tot) + ' chưa nộp', body: r.slice(0, 5).map(h => short(h.n) + ' ' + tr(h.amt)).join(', '), url: '/#quy' }, true);
+      const dau = (Q.e[QUY_SO[E]] || {}).r1;
+      if (!dau || !dau.length || !r.length) continue;
+      const day = await rosterDay(env, t.date), ve = n => day[n] && day[n].ranges.length ? Math.max(...day[n].ranges.map(x => x[1])) : 9999;
+      const bad = r.filter(h => h.app && ve(h.app) <= e - 30 && dau.some(x => x.n === h.n));
+      for (const b of bad) {
+        if (Q.bad.some(x => x.n === b.n)) continue;
+        Q.bad.push(b);
+        const v = ve(b.app);
+        await addVp(new Ctx(env), { staff: b.app, type: 'loi', label: 'Nộp tiền', content: 'Hết ca ' + String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0') + ', kiểm quỹ ' + E + ' vẫn giữ ' + tr(b.amt) });
+        await notify(env, { kind: 'quy', title: 'Ghi lỗi: chưa nộp tiền', body: 'Bạn còn giữ ' + tr(b.amt) + ' sau khi hết ca. Nộp ngay về siêu thị.', url: '/#tb', admin: false, staff: [b.app], force: true });
       }
+      if (bad.length) await toQL(env, { title: bad.length + ' NV hết ca vẫn giữ tiền', body: bad.map(b => short(b.n) + ' ' + tr(b.amt)).join(', '), url: '/#quy' });
     }
     if (ch) await kvSet(env, 'b4_quy', Q);
   }

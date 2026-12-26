@@ -344,7 +344,7 @@
     mq('q_quy', 'Tiền NV giữ'),
     { o: '.sh.on .a3c,.sh.on .qz,.sh.on .mr@@Nguyễn', t: 'Từng người đang giữ', d: 'Xanh là đang trong ca, đỏ là ngoài ca, kèm giờ hết ca hoặc vào ca. Chưa xem nghĩa là người đó chưa mở tin nhắc nộp tiền.', ms: 2500 },
     { o: '[data-q=copy]', t: 'Copy hình gửi LINE', d: 'Bấm rồi qua nhóm LINE dán hình vào.' },
-    { o: '[data-q=run]', t: 'Kiểm quỹ lại', d: 'Máy tính ở siêu thị kiểm lại rồi gửi số mới. Cuối mỗi ca app tự kiểm.' }), { di: 'q_quy', mt: 'Tiền NV giữ', tk: 'kiem quy' });
+    { o: '[data-q=run]', t: 'Kiểm quỹ lại', d: 'Máy tính ở siêu thị kiểm lại rồi gửi số mới. App tự kiểm lúc 14:45, 15:30, 21:00, 21:45.' }), { di: 'q_quy', mt: 'Tiền NV giữ', tk: 'kiem quy' });
   T('qqst', 'Quỹ siêu thị', 'Duyệt chi, chia thưởng, chốt tháng', q5, ql, 'box', 'green', B(
     mq('q_qst', 'Quỹ ST'),
     { o: '[data-qs=gd]^', t: 'Khoản cần làm', d: 'Ai chưa nộp quỹ, khoản nào chờ duyệt đều nằm ở đây. Chi từ 500.000đ phải có Quản lý duyệt.', cho: '[data-qs=gd]' },
@@ -494,7 +494,7 @@
     { o: '.sh.on [data-a3t=lichcf]', t: 'Cài đặt lịch', d: 'Đánh dấu ai là PG, giờ ca của từng PG, link lấy lịch từ MWG.' },
     { o: ['.sh.on [data-a3t=qkn]', '.sh.on [data-a3t=qlk]'], t: 'Kết nối', d: 'Google, LINE, Facebook, Zalo, Gemini. Mất kết nối thì vào đây kết nối lại.' },
     { o: '.sh.on [data-a3t=b4cf]', t: 'Nhắc việc, vi phạm, báo cáo', d: 'Bấm vào để bật tắt từng thứ.', b: 1 },
-    { o: ['[data-c=nhac]', '[data-c=bc]'], t: 'Bật tắt', d: 'Nhắc trước hạn, tự ghi vi phạm, kiểm quỹ cuối ca, gửi báo cáo. Sửa xong bấm Lưu.', cho: '[data-c=nhac]' }), { di: 'mncf', mt: 'Cài đặt', tk: 'google gemini telegram ket noi' });
+    { o: ['[data-c=nhac]', '[data-c=bc]'], t: 'Bật tắt', d: 'Nhắc trước hạn, tự ghi vi phạm, kiểm quỹ, gửi báo cáo. Sửa xong bấm Lưu.', cho: '[data-c=nhac]' }), { di: 'mncf', mt: 'Cài đặt', tk: 'google gemini telegram ket noi' });
 
   /* thứ tự nhóm trong danh sách của Quản lý */
   BAI.thu = { ql: [g1, q2, q3, g3, q5, g4, q7, q8], ld: [gl, g1] };

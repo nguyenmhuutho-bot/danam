@@ -185,7 +185,7 @@ export function cvqlRoutes(H) {
       const miss = [], auto = now() - ((await kvGet(env, 'b4_quy_last')) || 0) < 15 * 60000;   // lượt kiểm quỹ tự động theo ca (b4.js)
       let day = null, tm = 0;
       if (auto) { const t = nowInfo_(); day = await rosterDay(env, t.date); tm = t.min; }
-      const ended = n => !day || !day[n] || !day[n].ranges.length || Math.max(...day[n].ranges.map(x => x[1])) <= tm;
+      const ended = n => !day || !day[n] || !day[n].ranges.length || Math.max(...day[n].ranges.map(x => x[1])) <= tm + 15;   // sắp hết ca trong 15 phút (kiểm 14:45, 21:45) cũng nhắc nộp trước khi về
       for (const h of hs) {
         // Bảng kiểm quỹ không có cột mã riêng: mã nằm đầu tên "11248 - Nguyễn Thị Bích Nhung"
         const m = /^\s*(\d{3,10})\s*[-–:]\s*(.*)$/.exec(String(h.name || ''));

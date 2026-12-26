@@ -2,10 +2,10 @@
 // Mỗi máy báo 30 giây/lần (POST /api/cvql/may). Quyền làm nằm ở kv cvql_chu {id, at}, đổi bằng so sánh rồi ghi nên 2 máy không cùng nhận.
 // Máy đang làm im quá 150 giây (tắt máy, mất mạng) hoặc hết đăng nhập thì máy khác thay; tiện ích tự ngưng ở giây 100.
 // Cài đặt + trạng thái dùng chung ở bảng cvql_kho (migration 0033), đi cùng lượt báo.
-import { QUY_E } from './b4.js';
+import { QUY_E, quyHet } from './b4.js';
 const SONG = 150000;
 const TRE = 15, GIAO = 20;   // vào ca 15 phút mới báo + mở sẵn cửa sổ đăng nhập, phút 20 mới giao máy (máy của ca trước làm tiếp tới lúc đó)
-export const VO_VER = '1.2.4';     // = version trong public/ti-manifest.json; sửa phần vỏ thì tăng cả 2
+export const VO_VER = '1.2.5';     // = version trong public/ti-manifest.json; sửa phần vỏ thì tăng cả 2
 import { rosterCodes, caNow } from './roster.js';
 export const LICH_VER = '1.8';     // = @version script lịch trong lich.js; sửa script lịch thì tăng cả 2
 const CHU = { 'chu400.ttf': 'bvn400.ttf', 'chu700.ttf': 'bvn700.ttf', 'chu800.ttf': 'bvn800.ttf' };   // font dùng chung với báo giá
@@ -101,13 +101,13 @@ export function mayChay({ kvGet, kvSet, notify, fail, nowInfo_ }) {
     if (nho.length) for (const p of ai(nho[0])) if (!G.has(p)) await gui(p, { title: 'Sắp tới giờ ' + nho.map(k => ({ ...NOI, o: 'lấy ca' })[k]).join(' và ') + ' mà chưa đăng nhập', body: cho });
   }
 
-  /** Dòng thời gian cho bảng tiện ích: kiểm quỹ sau mỗi ca (b4.js quyTick) + công nợ hôm nay (congno.js) */
+  /** Dòng thời gian cho bảng tiện ích: các giờ kiểm quỹ (b4.js quyTick) + công nợ hôm nay (congno.js) */
   async function dongTG(env) {
     const L = await env.DB.prepare("SELECT k,v FROM kv WHERE k IN ('b4_quy','cn_st')").all(), K = {}; (L.results || []).forEach(x => { K[x.k] = JSON.parse(x.v); });
     const t = nowInfo_(), Q = (K.b4_quy || {}).date === t.date ? K.b4_quy.e || {} : {}, S = K.cn_st || {};
     const quy = QUY_E.map(E => {
-      const m = +E.slice(0, 2) * 60 + +E.slice(3) + 15, q = Q[E] || {};
-      return { g: E.slice(0, 2) + ':15', s: q.r1 ? 'x' : q.q1 ? (now() - q.q1 > 30 * 60000 ? 'k' : 'g') : t.min >= m + 105 ? 'b' : 'c', at: q.q1 || 0 };
+      const q = Q[E] || {};
+      return { g: E, s: q.r1 ? 'x' : q.q1 ? (now() - q.q1 > 30 * 60000 ? 'k' : 'g') : t.min >= quyHet(E) ? 'b' : 'c', at: q.q1 || 0 };
     });
     const hom = x => !!x && new Date(x + 7 * 36e5).toISOString().slice(0, 10) === t.date;
     const co = hom(S.mt) || !!S.cho, doc = hom(S.mt) && S.at >= S.mt, no = S.mt ? ((await env.DB.prepare("SELECT COUNT(*) n FROM cn_don WHERE st='mo'").first()) || {}).n || 0 : 0;

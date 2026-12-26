@@ -37,7 +37,7 @@ function cacDong(g, tt, nay, chay) {
   }
   D.push({ k: 'gan', t: 'Gán đơn', ds: G, r: G.filter(x => x.s === 'x').length + '/' + G.length + ' lượt xong, quét mỗi ' + ck + ' phút', a, z });
   const T = tt.tl || {};
-  if (T.quy) D.push({ k: 'quy', t: 'Kiểm quỹ', r: 'Kiểm 15 phút sau mỗi ca', ds: T.quy.map(x => { const kd = x.s === 'g' && g.dnh && g.dnh.k && !g.dnh.k.s; return { s: kd ? 'k' : x.s, p: phut(x.g), t: x.g, lam: kd, d: kd ? 'Chưa đăng nhập Kiểm quỹ' : { x: 'Đã kiểm lúc ' + gio(x.at), g: 'Đang kiểm', k: 'Chưa có kết quả', b: 'Không chạy', c: 'Chưa tới giờ' }[x.s] }; }) });
+  if (T.quy) D.push({ k: 'quy', t: 'Kiểm quỹ', r: 'Kiểm lúc ' + T.quy.map(x => x.g).join(', '), ds: T.quy.map(x => { const kd = x.s === 'g' && g.dnh && g.dnh.k && !g.dnh.k.s; return { s: kd ? 'k' : x.s, p: phut(x.g), t: x.g, lam: kd, d: kd ? 'Chưa đăng nhập Kiểm quỹ' : { x: 'Đã kiểm lúc ' + gio(x.at), g: 'Đang kiểm', k: 'Chưa có kết quả', b: 'Không chạy', c: 'Chưa tới giờ' }[x.s] }; }) });
   const cf = g['g:cv_cfg'] || {}, gc = cf.autoTime || '21:00', tu = cf.autoOn !== false, qua = p >= phut(gc) + 30;
   D.push({ k: 'cuoi', t: 'Cuối ngày', r: tu ? 'Tự chạy lúc ' + gc : 'Tự chạy đang tắt', p: phut(gc), tat: !tu, ds: [['cong', 'Xác nhận công'], ['tien', 'Kiểm quỹ'], ['maycu', 'Máy cũ']].map(([k, t]) => {
     const r = g['g:cv_report_' + k], co = r && r.date === ngay && new Date(r.ts).getHours() * 60 + new Date(r.ts).getMinutes() >= phut(gc) - 5;
