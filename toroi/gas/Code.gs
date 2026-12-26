@@ -11,9 +11,11 @@
  *
  * Trang gọi máy chủ qua api('appXxx', [...]) của Loader: chỉ các hàm tên appXxx.
  */
-const APP_VER = '1.23.0';
+const APP_VER = '1.24.0';
 // Từ 24/12/2026 Tờ rơi chạy trong app 58250: bản GAS này chỉ còn báo đã chuyển và nhận nốt ảnh chờ trên máy (appUpload), mọi lệnh ghi khác đều chặn.
 function daChuyen_() { throw err_('permission_denied', 'Tờ rơi đã chuyển sang app 58250. Mở app 58250 › Tờ rơi để nhập tiếp.'); }
+// Từ 01/01/2027 chặn nốt mọi lệnh xem dữ liệu, chỉ chừa appJs, appReload và appUpload (gửi nốt ảnh còn trên máy).
+function khoa_() { if (Date.now() >= new Date('2027-01-01T00:00:00+07:00').getTime()) daChuyen_(); }
 const APP_NAME = 'Tuyến tờ rơi · ĐMX 07 Lê Văn Hiến';
 const SHEET_NAME = 'Tờ rơi - Dữ liệu';
 const PHOTO_FOLDER = 'Ảnh tờ rơi - ĐMX 07 Lê Văn Hiến';
@@ -184,7 +186,7 @@ function weeklyText_(off) {
   if (act.length) t += '\n\n💤 Không có số liệu: ' + esc_(act.join(', '));
   return t;
 }
-function appTgWeek(token, off) {
+function appTgWeek(token, off) { khoa_();
   needAdmin_(token);
   tgSend_(weeklyText_(Math.min(0, Math.round(Number(off) || 0))));
   return { ok: true };
@@ -296,14 +298,14 @@ function datLaiMatKhau() {
 
 /* ================== GỌI TỪ TRANG ================== */
 /** Lần đầu mở trang: phiên bản, quyền, dữ liệu đầy đủ. */
-function appInit(token, lite) {
+function appInit(token, lite) { khoa_();
   const info = appInfo(token);
   const snap = readAll_(0, lite ? LITE_SKIP : null);
   info.dataVer = snap.ver; info.docs = snap.docs; if (lite) info.rest = LITE_SKIP;
   return info;
 }
 /** Thông tin trang (không đọc dữ liệu) — trang có bản lưu sẵn trong máy thì chỉ cần cái này. */
-function appInfo(token) {
+function appInfo(token) { khoa_();
   const ss = ss_();
   const P = props_();
   if (P.getProperty('TICK_ON') !== '2') { try { ensureTick_(true); P.setProperty('TICK_ON', '2'); } catch (e) { console.warn('tick: ' + e.message); } }
@@ -315,13 +317,13 @@ function appInfo(token) {
   };
 }
 /** Tải riêng vài loại dữ liệu (ảnh, nhật ký) sau khi trang đã hiện. */
-function appCols(cols) {
+function appCols(cols) { khoa_();
   cols = (cols || []).filter(function (c) { return COLS.indexOf(c) >= 0; });
   const snap = readAll_(0, null, cols);
   return { dataVer: snap.ver, docs: snap.docs };
 }
 /** Hỏi thay đổi từ lần trước (trang gọi mỗi ~12 giây). */
-function appSync(since) {
+function appSync(since) { khoa_();
   since = Number(since) || 0;
   const v = curVer_();
   if (v && v === since) return { dataVer: v, docs: [] };
@@ -361,7 +363,7 @@ function appWrite(token, ops) { daChuyen_();
   return { dataVer: curVer_(), ids: out };
 }
 /** Đăng nhập quản lý. Chưa có mật khẩu thì mật khẩu nhập lần đầu thành mật khẩu. */
-function appLogin(pw) {
+function appLogin(pw) { khoa_();
   pw = String(pw || '').trim();
   if (pw.length < 4) throw new Error('Mật khẩu ít nhất 4 ký tự.');
   const P = props_(), cache = CacheService.getScriptCache();
@@ -380,7 +382,7 @@ function appLogin(pw) {
   return { token: tok, first: first };
 }
 /** Đổi mật khẩu quản lý (phải đang đăng nhập). Mọi máy khác bị đăng xuất. */
-function appSetPw(token, pw) {
+function appSetPw(token, pw) { khoa_();
   needAdmin_(token);
   pw = String(pw || '').trim();
   if (pw.length < 4) throw new Error('Mật khẩu ít nhất 4 ký tự.');
@@ -468,7 +470,7 @@ function appUpload(token, b64, mime, meta) {
   return { id: id, dup: dup.slice(0, 5), md5: md5 };
 }
 /** Ảnh nhỏ (base64) để trang tính dấu vân tay cho ảnh cũ chưa có. */
-function appThumb(id) {
+function appThumb(id) { khoa_();
   try {
     const f = DriveApp.getFileById(String(id));
     const t = f.getThumbnail();
@@ -486,7 +488,7 @@ function appPhotoDel(token, id) { daChuyen_();
 const DATA_FILES = ['core.json', 'streets.json', 'roofs.json', 'roadgraph.json', 'info.json'];
 const DATA_PART = 1500000;
 /** Trả 1 phần (1,5 triệu ký tự) của file dữ liệu. Bản sao để trong Drive, làm mới mỗi 7 ngày. */
-function appData(name, part) {
+function appData(name, part) { khoa_();
   if (DATA_FILES.indexOf(name) < 0) throw new Error('Không có file ' + name);
   const P = props_(), k = 'DATA_' + name;
   let meta = {};
@@ -511,7 +513,7 @@ function appData(name, part) {
 
 /* ---------- FILE XUẤT (Excel, My Maps) ---------- */
 /** Lưu file vào Drive rồi trả link (dùng trên điện thoại, nơi trang không tự tải file được). */
-function appSaveFile(b64, name, mime) {
+function appSaveFile(b64, name, mime) { khoa_();
   const folder = subFolder_(DriveApp.getRootFolder(), EXPORT_FOLDER);
   const f = folder.createFile(Utilities.newBlob(Utilities.base64Decode(b64), mime || 'application/octet-stream', String(name || 'file')));
   try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { }
@@ -568,14 +570,14 @@ function appLeadAdd(d) { daChuyen_();
 }
 function leadMask_(p) { return p ? p.slice(0, 4) + ' ••• ' + p.slice(-3) : ''; }
 /** NV xem khách mình đã nhập ở 1 tuyến (SĐT che bớt). */
-function appLeadMine(staffId, cid, rid) {
+function appLeadMine(staffId, cid, rid) { khoa_();
   return readCol_('lead').filter(function (x) { return x.staffId === staffId && x.cid === cid && x.rid === rid; })
     .sort(function (a, b) { return b.at - a.at; })
     .map(function (x) { return { name: x.name, phone: leadMask_(x.phone), needs: x.needs, note: x.note, at: x.at, visit: !!x.visit }; });
 }
 /** NV: tất cả khách mình đã nhập, đủ SĐT để gọi/Zalo/SMS (không lưu trên máy NV). */
 function leadMy_(x) { return { id: x.id, name: x.name, phone: x.phone, needs: x.needs, note: x.note, at: x.at, visit: !!x.visit, st: x.st || 'moi', callAt: x.callAt || 0, smemo: x.smemo || '', cname: x.cname, rname: x.rname, w: x.w }; }
-function appLeadMy(staffId) {
+function appLeadMy(staffId) { khoa_();
   if (!staffId) return [];
   return readCol_('lead').filter(function (x) { return x.staffId === staffId; })
     .sort(function (a, b) { return b.at - a.at; }).map(leadMy_);
@@ -602,7 +604,7 @@ function appLeadCall(staffId, id, d) { daChuyen_();
   } finally { lock.releaseLock(); }
 }
 /** Quản lý: toàn bộ khách. */
-function appLeads(token) { needAdmin_(token); return readCol_('lead'); }
+function appLeads(token) { khoa_(); needAdmin_(token); return readCol_('lead'); }
 /** Quản lý: cập nhật trạng thái (moi|goi|mua|khong|sai), doanh số, ghi chú. */
 function appLeadUpd(token, id, d) { daChuyen_();
   needAdmin_(token);
@@ -629,9 +631,9 @@ function appLeadDel(token, id) { daChuyen_();
 }
 
 /* link web app hiện tại, để trang tự tải lại sau khi cập nhật code */
-function appUrl() { try { return ScriptApp.getService().getUrl() || ''; } catch (e) { return ''; } }
+function appUrl() { khoa_(); try { return ScriptApp.getService().getUrl() || ''; } catch (e) { return ''; } }
 
-function appSys(token) {
+function appSys(token) { khoa_();
   needAdmin_(token);
   const P = props_();
   return {
@@ -642,7 +644,7 @@ function appSys(token) {
 }
 /** Số ngày giữ ảnh (0 = giữ mãi). Mặc định 90 ngày. */
 function phKeep_() { const v = props_().getProperty('PH_KEEP'); return v == null ? 90 : Number(v) || 0; }
-function appPhKeep(token, days) {
+function appPhKeep(token, days) { khoa_();
   needAdmin_(token);
   days = Math.max(0, Math.round(Number(days) || 0));
   props_().setProperty('PH_KEEP', String(days));
@@ -676,7 +678,7 @@ function cleanPhotos_() {
   return n;
 }
 /** Lưu cài đặt Telegram. token để trống = giữ token cũ. */
-function appTgSave(token, cfg) {
+function appTgSave(token, cfg) { khoa_();
   needAdmin_(token);
   cfg = cfg || {};
   const P = props_();
@@ -706,7 +708,7 @@ function appTgSave(token, cfg) {
   return appSys(token);
 }
 /** Tìm chat ID: anh nhắn 1 tin bất kỳ cho bot (hoặc thêm bot vào nhóm) rồi bấm nút. */
-function appTgFind(token) {
+function appTgFind(token) { khoa_();
   needAdmin_(token);
   const t = props_().getProperty('TG_TOKEN');
   if (!t) throw new Error('Chưa lưu token bot.');
@@ -721,12 +723,12 @@ function appTgFind(token) {
   });
   return Object.keys(seen).map(function (k) { return seen[k]; });
 }
-function appTgTest(token) {
+function appTgTest(token) { khoa_();
   needAdmin_(token);
   tgSend_('✅ Kết nối Telegram với trang <b>Tuyến tờ rơi</b> thành công.\nBản ' + APP_VER + ' · ' + fmtTime_(Date.now()));
   return { ok: true };
 }
-function appTgDaily(token) {
+function appTgDaily(token) { khoa_();
   needAdmin_(token);
   tgSend_(dailyText_());
   return { ok: true };
@@ -737,7 +739,7 @@ function appTgDaily(token) {
 const LLV_NAME = '58250 - QL LLV';
 const TT_NAME = '1896 - LAYOUT', TT_TAB = 'NV MỚI - LLV'; // lịch nhân viên thực tập (mỗi tuần 1 khối: dòng ngày dd/MM, dòng "user - tên", ô ghi số ca "123" / OFF / ghi chú)
 /** Trả {week:[{label,date}], people:[{user,name,days:[[số ca]]}]} của tuần trong tab đầu (Trang tính1). */
-function appLich(token, force) {
+function appLich(token, force) { khoa_();
   needAdmin_(token);
   const c = CacheService.getScriptCache(), hit = force ? null : c.get('LLV');
   if (hit) return JSON.parse(hit);
@@ -1010,7 +1012,7 @@ function mapLLParse_(u) {
   if (!m) m = d.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
   return m ? { lat: +m[1], lng: +m[2], name: name } : null;
 }
-function appMapLL(token, url) {
+function appMapLL(token, url) { khoa_();
   needAdmin_(token);
   let u = String(url || '').trim();
   const direct = u.match(/^(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)$/);

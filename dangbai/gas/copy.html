@@ -34,7 +34,10 @@ const PG = /[?&]b=pg\b/.test(location.search);
 const PHIEU = /[?&]b=phieu\b/.test(location.search); // copy.html?b=phieu → GAS "Phiếu mua hàng" (sheet 1896 EVENT)
 const KIEMKE = /[?&]b=kiemke\b/.test(location.search); // copy.html?b=kiemke → GAS "Kiểm kê 1896"
 const XUAT = /[?&]b=xuat\b/.test(location.search); // copy.html?b=xuat → xuất cấu hình 58250 sang app mới (1 lần) // copy.html?b=pg → GAS "DATA PG" (báo cáo bán hàng PG)
-const FILES = XUAT ? [
+const KHOA = /[?&]b=khoa\b/.test(location.search); // copy.html?b=khoa → khoá GAS "58250 - AI" từ 01/01/2027
+const FILES = KHOA ? [
+  { path: '58250/KhoaApp.gs', label: 'KhoaApp.gs', hint: 'GAS 58250 - AI › ＋ Tập lệnh › đặt tên "KhoaApp" › dán › Lưu (để nằm cuối danh sách tệp)' }
+] : XUAT ? [
   { path: '../../app/tools/XuatCauHinh.gs', label: 'XuatCauHinh.gs', hint: 'GAS 58250 - AI › ＋ Tập lệnh › đặt tên "XuatCauHinh" › dán › chọn hàm xuatCauHinh › ▶ Chạy' }
 ] : KIEMKE ? [
   { path: '../../kiemke/gas/Loader.gs', label: 'Loader.gs', hint: 'dán đè TOÀN BỘ file Code.gs trong GAS (mở từ sheet 1896 - LỊCH KIỂM KÊ › Tiện ích mở rộng › Apps Script)' },
@@ -55,6 +58,11 @@ const FILES = XUAT ? [
   { path: 'Loader.gs', label: 'Loader.gs', hint: 'dán đè TOÀN BỘ file Code.gs trong GAS (chỉ làm 1 lần, sau đó code tự lấy từ GitHub)' },
   { path: 'appsscript.json', label: 'appsscript.json', hint: 'dán vào file appsscript.json (bật hiện file này trong ⚙️ Cài đặt dự án)' }
 ];
+if (KHOA) {
+  document.title = 'Khoá 58250 - AI từ 01/01/2027';
+  document.querySelector('h1').textContent = 'Khoá trang cũ 58250 - AI từ 01/01/2027';
+  document.querySelector('main p').innerHTML = 'Làm <b>1 lần</b>, trước 01/01/2027, không sửa file cũ nào:<br>1. Mở GAS <b>58250 - AI</b> › ＋ › <b>Tập lệnh</b> › đặt tên <b>KhoaApp</b> › xoá hết chữ có sẵn › dán › <b>Lưu</b>.<br>2. <b>Triển khai › Quản lý các bản triển khai › ✏️ › Phiên bản mới › Triển khai</b>.<br>3. Thử: mở link trang cũ, thêm <b>?khoa=1</b> vào cuối link. Thấy chữ "đã chuyển sang app 58250" là được. Trước 01/01 trang vẫn dùng bình thường.';
+}
 if (XUAT) {
   document.title = 'Xuất cấu hình 58250';
   document.querySelector('h1').textContent = '📤 Xuất cấu hình 58250 sang app mới (1 lần)';
