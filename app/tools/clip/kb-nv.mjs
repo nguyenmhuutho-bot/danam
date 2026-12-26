@@ -148,12 +148,12 @@ export const NV = [
   ket: { ten: 'Ghi nhớ', ds: ['Đăng ký OFF trước 08:00 thứ 6', 'Gọi khách tờ rơi trong 24 giờ', 'Quên cách làm: bấm dấu ?'], loi: ['Quên cách làm thì bấm dấu {?|hỏi} ở đầu trang, app chỉ lại từng bước.', 'Chúc các bạn làm việc hiệu quả.'] } },
 ];
 /** Gộp hình + ô khoanh + câu thành 1 dòng thời gian, ghi loi.json cho phần đọc */
-const o = { ...JSON.parse(fs.readFileSync('p/o1.json')), ...JSON.parse(fs.readFileSync('p/o2.json')) };
+const o = { ...JSON.parse(fs.readFileSync('p/o1.json')), ...JSON.parse(fs.readFileSync('p/o2.json')) , ...(fs.existsSync('p/o3.json') ? JSON.parse(fs.readFileSync('p/o3.json')) : {}) };
 export const hien = s => s.replace(/\{([^|}]*)\|[^}]*\}/g, '$1'), doc = s => s.replace(/\{[^|}]*\|([^}]*)\}/g, '$1').replace(/\*/g, '');
 export function phang(V, vai) {
   const C = [{ k: 'mo', ten: V.ten, so: V.so, vai: V.vai, ds: V.ds, loi: V.mo }];
   V.muc.forEach((m, i) => { if (m.the) C.push({ k: 'the', ten: m.ten, i, loi: ['Phần ' + (i + 1) + ': ' + m.ten.toLowerCase() + '.'] });
-    m.canh.forEach(c => { const [t, n] = c.h.split(':'); let f, r; if (t === 'a') { const [k, b] = n.split('.'), x = JSON.parse(fs.readFileSync(`a/${vai}_${k}.json`))[b - 1]; f = 'a/' + x.f; r = c.r || x.r; } else { f = 'p/' + n + '.jpg'; r = c.r || o[n]; if (!(n in o)) throw new Error('thiếu ' + n); } C.push({ k: 'canh', muc: m.ten, i, n: V.muc.length, f, r, cham: c.cham, loi: c.loi }); }); });
+    m.canh.forEach(c => { const [t, n] = c.h.split(':'); let f, r; if (t === 'a') { const [k, b] = n.split('.'), x = JSON.parse(fs.readFileSync(`a/${/^nv_/.test(k) ? '' : vai + '_'}${k}.json`))[b - 1]; f = 'a/' + x.f; r = c.r || x.r; } else { f = 'p/' + n + '.jpg'; r = c.r || o[n]; if (!(n in o)) throw new Error('thiếu ' + n); } C.push({ k: 'canh', muc: m.ten, i, n: V.muc.length, f, r, cham: c.cham, loi: c.loi }); }); });
   C.push({ k: 'ket', ...V.ket }); C.forEach(c => { c.loi = c.loi.map(s => ({ h: hien(s), d: doc(s) })); }); return C;
 }
 if (process.argv[1].endsWith('kb-nv.mjs')) { for (const V of NV) fs.writeFileSync(V.ma + '.json', JSON.stringify(phang(V, 'nv'), null, 1)); const t = NV.map(V => [V.ma, phang(V, 'nv').flatMap(c => c.loi).length, phang(V, 'nv').flatMap(c => c.loi).map(x => x.d).join(' ').length]); console.log(t); }
