@@ -1232,7 +1232,8 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
         T('dkq', 'Việc định kỳ', 'check', 'violet')]],
       ['Nhân viên', [
         T('ca', 'Lịch làm việc', 'ca', 'violet'),
-        T('q_ck', 'Cam kết', 'trophy', 'amber', B(ckD() && ckD().viec)),
+        T('q_ck', 'Cam kết', 'trophy', 'amber'),
+        T('q_kem', 'Kèm cặp', 'chart', 'green', B(ckD() && ckD().viec)),
         T('q_pc', 'Phân công', 'users', 'amber'),
         T('gv', 'Giao việc', 'send', 'indigo'),
         T('tbx', 'Tạo thông báo', 'tb', 'blue'),
@@ -1654,6 +1655,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     const CH = window.CHAT;
     if (k === 'q_cca') return modOpen('CCA');
     if (k === 'q_ck') return modOpen('CKT');
+    if (k === 'q_kem') return modOpen('CKT', 'kem');
     if (k === 'q_nt') return modOpen('NTH');
     if (k === 'q_dn') return modOpen('DNM');
     if (k === 'q_xc') return modOpen('XCA');
@@ -2646,7 +2648,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     b.hidden = lvl() >= 2;
   }
   /** 4.55: nút ? đầu trang = hướng dẫn chỉ từng bước ngay trên màn hình (hd.js, chỉ tải khi bấm). Sửa hd.js / hd-bai.js / hd-mau.json thì tăng HD_V. */
-  const HD_V = '4.97.1';
+  const HD_V = '4.98.0';
   function navHd() {
     const th = $('thB'); if (!th || $('hdTop')) return;
     const b = document.createElement('button'); b.type = 'button'; b.id = 'hdTop'; b.className = 'th-b'; b.dataset.a3 = 'hd'; b.setAttribute('aria-label', 'Hướng dẫn sử dụng'); b.setAttribute('aria-haspopup', 'dialog');

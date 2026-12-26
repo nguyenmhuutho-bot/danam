@@ -42,7 +42,7 @@ import { popupRoutes } from './popup.js';
 import { traminRoutes } from './tramin.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.97.1';
+const VERSION = '4.98.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -580,7 +580,7 @@ const routes = {
 /** Google gọi về sau khi anh bấm Cho phép */
 const XC = xcRoutes({ session, body, kvGet, kvSet, staffNames, fail, notify });
 Object.keys(XC).forEach(k => { if (k[0] !== '_') routes[k] = XC[k]; });
-const LICH = lichRoutes({ xepCa: XC, session, body, kvGet, kvSet, notify, staffNames, fail, khoaOff: (...a) => CK._khoa(...a) });
+const LICH = lichRoutes({ xepCa: XC, session, body, kvGet, kvSet, notify, staffNames, fail });
 Object.keys(LICH).forEach(k => { if (k[0] !== '_') routes[k] = LICH[k]; });
 Object.assign(routes, vpRoutes({ session, body, notify, fail, kvGet, kvSet }));
 const PC = pcRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, cuoiCa: (...a) => CCA._leader(...a) });
