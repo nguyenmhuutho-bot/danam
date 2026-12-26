@@ -23,7 +23,7 @@ export async function post(X, args) {
   if (m) { const p = parseDue(content.slice(m.index).replace(/deadline/i, 'hạn'), now, cfg.deadline); if (p && !p.rest) { due = p.due; content = content.slice(0, m.index).trim().replace(/[\s,.\-–]+$/, ''); } }
   if (!content) return X.say('⚠️ Thiếu nội dung.\nVD: "tạo thông báo: Quy trình trả góp mới, đọc kỹ giúp anh. Hạn 17:00"');
   if (content.length > MAXLEN) return X.say('⚠️ Nội dung quá dài (tối đa ' + MAXLEN + ' ký tự).');
-  if (await X.once('tb:' + X.uid + ':' + norm(content), 120)) return;
+  if (await X.once('tb:' + X.uid + ':' + norm(content), 120)) return X.say('Thông báo này vừa đăng rồi, em không đăng thêm.');
   const men = ((X.ev.message.mention || {}).mentionees) || [];
   let need = men.some(x => x.type === 'all') ? [] : X.tagUids;
   const kind = need.length ? 'tag' : 'all';

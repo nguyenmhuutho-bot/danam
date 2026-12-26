@@ -25,12 +25,14 @@ export function hieuSo(s, N, P, now) {
   const co = N.ten.length, t = now.date, ten = co ? { ten: N.ten } : {}, x = (cd, o) => Object.assign({ k: 'xem', cd, a: '' }, ten, o); let m;
   if (co >= 2 && /\b(so|vs|hon)\b/.test(s)) return x('soban');
   if (!co && /\bthi dua\b/.test(s) && /\bsieu thi\b|\bst\b|\btoan shop\b/.test(s) && !/\b(nhan vien|nv|tung ban|cac ban|\d+ ?%)\b/.test(s) && !P) return x('tdst');
+  if (!co && /\bmon( thi dua)?( nao)?( dang)? (duoi|tren|tu) \d+/.test(s) && !/\b(ai|ban nao|ban|dua)\b/.test(s)) return x('tdst');   // "môn nào dưới 80%"
+  if (!co && !P && /\bthi dua\b/.test(s) && !s.replace(/\b(thi dua|luy ke|sao|roi|thang nay|thang|hom nay|the nao|toi dau|bang|ket qua|tinh hinh|cac mon|xem|cua|gui|cho|anh|minh|hien tai|den|nay|so|lieu|chung|tong|tong quan|vay|chua|dat|duoc|may mon|bao nhieu mon|mon|bao nhieu|bn|z|v|ha|ta)\b/g, '').trim()) return x('tdst');   // nói trống "thi đua" = thi đua của siêu thị
   const homTruoc = /so (sanh )?(voi |vs )?.*tuan/.test(s);
   if (!homTruoc && (/\b(so sanh|so voi|so)\b.*\bhom (qua|kia)\b/.test(s) || /\bso\b/.test(s) && (s.match(/\d{1,2}\/\d{1,2}/g) || []).length || /\bhom nay (co )?(hon|bang) hom qua\b/.test(s))) {
     const D = []; s.replace(/hom nay|bua nay|hom qua|hom kia|\d{1,2}\/\d{1,2}(\/\d{4})?/g, w => { const d = /nay/.test(w) ? t : w === 'hom qua' ? addDays_(t, -1) : w === 'hom kia' ? addDays_(t, -2) : (findDay(w, t) || {}).date; if (d && d <= t && D.indexOf(d) < 0) D.push(d); return w; });
     if (D.length === 1 && D[0] !== t) D.unshift(t); if (D.length >= 2) { const [a, b] = D.slice(0, 2).sort().reverse(); return x('sosanh', { d: a, d2: b }); }
   }
-  if (!co && /\bnganh\b|^(gia dung|apple)\b/.test(s) && !/thi dua/.test(s)) { const f = findDay(s, t); return x('nganh', { a: s, d: /hom qua/.test(s) ? addDays_(t, -1) : f && f.date < t ? f.date : /thang|luy ke/.test(s) || /yeu|kem|thap|manh|tot/.test(s) && !/hom nay|bua nay/.test(s) ? 'thang' : t }); }
+  if (!co && /\bnganh\b|\b(gia dung|phu kien|apple|iphone|dien lanh|vien thong)\b/.test(s) && !/thi dua/.test(s)) { const f = findDay(s, t); return x('nganh', { a: s, d: /hom qua/.test(s) ? addDays_(t, -1) : f && f.date < t ? f.date : /thang|luy ke/.test(s) || /yeu|kem|thap|manh|tot/.test(s) && !/hom nay|bua nay/.test(s) ? 'thang' : t }); }
   if (/\b(mon|hang) (nao|gi)\b.*\b(can|day|yeu|kem|thap|gan|thieu|liet)\b|\b(can|nen|phai) day\b|\bday (mon|hang) (nao|gi)|\b(yeu|kem|liet|thieu) (nhung |cac )?mon\b|\bmon (yeu|liet|can day)\b/.test(s)) return x('monday');
   // cộng nhiều ngày: "tuần này ai bán nhiều nhất", "3 ngày qua ai thấp nhất", "từ 21/12 đến 24/12 ai bán nhiều nhất"
   let tuan = true; if (/\b(nghi|off|truc|lam|ca|phat|thi dua|chuyen can|tuong tac|im lang|nap|nam)\b/.test(s) && !/\bban (duoc|nhieu|it|bao)|doanh/.test(s)) tuan = false;
@@ -135,7 +137,7 @@ export const PT = {
     const hon = R.slice().sort((a, b) => (b.dk == null ? -1 : b.dk) - (a.dk == null ? -1 : a.dk)), hoa = hon[0].dk === hon[1].dk, K = [['dk', 'dự kiến tháng', v => v + '%'], ['dt', 'đã bán tháng', v => r0(v) + ' tr'], ['nay', 'hôm nay', v => r0(v) + ' tr'], ['mon', 'môn đạt', v => v + '/' + (C.mons || []).length]], the = { t: 'SO ' + R.map(x => x.n).join(' · ').toUpperCase(), big: hoa ? 'Ngang nhau' : hon[0].n + ' hơn', sub: hoa ? 'Cùng ' + hon[0].dk + '% dự kiến tháng' : 'Theo % dự kiến target tháng', canh: S ? canh(X, S) : '' };
     if (R.length === 2) the.o = [].concat(...K.map(([k, l, f]) => R.map((x, i) => { const y = R[1 - i]; return [x[k] == null ? '–' : f(x[k]), x.n + ' · ' + l, x[k] == null || y[k] == null || x[k] === y[k] ? 'n' : x[k] > y[k] ? 'x' : 'd']; })));
     else the.rows = hon.map((x, i) => Object.assign(pic(X, x.n), { hang: i + 1, v: x.dk == null ? '–' : x.dk + '%', c: clsP(x.dk), p: x.dk, s: K.slice(1).filter(k => x[k[0]] != null).map(k => (k[0] === 'dt' ? 'tháng ' : k[0] === 'nay' ? 'hôm nay ' : 'môn ') + k[2](x[k[0]])).join(' · ') }));
-    return { the, ai: [] };
+    return { the, ai: o.ten };
   },
   async nhieungay(X, o) {
     const E = await nen(X), P = {}, co = []; let st = 0, cu = '', dd = '';

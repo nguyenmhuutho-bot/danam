@@ -2742,12 +2742,17 @@ async function luuBcn(buoi, data, gnow, fn){
   if(db) await db.doc('meta/baoCaoNgay').set(all);
   STATE.bcn = all;
 }
-const tuMa = (ma,ten) => {
-  const m = String(ma||'').trim();
-  if(m && STATE.nv[m]) return m;
-  const k = chuanTen(ten); if(!k) return m || null;
-  const f = Object.values(STATE.nv).find(v=>v && chuanTen(v.ten)===k);
-  return f ? f.ma : (m || null);
+/* Mã đúng của 1 nhân viên trên ảnh. AI hay đọc nhầm số ("61030" thành "11030") hoặc lấy mã người đang đăng nhập ở góc ảnh, nên tin theo thứ tự:
+   mã trong tên file ERP (suc-khoe-nv-<mã>-<tháng>) → người trùng họ tên (ưu tiên người đang hiện) → mã đọc được. Không tạo thêm người trùng tên. */
+const tuMa = (ma,ten,file) => {
+  const f = /suc-khoe-nv-(\d{4,7})-\d{6}/i.exec(String(file||'')); if(f) return f[1];
+  const m = String(ma||'').trim(), k = chuanTen(ten), cu = STATE.nv[m], ds = Object.values(STATE.nv).filter(Boolean);
+  if(!k) return m || null;
+  const trung = ds.filter(v=>chuanTen(v.ten)===k), hien = trung.filter(v=>v.hien!==false);
+  if(trung.length){ const x = hien.length ? hien : trung; return (x.find(v=>String(v.ma)===m) || x.find(v=>v.targetDT!=null) || x[0]).ma; }
+  if(cu || !m) return m || null;
+  const cuoi = t => String(t||'').trim().split(/\s+/).slice(-1).map(chuanTen)[0], gan = ds.filter(v=>v.hien!==false && cuoi(v.ten)===cuoi(ten) && String(v.ma).length===m.length && [...m].filter((c,i)=>c!==String(v.ma)[i]).length===1);
+  return gan.length===1 ? gan[0].ma : m;
 };
 
 /* tính lại các số suy ra từ số đã đọc (dự kiến, môn đạt, target mỗi NV…) */
@@ -2799,7 +2804,8 @@ async function xuLy(data, up, gnow, buoi){
     const d = data.nhan_vien, ma = String(d.ma);
     const ml = (d.hieu_qua||[]).find(x=>/lọc nước/i.test(x.ten||''));
     const dem = d.thi_dua_dem||{};
-    await luuNV(ma, sach({ ten: d.ten || STATE.nv[ma]?.ten || ma, ...giuSo(ma, { hang:num(d.hang), diem:num(d.diem), diemMax:num(d.diem_max), ht:num(d.hoan_thanh_pct),
+    const tenCu = STATE.nv[ma]?.ten;
+    await luuNV(ma, sach({ ten: tenCu && d.ten && chuanTen(tenCu)!==chuanTen(d.ten) ? tenCu : d.ten || tenCu || ma, ...giuSo(ma, { hang:num(d.hang), diem:num(d.diem), diemMax:num(d.diem_max), ht:num(d.hoan_thanh_pct),
       dt:num(d.dt_tr), target:num(d.pct_target), bill:num(d.bill), banKem:num(d.ban_kem), nangSuat:num(d.nang_suat) }), pctMLN: ml?num(ml.pct):undefined,
       monDat: dem.dat!=null?num(dem.dat):undefined, monTong:(STATE.thiDua&&STATE.thiDua.rows&&STATE.thiDua.rows.length)||STATE.nv[ma]?.monTong||39,
       img:up.url, anhLK:null, anhXem:null, capNhat:nowIso }));
@@ -3004,10 +3010,10 @@ const Norm = {
     if(tb.loai==='st_tong_quan'){ if(d.tong_quan) F.forEach(f=>num(d.tong_quan,f,['tong_quan'])); }
     else if(tb.loai==='nhan_vien'){
       const n = d.nhan_vien; if(n){ ['hang','hang_tong','diem','diem_max','hoan_thanh_pct','dt_tr','pct_target','bill','ban_kem','nang_suat'].forEach(f=>num(n,f,['nhan_vien']));
-        (n.thi_dua||[]).forEach((r,i)=>{ r.ten = tenMonTD(Norm.ten(r.ten)); num(r,'pct',['nhan_vien','thi_dua',i]); }); (n.hieu_qua||[]).forEach((r,i)=>num(r,'pct',['nhan_vien','hieu_qua',i])); n.ma = Norm.ten(n.ma); n.ten = Norm.ten(n.ten); }
+        (n.thi_dua||[]).forEach((r,i)=>{ r.ten = tenMonTD(Norm.ten(r.ten)); num(r,'pct',['nhan_vien','thi_dua',i]); }); (n.hieu_qua||[]).forEach((r,i)=>num(r,'pct',['nhan_vien','hieu_qua',i])); n.ten = Norm.ten(n.ten); n.maGoc = Norm.ten(n.ma); n.ma = tuMa(n.maGoc, n.ten, tb.anh); }
     }else{
       const k = ARR[tb.loai]; d[k] = (Array.isArray(d[k])?d[k]:[]).filter(r=>r && typeof r==='object');
-      d[k].forEach((r,i)=>{ if(r.ten!=null) r.ten = Norm.ten(r.ten); if(r.ma!=null) r.ma = Norm.ten(r.ma); F.forEach(f=>num(r,f,[k,i])); if(/^st_thi_dua/.test(tb.loai) && r.ten!=null) r.ten = tenMonTD(r.ten); if(tb.loai==='st_thi_dua') suaCotTD(r); });
+      d[k].forEach((r,i)=>{ if(r.ten!=null) r.ten = Norm.ten(r.ten); if(r.ma!=null) r.ma = Norm.ten(r.ma); if(tb.loai==='st_nhan_vien' && (r.ma || r.ten)) r.ma = tuMa(r.ma, r.ten); F.forEach(f=>num(r,f,[k,i])); if(/^st_thi_dua/.test(tb.loai) && r.ten!=null) r.ten = tenMonTD(r.ten); if(tb.loai==='st_thi_dua') suaCotTD(r); });
       if(tb.loai==='st_nganh_hang' && d.nganh_tong){ ['sl','dt','tb3t'].forEach(f=>num(d.nganh_tong,f,['nganh_tong'])); }
       if(tb.loai==='st_nhan_vien'){   // chuẩn hóa tên theo mã đã biết
         d[k].forEach(r=>{ const cur = r.ma && STATE.nv[r.ma]; if(cur && chuanTen(cur.ten)!==chuanTen(r.ten)){ r.tenGoc = r.ten; } });

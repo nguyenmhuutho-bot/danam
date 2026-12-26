@@ -28,7 +28,7 @@ export async function record(X, type, args) {
   if (!p.content) return X.say('⚠️ Thiếu nội dung.' + vd);
   if (p.content.length > 500) return X.say('⚠️ Nội dung quá dài (tối đa 500 ký tự).');
   if (p.staff.length > 10) return X.say('⚠️ Mỗi lệnh tối đa 10 người.');
-  if (await X.once('vp:' + X.uid + ':' + type.id + ':' + p.staff.join() + ':' + norm(p.content), 120)) return;
+  if (await X.once('vp:' + X.uid + ':' + type.id + ':' + p.staff.join() + ':' + norm(p.content), 120)) return X.say('Lỗi này vừa ghi rồi, em không ghi thêm.');
   const { G, now } = X, ym = now.date.slice(0, 7), by = X.me.staff || X.me.name || 'LINE', nhieu = p.staff.length > 1, need = bbOn(X, type), due = need ? bbDue(X, p.content) : '';
   const all = (await vpLive(X, ym + '-01')).filter(v => v.date.slice(0, 7) === ym), tpl = ((await G.jsonProp('BOT_TPL', {})) || {}).rec || REC_DEF, ids = [], out = [], bb = {};
   for (const n of p.staff) {
@@ -171,7 +171,7 @@ export async function giao(X, args) {
   const d = parseDue(p.content, X.now, '22:00'), text = (d ? d.rest : p.content).trim();
   if (!text) return X.say('⚠️ Thiếu nội dung việc.' + vd);
   if (text.length > 500) return X.say('⚠️ Nội dung quá dài (tối đa 500 ký tự).');
-  if (await X.once('giao:' + X.uid + ':' + p.staff.join() + ':' + norm(args), 120)) return;
+  if (await X.once('giao:' + X.uid + ':' + p.staff.join() + ':' + norm(args), 120)) return X.say('Việc này vừa giao rồi, em không giao thêm.');
   const due = d ? d.due : (X.now.min >= 21 * 60 ? addDays_(X.now.date, 1) : X.now.date) + ' 22:00', L = [];
   if (due <= X.now.date + ' ' + X.now.hm) return X.say('⚠️ Hạn ' + dueTxt(due, X.now.date) + ' đã qua.' + vd);
   for (const n of p.staff) L.push({ n, v: await viecNew(X, { kind: 'giao', staff: n, text, due }) });

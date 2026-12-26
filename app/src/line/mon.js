@@ -1,6 +1,6 @@
 // Bot LINE · nhận ra TÊN MÔN THI ĐUA trong câu ("ai chưa về Điện Tử", "luỹ kế Sim", "Vivo và Realme bạn nào dưới 100%").
 // Tên môn lấy từ bảng thi đua đang lưu (meta/chiTietNV) nên sang tháng đổi môn thì bot tự biết, không phải sửa code.
-// Chỉ nhận khi MỌI chữ còn lại trong câu là chữ của câu hỏi số; còn chữ lạ ("lau máy lạnh") thì để AI đọc.
+// Chỉ nhận khi MỌI chữ còn lại trong câu là chữ của câu hỏi số; còn chữ lạ ("lau máy lạnh") thì để cau.js đọc.
 import { fold, norm } from './core.js';
 import { addDays_ } from '../gas/core.js';
 import { timTen } from './tn.js';
@@ -16,7 +16,7 @@ const DOI = new Set('yeu cau phan hoi giai trinh thich tra loi ly do vi tai noi 
 
 /** Các môn được nhắc trong câu → {mon: [tên], con: [chữ còn lại]} */
 export function tachMon(cau, mons) {
-  const W = tu(cau), M = mons.map(t => { const P = String(t).split(/[,/&()+]/).map(tu).filter(p => p.length), F = P.flat(), dau = new Set(); let n = 0; P.forEach(p => { dau.add(n); n += p.length; }); return { t, F, dau }; }), nhom = [], con = [];
+  const W = tu(String(cau).normalize('NFC').replace(/(?:đèn\s+)?năng lượng(?:\s+mặt trời)?|(?:den\s+)?nang luong(?:\s+mat troi)?/giu, 'đèn nlmt')), M = mons.map(t => { const P = String(t).split(/[,/&()+]/).map(tu).filter(p => p.length), F = P.flat(), dau = new Set(); let n = 0; P.forEach(p => { dau.add(n); n += p.length; }); return { t, F, dau }; }), nhom = [], con = [];
   for (let i = 0; i < W.length;) {
     let hit = null; for (let n = Math.min(8, W.length - i); n > 0 && !hit; n--) {
       const r = W.slice(i, i + n); if (n === 1 && LE.has(r[0]) || r[0].length < 2 && n === 1) continue;
@@ -32,7 +32,7 @@ export function tachMon(cau, mons) {
 /** o = việc từ khoá đã hiểu (có thể null) → việc xem môn thi đua, hoặc null nếu câu không hỏi môn */
 export function nhanMon(cau, o, E) {
   const mons = E.mons || []; if (!mons.length || String(cau).length > 160 || /\n/.test(cau)) return null;
-  if (o && !(['mon', 'loc', 'nv', 'doi', 'hoilai'].indexOf(o.k) >= 0 || o.k === 'xem' && ['nganh', 'ctnv', 'realtime', 'doso', 'tdst', 'monday', 'cuoingay', 'conthieu', 'nhieungay'].indexOf(o.cd) >= 0)) return null;
+  if (o && !(o.cd === 'quy' && /vay tien mat/.test(norm(cau))) && !(['mon', 'loc', 'nv', 'doi', 'hoilai'].indexOf(o.k) >= 0 || o.k === 'xem' && ['nganh', 'ctnv', 'realtime', 'doso', 'tdst', 'monday', 'cuoingay', 'conthieu', 'nhieungay'].indexOf(o.cd) >= 0)) return null;
   const N = timTen(cau, E.tagged, E.staff), T = tachMon(N.con, mons); if (!T.mon.length) return null;
   const doi = !!(o && (o.doi || o.k === 'doi')), s = ' ' + tu(cau).join(' ') + ' ', la = T.con.filter(w => !/^\d+%?$/.test(w) && !NOI.has(w) && !(doi && (DOI.has(w) || /^\d+h\d*$/.test(w)))); if (la.length) return null;
   if (doi && N.ten.length || N.ten.length && / gui /.test(s)) return null;

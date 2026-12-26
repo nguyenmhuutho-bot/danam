@@ -1,6 +1,6 @@
 // Bot LINE · bot học cách hiểu câu (anh duyệt 25/12). Chỉ quản lý dạy, chỉ học từ tin có tag bot. Lưu kv line_hoc:
 //   {id, k: 'tu', q: chữ riêng, la: nghĩa}  "chốt sổ" = "kiểm quỹ"  · thay chữ rồi hiểu như thường
-//   {id, k: 'cau', q: câu đã hiểu sai, la: ý đúng}  · đưa vào lời nhắc AI làm mẫu; câu giống thì để AI đọc thay vì từ khoá
+//   {id, k: 'cau', q: câu đã hiểu sai, la: ý đúng}  · gặp lại câu đó (hoặc câu gần giống mà bot không hiểu) thì hiểu theo ý đúng
 import { norm, fold } from './core.js';
 import { timTen } from './tn.js';
 export const HOC_MAX = 80;
@@ -45,8 +45,6 @@ export function giong(t, L, staff) {
   L.filter(x => x.k === 'cau').forEach(x => { const b = bang(x.q, staff); let c = 0; a.forEach(w => { if (b.has(w)) c++; }); const d = c / (a.size + b.size - c || 1); if (d >= 0.6 && (!tot || d >= tot.d)) tot = { x, d }; });
   return tot;
 }
-/** Câu mẫu cho lời nhắc AI, câu giống nhất nằm sau cùng */
-export const mauAi = L => L.filter(x => x.k === 'cau').slice(-30).map(x => '- ' + JSON.stringify(x.q.slice(0, 200)) + ' nghĩa là: ' + JSON.stringify(x.la.slice(0, 200))).join('\n');
 export function them(L, x) {
   const k = sach(x.q); L = L.filter(y => !(y.k === x.k && sach(y.q) === k)); if (L.length >= HOC_MAX) return null;
   const id = L.reduce((m, y) => Math.max(m, y.id), 0) + 1; return L.concat([Object.assign({ id }, x)]);

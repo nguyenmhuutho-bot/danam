@@ -1,5 +1,5 @@
 // Bot LINE · hiểu câu nói tự nhiên bằng từ khoá (không đọc ghi dữ liệu, không gọi AI). Thử: node app/tools/thu-line.mjs
-// hieu(câu, {staff, tagged, now, ctx, gt}) → {k: 'xem'|'loc'|'mon'|'nv'|'doi'|'gt'|'lenh'|'gui'|'tag'|'gan'|'duyet'|'nhac'|'huy'|'hoilai', …} hoặc null (nhờ AI đọc, xem ai.js).
+// hieu(câu, {staff, tagged, now, ctx, gt}) → {k: 'xem'|'loc'|'mon'|'nv'|'doi'|'gt'|'lenh'|'gui'|'tag'|'gan'|'duyet'|'nhac'|'huy'|'hoilai', …} hoặc null (cau.js so với kho câu mẫu).
 import { fold, norm, parseStaff, parseDue, findDay } from './core.js';
 import { hieuHd } from './hd.js';
 import { hieuSo } from './pt.js';
@@ -95,7 +95,7 @@ function taoTb(raw, o) {
   let r = t.slice(m[0].length); if (!m[1] && !/^\s*(?:[:.\n]|moi\s*[:.\n])/.test(fold(r))) return null;   // không có chữ "tạo" thì phải có dấu : hoặc xuống dòng
   const bot = re => { const x = re.exec(fold(r)); if (x) r = r.slice(x[0].length); };
   bot(/^( (giup|cho|ho|dum) (anh|chi|em|minh)(?= *[:.,\n]| *$| (voi|nhe|nha|di)(?![a-z])))?( (moi|nay|sau|voi|nhe|nha|di|noi dung|len nhom|trong nhom|vao nhom))*(?![a-z])/);
-  bot(/^[\s:.,\-–]*(cho|toi|den)? *(ca nhom|nhom|ca team|moi nguoi|cac ban|anh em|tat ca( moi nguoi| nhan vien)?|ca st|ca sieu thi)(?= *[:.,\n]) */);
+  bot(/^[\s:.,\-–]*(cho|toi|den)? *(ca nhom|nhom|ca team|ca nha|ca shop|toan bo( nhan vien| sieu thi)?|toan sieu thi|moi nguoi|cac ban|may ban|anh em|nhan vien|tat ca( moi nguoi| nhan vien| cac ban)?|ca st|ca sieu thi)(?= *[:.,\n]) */);
   bot(/^[\s:.,\-–]+/); bot(/^(voi )?noi dung( la)?\s*[:.\n]\s*/); r = r.trim();
   if (/^(chua|gi|nao|roi|khong|ko|duoc khong|duoc ko)?[\s?.!]*$/.test(fold(r))) return m[1] && !r ? { k: 'hoilai', t: 'Anh ghi luôn nội dung sau chữ thông báo. Ví dụ: "tạo thông báo: 21h họp nhanh ở quầy, hạn 20h".' } : null;
   if (/^(cho|toi|den) |^(ca (toi|chieu|sang|[1-6])|trong ca|dang trong ca)(?![a-z])/.test(fold(r)) || (o.tagged || []).length) { const g = hieu('gửi ' + r, o); if (g && (g.k === 'gui' || g.k === 'hoilai')) return g; }
@@ -106,7 +106,7 @@ export function hieu(raw, o) {
   let t = String(raw || '').normalize('NFC').replace(/\s+/g, ' ').trim(), f = fold(t);
   const tb = taoTb(raw, o); if (tb) return tb;
   const cat = re => { const m = re.exec(f); if (m && m[0].length < f.length) { t = m.index ? t.slice(0, m.index) : t.slice(m[0].length); f = fold(t); } };
-  t = t.replace(/[\s?!.,…]+$/, ''); f = fold(t); cat(DEM); cat(DUOI); t = t.trim();
+  t = t.replace(/[\s?!.,…]+$/, ''); f = fold(t); cat(DEM); { const u = /\sNhi$/.test(t) || /\snhi$/.test(t) && /[\u0300-\u036f]|đ/i.test(t.normalize('NFD')) ? staff.indexOf('Nhi') >= 0 : false; if (u) { t += '\u0003'; f = fold(t); } cat(DUOI); t = t.replace('\u0003', ''); f = fold(t); } t = t.trim();   // bạn Nhi ở cuối câu không phải chữ "nhỉ"
   const bai = baiShare(raw); if (bai) return bai;
   const goc = t, s0 = norm(t).replace(/[,;!?]+/g, ' ').replace(/\s+/g, ' ').trim(); if (!s0) return null;
   const N = timTen(t, tagged, staff), co = N.ten.length > 0, doi1 = new RegExp(GTW).test(s0);
@@ -149,7 +149,7 @@ export function hieu(raw, o) {
   let m;
   const D = () => catDoi(t, now, true), sau = re => { const x = re.exec(fold(t)); return x ? t.slice(x[0].length).trim() : null; };
   const lenh = (key, args) => { const d = catDoi(args, now, true); return { k: 'lenh', key, args: d.rest, doi: d.doi, due: d.due }; };
-  if ((m = sau(/^(xoa|huy|go|bo)\s+(ghi nhan\s+)?(loi|vi pham|bien ban)(\s+(cua|cho|so))?\s*/)) !== null) return { k: 'lenh', key: 'xoaloi', args: m };
+  if ((m = sau(/^(xoa|huy|go|bo)\s+(ghi nhan\s+)?(loi|vi pham|bien ban)(\s+(cua|cho|so))?\s*/)) !== null) return { k: 'lenh', key: 'xoaloi', args: m.replace(/[\s,]+(?:vừa|mới|lúc|hồi)\s+(?:ghi|nãy|rồi)(?:\s+(?:nãy|xong))?[\s.]*$/iu, '') };
   if ((m = sau(/^(ghi nhan|ghi|phat|bat)\s+(xlkl|xu ly ky luat|bien ban)(\s+cho)?\s*/)) !== null) return lenh('xlkl', m);
   // "tag giúp anh ca chiều dọn rạp" · "gọi Vũ, Linh ra quầy": tag tên trong nhóm kèm lời nhắn
   if (!doi1 && (m = sau(/^(tag|goi|keu)(\s+(ten|giup|ho|dum|anh|chi|em|cho|cac ban|may ban|may dua|nhung ban|tat ca(?= ca )|nhan vien|nguoi))*\s+/)) !== null) {
@@ -246,7 +246,7 @@ const sm = s.replace(/\b(sieu thi|nhan vien)\b/g, 'nv');
   if (cd === 'danam') return { k: 'xem', cd, a: /thang/.test(s) ? (/thang \d+/.exec(s) || ['thang'])[0] : fd ? fd.date.slice(8) + '/' + fd.date.slice(5, 7) : '' };
   if (cd === 'phancong') return { k: 'xem', cd, a: /tuan sau/.test(s) ? 'sau' : fd && !/tuan/.test(s) ? fd.date : '' };
   if (cd === 'tuan') return { k: 'xem', cd, a: /^tuan truoc|cua tuan truoc/.test(s) ? 'truoc' : '' };
-  if (cd === 'hoiquy') return { k: 'hoilai', t: 'Anh hỏi quỹ nào? Nói "tiền NV giữ" hoặc "quỹ siêu thị".' };
+  if (cd === 'hoiquy') return { k: 'chuoi', ds: [{ k: 'xem', cd: 'quyst', a: '' }, { k: 'xem', cd: 'quy', a: '' }], chac: 1 };   // nói trống "quỹ còn bao nhiêu": gửi cả 2 thẻ, không hỏi lại
   if (cd === 'lich') return { k: 'xem', cd, a: /tuan sau/.test(s) ? 'tuan sau' : /tuan truoc/.test(s) ? 'tuan truoc' : /tuan/.test(s) ? 'tuan' : fd ? fd.date.slice(8) + '/' + fd.date.slice(5, 7) : '' };
   if (cd === 'vipham' || cd === 'tuongtac') return { k: 'xem', cd, a: /tuan truoc/.test(s) ? 'tuan truoc' : /tuan/.test(s) ? 'tuan' : (m = /thang \d+/.exec(s)) ? m[0] : /thang truoc/.test(s) ? 'thang truoc' : /hom qua/.test(s) ? 'homqua' : /hom nay/.test(s) ? 'homnay' : cd === 'tuongtac' && /\bthang\b/.test(s) ? 'thang' : '' };
   if ((cd === 'realtime' || cd === 'cuoingay') && (ng === 'qua' || fd && fd.date < now.date)) return { k: 'loc', d: ng === 'qua' ? 'qua' : fd.date, op: 'het', so: 0 };

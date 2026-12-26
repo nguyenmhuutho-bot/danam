@@ -143,7 +143,7 @@ const plainT = (s, at) => String(s).replace(/\u0001([^\u0001\u0002]*)\u0002/g, (
 const FALLBACK = new WeakMap();
 /** Bản chữ gửi thay khi LINE từ chối tin này */
 export const setFB = (msg, plain) => { FALLBACK.set(msg, plain); return msg; };
-/** Tin đã dựng → chữ thường (đưa cho AI đọc) */
+/** Tin đã dựng → chữ thường */
 export const chuCua = m => { if (!m) return ''; if (m.type === 'text') return m.text; const f = FALLBACK.get(m); return f ? chuCua(f) : m.altText || ''; };
 /** Gộp 2 tin chữ thành 1 (LINE chỉ cho 5 tin mỗi lần trả lời) */
 export function gopChu(a, b) {
