@@ -109,10 +109,10 @@ export function xcRoutes(H) {
 
   /** Người + dữ liệu để xếp tuần w */
   async function duLieu(env, w) {
-    const cf = await cfg(env), D = days(w), names = await staffNames(env), cca = ((await kvGet(env, 'cca_cfg')) || {}).nguoi || {};
+    const cf = await cfg(env), D = days(w), names = await staffNames(env), maNv = await kvGet(env, 'ma_nv'), daNghi = new Set(((await kvGet(env, 'nv_nghi')) || []).map(x => x.ma)), cca = ((await kvGet(env, 'cca_cfg')) || {}).nguoi || {};
     const R = await all(env, 'SELECT day,user,name,dept,cas FROM llv_mwg WHERE day>=? AND day<=? ORDER BY day', addDays_(w, -28), D[6]);
     const cu = R.filter(r => r.day < w), last = R.length ? R[R.length - 1].day : '', moc = cu.length ? cu[cu.length - 1].day : '', ppl = new Map(), H4 = {}, M = {};
-    R.forEach(r => { const c = String(r.cas || '').replace(/\D/g, ''); (M[r.user] = M[r.user] || {})[r.day] = c; if (r.day === last && nhom(r.dept)) ppl.set(r.user, { u: String(r.user), g: nhom(r.dept), ten: appNameOf(names, r.user, r.name) || r.name, app: !!appNameOf(names, r.user, r.name) }); });
+    R.forEach(r => { const c = String(r.cas || '').replace(/\D/g, ''); (M[r.user] = M[r.user] || {})[r.day] = c; if (r.day === last && nhom(r.dept) && !daNghi.has(String(r.user))) ppl.set(r.user, { u: String(r.user), g: nhom(r.dept), ten: appNameOf(names, r.user, r.name, maNv) || r.name, app: !!appNameOf(names, r.user, r.name, maNv) }); });
     const P = [...ppl.values()], ai = new Set(P.filter(p => p.g === 'ai').map(p => p.u));
     cu.forEach(r => { if (ai.has(String(r.user)) && r.cas) (H4[r.day] = H4[r.day] || []).push([String(r.user), gioCa(String(r.cas).replace(/\D/g, ''))]); });
     const du = {}; Object.values(H4).forEach(L => { const tb = L.reduce((a, x) => a + x[1], 0) / L.length; L.forEach(([u, h]) => { du[u] = (du[u] || 0) + h - tb; }); });

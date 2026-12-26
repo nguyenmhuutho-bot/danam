@@ -20,15 +20,17 @@ try { if (!localStorage.getItem('tok')) { document.documentElement.classList.add
 <script src="/ux-toast.js"></script>
 <script src="/ux-btn.js"></script>
 <script src="/ux-upload.js"></script>
-<script src="/tb.js?v=4.70.0"></script>
-<script src="/app3.js?v=4.95.0"></script>
+<script src="/tb.js?v=4.97.0"></script>
+<script src="/app3.js?v=4.97.0"></script>
 <script src="/vs-edit.js"></script>
 <script src="/viec.js?v=4.92.0"></script>
-<script src="/tim.js?v=4.92.0"></script>
+<script src="/tim.js?v=4.97.0"></script>
+<script src="/copyhinh.js?v=4.97.0"></script>
+<script src="/nhansu.js?v=4.97.0"></script>
 <script src="/theodoi.js?v=4.82.0"></script>
-<script src="/b4.js?v=4.62.0"></script>
+<script src="/b4.js?v=4.97.0"></script>
 <script src="/ev.js?v=4.28.0"></script>
-<script src="/tuan.js?v=4.28.0"></script>
+<script src="/tuan.js?v=4.97.0"></script>
 <script src="/kk.js?v=4.37.5"></script>
 <script src="/quyst.js?v=4.31.0"></script>
 <script src="/vpp.js?v=4.42.0"></script>
@@ -689,6 +691,7 @@ main{padding-bottom:calc(110px + max(8px,env(safe-area-inset-bottom)))}
     if (!o) { o = {}; for (let i = 0; i < st.length; i++) { const n = st[i]; if (kindOf(n)) o[n] = [st.getPropertyValue(n), st.getPropertyPriority(n)]; } ORIG.set(st, o); }
     Object.keys(o).forEach(n => { const v = dark ? conv(o[n][0], kindOf(n)) : o[n][0]; if (st.getPropertyValue(n) !== v) st.setProperty(n, v, o[n][1]); });
   }
+  window.mauGoc = st => dark && ORIG.get(st);   // màu trước khi đổi sang tối, copyhinh.js dùng để chép hình nền sáng
   function doRules(rules) { for (const r of rules) { if (r.style) doStyle(r.style); if (r.cssRules) doRules(r.cssRules); } }
   function doSheet(s) { if (s.ownerNode && s.ownerNode.hasAttribute && s.ownerNode.hasAttribute('data-keep')) return; try { doRules(s.cssRules); } catch (e) {} }  // data-keep: thành phần tự có màu sáng/tối
   function doNode(el) {

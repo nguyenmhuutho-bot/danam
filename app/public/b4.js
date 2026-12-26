@@ -363,7 +363,7 @@
   function ccHtml(d) {
     const n = me();
     const badge = x => (x.rank <= 3 && x.score >= 90 ? '<span class="b4bd">Top ' + x.rank + '</span>' : '') + (x.need >= 10 && x.pct === 100 && !x.vp ? '<span class="b4bd">Chuẩn giờ</span>' : '');
-    return '<div class="b4mu" style="margin:0 4px 10px">Điểm = % việc đúng hạn − 5 điểm mỗi lỗi. OFF, báo nghỉ không tính.</div>' + (d.list.length ? '<div class="b4c">' + d.list.map(x =>
+    return '<div class="b4mu" style="margin:0 4px 10px">Điểm = % việc đúng hạn − 5 điểm mỗi lỗi. OFF, báo nghỉ không tính.</div>' + (d.list.length ? '<div class="b4h" data-cps data-cp="Chuyên cần|' + esc(d.label) + '"><h2>Xếp hạng</h2></div><div class="b4c">' + d.list.map(x =>
       '<div class="b4rk' + (x.n === n ? ' me' : '') + '"><span class="n' + (x.rank <= 3 ? ' g' + x.rank : '') + '">' + x.rank + '</span><span class="nm">' + esc(short(x.n)) + badge(x) +
       '<small>Đúng hạn ' + x.ok + '/' + x.need + (x.late ? ' · trễ ' + x.late : '') + (x.miss ? ' · bỏ ' + x.miss : '') + (x.vp ? ' · ' + x.vp + ' lỗi' : '') + '</small></span><span class="sc' + (x.score < 80 ? ' bad' : '') + '">' + x.score + '</span></div>').join('') + '</div>'
       : '<div class="b4e">Chưa có dữ liệu.</div>');

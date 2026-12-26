@@ -76,7 +76,7 @@ export async function tenTr(env) {
   o.n = r.length;
   r.forEach(x => { o.ten[x.id] = x.n || ''; o.trong[keyTen(x.n)] = 1; });
   o.staff.forEach(n => {
-    const h = r.filter(x => x.a === n), g = h.length ? h : r.filter(x => !x.a && keyTen(x.n) === keyTen(tenGoc(n)));
+    const h = r.filter(x => x.a === n), g = h.length ? h : r.filter(x => !x.a && keyTen(x.n) === keyTen(tenGoc(n)) && !o.staff.some(m => m !== n && keyTen(m) === keyTen(x.n)));   // "An (555)" không được nhận dòng của "An"
     if (g.length === 1) o.app[g[0].id] = n;
   });
   return o;
@@ -449,8 +449,9 @@ async function lichApp(T) {
   });
   // NV: gắn mã NV + họ tên đầy đủ để trang Tờ rơi tự khớp tên
   let staff = []; try { staff = JSON.parse((await T.db.prepare("SELECT v FROM props WHERE k='STAFF'").first() || {}).v || '[]'); } catch (e) {}
+  const maNv = await T.db.prepare("SELECT v FROM kv WHERE k='ma_nv'").first().then(r => r && JSON.parse(r.v)).catch(() => null);
   ((await T.db.prepare('SELECT DISTINCT user,name,full FROM llv_mwg WHERE day>=? AND day<=?').bind(dates[0], dates[27]).all()).results || []).forEach(x => {
-    const an = appNameOf(staff, x.user, x.name), o = people.filter(q => !q.pg && q.name === an)[0];
+    const an = appNameOf(staff, x.user, x.name, maNv), o = people.filter(q => !q.pg && q.name === an)[0];
     if (o && !o.user) { o.user = x.user; o.app = an; o.name = x.full || x.name; }
   });
   return { week: dates.map((d, i) => ({ label: DN[i % 7] + ' ' + d.slice(8, 10) + '/' + d.slice(5, 7), date: d })), people, at: now(), app: 1 };
@@ -879,6 +880,47 @@ export async function trMap(env, req, url) {
   const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
   return new Response(u, { encodeBody: 'manual', headers: { 'content-type': 'application/json; charset=utf-8', 'content-encoding': 'br', 'cache-control': 'public, max-age=31536000, immutable' } });
 }
+
+/* ================== NHÂN SỰ (nhansu.js): việc tờ rơi còn dở của 1 người, chuyển cho người khác, tắt / bật lại ================== */
+async function nvTr(T, n) { const m = await tenTr(T.env); return { m, id: Object.keys(m.app).find(i => m.app[i] === n) || '' }; }
+async function viecTr(T, id) {
+  const o = { tuyen: [], diem: [], rs: [], goi: [] }, day = today(); if (!id) return o;
+  const cs = (await T.readCol('campaigns')).filter(x => !x.deadline || x.deadline >= addDays_(day, -30)), tr = {};
+  if (cs.some(x => Object.values(x.plan || {}).some(p => p && p.staff === id) || Object.values(x.spots || {}).some(p => p && (p.staffIds || []).indexOf(id) >= 0))) (await T.readCol('track')).forEach(t => { tr[t.id] = t; });
+  cs.forEach(x => {
+    Object.keys(x.plan || {}).forEach(r => { const p = x.plan[r] || {}; if (p.staff === id && Object.keys(p.items || {}).length && !routeDone(p, tr[x.id + '__' + r] || {})) o.tuyen.push([x, r]); });
+    Object.keys(x.spots || {}).forEach(k => { const p = x.spots[k] || {}, y = tr[x.id + '__spot-' + k] || {}; if ((p.staffIds || []).indexOf(id) >= 0 && p.date >= day && !(y.items && y.items.p && y.items.p.st === 'da')) o.diem.push([x, k]); });
+  });
+  (await T.readCol('roadshow')).forEach(x => { if (x.status !== 'xong' && x.date >= day && (x.staffIds || []).indexOf(id) >= 0) o.rs.push(x); });
+  o.goi = ((await T.env.DB.prepare("SELECT id,d FROM tr_doc WHERE col='lead' AND d IS NOT NULL AND ver>=? AND json_extract(d,'$.staffId')=?").bind(now() - 30 * DAY, id).all()).results || []).map(r => { try { return Object.assign(JSON.parse(r.d), { id: r.id }); } catch (e) { return null; } }).filter(x => x && hanGoi(x));
+  return o;
+}
+export async function trDo(env, n) {
+  const T = new Tr(env, { role: 'admin', level: 2 }), { id } = await nvTr(T, n), v = await viecTr(T, id);
+  return { n: v.tuyen.length + v.diem.length + v.rs.length + v.goi.length, tuyen: v.tuyen.length, diem: v.diem.length, rs: v.rs.length, goi: v.goi.length };
+}
+export async function trChuyen(env, n, den) {
+  const T = new Tr(env, { role: 'admin', level: 2 }), a = await nvTr(T, n); if (!a.id) return;
+  const id = a.id, moi = Object.keys(a.m.app).find(i => a.m.app[i] === den) || await trThem(env, den), v = await viecTr(T, id), ver = await T.nextVer(), thay = L => [...new Set((L || []).map(i => i === id ? moi : i))], C = new Set(), Q = [];
+  v.tuyen.forEach(([x, r]) => { x.plan[r].staff = moi; C.add(x); }); v.diem.forEach(([x, k]) => { x.spots[k].staffIds = thay(x.spots[k].staffIds); C.add(x); });
+  const ghi = (col, x) => { const d = Object.assign({}, x), i = d.id; delete d.id; delete d.ver; Q.push(env.DB.prepare('UPDATE tr_doc SET ver=?, d=? WHERE col=? AND id=?').bind(ver, JSON.stringify(d), col, String(i))); };
+  C.forEach(x => { if (x.staffIds && x.staffIds.indexOf(moi) < 0) x.staffIds = x.staffIds.concat(moi); x.updatedAt = now(); ghi('campaigns', x); });
+  v.rs.forEach(x => { x.staffIds = thay(x.staffIds); ghi('roadshow', x); });
+  v.goi.forEach(x => { x.staffId = moi; ghi('lead', x); });
+  if (Q.length) await env.DB.batch(Q); await T.quenViec();
+}
+/** Thêm nhân viên mới vào danh sách tờ rơi (trùng tên gốc với người cũ thì ghi đủ "Vũ (555)") */
+export async function trThem(env, n) {
+  const T = new Tr(env, { role: 'admin', level: 2 }), m = await tenTr(env), co = await env.DB.prepare("SELECT id FROM tr_doc WHERE col='staff' AND d IS NOT NULL AND json_extract(d,'$.app')=?").bind(n).first(); if (co) return co.id;
+  const id = 'nv' + newId(), g = tenGoc(n);
+  await T.put('staff', id, await T.nextVer(), { name: m.trong[keyTen(g)] ? n : g, active: true, color: MAU[m.n % MAU.length], createdAt: now(), app: n });
+  return id;
+}
+async function batTr(env, n, on) {   // gọi sau khi đã bỏ / trả tên ở STAFF nên tìm theo app, không có thì theo tên
+  const T = new Tr(env, { role: 'admin', level: 2 }), L = await T.readCol('staff'), g = L.filter(x => x.app === n), h = g.length ? g : L.filter(x => !x.app && keyTen(x.name) === keyTen(tenGoc(n))); if (h.length !== 1) return;
+  const x = Object.assign({}, h[0]), id = x.id; delete x.id; delete x.ver; x.active = on; x.app = n; await T.put('staff', id, await T.nextVer(), x);
+}
+export const trNghi = (env, n) => batTr(env, n, false), trLai = (env, n) => batTr(env, n, true);
 
 /* ================== CỔNG /api/tr ================== */
 export function toroiRoute(H) {

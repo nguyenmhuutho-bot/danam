@@ -26,13 +26,13 @@ function pgRanges(kind, cf, hd) {
  */
 export async function rosterRange(env, from, to) {
   const names = (await jv(env, "SELECT v FROM props WHERE k=?", 'STAFF')) || [];
-  const cfg = (await jv(env, 'SELECT v FROM kv WHERE k=?', 'pg_cfg')) || {};
-  const hd = (await jv(env, 'SELECT v FROM kv WHERE k=?', 'pg_hdef')) || {};
+  const K = {}; ((await env.DB.prepare("SELECT k,v FROM kv WHERE k IN ('pg_cfg','pg_hdef','ma_nv')").all()).results || []).forEach(r => { try { K[r.k] = JSON.parse(r.v); } catch { /* bỏ dòng hỏng */ } });
+  const cfg = K.pg_cfg || {}, hd = K.pg_hdef || {};
   const out = {};
   const put = (d, n, v) => { (out[d] = out[d] || {})[n] = v; };
   const mw = (await env.DB.prepare('SELECT day,user,name,cas FROM llv_mwg WHERE day>=? AND day<=?').bind(from, to).all()).results || [];
   mw.forEach(x => {
-    const n = appNameOf(names, x.user, x.name); if (!n || cfg[n]) return;
+    const n = appNameOf(names, x.user, x.name, K.ma_nv); if (!n || cfg[n]) return;
     const cas = x.cas ? String(x.cas).split(',').map(Number).filter(c => c >= 1 && c <= 6) : [];
     put(x.day, n, { c: cas.length ? 'W' : 'OFF', am: cas.some(c => c <= 3), pm: cas.some(c => c >= 4), cas, pg: false,
       ranges: cas.map(c => [mins(CA_T[c - 1][0]), mins(CA_T[c - 1][1])]) });

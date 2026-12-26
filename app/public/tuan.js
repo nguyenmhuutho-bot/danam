@@ -24,6 +24,7 @@
   function html(x) {
     const W = x.w, P = x.p, st = x.st;
     const nTxt = w => w.n + '/' + w.len + ' ngày có số';
+    const cpT = (t, s) => t + '|Tuần ' + W.w + ' (' + rg(W) + ') so với tuần ' + P.w + ' · ' + s;
     let h = '<div class="tuh"><button type="button" class="a3-chip" data-tu="-1" aria-label="Tuần trước">‹</button><h2>Tuần ' + W.w + ' · ' + rg(W) + '<small>so với tuần ' + P.w + ' (' + rg(P) + ')</small></h2>' +
       '<button type="button" class="a3-chip" data-tu="1" aria-label="Tuần sau"' + (x.canNext ? '' : ' disabled') + '>›</button></div>';
     h += '<div class="b4kd tuk"><div class="r1"><small>Doanh số siêu thị · trung bình mỗi ngày</small><b>' + vn(st.b) + '</b><i>tr/ngày</i><span class="ch">' + pc(st.p) + '</span></div>' +
@@ -32,12 +33,12 @@
       (x.dem.b || x.dem.a ? '<div class="b4td"><span>Môn đạt<b>' + (x.dem.b ? x.dem.b.dat + '/' + x.dem.b.n : '–') + '</b>trước ' + (x.dem.a ? x.dem.a.dat + '/' + x.dem.a.n : '–') + '</span>' +
         '<span>Gần đạt<b>' + (x.dem.b ? x.dem.b.gan : '–') + '</b>trước ' + (x.dem.a ? x.dem.a.gan : '–') + '</span><span>Báo động<b>' + (x.dem.b ? x.dem.b.bd : '–') + '</b>trước ' + (x.dem.a ? x.dem.a.bd : '–') + '</span></div>' : '') + '</div>';
     if (!W.n && !P.n) return h + '<div class="b4c"><div class="b4e">Chưa có số của 2 tuần này.<br>Máy lưu số mỗi tối khi có ảnh Realtime cuối ngày (sau 20:00).</div></div>';
-    if (x.nganh.length) h += '<div class="b4h"><h2>Ngành hàng</h2><span>tr/ngày</span></div><div class="b4c tuw"><table class="tut"><tr><th>Ngành</th><th>Tuần trước</th><th>Tuần này</th><th>±</th></tr>' +
+    if (x.nganh.length) h += '<div class="b4h" data-cps data-cp="' + cpT('Ngành hàng', 'tr/ngày') + '"><h2>Ngành hàng</h2><span>tr/ngày</span></div><div class="b4c tuw"><table class="tut"><tr><th>Ngành</th><th>Tuần trước</th><th>Tuần này</th><th>±</th></tr>' +
       x.nganh.map(r => '<tr><td>' + esc(r.t) + '</td><td>' + vn(r.a) + '</td><td class="b">' + vn(r.b) + '</td><td>' + pc(r.p) + '</td></tr>').join('') + '</table></div>';
-    if (x.td.length) h += '<div class="b4h"><h2>Thi đua siêu thị</h2><span>% hoàn thành tuần</span></div><div class="b4c tuw"><table class="tut"><tr><th>Môn</th><th>Tuần trước</th><th>Tuần này</th><th>±</th></tr>' +
+    if (x.td.length) h += '<div class="b4h" data-cps data-cp="' + cpT('Thi đua siêu thị', '% hoàn thành tuần') + '"><h2>Thi đua siêu thị</h2><span>% hoàn thành tuần</span></div><div class="b4c tuw"><table class="tut"><tr><th>Môn</th><th>Tuần trước</th><th>Tuần này</th><th>±</th></tr>' +
       x.td.map(r => '<tr><td>' + esc(r.t) + '</td><td>' + pct(r.a) + '</td><td class="b">' + pct(r.b) + '</td><td>' + pc(r.d == null ? null : Math.round(r.d), 'đ') + '</td></tr>').join('') + '</table></div>' +
       '<div class="tun">đ = điểm phần trăm (VD 60% lên 75% = ▲15đ). Môn yếu nhất xếp trên.</div>';
-    if (x.nv.length) h += '<div class="b4h"><h2>Nhân viên</h2><span>DT tr/ngày</span></div><div class="b4c tuw"><table class="tut"><tr><th>NV</th><th>Tuần trước</th><th>Tuần này</th><th>±</th></tr>' +
+    if (x.nv.length) h += '<div class="b4h" data-cps data-cp="' + cpT('Nhân viên', 'DT tr/ngày') + '"><h2>Nhân viên</h2><span>DT tr/ngày</span></div><div class="b4c tuw"><table class="tut"><tr><th>NV</th><th>Tuần trước</th><th>Tuần này</th><th>±</th></tr>' +
       x.nv.map(r => '<tr' + (r.me ? ' class="me"' : '') + '><td>' + esc(r.ten) + (r.me ? ' (bạn)' : '') +
         '<small>SL ' + vn(r.sa) + ' → ' + vn(r.sb) + '/ngày' + (r.tb || r.ta ? ' · thi đua ' + (r.ta ? r.ta.dat + '/' + r.ta.n : '–') + ' → ' + (r.tb ? r.tb.dat + '/' + r.tb.n : '–') + ' môn' : '') + '</small></td>' +
         '<td>' + vn(r.a) + '</td><td class="b">' + vn(r.b) + '</td><td>' + pc(r.p) + '</td></tr>').join('') + '</table></div>' +

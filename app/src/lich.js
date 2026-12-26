@@ -32,10 +32,14 @@ function openWeek(lockFn) { let w = addDays_(mondayOf(nowInfo_().date), 7); whil
 const validWeek = w => /^\d{4}-\d{2}-\d{2}$/.test(w || '') && mondayOf(w) === w;
 
 /** Ghép người trong bảng MWG với tên tài khoản app: "Huy (118)" ↔ mã NV kết thúc 118; còn lại theo đúng tên ngắn (có dấu) */
-export function appNameOf(names, user, short) {
-  const byNum = names.find(n => { const m = /\((\d{2,})\)\s*$/.exec(n); return m && String(user).endsWith(m[1]); });
+const dauCuoi = x => key(x).normalize('NFD').replace(/([\u0300\u0301\u0303\u0309\u0323])([a-z\u0302\u0306\u031b]*)/g, '$2$1');   // "thủy" = "thuỷ"
+/** ma = kv ma_nv {mã: tên} (quản lý khai lúc thêm / sửa nhân viên): khớp trước hết. Đuôi mã dài hơn thắng: "Tú (5118)" trước "Huy (118)". */
+export function appNameOf(names, user, short, ma) {
+  const t = ma && ma[user]; if (t && names.indexOf(t) >= 0) return t;
+  let byNum = '', d = 0; names.forEach(n => { const m = /\((\d{2,})\)\s*$/.exec(n); if (m && m[1].length > d && String(user).endsWith(m[1])) { byNum = n; d = m[1].length; } });
   if (byNum) return byNum;
-  return names.find(n => key(n) === key(short)) || '';
+  const b = names.find(n => key(n) === key(short)); if (b || !short) return b || '';
+  const g = names.filter(n => dauCuoi(n) === dauCuoi(short)); return g.length === 1 ? g[0] : '';
 }
 
 export function lichRoutes(H) {
@@ -61,7 +65,7 @@ export function lichRoutes(H) {
   }
 
   async function state(env, s, week) {
-    const cfg = await pgCfg(env), names = await staffNames(env);
+    const cfg = await pgCfg(env), names = await staffNames(env), maNv = await kvGet(env, 'ma_nv');
     const pgs = Object.keys(cfg).filter(n => names.indexOf(n) >= 0);
     const nv = names.filter(n => pgs.indexOf(n) < 0);
     const ds = days7(week);
@@ -71,7 +75,7 @@ export function lichRoutes(H) {
     const mw = await mwgRows(env, ds[0], ds[6]);
     const ppl = {};
     mw.forEach(x => {
-      const p = ppl[x.user] = ppl[x.user] || { user: x.user, short: x.name, full: x.full, dept: x.dept, app: appNameOf(names, x.user, x.name), d: {} };
+      const p = ppl[x.user] = ppl[x.user] || { user: x.user, short: x.name, full: x.full, dept: x.dept, app: appNameOf(names, x.user, x.name, maNv), d: {} };
       p.d[x.day] = x.cas ? x.cas.split(',').map(Number) : [];
     });
     const me = s.role === 'admin' ? '' : s.name;
@@ -106,12 +110,14 @@ export function lichRoutes(H) {
   async function weekView(env, week, sheetFn) {
     const t = nowInfo_().date, cur = mondayOf(t);
     if (!validWeek(week)) week = cur;
-    const ds = days7(week), names = await staffNames(env), cfg = await pgCfg(env), hd = Object.assign({}, H_DEF, (await kvGet(env, 'pg_hdef')) || {});
+    const N0 = await staffNames(env), maNv = Object.assign({}, await kvGet(env, 'ma_nv')), ngh = ((await kvGet(env, 'nv_nghi')) || []).filter(x => x.ngay > week), nghi = {};
+    ngh.forEach(x => { nghi[x.n] = x.ngay; if (x.ma) maNv[x.ma] = x.n; });   // bạn đã nghỉ: vẫn hiện ở các ngày trước hôm nghỉ
+    const ds = days7(week), names = N0.concat(ngh.map(x => x.n)), cfg = Object.assign(Object.fromEntries(ngh.filter(x => x.pg).map(x => [x.n, x.pg])), await pgCfg(env)), hd = Object.assign({}, H_DEF, (await kvGet(env, 'pg_hdef')) || {});
     const mw = (await env.DB.prepare('SELECT * FROM llv_mwg WHERE day>=? AND day<=? ORDER BY dept, user').bind(ds[0], ds[6]).all()).results || [];
     let rows = [], src = 'app';
     if (mw.length) {
       const ppl = {};
-      mw.forEach(x => { const p = ppl[x.user] = ppl[x.user] || { full: x.full || x.name, name: appNameOf(names, x.user, x.name), dept: x.dept || '', d: {} }; p.d[x.day] = x.cas ? x.cas.split(',').map(Number) : []; });
+      mw.forEach(x => { const p = ppl[x.user] = ppl[x.user] || { full: x.full || x.name, name: appNameOf(names, x.user, x.name, maNv), dept: x.dept || '', d: {} }; p.d[x.day] = x.cas ? x.cas.split(',').map(Number) : []; });
       rows = Object.values(ppl).map(p => {
         let tot = 0;
         const d = ds.map(day => {
@@ -141,6 +147,7 @@ export function lichRoutes(H) {
       const hr = { S: c.hS || hd.hS, C: c.hC || hd.hC, G: c.hG || hd.hG };
       rows.push({ full: n, name: n, dept: 'PG ' + (c.brand || ''), total: '', pg: true, d: ds.map(day => { const k = my[day]; return { c: !k ? '' : k === 'S' ? 'SANG' : k === 'C' ? 'TOI' : k === 'G' ? 'GAY' : k === 'ST' ? 'ST' : 'OFF', h: 0, ca: '', t: hr[k] || '' }; }) });
     });
+    rows = rows.filter(r => { const g = nghi[r.name]; if (!g) return true; r.d = r.d.map((x, i) => ds[i] < g ? x : { c: '', h: 0, ca: '' }); r.nghi = 1; return r.d.some(x => x.c); });
     const ti = ds.indexOf(t);
     const today = { sang: [], chieu: [], off: [], idx: ti };
     rows.forEach(r => { if (!r.name || ti < 0) return; const x = r.d[ti]; if (!x.c) return; if (x.c === 'OFF' || x.c === 'ST') today.off.push(r.name); if (/SANG|DUP|GAY/.test(x.c)) today.sang.push(r.name); if (/TOI|DUP|GAY/.test(x.c)) today.chieu.push(r.name); });
@@ -612,7 +619,7 @@ ${MENU}${TU_CHAY}})();
       await kvSet(env, 'llv_cache', null); await bump(env);
       const names = await staffNames(env);
       const users = {}; ppl.forEach(p => { users[p.user] = p.short; });
-      const unmatched = Object.keys(users).filter(u => !appNameOf(names, u, users[u])).map(u => users[u] + ' (' + u + ')');
+      const maNv = await kvGet(env, 'ma_nv'), daNghi = new Set(((await kvGet(env, 'nv_nghi')) || []).map(x => x.ma)), unmatched = Object.keys(users).filter(u => !daNghi.has(u) && !appNameOf(names, u, users[u], maNv)).map(u => users[u] + ' (' + u + ')');
       const range = dm(days[0]) + '–' + dm(days[days.length - 1]);
       await notify(env, { kind: 'lich', title: '📅 Đã có lịch làm việc ' + range, body: 'Xem ca của bạn ở Hôm nay › Lịch làm việc › Ca của tôi.', staff: true, admin: true, force: true, url: '/#lich' });
       return { ok: true, people: Object.keys(users).length, days: days.length, range, unmatched };

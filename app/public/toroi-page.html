@@ -702,7 +702,7 @@ details.mfree{margin-top:6px}details.mfree>summary{cursor:pointer;font-weight:70
 .khCa{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px dashed var(--line);padding-top:7px;margin-top:2px}.khCa .khA{width:110px}.khVl{display:flex;gap:5px;align-items:center;font-size:13.5px;font-weight:600}
 .mkF{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}.mkC.done{opacity:.9}.mkCk{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;font-weight:700;font-size:14px;cursor:pointer}.mkCk input{width:20px;height:20px;margin:0}.mkCk.on{border-color:var(--ok);color:var(--ok)}.mkCk small{font-weight:500;color:var(--mut)}.mkC .mkM{width:100%;font-size:15px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit}
 .khFn{display:grid;gap:8px}.khFr{display:grid;grid-template-columns:150px 1fr 80px 150px;gap:10px;align-items:center}.khFl{font-weight:600;font-size:13.5px}.khFb{height:14px;background:var(--accent-soft);border-radius:7px;overflow:hidden}.khFb i{display:block;height:100%;background:var(--accent,#1d4ed8);border-radius:7px}.khFr b{text-align:right}.khFp{font-size:12.5px}@media(max-width:640px){.khFr{grid-template-columns:1fr 70px;row-gap:2px}.khFb{grid-column:1/-1;grid-row:2}.khFp{grid-column:1/-1}}
-.cpShot{position:absolute!important}.cpShot .card{box-shadow:none;border:0;margin:0}.cpShot .tscroll,.cpShot [style*="max-height"]{max-height:none!important;overflow:visible!important}.cpShot th,.cpShot thead{position:static!important}.cpShot details>*{display:block}.ch .cpImg{flex-shrink:0}
+.cpImg{margin-left:auto;width:44px;height:44px;margin-top:-12px;margin-bottom:-12px;margin-right:-8px;flex:none;display:grid;place-items:center;border:0;background:none;color:inherit;opacity:.65;cursor:pointer}.spacer+.cpImg{margin-left:0}.cpImg:disabled{opacity:.3}.cpShot{position:absolute!important}.cpShot .card{box-shadow:none;border:0;margin:0}.cpShot .tscroll,.cpShot [style*="max-height"]{max-height:none!important;overflow:visible!important}.cpShot th,.cpShot thead{position:static!important}.cpShot details>*{display:block}.ch .cpImg{flex-shrink:0}
 th.thS{cursor:pointer;user-select:none;white-space:nowrap}th.thS:hover{color:var(--accent,#1d4ed8)}th.thS[data-sort]:not([data-sort=""])::after{content:" " attr(data-sort);color:var(--gold-ink)}.tblQ{padding:0 14px 6px}.tblQ input{max-width:260px;width:100%;font-size:14px}.cpShot .tblQ{display:none}
 /* kiểu chữ: nhãn luôn dùng chữ thường của trang, số mới dùng chữ đều nét */
 .tbl td[data-l]::before,.pctbl td[data-l]::before{font-family:var(--f-ui)!important;letter-spacing:0}
@@ -1181,6 +1181,7 @@ for(const g of GROUPS){const b=document.createElement("button");b.className="chi
   b.onclick=()=>{layerOn[g.k]=!layerOn[g.k];b.setAttribute("aria-pressed",String(layerOn[g.k]));drawRoutes();drawPois()};$("#chips").appendChild(b)}
 
 /* ---------- tabs ---------- */
+const CPI='<rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v.5"/>';
 const ICO=(d)=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const TICO={me:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
 khu:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
@@ -1271,7 +1272,7 @@ function renderAll(){calcUsed();if(!curTabs().some(t=>t[0]===tab))tab=curTabs()[
   c.innerHTML=appNav()+subNav()+h+`<div id="tabbody"></div>`;appNavBind(c);c.querySelectorAll("[data-sn]").forEach(x=>x.onclick=()=>goTab(x.dataset.sn));const b=$("#tabbody");
   c.querySelectorAll("[data-tp]").forEach(x=>x.onclick=()=>{tab=x.dataset.tp;LS.set("dmx-tab",tab);if(tab!=="rs")rsLayer.clearLayers();if(tab!=="me")nvLayer.clearLayers();renderAll()});
   ({ks:renderKS,nvh:renderNvh,hn:renderHN,me:renderMe,khu:renderKhu,pt:renderPC,nv:renderNV,dot:renderDot,td:b=>{renderTD(b);if(adm&&isAdmin)phAdmin(b)},tdo:renderTDo,kh:renderKH,bc:renderBC,mk:renderMK,rs:b=>adm?renderRS(b):renderStaffRS(b),bs:b=>{renderBS(b);if(isAdmin)sysCard(b)}})[tab](b);
-  if(adm&&(tab==="tdo"||tab==="kh")){addTblSort(b);addCopyBtns(b)}if(adm&&tab==="bc")addCopyBtns(b);if(adm)bindNvLinks(b);
+  if(adm&&(tab==="tdo"||tab==="kh")){addTblSort(b);addCopyBtns(b)}if(adm&&tab==="bc")addCopyBtns(b);if(!(adm&&(tab==="tdo"||tab==="kh"||tab==="bc"))&&b.querySelector(".card table"))addCopyBtns(b,1);if(adm)bindNvLinks(b);
   kvAfterRender();applyScope();if(adm&&isAdmin)llvLoad(false);
 }
 const adminOnly=`<div class="msg info">Phần này chỉ anh (chủ trang) chỉnh được. Nhân viên chỉ xem.</div>`;
@@ -1767,10 +1768,10 @@ async function cardPng(card){if(!window.html2canvas)await loadScript("https://cd
   cl.querySelectorAll("input").forEach((x,i)=>{const o=card.querySelectorAll("input")[i];if(x.type==="checkbox"){x.replaceWith(document.createTextNode(o&&o.checked?"☑":"☐"))}else{const sp=document.createElement("span");sp.textContent=o?o.value:"";x.replaceWith(sp)}});
   box.appendChild(cl);box.style.background=getComputedStyle(document.body).getPropertyValue("--panel")||"#fff";box.style.maxWidth="1400px";document.body.appendChild(box);
   try{const W=box.scrollWidth,H=box.scrollHeight;const cv=await html2canvas(box,{scale:H>6000?1:2,backgroundColor:null,logging:false,width:W,height:H,windowWidth:Math.max(W,innerWidth),windowHeight:Math.max(H,innerHeight),scrollX:0,scrollY:0});return await new Promise(r=>cv.toBlob(r,"image/png"))}finally{box.remove()}}
-function addCopyBtns(b){if(!window.html2canvas)loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js").catch(()=>{});
-  b.querySelectorAll(".card").forEach(card=>{const ch=card.querySelector(":scope>.ch,:scope>summary.ch");if(!ch||ch.querySelector(".cpImg")||card.querySelector(".khMap"))return;
+function addCopyBtns(b,bang){if(!window.html2canvas)loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js").catch(()=>{});
+  b.querySelectorAll(".card").forEach(card=>{const ch=card.querySelector(":scope>.ch,:scope>summary.ch");if(!ch||ch.querySelector(".cpImg")||card.querySelector(".khMap")||(bang&&!card.querySelector("table")))return;
     if(!ch.querySelector(".spacer"))ch.insertAdjacentHTML("beforeend",'<span class="spacer"></span>');
-    ch.insertAdjacentHTML("beforeend",'<button class="btn sm cpImg" type="button" title="Copy ảnh bảng này">📋 Copy</button>');
+    ch.insertAdjacentHTML("beforeend",'<button class="cpImg" type="button" title="Copy hình" aria-label="Copy hình">'+ICO(CPI)+'</button>');
     ch.querySelector(".cpImg").onclick=e=>{e.preventDefault();e.stopPropagation();copyImg(cardPng(card))}})}
 /* bấm tiêu đề cột để sắp xếp, ô lọc chữ trên mỗi bảng (Tiến độ, Khách hàng). Giữ trạng thái khi trang vẽ lại. */
 const TBS={};
@@ -2462,7 +2463,7 @@ function renderBC(b){if(!KH)khLoad();const [a,e]=bcWeek(bcOff);const {T,per}=bcC
   <div class="card"><div class="ch">🏆 Xếp hạng nhân viên</div><div class="cb"><div class="hnL">${rows.map(([id,o],i)=>`<div class="hnR bcR" data-nv="${esc(id)}"><b class="mono" style="width:20px">${i+1}</b>${dot(id)}<div style="min-width:0;flex:1"><b>${esc(sname(id))}</b><div class="rmeta">${[o.q?fmt(o.q)+" tờ":"",o.r?o.r+" tuyến":"",o.sp?o.sp+" điểm":"",o.kh?o.kh+" khách"+(o.v?" ("+o.v+" ghé)":""):"",o.rs?o.rs+" RS":""].filter(Boolean).join(" · ")}</div></div></div>`).join("")||'<div class="empty">Tuần này chưa có số liệu.</div>'}</div>
     ${idle.length?`<p class="note" style="margin:10px 0 0">💤 Không có số liệu tuần này: ${idle.map(y=>esc(y.name)).join(", ")}</p>`:""}</div></div>
   ${goalBars(true)}${bcScore()}
-  <div class="card"><div class="cb"><button class="btn" id="bcTg" type="button">📨 Gửi báo cáo tuần này qua Telegram</button><p class="note" style="margin:8px 0 0">Tự gửi mỗi Chủ nhật vào giờ gửi tổng kết ngày (Cài đặt › Hệ thống). Bấm 📋 Copy trên mỗi thẻ để gửi ảnh qua Zalo.</p></div></div>`;
+  <div class="card"><div class="cb"><button class="btn" id="bcTg" type="button">📨 Gửi báo cáo tuần này qua Telegram</button><p class="note" style="margin:8px 0 0">Tự gửi mỗi Chủ nhật vào giờ gửi tổng kết ngày (Cài đặt › Hệ thống). Bấm biểu tượng copy trên mỗi thẻ để gửi ảnh qua Zalo.</p></div></div>`;
   b.innerHTML=h;
   bindGoals(b);
   b.querySelector("#bcP").onclick=()=>{bcOff--;renderAll()};b.querySelector("#bcN").onclick=()=>{if(bcOff<0){bcOff++;renderAll()}};

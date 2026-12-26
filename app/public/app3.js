@@ -1013,16 +1013,23 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   /** 4.59: dựng ảnh PNG nền sáng từ HTML rồi chép vào bộ nhớ tạm (không chép được thì mở ảnh để nhấn giữ) */
   let h2cP = null;
   const h2cLoad = () => h2cP = h2cP || new Promise((ok, no) => { if (window.html2canvas) return ok(); const e = document.createElement('script'); e.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'; e.onload = ok; e.onerror = () => { h2cP = null; e.remove(); no(new Error('Không tải được bộ dựng ảnh, kiểm tra mạng')); }; document.head.appendChild(e); });
-  async function anhPng(html) {
+  /** html2canvas không hiểu màu dạng color(srgb …) (từ color-mix trong CSS), gặp là hỏng cả hình → đổi về rgba */
+  function mauCu(d, goc) {
+    // html2canvas chép sẵn màu của giao diện đang xem vào icon, máy để nền tối thì icon trắng trên nền trắng → tính lại theo nền sáng
+    const V = [].slice.call(goc.querySelectorAll('svg, svg *')), M = ['color', 'fill', 'stroke']; V.forEach(x => M.forEach(p => x.style.removeProperty(p))); V.map(x => { const c = d.defaultView.getComputedStyle(x); return M.map(p => c.getPropertyValue(p)); }).forEach((c, i) => M.forEach((p, j) => V[i].style.setProperty(p, c[j])));
+    const P = ['color', 'background-color', 'background-image', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'box-shadow', 'outline-color', 'text-decoration-color', '-webkit-text-stroke-color', 'fill', 'stroke'];
+    [goc].concat([].slice.call(goc.querySelectorAll('*'))).forEach(x => { const c = d.defaultView.getComputedStyle(x); P.forEach(p => { const v = c.getPropertyValue(p); if (v && v.indexOf('color(') >= 0) x.style.setProperty(p, v.replace(/color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.e-]+))?\)/g, (m, r, g, b, a) => 'rgba(' + [r, g, b].map(y => Math.round(Math.min(1, Math.max(0, y)) * 255)).join(',') + ',' + (a == null ? 1 : a) + ')'), 'important'); }); });
+  }
+  async function anhPng(html, o) {
     await h2cLoad(); const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-9999px;top:0'; host.innerHTML = html; document.body.appendChild(host);
     try {
       try { await Promise.all(['600 14px "Be Vietnam Pro"', '700 14px "Be Vietnam Pro"', '800 16px "Be Vietnam Pro"', '800 20px "Big Shoulders"'].map(x => document.fonts.load(x, 'Đạt 0123'))); } catch (e) {}
-      const cv = await window.html2canvas(host.firstElementChild, { scale: 2.5, backgroundColor: '#F2F4F8', logging: false, windowWidth: 820, ignoreElements: n => n.parentNode === document.body && n !== host && !/^(STYLE|LINK)$/.test(n.tagName), onclone: d => d.documentElement.setAttribute('data-theme', 'light') });
+      const el = host.firstElementChild, cv = await window.html2canvas(el, { scale: Math.min(2.5, Math.sqrt(15e6 / (el.offsetWidth * el.offsetHeight || 1))), backgroundColor: '#F2F4F8', logging: false, windowWidth: (o || {}).rong || 820, ignoreElements: n => n.parentNode === document.body && n !== host && !/^(STYLE|LINK)$/.test(n.tagName), onclone: (d, e) => { d.documentElement.setAttribute('data-theme', 'light'); mauCu(d, e); } });
       const b = await new Promise(ok => cv.toBlob(ok, 'image/png')); if (!b) throw new Error('Không dựng được ảnh'); return b;
     } finally { host.remove(); }
   }
-  async function anhCopy(btn, html) {
-    if (btn.disabled) return; btn.disabled = true; const p = anhPng(html); p.catch(() => {});
+  async function anhCopy(btn, html, o) {
+    if (btn.disabled) return; btn.disabled = true; const p = anhPng(html, o); p.catch(() => {});
     try { if (!navigator.clipboard || typeof ClipboardItem === 'undefined') throw 0; await navigator.clipboard.write([new ClipboardItem({ 'image/png': p })]); toast('Đã copy hình, mở LINE rồi Dán'); }   // đưa promise vào để iPhone giữ được thao tác bấm
     catch (e) {
       try { const u = URL.createObjectURL(await p); sheet({ title: 'Nhấn giữ hình để sao chép', html: '<img src="' + u + '" alt="Hình vừa dựng" style="width:100%;border-radius:14px;display:block;-webkit-touch-callout:default">' }); }
@@ -1070,7 +1077,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     J('/api/cvql/quy').then(r => draw(r.tien)).catch(e => { s2.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; });
   }
   /** 4.31.1: trang lưu trên máy có thể là bản cũ chưa có file của màn mới → tự nạp rồi mở (VPP5, SNV, POP5, CNO, BGO dùng chung kiểu + ô ảnh, ô tiền của QST) */
-  const MOD = { KK: '/kk.js', QST: '/quyst.js', VPP5: '/vpp.js', SNV: '/nhacviec.js', CNO: '/congno.js', LNB: '/line.js', POP5: '/popup.js', BGO: '/baogia.js', PBH: '/baohanh.js', CCA: '/chotca.js', CKT: '/camket.js', XCA: '/xepca.js', KHT: '/kehoach.js', VTB: '/vtb.js', DNM: '/danam.js', TIM5: '/tim.js', NTH: '/theodoi.js' }, modP = {};
+  const MOD = { KK: '/kk.js', QST: '/quyst.js', VPP5: '/vpp.js', SNV: '/nhacviec.js', CNO: '/congno.js', LNB: '/line.js', POP5: '/popup.js', BGO: '/baogia.js', PBH: '/baohanh.js', CCA: '/chotca.js', CKT: '/camket.js', XCA: '/xepca.js', KHT: '/kehoach.js', VTB: '/vtb.js', DNM: '/danam.js', TIM5: '/tim.js', NTH: '/theodoi.js', NSU: '/nhansu.js' }, modP = {};
   const modOk = k => !!window[k] && (k !== 'QST' || !!QST.anhBox) && (k !== 'BGO' || !!BGO.css);   // quyst.js bản cũ chưa cho dùng chung ô ảnh → nạp lại
   const modLoad = k => modOk(k) ? Promise.resolve() : modP[k] = modP[k] || new Promise((ok, no) => { const s = document.createElement('script'); s.src = MOD[k] + '?t=' + Date.now(); const loi = () => { delete modP[k]; s.remove(); no(new Error('Mạng yếu, chưa tải được. Thử lại nhé.')); }; s.onload = () => modOk(k) ? ok() : loi(); s.onerror = loi; document.head.appendChild(s); });
   function modOpen(k, id) {
@@ -1550,7 +1557,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     if (k === 'nh') return nhacSheet();
     if (k === 'gv') return giaoSheet();
     if (k === 'qnv') return groupSheet('Nhân viên & mật khẩu', [
-      T('acc', 'Tài khoản nhân viên', 'users', 'sky', { go: () => sysSet('Tài khoản nhân viên') }),
+      T('acc', 'Tài khoản nhân viên', 'users', 'sky', { sub: 'Thêm, sửa, cho nghỉ', go: () => modOpen('NSU') }),
       T('pwq', 'Yêu cầu mật khẩu', 'key', 'amber', { badge: PWQ.n || '', go: pwqSheet })]);
     if (k === 'qtb') return sysSet('Loại tin ai được nhận');
     if (k === 'qkn') return sysSet('Kết nối Google', true);
@@ -1710,8 +1717,8 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   function sysSet(sec, tok) {
     if (lvl() < 2) return toast('Chỉ ADMIN được vào Cài đặt hệ thống');
     if (hasS()) S.tbSub = 'set';
-    screen('bell', typeof sec === 'string' ? (sec === 'Tài khoản nhân viên' ? 'Nhân viên' : sec === 'Kết nối Google' ? 'Kết nối' : 'Thông báo tự động') : 'Cài đặt hệ thống');
-    const tb = $('tab-bell'), one = sec === 'Tài khoản nhân viên';   // Nhân viên: chỉ hiện đúng khối tài khoản
+    screen('bell', typeof sec === 'string' ? (sec === 'Mật khẩu chung' ? 'Mật khẩu chung' : sec === 'Kết nối Google' ? 'Kết nối' : 'Thông báo tự động') : 'Cài đặt hệ thống');
+    const tb = $('tab-bell'), one = sec === 'Mật khẩu chung';   // chỉ hiện đúng khối này
     if (tb) tb.classList.toggle('only-acc', one);
     if (one || typeof sec !== 'string') return;
     let n = 0;
@@ -1971,7 +1978,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
           }
         } else {
           const sh = d => String(d || '').replace(/\s*\(.*$/, '');
-          const bang = (ten, R) => !R.length ? '' : '<div class="a3c" style="padding:12px 8px 10px;overflow-x:auto"><h3 class="ca-h">' + ten + '<small>' + R.length + ' bạn</small></h3><table class="ca-t"><thead><tr><th></th>' + L.days.map((d, i) => '<th class="' + (i === ti ? 'today' : '') + '">' + esc(sh(d)) + '<br><b>' + (+L.dates[i].slice(8, 10)) + '</b></th>').join('') + '</tr></thead><tbody>' +
+          const bang = (ten, R) => !R.length ? '' : '<div class="a3c" style="padding:12px 8px 10px;overflow-x:auto" data-cp="Lịch ' + (ten === 'PG' ? 'PG' : 'nhân viên') + '|T2 ' + f(d0) + ' → CN ' + f(d6) + '"><h3 class="ca-h">' + ten + '<small>' + R.length + ' bạn</small></h3><table class="ca-t"><thead><tr><th></th>' + L.days.map((d, i) => '<th class="' + (i === ti ? 'today' : '') + '">' + esc(sh(d)) + '<br><b>' + (+L.dates[i].slice(8, 10)) + '</b></th>').join('') + '</tr></thead><tbody>' +
             R.map(r => '<tr class="' + (r.name && r.name === me ? 'me' : '') + '"><td title="' + esc(r.full) + '">' + esc(r.name || r.full.split(' ').pop()) + '</td>' + r.d.map((x, i) => '<td' + (i === ti ? ' class="today"' : '') + '><span class="ca-c ' + (x.c || 'li-e') + '">' + CAB[x.c] + '</span></td>').join('') + '</tr>').join('') + '</tbody></table></div>';
           const dem = (R, T) => { if (ti < 0) return ''; const o = T.map(t => [t[1], R.filter(r => r.d[ti].c === t[0]).length]).filter(x => x[1]); return o.length ? '<br>Hôm nay: ' + o.map(x => x[0] + ' ' + x[1]).join(' · ') : ''; };
           const chu = t => '<p class="a3-mu" style="margin:4px 4px 14px">' + t + '</p>';
@@ -2052,7 +2059,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
           return '<button class="li-o' + (on ? ' on' : '') + '" data-li="off" data-d="' + dd.d + '"' + (open && !het ? '' : ' disabled') + '><b>' + esc(dd.l.split(' ')[0]) + '</b><span>' + esc(dd.l.split(' ')[1]) + '</span><i>' + (on ? (mine.st ? 'OFF' : 'Chờ') : het ? 'Hết' : n ? n + ' bạn' : '') + '</i></button>'; }).join('') +
         '</div><p class="a3-mu" style="margin:8px 0 0">Chạm 1 ngày để chọn OFF, chạm lại để bỏ.</p></div>';
     }
-    h += '<div class="a3c"><b>Lịch OFF · Cả siêu thị</b>' + (D.busy.length ? D.busy.map(x => { const dd = D.days.filter(y => y.d === x.day)[0]; return '<div class="li-r"><span class="ca-c OFF">' + esc(dd ? dd.l : x.day) + '</span><b style="flex:1;min-width:0">' + esc(x.name) + '<small class="a3-mu" style="font-weight:600">' + pt(x.name) + (x.st ? '' : ' · chờ duyệt') + '</small></b>' + (D.admin && !x.st ? '<button class="a3-btn sec sm" data-li="offno" data-n="' + esc(x.name) + '">Từ chối</button><button class="a3-btn sm" data-li="offok" data-n="' + esc(x.name) + '">Duyệt</button>' : '') + '</div>'; }).join('') : '<div class="a3-mu" style="margin-top:6px">Chưa ai đăng ký OFF.</div>') + '</div>';
+    h += '<div class="a3c"' + (D.busy.length ? ' data-cp="Lịch OFF|T2 ' + ldm(D.days[0].d) + ' → CN ' + ldm(D.days[6].d) + '"' : '') + '><b>Lịch OFF · Cả siêu thị</b>' + (D.busy.length ? D.busy.map(x => { const dd = D.days.filter(y => y.d === x.day)[0]; return '<div class="li-r"><span class="ca-c OFF">' + esc(dd ? dd.l : x.day) + '</span><b style="flex:1;min-width:0">' + esc(x.name) + '<small class="a3-mu" style="font-weight:600">' + pt(x.name) + (x.st ? '' : ' · chờ duyệt') + '</small></b>' + (D.admin && !x.st ? '<button class="a3-btn sec sm" data-li="offno" data-n="' + esc(x.name) + '">Từ chối</button><button class="a3-btn sm" data-li="offok" data-n="' + esc(x.name) + '">Duyệt</button>' : '') + '</div>'; }).join('') : '<div class="a3-mu" style="margin-top:6px">Chưa ai đăng ký OFF.</div>') + '</div>';
     return h;
   }
   /** Ngày này nếu chỉ còn mình chưa chọn mà ca sáng/tối đang trống → chỉ được chọn ca bù */
@@ -2092,7 +2099,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     }
     // bảng tổng hợp PG × ngày
     const AB = { S: 'S', C: 'C', G: 'G', OFF: '–', ST: 'ST' }, CL = { S: 'SANG', C: 'TOI', G: 'GAY', OFF: 'OFF', ST: 'OFF' };
-    h += '<div class="a3c" style="padding:10px 8px;overflow-x:auto"><table class="ca-t"><thead><tr><th></th>' + D.days.map(dd => '<th>' + esc(dd.l.split(' ')[0]) + '<br><b>' + (+dd.d.slice(8, 10)) + '</b></th>').join('') + '</tr></thead><tbody>' +
+    h += '<div class="a3c" style="padding:12px 8px 10px;overflow-x:auto" data-cp="Lịch PG|T2 ' + ldm(D.days[0].d) + ' → CN ' + ldm(D.days[6].d) + '"><h3 class="ca-h">Bảng ca PG<small>' + D.pgs.length + ' bạn</small></h3><table class="ca-t"><thead><tr><th></th>' + D.days.map(dd => '<th>' + esc(dd.l.split(' ')[0]) + '<br><b>' + (+dd.d.slice(8, 10)) + '</b></th>').join('') + '</tr></thead><tbody>' +
       D.pgs.map(p => '<tr class="' + (p.name === D.me ? 'me' : '') + '"><td>' + esc(p.name) + '</td>' + D.days.map(dd => { const k = (D.pg[p.name] || {})[dd.d]; return '<td>' + (k ? '<span class="ca-c ' + CL[k] + '">' + AB[k] + '</span>' : '<span class="ca-c li-e">?</span>') + '</td>'; }).join('') + '</tr>').join('') +
       '<tr><td>Đủ ca</td>' + D.days.map(dd => { const c = liCover(D, dd.d), ok = c.S1.length && c.C1.length; return '<td><span class="ca-c ' + (ok ? 'DUP' : 'li-bad') + '">' + (ok ? '✓' : !c.S1.length && !c.C1.length ? 'S+T' : !c.S1.length ? 'S' : 'T') + '</span></td>'; }).join('') + '</tr>' +
       '</tbody></table><p class="a3-mu" style="margin:4px">S sáng · C chiều · G gãy · – OFF · ST siêu thị khác · ? chưa chọn · dòng cuối đỏ = còn thiếu ca</p></div>';
@@ -2639,7 +2646,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     b.hidden = lvl() >= 2;
   }
   /** 4.55: nút ? đầu trang = hướng dẫn chỉ từng bước ngay trên màn hình (hd.js, chỉ tải khi bấm). Sửa hd.js / hd-bai.js / hd-mau.json thì tăng HD_V. */
-  const HD_V = '4.96.0';
+  const HD_V = '4.97.0';
   function navHd() {
     const th = $('thB'); if (!th || $('hdTop')) return;
     const b = document.createElement('button'); b.type = 'button'; b.id = 'hdTop'; b.className = 'th-b'; b.dataset.a3 = 'hd'; b.setAttribute('aria-label', 'Hướng dẫn sử dụng'); b.setAttribute('aria-haspopup', 'dialog');

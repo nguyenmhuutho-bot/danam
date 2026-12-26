@@ -464,11 +464,13 @@
     { o: '.sh.on [data-ck=nhac]', t: 'Nhắc người chưa gửi', d: 'Hạn gửi là 12:00 thứ 2 và thứ 6.' },
     { o: ['.sh.on .ck-m[data-ck=nv]^', '.sh.on .ck-m[data-ck=nv]'], t: 'Đang tới đâu', d: 'Đã bán trên số đã hứa. Bấm tên để xem các kỳ trước.' },
     { o: '[data-ck=cfg]', t: 'Cài đặt', d: 'Đổi mức chọn người phải cam kết, số khách phải tìm. Bắt đầu chạy từ 01/01/2027, sáng thứ 2 và thứ 6 nhớ up đủ ảnh cá nhân.' }), { di: 'q_ck', mt: 'Cam kết' });
-  T('qnv', 'Nhân viên và mật khẩu', 'Duyệt đặt lại mật khẩu, xem mã đăng nhập', q7, ql, 'users', 'sky', B(
+  T('qnv', 'Nhân viên và mật khẩu', 'Thêm người mới, cho nghỉ, đặt lại mật khẩu', q7, ql, 'users', 'sky', B(
     mq('qnv', 'Tài khoản NV'),
     { o: '.sh.on [data-a3g=pwq]', t: 'Yêu cầu mật khẩu', d: 'Ai quên mật khẩu thì hiện ở đây. Duyệt xong mật khẩu về mặc định.' },
-    { o: '.sh.on [data-a3g=acc]', t: 'Tài khoản nhân viên', d: 'Xem ai đang có tài khoản.', b: 1 },
-    { o: '#tab-bell .acc-c^', t: 'Danh sách', d: 'Nhân viên đăng nhập bằng mã, PG đăng nhập bằng tên. Ai đã tự đổi mật khẩu thì có nút để đưa về mặc định.', cho: '#tab-bell.only-acc .acc-c' }), { di: 'qnv', mt: 'Nhân viên', tk: 'tai khoan quen mat khau' });
+    { o: '.sh.on [data-a3g=acc]', t: 'Tài khoản nhân viên', d: 'Thêm, sửa, cho nghỉ nhân viên và PG.', b: 1 },
+{ o: ['.sh.on [data-ns=nv]', '.sh.on [data-ns=pg]'], t: 'Thêm người mới', d: 'Nhân viên cần mã, họ tên. PG cần tên, hãng. Thêm xong có sẵn tin cách đăng nhập để gửi.', cho: '[data-ns=nv]' },
+    { o: '.sh.on [data-ns=mo]^', t: 'Chạm vào tên', d: 'Xem mật khẩu, đặt lại, sửa mã hoặc hãng.', b: 1 },
+    { o: '.sh.on [data-m=nghi]', t: 'Cho nghỉ', d: 'App liệt kê việc còn dở để chuyển cho bạn khác, rồi khoá tài khoản. Dữ liệu cũ vẫn giữ, khôi phục được.', cho: '[data-m=nghi]' }), { di: 'qnv', mt: 'Nhân viên', tk: 'tai khoan quen mat khau them xoa nghi viec nhan vien pg' });
 
   T('qbot', 'Bot trả lời khách', 'Bật tắt máy, dạy máy trả lời', q8, ql, 'bot', 'blue', B(
     mq('q_bot', 'BOT'),

@@ -92,8 +92,8 @@ export function timRoutes(H) {
     /** Hồ sơ 1 nhân viên (cấp 2). p=1: người, ca tuần này, tiền · đơn · việc còn mở, vi phạm tháng · p=2: doanh số, chuyên cần, phân công + việc định kỳ hôm nay */
     'GET /api/hs': async (env, req, url) => {
       await session(env, req, 2);
-      const n = String(url.searchParams.get('n') || ''), names = await staffNames(env); if (names.indexOf(n) < 0) fail(404, 'Không thấy nhân viên này.');
-      const t = nowInfo_(), m = t.date.slice(0, 7), m0 = Date.parse(m + '-01T00:00:00+07:00'), pgc = ((await kvGet(env, 'pg_cfg')) || {})[n], pg = !!pgc;
+      const n = String(url.searchParams.get('n') || ''), names = await staffNames(env), roi = names.indexOf(n) >= 0 ? null : ((await kvGet(env, 'nv_nghi')) || []).find(x => x.n === n); if (names.indexOf(n) < 0 && !roi) fail(404, 'Không thấy nhân viên này.');
+      const t = nowInfo_(), m = t.date.slice(0, 7), m0 = Date.parse(m + '-01T00:00:00+07:00'), pgc = roi ? roi.pg : ((await kvGet(env, 'pg_cfg')) || {})[n], pg = !!pgc;
       if (url.searchParams.get('p') === '2') {
         const [ds, cc, pc, dk, don] = await Promise.all([
           pg ? null : safe('ds', () => B4._nv(env, n)),
@@ -106,7 +106,7 @@ export function timRoutes(H) {
       }
       const t2 = addDays_(t.date, -((new Date(t.date + 'T00:00:00Z').getUTCDay() + 6) % 7));
       const [ma, may, lan, lich, vp, tien, cn, snv, bg, qst, kk, av, dn] = await Promise.all([
-        pg ? '' : safe('ma', async () => { const x = await maMap(env, staffNames, kvGet); return Object.keys(x).find(k => x[k] === n) || ''; }),
+        pg ? '' : safe('ma', async () => { const x = await maMap(env, staffNames, kvGet); return Object.keys(x).find(k => x[k] === n) || (roi && roi.ma) || ''; }),
         safe('may', () => one(env, 'SELECT COUNT(*) n FROM devices d JOIN sessions s ON s.token=d.token WHERE s.name=?', n)),
         safe('lan', () => one(env, 'SELECT MAX(last) t FROM sessions WHERE name=?', n)),
         safe('lich', async () => { const r = await rosterRange(env, t2, addDays_(t2, 6)); return [0, 1, 2, 3, 4, 5, 6].map(i => { const d = addDays_(t2, i), x = (r[d] || {})[n]; return { d, c: x ? x.c : '', kind: x && x.kind || '', cas: x ? x.cas : [], r: x ? x.ranges : [] }; }); }),
@@ -121,7 +121,7 @@ export function timRoutes(H) {
         safe('dn', () => cuaNv(env, t, n, m))
       ]);
       const ql = ((await kvGet(env, 'tk_ql')) || []).some(x => String(x.n) === n);
-      return { n, pg, hang: pg ? String(pgc.hang || '') : '', ql, ma, av: av || '', nay: t.date, min: t.min, may: (may && may.n) || 0, lan: (lan && lan.t) || 0, lich: lich || [], vp: vp || [], tien, cn, snv, bg, qst, kk, dn };
+      return { n, nghi: roi ? roi.ngay : '', pg, hang: pg ? String(pgc.brand || pgc.hang || '') : '', ql, ma, av: av || '', nay: t.date, min: t.min, may: (may && may.n) || 0, lan: (lan && lan.t) || 0, lich: lich || [], vp: vp || [], tien, cn, snv, bg, qst, kk, dn };
     }
   };
 }

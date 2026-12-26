@@ -14,6 +14,7 @@ import { donCron } from './donlieu.js';
 import { lichRoutes } from './lich.js';
 import { xcRoutes } from './xepca.js';
 import { vtbRoutes } from './vtb.js';
+import { nhanSuRoutes } from './nhansu.js';
 import { pcRoutes } from './phancong.js';
 import { vpRoutes } from './vipham.js';
 import { pgsRoute } from './pgsales.js';
@@ -41,7 +42,7 @@ import { popupRoutes } from './popup.js';
 import { traminRoutes } from './tramin.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.96.0';
+const VERSION = '4.97.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -617,6 +618,7 @@ const CHAT = chatRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail,
 Object.keys(CHAT).forEach(k => { if (k[0] !== '_') routes[k] = CHAT[k]; });
 const LINE = lineRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, B4, DASH, CCA, PGS, toroiToday, goi: goiTrong, CHATDUTY: async env => [await CHAT._duty(env)].filter(Boolean) });
 Object.keys(LINE).forEach(k => { if (k[0] !== '_') routes[k] = LINE[k]; });
+Object.assign(routes, nhanSuRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, ADMIN_NAME, ADMIN_SHOW, PC }));
 Object.assign(routes, theoDoiRoutes({ session, body, kvGet, staffNames, fail }));
 Object.assign(routes, timRoutes({ session, kvGet, staffNames, fail, ADMIN_SHOW, CHAT, B4, PC }));
 

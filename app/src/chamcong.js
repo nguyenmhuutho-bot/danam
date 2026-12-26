@@ -33,7 +33,8 @@ export function chamCong({ kvGet, kvSet, notify, nameOf, nowInfo_ }) {
       }
       // Tính theo lúc script đọc bảng, không theo lúc nhận
       const doc = +b.at > at - 30 * 60000 && +b.at <= at ? +b.at : at, m = n.min - Math.round((at - doc) / 60000);
-      const people = b.people.slice(0, 80).map(p => ({ u: String(p.u || '').replace(/\D/g, '').slice(0, 10), name: String(p.name || '').slice(0, 60), bp: String(p.bp || '').slice(0, 60), ok: p.ok ? 1 : 0, ca: (Array.isArray(p.ca) ? p.ca : []).map(Number).filter(c => c >= 1 && c <= 6) })).filter(p => p.u);
+      const roi = new Set(((await kvGet(env, 'nv_nghi')) || []).map(x => x.ma));   // bạn đã nghỉ mà trang MWG còn tên
+      const people = b.people.slice(0, 80).map(p => ({ u: String(p.u || '').replace(/\D/g, '').slice(0, 10), name: String(p.name || '').slice(0, 60), bp: String(p.bp || '').slice(0, 60), ok: p.ok ? 1 : 0, ca: (Array.isArray(p.ca) ? p.ca : []).map(Number).filter(c => c >= 1 && c <= 6) })).filter(p => p.u && !roi.has(p.u));
       if (st.at > doc) return { ok: true, skip: 'cu' };
       const nghi = {}; ((await env.DB.prepare("SELECT json_extract(c,'$[1]') n FROM rows WHERE sheet='Log' AND d=? AND json_extract(c,'$[2]')='nghi'").bind(n.date).all()).results || []).forEach(x => { nghi[x.n] = 1; });
       const nm = await nameOf(env), ten = p => nm(p.u) || p.name.trim().split(/\s+/).pop() || p.u;
