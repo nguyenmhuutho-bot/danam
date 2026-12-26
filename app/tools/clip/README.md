@@ -11,4 +11,6 @@ Chạy trong 1 thư mục tạm (T = `app/tools/clip`), hình + tiếng + video 
 
 Bản gửi nhân viên (anh chốt 26/12: giọng nam thanh, đọc nhanh, lời ngắn mà đủ ý, dưới 1 phút) = `kb-ngan.mjs` → nv.json, giọng "Minh Đức" (167 Hz), `python T/tieng.py "Minh Đức" nv 1.6`. Đức Trí quá trầm (99 Hz), Minh Triết nhoè chữ. Cùng tệp ra luôn `pg.json` (PG) và `ld.json` (Leader ngày + Leader hình ảnh), dựng y như nv. Hình thêm: `node T/chup.mjs pg a`, `node T/chup.mjs ld a`, `node T/leader.mjs` (máy thử phải có phiên TOKLN = người trực BCNB - MXH hôm đó, và `cca_cfg.ds.ha` giống app thật: 4 khu). Âm lượng: anh báo mở hết cỡ vẫn nhỏ, nên `dung.mjs` nén + đẩy lên khoảng -9 LUFS; đừng hạ xuống. `kb-nv.mjs` là bản dài 3 phần, giữ để lấy ý.
 
+Clip từng chức năng trong menu (26/12, anh yêu cầu: ngắn, trọng tâm, cho biết cách hoạt động) = `kb-menu.mjs` → 12 tệp `m-*.json` (NV: bg pbh snv vpp ca · dùng chung: pop pmh tr kk qst · PG: pgbh pgca), mỗi clip dưới 40 giây, đọc và dựng y như trên, tốc độ 1.6. Hình thêm: `node T/menu.mjs` (ảnh bảo hành gửi khách, trang Phiếu mua hàng chạy với mã giả) + `node T/chup.mjs pg a nghi`. Sửa chức năng nào thì sửa câu, chụp lại hình rồi dựng lại đúng clip đó.
+
 LINE giới hạn độ dài mỗi video nên giữ mỗi phần dưới 5 phút.

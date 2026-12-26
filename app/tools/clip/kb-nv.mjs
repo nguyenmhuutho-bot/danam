@@ -148,7 +148,7 @@ export const NV = [
   ket: { ten: 'Ghi nhớ', ds: ['Đăng ký OFF trước 08:00 thứ 6', 'Gọi khách tờ rơi trong 24 giờ', 'Quên cách làm: bấm dấu ?'], loi: ['Quên cách làm thì bấm dấu {?|hỏi} ở đầu trang, app chỉ lại từng bước.', 'Chúc các bạn làm việc hiệu quả.'] } },
 ];
 /** Gộp hình + ô khoanh + câu thành 1 dòng thời gian, ghi loi.json cho phần đọc */
-const o = { ...JSON.parse(fs.readFileSync('p/o1.json')), ...JSON.parse(fs.readFileSync('p/o2.json')) , ...(fs.existsSync('p/o3.json') ? JSON.parse(fs.readFileSync('p/o3.json')) : {}) };
+const o = { ...JSON.parse(fs.readFileSync('p/o1.json')), ...JSON.parse(fs.readFileSync('p/o2.json')) , ...(fs.existsSync('p/o3.json') ? JSON.parse(fs.readFileSync('p/o3.json')) : {}), ...(fs.existsSync('p/o4.json') ? JSON.parse(fs.readFileSync('p/o4.json')) : {}) };
 export const hien = s => s.replace(/\{([^|}]*)\|[^}]*\}/g, '$1'), doc = s => s.replace(/\{[^|}]*\|([^}]*)\}/g, '$1').replace(/\*/g, '');
 export function phang(V, vai) {
   const C = [{ k: 'mo', ten: V.ten, so: V.so, vai: V.vai, ds: V.ds, loi: V.mo }];
