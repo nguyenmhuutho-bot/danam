@@ -155,16 +155,23 @@ async function nhip() {
   dang = false; await huyHieu().catch(() => 0);
   if (lai) { lai = false; nhip(); }
 }
+/** Hỏi app 1 việc từ bảng tiện ích: gán đơn, quét lại, giao máy. Lỗi thì trả { error } để bảng nói ra */
+async function app(b) {
+  const c = await cauHinh();
+  try { const r = await fetch(c.goc + '/api/cvql/may', { method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'application/json', 'X-Cvql-Key': c.ma }, body: JSON.stringify({ ...b, tu: (await may()).id }) }), x = await r.json(); return r.ok ? x : { error: x.error || 'Lỗi ' + r.status }; }
+  catch (e) { return { error: 'Chưa kết nối được app' }; }
+}
 async function motNhip() {
   const m = await may(), c = await cauHinh(), quyen = await coQuyen(), tt = await layP('tt', {}), dn = await lay('dn', 0), az = await layP('az', null);
   let doi = []; khoa = khoa.then(async () => { doi = await layP('doi', []); await P.set({ doi: [] }); }); await khoa;
   const rev = await lay('rev', 0), g = doi.length ? await L.get(doi.map(k => 'g:' + k)) : {}, day = {};
   doi.forEach(k => { if (g['g:' + k] !== undefined) day[k] = g['g:' + k]; });
   const nm = await lay('g:mayNhip', {}), viec = (await lay('g:mayViec', '')) || '', ban = !!(await lay('g:cv_chain', null)) || !!viec;
+  const sn = !!(await cuaSo()) && ((await lay('dnh', {})).l || {}).s === 1;   // đã mở sẵn và vào được Điều phối: được giao tay thì nhận
   let r;
   try {
     const x = await fetch(c.goc + '/api/cvql/may', { method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'application/json', 'X-Cvql-Key': c.ma },
-      body: JSON.stringify({ id: m.id, ten: m.ten, mo: m.mo && quyen ? 1 : 0, dn: dn ? 1 : 0, ban: ban ? 1 : 0, dk: az && Date.now() - az.at < 300000 ? '' : Object.entries(await lay('dnh', {})).filter(x => !x[1].s && x[0] !== 'l').map(x => x[0]).join(''), nho: await layP('nho', ''), pb: PB, t: tt.lam ? nm.t || viec : '', day, rev, moiHet: m.moiHet ? 1 : 0 }) });
+      body: JSON.stringify({ id: m.id, ten: m.ten, mo: m.mo && quyen ? 1 : 0, dn: dn ? 1 : 0, ban: ban ? 1 : 0, sn: sn ? 1 : 0, dk: az && Date.now() - az.at < 300000 ? '' : Object.entries(await lay('dnh', {})).filter(x => !x[1].s && x[0] !== 'l').map(x => x[0]).join(''), nho: await layP('nho', ''), pb: PB, t: tt.lam ? nm.t || viec : '', day, rev, moiHet: m.moiHet ? 1 : 0 }) });
     r = await x.json(); if (!x.ok) throw new Error(r.error || 'HTTP ' + x.status);
   } catch (e) {
     // Mất mạng: sau 100 giây tự ngưng, vì app sẽ cho máy khác thay ở giây 150
@@ -188,7 +195,7 @@ async function motNhip() {
   let moi = napLai; const code = await lay('code');
   if (quyen && r.ma && (!code || code.ver !== r.ma) && !ban) { try { await napMa(r.ma); moi = (await dangKy()) || moi; } catch (e) { if (!code) throw e; if ((await layP('dk', '')) !== code.ver) await dangKy(); } }
   else if (quyen && code && (await layP('dk', '')) !== code.ver) await dangKy();
-  const sau = { ...tt, loi: '', ok: Date.now(), at: Date.now(), lam: !!r.lam, sap: !!r.sap, san: !!r.san, quyen, nap: r.nap || 0, tl: r.tl || null, chu: r.chu || null, may: r.may || [], voMoi: r.vo && r.vo !== PB ? r.vo : '' };
+  const sau = { ...tt, loi: '', ok: Date.now(), at: Date.now(), lam: !!r.lam, sap: !!r.sap, san: !!r.san, quyen, nap: r.nap || 0, tl: r.tl || null, chu: r.chu || null, giao: r.giao || null, may: r.may || [], voMoi: r.vo && r.vo !== PB ? r.vo : '' };
   await P.set({ tt: sau });
   if (r.lam && r.san && quyen) {
     const tao = await layP('tao', 0), chet = tao && Date.now() - Math.max(tao, nm.at || 0) > 180000;   // trang đứng im 3 phút thì tải lại
@@ -205,7 +212,7 @@ chrome.storage.onChanged.addListener(async (c, vung) => {
     if (!kk.startsWith('g:')) continue; const k = kk.slice(2); if (k === 'cv_chain' && !c[kk].newValue) lanLuot(() => dongTab('tabT')); if (RIENG.test(k)) continue;
     if (keo.get(k) === JSON.stringify(c[kk].newValue)) { keo.delete(k); continue; }
     if (JSON.stringify(c[kk].newValue) === JSON.stringify(c[kk].oldValue)) continue;
-    ds.push(k); if (k === 'running' || (k === 'mayLenh' && (c[kk].newValue || []).length)) gap = true;
+    ds.push(k); if (k === 'running' || k === 'unList' || (k === 'mayLenh' && (c[kk].newValue || []).length)) gap = true;
   }
   if (!ds.length) return;
   khoa = khoa.then(async () => { const cu = await layP('doi', []); await P.set({ doi: [...new Set(cu.concat(ds))] }); }); await khoa;
@@ -314,6 +321,8 @@ chrome.runtime.onMessage.addListener((m, s, tra) => {
     trang: () => trang(m, s), kham: () => kham(m), dnh: () => dnh(m, s), az: () => az(), lam: () => lamViec(m.ds), xhr: () => goiMang(m.o), goi: async () => nhip(), lenh: () => lenh(m.x), nhip: () => nhip(),
     tm: async () => { const c = await cauHinh(); await chrome.tabs.create({ url: c.goc + '/api/cvql/s/' + c.ma + '/cvql.user.js' }); },
     mo: async () => { if (/^https:\/\//.test(m.url)) await chrome.tabs.create({ url: m.url }); },
+    app: () => app(m.b),
+    giao: async () => { const r = await app({ giao: m.id }); if (!r.error) { await P.set({ tt: { ...(await layP('tt', {})), may: r.may, giao: m.id ? { den: m.id, het: 1440 } : null } }); nhip(); } return r; },
     dat: async () => { await L.set({ may: { ...(await may()), ...m.may } }); await nhip(); },
     chinh: async () => { const c = await cauHinh(); await fetch(c.goc + '/api/cvql/may', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Cvql-Key': c.ma }, body: JSON.stringify({ chinh: (await may()).id }) }); await nhip(); },
   };

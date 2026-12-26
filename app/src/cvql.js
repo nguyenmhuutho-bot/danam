@@ -45,6 +45,13 @@ export function cvqlRoutes(H) {
   const MC = mayChay({ kvGet, kvSet, notify, fail, nowInfo_ });
   /** Như script() nhưng không ghi "script còn sống": máy đứng chờ cũng gọi */
   const maDung = async (env, req) => { const k = req.headers.get('X-Cvql-Key') || ''; if (!k || k !== (await kvGet(env, 'cvql_key'))) fail(403, 'Mã CVQL đã đổi. Tải lại tiện ích trong app › Menu › Cài đặt › CVQL.'); return body(req); };
+  /** Dựng 1 lệnh gán đơn: codes = mã đơn, staff = mã NV */
+  const lenhGan = async (env, b, by) => {
+    const codes = (Array.isArray(b.codes) ? b.codes : []).map(c => clip(c, 40)).filter(Boolean).slice(0, 50), staff = String(b.staff || '').replace(/\D/g, '').slice(0, 10);
+    if (!codes.length) fail(400, 'Chưa chọn đơn.'); if (!staff) fail(400, 'Chưa chọn NV giao.');
+    const D = (await kvGet(env, 'cvql_don')) || {};
+    return { id: 'a' + now().toString(36), t: 'gan', codes, staff, sname: ((D.staff || []).find(x => x.code === staff) || {}).name || '', by, at: now(), st: 'cho' };
+  };
   const CC = chamCong({ kvGet, kvSet, notify, nameOf, nowInfo_ });
 
   return {
@@ -60,10 +67,20 @@ export function cvqlRoutes(H) {
       return new Response(js.replace(/^(\/\/ @version .*)$/m, '$1\n// @updateURL    ' + u + '\n// @downloadURL  ' + u), { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' } });
     },
     /** Tiện ích Chrome báo nhịp, nhận quyền làm + cài đặt chung; {hoi:1} = script Tampermonkey hỏi có tiện ích đang làm không */
-    'POST /api/cvql/may': async (env, req) => MC.nhip(env, await maDung(env, req)),
+    'POST /api/cvql/may': async (env, req) => {
+      const b = await maDung(env, req);
+      // Bảng tiện ích: gán đơn chờ (gan), quét lại danh sách (quet), xem lệnh tới đâu (lenh). Đi chung hàng lệnh với app nên máy đang đứng chờ cũng bấm được
+      if (b.gan || b.quet) {
+        const by = clip((((await kvGet(env, 'cvql_may')) || {})[b.tu] || {}).ten || 'Máy tính', 40), q = await queue(env);
+        const c = b.quet ? { id: 'r' + now().toString(36), t: 'ds', keys: [], by, at: now(), st: 'cho' } : await lenhGan(env, b.gan, by);
+        q.push(c); await kvSet(env, 'cvql_q', q.slice(-40)); return { ok: true, id: c.id };
+      }
+      if (b.lenh) { const c = (await queue(env)).find(x => x.id === b.lenh); return { ok: true, c: c ? { st: c.st, ok: (c.ok || []).map(x => x.code), fail: c.fail || [], note: c.note || '' } : null }; }
+      return MC.nhip(env, b);
+    },
     'POST /api/cvql/kho': async (env, req) => MC.nap(env, await maDung(env, req)),
     /** Chọn máy chính / bỏ máy cũ */
-    'POST /api/cvql/mayset': async (env, req) => { await session(env, req, 2); return MC.chinh(env, await body(req)); },
+    'POST /api/cvql/mayset': async (env, req) => { await session(env, req, 2); const b = await body(req); return b.giao !== undefined ? MC.giao(env, clip(b.giao, 20), '') : MC.chinh(env, b); },
     /** Ai đã chấm công hôm nay (đọc từ trang phân ca) */
     'POST /api/cvql/cham': async (env, req) => CC.nhan(env, await script(env, req)),
     /** Bật / tắt nhắc nhân viên chấm công */
@@ -105,7 +122,7 @@ export function cvqlRoutes(H) {
     /** Danh sách đơn chưa gán (đánh số) + NV đang ca của lần quét gần nhất */
     'POST /api/cvql/don': async (env, req) => {
       const b = await script(env, req);
-      const list = (Array.isArray(b.list) ? b.list : []).slice(0, 200).map((o, i) => ({ n: i + 1, code: clip(o.code, 40), gio: clip(o.gio, 20), kx: clip(o.kx, 60), addr: clip(o.addr, 200), nvb: clip(o.nvb, 60) })).filter(o => o.code);
+      const list = (Array.isArray(b.list) ? b.list : []).slice(0, 200).map((o, i) => ({ n: i + 1, code: clip(o.code, 40), gio: clip(o.gio, 20), kx: clip(o.kx, 60), addr: clip(o.addr, 200), nvb: clip(o.nvb, 60), ld: clip(o.ld, 120) })).filter(o => o.code);
       const staff = (Array.isArray(b.staff) ? b.staff : []).slice(0, 80).map(s => ({ code: clip(s.code, 12), name: clip(s.name, 60), info: clip(s.info, 40) })).filter(s => s.code);
       await kvSet(env, 'cvql_don', { at: now(), kho: clip(b.kho, 10), list, staff });
       return { ok: true };
@@ -132,7 +149,8 @@ export function cvqlRoutes(H) {
       if (!ok.length && !bad.length) return { ok: true };
       const D = (await kvGet(env, 'cvql_don')) || { list: [] }, info = {};
       D.list.forEach(o => { info[o.code] = o; });
-      if (ok.length) { D.list = D.list.filter(o => !ok.some(x => x.code === o.code)); await kvSet(env, 'cvql_don', D); }
+      const het = ok.concat(bad.filter(x => /không còn thấy đơn|đơn đã /.test(x.err || ''))).map(x => x.code);   // đơn người khác gán rồi, đã giao, đã huỷ cũng bỏ khỏi danh sách
+      if (het.length) { D.list = D.list.filter(o => !het.includes(o.code)); await kvSet(env, 'cvql_don', D); }
       // NV được gán: mỗi người 1 tin, liệt kê giờ giao + mã đơn + địa chỉ
       const nm = await nameOf(env), per = {};
       ok.forEach(x => { (per[x.staff] = per[x.staff] || []).push(x); });
@@ -183,7 +201,7 @@ export function cvqlRoutes(H) {
       return {
         don: (await kvGet(env, 'cvql_don')) || null, q: (await queue(env)).slice(-15).reverse(), seen: (await kvGet(env, 'cvql_seen')) || 0,
         tien: (await kvGet(env, 'cvql_tien')) || null, link: url.origin + '/?cvql=' + k,
-        cai: url.origin + '/api/cvql/s/' + k + '/cvql.user.js', ver: (await kvGet(env, 'cvql_ver')) || '', cham: (await CC.cfg(env)).mo, may: await MC.xem(env), mql: await MC.ql(env), vo: VO_VER, chamAt: ((await kvGet(env, 'cham_ngay')) || {}).at || 0
+        cai: url.origin + '/api/cvql/s/' + k + '/cvql.user.js', ver: (await kvGet(env, 'cvql_ver')) || '', cham: (await CC.cfg(env)).mo, may: await MC.xem(env), giao: await MC.giaoOf(env), mql: await MC.ql(env), vo: VO_VER, chamAt: ((await kvGet(env, 'cham_ngay')) || {}).at || 0
       };
     },
     /** Chi tiết kiểm quỹ gần nhất + NV đã xem tin chưa */
@@ -206,13 +224,8 @@ export function cvqlRoutes(H) {
     'POST /api/cvql/key': async (env, req, url) => { await session(env, req, 2); const k = await key(env, true); return { link: url.origin + '/?cvql=' + k, cai: url.origin + '/api/cvql/s/' + k + '/cvql.user.js' }; },
     /** Gán đơn: codes = mã đơn, staff = mã NV */
     'POST /api/cvql/gan': async (env, req) => {
-      const s = await session(env, req, 2), b = await body(req);
-      const codes = (Array.isArray(b.codes) ? b.codes : []).map(c => clip(c, 40)).filter(Boolean).slice(0, 50);
-      const staff = String(b.staff || '').replace(/\D/g, '').slice(0, 10);
-      if (!codes.length) fail(400, 'Chưa chọn đơn.'); if (!staff) fail(400, 'Chưa chọn NV giao.');
-      const q = await queue(env), D = (await kvGet(env, 'cvql_don')) || { staff: [] };
-      const sn = (D.staff.find(x => x.code === staff) || {}).name || '';
-      q.push({ id: 'a' + now().toString(36), t: 'gan', codes, staff, sname: sn, by: s.role === 'admin' ? 'ADMIN' : s.name, at: now(), st: 'cho' });
+      const s = await session(env, req, 2), b = await body(req), c = await lenhGan(env, b, s.role === 'admin' ? 'ADMIN' : s.name), q = await queue(env);
+      q.push(c);
       await kvSet(env, 'cvql_q', q.slice(-40));
       return { ok: true, q: q.slice(-15).reverse() };
     },

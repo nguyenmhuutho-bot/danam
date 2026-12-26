@@ -5,16 +5,16 @@
 import { QUY_E } from './b4.js';
 const SONG = 150000;
 const TRE = 15, GIAO = 20;   // vào ca 15 phút mới báo + mở sẵn cửa sổ đăng nhập, phút 20 mới giao máy (máy của ca trước làm tiếp tới lúc đó)
-export const VO_VER = '1.2.2';     // = version trong public/ti-manifest.json; sửa phần vỏ thì tăng cả 2
+export const VO_VER = '1.2.3';     // = version trong public/ti-manifest.json; sửa phần vỏ thì tăng cả 2
 import { rosterCodes, caNow } from './roster.js';
 export const LICH_VER = '1.7';     // = @version script lịch trong lich.js; sửa script lịch thì tăng cả 2
 const CHU = { 'chu400.ttf': 'bvn400.ttf', 'chu700.ttf': 'bvn700.ttf', 'chu800.ttf': 'bvn800.ttf' };   // font dùng chung với báo giá
 const VO = ['manifest.json', 'nen.js', 'cau.js', 'bang.html', 'bang.js', 'capnhat.html', 'capnhat.js', 'chu400.ttf', 'chu700.ttf', 'chu800.ttf', 'icon16.png', 'icon32.png', 'icon48.png', 'icon128.png'];
 
-/** Chọn máy làm: còn báo + cho phép chạy; ưu tiên còn đăng nhập → chủ máy đang trong ca (máy đang làm giữ tới khi chủ hết ca) → máy chính → máy đang làm. ca: {id: 1|0} */
-export function chonMay(ds, chinh, chu, now, ca = {}) {
+/** Chọn máy làm: còn báo + cho phép chạy; ưu tiên còn đăng nhập → máy vừa được giao tay (đã sẵn sàng) → chủ máy đang trong ca (máy đang làm giữ tới khi chủ hết ca) → máy chính → máy đang làm. ca: {id: 1|0} */
+export function chonMay(ds, chinh, chu, now, ca = {}, giao = '') {
   const L = Object.keys(ds).filter(i => ds[i].mo && now - ds[i].at < SONG);
-  const d = i => (ds[i].dn ? 0 : 16) + (ca[i] ? 8 : 0) + (i === chu ? (ca[i] ? 4 : 1) : 0) + (i === chinh ? 2 : 0);
+  const d = i => (ds[i].dn ? 0 : 32) + (i === giao && ds[i].sn !== 0 ? 16 : 0) + (ca[i] ? 8 : 0) + (i === chu ? (ca[i] ? 4 : 1) : 0) + (i === chinh ? 2 : 0);
   return L.sort((a, b) => d(b) - d(a) || (a < b ? -1 : 1))[0] || '';
 }
 
@@ -56,11 +56,13 @@ export function mayChay({ kvGet, kvSet, notify, fail, nowInfo_ }) {
     ids.forEach(i => { const r = R[ng[i]], c = caNow(r, t.min); out[i] = { ma: ng[i], ten: T[ng[i]] || '', in: caNow(r, t.min - GIAO).in, t: c.t, sap: r && r.length && t.min >= Math.min(...r.map(x => x[0])) + TRE && t.min < Math.max(...r.map(x => x[1])) ? 1 : 0 }; });
     return out;
   };
+  /** Máy đang được giao tay (kv cvql_giao {den, tu, at, ngay, het phút}): hết ca của người nhận hoặc hết ngày thì về lại theo lịch */
+  const giaoOf = async env => { const g = await kvGet(env, 'cvql_giao'), t = nowInfo_(); return g && g.den && g.ngay === t.date && t.min < g.het ? g : null; };
   const trongCa = C => Object.fromEntries(Object.keys(C).map(i => [i, C[i].in === 1 ? 1 : 0]));
   const xem = async (env, C) => {
     C = C || await caMay(env);
     const ds = (await kvGet(env, 'cvql_may')) || {}, { d } = await chuOf(env), t = now(), chinh = (await kvGet(env, 'cvql_chinh')) || '';
-    return Object.keys(ds).map(id => ({ id, ten: ds[id].ten || 'Máy chưa đặt tên', cach: t - ds[id].at, song: t - ds[id].at < SONG, dn: ds[id].dn || 0, mo: ds[id].mo, t: ds[id].t || '', pb: ds[id].pb, lam: d.id === id && t - d.at < SONG, chinh: id === chinh, ma: (C[id] || {}).ma || '', nguoi: (C[id] || {}).ten || '', ca: (C[id] || {}).t || '' })).sort((a, b) => b.lam - a.lam || a.cach - b.cach);
+    return Object.keys(ds).map(id => ({ id, ten: ds[id].ten || 'Máy chưa đặt tên', cach: t - ds[id].at, song: t - ds[id].at < SONG, dn: ds[id].dn || 0, mo: ds[id].mo, t: ds[id].t || '', pb: ds[id].pb, lam: d.id === id && t - d.at < SONG, chinh: id === chinh, sn: ds[id].sn, ma: (C[id] || {}).ma || '', nguoi: (C[id] || {}).ten || '', ca: (C[id] || {}).t || '' })).sort((a, b) => b.lam - a.lam || a.cach - b.cach);
   };
 
   /** Quản lý (tài khoản ADMIN) + trưởng ca: { n: '@admin' | tên, ma: [mã NV], in }. in = đã vào ca 15 phút, chưa hết ca · doi = vừa vào ca chưa đủ 15 phút, hoặc đầu ngày chưa ai vào ca */
@@ -78,10 +80,11 @@ export function mayChay({ kvGet, kvSet, notify, fail, nowInfo_ }) {
   const NOI = { o: 'Phân ca', c: 'Công, Máy cũ', k: 'Kiểm quỹ' };
   /** Máy hết đăng nhập: báo người ĐANG TRONG CA (anh chốt 25/12). Đổi ca mà vẫn chưa đăng nhập thì người vào ca được báo tiếp; mỗi người 1 lần cho mỗi nơi.
    *  x.bn = {nơi: [đã báo ai]}, nơi: l Điều phối (máy ngưng hẳn) · o Phân ca · c Công, Máy cũ · k Kiểm quỹ */
-  async function baoDn(env, id, x, ds, C, nho) {
+  async function baoDn(env, id, x, ds, C, nho, G0) {
     const thieu = [...(x.dn ? ['l'] : []), ...new Set(x.dk)]; x.bn = Object.fromEntries(thieu.map(k => [k, x.bn[k] || []]));
     const t = now(), h = new Date(t + 7 * 36e5).getUTCHours(); if (!x.mo || h < 7 || h >= 22 || !(thieu.length || nho.length)) return;
-    const P = await nguoiQl(env), c = C[id] || {}, chu = P.find(p => p.ma.includes(String(c.ma))), trong = P.filter(p => p.in), { d } = await chuOf(env);
+    const P = await nguoiQl(env), c = C[id] || {}; if (G0) { const ma = k => String((C[k] || {}).ma || '-'); for (const p of P) if (p.ma.includes(ma(G0.den))) Object.assign(p, { in: true, doi: false }); else if (p.ma.includes(ma(G0.tu))) Object.assign(p, { in: false, doi: false }); }   // giao tay: người nhận coi như đang trong ca, người giao coi như đã về
+    const chu = P.find(p => p.ma.includes(String(c.ma))), trong = P.filter(p => p.in), { d } = await chuOf(env);
     const khac = Object.keys(ds).find(k => k !== id && ds[k].mo && !ds[k].dn && t - ds[k].at < SONG), lam = d.id === id && t - d.at < SONG;
     const ql = trong.length ? trong : P.some(p => p.doi) ? [] : P;   // sắp có người vào ca đủ 15 phút thì đợi; không ai trong ca (hoặc chưa có lịch) thì báo cả hai
     const chuCa = chu && chu.in ? [chu] : null;
@@ -118,17 +121,31 @@ export function mayChay({ kvGet, kvSet, notify, fail, nowInfo_ }) {
   }
 
   return {
-    xem, kho: coKho,
+    xem, giaoOf, kho: coKho,
     /** Có tiện ích đang làm không (script Tampermonkey hỏi để tự nhường) */
     async dangLam(env) { const x = (await xem(env)).find(m => m.lam); return x ? x.ten : ''; },
     /** Quản lý + trưởng ca trên lịch MWG, để chọn chủ máy */
     async ql(env) { const d = nowInfo_().date; return ((await env.DB.prepare("SELECT DISTINCT user,name FROM llv_mwg WHERE day>=date(?,'-7 day') AND day<=date(?,'+7 day') AND (dept LIKE 'BP Quản Lý%' OR dept LIKE 'BP Trưởng Ca%') ORDER BY name").bind(d, d).all()).results || []).map(x => ({ ma: x.user, ten: x.name })); },
+    /** Giao tay cho 1 máy (id), '' = về lại theo lịch ca. Máy đang làm vẫn làm tới khi máy kia đăng nhập xong */
+    async giao(env, den, tu, ai) {
+      if (!den) { await kvSet(env, 'cvql_giao', null); return { ok: true, may: await xem(env) }; }
+      const ds = (await kvGet(env, 'cvql_may')) || {}, x = ds[den], t = nowInfo_(); if (!x) fail(404, 'Không thấy máy này.');
+      if (now() - x.at >= SONG) fail(409, 'Máy đó đang tắt. Mở Chrome trên máy đó rồi giao lại.'); if (!x.mo) fail(409, 'Máy đó đang tắt quyền chạy trong Cài đặt máy.');
+      const C = await caMay(env), c = C[den] || {}, R = c.ma ? (await rosterCodes(env, t.date, [c.ma]))[c.ma] || [] : [], het = Math.max(0, ...R.map(r => r[1])), cu = (await giaoOf(env)) || {};
+      const { d } = await chuOf(env), lam = d.id && now() - d.at < SONG ? d.id : '';
+      await kvSet(env, 'cvql_giao', { den, tu: lam && lam !== den ? lam : cu.den === den ? cu.tu : '', at: now(), ngay: t.date, het: het > t.min ? het : 1440 });
+      if (tu !== den && c.ma && cu.den !== den) {
+        const p = (await nguoiQl(env)).find(p => p.ma.includes(String(c.ma)));
+        if (p && p.n !== ai) await notify(env, { kind: 'cvql', url: '/#cvqlcf', title: 'Bạn được giao máy chạy MWG', body: 'Mở ' + (x.ten || 'laptop') + ', hiện cửa sổ đăng nhập thì vào hết các nơi, xong máy tự chạy', ...(p.n === '@admin' ? { admin: true, staff: false } : { admin: false, staff: [p.n], force: true }) });
+      }
+      return { ok: true, may: await xem(env) };
+    },
     async chinh(env, b) {
       if (b.may !== undefined) { const n = (await kvGet(env, 'cvql_ng')) || {}; if (b.ng) n[clip(b.may, 20)] = clip(b.ng, 12); else delete n[b.may]; await kvSet(env, 'cvql_ng', n); }
       const ds = (await kvGet(env, 'cvql_may')) || {};
       if (b.xoa && ds[b.xoa]) { delete ds[b.xoa]; await kvSet(env, 'cvql_may', ds); }
       if (b.chinh !== undefined) {
-        await kvSet(env, 'cvql_chinh', ds[b.chinh] ? b.chinh : '');
+        await kvSet(env, 'cvql_chinh', ds[b.chinh] ? b.chinh : ''); await kvSet(env, 'cvql_giao', null);
         const { raw, d } = await chuOf(env), c = ds[b.chinh]; if (c && c.mo && now() - c.at < SONG && d.id && d.id !== b.chinh) await datChu(env, raw, { ...d, nha: 1 });   // máy đang làm tự nhả ở nhịp sau, không để 2 máy cùng làm
       }
       return { ok: true, may: await xem(env) };
@@ -137,12 +154,13 @@ export function mayChay({ kvGet, kvSet, notify, fail, nowInfo_ }) {
       if (b.hoi) return { ok: true, may: await this.dangLam(env) };
       if (b.kham) { const s = JSON.stringify(b.kham); if (s.length < 6000) await kvSet(env, 'cvql_kham', [{ at: now(), ...b.kham }, ...((await kvGet(env, 'cvql_kham')) || [])].slice(0, 6)); return { ok: true }; }
       if (b.chinh) return this.chinh(env, { chinh: b.chinh });
+      if (b.giao !== undefined) return this.giao(env, clip(b.giao, 20), clip(b.tu, 20));
       const id = clip(b.id, 20); if (!/^[0-9a-f-]{6,20}$/.test(id)) fail(400, 'Thiếu mã máy.');
       const t = now(), ds = (await kvGet(env, 'cvql_may')) || {}, cu = ds[id] || {};
-      const x = ds[id] = { ten: clip(b.ten, 40), at: t, mo: b.mo ? 1 : 0, dn: b.dn ? cu.dn || t : 0, bn: cu.bn || {}, pb: clip(b.pb, 12), t: clip(b.t, 80), ban: b.ban ? 1 : 0, dk: String(b.dk || '').replace(/[^ock]/g, '') };
+      const x = ds[id] = { ten: clip(b.ten, 40), at: t, mo: b.mo ? 1 : 0, dn: b.dn ? cu.dn || t : 0, bn: cu.bn || {}, pb: clip(b.pb, 12), sn: b.sn === undefined ? undefined : b.sn ? 1 : 0, t: clip(b.t, 80), ban: b.ban ? 1 : 0, dk: String(b.dk || '').replace(/[^ock]/g, '') };
       for (const k of Object.keys(ds)) if (t - ds[k].at > 30 * 864e5) delete ds[k];
-      const C = await caMay(env);
-      await baoDn(env, id, x, ds, C, [...new Set(String(b.nho || '').replace(/[^ock]/g, ''))]);
+      const C = await caMay(env), G = await giaoOf(env), gd = G ? G.den : '';
+      await baoDn(env, id, x, ds, C, [...new Set(String(b.nho || '').replace(/[^ock]/g, ''))], G);
       await kvSet(env, 'cvql_may', ds);
       if (b.moiHet && !(await coKho(env))) await ghiKho(env, { daCai: 1 }, id);
       const san = await coKho(env);
@@ -153,7 +171,7 @@ export function mayChay({ kvGet, kvSet, notify, fail, nowInfo_ }) {
       if (san) await ghiKho(env, b.day, id);
 
       // Ai được làm: máy đang làm tự nhả khi có máy hợp hơn (đang dở việc thì làm xong mới nhả), máy mới nhận ở nhịp sau
-      const { raw, d } = await chuOf(env), con = t - d.at < SONG && !!d.id, nen = chonMay(ds, (await kvGet(env, 'cvql_chinh')) || '', con && !d.nha ? d.id : '', t, trongCa(C));
+      const { raw, d } = await chuOf(env), con = t - d.at < SONG && !!d.id, nen = chonMay(ds, (await kvGet(env, 'cvql_chinh')) || '', con && !d.nha ? d.id : '', t, trongCa(C), gd);
       let lam = false;
       if (con && d.id === id) {
         if (nen === id || (b.ban && x.mo && !x.dn)) lam = await datChu(env, raw, { id, at: t }); else await datChu(env, raw, { id: '', at: 0 });
@@ -163,7 +181,7 @@ export function mayChay({ kvGet, kvSet, notify, fail, nowInfo_ }) {
       const rev = +b.rev || 0, rs = san ? (await env.DB.prepare('SELECT k,v,rev,m FROM cvql_kho WHERE rev > ? ORDER BY rev LIMIT 500').bind(rev ? rev - 3000 : 0).all()).results || [] : [], kho = {};
       rs.forEach(r => { if (!rev || r.m !== id) kho[r.k] = JSON.parse(r.v); });
       const ver = (await kvGet(env, 'cvql_ver')) || '', xc = await kvGet(env, 'xc_lenh'), c2 = await chuOf(env), cm = c2.d.id && ds[c2.d.id];
-      return { ok: true, lam, sap: !lam && x.mo && (C[id] || {}).sap ? 1 : 0, san, rev: rs.length ? rs[rs.length - 1].rev : rev, kho, ver, ma: ver + '-' + LICH_VER, vo: VO_VER, nap: nap ? nap.at : 0, tl: await dongTG(env).catch(() => null), xc: lam && xc && (xc.st === 'cho' || xc.st === 'chay') ? 1 : 0,
+      return { ok: true, lam, sap: !lam && x.mo && ((C[id] || {}).sap && !(G && G.tu === id) || gd === id) ? 1 : 0, giao: G ? { den: G.den, het: G.het } : null, san, rev: rs.length ? rs[rs.length - 1].rev : rev, kho, ver, ma: ver + '-' + LICH_VER, vo: VO_VER, nap: nap ? nap.at : 0, tl: await dongTG(env).catch(() => null), xc: lam && xc && (xc.st === 'cho' || xc.st === 'chay') ? 1 : 0,
         chu: cm ? { id: c2.d.id, ten: cm.ten, cach: t - c2.d.at, t: cm.t } : null, may: await xem(env, C) };
     },
     /** Script Tampermonkey gửi cài đặt cũ lên cho tiện ích: nhận 1 lần, thay cho cài đặt mặc định đang có (bản bị thay lưu ở kv cvql_kho_cu). Muốn nhận lại thì xoá kv cvql_nap */
