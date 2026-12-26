@@ -390,8 +390,8 @@ export function v3Routes(H) {
         await env.DB.prepare('DELETE FROM sched WHERE id=?').bind(x.id).run();
         try { await sendNow(env, JSON.parse(x.payload)); } catch (e) { console.error('sched', e); }
       }
-      // tin khẩn công nợ (cn) do congno.js tự nhắc: chỉ khi NV đang trong ca, không nhắc đêm
-      const urg = (await env.DB.prepare('SELECT * FROM notifs WHERE urgent=1 AND closed=0 AND kind!=\'cn\' AND at>?').bind(now() - DAY).all()).results || [];
+      // tin khách đặt hàng do chat.js tự nhắc (baoDat) · tin khẩn công nợ (cn) do congno.js tự nhắc: chỉ khi NV đang trong ca, không nhắc đêm
+      const urg = (await env.DB.prepare('SELECT * FROM notifs WHERE urgent=1 AND closed=0 AND kind!=\'cn\' AND NOT (kind=\'chat\' AND title LIKE \'Khách đặt hàng:%\') AND at>?').bind(now() - DAY).all()).results || [];
       for (const n of urg) {
         const last = (await kvGet(env, 'urg:' + n.id)) || n.at;
         if (now() - last < URGENT_EVERY - 30000) continue;
