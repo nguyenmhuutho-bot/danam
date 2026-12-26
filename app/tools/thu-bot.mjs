@@ -9,7 +9,9 @@ import { fileURLToPath } from 'node:url';
 let clock = Date.parse('2026-12-28T10:00:00+07:00');
 const RD = Date;
 globalThis.Date = class extends RD { constructor(...a) { a.length ? super(...a) : super(clock); } static now() { return clock; } };
-globalThis.setTimeout = (f, ms) => { clock += Math.max(0, ms || 0); queueMicrotask(f); return 0; };
+const cho = []; let bom = false;   // hàng chờ theo giờ ảo: việc chạy song song vẫn đúng thứ tự thời gian
+const chay = () => { bom = false; if (!cho.length) return; cho.sort((a, b) => a.at - b.at || a.i - b.i); const x = cho.shift(); clock = Math.max(clock, x.at); x.f(); if (cho.length && !bom) { bom = true; setImmediate(chay); } };
+let soCho = 0; globalThis.setTimeout = (f, ms) => { cho.push({ at: clock + Math.max(0, ms || 0), i: soCho++, f }); if (!bom) { bom = true; setImmediate(chay); } return 0; };
 AbortSignal.timeout = () => undefined;
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -18,6 +20,7 @@ const AI = await import('../src/chatai.js');
 const CB = await import('../src/chatbot.js');
 const { DE } = await import('../src/chatde.js');
 const NV = await import('../src/chatnv.js');
+const CH = await import('../src/chatcho.js');
 
 function d1() {
   const db = new DatabaseSync(':memory:');
@@ -66,7 +69,7 @@ function world() {
   const env = { DB: d1() }, kv = env.DB.raw;
   const kvGet = async (e, k) => { const r = kv.prepare('SELECT v FROM kv WHERE k=?').get(k); return r ? JSON.parse(r.v) : null; };
   const kvSet = async (e, k, v) => { kv.prepare('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v)); };
-  const R = chatRoutes({ session: async () => ({ level: 2, role: 'admin', name: '' }), body: async r => r || {}, kvGet, kvSet, notify: async (e, o) => { W.notes.push(o); }, staffNames: async () => [], fail: (c, m) => { throw new Error(m); }, ADMIN_SHOW: 'QL', PC: { _today: async () => ({ items: [{ k: 'mxh', n: 'Hiền (12)' }] }) } });
+  const R = chatRoutes({ session: async () => ({ level: 2, role: 'admin', name: '' }), body: async r => r && r.headers ? (r.json ? r.json() : {}) : r || {}, kvGet, kvSet, notify: async (e, o) => { W.notes.push(o); }, staffNames: async () => [], fail: (c, m) => { throw new Error(m); }, ADMIN_SHOW: 'QL', PC: { _duties: async () => [{ k: 'mxh', n: W.duty || 'Hiền (12)' }], _today: async () => ({ items: [{ k: 'mxh', n: 'Hiền (12)' }] }) } });
   Object.assign(W, { env, R, kvGet, kvSet });
   W.init = async cfg => {
     await kvSet(env, 'chat_sec', { fb: { pageId: PG, pageToken: 'T', appSecret: 'S', appId: '1' }, zl: {} });
@@ -311,6 +314,48 @@ const vnT = s => RD.parse(s + ':00+07:00');
   const W = world(); await W.init(); await W.kvSet(0, 'chat_de', { ver: AI.BOT_VER - 1, st: 'done', res: [] }); W.need = [need({ sp: 'tủ lạnh' })]; W.reply = [rep(['Nhà mình mấy người ạ?'])];
   for (let i = 0; i < 20; i++) { clock += 60000; await W.cron(); }
   const d = await W.R['GET /api/chat/de'](W.env); ok(d.st === 'done' && d.i === DE.length && d.res.length === DE.length, 'chấm đủ câu', [d.st, d.i]); ok(W.sent.length === 0, 'chấm không gửi cho ai'); ok(W.notes.filter(n => /Chấm máy/.test(n.title)).length === 1, 'báo kết quả 1 lần');
+}
+/* 15. khách nào thật sự đang chờ (4.95.0) */
+{
+  for (const t of ['A đặt cái này nhé', 'k cần . mình mún mua mẫu này', 'Vậy mình mua bên bạn giá đó', 'Mua 3 cái, 3 thẻ nhớ 64gb', 'chốt đơn giúp chị', 'Lấy luôn em', 'ok chốt', 'giao cho anh số 12 Lê Văn Hiến', 'lên đơn cho chị nha', 'đặt hàng giúp anh']) ok(CH.chotDon(t), 'đặt hàng: ' + t);
+  for (const t of ['có áp dụng đặt hàng onl không ạ', 'Nếu như đặt hàng thì có liền k ạ', 'Có thể ship tới cho c dc ko', 'mình có thể giao sớm giúp mình dc k b. vì 5h30 mình đi làm', 'Mình cần mua máy giặt', 'em muốn mua tivi 43’ có 4k giá tầm 5-7tr', 'chưa mua cái này đâu', 'Cần mua loa bluetooth', 'mẫu này giá sao', 'Bao công lắp đặt']) ok(!CH.chotDon(t), 'không phải đặt hàng: ' + t);
+  ok(!CH.khongCho('Chào shop', '', '') && !CH.khongCho('Alo', '', '') && CH.khongCho('Cảm ơn nha', '', 'Dạ 990k ạ') && CH.khongCho('Ok em', '', 'Dạ em gửi địa chỉ rồi nha') && !CH.khongCho('Ok', '', 'Dạ còn 580k ạ') && !CH.khongCho('Dạ', '', 'Chị lấy mẫu này nha?') && CH.khongCho('#mua_hang', '', '') && !CH.khongCho('#ho_tro', '', ''), 'tin không cần trả lời');
+  const t0 = clock, I = (text, at, att) => ({ dir: 'in', text, at, att }), O = (text, at, by_) => ({ dir: 'out', text, at, by_ });
+  ok(CH.lyDoCho({ ms: [I('Có mẫu nào khác ko', t0), O('Em xin lỗi', t0 + 1, 'Tự động'), I('Ko sao em. Anh mua Chợ Lớn rồi', t0 + 2), O('Dạ không sao', t0 + 3, 'Tự động')], tu: t0, why: 'ai' }) === null, 'khách mua chỗ khác');
+  ok(CH.lyDoCho({ ms: [I('0905 000 222', t0), O('Dạ em lưu số', t0 + 1, 'Tự động')], tu: t0 }) === 'goi', 'để lại số = cần gọi');
+
+  clock = vnT('2026-12-28T10:00'); const W = world(); await W.init(); W.html = () => SAY; const q = id => W.env.DB.raw.prepare('SELECT * FROM chat_conv WHERE id=?').get('fb:' + id), badge = () => W.R['GET /api/chat/badge'](W.env), ds = async f => (await W.R['GET /api/chat'](W.env, {}, new URL('https://x/?f=' + (f || 'wait')))).items;
+  W.need = [need({ sp: 'tủ lạnh' })]; W.reply = [rep(['Nhà mình mấy người ạ?'])];
+  W.say('A', 'Mình muốn mua tủ lạnh'); await W.cron(); ok(!q('A').wait_since && (await badge()).wait === 0, 'máy trả lời trọn thì ra khỏi tab Chờ', q('A'));
+  W.need = [need({ sp: 'tủ lạnh', gia: true })]; W.reply = [rep(['Dạ em báo nhân viên nhắn giá nha.'])];
+  clock += 60000; W.say('B', 'tủ lạnh giá sao'); await W.cron(); ok(q('B').cho === 'gia' && q('B').wait_since, 'hỏi giá vẫn chờ', q('B').cho); await W.cron(); ok(q('B').assignee === 'Hiền (12)' && q('B').giao === 1 && !q('B').nhan, 'giao cho người trực', q('B'));
+  // đặt hàng: báo khẩn, nhắc lại, bấm Nhận thì thôi
+  W.need = [need({ sp: 'tủ lạnh' })]; W.reply = [rep(['Dạ em ghi nhận, nhân viên sẽ liên hệ ạ.'], { handoff: true, note: 'Khách đặt hàng' })]; W.notes = [];
+  clock += 60000; W.say('C', 'A đặt cái này nhé'); await W.cron(); const dat = () => W.notes.filter(n => /^Khách đặt hàng: /.test(n.title));
+  ok(q('C').cho === 'dat' && dat().length === 1 && dat()[0].urgent && dat()[0].admin && dat()[0].staff.includes('Hiền (12)') && !W.notes.some(n => /cần nhân viên/.test(n.title)), 'đặt hàng báo khẩn 1 tin', W.notes.map(n => n.title));
+  const d1 = q('C').cho_n; for (let i = 0; i < 9; i++) { clock = d1 + (i + 1) * 60000; await W.cron(); } ok(dat().length === 1, 'chưa tới 10 phút thì chưa nhắc', dat().length); clock = d1 + 600000; await W.cron(); ok(dat().length === 2 && /nhắc lần 2/.test(dat()[1].title) && !W.notes.some(n => /Khách C chờ/.test(n.title)), 'nhắc lại sau 10 phút', W.notes.map(n => n.title));
+  ok((await ds())[0].id === 'fb:C' && (await ds()).map(x => x.cho).join() === 'dat,gia' && (await badge()).dat === 1, 'đặt hàng lên đầu', (await ds()).map(x => x.cho));
+  await W.R['POST /api/chat/act'](W.env, { id: 'fb:C', a: 'take' }); for (let i = 0; i < 15; i++) { clock += 60000; await W.cron(); } ok(dat().length === 2 && q('C').wait_since, 'đã Nhận thì thôi nhắc, khách vẫn ở tab Chờ', dat().length);
+  await W.R['POST /api/chat/send'](W.env, { id: 'fb:C', text: 'Dạ em lên đơn cho anh rồi ạ' }); ok(!q('C').wait_since && !q('C').cho, 'trả lời xong thì hết chờ');
+  // qua ngày: người trực mới nhận khách còn lại, khách quản lý giữ thì để nguyên
+  W.say('D', 'tủ lạnh giá sao'); W.need = [need({ sp: 'tủ lạnh', gia: true })]; W.reply = [rep(['Dạ em báo nhân viên nhắn giá nha.'])]; await W.cron(); await W.R['POST /api/chat/act'](W.env, { id: 'fb:D', a: 'take' });
+  W.duty = 'Vũ (15)'; clock = vnT('2026-12-29T09:00'); await W.kvSet(0, 'chat_poll', { t: clock - 60000 }); W.notes = []; await W.cron(); ok(q('B').assignee === 'Vũ (15)' && q('D').assignee === 'QL', 'chuyển người trực kế tiếp', [q('B').assignee, q('D').assignee]); ok(W.notes.some(n => /khách đang chờ từ hôm trước/.test(n.title)), 'báo khách còn lại', W.notes.map(n => n.title));
+  // tin nhân viên đọc về trễ không xoá tin mới của khách
+  W.say('E', 'mẫu này sao em'); await W.cron(); const tE = clock; W.env.DB.raw.exec("UPDATE chat_conv SET wait_since=" + (tE - 20000) + ', last_in=' + tE + " WHERE id='fb:E'"); W.env.DB.raw.exec("INSERT INTO chat_msg(conv,mid,dir,text,att,at) VALUES('fb:E','x1','in','còn màu trắng không em','[]'," + tE + ')');
+  W.say('E', 'Dạ mẫu này 990k ạ', 'NV', 7000); W.conv.E[W.conv.E.length - 1].updated = 1; await W.R._cron(W.env);
+  ok(q('E').wait_since, 'khách nhắn sau tin nhân viên thì vẫn chờ', q('E'));
+  // quá 7 ngày: hỏi giá thì thôi, đặt hàng thì còn
+  ok(CH.xepCho([{ cho: 'gia', last_in: 9 * 864e5, src: 'zl' }, { cho: 'cho', last_in: 3.5 * 864e5, src: 'zl' }], true, 10 * 864e5)[0].cho === 'cho', 'sắp hết hạn thì lên trước'); clock += 8 * 864e5; ok(!(await ds()).some(x => x.id === 'fb:B'), 'quá hạn trả lời thì ra khỏi tab Chờ');
+}
+/* 16. tốc độ: khách nhắn qua lại được trả lời trong cùng 1 phút; đang nghĩ mà khách nhắn thêm thì chỉ trả lời 1 lần */
+{
+  clock = vnT('2026-12-28T10:00'); const W = world(); await W.init(); W.html = () => SAY; await W.kvSet(0, 'line_sec', { k: 'x' }); let goi = 0;
+  W.env.TU = { fetch: async r => { goi++; const x = await W.R['POST /api/chat/trong'](W.env, r); return new Response(JSON.stringify(x)); } };
+  W.need = [need({ sp: 'tủ lạnh' })]; W.reply = [rep(['Nhà mình mấy người ạ?'])]; W.say('A', 'Mình muốn mua tủ lạnh', '', 4000); const t0 = clock, st = globalThis.setTimeout; let da = 0;
+  globalThis.setTimeout = (f, ms) => st(() => { if (!da && W.texts('A').length === 1) { da = clock; W.say('A', 'nhà 4 người'); } f(); }, ms);
+  await W.cron(); globalThis.setTimeout = st; const T = W.sent.filter(s => s.uid === 'A'); ok(T.length === 2 && T[1].at - t0 < 60000, 'trả lời 2 lượt trong 1 phút', T.map(s => s.at - t0)); ok(goi >= 2, 'mỗi lượt đọc chạy riêng', goi);
+  for (const u of ['P', 'Q', 'R']) W.say(u, 'cần mua tủ lạnh'); clock += 60000; goi = 0; await W.cron(); ok(['P', 'Q', 'R'].every(u => W.texts(u).length === 1) && goi >= 3, '3 khách nhắn cùng lúc đều được trả lời', [goi, W.sent.length]);
+  let er = ''; try { await W.R['POST /api/chat/trong'](W.env, { headers: new Headers() }); } catch (e) { er = e.message; } ok(er === 'Sai mã.', 'người ngoài không gọi được');
 }
 console.log((fails ? 'CÒN ' + fails + ' LỖI / ' : 'ĐẠT HẾT ') + cnt + ' mục');
 process.exit(fails ? 1 : 0);

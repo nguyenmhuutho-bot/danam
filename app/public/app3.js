@@ -2509,7 +2509,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     w.innerHTML = '<div class="urg-b"><div class="urg-ic">' + ic('alert') + '</div><small>TIN KHẨN</small><h3></h3>' +
       '<div class="um">' + (who ? '<span>' + esc(who) + '</span><span>·</span>' : '') + '<span>' + hm + '</span>' + (x.due ? '<span>·</span><span>Hạn ' + esc(x.due) + ' <b data-cd></b></span>' : '') + '</div>' +
       (x.body ? '<p class="ub"></p>' : '') + (x.img ? '<img alt="Ảnh kèm" data-x="zoom" src="' + esc(thumb(x.img, 1200)) + '">' : '') +
-      '<div class="row"><button class="a3-btn sec" data-x="ok">Đã đọc</button><button class="a3-btn red" data-x="done">' + ic(x.need_img || x.kind === 'cn' ? 'cam' : 'check') + (x.kind === 'cn' ? 'Nộp bill' : x.need_img ? 'Chụp ảnh nộp' : 'Xong việc') + '</button></div></div>';
+      '<div class="row"><button class="a3-btn sec" data-x="ok">Đã đọc</button><button class="a3-btn red" data-x="done">' + ic(x.kind === 'chat' ? 'chat' : x.need_img || x.kind === 'cn' ? 'cam' : 'check') + (x.kind === 'chat' ? 'Mở khách' : x.kind === 'cn' ? 'Nộp bill' : x.need_img ? 'Chụp ảnh nộp' : 'Xong việc') + '</button></div></div>';
     w.querySelector('h3').textContent = x.title; if (x.body) w.querySelector('p').textContent = x.body;
     document.body.appendChild(w);
     const cd = w.querySelector('[data-cd]');
@@ -2530,7 +2530,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       const b = e.target.closest('[data-x]'); if (!b) return;
       if (b.dataset.x === 'zoom') { const z = document.createElement('div'); z.className = 'urg-z'; z.innerHTML = '<img alt="Ảnh kèm" src="' + esc(thumb(x.img, 2000)) + '">'; z.onclick = () => z.remove(); document.body.appendChild(z); return; }
       if (b.dataset.x === 'ok') { buzz(15); return close(); }
-      if (x.kind === 'cn') { close(); openHash(x.url); return; }
+      if (x.kind === 'cn' || x.kind === 'chat') { close(); openHash(x.url); return; }
       try { await doneItem(x, b); if (!x.done) return; close(); if (window.UXFX) UXFX.ok('Đã xong'); } catch (er) { toast(er.message, 'err'); }
     };
   }

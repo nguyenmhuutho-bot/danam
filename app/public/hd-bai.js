@@ -269,8 +269,9 @@
     { o: '#tab-tb [data-s=bc]', t: 'Báo cáo', d: 'Báo cáo sáng 07:30, tối 22:05, cuối tuần và cuối tháng.' }), { di: 'tab:tb', mt: 'Thông báo' });
   T('qchat', 'Trả lời tin nhắn khách', 'Facebook, Zalo chung 1 chỗ', q2, ql, 'msg', 'blue', B(
     { o: '.tb4 button@@Tin nhắn', t: 'Mở Tin nhắn', d: 'Số đỏ là số khách đang chờ.', b: 1 },
-    { o: ['.chZ [data-f=wait]', '.chZ [data-f=done]'], t: 'Chọn mục', d: 'Chờ: khách chưa được trả lời. Của tôi: khách bạn đã nhận.', cho: '.chZI' },
-    { o: '.chZI^', t: 'Mở cuộc trò chuyện', d: 'Chữ đỏ là khách đã chờ bao lâu. Vuốt trái để Nhận hoặc Xong.', b: 1 },
+    { o: ['.chZ [data-f=wait]', '.chZ [data-f=done]'], t: 'Chọn mục', d: 'Chờ: chỉ những khách cần người trả lời, gấp nhất nằm trên. Của tôi: khách giao cho bạn.', cho: '.chZI' },
+    { o: '.chZI^', t: 'Mở cuộc trò chuyện', d: 'Nhãn ghi vì sao khách chờ và chờ bao lâu. Màu đỏ thì trả lời trước. Vuốt trái để Nhận hoặc Xong.', b: 1 },
+    { o: '.chZC .chZO button', t: 'Nhận khách', d: 'Khách đặt hàng thì điện thoại báo liên tục tới khi có người bấm nút này.', cho: '.chZC.on .chZO button' },
     { o: '.chZC .chZF', t: 'Trả lời', d: 'Bấm tia sét để chọn câu mẫu, hoặc gõ rồi gửi. Bạn trả lời thì máy tự dừng.', cho: '.chZC.on .chZF' },
     { o: '.chZC .chZH button', t: 'Thêm', d: 'Báo giá cho khách, lưu số điện thoại, gắn nhãn, đánh dấu Xong.' }), { di: '#chat', mt: 'Tin nhắn', tk: 'facebook zalo khach bao gia' });
   T('qtim', 'Tìm nhanh và hồ sơ nhân viên', 'Mã đơn, SĐT, tên người, chức năng', q2, ql, 'tim', 'sky', B(

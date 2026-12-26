@@ -5,6 +5,7 @@
 // Bí mật (App Secret, mã truy cập) chỉ nằm trong kv `chat_sec`, không bao giờ trả xuống trình duyệt.
 //  - Facebook: webhook /api/fb/hook (kiểm chữ ký X-Hub-Signature-256), gửi qua Graph API /me/messages (24 giờ).
 //  - Zalo OA: webhook /api/zalo/hook (kiểm X-ZEvent-Signature), gửi tin tư vấn /v3.0/oa/message/cs; mã truy cập ~25 giờ, cron tự làm mới.
+import { lyDoCho, choSql, conHan, xepCho, TEN_CHO } from './chatcho.js';
 import { nowInfo_ } from './gas/core.js';
 import { rosterDay } from './roster.js';
 import { b64u } from './push.js';
@@ -75,6 +76,9 @@ const GV = 'https://graph.facebook.com/v23.0';
 const ZO = 'https://openapi.zalo.me';
 const ZA = 'https://oauth.zaloapp.com/v4/oa';
 const H24 = 864e5, D7 = 7 * 864e5;
+/** Khách hết chờ (nhân viên đã trả lời, Xong, chốt, không mua, máy trả lời trọn) – 4.95.0 */
+const HET = 'wait_since=NULL, r1=0, r2=0, cho=NULL, cho_at=NULL, cho_n=NULL, cho_k=0';
+const DAT = 'Khách đặt hàng: ';   // đầu tiêu đề tin khẩn "khách chốt đặt hàng" (v3.js cũng dựa vào chữ này để không reo ban đêm)
 const DAY_MAX = 8000;   // độ dài tối đa ô Dạy máy
 const SRC = { fb: 'Facebook', zl: 'Zalo' };
 const DEF = {
@@ -141,7 +145,7 @@ export function chatRoutes(H) {
   async function cols(env) {
     if (colsOk) return;
     const have = new Set(((await env.DB.prepare('PRAGMA table_info(chat_conv)').all()).results || []).map(r => r.name));
-    for (const [c, t] of [['xung', 'TEXT'], ['xung_m', 'INTEGER'], ['nick', 'TEXT'], ['bot', 'TEXT'], ['tag', 'TEXT'], ['lead', 'TEXT'], ['cmt', 'TEXT'], ['sum', 'TEXT'], ['draft', 'TEXT'], ['tag_at', 'INTEGER'], ['care', 'INTEGER']]) if (!have.has(c)) await env.DB.prepare('ALTER TABLE chat_conv ADD COLUMN ' + c + ' ' + t).run().catch(() => {});
+    for (const [c, t] of [['xung', 'TEXT'], ['xung_m', 'INTEGER'], ['nick', 'TEXT'], ['bot', 'TEXT'], ['tag', 'TEXT'], ['lead', 'TEXT'], ['cmt', 'TEXT'], ['sum', 'TEXT'], ['draft', 'TEXT'], ['tag_at', 'INTEGER'], ['care', 'INTEGER'], ['cho', 'TEXT'], ['cho_at', 'INTEGER'], ['cho_n', 'INTEGER'], ['cho_k', 'INTEGER'], ['nhan', 'INTEGER'], ['giao', 'INTEGER'], ['in_text', 'TEXT']]) if (!have.has(c)) await env.DB.prepare('ALTER TABLE chat_conv ADD COLUMN ' + c + ' ' + t).run().catch(() => {});
     const hm = new Set(((await env.DB.prepare('PRAGMA table_info(chat_msg)').all()).results || []).map(r => r.name));
     if (!hm.has('rate')) await env.DB.prepare('ALTER TABLE chat_msg ADD COLUMN rate INTEGER').run().catch(() => {});
     colsOk = true;
@@ -208,17 +212,60 @@ export function chatRoutes(H) {
     if (m.name) await run(env, "UPDATE chat_conv SET name=? WHERE id=? AND (name IS NULL OR name='')", clip(m.name, 120), id);
     if (m.dir === 'in') await run(env, 'UPDATE chat_conv SET cmt=? WHERE id=?', m.cmt || null, id);   // bình luận chờ trả lời riêng (tin Messenger thì xoá)
     if (m.dir === 'in') {
-      await run(env, "UPDATE chat_conv SET last_at=?, last_text=?, last_dir='in', last_in=?, wait_since=COALESCE(wait_since,?), unread=unread+1, st='open' WHERE id=?", at, prev, at, at, id);
+      await run(env, "UPDATE chat_conv SET last_at=?, last_text=?, last_dir='in', last_in=?, wait_since=COALESCE(wait_since,?), in_text=?, unread=unread+1, st='open' WHERE id=?", at, prev, at, at, prev, id);
+      await capCho(env, id);
     } else if (m.by && await autoOut(env, m, c, at)) {
       // câu chào / trả lời tự động của Fanpage, Zalo OA (menu, tin tự động; đến ngay sau tin khách): chưa tính là đã trả lời, máy không dừng
       await run(env, 'UPDATE chat_conv SET last_at=? WHERE id=?', at, id);
+    } else if (c && c.wait_since && (c.last_in || 0) > at + 1500) {
+      // tin nhân viên đọc về trễ, khách đã nhắn tiếp SAU tin đó → khách vẫn đang chờ, chỉ tính lại từ tin mới của khách
+      await run(env, 'UPDATE chat_conv SET wait_since=last_in, r1=0, r2=0 WHERE id=?', id);
+      await botStop(env, id, m.text, at);
+      await capCho(env, id);
     } else {
-      await run(env, "UPDATE chat_conv SET last_at=?, last_text=?, last_dir='out', wait_since=NULL, r1=0, r2=0, unread=0 WHERE id=?", at, prev, id);
+      await run(env, "UPDATE chat_conv SET last_at=?, last_text=?, last_dir='out', " + HET + ", unread=0 WHERE id=?", at, prev, id);
       await botStop(env, id, m.text, at);
       await clearNotif(env, id);
     }
     c = await first(env, 'SELECT * FROM chat_conv WHERE id=?', id);
     return { id, isNew, conv: c, text: m.text || '', cmt: !!m.cmt };
+  }
+
+  /** 4.95.0: xét lại khách này có thật sự đang chờ người không, vì sao (chatcho.js). Gọi sau mỗi tin khách và sau khi máy trả lời */
+  async function capCho(env, id) {
+    try {
+      const c = await first(env, 'SELECT * FROM chat_conv WHERE id=?', id); if (!c || !c.wait_since) return;
+      const ms = (await all(env, 'SELECT dir,text,att,at,by_ FROM chat_msg WHERE conv=? ORDER BY id DESC LIMIT 16', id)).reverse().filter(m => !isSys(m.text)), st = stOf(c);
+      const v = lyDoCho({ ms, tu: c.wait_since, why: st.why, bg: !!st.bg });
+      if (!v) { await run(env, 'UPDATE chat_conv SET ' + HET + ' WHERE id=?', id); await clearNotif(env, id); return; }
+      const li = c.in_text ? null : ms.filter(m => m.dir === 'in').pop();
+      if (li) await run(env, 'UPDATE chat_conv SET in_text=? WHERE id=?', clip(li.text, 200) || '[Ảnh]', id);
+      if (v === c.cho) return;
+      await run(env, 'UPDATE chat_conv SET cho=?, cho_at=?, cho_n=NULL, cho_k=0 WHERE id=?', v, Math.max(c.last_in || 0, c.wait_since), id);
+      if (v === 'dat') await baoDat(env);
+    } catch (e) { console.error('chat capCho', e && e.message); }
+  }
+  /** Khách đặt hàng mà chưa ai bấm Nhận / trả lời → báo khẩn người trực + quản lý, nhắc lại mỗi 10 phút trong giờ đầu, sau đó mỗi giờ (chỉ trong giờ mở cửa, tối đa 24 giờ) */
+  async function baoDat(env) {
+    const cfg = await cfgOf(env); if (!openNow(cfg)) return;
+    const L = await all(env, "SELECT * FROM chat_conv WHERE wait_since>0 AND st='open' AND cho='dat' AND cho_at>? AND COALESCE(nhan,0)<cho_at AND (cho_n IS NULL OR cho_n<=? OR (cho_k<=6 AND cho_n<=?)) LIMIT 5", now() - H24, now() - 3600e3 + 20000, now() - 600e3 + 20000);
+    if (!L.length) return;
+    const d = await duty(env), tc = await tcIn(env);
+    for (const c of L) {
+      const k = (c.cho_k || 0) + 1, u = await run(env, 'UPDATE chat_conv SET cho_n=?, cho_k=? WHERE id=? AND COALESCE(cho_n,0)=?', now(), k, c.id, c.cho_n || 0);
+      if (u && u.meta && u.meta.changes === 0) continue;   // lượt khác vừa báo
+      await clearNotif(env, c.id);
+      await notify(env, { kind: 'chat', title: DAT + (c.name || 'Khách ' + SRC[c.src]) + (k > 1 ? ' (nhắc lần ' + k + ')' : ''), body: '"' + clip(c.in_text || c.last_text, 140) + '"' + (c.phone ? '\nSĐT ' + c.phone : '') + '\nMở khách này, bấm Nhận rồi gọi hoặc nhắn lại ngay.',
+        url: '/#chat=' + c.id, staff: [...new Set([c.assignee, d].concat(tc).filter(Boolean))], admin: true, force: true, urgent: true });
+    }
+  }
+  /** Ai trả lời thì người đó giữ khách, trừ khi bạn khác đã tự nhận trước */
+  const nhanKhach = (env, id, who) => run(env, "UPDATE chat_conv SET assignee=?, nhan=?, giao=0 WHERE id=? AND (COALESCE(assignee,'')='' OR giao=1 OR assignee=?)", who, now(), id, who);
+  /** Giao khách đang chờ cho người trực hôm nay. Khách người trực hôm trước chưa xong thì chuyển tiếp; khách quản lý đang giữ (3 ngày), hoặc bạn khác tự bấm Nhận trong hôm nay, thì để nguyên */
+  async function giaoKhach(env) {
+    const d = await duty(env); if (!d) return;
+    const d0 = Date.parse(nowInfo_().date + 'T00:00:00+07:00'), ql = [ADMIN_SHOW].concat((await all(env, 'SELECT name FROM acct WHERE role>=2')).map(x => x.name)).filter(n => n !== d);
+    await run(env, "UPDATE chat_conv SET assignee=?, giao=1, nhan=NULL WHERE wait_since>0 AND st='open' AND COALESCE(assignee,'')<>? AND (COALESCE(assignee,'')='' OR (COALESCE(nhan,0)<? AND (giao=1 OR COALESCE(nhan,0)<? OR assignee NOT IN (" + ql.map(() => '?').join(',') + '))))', d, d, d0, now() - 3 * H24, ...ql);
   }
 
   /** Tin Fanpage / Zalo OA này là tin tự động (không phải nhân viên)? */
@@ -272,7 +319,7 @@ export function chatRoutes(H) {
     // 4.9.3: khách nhắn dồn dập → chờ 3 giây, chỉ tin mới nhất trả lời (AI đọc cả các tin trước); không còn bỏ qua tin
     const lastIn = async () => ((await first(env, "SELECT MAX(id) i FROM chat_msg WHERE conv=? AND dir='in'", c.id)) || {}).i;
     const mine = await lastIn();
-    await sleep(3000);
+    await sleep(Math.min(3000, Math.max(500, 3000 - (now() - (c.last_in || 0)))));   // 4.95.0: tin đọc từ hộp thư Fanpage đã cũ vài giây thì khỏi chờ thêm
     if ((await lastIn()) !== mine) return;
     c = await first(env, 'SELECT * FROM chat_conv WHERE id=?', c.id);
     try { st = JSON.parse(c.bot || '{}') || {}; } catch (e) {}
@@ -301,7 +348,8 @@ export function chatRoutes(H) {
           teach: dayCon(cfg.teach, now()), ex: await staffEx(env), min: tI.min, back, ot: st.ot || 0, chk: st.chk || 0, staff: trc, maps: cfg.maps, hotline: cfg.hotline, imgs,
           src: c.src, np: !!st.np && !o.known, posts: await postsOf(env), ad: st.ad || '', shown: st.shown || [], cache: dmxC(env), more: /^xem mẫu khác$/i.test(text.trim()),
           hs: hoSo(st, c, now()), nay: nayTxt(now()), dai, thay });
-        await aiLog(env, { c: c.id, q: text.slice(0, 80), hieu: a.need.hieu || '', pq: a.pq || '', n: a.src.length, err: a.err || '', ho: a.handoff ? 1 : 0, img: imgs.length, fix: a.fix.join(','), m: a.model || '' });
+        await aiLog(env, { c: c.id, q: text.slice(0, 80), hieu: a.need.hieu || '', pq: a.pq || '', n: a.src.length, err: a.err || '', ho: a.handoff ? 1 : 0, img: imgs.length, fix: a.fix.join(','), m: a.model || '', ms: now() - t0 });
+        if (!thay && (await lastIn()) !== mine && now() - t0 < 40000) return;   // khách vừa nhắn thêm trong lúc máy nghĩ: để lượt của tin mới trả lời 1 lần cho đủ ý
         if (a.np) st.np = 1;
         if (a.need.sp) st.sp = a.need.sp;
         if (thay && a.need.xong) return;   // khách chỉ cảm ơn, không chờ gì
@@ -338,10 +386,10 @@ export function chatRoutes(H) {
       await qInc(env, ['thay']);
     }
     if (r.ai) await qInc(env, r.handoff ? ['ai', 'ho'] : ['ai']);
-    if (r.handoff) await notify(env, { kind: 'chat', title: (c.name || 'Khách') + ' cần nhân viên: ' + (r.note || 'máy chưa chắc câu trả lời'), body: text.slice(0, 200), url: '/#chat=' + c.id,
+    if (r.handoff && ((await first(env, 'SELECT cho FROM chat_conv WHERE id=?', c.id)) || {}).cho !== 'dat') await notify(env, { kind: 'chat', title: (c.name || 'Khách') + ' cần nhân viên: ' + (r.note || 'máy chưa chắc câu trả lời'), body: text.slice(0, 200), url: '/#chat=' + c.id,
       staff: [...new Set([c.assignee || await duty(env)].concat(await tcIn(env)).filter(Boolean))], force: true, replace: true });
     await saveSt(env, c.id, r.st);
-    if (!r.msgs.length) return;
+    if (!r.msgs.length) return capCho(env, c.id);
     if (r.urgent) await notify(env, { kind: 'chat', title: 'KHẨN: ' + (c.name || 'Khách') + ' phàn nàn qua ' + SRC[c.src], body: text.slice(0, 200), url: '/#chat=' + c.id, staff: await tcIn(env), admin: true, force: true, urgent: true });
     // 4.10.0 chế độ "máy soạn, người gửi": trong giờ chỉ soạn sẵn, nhân viên gửi; quá draftMin phút chưa ai gửi thì cron tự gửi
     if (cfg.draft && !closed && r.ai && !r.urgent) {
@@ -351,6 +399,7 @@ export function chatRoutes(H) {
     }
     if (now() - t0 < 1200) await sleep(1200 + Math.random() * 800);   // 4.8.4: trả lời nhanh (1–2 giây); AI đã mất thời gian thì gửi luôn
     await sendBot(env, c, r.msgs, r.prods || []);
+    await capCho(env, c.id);   // máy trả lời trọn thì khách ra khỏi tab Chờ
   }
   /** Gửi các tin máy soạn (+ mẫu sản phẩm: ảnh + tên + link). Dừng nếu nhân viên đã vào. */
   async function sendBot(env, c, msgs, prods) {
@@ -684,7 +733,7 @@ export function chatRoutes(H) {
   /** 4.10.0: khách đã được trả lời / xong → xoá thẻ thông báo của khách đó (trừ tin khẩn) */
   async function clearNotif(env, id) {
     try {
-      const L = await all(env, "SELECT id FROM notifs WHERE kind='chat' AND urgent=0 AND url=?", '/#chat=' + id);
+      const L = await all(env, "SELECT id FROM notifs WHERE kind='chat' AND url=? AND (urgent=0 OR title LIKE ?)", '/#chat=' + id, DAT + '%');
       if (L.length) await env.DB.batch(L.flatMap(x => [env.DB.prepare('DELETE FROM nstat WHERE nid=?').bind(x.id), env.DB.prepare('DELETE FROM notifs WHERE id=?').bind(x.id)]));
     } catch (e) { console.error('chat clearNotif', e && e.message); }
   }
@@ -701,7 +750,7 @@ export function chatRoutes(H) {
     }
     if (o.auto) await run(env, "UPDATE chat_conv SET last_at=?, last_text=?, last_dir='out' WHERE id=?", t, clip(o.text, 200) || '[Ảnh]', c.id);   // tự trả lời: khách vẫn tính là đang chờ
     else {
-  await run(env, "UPDATE chat_conv SET last_at=?, last_text=?, last_dir='out', wait_since=NULL, r1=0, r2=0, unread=0 WHERE id=?", t, clip(o.text, 200) || '[Ảnh]', c.id);
+      await run(env, "UPDATE chat_conv SET last_at=?, last_text=?, last_dir='out', " + HET + ", unread=0 WHERE id=?", t, clip(o.text, 200) || '[Ảnh]', c.id);
       await clearNotif(env, c.id);
     }
   }
@@ -1006,8 +1055,8 @@ export function chatRoutes(H) {
   async function fbPoll(env, s) {
     if (!fbOn(s) || !s.fb.pageToken) return 0;
     const st = (await kvGet(env, POLL)) || {}, tok = encodeURIComponent(s.fb.pageToken);
-    if (st.lock && now() - st.lock < 50000) return 0;
-    let nIn = 0, ads = false;
+    if (st.lock && now() - st.lock < 50000) return -1;   // lượt khác đang đọc
+    let nIn = 0, ads = false; const viec = [];
     const since = (st.t || now() - 26 * 3600e3) - 120000;   // lần đầu: lấy lại tin bị lỡ 26 giờ qua; mỗi lần chồng 2 phút cho chắc
     st.lock = now(); await kvSet(env, POLL, st);
     try {
@@ -1043,30 +1092,48 @@ export function chatRoutes(H) {
           } catch (e) { console.error('fb poll ingest', e && e.message); }
         }
         if (lastIn && ads && !/"ad":/.test((lastIn.conv || {}).bot || '')) await adCtx(env, s, c);
-        if (lastIn) { nIn++; try { lastIn.conv = (await first(env, 'SELECT * FROM chat_conv WHERE id=?', lastIn.id)) || lastIn.conv; await onInbound(env, lastIn); } catch (e) { console.error('fb poll inbound', e && e.message); } }
+        if (lastIn) { nIn++; viec.push(lastIn); }
         maxT = Math.max(maxT, c.ut);
       }
       st.t = todo.length < list.length ? maxT : Math.max(maxT, now() - 60000);
       st.err = ''; st.at = now(); st.n = (st.n || 0) + todo.length;
     } catch (e) { st.err = String(e.message || e).slice(0, 200); st.at = now(); }
     st.lock = 0; await kvSet(env, POLL, st);
+    // 4.95.0: đọc xong nhả khoá ngay rồi máy mới trả lời, để lượt đọc 10 giây sau không phải đợi
+    await Promise.all(viec.map(async (r, i) => { try { if (!i || !(await trong(env, { r: { id: r.id, isNew: r.isNew, text: r.text, cmt: r.cmt } }))) await dap(env, r); } catch (e) { console.error('fb poll inbound', e && e.message); } }));
     return nIn;
   }
+  const dap = async (env, r) => { r.conv = (await first(env, 'SELECT * FROM chat_conv WHERE id=?', r.id)) || r.conv; if (r.conv) await onInbound(env, r); };
+  /** Gọi lại chính Worker này (binding TU) để việc đó có riêng 50 lần gọi; null = không có binding */
+  async function trong(env, b) {
+    const k = env.TU ? ((await kvGet(env, 'line_sec')) || {}).k : ''; if (!k) return null;
+    const r = await env.TU.fetch(new Request('https://trong/api/chat/trong', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Trong': k }, body: JSON.stringify(b) }));
+    if (!r.ok) throw new Error('chat trong ' + r.status);
+    return r.json();
+  }
+  /** Đọc hộp thư + trả lời ở lượt gọi riêng; không có binding thì làm tại chỗ */
+  async function fbDoc(env, s) { const x = await trong(env, {}); return x ? +x.n || 0 : fbPoll(env, s); }
   /** Lần cập nhật mới nhất của hộp thư (1 lần gọi Facebook, không đụng dữ liệu) */
   async function fbPeek(s) {
     const j = await fbJ(GV + '/' + s.fb.pageId + '/conversations?platform=messenger&fields=updated_time&limit=1&access_token=' + encodeURIComponent(s.fb.pageToken));
     return Date.parse(((j.data || [])[0] || {}).updated_time) || 0;
   }
-  /** 4.36.0: cron 1 phút/lần nhưng trong phút đó xem hộp thư thêm 3 lần (giây 15, 30, 45) → khách Facebook được trả lời nhanh hơn khi app Facebook chưa Live */
+  /* 4.95.0: xem hộp thư 10 giây/lần suốt phút (trước là 15 giây và nghỉ hẳn sau khi trả lời 1 khách, nên khách nhắn qua lại phải đợi tới phút sau) */
   async function fbQuick(env, s, t0, seen) {
     if (!fbOn(s)) return;
     const m = nowInfo_().min; if (m < 390 && m > 30) return;   // 00:30–06:30 không cần
-    for (const sec of [15, 30, 45]) {
+    const tach = !!env.TU, ps = [];
+    for (const sec of [10, 20, 30, 40, 50]) {
       const w = t0 + sec * 1000 - now(); if (w < 0) continue;
       await sleep(w);
-      try { const u = await fbPeek(s); if (u <= seen) continue; seen = u; if (await fbPoll(env, s)) return; }   // vừa trả lời 1 khách: để phút sau làm tiếp (giới hạn số lần gọi mỗi phút)
-      catch (e) { console.error('fb quick', e && e.message); return; }
+      try {
+        const u = await fbPeek(s); if (u <= seen) continue;
+        const cu = seen; seen = u;
+        const p = fbDoc(env, s).then(n => { if (n < 0) seen = cu; return n; }).catch(e => { seen = cu; console.error('fb quick', e && e.message); return 0; });
+        if (tach) ps.push(p); else if (await p) return;   // không tách lượt được: trả lời 1 khách rồi để phút sau (giới hạn số lần gọi)
+      } catch (e) { console.error('fb quick', e && e.message); break; }
     }
+    await Promise.all(ps);
   }
 
   /* 4.16.0: đọc bình luận Fanpage mỗi 2 phút (webhook feed cũng chỉ gửi bình luận của người có vai trò trong app).
@@ -1111,7 +1178,9 @@ export function chatRoutes(H) {
     if (!fbOn(s) && !s.zl.access) return;
     let seen = 0;
     try { if (fbOn(s)) seen = await fbPeek(s); } catch (e) {}
-    const r = await cronMain(env, s);
+    const chay = cronMain(env, s);
+    if (env.TU && seen) { await Promise.all([chay, fbQuick(env, s, t0, seen)]); return; }
+    const r = await chay;
     if (seen && !r.nIn && !r.de) await fbQuick(env, s, t0, seen);
   }
   async function cronMain(env, s) {
@@ -1121,7 +1190,7 @@ export function chatRoutes(H) {
       try { await zlRefresh(env, s); } catch (e) { console.error('zl refresh', e.message); }
     }
     try { await impStep(env); } catch (e) { console.error('chat imp', e.message); }
-    try { nIn = await fbPoll(env, s); } catch (e) { console.error('fb poll', e && e.message); }
+    try { nIn = Math.max(0, await fbDoc(env, s)); } catch (e) { console.error('fb poll', e && e.message); }
     try { await fbPosts(env, s); } catch (e) { console.error('fb posts', e && e.message); }
     if (!nIn) { try { de = await cronDe(env); } catch (e) { console.error('chat de', e && e.message); } }
     try { await fbCmtPoll(env, s); } catch (e) { console.error('fb cmt poll', e && e.message); }
@@ -1130,6 +1199,7 @@ export function chatRoutes(H) {
     await cols(env);
     try { await cronBot(env, cfg, t); } catch (e) { console.error('chat cronBot', e && e.message); }
     const openMs = Date.parse(t.date + 'T' + cfg.open + ':00+07:00');
+    try { await choCu(env); await giaoKhach(env); await baoDat(env); } catch (e) { console.error('chat cho', e && e.message); }
     const wait = await all(env, "SELECT * FROM chat_conv WHERE wait_since IS NOT NULL AND st='open' AND wait_since>? ORDER BY wait_since", now() - D7);
     if (!wait.length) await env.DB.prepare("DELETE FROM notifs WHERE kind='chat' AND urgent=0 AND url='/#chat'").run().catch(() => {});   // 4.10.0: hết khách chờ → bỏ thẻ tổng
     // sáng: báo khách nhắn ngoài giờ đang chờ
@@ -1138,11 +1208,12 @@ export function chatRoutes(H) {
       const night = wait.filter(c => c.wait_since < openMs);
       if (night.length) {
         const staff = [...new Set([await duty(env)].concat(await tcIn(env)).filter(Boolean))];
-        await notify(env, { kind: 'chat', title: night.length + ' khách nhắn ngoài giờ đang chờ', body: night.slice(0, 6).map(c => (c.name || 'Khách') + ' (' + SRC[c.src] + ')').join(', '), url: '/#chat', staff, force: true, replace: true });
+        await notify(env, { kind: 'chat', title: night.length + ' khách đang chờ từ hôm trước', body: xepCho(night, cfg.fbTag, now()).slice(0, 6).map(c => (c.name || 'Khách') + ': ' + (TEN_CHO[c.cho] || 'Chờ').toLowerCase()).join('\n'), url: '/#chat', staff, force: true, replace: true });
       }
     }
     const r1 = [], r2 = [];
     for (const c of wait) {
+      if (c.cho === 'dat' && (c.cho_at || 0) > now() - H24) continue;   // đơn đặt hàng có tin khẩn riêng
       const w = now() - Math.max(c.wait_since, openMs);
       if (!c.r1 && w >= cfg.r1 * 60000) r1.push(c);
       if (!c.r2 && w >= cfg.r2 * 60000) r2.push(c);
@@ -1171,6 +1242,9 @@ export function chatRoutes(H) {
     }
     return { nIn, de };
   }
+
+  /** Khách đang chờ từ trước bản 4.95.0 chưa có lý do → xét dần, 5 khách mỗi phút */
+  async function choCu(env) { for (const c of await all(env, "SELECT id FROM chat_conv WHERE wait_since>0 AND st='open' AND cho IS NULL ORDER BY wait_since DESC LIMIT 5")) await capCho(env, c.id); }
 
   /** 4.38.0: khách xem giá xong im → hôm sau hỏi lại đúng 1 câu, mời ghé xem máy (Facebook sắp hết 24 giờ thì hỏi tối cùng ngày) */
   async function hoiLai(env, cfg, t) {
@@ -1218,11 +1292,11 @@ export function chatRoutes(H) {
     // chuyển nhân viên quá 10 phút chưa ai trả lời
     for (const c of await all(env, "SELECT * FROM chat_conv WHERE wait_since>0 AND st='open' AND bot LIKE '%\"why\":\"ai\"%' LIMIT 30")) {
       let st = {}; try { st = JSON.parse(c.bot || '{}'); } catch (e) {}
-      if (!st.ho || st.ho2 || now() - st.ho < 10 * 60000 || now() - st.ho > 3 * 3600e3) continue;
+      if (!st.ho || st.ho2 || c.cho === 'dat' && (c.nhan || 0) >= (c.cho_at || 0) || now() - st.ho < 10 * 60000 || now() - st.ho > 3 * 3600e3) continue;
       st.ho2 = now(); await run(env, 'UPDATE chat_conv SET bot=? WHERE id=?', JSON.stringify(st), c.id);
       const x = c.xung === 'chi' ? 'chị' : c.xung === 'anh' ? 'anh' : 'mình';
       try { await sendOut(env, c, { text: 'Dạ em xin lỗi đã để ' + x + ' chờ lâu ạ. Em đã nhắc lại nhân viên bán hàng nhắn ' + x + ' ngay, ' + x + ' đợi em thêm chút nha.', by: 'Tự động', auto: true }); } catch (e) {}
-      await notify(env, { kind: 'chat', title: (c.name || 'Khách') + ' chờ nhân viên đã 10 phút', body: c.sum || c.last_text || '', url: '/#chat=' + c.id,
+      if (c.cho !== 'dat') await notify(env, { kind: 'chat', title: (c.name || 'Khách') + ' chờ nhân viên đã 10 phút', body: c.sum || c.last_text || '', url: '/#chat=' + c.id,
         staff: [...new Set([c.assignee || await duty(env)].concat(await tcIn(env)).filter(Boolean))], force: true });
     }
     // 4.36.0 khách im sau câu hỏi / mẫu máy gửi: nhắn lại 1 lần sau 3 giờ (trong giờ mở cửa, còn hạn 24 giờ; nhân viên đã vào, đang chờ báo giá thì thôi)
@@ -1293,7 +1367,7 @@ export function chatRoutes(H) {
 
   /* ---------------- trang ---------------- */
   const convOut = c => { const b = stOf(c); return ({ id: c.id, src: c.src, name: c.name || '', av: c.avatar || '', at: c.last_at, text: isSys(c.last_text) ? '' : c.last_text || '', dir: c.last_dir || '', lastIn: c.last_in || 0,
-    wait: c.wait_since || 0, unread: c.unread || 0, who: c.assignee || '', st: c.st, note: c.note || '', phone: c.phone || '',
+    wait: c.wait_since || 0, cho: c.wait_since ? c.cho || 'cho' : '', itx: c.in_text || '', nhan: c.nhan || 0, unread: c.unread || 0, who: c.assignee || '', st: c.st, note: c.note || '', phone: c.phone || '',
     xung: c.xung || '', xungM: !!c.xung_m, nick: c.nick || '', bot: /"stop"/.test(c.bot || '') ? 'off' : c.bot ? 'on' : '', tag: c.tag || '', lead: !!c.lead, cmt: !!c.cmt,
     sum: c.sum || '', draft: (() => { try { return c.draft ? JSON.parse(c.draft) : null; } catch (e) { return null; } })(),
     hs: hoSo(b, null, now(), true), bg: b.bg && now() - b.bg.at < 2 * H24 ? { at: b.bg.at, m: b.bg.m || [], ns: b.bg.ns || '' } : null, cards: (b.cards || []).slice(0, 5) }); };
@@ -1326,9 +1400,15 @@ export function chatRoutes(H) {
 
   return {
     _canUse: canUse,
+    /** Chỉ Worker này tự gọi (fbDoc): đọc hộp thư Fanpage + máy trả lời ở lượt riêng */
+    'POST /api/chat/trong': async (env, req) => {
+      const k = ((await kvGet(env, 'line_sec')) || {}).k; if (!k || req.headers.get('X-Trong') !== k) fail(403, 'Sai mã.');
+      const b = await body(req); if (b.r) { await dap(env, b.r); return { n: 1 }; }
+      return { n: await fbPoll(env, await secOf(env)) };
+    },
     /** Số khách đang chờ trả lời, cho bảng Cuối ca của Leader ngày (null = chưa kết nối kênh nào) */
     _duty: duty,
-    _cho: async env => { const s = await secOf(env); if (!fbOn(s) && !zlOn(s)) return null; return ((await first(env, "SELECT COUNT(*) n FROM chat_conv WHERE wait_since>0 AND st='open' AND last_at>?", now() - 30 * 864e5)) || {}).n || 0; },
+    _cho: async env => { const s = await secOf(env); if (!fbOn(s) && !zlOn(s)) return null; return ((await first(env, 'SELECT COUNT(*) n FROM chat_conv WHERE ' + choSql(now()))) || {}).n || 0; },
     /** Thử hỏi máy (AI): { q, x } → câu máy sẽ trả lời, không gửi cho ai */
     'POST /api/chat/ai/test': async (env, req) => {
       await session(env, req, 2);
@@ -1365,22 +1445,24 @@ export function chatRoutes(H) {
     'GET /api/chat/badge': async (env, req) => {
       const s = await session(env, req);
       if (!(await canUse(env, s))) return { on: false };
-      const r = await first(env, "SELECT (SELECT COUNT(*) FROM chat_conv WHERE wait_since>0 AND st='open' AND last_at>?1) w, (SELECT COUNT(*) FROM chat_conv WHERE unread>0 AND last_at>?1) u, (SELECT MIN(wait_since) FROM chat_conv WHERE wait_since>0 AND st='open' AND last_at>?1) old", now() - 30 * 864e5);
+      const r = await first(env, "SELECT COUNT(*) w, MIN(wait_since) old, SUM(cho='dat') dat FROM chat_conv WHERE " + choSql(now()));
       const sec = await secOf(env);
       const cfg = await cfgOf(env);
-      return { on: true, conn: fbOn(sec) || zlOn(sec), wait: (r && r.w) || 0, unread: (r && r.u) || 0, old: (r && r.old) || 0, adm: s.level >= 2, open: cfg.open, close: cfg.close };
+      return { on: true, conn: fbOn(sec) || zlOn(sec), wait: (r && r.w) || 0, dat: (r && r.dat) || 0, old: (r && r.old) || 0, adm: s.level >= 2, open: cfg.open, close: cfg.close };
     },
     'GET /api/chat': async (env, req, url) => {
       const s = await access(env, req), f = url.searchParams.get('f') || 'all', q = clip(url.searchParams.get('q'), 60); await cols(env);
       let sql = 'SELECT * FROM chat_conv WHERE 1=1', a = [];
-      if (f === 'wait') sql += " AND wait_since IS NOT NULL AND st='open'";
+      if (f === 'wait') sql += ' AND ' + choSql(now());
       else if (f === 'mine') { sql += ' AND assignee=?'; a.push(byName(s)); }
       else if (f === 'done') sql += " AND st='done'";
       else if (TAGS[f]) { sql += ' AND tag=?'; a.push(f); }
       if (q) { sql += ' AND (name LIKE ? OR phone LIKE ? OR last_text LIKE ?)'; a.push('%' + q + '%', '%' + q + '%', '%' + q + '%'); }
-      const rows = await all(env, sql + ' ORDER BY last_at DESC LIMIT 100', ...a);
-      const sec = await secOf(env), cfg = await cfgOf(env);
-      return { items: rows.map(convOut), tags: TAGS, me: byName(s), duty: await duty(env), adm: s.level >= 2, conn: { fb: fbOn(sec), zl: zlOn(sec) }, tpl: cfg.tpl, fbTag: !!cfg.fbTag, dmin: cfg.draftMin || 3, now: now() };
+      let rows = await all(env, sql + ' ORDER BY last_at DESC LIMIT 100', ...a);
+      const sec = await secOf(env), cfg = await cfgOf(env), t = now();
+      if (f === 'wait') rows = xepCho(rows, cfg.fbTag, t);
+      else if (f === 'mine') { const w = c => c.wait_since && c.st === 'open'; rows = xepCho(rows.filter(w), cfg.fbTag, t).concat(rows.filter(c => !w(c))); }   // khách đang chờ lên trước
+      return { items: rows.map(c => Object.assign(convOut(c), c.wait_since ? conHan(c, cfg.fbTag, t) : {})), ten: TEN_CHO, tags: TAGS, me: byName(s), duty: await duty(env), adm: s.level >= 2, conn: { fb: fbOn(sec), zl: zlOn(sec) }, tpl: cfg.tpl, fbTag: !!cfg.fbTag, dmin: cfg.draftMin || 3, now: now() };
     },
     /** Tin của 1 khách. after = id cuối đã có (lấy tin mới) · before = lấy tin cũ hơn · seen=1 đánh dấu đã đọc */
     'GET /api/chat/m': async (env, req, url) => {
@@ -1390,7 +1472,7 @@ export function chatRoutes(H) {
       let rows;
       if (after) rows = await all(env, 'SELECT * FROM chat_msg WHERE conv=? AND id>? ORDER BY id LIMIT 200', c.id, after);
       else rows = (await all(env, 'SELECT * FROM chat_msg WHERE conv=? AND id<? ORDER BY id DESC LIMIT 60', c.id, before || 9e15)).reverse();
-      if ((!c.name || !c.avatar) && !after && (!PTRY[c.id] || PTRY[c.id] < now() - (c.name ? 6 * 3600e3 : 600e3))) { PTRY[c.id] = now(); const n = await profile(env, c); if (n) c.name = n, c.avatar = (await getConv(env, c.id)).avatar; }   // chưa có tên → thử lại 10 phút/lần; chưa có ảnh (Facebook chưa duyệt quyền xem hồ sơ) → 6 giờ/lần
+      if ((!c.name || !c.avatar) && !after && !url.searchParams.get('pre') && (!PTRY[c.id] || PTRY[c.id] < now() - (c.name ? 6 * 3600e3 : 600e3))) { PTRY[c.id] = now(); const n = await profile(env, c); if (n) c.name = n, c.avatar = (await getConv(env, c.id)).avatar; }   // chưa có tên → thử lại 10 phút/lần; chưa có ảnh (Facebook chưa duyệt quyền xem hồ sơ) → 6 giờ/lần
       if (url.searchParams.get('seen') && c.unread) { await run(env, 'UPDATE chat_conv SET unread=0 WHERE id=?', c.id); c.unread = 0; }
       return { conv: convOut(c), msgs: rows.filter(m => !isSys(m.text) && !(m.dir === 'out' && !m.text && (m.att || '[]') === '[]')).map(msgOut), more: !after && rows.length === 60, now: now() };
     },
@@ -1463,7 +1545,7 @@ export function chatRoutes(H) {
       await cols(env); await botStop(env, c.id, text, now());   // nhân viên vào trả lời → máy dừng
       if (c.draft) { await run(env, 'UPDATE chat_conv SET draft=NULL WHERE id=?', c.id); if (b.fromDraft) await qInc(env, ['dused']); }
       await sendOut(env, c, { text, img: b.img || '', by: byName(s) });
-      if (!c.assignee) await run(env, 'UPDATE chat_conv SET assignee=? WHERE id=?', byName(s), c.id);
+      await nhanKhach(env, c.id, byName(s));
       return { ok: true, id: c.id };
     },
     /** Báo giá 1 chạm (4.38.0): nhân viên nhập số, máy viết câu. { id, items:[{ten, gia}], ghi, xem:1 = chỉ xem trước }. Máy không dừng sau khi báo giá. */
@@ -1479,7 +1561,7 @@ export function chatRoutes(H) {
       st.qt = { at: now(), m: co.map(i => i.ten) };
       for (const k of ['bg', 'qf', 'hp', 'hpAt']) delete st[k];
       if (st.why === 'ai') for (const k of ['why', 'stop', 'ho', 'ho2']) delete st[k];   // đã có giá → máy tư vấn tiếp; nhân viên đã tự vào thì vẫn để nhân viên
-      await run(env, 'UPDATE chat_conv SET bot=?, draft=NULL, assignee=COALESCE(assignee,?) WHERE id=?', JSON.stringify(st), byName(s), c.id);
+      await run(env, 'UPDATE chat_conv SET bot=?, draft=NULL WHERE id=?', JSON.stringify(st), c.id); await nhanKhach(env, c.id, byName(s));
       await giaLuu(env, co, byName(s)); await qInc(env, ['bg']);
       return { ok: true, id: c.id, conv: convOut(await getConv(env, c.id)) };
     },
@@ -1504,9 +1586,9 @@ export function chatRoutes(H) {
     /** a: take (tôi nhận) · free (bỏ nhận) · done (xong) · open (mở lại) · note {note, phone} */
     'POST /api/chat/act': async (env, req) => {
       const s = await access(env, req), b = await body(req); await cols(env); const c = await getConv(env, b.id);
-      if (b.a === 'take') await run(env, 'UPDATE chat_conv SET assignee=? WHERE id=?', byName(s), c.id);
-      else if (b.a === 'free') await run(env, 'UPDATE chat_conv SET assignee=NULL WHERE id=?', c.id);
-      else if (b.a === 'done') { await run(env, "UPDATE chat_conv SET st='done', wait_since=NULL, unread=0 WHERE id=?", c.id); await clearNotif(env, c.id); }
+      if (b.a === 'take') { await run(env, 'UPDATE chat_conv SET assignee=?, nhan=?, giao=0 WHERE id=?', byName(s), now(), c.id); await clearNotif(env, c.id); }
+      else if (b.a === 'free') await run(env, 'UPDATE chat_conv SET assignee=NULL, nhan=NULL, giao=0 WHERE id=?', c.id);
+      else if (b.a === 'done') { await run(env, "UPDATE chat_conv SET st='done', " + HET + ", unread=0 WHERE id=?", c.id); await clearNotif(env, c.id); }
       else if (b.a === 'open') await run(env, "UPDATE chat_conv SET st='open' WHERE id=?", c.id);
       else if (b.a === 'note') {
         await run(env, 'UPDATE chat_conv SET note=?, phone=? WHERE id=?', clip(b.note, 500), clip(b.phone, 20).replace(/[^\d+ ]/g, ''), c.id);
@@ -1519,7 +1601,7 @@ export function chatRoutes(H) {
       else if (b.a === 'tag') {
         const t = TAGS[b.tag] ? b.tag : '';
         await run(env, 'UPDATE chat_conv SET tag=?, tag_at=?, care=NULL WHERE id=?', t || null, t ? now() : null, c.id);
-        if (t === 'chot' || t === 'ko') { await run(env, "UPDATE chat_conv SET st='done', wait_since=NULL, unread=0 WHERE id=?", c.id); await clearNotif(env, c.id); }
+        if (t === 'chot' || t === 'ko') { await run(env, "UPDATE chat_conv SET st='done', " + HET + ", unread=0 WHERE id=?", c.id); await clearNotif(env, c.id); }
       }
       else if (b.a === 'rate') {   // 👍/👎 câu máy trả lời; 👎 kèm câu đúng → thêm vào "Dạy máy"
         const m = await first(env, "SELECT id,text,rate FROM chat_msg WHERE id=? AND conv=? AND by_='Tự động'", +b.mid || 0, c.id);
