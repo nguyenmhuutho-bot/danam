@@ -1,6 +1,7 @@
 // 📅 LỊCH LÀM VIỆC (19/12): NV siêu thị đăng ký bận · PG chọn ca (rule sáng/tối phải có người) · lịch chính thức từ MWG (Tampermonkey).
 // Tuần = T2 → CN (week = ngày thứ 2). NV khoá 08:00 thứ 6 tuần trước · PG khoá 08:00 Chủ nhật tuần trước.
 import { TU_CHAY } from './mwgtu.js';
+import { MENU } from './mwgmenu.js';
 import { nowInfo_, addDays_, Ctx, isoDow_ } from './gas/core.js';
 import * as google from './google.js';
 import { lopCa } from './roster.js';
@@ -220,7 +221,7 @@ export function lichRoutes(H) {
     return `// ==UserScript==
 // @name         Gửi lịch MWG lên app 58250
 // @namespace    dmx58250
-// @version      1.7
+// @version      1.8
 // @description  Trang Quản lý phân ca: điền lịch đã duyệt trong app 58250, chọn ca Kho, Thu ngân, gửi bảng ca lên app; tự chạy khi bấm Cập nhật lên MWG trong app.
 // @updateURL    ${origin}/api/lich/s/${k}/mwg.user.js
 // @downloadURL  ${origin}/api/lich/s/${k}/mwg.user.js
@@ -261,7 +262,7 @@ export function lichRoutes(H) {
       method: 'POST', url: API, headers: { 'Content-Type': 'application/json', 'X-Lich-Key': KEY },
       data: JSON.stringify({ people }),
       onload: r => { let j = {}; try { j = JSON.parse(r.responseText); } catch (e) {}
-        btn.disabled = false; btn.textContent = 'Gửi lên app 58250';
+        if (!j.error) btn.xong = 'Đã gửi ' + j.people + ' người, ' + j.days + ' ngày'; btn.disabled = false; btn.textContent = 'Gửi lên app 58250';
         alert(j.error ? '⚠️ ' + j.error : '✅ Đã gửi ' + j.people + ' người, ' + j.days + ' ngày (' + j.range + ') lên app.' + (j.unmatched && j.unmatched.length ? '\\nChưa ghép được tên app: ' + j.unmatched.join(', ') : '')); },
       onerror: () => { btn.disabled = false; btn.textContent = 'Gửi lên app 58250'; alert('⚠️ Không gửi được, kiểm tra mạng.'); }
     });
@@ -329,7 +330,7 @@ export function lichRoutes(H) {
       }));
       const ghi = (vang.size ? '\\nKhông thấy trong bảng: mã ' + [...vang].join(', ') + '.' : '') + (khoa.length ? '\\nTrang khoá ' + khoa.length + ' ô nên không sửa được.' : '') + chua;
       if (T && (vang.size || khoa.length)) throw new Error('Chưa sửa gì.' + ghi.replace(/\\n/g, ' '));
-      if (!V.length) { if (T) return 0; alert('Bảng đã giống lịch trong app, không cần sửa ô nào.' + ghi); return; }
+      if (!V.length) { if (T) return 0; btn.xong = 'Bảng đã giống lịch trong app'; alert('Bảng đã giống lịch trong app, không cần sửa ô nào.' + ghi); return; }
       if (T) T.mau = (oCa(V[0].u, V[0].d, V[0].c) || {}).parentElement;
       if (!T && !confirm('Điền lịch từ app cho ' + ds.length + ' ngày (' + dm(ds[0]) + ' đến ' + dm(ds[ds.length - 1]) + ')?\\nSẽ sửa ' + V.length + ' ô. Nút này không tự lưu, bạn xem lại rồi tự bấm Cập nhật.' + ghi)) return;
       // thử trên ô đầu tiên để biết trang nhận gõ số hay bấm vào ô; không cách nào được thì dừng, chưa sửa gì thêm
@@ -340,7 +341,8 @@ export function lichRoutes(H) {
       const sai = V.filter(x => co(oCa(x.u, x.d, x.c)) !== x.on).length;   // đọc lại cả bảng lần cuối
       const nl = nutLuu(), im = nl && nl.disabled;   // điền xong mà nút Cập nhật vẫn mờ = trang chưa ghi nhận
       if (T) { if (sai || hong.length) throw new Error('Còn ' + Math.max(sai, hong.length) + ' ô ca chưa điền được.'); return V.length; }
-      alert(im ? 'Các ô đã hiện số nhưng nút Cập nhật vẫn mờ, trang chưa ghi nhận. Chụp màn hình gửi lại để sửa, rồi tải lại trang.' : sai || hong.length ? 'Còn ' + Math.max(sai, hong.length) + ' ô chưa điền được. Bấm nút này lần nữa để điền tiếp, vẫn còn thì đừng bấm Cập nhật và báo lại.' : 'Đã điền xong ' + V.length + ' ô, khớp với lịch trong app.\\nXem lại bảng rồi bấm Cập nhật. Lưu xong bấm tiếp nút 2.' + ghi);
+      if (!im && !sai && !hong.length) btn.xong = 'Đã điền ' + V.length + ' ô, nhớ bấm Cập nhật';
+      alert(im ? 'Các ô đã hiện số nhưng nút Cập nhật vẫn mờ, trang chưa ghi nhận. Chụp màn hình gửi lại để sửa, rồi tải lại trang.' : sai || hong.length ? 'Còn ' + Math.max(sai, hong.length) + ' ô chưa điền được. Bấm nút này lần nữa để điền tiếp, vẫn còn thì đừng bấm Cập nhật và báo lại.' : 'Đã điền xong ' + V.length + ' ô, khớp với lịch trong app.\\nXem lại bảng rồi bấm Cập nhật. Lưu xong làm tiếp bước 2.' + ghi);
     } catch (e) { if (T) throw e; alert(e.message); } finally { btn.disabled = false; btn.textContent = nhan; }
   }
   /* ---------- 1.3: chọn ca Kho (nam) và Thu ngân (2 nữ mỗi ngày). KHÔNG tự bấm Cập nhật. ---------- */
@@ -398,7 +400,7 @@ export function lichRoutes(H) {
       });
       if (!DS.length) throw new Error('Các ngày đang hiện đã qua hết. Chọn Từ ngày khác rồi bấm Xem.');
       if (T) { T.V = V; if (thieu.length) T.ghi.push('Không đủ 2 nữ thu ngân: ' + thieu.join(', ') + '.'); T.mau = V.length ? (oVt(V[0].u, V[0].d, V[0].c) || {}).td : null; }
-      if (!V.length) { if (T) return 0; alert('Các ô cần chọn đã có ' + mauTen + ' hết, không phải làm gì.'); return; }
+      if (!V.length) { if (T) return 0; btn.xong = 'Đã chọn đủ, không phải làm gì'; alert('Các ô cần chọn đã có ' + mauTen + ' hết, không phải làm gì.'); return; }
       if (!T && !confirm((k === 'kho' ? 'Chọn vị trí Kho cho nhân viên nam' : 'Chọn Thu ngân, mỗi ngày 2 nữ (ưu tiên ca đúp, rồi ca tối)') + ', ' + V.length + ' ô?\\n\\n' + DS.join('\\n') + (thieu.length ? '\\n\\nKhông đủ 2 nữ: ' + thieu.join(', ') + '.' : '') + '\\n\\nNút này không tự lưu, bạn xem lại rồi tự bấm ' + tenNut(k) + '.')) return;
       let cach = ''; btn.textContent = 'Đang thử…';   // thử 1 ô: có lên đúng màu mới làm tiếp
       for (const c of Object.keys(VT)) { const o = oVt(V[0].u, V[0].d, V[0].c), h = o && o.td.outerHTML; if (await doiVt(V[0], k, c)) { cach = c; break; } const y = oVt(V[0].u, V[0].d, V[0].c); if (y && h !== y.td.outerHTML) break; }
@@ -408,21 +410,11 @@ export function lichRoutes(H) {
       let hong = 0; for (let n = 1; n < V.length; n++) { const san = mau((oVt(V[n].u, V[n].d, V[n].c) || {}).td)[k]; if (!(await doiVt(V[n], k, cach))) hong++; else if (k === 'tn' && !san) await choHet(V[n], V, k); if (n % 5 === 0) btn.textContent = 'Đang chọn ' + n + '/' + V.length; if (hong > 8) break; if (T && T.dung()) throw new Error('Đã dừng theo lệnh trên app.'); }
       const sai = V.filter(x => !mau((oVt(x.u, x.d, x.c) || {}).td)[k]).length;
       if (T) { if (sai) throw new Error('Còn ' + sai + ' ô chưa lên ' + mauTen + '.'); return V.length; }
-      alert(sai ? 'Còn ' + sai + ' ô chưa lên ' + mauTen + '. Bấm nút này lần nữa để làm tiếp, vẫn còn thì đừng bấm Cập nhật và báo lại.' : 'Đã chọn xong ' + V.length + ' ô, đều lên ' + mauTen + '.\\nXem lại rồi bấm ' + tenNut(k) + '. ' + (k === 'kho' ? 'Lưu xong bấm tiếp nút 3.' : 'Lưu xong bấm "Gửi lên app 58250" để nhân viên thấy lịch.'));
+      if (!sai) btn.xong = 'Đã chọn ' + V.length + ' ô, nhớ bấm lưu';
+      alert(sai ? 'Còn ' + sai + ' ô chưa lên ' + mauTen + '. Bấm nút này lần nữa để làm tiếp, vẫn còn thì đừng bấm Cập nhật và báo lại.' : 'Đã chọn xong ' + V.length + ' ô, đều lên ' + mauTen + '.\\nXem lại rồi bấm ' + tenNut(k) + '. ' + (k === 'kho' ? 'Lưu xong làm tiếp bước 3.' : 'Lưu xong bấm "Gửi lên app 58250" để nhân viên thấy lịch.'));
     } catch (e) { if (T) throw e; alert(e.message); } finally { btn.disabled = false; btn.textContent = nhan; }
   }
-  function addBtn() {
-    if (document.getElementById('dmx58250btn')) return;
-    const h = document.createElement('div'); h.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:99999;display:flex;flex-direction:column;gap:8px';
-    const nut = (id, t, vang, f) => { const b = document.createElement('button'); b.id = id; b.textContent = t; b.style.cssText = 'padding:11px 16px;border:0;border-radius:14px;font:700 14px system-ui;text-align:left;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer;' + (vang ? 'background:#F5C330;color:#0B1B3F' : 'background:#0B1B3F;color:#fff'); b.onclick = () => f(b); h.appendChild(b); };
-    nut('dmx58250dien', '1. Điền lịch từ app', 1, dien);
-    nut('dmx58250kho', '2. Kho: nhân viên nam', 1, b => viTri(b, 'kho'));
-    nut('dmx58250tn', '3. Thu ngân: 2 nữ mỗi ngày', 1, b => viTri(b, 'tn'));
-    nut('dmx58250btn', 'Gửi lên app 58250', 0, send);
-    document.body.appendChild(h);
-  }
-  setInterval(addBtn, 1500);
-${TU_CHAY}})();
+${MENU}${TU_CHAY}})();
 `;
   }
 
