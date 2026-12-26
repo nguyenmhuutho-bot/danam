@@ -6,7 +6,7 @@ const PUB = new URL('../../public/', import.meta.url).pathname; const w = {}; ne
 const L = w.HD5BAI.filter(x => x.v.includes(vai) && (!loc || loc.split(',').includes(x.k))).map(x => x.k), b = await chromium.launch();
 async function chay(L) {
   const c = await b.newContext({ viewport: { width: W, height: HH }, isMobile: true, hasTouch: true, serviceWorkers: 'block', deviceScaleFactor: 3, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1' }), p = await c.newPage();
-  await c.addInitScript(t => { if (!localStorage.getItem('tok')) { localStorage.setItem('tok', t); localStorage.setItem('coach3', '1'); localStorage.setItem('hd1', '1'); sessionStorage.setItem('pwLater', '1'); } }, vai === 'nv' ? 'TOKNV' : 'TOKPG');
+  await c.addInitScript(t => { if (!localStorage.getItem('tok')) { localStorage.setItem('tok', t); localStorage.setItem('coach3', '1'); localStorage.setItem('hd1', '1'); sessionStorage.setItem('pwLater', '1'); } }, { nv: 'TOKNV', pg: 'TOKPG', ld: 'TOKLD' }[vai]);
   await c.addInitScript(() => { navigator.share = () => Promise.resolve(); navigator.canShare = () => true; });
   await p.goto(U); await p.waitForTimeout(900); await p.reload().catch(() => {}); await p.waitForFunction(() => window.ME && window.APP3 && typeof S !== 'undefined' && S.state, null, { timeout: 30000 }); await p.waitForTimeout(600);
   await p.evaluate(() => document.querySelectorAll('.urg').forEach(x => x.remove())); await p.addScriptTag({ url: '/hd.js?v=anh' }); await p.evaluate(() => HD5._t.bai());
