@@ -30,7 +30,7 @@ function hinh(f, m, a, dx) { const i = IM[f], [X, Y] = toa(m, 0, 0); x.globalAlp
 function nen() { const g = x.createLinearGradient(0, 0, W * .6, HH); g.addColorStop(0, '#132A5E'); g.addColorStop(1, '#081430'); x.fillStyle = g; x.fillRect(0, 0, W, HH); }
 function dau(s) {   // tên mục + tiến độ
   x.textBaseline = 'middle'; x.font = F(800, 46); x.fillStyle = '#fff'; x.fillText(s.muc, 60, 82);
-  x.font = F(600, 32); x.fillStyle = '#A9B9DC'; const t = (s.i + 1) + '/' + s.n; x.fillText(t, W - 60 - x.measureText(t).width, 84);
+  x.font = F(600, 32); x.fillStyle = '#A9B9DC'; const t = s.n > 1 ? (s.i + 1) + '/' + s.n : ''; x.fillText(t, W - 60 - x.measureText(t).width, 84);
   const g = 10, w = (W - 120 - g * (s.n - 1)) / s.n; for (let i = 0; i < s.n; i++) { rr(60 + i * (w + g), 130, w, 8, 4); x.fillStyle = 'rgba(255,255,255,.2)'; x.fill(); if (i < s.i) { x.fillStyle = GOLD; x.fill(); } if (i === s.i) { rr(60 + i * (w + g), 130, Math.max(8, w * V.tm), 8, 4); x.fillStyle = GOLD; x.fill(); } }
 }
 function canh(s, p, t) {
@@ -55,20 +55,30 @@ function canh(s, p, t) {
   }
   x.restore(); dau(s);
 }
-function the(s, t) {   // thẻ mở đầu, đầu mục, ghi nhớ
-  nen(); const e = ra(t / .5); x.textBaseline = 'middle'; x.save(); x.globalAlpha = .5; x.fillStyle = 'rgba(245,195,48,.13)'; x.beginPath(); x.arc(W + 40, 120, 420 * (.9 + .1 * e), 0, 7); x.fill(); x.restore();
+/** Bìa: hiện thẳng màn của chức năng + tên to, mỗi clip 1 màu, khung hình đầu tiên đã đủ (không mờ dần) để nhìn ảnh bìa là biết clip nào */
+const nenM = m => { const g = x.createLinearGradient(0, 0, W * .5, HH); g.addColorStop(0, m[0]); g.addColorStop(1, m[1]); x.fillStyle = g; x.fillRect(0, 0, W, HH); };
+function bia(s, t) {
+  nenM(s.mau); x.textBaseline = 'middle'; x.textAlign = 'center'; x.font = F(700, 42); const v = s.vai, w = x.measureText(v).width + 64; rr((W - w) / 2, 64, w, 76, 38); x.fillStyle = 'rgba(255,255,255,.2)'; x.fill(); x.fillStyle = '#fff'; x.fillText(v, W / 2, 103);
+  const T = s.ten.toUpperCase(); let z = 150; for (x.font = F(800, z); x.measureText(T).width > W - 100; ) x.font = F(800, z -= 4); x.fillText(T, W / 2, 276); x.textAlign = 'left';
+  const k = 1 + .015 * Math.sin(t * 2.2), pw = 580 * k, z1 = pw / 390, ph = 800 * z1, X = (W - pw) / 2, Y = 402 + (1190 - ph) / 2;
+  x.save(); x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 50; x.shadowOffsetY = 18; rr(X - 12, Y - 12, pw + 24, ph + 24, 58); x.fillStyle = '#05070D'; x.fill(); x.restore();
+  x.save(); rr(X, Y, pw, ph, 48); x.clip(); x.drawImage(IM[s.f], X, Y, pw, ph); x.restore();
+}
+function the(s, t) {   // đầu mục, ghi nhớ
+  if (s.k === 'mo') return bia(s, t);
+  if (s.mau) nenM(s.mau); else nen(); const e = ra(t / .5); x.textBaseline = 'middle'; x.save(); x.globalAlpha = .5; x.fillStyle = 'rgba(245,195,48,.13)'; x.beginPath(); x.arc(W + 40, 120, 420 * (.9 + .1 * e), 0, 7); x.fill(); x.restore();
   const chu = (tx, y, f, col, a, dx) => { x.save(); x.globalAlpha = a; x.font = f; x.fillStyle = col; x.fillText(tx, 90 + (1 - a) * -40 + (dx || 0), y); x.restore(); };
   if (s.k === 'the') { x.save(); x.globalAlpha = e; x.font = F(800, 420); x.fillStyle = GOLD; x.fillText(String(s.i + 1), 74 - (1 - e) * 60, 760); x.restore(); let z = 104; x.font = F(800, z); while (x.measureText(s.ten).width > W - 170) x.font = F(800, z -= 4); chu(s.ten, 1040, F(800, z), '#fff', ra((t - .12) / .5)); return; }
-  let y; if (s.k === 'mo') { const lg = IM.logo; x.save(); x.globalAlpha = e; rr(90, 230, 170, 170, 40); x.clip(); x.drawImage(lg, 90, 230, 170, 170); x.restore(); chu('App 58250 · ' + s.vai, 490, F(700, 48), GOLD, e); let z = 112; x.font = F(800, z); while (x.measureText(s.ten).width > W - 170) x.font = F(800, z -= 4); chu(s.ten, 600, F(800, z), '#fff', ra((t - .1) / .5)); y = 760; } else { chu(s.ten, 420, F(800, 120), '#fff', e); y = 610; }
+  let y; { chu(s.ten, 420, F(800, 120), '#fff', e); y = 610; }
   const h = s.ds.length > 4 ? 98 : 136; let z = s.ds.length > 4 ? 48 : 54; for (x.font = F(600, z); s.ds.some(d => x.measureText(d).width > W - 240); ) x.font = F(600, --z); s.ds.forEach((d, i) => { const a = ra((t - .35 - i * .12) / .45), Y = y + i * h; x.save(); x.globalAlpha = a; x.beginPath(); x.arc(120, Y, 31, 0, 7); x.fillStyle = GOLD; x.fill(); x.fillStyle = NAVY; x.font = F(800, 34); x.textAlign = 'center'; x.fillText(String(i + 1), 120, Y + 1); x.restore(); chu(d, Y, F(600, z), '#fff', a, 90); });
 }
 function ve(T) {
   let j = C.findIndex(s => T < s.t1); if (j < 0) j = C.length - 1; const s = C[j], t = T - s.t0;
   if (s.k === 'canh') { const M = C.filter(q => q.k === 'canh' && q.i === s.i); V.tm = (T - M[0].t0) / (M[M.length - 1].t1 - M[0].t0); canh(s, C[j - 1], t); if (/^p\/(home\.|hoi|khoa|caidat|line|dn_)/.test(s.f)) { x.font = F(600, 26); x.fillStyle = 'rgba(169,185,220,.9)'; x.textAlign = 'center'; x.fillText('Hình minh hoạ, máy của bạn có thể khác một chút', W / 2, HH - 34); x.textAlign = 'left'; } } else the(s, t);
   let l = s.loi.findIndex(q => T < q.t1 + .12); if (l < 0) l = s.loi.length - 1; const L = s.loi[l], a = l ? ra((T - s.loi[l - 1].t1 - .12) / .2) : ra((t - .05) / .25);
-  if (s.k === 'canh') phude(L.h, CY, 340, a); else if (s.k !== 'the') phude(L.h, s.k === 'ket' ? 1120 : 1560, 300, a);
+  if (s.k === 'canh') phude(L.h, CY, 340, a); else if (s.k !== 'the') phude(L.h, s.k === 'ket' ? 1120 : 1612, s.k === 'ket' ? 300 : 270, s.k === 'mo' ? 1 : a);
   // nối thẻ bằng mờ dần
-  const mo = C[j - 1] && (s.k !== 'canh' || C[j - 1].k !== 'canh') ? 1 - cl(t / .22, 0, 1) : 0; if (mo > 0) { x.fillStyle = `rgba(8,20,48,${mo})`; x.fillRect(0, 0, W, HH); }
+  const mo = C[j - 1] && C[j - 1].k !== 'mo' && (s.k !== 'canh' || C[j - 1].k !== 'canh') ? 1 - cl(t / .22, 0, 1) : 0; if (mo > 0) { x.fillStyle = `rgba(8,20,48,${mo})`; x.fillRect(0, 0, W, HH); }
 }
 async function nap(D, anh, font) { C = D; for (const [w, u] of font) { const f = new FontFace('BV', `url(${u})`, { weight: w }); document.fonts.add(await f.load()); } await Promise.all(anh.map(async ([k, u]) => { const i = new Image(); i.src = u; await i.decode(); IM[k] = await createImageBitmap(i); })); }
 const khung = async T => { ve(T); const b = await new Promise(o => c.toBlob(o, 'image/jpeg', .93)); return new Uint8Array(await b.arrayBuffer()); };

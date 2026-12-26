@@ -1,6 +1,6 @@
 # python tieng.py <giọng> <ma> [tốc độ, 1 = như giọng gốc]: ghép tiếng, tính mốc giờ → <ma>.wav, <ma>_t.json
 import sys,json,hashlib,subprocess,numpy as np,soundfile as sf
-g,ma=sys.argv[1:3]; NH=float((sys.argv+['1'])[3]); Q=1 if NH<1.3 else .55; SR=48000; C=json.load(open(ma+'.json')); out=[]; T=0.0; tap=[]
+g,ma=sys.argv[1:3]; NH=float((sys.argv+['1'])[3]); Q=float((sys.argv+['0']*9)[4]) or (1 if NH<1.3 else .55); SR=48000; C=json.load(open(ma+'.json')); out=[]; T=0.0; tap=[]
 def doc(t):
     a,sr=sf.read(f"w/{hashlib.md5((g+'|'+t).encode()).hexdigest()[:12]}.wav",dtype='float32'); assert sr==SR
     if a.ndim>1: a=a.mean(1)
