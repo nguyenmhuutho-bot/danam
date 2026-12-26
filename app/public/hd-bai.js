@@ -122,6 +122,11 @@
     { o: ['.sh.on [data-ck=mon]^', '.sh.on [data-ck="m+"]^', '.sh.on [data-ck=mon]'], t: 'Chọn môn sẽ kéo lên', d: 'Bấm dấu + để tăng số. Số thấp nhất app đã tính sẵn cho bạn.', cho: '[data-ck=mon]' },
     { o: '.sh.on .a3-chips@@Tự ghi', t: 'Việc sẽ làm mỗi ngày', d: 'Chọn ít nhất 1 việc, hoặc tự ghi.', f: H => { const b = [...document.querySelectorAll('[data-ck=viec]')][2]; if (b && !b.classList.contains('on')) b.click(); } },
     { o: '[data-ck=gui]', t: 'Gửi trước 12:00', d: 'Không gửi thì app lấy mức thấp nhất và ghi lỗi. Trước khi về, bấm việc Chốt số để ghi hôm nay bán được bao nhiêu.' }), { di: '#camket', mt: 'Cam kết' });
+  T('kem', 'Đang được kèm: xem tiến bộ', 'Học gì, luyện gì, số bán tăng chưa', g3, ['nv'], 'chart', 'green', B(
+    { o: '#tab-cv .vi5-m@@uổi kèm', t: 'Mở phiếu kèm', d: 'Bạn nào thiếu 1 môn thì quản lý kèm trong 2 tuần, 3 buổi. Hôm nào có buổi thì việc này hiện ở đây.', b: 1 },
+    { o: '.sh.on .ck-n', t: 'Đã bán tới đâu', d: 'Số đã bán từ lúc bắt đầu kèm so với mục tiêu 2 tuần.', cho: '.sh.on .ck-n .big' },
+    { o: '.sh.on .ck-w', t: 'Trước và sau khi kèm', d: 'Cột xám là trước khi kèm, cột đậm là trong lúc kèm. App tự đo từ số bán của bạn.' },
+    { o: '.sh.on .ck-l', t: '3 buổi kèm', d: 'Mỗi buổi quản lý xem bạn tư vấn 1 khách rồi chấm điểm trên 10. Chưa đạt mục tiêu thì học tiếp, không bị phạt.' }), { di: '#camket=kem', mt: 'Cam kết', tk: 'kem cap hoc tien bo' });
 
   /* ================= Siêu thị ================= */
   const TR = 'iframe[src*="/toroi"]';
@@ -458,12 +463,24 @@
     mq('vp', 'Vi phạm'),
     { o: ['[data-vp=m][data-n="-1"]', '[data-vp=m][data-n="1"]'], t: 'Chọn tháng', d: 'Danh sách bên dưới là mọi lỗi trong tháng, kể cả lỗi app tự ghi.', cho: '[data-vp=m]' },
     { t: 'Có khiếu nại', d: 'Khiếu nại hiện trên cùng. Chấp nhận là huỷ lỗi đó. Từ chối thì phải ghi câu trả lời.' }), { di: 'vp', mt: 'Vi phạm' });
-  T('qck', 'Cam kết của nhân viên', 'Theo dõi số hứa, gặp người chưa đạt', q7, ql, 'trophy', 'pink', B(
+  T('qck', 'Cam kết của nhân viên', 'Theo dõi số hứa mỗi kỳ', q7, ql, 'trophy', 'pink', B(
     mq('q_ck', 'Cam kết'),
-    { o: '.sh.on [data-ck=viec]^', t: 'Quản lý cần làm', d: 'Ai chưa đạt thì bạn phải gặp trong ngày. Bấm Mở, app gợi ý câu nên hỏi.', cho: '[data-ck=viec]' },
-    { o: '.sh.on [data-ck=nhac]', t: 'Nhắc người chưa gửi', d: 'Hạn gửi là 12:00 thứ 2 và thứ 6.' },
-    { o: ['.sh.on .ck-m[data-ck=nv]^', '.sh.on .ck-m[data-ck=nv]'], t: 'Đang tới đâu', d: 'Đã bán trên số đã hứa. Bấm tên để xem các kỳ trước.' },
-    { o: '[data-ck=cfg]', t: 'Cài đặt', d: 'Đổi mức chọn người phải cam kết, số khách phải tìm. Bắt đầu chạy từ 01/01/2027, sáng thứ 2 và thứ 6 nhớ up đủ ảnh cá nhân.' }), { di: 'q_ck', mt: 'Cam kết' });
+    { o: '.sh.on [data-ck=nhac]', t: 'Nhắc người chưa gửi', d: 'Hạn gửi là 12:00 thứ 2 và thứ 6.', cho: '.sh.on [data-ck=nhac]' },
+    { o: ['.sh.on .ck-m[data-ck=nv]^', '.sh.on .ck-m[data-ck=nv]'], t: 'Đang tới đâu', d: 'Đã bán trên số đã hứa. Bấm tên để xem bạn đó mạnh gì, thiếu gì và các kỳ trước.' },
+    { o: '[data-ck=cfg]', t: 'Cài đặt', d: 'Đổi mức chọn người phải cam kết. Bắt đầu chạy từ 01/01/2027, sáng thứ 2 và thứ 6 nhớ up đủ ảnh cá nhân.' }), { di: 'q_ck', mt: 'Cam kết' });
+  T('qkem', 'Kèm cặp: ai cần học gì', 'Điểm mạnh, điểm thiếu, lập phiếu, chấm buổi', q7, ql, 'chart', 'green', B(
+    mq('q_kem', 'Kèm cặp'),
+    { o: '.sh.on [data-ck=viec]^', t: 'Quản lý cần làm', d: 'Bạn chưa đạt cam kết cần lập phiếu, buổi kèm tới ngày cần chấm.', cho: '[data-ck=viec]' },
+    { o: ['.sh.on .ck-r[data-ck=nv]^', '.sh.on [data-ck=nv]^'], t: 'Xem 1 bạn', d: 'App so số bán từng môn với mức giữa của team rồi chọn môn bạn thiếu nhiều tiền nhất.', b: 1 },
+    { o: '.sh.on .ck-3', t: 'So với team', d: 'Số đơn, tiền mỗi đơn, bán kèm. Đỏ là thấp hơn mức giữa. Bên dưới là 3 môn mạnh, 3 môn cần học.', cho: '.sh.on [data-ck=luu]' },
+    { o: '.sh.on .ck-s', t: 'Lập phiếu 2 tuần', d: 'Chọn môn, người kèm, mục tiêu. App gợi ý mục tiêu bằng nửa đường tới mức giữa team.' },
+    { o: '.sh.on [data-ck=luu]', t: 'Bắt đầu kèm', d: 'App báo cả người học lẫn người dạy, chia sẵn 3 buổi, trúng ngày OFF thì tự dời.' }), { di: 'q_kem', mt: 'Cam kết', tk: 'kem cap diem yeu diem manh dao tao' });
+  T('qkem2', 'Chấm buổi kèm, xem thay đổi', 'Chấm 5 ý, đo trước và sau khi kèm', q7, ql, 'chart', 'green', B(
+    mq('q_kem', 'Kèm cặp'),
+    { o: '.sh.on [data-ck=viec]@@Chấm', t: 'Chấm buổi kèm', d: 'Xem bạn đó tư vấn 1 khách rồi bấm Chấm.', b: 1, cho: '[data-ck=viec]' },
+    { o: '.sh.on .ck-y^', t: 'Chấm 5 ý', d: 'Chưa, Được hoặc Tốt. Buổi sau chấm lại để thấy tiến bộ.', cho: '.sh.on .ck-y' },
+    { o: '.sh.on .ck-gy', t: 'Gợi ý dạy gì', d: 'Bấm 1 gợi ý để điền sẵn, sửa lại theo ý bạn. Người học thấy phần này trên máy của mình.' },
+    { o: '.sh.on [data-ck=luu]', t: 'Lưu buổi', d: 'Muốn xem kèm có hiệu quả không thì vào mục Thay đổi: số bán mỗi tuần trước và sau, đã trừ phần cả team cùng tăng, và 2 tuần sau có giữ được không.' }), { di: 'q_kem', mt: 'Cam kết', tk: 'do luong thay doi hieu qua' });
   T('qnv', 'Nhân viên và mật khẩu', 'Thêm người mới, cho nghỉ, đặt lại mật khẩu', q7, ql, 'users', 'sky', B(
     mq('qnv', 'Tài khoản NV'),
     { o: '.sh.on [data-a3g=pwq]', t: 'Yêu cầu mật khẩu', d: 'Ai quên mật khẩu thì hiện ở đây. Duyệt xong mật khẩu về mặc định.' },

@@ -21,6 +21,7 @@ export const HD = {
   q_snv: ['Sổ nhắc việc', 'nv', 'so nhac|so nhac viec|nhac viec|no khuyen mai|khach hen'],
   q_cn: ['Công nợ: thu tiền, nộp bill', 'nv', 'cong no|nop bill|thu no|thu cong no'],
   ck: ['Cam kết doanh thu, thi đua', 'nv', 'cam ket|chot so'],
+  kem: ['Đang được kèm: xem tiến bộ', 'nv', 'kem cap|dang hoc|xem tien bo|phieu kem'],
   tr: ['Phát tờ rơi', 'nv pg', 'to roi|phat to roi|phat to|roadshow|khao sat|tuyen phat'],
   q_kk: ['Kiểm kê', 'nv', 'kiem ke'],
   q_qst: ['Quỹ siêu thị', 'nv pg', 'quy|quy sieu thi|quy st|tam ung|hoa don|nhap khoan chi|nop thuong|nhan thuong'],

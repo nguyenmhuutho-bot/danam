@@ -500,7 +500,6 @@ ${MENU}${TU_CHAY}})();
       else {   // 1 ngày OFF / tuần (không đăng ký = đi làm bình thường)
         const day = String(b.day || '');
         if (days7(week).indexOf(day) < 0) fail(400, 'Ngày không hợp lệ.');
-        if (s.level < 2 && isoDow_(day) >= 5 && H.khoaOff && await H.khoaOff(env, name)) fail(400, 'Bạn đang ở mức xử lý 2 của Cam kết nên chưa đăng ký OFF thứ 6, thứ 7, chủ nhật được. Chọn ngày khác hoặc nhờ quản lý.');
         let st = 1;
         if (s.level < 2) {
           const cf = await H.xepCa._cfg(env), pt = await H.xepCa._pt(env), R = (await env.DB.prepare('SELECT name,st FROM llv_busy WHERE week=? AND day=? AND name<>?').bind(week, day, name).all()).results || [];
