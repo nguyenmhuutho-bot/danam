@@ -22,7 +22,7 @@ function cacNoi(g, kham, nm, hong) {
     : L.s === 'k' ? { l: 'Điều phối chưa nạp', m: 'Không thấy ' + kho + ', máy đang tự thử lại', v: 'dp', n: 'Mở trang để xem' }
       : O.s === 'k' ? { l: 'Chưa có ca hôm nay', m: 'Có ca thì máy mới gán đơn', v: 'pc', n: 'Lấy lại ca' }
         : hong ? { l: 'Lần quét bị lỗi', m: 'Máy sẽ tự thử lại', v: 'now', n: 'Quét lại ngay' } : null;
-  return { N, ket, chan: [L, O].find(x => x.s !== 'x') };   // chan: chưa gán đơn được vì nơi này
+  return { N, ket, chan: L.s !== 'x' ? L : O.s !== 'x' && canCa && !ca ? O : undefined };   // chan: chưa gán đơn được vì nơi này
 }
 const phut = s => { const m = /^(\d{1,2}):(\d{2})/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : null; }, hm = p => String(Math.floor(p / 60)).padStart(2, '0') + ':' + String(p % 60).padStart(2, '0');
 /** 4 dòng việc trong ngày. ds [{s trạng thái, p phút trong ngày, t tên, d chữ nhỏ}]; s: x xong · g đang làm · k kẹt · v không có người · b bỏ lỡ · c chưa tới giờ */

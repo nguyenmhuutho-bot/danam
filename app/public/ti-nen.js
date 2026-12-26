@@ -96,7 +96,10 @@ const nhoCua = async () => L.set({ mt: await P.get(['cua', ...TAB]) });
 // Có máy bỏ qua lệnh thu nhỏ lúc vừa tạo: nhắc lại tới khi thu xuống thật (sau đó người dùng muốn mở xem thì tuỳ)
 async function thuNho(id) { for (let i = 0; i < 12; i++) { if ((await layP('az', {})).hien) return; const x = await chrome.windows.get(id).catch(() => null); if (!x || x.state === 'minimized') return; await chrome.windows.update(id, { state: 'minimized' }).catch(() => 0); await cho(400); } }
 /** Tab mới mở: chưa biết còn đăng nhập không, chờ trang tự báo */
-const quenDn = async h => { const d = await lay('dnh', {}); delete d[h]; await L.set({ dnh: d }); };
+const quenDn = h => suaDn(d => { delete d[h]; });
+// 4 tab hay báo về cùng 1 lúc: sửa sổ đăng nhập phải lần lượt, không thì nơi báo sau ghi đè mất nơi báo trước
+let hangDn = Promise.resolve(); const suaDn = f => { const g = async () => { const d = await lay('dnh', {}), k = f(d); await L.set({ dnh: d }); return k; }; return (hangDn = hangDn.then(g, g)); };
+const quenHet = () => suaDn(d => { for (const h in d) delete d[h]; });
 async function moTab(k, url, active = false) {
   const h = THU.find(x => NOI[x][0] === k), w = await cuaSo(); if (!w) return;
   if (h) await quenDn(h);
@@ -109,7 +112,7 @@ async function vaoTrang(k, url) { const t = await mayTab(k); if (!t) return moTa
 /** Vừa cập nhật tiện ích hoặc mở lại Chrome: dùng tiếp cửa sổ cũ để khỏi mất đăng nhập, cửa sổ kiểu cũ thì đóng */
 async function donCua(moiLen) {
   const LAM = /^https:\/\/(authkey\.(tgdd|dmx)\.vn|(logistic|office|newinsite)\.thegioididong\.com|accounting\.dienmayxanh\.com)\//, u = t => t.url || t.pendingUrl || '', mt = await lay('mt', {}), co = {};
-  if (!moiLen) { await L.set({ dnh: {} }); await cho(3000); }
+  if (!moiLen) { await quenHet(); await cho(3000); }
   if (moiLen && mt.cua) { for (const k of TAB) { const t = await chrome.tabs.get(mt[k] || -1).catch(() => null); if (t && t.windowId === mt.cua) co[k] = t.id; } if (co.tab) co.cua = mt.cua; }
   // Chỉ nhận đúng cửa sổ của máy: đủ các tab giữ sẵn, đúng thứ tự. Cửa sổ MWG người dùng tự mở thì không đụng
   const nha = x => new URL(x).host, khop = (t, i) => nha(u(t) || 'http://x') === nha(GIU[i][1]) || nha(u(t) || 'http://x').startsWith('authkey.');
@@ -121,8 +124,8 @@ const chay = (lich, moi) => lanLuot(async () => {
   if (!(await cuaSo())) {
     for (const k of [...TAB, 'tabT', 'tabL']) await dongTab(k);
     // Mở đủ tab 1 lần: thêm tab sau thì Chrome bật cửa sổ lên
-    await L.set({ dnh: {} }); const w = await chrome.windows.create({ url: GIU.map(x => x[1]), state: 'minimized', focused: false }), ts = await chrome.tabs.query({ windowId: w.id }), n = Date.now();
-    await P.set({ cua: w.id, tao: n, navtabO: n, ...Object.fromEntries(ts.map((t, i) => [TAB[i], t.id])) });
+    await quenHet(); const w = await chrome.windows.create({ url: GIU.map(x => x[1]), state: 'minimized', focused: false }), ts = await chrome.tabs.query({ windowId: w.id }), n = Date.now();
+    await P.set({ cua: w.id, tao: n, ...Object.fromEntries(ts.flatMap((t, i) => [[TAB[i], t.id], ['nav' + TAB[i], n]])) });
     for (const t of ts) await chrome.tabs.update(t.id, { autoDiscardable: false }).catch(() => 0);
     await nhoCua(); await thuNho(w.id);
   } else if (!(await mayTab())) { await P.set({ tao: Date.now() }); await moTab('tab', DP, true); }
@@ -205,6 +208,7 @@ async function motNhip() {
   } else if (r.sap && r.san && quyen) {   // chủ máy sắp vào ca: mở sẵn, đăng nhập sẵn, chưa làm gì
     const dang = az && az.hien && Date.now() - az.at < 900000; await chay(false, !!tt.lam || (!dang && dn && Date.now() - Math.max(await layP('tao', 0), dn) > 600000));
   } else await ngung();
+  if ((r.lam || r.sap) && r.san && quyen) hoiDn(ban).catch(() => 0);
 }
 chrome.storage.onChanged.addListener(async (c, vung) => {
   if (vung !== 'local') return; const ds = []; let gap = false;
@@ -270,11 +274,20 @@ async function dnh(m, s) {
     if (m.s && m.h !== 'k' && d[m.h] && !d[m.h].s) await lanLuot(() => vaoTrang(...NOI[m.h])); return;
   }
   if (m.s && m.h !== h) return;
-  const cu = d[h], a = await layP('az', null); await L.set({ dnh: { ...d, [h]: { s: m.s, at: Date.now() } }, ...(h === 'l' && m.s ? { dn: 0 } : {}) });
+  const cu = await suaDn(x => { const c = x[h]; x[h] = { s: m.s, at: Date.now() }; return c; }), a = await layP('az', null); if (h === 'l' && m.s) await L.set({ dn: 0 });
   if (cu && !cu.s && m.s) { if (a) await P.set({ az: { ...a, moc: Date.now() } }); await lamBu(h); }
   if (!m.s && cu && !cu.s && await layP('ktr' + h, 0) > Date.now() - 60000) await P.set({ nho: (await layP('nho', '')) + h });   // xem trước giờ làm mà vẫn chưa đăng nhập: nhắc điện thoại lần nữa
   if (a) await tiepAz(); else if (!cu && !m.s) { const t = await layP('tt', {}); if (t.lam || t.sap) await az(); }   // máy vừa mở mà còn thiếu: đăng nhập đủ ngay từ đầu
   if (!cu || cu.s !== m.s) nhip();
+}
+/** Nơi nào chưa báo về thì hỏi lại tab đó; tab không trả lời (mạng chớp, trang hỏng) thì cho vào lại trang */
+async function hoiDn(ban) {
+  const d = await lay('dnh', {});
+  for (const h of THU) {
+    if (d[h]) continue; const [k, url] = NOI[h], t = await mayTab(k), cach = Date.now() - (await layP('nav' + k, 0)); if (!t || cach < 10000) continue;
+    const x = await chrome.tabs.sendMessage(t.id, { t: 'dnh?' }).catch(() => null);
+    if (x && x.h === h) await dnh(x, { tab: t }); else if (!ban && cach > 45000) await lanLuot(() => vaoTrang(k, url));
+  }
 }
 /** Làm bù việc bị lỡ vì chưa đăng nhập */
 async function lamBu(h) {

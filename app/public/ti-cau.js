@@ -27,7 +27,10 @@
   const auth = /^authkey\./.test(location.host);
   let dh = ''; if (auth) { let u = location.search; for (let i = 0; i < 3; i++) try { u = decodeURIComponent(u); } catch (e) { break; } dh = noi((u.match(/redirect_uri=https?:\/\/([^/&]+)/) || [])[1] || u) || (/dmx\.vn$/.test(location.host) ? 'c' : ''); } else dh = noi(location.host);
   // Đứng yên ở trang đăng nhập 4 giây = chưa đăng nhập; ở lại được trang làm việc 5 giây = đã đăng nhập (đang tự chuyển trang thì chưa tính)
-  if (dh || auth) setTimeout(() => { if (auth) hoi({ t: 'dnh', h: dh, s: 0 }); else if (!/login|dang-nhap|signin|authen/i.test(location.pathname)) hoi({ t: 'dnh', h: dh, s: 1 }); }, auth ? (/prompt=login/.test(location.search) ? 0 : 4000) : 5000);
+  const t0 = Date.now(), doi = auth ? (/prompt=login/.test(location.search) ? 0 : 4000) : 5000, dnay = () => (auth ? { h: dh, s: 0 } : dh && !/login|dang-nhap|signin|authen/i.test(location.pathname) ? { h: dh, s: 1 } : null);
+  if (dh || auth) setTimeout(() => { const x = dnay(); if (x) hoi({ t: 'dnh', ...x }); }, doi);
+  // Tiện ích chưa nhận được tin trên thì hỏi lại
+  chrome.runtime.onMessage.addListener((m, s, tra) => { if (m && m.t === 'dnh?') tra(Date.now() - t0 >= doi ? dnay() : { cho: 1 }); });
   async function mo() {
     const r = await hoi({ t: 'trang', host: location.host });
     if (!r || !r.san) return;   // chưa lấy được cài đặt từ app: chưa chạy gì

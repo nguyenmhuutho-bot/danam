@@ -5,7 +5,7 @@
 import { QUY_E } from './b4.js';
 const SONG = 150000;
 const TRE = 15, GIAO = 20;   // vào ca 15 phút mới báo + mở sẵn cửa sổ đăng nhập, phút 20 mới giao máy (máy của ca trước làm tiếp tới lúc đó)
-export const VO_VER = '1.2.3';     // = version trong public/ti-manifest.json; sửa phần vỏ thì tăng cả 2
+export const VO_VER = '1.2.4';     // = version trong public/ti-manifest.json; sửa phần vỏ thì tăng cả 2
 import { rosterCodes, caNow } from './roster.js';
 export const LICH_VER = '1.7';     // = @version script lịch trong lich.js; sửa script lịch thì tăng cả 2
 const CHU = { 'chu400.ttf': 'bvn400.ttf', 'chu700.ttf': 'bvn700.ttf', 'chu800.ttf': 'bvn800.ttf' };   // font dùng chung với báo giá
