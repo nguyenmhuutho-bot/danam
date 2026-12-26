@@ -283,7 +283,7 @@
     { o: '.tb4 [data-tab=db]', t: 'Mở Số liệu', d: 'Bấm nút này để bắt đầu.', b: 1 },
     { o: '#b4Kd', t: 'Doanh số siêu thị', d: 'Số to là % dự kiến cả tháng. Vạch trắng là mốc phải đạt hôm nay.', cho: '#b4Kd' },
     { o: ['[data-tab=st]', '[data-tab=target]'], kh: DB, t: 'Bốn mục', d: 'Lũy Kế ST: số cả tháng. Realtime: trong ngày. Chi Tiết NV: thi đua từng người. Target NV: đặt chỉ tiêu.', cho: '[data-tab=st]' },
-    { o: 'button@@Tải ảnh', kh: DB, t: 'Tải ảnh', d: 'Chụp màn hình ĐMXwork rồi chọn hết ảnh 1 lần. App tự nhận ra từng loại và đọc số.' },
+    { o: 'button@@Tải ảnh', kh: DB, t: 'Tải ảnh', d: 'Chụp màn hình ĐMXwork rồi chọn hết ảnh 1 lần. App tự nhận ra từng loại và đọc số. Số nào chưa chắc thì hiện dòng vàng ở đây, bấm Chọn rồi chọn đúng số trên ảnh.' },
     { o: '[data-copyspec=rt]', kh: DB, t: 'Copy ảnh báo cáo', d: 'Đọc xong app dựng sẵn ảnh. Bấm nút này rồi dán vào nhóm.' },
     { o: '[data-bot=rt]', kh: DB, t: 'Gửi lên bot', d: 'Bấm để bot LINE trả số mới khi có người gõ #realtime.' }), { di: 'tab:db', mt: 'Số liệu', tk: 'luy ke realtime cuoi ngay target thi dua anh dmxwork' });
   T('qev', 'Theo dõi Event', 'Đặt target, xem còn thiếu bao nhiêu', q3, ql, 'trophy', 'amber', B(

@@ -65,7 +65,7 @@ export function chamKy(r, kq) {
 }
 
 export function ckRoutes(H) {
-  const { session, body, kvGet, kvSet, notify, staffNames, fail, toQL, addVp } = H;
+  const { session, body, kvGet, kvSet, notify, staffNames, fail, toQL, addVp, chotLai } = H;
   const all = async (env, sql, ...a) => (await env.DB.prepare(sql).bind(...a).all()).results || [];
   const one = (env, sql, ...a) => env.DB.prepare(sql).bind(...a).first();
   const run = (env, sql, ...a) => env.DB.prepare(sql).bind(...a).run();
@@ -88,10 +88,11 @@ export function ckRoutes(H) {
       const nv = Object.keys(D).filter(p => p.startsWith('nhanVien/') && D[p] && D[p].hien !== false), n = +L.soNV || nv.length || 1, khop = khopMon(st.map(x => String(x[0])));
       const ngayNV = x => x && x.capNhat ? addDays_(vn(Date.parse(x.capNhat)).slice(0, 10), -1) : '', Q = [];   // ERP cho số đến hết hôm trước ngày up ảnh; ảnh cá nhân có thể up khác ngày với ảnh siêu thị
       const put = (ma, d, day) => Q.push(env.DB.prepare('INSERT INTO ck_luy(ma,day,d) VALUES(?,?,?) ON CONFLICT(ma,day) DO UPDATE SET d=excluded.d').bind(ma, day, JSON.stringify(d)));
-      put('', { soNV: n, ngay: q.ngay, tong: q.tong || 30, dt: so(L.dtqdLuyKe), mon: st.map(x => [String(x[0]), x[1] === 'SL' ? 1 : 0, so(x[3]), so(x[4])]) }, day);
+      put('', { soNV: n, ngay: q.ngay, tong: q.tong || 30, dt: so(L.dtqdLuyKe), mon: st.filter(x => !x[7]).map(x => [String(x[0]), x[1] === 'SL' ? 1 : 0, so(x[3]), so(x[4])]),   // x[7] = môn thiếu trên ảnh, đang giữ số cũ
+        ng: (L.nganhHang || []).map(x => [String(x[0]), so(x[1]), so(x[2])]) }, day);
       for (const p of nv) {
         const v = D[p], T = D['thiDuaNV/' + p.slice(9)], dn = ngayNV(v); if (v.dt == null || !dn || dn.slice(0, 7) !== day.slice(0, 7) || (T && ngayNV(T) !== dn)) continue;
-        const he = soNgayThang(dn) / +dn.slice(8), tg = so(v.targetDT != null ? v.targetDT : L.targetMoiNV), dk = v.dtDuKien != null ? +v.dtDuKien : v.dt * he, o = { dt: +v.dt, tg, p: tg ? Math.round(dk / tg * 100) : null, m: {}, dat: 0, n: 0 };
+        const he = soNgayThang(dn) / +dn.slice(8), tg = so(v.targetDT != null ? v.targetDT : L.targetMoiNV), dk = v.dtDuKien != null ? +v.dtDuKien : v.dt * he, o = { ten: v.ten || '', dt: +v.dt, sl: so(v.soLuong), tg, p: tg ? Math.round(dk / tg * 100) : null, m: {}, dat: 0, n: 0 };
         if (T && Array.isArray(T.rows)) {
           const mp = new Map(); T.rows.forEach(x => { const t = khop(x[0]); if (t && !mp.has(t) && so(x[1]) != null) mp.set(t, +x[1]); });
           st.forEach(x => { const sl = x[1] === 'SL', t = String(x[0]), pc = mp.get(t) || 0, tm = so(x[4]) == null ? 0 : sl ? Math.max(1, Math.round(x[4] / n)) : x[4] / n, d = Math.round(pc * he); o.m[t] = [d, sl ? Math.round(pc / 100 * tm) : r2(pc / 100 * tm)]; o.n++; if (d >= 100) o.dat++; });
@@ -215,7 +216,8 @@ export function ckRoutes(H) {
   /* ---------- cron 5 phút ---------- */
   const nghiNay = async (env, d) => { const o = {}; (await all(env, "SELECT json_extract(c,'$[1]') n FROM rows WHERE sheet='Log' AND d=? AND json_extract(c,'$[2]')='nghi'", d)).forEach(x => { o[x.n] = 1; }); return o; };
   async function cron(env) {
-    const moi = await chup(env), cf = await cfgOf(env), t = nowInfo_(); if (!cf.on || t.date < cf.tu || t.min < 420) return;
+    const moi = await chup(env); if (moi && chotLai) await chotLai(env).catch(e => console.warn('chốt lại ngày', e && e.message));
+    const cf = await cfgOf(env), t = nowInfo_(); if (!cf.on || t.date < cf.tu || t.min < 420) return;
     let S = (await kvGet(env, 'ck_sent')) || {}; const s0 = JSON.stringify(S); if (S.d !== t.date) S = { d: t.date, k: [], r: {} };
     const once = async (k, fn) => { if (S.k.indexOf(k) >= 0) return; S.k.push(k); try { await fn(); } catch (e) { console.warn('ck ' + k, e && e.message); } };
     const K = kyOf(t.date), cho = await cham(env, t);

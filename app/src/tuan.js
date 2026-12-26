@@ -1,6 +1,8 @@
 // So sánh tuần (21/12, app 4.17.0): mỗi tháng chia tuần 7 ngày từ ngày 1 (1–7, 8–14, 15–21, 22–28, 29–cuối tháng).
 // Sổ số ngày kv `wk:<YYYY-MM-DD>` = bản Cuối ngày của Dashboard (meta/baoCaoNgay.cuoiNgay) chép mỗi ngày:
-//   { st, nganh:{ten:{dt,sl}}, nv:{ma:{dt,sl,ten}}, ct:{ten:{th,tg,loai}}, tdnv:{ma:{n,dat,dk}} }
+//   { st, nganh:{ten:{dt,sl}}, nv:{ma:{dt,sl,ten}}, ct:{ten:{th,tg,loai}}, tdnv:{ma:{n,dat,dk}}, chot, goc }
+// Sáng hôm sau có ảnh lũy kế thì chốt lại theo chênh lệch lũy kế 2 ngày (chotLai): trừ đơn nhập trả sau giờ chụp, bù môn ảnh Cuối ngày bị sót.
+//   chot = lúc chốt, goc = {st, nganh, nv, ct} của bản Cuối ngày trước khi chốt.
 // tdnv = ảnh chụp thi đua lũy kế từng NV (thiDuaNV, % dự kiến) lúc cron chạy trong ngày đó (NV chỉ có số lũy kế).
 // So sánh theo TRUNG BÌNH MỖI NGÀY có số (tuần cuối tháng ngắn, tuần đang chạy chưa đủ ngày). Mọi người xem được cả team.
 import { nowInfo_, addDays_ } from './gas/core.js';
@@ -33,7 +35,7 @@ function nextWeek(W) {
 }
 
 export function tuanRoutes(H) {
-  const { session, kvGet, kvSet, staffNames } = H;
+  const { session, kvGet, kvSet, staffNames, evChot } = H;
   const docOf = async (env, p) => { const r = await env.DB.prepare('SELECT d FROM dash_doc WHERE path=? AND del=0').bind(p).first().catch(() => null); try { return r ? JSON.parse(r.d) : null; } catch (e) { return null; } };
 
   /** Chép bản Cuối ngày + thi đua lũy kế NV vào sổ ngày (cron 5 phút + mỗi lần xem). */
@@ -47,7 +49,7 @@ export function tuanRoutes(H) {
       (C.nv || []).forEach(x => { if (x && x.ma != null && num(x.dt) != null) rec.nv[String(x.ma)] = { dt: +x.dt, sl: num(x.sl), ten: String(x.ten || '') }; });
       (C.ct || []).forEach(x => { if (x && x.ten) rec.ct[String(x.ten).replace(/^\s*T(1[0-2]|0?[1-9])\s*[-–:]\s*/i, '')] = { th: num(x.thucHien), tg: num(x.targetNgay), loai: x.loai || 'DT' }; });
       const a = JSON.stringify(cur), b = JSON.stringify(rec);
-      if (a !== b) await kvSet(env, k, rec);
+      if (a !== b && !cur.chot) await kvSet(env, k, rec);   // đã chốt theo lũy kế thì không chép đè
     }
     // thi đua lũy kế NV: chụp 1 lần mỗi giờ vào ngày hôm nay (số dự kiến = %HT × tổng ngày / ngày đã qua)
     const kk = 'wk:' + t.date, cur = (await kvGet(env, kk)) || {};
@@ -58,6 +60,27 @@ export function tuanRoutes(H) {
     rs.forEach(r => { try { const T = JSON.parse(r.d); if (!T || !Array.isArray(T.rows) || !T.rows.length) return; const dk = T.rows.map(x => num(x[1])).filter(v => v != null).map(v => v * he);
       if (dk.length) td[r.path.slice(9)] = { n: dk.length, dat: dk.filter(v => v >= 100).length, dk: r1(dk.reduce((s, v) => s + v, 0) / dk.length) }; } catch (e) {} });
     if (Object.keys(td).length) await kvSet(env, kk, Object.assign({}, cur, { tdnv: td, tdAt: Date.now() }));
+  }
+
+  /** Chốt lại số 1 ngày = lũy kế đến hết ngày đó − lũy kế đến hết hôm trước (sổ ck_luy, camket.js chép mỗi khi có ảnh lũy kế mới).
+   *  Chỉ chốt khi có đủ 2 ngày liền nhau (ngày 1 thì chính là lũy kế) và số không lệch vô lý so với bản Cuối ngày. */
+  async function chotLai(env) {
+    const cap = (await kvGet(env, 'ck_cap')) || {}, d = cap.day; if (!d) return false;
+    const da = (await kvGet(env, 'wk_chot')) || {}; if (da.a === cap.a) return false;
+    await kvSet(env, 'wk_chot', { a: cap.a, d });
+    const truoc = addDays_(d, -1), dau = d.slice(8) === '01', L = { [d]: {}, [truoc]: {} };
+    ((await env.DB.prepare('SELECT ma,day,d FROM ck_luy WHERE day IN (?,?)').bind(d, truoc).all()).results || []).forEach(r => { try { L[r.day][r.ma] = JSON.parse(r.d); } catch (e) {} });
+    const A = L[d], B = dau ? {} : L[truoc], a = A[''], b = dau ? { dt: 0, mon: [], ng: [] } : B['']; if (!a || !b || a.dt == null || b.dt == null) return false;
+    const k = 'wk:' + d, cur = (await kvGet(env, k)) || {}, goc = cur.goc || { st: cur.st == null ? null : cur.st, nganh: cur.nganh || {}, nv: cur.nv || {}, ct: cur.ct || {} };
+    const st = r1(a.dt - b.dt); if (goc.st != null && (st < goc.st * 0.5 - 50 || st > goc.st * 1.4 + 50)) return false;   // lũy kế đọc sai thì để nguyên bản Cuối ngày
+    const r2 = v => Math.round(v * 100) / 100, tim = (O, t) => Object.keys(O).find(x => ck(x) === ck(t)), rec = Object.assign({}, cur, { st, goc, chot: Date.now(), nganh: Object.assign({}, goc.nganh), nv: Object.assign({}, goc.nv), ct: Object.assign({}, goc.ct) });
+    (a.mon || []).forEach(m => { const p = (b.mon || []).find(x => ck(x[0]) === ck(m[0])); if (m[2] == null || (!p && !dau) || (p && p[2] == null)) return; const t = tim(rec.ct, m[0]), c = t ? rec.ct[t] : null, th = r2(m[2] - (p ? p[2] : 0));
+      if (t) delete rec.ct[t]; rec.ct[m[0]] = { th, tg: c && c.tg != null ? c.tg : m[3] == null ? null : m[1] ? Math.round(m[3] / (a.tong || 30)) : r2(m[3] / (a.tong || 30)), loai: m[1] ? 'SL' : 'DT' }; });
+    if (Array.isArray(a.ng) && a.ng.length && (dau || (Array.isArray(b.ng) && b.ng.length))) a.ng.forEach(m => { const p = (b.ng || []).find(x => ck(x[0]) === ck(m[0])); if (m[2] == null || (!p && !dau)) return; const t = tim(rec.nganh, m[0]); if (t) delete rec.nganh[t]; rec.nganh[m[0]] = { dt: r1(m[2] - (p ? p[2] || 0 : 0)), sl: m[1] == null ? null : m[1] - (p ? p[1] || 0 : 0) }; });
+    const nv = {}; Object.keys(A).filter(m => m).forEach(m => { const x = A[m], y = dau ? { dt: 0, sl: 0 } : B[m]; if (x.dt == null || !y || y.dt == null) return; const c = goc.nv[m] || {}; nv[m] = { dt: r1(x.dt - y.dt), sl: x.sl != null && y.sl != null ? x.sl - y.sl : c.sl == null ? null : c.sl, ten: c.ten || x.ten || '' }; });
+    const NV = Object.assign({}, goc.nv, nv), tong = Object.keys(NV).reduce((s, m) => s + (NV[m].dt || 0), 0); if (Object.keys(nv).length && Math.abs(tong - st) <= Math.max(6, Math.abs(st) * 0.04)) rec.nv = NV;   // các bạn cộng lại phải ra số siêu thị
+    await kvSet(env, k, rec); if (evChot) await evChot(env, d, rec);
+    return true;
   }
 
   async function days(env, W) {
@@ -111,7 +134,7 @@ export function tuanRoutes(H) {
   }
 
   return {
-    _cron: env => capture(env),
+    _cron: env => capture(env), _chotLai: chotLai,
     /** GET /api/tuan?d=YYYY-MM-DD (ngày bất kỳ trong tuần muốn xem; mặc định hôm nay) */
     'GET /api/tuan': async (env, req, url) => {
       const s = await session(env, req);

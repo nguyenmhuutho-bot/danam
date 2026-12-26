@@ -593,7 +593,7 @@ Object.keys(V3).forEach(k => { if (k[0] !== '_') routes[k] = V3[k]; });
 const TR = toroiRoute({ session, notify });
 const EV = eventRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail });
 Object.keys(EV).forEach(k => { if (k[0] !== '_') routes[k] = EV[k]; });
-const TUAN = tuanRoutes({ session, kvGet, kvSet, staffNames });
+const TUAN = tuanRoutes({ session, kvGet, kvSet, staffNames, evChot: (...a) => EV._chot(...a) });
 Object.keys(TUAN).forEach(k => { if (k[0] !== '_') routes[k] = TUAN[k]; });
 const KK = kkRoutes({ session, body, kvGet, notify, staffNames, fail });
 Object.keys(KK).forEach(k => { if (k[0] !== '_') routes[k] = KK[k]; });
@@ -603,7 +603,7 @@ const CN = cnRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQ
 const BG = bgRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, ADMIN_SHOW });
 const PBH = pbhRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, gemini: (...a) => DASH._gemini(...a), ADMIN_SHOW });
 const CCA = ccaRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQL: (...a) => B4._toQL(...a), gemini: (...a) => DASH._gemini(...a), duties: (...a) => PC._duties(...a), choKhach: (...a) => CHAT._cho(...a) });
-const CK = ckRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQL: (...a) => B4._toQL(...a), addVp: (...a) => B4._addVp(...a) });
+const CK = ckRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQL: (...a) => B4._toQL(...a), addVp: (...a) => B4._addVp(...a), chotLai: env => TUAN._chotLai(env) });
 const KH = khRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQL: (...a) => B4._toQL(...a), gemini: (...a) => DASH._gemini(...a) });
 [QST, VPP, SNV, CN, BG, PBH, CCA, CK, KH].forEach(M => Object.keys(M).forEach(k => { if (k[0] !== '_') routes[k] = M[k]; }));
 const B4 = b4Routes({ session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP, SNV, CN, BG, PBH, CCA, CK, KH });

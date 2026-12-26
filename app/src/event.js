@@ -38,13 +38,21 @@ export function eventRoutes(H) {
     const d = C && dmy2iso(C.ngay);
     if (!d || d < c.from || d > c.to || C.tongDT == null) return false;
     const D = await daysOf(env, c), old = D.d[d];
-    if (old && old.tay) return false;
+    if (old && (old.tay || old.chot)) return false;   // sửa tay hoặc đã chốt theo lũy kế: giữ
     const nv = {};
     (C.nv || []).forEach(x => { if (x && x.ma != null && num(x.dt) != null) nv[String(x.ma)] = { dt: +x.dt, ten: String(x.ten || '') }; });
     const rec = { st: +C.tongDT, nv, gio: C.gio || '' };
     if (old && JSON.stringify(old) === JSON.stringify(rec)) return false;
     D.d[d] = rec; await kvSet(env, 'ev_days', D);
     return true;
+  }
+
+  /** Sáng hôm sau: số ngày đó đã chốt theo lũy kế (tuan.js › chotLai) */
+  async function chot(env, d, rec) {
+    const c = await cfgOf(env); if (!c || d < c.from || d > c.to || rec.st == null) return;
+    const D = await daysOf(env, c), old = D.d[d]; if (old && old.tay) return;
+    const nv = {}; Object.keys(rec.nv || {}).forEach(m => { nv[m] = { dt: rec.nv[m].dt, ten: rec.nv[m].ten || '' }; });
+    D.d[d] = { st: rec.st, nv, gio: (old && old.gio) || '', chot: 1 }; await kvSet(env, 'ev_days', D);
   }
 
   /** Tính toàn bộ số Event. ma = mã NV của người xem (đánh dấu "bạn"). */
@@ -176,7 +184,7 @@ export function eventRoutes(H) {
   }
 
   return {
-    _cron: cron, _mini: mini,
+    _cron: cron, _mini: mini, _chot: chot,
     'GET /api/ev': async (env, req) => {
       const s = await session(env, req), c = await cfgOf(env);
       const old = s.level >= 2 || (c && c.see) ? ((await kvGet(env, 'ev_old')) || []) : [];

@@ -92,13 +92,14 @@ export function dashRoutes(H) {
 
   /** Gọi Gemini: ảnh + câu lệnh → JSON. Tắt "suy nghĩ" cho nhanh. Hết lượt (429) → đổi ngay sang model khác
    *  (mỗi model có hạn mức riêng); hết cả lượt mới chờ. lite = việc nhẹ (nhận loại ảnh) dùng model nhẹ trước; lite = 2: CHỈ model nhẹ (chừa lượt flash cho Dashboard). */
-  async function gemini(env, prompt, img, mime, lite) {
+  async function gemini(env, prompt, img, mime, lite, manh) {
     const key = await kvGet(env, 'gemini_key');
     if (!key) fail(400, 'Chưa có Gemini API key. ADMIN nhập ở Dashboard › Target NV › Cài đặt đọc ảnh.');
     const pick = await kvGet(env, 'gemini_model');
     const list = lite === 2 ? LITE : lite ? LITE.concat([pick], MODELS) : [pick].concat(MODELS, LITE);
     const models = list.filter((m, i, a) => m && a.indexOf(m) === i);
-    const parts = []; if (img) parts.push({ inline_data: { mime_type: mime || 'image/png', data: img } }); parts.push({ text: prompt });
+    const parts = []; if (img) parts.push({ inline_data: { mime_type: mime || 'image/png', data: img } }); (manh || []).forEach(d => parts.push({ inline_data: { mime_type: 'image/jpeg', data: d } }));
+    parts.push({ text: prompt + (manh && manh.length ? '\nẢnh 1 là toàn bộ. ' + manh.length + ' ảnh sau là chính ảnh đó cắt ngang từ trên xuống, phóng to, mép chồng nhau một ít: đọc số ở các ảnh sau cho rõ, dòng nào nằm ở 2 ảnh thì chỉ trả 1 lần.' : '') });
     const think = m => /2\.5/.test(m) ? (/lite/.test(m) ? null : { thinkingBudget: 0 }) : { thinkingLevel: 'minimal' };
     const bad = {}, noThink = {};
     let last = '', delay = 0;
@@ -188,9 +189,12 @@ export function dashRoutes(H) {
       const b = await body(req);
       const prompt = String(b.prompt || '');
       if (!prompt) fail(400, 'Thiếu câu lệnh.');
-      if (b.img && String(b.img).length > 14e6) fail(400, 'Ảnh quá lớn.');
-      return gemini(env, prompt, b.img ? String(b.img) : '', String(b.mime || 'image/png'), !!b.lite);
+      const manh = (Array.isArray(b.manh) ? b.manh : []).slice(0, 4).map(String);
+      if (String(b.img || '').length + manh.reduce((s, x) => s + x.length, 0) > 18e6) fail(400, 'Ảnh quá lớn.');
+      return gemini(env, prompt, b.img ? String(b.img) : '', String(b.mime || 'image/png'), !!b.lite, manh);
     },
+    /** Mã + tên người của siêu thị theo lịch làm việc: ảnh có mã lạ thì hỏi, không tự thêm người */
+    'GET /api/dash/ds': async (env, req) => { await session(env, req, 2); return { ds: (await dsMwg(env)).map(r => ({ ma: String(r.user), ten: r.ht })) }; },
 
     /** Cài đặt đọc ảnh + ghép tài khoản (chỉ ADMIN) */
     'GET /api/dash/cfg': async (env, req) => {
