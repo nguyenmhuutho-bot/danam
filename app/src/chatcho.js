@@ -40,7 +40,7 @@ export function khongCho(t, att, cuoi) {
   if (!khoiDap(t)) return false;
   if (/ (cam on|thank|thanks|tks|bye) /.test(chu(t))) return true;
   if (/ (chao|hi|hello|alo) /.test(chu(t)) || /^ (ban|shop|em|e|a|c|anh|chi)( (oi|ah|e))* $/.test(chu(t))) return false;   // khách mới gọi, chưa kịp nói gì
-  return !(/\?/.test(cuoi || '') || coSoTien(cuoi || ''));
+  return !(/\?/.test(cuoi || '') || coSoTien(cuoi || '') || / (con|gia|la|giam|chi) (\w+ ){0,2}\d{2,}/.test(chu(cuoi)));   // "còn 580 ạ" cũng là báo giá
 }
 
 /**

@@ -161,7 +161,7 @@
   async function nap(f, q) {
     const d = await J('/api/chat?f=' + f + '&q=' + encodeURIComponent(q || '')); d.t = Date.now(); C.meta = d;
     if (!q) C.ls[f] = d;
-    if (f === 'wait' && !q) { if (C.b) { C.b.wait = d.items.length; navBtn(); } napTin(d.items.slice(0, 4)); }
+    if (f === 'wait' && !q) { if (C.b) { C.b.wait = d.items.length; navBtn(); } if (C.z && !C.z.el.hidden) napTin(d.items.slice(0, 4)); }
     return d;
   }
   async function napTin(L) {
