@@ -1,5 +1,5 @@
 /**
- * 58250 - AI · KHOÁ TRANG CŨ TỪ 01/01/2027, chuyển hết sang app 58250
+ * 58250 - AI · KHOÁ TRANG CŨ TỪ 06:00 28/12/2026, chuyển hết sang app 58250
  * --------------------------------------------
  * Cài 1 lần (không sửa file cũ nào):
  *  1. ＋ (Tệp) > Tập lệnh > đặt tên "KhoaApp" > dán toàn bộ file này > Lưu. File phải nằm CUỐI danh sách tệp.
@@ -11,9 +11,9 @@
  * Mở khoá lại: xoá file này rồi triển khai phiên bản mới. Không xoá dữ liệu nào.
  */
 (function (g) {
-  var TU = new Date('2027-01-01T00:00:00+07:00').getTime();
+  var TU = new Date('2026-12-28T06:00:00+07:00').getTime();
   var APP = 'https://dmx58250.nguyenmhuutho.workers.dev';
-  var MSG = 'Trang này đã khoá từ 01/01/2027. Mở app 58250 để làm tiếp.';
+  var MSG = 'Trang này đã khoá từ 28/12/2026. Mở app 58250 để làm tiếp.';
   var GIU = { weeklyCleanup: 1 };
   var HEN = { cronCheck: 1, planToday: 1, sysWatch: 1, sysBackup: 1, llvTick: 1 };   // hẹn giờ: im lặng, không báo lỗi về mail
 
@@ -23,7 +23,7 @@
       '.the{width:100%;max-width:440px;background:#fff;border-radius:20px;padding:24px 20px;box-shadow:0 2px 14px rgba(11,27,63,.1)}h1{font-size:22px;line-height:1.3;margin:0 0 8px}p{margin:0 0 14px;color:#4a5568}' +
       '.nut{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:14px;background:#0B1B3F;color:#fff;font-weight:700;text-decoration:none;margin:12px 0}.nut.phu{background:#fff;color:#0B1B3F;border:1.5px solid #c9d1e0}' +
       '</style></head><body><div class="the"><h1>58250 - AI đã chuyển sang app 58250</h1>' +
-      '<p>Từ 01/01/2027 trang này không dùng nữa. Share, vệ sinh, TikTok, lịch làm việc đều làm trong app.</p>' +
+      '<p>Từ 28/12/2026 trang này không dùng nữa. Share, vệ sinh, TikTok, lịch làm việc đều làm trong app.</p>' +
       '<a class="nut" href="' + APP + '/" target="_top">Mở app 58250</a>' +
       '<a class="nut phu" href="' + APP + '/cai" target="_top">Cài app lên điện thoại</a>' +
       '<p style="margin:0">Cài xong thì xoá biểu tượng cũ. Chưa đăng nhập được thì báo quản lý.</p></div></body></html>')
