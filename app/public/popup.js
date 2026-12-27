@@ -1,5 +1,5 @@
-/* In popup giá (4.39.0, 4.40.0 thêm khổ A4, 4.43.0 chọn máy in, 4.44.0 popup EVENT số 3D): nhập sản phẩm từ ảnh / Excel / gõ dán → popup ĐEN TRẮNG (anh in trên giấy vàng) khổ A4 A5 A6 A7 A8 xếp trên giấy A4 hoặc A5 → PDF 600 dpi.
-   Mọi người dùng được. Danh sách KHÔNG ghi vào máy: đóng màn mở lại vẫn còn, tắt hẳn app mới hết (4.69.2); máy (localStorage pop5) chỉ nhớ thiết lập: khổ, dạng, tiêu đề, máy in. Máy chủ app/src/popup.js chỉ đọc ảnh, app/src/tramin.js chuyển lệnh in tới Trạm in (máy tính nối máy in mở trang /tram). Lớp CSS bắt đầu bằng pop5- + dùng chung lớp qs- của quyst.js. */
+/* In popup giá (4.39.0, 4.40.0 thêm khổ A4, 4.44.0 popup EVENT số 3D, 4.99.2 bỏ Trạm in, điện thoại mở thẳng bảng in): nhập sản phẩm từ ảnh / Excel / gõ dán → popup ĐEN TRẮNG (anh in trên giấy vàng) khổ A4 A5 A6 A7 A8 xếp trên giấy A4 hoặc A5 → PDF 600 dpi.
+   Mọi người dùng được. Danh sách KHÔNG ghi vào máy: đóng màn mở lại vẫn còn, tắt hẳn app mới hết (4.69.2); máy (localStorage pop5) chỉ nhớ thiết lập: khổ, dạng, tiêu đề. Máy chủ app/src/popup.js đọc ảnh + giữ tên, mật khẩu Wi‑Fi để in. Lớp CSS bắt đầu bằng pop5- + dùng chung lớp qs- của quyst.js. */
 (function () {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const A = () => window.APP3, J = (p, d) => A().J(p, d), ic = (k, c) => A().ic(k, c), toast = (m, t) => window.toast && window.toast(m, t);
@@ -183,18 +183,24 @@
 
   /* ================= PDF: mỗi trang 1 ảnh đen trắng 1 bit, 600 dpi (nét như chữ in, file nhẹ) ================= */
   const nen = async b => window.CompressionStream ? new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer()) : null;
-  /** Nhường máy giữa các dải. Không dùng setTimeout: cửa sổ Trạm in thu nhỏ thì Chrome hãm hẹn giờ tới 1 phút/lần */
+  /** Nhường máy giữa các dải. Không dùng setTimeout: trang chạy nền thì trình duyệt hãm hẹn giờ */
   const nhuong = () => new Promise(r => { const m = new MessageChannel(); m.port1.onmessage = () => { m.port1.close(); r(); }; m.port2.postMessage(0); });
   /** Dựng từng dải vì iPhone giới hạn cỡ canvas ~16 triệu điểm */
-  async function trangBit(L, o, X, dpi) {
-    const k = dpi / 25.4, w = Math.round(X.pw * k), h = Math.round(X.ph * k), rb = Math.ceil(w / 8), out = new Uint8Array(rb * h), bh = Math.floor(8e6 / w), cv = document.createElement('canvas'); cv.width = w; cv.height = Math.min(bh, h); const c = cv.getContext('2d', { willReadFrequently: true });
+  async function trangBit(L, o, X, dpi, png) {
+    const k = dpi / 25.4, xoay = png && X.pw > X.ph, w = Math.round((xoay ? X.ph : X.pw) * k), h = Math.round((xoay ? X.pw : X.ph) * k), f0 = png ? 1 : 0, rb = Math.ceil(w / 8) + f0, out = new Uint8Array(rb * h), bh = Math.floor(8e6 / w), cv = document.createElement('canvas'); cv.width = w; cv.height = Math.min(bh, h); const c = cv.getContext('2d', { willReadFrequently: true });
     for (let y = 0; y < h; y += bh) {
-      const n = Math.min(bh, h - y); c.setTransform(k, 0, 0, k, 0, -y); veTo(c, L, o, X, y / k, (y + n) / k);
+      const n = Math.min(bh, h - y); if (xoay) { c.setTransform(0, k, -k, 0, w, -y); veTo(c, L, o, X); } else { c.setTransform(k, 0, 0, k, 0, -y); veTo(c, L, o, X, y / k, (y + n) / k); }
       const D = c.getImageData(0, 0, w, n).data;
-      for (let r = 0, q = 0; r < n; r++) { let at = (y + r) * rb; for (let x = 0; x < w; x += 8, at++) { let b = 0; for (let i = 0; i < 8; i++) { b <<= 1; if (x + i >= w) b |= 1; else { if (D[q] > 127) b |= 1; q += 4; } } out[at] = b; } }
+      for (let r = 0, q = 0; r < n; r++) { let at = (y + r) * rb + f0; for (let x = 0; x < w; x += 8, at++) { let b = 0; for (let i = 0; i < 8; i++) { b <<= 1; if (x + i >= w) b |= 1; else { if (D[q] > 127) b |= 1; q += 4; } } out[at] = b; } }
       await nhuong();
     }
     cv.width = cv.height = 0; const z = await nen(out); return { w, h, pw: X.pw, ph: X.ph, z: !!z, d: z || out };
+  }
+  /** Trang đã dựng (trangBit có png) → ảnh PNG đen trắng 1 bit */
+  function anhPng(t) {
+    const en = new TextEncoder(), khuc = (ten, d) => { const b = new Uint8Array(12 + d.length), v = new DataView(b.buffer); v.setUint32(0, d.length); b.set(en.encode(ten), 4); b.set(d, 8); let c = -1; for (let i = 4; i < 8 + d.length; i++) { c ^= b[i]; for (let j = 0; j < 8; j++) c = c & 1 ? c >>> 1 ^ 0xEDB88320 : c >>> 1; } v.setUint32(8 + d.length, ~c >>> 0); return b; };
+    const h = new Uint8Array(13), v = new DataView(h.buffer); v.setUint32(0, t.w); v.setUint32(4, t.h); h[8] = 1;
+    return new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), khuc('IHDR', h), khuc('IDAT', t.d), khuc('IEND', new Uint8Array(0))], { type: 'image/png' });
   }
   function pdf(T) {
     const en = new TextEncoder(), P = [], off = []; let len = 0; const add = x => { const b = typeof x === 'string' ? en.encode(x) : x; P.push(b); len += b.length; }, obj = (i, f) => { off[i] = len; add(i + ' 0 obj\n'); f(); add('\nendobj\n'); }, mm = v => (v * 72 / 25.4).toFixed(2);
@@ -209,10 +215,15 @@
     const x = len, n = off.length; add('xref\n0 ' + n + '\n0000000000 65535 f \n' + off.slice(1).map(v => String(v).padStart(10, '0') + ' 00000 n \n').join('') + 'trailer<</Size ' + n + '/Root 1 0 R>>\nstartxref\n' + x + '\n%%EOF'); return new Blob(P, { type: 'application/pdf' });
   }
 
-  /** Danh sách popup đã trải phẳng → file PDF. noi(i, t) = đang dựng tờ i/t. Trạm in (tram.html) dùng chung */
+  /** Danh sách popup đã trải phẳng → file PDF. noi(i, t) = đang dựng tờ i/t */
   async function dung(L, o, noi) {
     await napFont(); const X = xep(o), t = Math.ceil(L.length / X.n), T = [], O = Object.assign({}, o, { giay: '#fff' });
     for (let i = 0; i < t; i++) { if (noi) noi(i + 1, t); T.push(await trangBit(L.slice(i * X.n, (i + 1) * X.n), O, X, 600)); } return pdf(T);
+  }
+  /** Danh sách → ảnh từng tờ cho bảng in của điện thoại. Tờ nằm ngang được xoay đứng sẵn để khỏi phải chỉnh hướng giấy. null = máy cũ, không nén được thì đi đường file PDF */
+  async function dungAnh(L, o, noi) {
+    if (!window.CompressionStream) return null; await napFont(); const X = xep(o), t = Math.ceil(L.length / X.n), T = [], O = Object.assign({}, o, { giay: '#fff' });
+    for (let i = 0; i < t; i++) { noi(i + 1, t); T.push(anhPng(await trangBit(L.slice(i * X.n, (i + 1) * X.n), O, X, t > 4 ? 300 : 400, 1))); } return T;
   }
 
   /* ================= Đọc bảng: Excel, dán chữ ================= */
@@ -283,8 +294,8 @@
     '.pop5-r{padding:12px 14px}.pop5-r+.pop5-r{border-top:1px solid var(--a-line)}.pop5-r .a3-in{min-height:46px;padding:6px 10px;font-weight:700;font-size:16px;min-width:0}.pop5-r .t{display:flex;gap:6px;align-items:center}.pop5-r .t .a3-in{flex:1}.pop5-r .xx{flex:none;width:44px;height:44px;margin-right:-10px;display:grid;place-items:center;color:var(--a-mut)}.pop5-r .xx .ic{width:18px;height:18px}.pop5-r .l{display:block;font-size:12px;font-weight:700;color:var(--a-mut);margin:8px 2px 4px}.pop5-r .d{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pop5-r .d3{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}.pop5-r [data-tien]{text-align:right}' +
     '.pop5-st{display:flex;align-items:center;background:var(--a-bsoft);border-radius:14px}.pop5-st button{width:44px;height:46px;font-weight:800;font-size:20px;color:var(--a-ink)}.pop5-st b{min-width:24px;text-align:center;font-size:16px}.pop5-w{display:flex;align-items:center;gap:8px;margin-top:8px;padding:6px 6px 6px 12px;min-height:40px;border-radius:12px;background:#FEF3C7;color:#78350F;font-size:13px;font-weight:700;line-height:1.35}.pop5-w span{flex:1}.pop5-w button{min-height:40px;padding:0 12px;border-radius:10px;background:#78350F;color:#fff;font-weight:800;font-size:13px}.pop5-w.r{background:var(--a-rsoft);color:var(--a-red)}html[data-theme=dark] .pop5-w:not(.r){background:rgba(245,183,10,.18);color:#FCD34D}' +
     '.pop5-pv{background:#0B1B3F;border-radius:20px;padding:12px;margin-bottom:12px;color:#fff}html[data-theme=dark] .pop5-pv{background:#1B2233}.pop5-pv canvas{display:block;width:100%;height:auto;border-radius:3px;cursor:zoom-in}.pop5-pv .h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;font-size:13px;font-weight:700;min-height:28px}.pop5-pv .h div{display:flex;gap:6px}.pop5-pv .h button{width:44px;height:44px;margin:-6px 0;border-radius:14px;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center}.pop5-pv .h button:disabled{opacity:.3}.pop5-pv .h .ic{width:20px;height:20px}.pop5-pv .h button:first-child .ic{transform:rotate(180deg)}.pop5-pv p{margin:10px 2px 0;font-size:12.5px;line-height:1.45;opacity:.85}' +
-    '.pop5-m{display:flex;align-items:center;min-height:60px}.pop5-m+.pop5-m{border-top:1px solid var(--a-line)}.pop5-m>button:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 4px 8px 14px;text-align:left;color:var(--a-ink)}.pop5-m .w{flex:0 0 40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--a-bsoft);color:var(--a-ink)}.pop5-m .w .ic{width:21px;height:21px}.pop5-m .on .w{background:#0B1B3F;color:#fff}html[data-theme=dark] .pop5-m .on .w{background:#F5C330;color:#0B1B3F}.pop5-m .c{flex:1;min-width:0}.pop5-m b{display:block;font-size:15px;font-weight:800;overflow-wrap:anywhere}.pop5-m small{display:block;font-size:12.5px;line-height:1.35;color:var(--a-mut);margin-top:1px}.pop5-m small.g{color:var(--a-green);font-weight:700}.pop5-m small.r{color:var(--a-red);font-weight:700}.pop5-m .ok{flex:none;width:24px;height:24px;color:var(--a-green);opacity:0}.pop5-m .on .ok{opacity:1}.pop5-m .xx{flex:none;width:48px;height:48px;display:grid;place-items:center;color:var(--a-mut)}.pop5-m .xx .ic{width:20px;height:20px}' +
-    '.pop5-s{display:flex;align-items:center;gap:10px;padding:12px 14px;margin:0 0 12px;border-radius:16px;background:var(--a-card);box-shadow:var(--a-sh);color:var(--a-ink);font-size:14px;font-weight:700;line-height:1.4}.pop5-s i{flex:none;width:10px;height:10px;border-radius:50%;background:#F5B70A;animation:pop5n 1.2s infinite}.pop5-s.g i{background:#16A34A;animation:none}.pop5-s.r i{background:#E11D48;animation:none}@keyframes pop5n{50%{opacity:.25}}@media (prefers-reduced-motion:reduce){.pop5-s i{animation:none}}.pop5-l{display:flex;align-items:center;gap:10px;padding:10px 14px}.pop5-l+.pop5-l{border-top:1px solid var(--a-line)}.pop5-l div{flex:1;min-width:0}.pop5-l b{display:block;font-size:14px;overflow-wrap:anywhere}.pop5-l small{display:block;font-size:12.5px;color:var(--a-mut);margin-top:1px}.pop5-ol{margin:0;padding:0 0 0 20px;font-size:14.5px;line-height:1.5}.pop5-ol li+li{margin-top:10px}.pop5-ad{display:flex;align-items:center;gap:8px;margin-top:6px;padding:4px 4px 4px 12px;border-radius:12px;background:var(--a-bsoft);font-weight:800;font-size:14px;overflow-wrap:anywhere}.pop5-ad span{flex:1;min-width:0}' +
+    '.pop5-m{display:flex;align-items:center;min-height:60px}.pop5-m+.pop5-m{border-top:1px solid var(--a-line)}.pop5-m .w{flex:0 0 40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--a-bsoft);color:var(--a-ink)}.pop5-m .w .ic{width:21px;height:21px}.pop5-m .c{flex:1;min-width:0}.pop5-m b{display:block;font-size:15px;font-weight:800;overflow-wrap:anywhere}.pop5-m small{display:block;font-size:12.5px;line-height:1.35;color:var(--a-mut);margin-top:1px}' +
+    '.pop5-m>div{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:8px 4px 8px 14px;color:var(--a-ink)}.pop5-m .a3-btn.sm{flex:none;width:auto;min-width:64px;margin:0 12px 0 0}.pop5-m .a3-btn.sm+.a3-btn.sm{margin-left:-4px}.pop5-m small strong{color:var(--a-ink);font-size:14.5px;user-select:all;-webkit-user-select:all}.pop5-ol{margin:0;padding:0 0 0 20px;font-size:15px;line-height:1.5}.pop5-ol li+li{margin-top:8px}.pop5-hu{margin:4px 0 10px;font-size:13.5px;line-height:1.5;color:var(--a-mut)}' +
     '.pop5-ft{display:flex;gap:8px;position:sticky;bottom:calc(-30px - env(safe-area-inset-bottom));padding:14px 0 calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--a-bg) 24%);z-index:2}.pop5-ft .a3-btn:first-child{flex:1}.pop5-ft .a3-btn+.a3-btn,html[data-theme] .pop5-ft .a3-btn+.a3-btn{flex:0 0 84px;padding:0 6px;background:var(--a-card);color:var(--a-ink);box-shadow:inset 0 0 0 1.5px var(--a-line)}.pop5-ft [hidden]{display:none}</style>';
   const css = () => { if (window.QST) QST.css(); if (!document.getElementById('pop5css')) document.head.insertAdjacentHTML('beforeend', CSS); };
   const tong = () => S.ds.reduce((a, p) => a + p.n, 0);
@@ -296,43 +307,25 @@
   const nghi = p => { const g = tinh(p); return g.pt >= 60 && dangO(S.o) !== 'soc' ? 'Giảm tới ' + g.pt + '%, so lại giá nhé' : g.moi && g.moi < 10000 ? 'Giá chỉ ' + dot(g.moi) + 'đ, so lại nhé' : ''; };
   const canh = (p, D) => { const e = loi(p, D), w = !e && nghi(p); return p.xem ? '<div class="pop5-w"><span>' + (p.o ? esc(p.o) + '. ' : '') + (e || w ? esc(e || w) + '. ' : '') + 'Máy đọc từ ảnh, so lại tên và giá</span><button type="button" data-x="dung">Đúng rồi</button></div>' : e ? (p.moi || p.cu || p.ten ? '<div class="pop5-w r"><span>' + esc(e) + '</span></div>' : '') : w ? '<div class="pop5-w"><span>' + esc(w) + '</span></div>' : ''; };
 
-  /* ================= Máy in: trạm in ở siêu thị (máy tính mở /tram) hoặc chính máy đang cầm ================= */
-  const MK = 'pop5m'; let MAY = []; try { MAY = JSON.parse(localStorage.getItem(MK)) || []; } catch (e) {}
-  const taiMay = async () => { MAY = (await J('/api/in')).tram; try { localStorage.setItem(MK, JSON.stringify(MAY)); } catch (e) {} return MAY; };
-  /** Máy in đang chọn; null = máy đang cầm. Điện thoại chưa chọn gì thì lấy trạm đầu tiên */
-  const mayIn = () => MAY.find(m => m.id === S.o.may) || (S.o.may == null && phone() ? MAY.find(m => m.on) || MAY[0] : null) || null;
-  const gio = t => { const d = new Date(t + 7 * 3600e3).toISOString(), h = homNay(); return (d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) === h ? '' : d.slice(8, 10) + '/' + d.slice(5, 7) + ' ') + d.slice(11, 16); };
-  const ql = () => (window.ME || {}).level >= 2, ttMay = m => m.on ? ['g', m.td ? 'Sẵn sàng, tự in' : 'Sẵn sàng, phải ra máy tính bấm In'] : ['r', 'Máy tính đang tắt hoặc chưa mở Trạm in'];
-  const LST = ['Chờ máy in nhận', 'Đang in', 'Đã đưa ra máy in', 'Lỗi', 'Quá hạn, chưa in'];
-  /** 1 máy in: lệnh gần đây, in lại; cấp 2: in thử, đổi tên, gỡ */
-  async function xemMay(id, xong) {
-    const s = A().sheet({ title: 'Máy in', html: '<div class="sk" style="height:120px"></div>' }); let D, hen = 0;
-    const lai = () => { if (!s.el.isConnected) return; if (document.activeElement && document.activeElement.id === 'pmT') hen = setTimeout(lai, 3000); else ve(); };   // đang gõ tên thì khoan vẽ lại
-    const ve = async () => {
-      try { D = await J('/api/in/may?id=' + id); } catch (e) { s.body.innerHTML = '<p class="a3-empty">' + esc(e.message) + '</p>'; return; } const m = D.may, t = ttMay(m); s.title(m.ten); clearTimeout(hen); if (D.lenh.some(l => l.st < 2)) hen = setTimeout(lai, 3000);
-      
-      s.body.innerHTML = '<div class="pop5-s ' + t[0] + '"><i></i><span>' + t[1] + (m.on ? '' : '. Lần cuối lúc ' + gio(m.seen)) + '</span></div>' + (ql() ? '<button type="button" class="a3-btn" data-x="thu"' + (m.on ? '' : ' disabled') + '>' + ic('print') + 'In thử 1 tờ A4</button>' : '') +
-        '<div class="qs-h"><h3>Lệnh in gần đây</h3></div><div class="qs-c">' + (D.lenh.length ? D.lenh.map(l => '<div class="pop5-l"><div><b>' + esc(l.ten) + '</b><small>' + gio(l.at) + ' · ' + esc(l.by) + ' · ' + l.n + ' popup, ' + l.t + ' tờ · ' + (l.st === 3 && l.err ? 'Lỗi: ' + esc(l.err) : LST[l.st]) + '</small></div><button type="button" class="a3-btn sec sm" data-lai="' + l.id + '">In lại</button></div>').join('') : '<div class="a3-empty">Chưa có lệnh in nào.</div>') + '</div>' +
-        (ql() ? '<div class="a3c"><label class="pop5-lb" for="pmT">Tên máy in</label><input class="a3-in" id="pmT" maxlength="40" value="' + esc(m.ten) + '"><button type="button" class="a3-btn sec" data-x="ten" style="margin-top:8px">Lưu tên</button></div><button type="button" class="a3-btn sec" data-x="go" style="color:var(--a-red);margin-bottom:16px">Gỡ máy in này</button>' : '');
-    };
-    s.body.addEventListener('click', async e => {
-      const b = e.target.closest('button'); if (!b || b.disabled) return; const x = b.dataset.x; b.disabled = true;
-      try {
-        if (b.dataset.lai) { if (await window.ask({ t: 'In lại lệnh này?', d: 'Nhớ xem giá còn đúng không và đã có giấy vàng trong máy in chưa.', ok: 'In lại' })) { await J('/api/in/lai', { id: +b.dataset.lai }); toast('Đã gửi in lại'); await ve(); } }
-        if (x === 'thu') { await J('/api/in/gui', { tram: id, o: { td: 'IN THỬ MÁY IN', dang: 'gach', kho: 'a6', giayIn: 'a4', dang2: 'ngang', gc: 'Đo giữa 2 nét đứt: 14,8 × 10,5 cm' }, ds: [{ ten: 'Tủ lạnh mẫu 208 lít', cu: 7290000, moi: 5490000, n: 4 }] }); toast('Đã gửi tờ in thử'); await ve(); }
-        if (x === 'ten') { await J('/api/in/ten', { id, ten: s.body.querySelector('#pmT').value }); toast('Đã lưu'); xong(); await ve(); }
-        if (x === 'go' && await window.ask({ t: 'Gỡ máy in này?', d: 'Mọi người không gửi in tới máy này được nữa. Muốn dùng lại thì kết nối từ đầu.', ok: 'Gỡ' })) { await J('/api/in/go', { id }); s.close(); return xong(); }
-      } catch (er) { toast(er.message, 'err'); } b.disabled = false;
-    });
-    ve();
+  /* ================= Wi‑Fi để in: máy in chỉ nhận lệnh trong mạng siêu thị. PG: Demo · nhân viên, quản lý: MWG hoặc Demo ================= */
+  let WF = null; const laPg = () => !!(window.ME || {}).pg, ql = () => (window.ME || {}).level >= 2, tenWf = () => laPg() ? 'Demo' : 'MWG hoặc Demo';
+  const napWf = async () => WF = WF || await J('/api/popup/wifi');
+  /** Android biết đang dùng 4G/5G, iPhone thì web không xem được */
+  const mang = navigator.connection || null, dung4g = () => !!mang && mang.type === 'cellular';
+  const wfHtml = () => { const ic1 = '<span class="w"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9.5a14 14 0 0 1 19 0M5.8 13a9 9 0 0 1 12.4 0M9 16.4a4.3 4.3 0 0 1 6 0M12 20h.01"/></svg></span>';
+    return (laPg() ? '' : '<div class="pop5-m"><div>' + ic1 + '<span class="c"><b>MWG</b><small>Wi‑Fi công ty</small></span></div></div>') +
+      '<div class="pop5-m"><div>' + ic1 + '<span class="c"><b>Demo</b><small>' + (WF ? WF.mk ? 'Mật khẩu: <strong>' + esc(WF.mk) + '</strong>' : 'Chưa có mật khẩu trong app, hỏi quản lý' : 'Đang lấy mật khẩu') + '</small></span></div>' + (WF && WF.mk ? '<button type="button" class="a3-btn sec sm" data-wf="chep">Chép</button>' : '') + (ql() ? '<button type="button" class="a3-btn sec sm" data-wf="sua">Sửa</button>' : '') + '</div>'; };
+  const chepWf = async () => { try { await navigator.clipboard.writeText(WF.mk); toast('Đã chép mật khẩu Wi‑Fi Demo'); } catch (e) { toast('Chưa chép được, mật khẩu là ' + WF.mk); } };
+  function suaWf(xong) {
+    const s = A().sheet({ title: 'Mật khẩu Wi‑Fi Demo', full: false, html: '<div class="a3c"><label class="pop5-lb" for="pwM">Mật khẩu mới</label><input class="a3-in" id="pwM" maxlength="63" autocapitalize="off" autocomplete="off" spellcheck="false" value="' + esc(WF ? WF.mk : '') + '"></div><button type="button" class="a3-btn">Lưu</button>' });
+    s.body.querySelector('button').onclick = async e => { const b = e.currentTarget; b.disabled = true; try { WF = await J('/api/popup/wifi', { mk: s.body.querySelector('#pwM').value }); toast('Đã lưu'); s.close(); xong(); } catch (er) { toast(er.message, 'err'); b.disabled = false; } };
   }
-  /** Kết nối máy in mới (cấp 2): máy tính mở /tram hiện mã 6 số, nhập mã ở đây */
-  function ketNoi(xong) {
-    const u = location.host + '/tram', s = A().sheet({ title: 'Kết nối máy in', html: '<div class="a3c"><ol class="pop5-ol"><li>Ra máy tính đang nối máy in, mở Chrome, vào địa chỉ:<div class="pop5-ad"><span>' + esc(u) + '</span><button type="button" class="a3-btn sm" data-x="chep">Chép</button></div></li><li>Bấm <b>Tải file cài</b> rồi mở file vừa tải. Cửa sổ Trạm in hiện ra cùng <b>mã 6 số</b>.</li><li>Nhập mã đó vào đây.</li></ol></div><div class="a3c"><label class="pop5-lb" for="pkM">Mã 6 số</label><input class="a3-in" id="pkM" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000" style="font-weight:800;font-size:24px;letter-spacing:.12em;text-align:center"><label class="pop5-lb" for="pkT">Tên máy in</label><input class="a3-in" id="pkT" maxlength="40" value="Máy in ' + (MAY.length ? MAY.length + 1 : 'siêu thị') + '"></div><button type="button" class="a3-btn" data-x="ghep">Kết nối</button><p class="qs-sm" style="margin-top:12px">Máy tính cần bật và để mở cửa sổ Trạm in (thu nhỏ được). Máy in phải là máy in mặc định của Windows, khổ giấy A4.</p>' });
-    s.body.addEventListener('click', async e => {
-      const b = e.target.closest('button'); if (!b) return; if (b.dataset.x === 'chep') { try { await navigator.clipboard.writeText('https://' + u); toast('Đã chép địa chỉ'); } catch (er) { toast('Chưa chép được, gõ tay địa chỉ nhé', 'err'); } return; }
-      b.disabled = true; try { const m = await J('/api/in/ghep', { ma: s.body.querySelector('#pkM').value, ten: s.body.querySelector('#pkT').value }); toast('Đã kết nối ' + m.ten); S.o.may = m.id; s.close(); await xong(); setTimeout(() => xemMay(m.id, xong), 250); } catch (er) { toast(er.message, 'err'); b.disabled = false; }
-    });
+  /* Bảng in của điện thoại: đặt ảnh từng tờ vào trang, lúc in thì giấu hết phần còn lại. Ảnh theo bề rộng nên máy có tự thêm lề vẫn đủ 1 ảnh / 1 tờ */
+  let KHUNG = null; const donIn = k => { if (!k) return; k.querySelectorAll('img').forEach(i => URL.revokeObjectURL(i.src)); k.remove(); if (KHUNG === k) KHUNG = null; };
+  async function datIn(T, giay) {
+    donIn(KHUNG); const g = document.createElement('div'); g.id = 'pop5in';
+    g.innerHTML = '<style data-keep>#pop5in{display:none}@page{size:' + giay.toUpperCase() + ' portrait;margin:0}@media print{html,body{position:static!important;display:block!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;background:#fff!important;transform:none!important}html::before,html::after,body::before,body::after{display:none!important}body>*{display:none!important}body>#pop5in{display:block!important}#pop5in img{display:block;filter:none!important;opacity:1!important;max-width:none;border-radius:0;width:99.6%;height:auto;margin:0 auto;break-inside:avoid;break-after:page}#pop5in img:last-child{break-after:auto}}</style>';
+    const I = T.map(b => { const i = new Image(); i.alt = ''; i.src = URL.createObjectURL(b); g.appendChild(i); return i; }); document.body.appendChild(g); KHUNG = g; await Promise.all(I.map(i => i.decode())); return g;
   }
 
   function dongHtml(p, i) {
@@ -360,7 +353,7 @@
       if (ev) try { await napFont(); KIEU.forEach(x => { const h = q('[data-hinh=' + x[0] + ']'), o = { loai: 'ev', evTd: TDE[0], evDang: 'gach', kieu: x[0], kho: 'a5', giayIn: 'a4', giay: VANG }; if (h && !h.firstChild) h.appendChild(anh1({ ten: 'Máy lạnh Inverter 1 HP', cu: 14990000, moi: 11990000 }, o, xep(o), 460)); }); } catch (e) {}
     };
     const ds = () => { q('#ppL').innerHTML = S.ds.length ? S.ds.map(dongHtml).join('') : '<div class="a3-empty">Chưa có sản phẩm. Chụp ảnh bảng giá, chọn file Excel hoặc bấm Thêm dòng.</div>'; q('#ppX').hidden = !S.ds.length; dem(); };
-    const dem = () => { const n = L0().length, X = xep(S.o), t = Math.ceil(n / X.n); q('#ppD').textContent = S.ds.length ? S.ds.length + ' sản phẩm · ' + n + ' popup' : ''; const b = q('[data-x=chinh]'), m = mayIn(), k = n ? ' · ' + n + ' popup · ' + t + ' tờ ' + S.o.giayIn.toUpperCase() : ''; if (b.dataset.ban) return; b.innerHTML = ic('print') + '<span>' + (m ? 'In' : phone() ? (FILE ? 'Gửi / In file PDF' : 'In / gửi PDF') : 'In ngay') + (!m && phone() && FILE ? '' : k) + '</span>'; b.disabled = !n; const p2 = q('[data-x=tep]'); p2.hidden = !m && phone(); p2.disabled = !n; };
+    const dem = () => { const n = L0().length, X = xep(S.o), t = Math.ceil(n / X.n); q('#ppD').textContent = S.ds.length ? S.ds.length + ' sản phẩm · ' + n + ' popup' : ''; const b = q('[data-x=chinh]'), k = n ? ' · ' + n + ' popup · ' + t + ' tờ ' + S.o.giayIn.toUpperCase() : ''; if (b.dataset.ban) return; b.innerHTML = ic('print') + '<span>' + (phone() ? 'In' : 'In ngay') + k + '</span>'; b.disabled = !n; q('[data-x=tep]').disabled = !n; };
     const xem = async () => {
       clearTimeout(hen); const X = xep(S.o), L = L0(), t = Math.max(1, Math.ceil(L.length / X.n)); tr = Math.min(tr, t - 1); const mau = !L.length, tg = mau ? [{ ten: 'Tên sản phẩm', cu: 1690000, moi: laEv(S.o) ? 990000 : 930000, tr: 0, ky: 6, n: 1 }] : L.slice(tr * X.n, (tr + 1) * X.n), du = mau ? 0 : t * X.n - L.length;
       try { await napFont(); } catch (e) { q('#ppV').innerHTML = '<p>' + esc(e.message) + '</p>'; return; } if (!q('#ppV')) return;
@@ -374,14 +367,12 @@
     s.body.innerHTML = '<div class="qs-h" style="margin-top:4px"><h3>1 · Nhập sản phẩm</h3></div><div class="a3c" id="ppN"></div><div class="qs-h"><h3>2 · Thiết lập</h3></div><div class="a3c"><div id="ppLo"></div><div id="ppK" style="margin-top:14px"></div>' +
       '<div id="ppGcW"><label class="pop5-lb" for="ppGc" style="margin-top:14px">Ghi chú chung (trống thì không in)</label><input class="a3-in" id="ppGc" maxlength="80" placeholder="VD: Trả chậm 0% · Số lượng có hạn" value="' + esc(S.o.gc) + '"></div><label class="pop5-lb" for="ppTg">Thời gian áp dụng (trống thì in ngày in)</label><input class="a3-in" id="ppTg" maxlength="40" placeholder="VD: 24/12 – 27/12/2026" value="' + esc(S.o.tg) + '"></div>' +
       '<div class="qs-h"><h3>3 · Danh sách</h3><span class="a3-mu" id="ppD"></span></div><div class="qs-c" id="ppL"></div><div class="qs-2"><button type="button" class="a3-btn sec" data-x="them">' + ic('plus') + 'Thêm dòng</button><button type="button" class="a3-btn sec" data-x="het" id="ppX" style="color:var(--a-red)">Xoá hết</button></div>' +
-      '<div class="qs-h"><h3>4 · Bản in thử</h3></div><div class="pop5-pv" id="ppV"><div class="sk" style="height:220px"></div></div>' + '<div class="qs-h"><h3>5 · Máy in</h3></div><div class="qs-c" id="ppM"></div><div id="ppS"></div><p class="qs-sm" id="ppH"></p><div class="pop5-ft"><button type="button" class="a3-btn" data-x="chinh"></button><button type="button" class="a3-btn sec" data-x="tep"><span>PDF</span></button></div>';
+      '<div class="qs-h"><h3>4 · Bản in thử</h3></div><div class="pop5-pv" id="ppV"><div class="sk" style="height:220px"></div></div>' + '<div class="qs-h"><h3>5 · ' + (phone() ? 'Wi‑Fi để in' : 'Máy in') + '</h3></div><div class="qs-c" id="ppM"></div><p class="qs-sm" id="ppH"></p><div class="pop5-ft"><button type="button" class="a3-btn" data-x="chinh"></button><button type="button" class="a3-btn sec" data-x="tep"><span>PDF</span></button></div>';
     const may = () => {
-      if (!q('#ppM')) return; const c = mayIn(), hang = (id, on, ten, cl, sub, nut) => '<div class="pop5-m"><button type="button" data-may="' + id + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '"><span class="w">' + ic('print') + '</span><span class="c"><b>' + esc(ten) + '</b><small class="' + cl + '">' + esc(sub) + '</small></span>' + '<span class="ok">' + ic('check') + '</span></button>' + (nut ? '<button type="button" class="xx" data-mx="' + id + '" aria-label="Lệnh in của ' + esc(ten) + '">' + ic('chev') + '</button>' : '') + '</div>';
-      q('#ppM').innerHTML = MAY.map(m => hang(m.id, c === m, m.ten, ...ttMay(m), 1)).join('') + (phone() ? hang(0, !c, 'In từ điện thoại này', '', 'Máy in Wi‑Fi có AirPrint, hoặc gửi file PDF') : hang(0, !c, 'Máy in của máy tính này', '', 'Mở hộp thoại in của trình duyệt')) + (ql() ? '<div class="pop5-m"><button type="button" data-x="noi"><span class="w">' + ic('plus') + '</span><span class="c"><b>Kết nối máy in ở siêu thị</b><small>Mọi người bấm In trên điện thoại là máy in tự ra giấy</small></span></button></div>' : '');
-      q('#ppH').textContent = (c ? 'Bỏ giấy vàng A4 vào máy in trước khi bấm In.' : phone() ? 'Bấm In, kéo xuống chọn In rồi chọn máy in cùng Wi‑Fi.' : 'Bỏ giấy vàng vào máy in, chọn đúng khổ giấy, tỉ lệ 100%.') + ' Tờ có nhiều popup thì cắt theo nét đứt.'; dem();
+      if (!q('#ppM')) return; q('#ppM').innerHTML = phone() ? wfHtml() : '<div class="pop5-m"><div><span class="w">' + ic('print') + '</span><span class="c"><b>Máy in của máy tính này</b><small>Mở hộp thoại in của trình duyệt</small></span></div></div>';
+      q('#ppH').textContent = (phone() ? 'Dùng 4G, 5G thì không thấy máy in, phải nối Wi‑Fi ' + tenWf() + ' trước. Bỏ giấy vàng vào máy in rồi bấm In.' : 'Bỏ giấy vàng vào máy in, chọn đúng khổ giấy, tỉ lệ 100%.') + ' Tờ có nhiều popup thì cắt theo nét đứt.';
     };
-    const lamMoi = async () => { try { await taiMay(); } catch (e) {} may(); };
-    VE = ve; nhap(); loai(); kho(); ds(); may(); xem(); lamMoi(); const nhip = setInterval(() => { if (!s.el.isConnected) return clearInterval(nhip); if (!document.hidden) lamMoi(); }, 20000);
+    VE = ve; nhap(); loai(); kho(); ds(); may(); dem(); xem(); if (phone()) napWf().then(may, () => {});
 
     s.body.addEventListener('input', e => {
       const t = e.target, r = t.closest('[data-i]'); if (t.id === 'ppTd') { const k = laEv(S.o) ? 'evTd' : 'td'; S.o[k] = t.value.toUpperCase(); q('[data-g=' + k + ']').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S.o[k])); return doi(); } if (t.id === 'ppGc') { S.o.gc = t.value; return doi(); } if (t.id === 'ppTg') { S.o.tg = t.value; return doi(); }
@@ -394,7 +385,7 @@
       if (x === 'cong' || x === 'tru') { p.n = Math.max(1, Math.min(99, p.n + (x === 'cong' ? 1 : -1))); r.querySelector('.pop5-st b').textContent = p.n; return doi(); } if (x === 'dung') { delete p.xem; r.querySelector('[data-canh]').innerHTML = canh(p, dangO(S.o)); return luu(); } if (x === 'xoa') { S.ds.splice(i, 1); luu(); ds(); return xem(); }
       if (x === 'them') { them([{}]); const l = q('#ppL').querySelectorAll('[data-k=ten]'); if (l.length) l[l.length - 1].focus(); return; } if (x === 'het') { if (await window.ask({ t: 'Xoá hết danh sách?', d: S.ds.length + ' sản phẩm đang có sẽ bị xoá.', ok: 'Xoá hết' })) { S.ds = []; luu(); ds(); xem(); } return; }
       if (x === 'chu') { const l = tuChu(q('#ppT').value), g = l.filter(y => y.moi).length; if (!l.length) return toast('Chưa có dòng nào', 'err'); q('#ppT').value = ''; them(l); return toast('Đã thêm ' + l.length + ' sản phẩm' + (g < l.length ? ', ' + (l.length - g) + ' dòng chưa thấy giá' : '')); }
-      if (x === 'anh' || x === 'xls') return chon(x, b); if (x === 'chinh') return xuat(mayIn() ? 'tram' : phone() ? 'pdf' : 'in', b); if (x === 'tep') return xuat('pdf', b); if (x === 'noi') return ketNoi(lamMoi); if (b.dataset.mx) return xemMay(+b.dataset.mx, lamMoi); if (b.dataset.may) { S.o.may = +b.dataset.may; ghi(); return may(); }
+      if (x === 'anh' || x === 'xls') return chon(x, b); if (x === 'chinh') return xuat(phone() ? 'dt' : 'in', b); if (x === 'tep') return xuat('pdf', b); if (b.dataset.wf === 'chep') return chepWf(); if (b.dataset.wf === 'sua') return suaWf(may);
     });
     function chon(k, b) {
       const f = document.createElement('input'); f.type = 'file'; f.hidden = true; f.accept = k === 'anh' ? 'image/*' : '.xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv'; f.multiple = k === 'anh'; document.body.appendChild(f);   // iPhone: ô chọn phải nằm trong trang
@@ -418,30 +409,42 @@
       const old = document.getElementById('pop5in'); if (old) old.remove(); const g = document.createElement('iframe'); g.id = 'pop5in'; g.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0'; let xong = 0; setTimeout(() => { if (!xong) mo(); }, 5000);   // trình duyệt tắt xem PDF thì khung không bao giờ tải xong
       g.onload = () => setTimeout(() => { xong = 1; try { g.contentWindow.focus(); g.contentWindow.print(); } catch (e) { mo(); } }, 300); g.src = u; document.body.appendChild(g);
     }
+    const tepPdf = async (L, noi) => new File([await dung(L, S.o, noi)], (laEv(S.o) ? 'Event ' : 'Popup ') + KHO[S.o.kho].n + ' ' + homNay().slice(0, 5).replace('/', '-') + ' (' + L.length + ').pdf', { type: 'application/pdf' });
     async function xuat(x, b) {
       if (b.dataset.ban) return; const D = dangO(S.o), xau = S.ds.map((p, i) => [i, loi(p, D)]).filter(y => y[1]), chua = S.ds.filter(p => p.xem && !loi(p, D)).length;
-      if (!FILE || x === 'tram') {
+      if (!FILE || x === 'dt') {
         if (chua) { if (!await window.ask({ t: 'Đã so lại giá chưa?', d: chua + ' sản phẩm máy đọc từ ảnh chưa được xác nhận. So lại với bảng giá gốc kẻo dán nhầm giá.', ok: 'Đã so đúng' })) return; S.ds.forEach(p => { if (!loi(p, D)) delete p.xem; }); luu(); ds(); }
         if (xau.length && !await window.ask({ t: xau.length + ' dòng chưa in được', d: xau.slice(0, 4).map(y => 'Dòng ' + (y[0] + 1) + ': ' + y[1]).join('. ') + '. Bỏ qua các dòng này và in phần còn lại?', ok: 'In phần còn lại' })) return;
       }
-      const m = mayIn(), L = L0(), X = xep(S.o), t = Math.ceil(L.length / X.n); if (!L.length) return; if (t > 40) return toast('Mỗi lần tối đa 40 tờ, bớt số tờ nhé', 'err');
+      const L = L0(), X = xep(S.o), t = Math.ceil(L.length / X.n); if (!L.length) return; if (t > 40) return toast('Mỗi lần tối đa 40 tờ, bớt số tờ nhé', 'err');
       b.dataset.ban = 1; b.disabled = true; const sp = b.querySelector('span'), noi = m => { if (sp) sp.textContent = m; };
       try {
-        if (x === 'tram') { noi('Đang gửi lệnh in'); const r = await J('/api/in/gui', { tram: m.id, o: S.o, ds: S.ds.filter(p => p.n > 0 && !loi(p, D)) }); DAIN = JSON.stringify(S.ds); return theoDoi(r.id, m, L.length + ' popup, ' + t + ' tờ'); }
-        if (!FILE) { const luc = JSON.stringify(S), f = new File([await dung(L, S.o, (i, k) => noi(b.dataset.x === 'tep' ? i + '/' + k : 'Đang dựng tờ ' + i + '/' + k))], (laEv(S.o) ? 'Event ' : 'Popup ') + KHO[S.o.kho].n + ' ' + homNay().slice(0, 5).replace('/', '-') + ' (' + L.length + ').pdf', { type: 'application/pdf' }); if (luc !== JSON.stringify(S)) return toast('Danh sách vừa đổi, bấm lại để dựng file mới'); FILE = f; }
+        if (x === 'dt') return bangIn(L, t);
+        if (!FILE) { const luc = JSON.stringify(S), f = await tepPdf(L, (i, k) => noi(b.dataset.x === 'tep' ? i + '/' + k : 'Đang dựng tờ ' + i + '/' + k)); if (luc !== JSON.stringify(S)) return toast('Danh sách vừa đổi, bấm lại để dựng file mới'); FILE = f; }
         const l0 = JSON.stringify(S.ds); if (x === 'in') { inFile(FILE); DAIN = l0; } else if (await guiFile(FILE)) DAIN = l0;
-      } catch (e) { toast(e.message || 'Chưa dựng được file PDF', 'err'); } finally { delete b.dataset.ban; b.disabled = false; if (b.dataset.x === 'tep') noi('PDF'); if (x === 'tram') lamMoi(); dem(); }
+      } catch (e) { toast(e.message || 'Chưa dựng được file PDF', 'err'); } finally { delete b.dataset.ban; b.disabled = false; if (b.dataset.x === 'tep') noi('PDF'); dem(); }
     }
-    let td = 0;
-    /** Theo dõi lệnh in tới khi máy in nhận xong */
-    async function theoDoi(id, m, k) {
-      const n = ++td, t0 = Date.now(), hien = (cl, x) => { const h = q('#ppS'); if (h) h.innerHTML = '<div class="pop5-s ' + cl + '" role="status"><i></i><span>' + esc(x) + '</span></div>'; }; hien('', k + ': đang gửi tới ' + m.ten); q('#ppS').scrollIntoView({ block: 'center', behavior: 'smooth' });
-      while (n === td && s.el.isConnected && Date.now() - t0 < 12 * 60e3) {
-        await new Promise(r => setTimeout(r, 2000)); let l; try { l = await J('/api/in/lenh?id=' + id); } catch (e) { continue; } if (n !== td) return;
-        if (l.st === 2) return hien('g', k + ': đã đưa ra ' + m.ten + ' lúc ' + gio(l.up)); if (l.st > 2) DAIN = ''; if (l.st === 3) return hien('r', k + ': máy tính báo lỗi. ' + l.err); if (l.st === 4) return hien('r', k + ': quá 10 phút máy tính không nhận, lệnh đã huỷ');
-        hien('', k + ': ' + (l.st === 1 ? (m.td ? 'máy tính đã nhận, đang in' : 'ra máy tính bấm In trong hộp thoại đang mở') : Date.now() - t0 > 25000 ? 'máy tính chưa nhận, xem Trạm in có đang mở không' : 'đang gửi tới ' + m.ten));
-      }
+    /** Điện thoại: bắt nối đúng Wi‑Fi rồi mới mở bảng in. Dựng sẵn các tờ trong lúc người dùng đi nối; bấm nút là gọi bảng in ngay, chờ lâu thì iPhone chặn */
+    function bangIn(L, t) {
+      const l0 = JSON.stringify(S.ds), o = Object.assign({}, S.o), W = tenWf(); let san = 0, moc = null, tat = false, daMo = false, tepDang = false; tam(1);
+      const g = A().sheet({ title: 'Nối Wi‑Fi rồi in', full: false, html: '<div class="pop5-w r" data-g4 hidden style="margin:0 0 12px"><span>Máy đang dùng 4G / 5G, chưa in được</span></div><div class="qs-c" data-wl></div><div class="a3c"><ol class="pop5-ol"><li>Vào Cài đặt › Wi‑Fi, chọn <b>' + W + '</b>.</li><li>Quay lại đây, bấm nút bên dưới.</li><li>Chọn máy in <b>Brother</b>, khổ giấy <b>' + o.giayIn.toUpperCase() + '</b>, rồi bấm In.</li></ol></div><button type="button" class="a3-btn" data-wf="in" disabled>' + ic('print') + '<span>Đang dựng bản in</span></button><p class="pop5-hu" style="margin-top:12px">Không thấy máy in: tắt 4G / 5G, nối lại Wi‑Fi rồi bấm lại. Bảng in không hiện hoặc in bị lệch: dùng file PDF.</p><button type="button" class="a3-btn sec" data-wf="tep"><span>Mở file PDF, chọn In</span></button>',
+        onClose: () => { tat = true; tam(); if (mang && mang.removeEventListener) mang.removeEventListener('change', ve4g); setTimeout(() => donIn(moc), 60000); } });
+      const w = x => g.body.querySelector(x), nut = w('[data-wf=in]'), chu = m => { nut.querySelector('span').textContent = m; }, veW = () => { w('[data-wl]').innerHTML = wfHtml(); };
+      const ve4g = () => { const c = dung4g(); w('[data-g4]').hidden = !c; nut.disabled = !san || c; }; if (mang && mang.addEventListener) mang.addEventListener('change', ve4g);
+      veW(); napWf().then(veW, () => {}); ve4g();
+      (async () => {
+        try {
+          if (t > 10) throw 0; const T = await dungAnh(L, o, (i, k) => { if (!tat) chu('Đang dựng tờ ' + i + '/' + k); }); if (!T) throw 0; if (tat) return;
+          moc = await datIn(T, o.giayIn); if (tat) return donIn(moc); san = 1; chu('Đã nối ' + W + ', mở bảng in'); ve4g();
+        } catch (e) { if (tat) return; if (e && /font chữ/.test(e.message)) { chu('Chưa dựng được bản in'); return toast(e.message, 'err'); } nut.hidden = true; w('[data-wf=tep]').classList.remove('sec'); w('.pop5-hu').textContent = (t > 10 ? 'Bản in ' + t + ' tờ, nhiều hơn 10 tờ nên đi bằng file PDF.' : 'Máy này không mở thẳng bảng in được.') + ' Nối Wi‑Fi xong bấm nút dưới, kéo xuống chọn In.'; }   // nhiều tờ quá thì ảnh nặng, iPhone dễ tự tải lại trang
+      })();
+      g.body.addEventListener('click', async e => {
+        const b = e.target.closest('[data-wf]'); if (!b || b.disabled) return; const k = b.dataset.wf; if (k === 'chep') return chepWf(); if (k === 'sua') return suaWf(() => { veW(); may(); });
+        if (k === 'in') { if (KHUNG !== moc) return; DAIN = l0; try { window.print(); } catch (er) { toast('Máy không mở được bảng in, dùng nút Mở file PDF nhé', 'err'); } if (!daMo) { daMo = true; chu('Mở lại bảng in'); } return; }
+        if (tepDang) return; tepDang = true; b.disabled = true; const sp = b.querySelector('span'), cu = sp.textContent;
+        try { if (!FILE) FILE = await tepPdf(L, (i, n) => { sp.textContent = 'Đang dựng tờ ' + i + '/' + n; }); if (await guiFile(FILE)) DAIN = l0; } catch (er) { toast(er.message || 'Chưa dựng được file PDF', 'err'); } tepDang = false; b.disabled = false; sp.textContent = cu;
+      });
     }
   }
-  window.POP5 = { open, con, _t: { tien, tuBang, tuChu, docFile, xep, anhTo, anh1, trangBit, pdf, dung, napFont, VANG } };
+  window.POP5 = { open, con, _t: { tien, tuBang, tuChu, docFile, xep, anhTo, anh1, trangBit, pdf, dung, dungAnh, datIn, napFont, VANG } };
 })();
