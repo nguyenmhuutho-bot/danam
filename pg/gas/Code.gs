@@ -4,19 +4,19 @@
  * Cấu hình bí mật (ID Sheet, topic NTFY, mật khẩu Admin) nằm trong Script Properties,
  * KHÔNG ghi trong file này (repo công khai).
  ************************************************************/
-const APP_VER = '4.5.0';
-// Từ 01/01/2027 trang GAS này khoá, PG nhập đơn trong app 58250 (xem trước trang khoá: thêm ?khoa=1 vào link).
+const APP_VER = '4.5.1';
+// Từ 06:00 28/12/2026 trang GAS này khoá, PG nhập đơn trong app 58250 (xem trước trang khoá: thêm ?khoa=1 vào link).
 // Khoá nằm ở file này, KHÔNG đặt trong Index.html vì app 58250 dùng chung giao diện đó.
-const KHOA_TU = '2027-01-01T00:00:00+07:00', APP_58250 = 'https://dmx58250.nguyenmhuutho.workers.dev';
+const KHOA_TU = '2026-12-28T06:00:00+07:00', APP_58250 = 'https://dmx58250.nguyenmhuutho.workers.dev';
 function daKhoa_() { return Date.now() >= new Date(KHOA_TU).getTime(); }
-function khoa_() { if (daKhoa_()) throw new Error('Trang này đã khoá từ 01/01/2027. Mở app 58250 › Bán hàng để nhập đơn.'); }
+function khoa_() { if (daKhoa_()) throw new Error('Trang này đã khoá từ 28/12/2026. Mở app 58250 › Bán hàng để nhập đơn.'); }
 function trangKhoa_() {
   return HtmlService.createHtmlOutput('<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><style>' +
     '*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#f4f5f7;color:#0B1B3F;font:16px/1.55 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px}' +
     '.the{width:100%;max-width:440px;background:#fff;border-radius:20px;padding:24px 20px;box-shadow:0 2px 14px rgba(11,27,63,.1)}h1{font-size:22px;line-height:1.3;margin:0 0 8px}p{margin:0 0 14px;color:#4a5568}' +
     '.nut{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:14px;background:#0B1B3F;color:#fff;font-weight:700;text-decoration:none;margin:12px 0}.nut.phu{background:#fff;color:#0B1B3F;border:1.5px solid #c9d1e0}' +
     '</style></head><body><div class="the"><h1>Báo cáo bán hàng đã chuyển sang app 58250</h1>' +
-    '<p>Từ 01/01/2027 trang này không nhập đơn được nữa. Mở app 58250, đăng nhập bằng tên của bạn rồi bấm <b>Bán hàng</b> ở thanh dưới.</p>' +
+    '<p>Từ 28/12/2026 trang này không nhập đơn được nữa. Mở app 58250, đăng nhập bằng tên của bạn rồi bấm <b>Bán hàng</b> ở thanh dưới.</p>' +
     '<a class="nut" href="' + APP_58250 + '/#bh" target="_top">Mở app 58250</a>' +
     '<a class="nut phu" href="' + APP_58250 + '/cai" target="_top">Cài app lên điện thoại</a>' +
     '<p style="margin:0">Cài xong thì xoá biểu tượng cũ. Chưa đăng nhập được thì báo quản lý.</p></div></body></html>')
