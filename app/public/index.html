@@ -22,7 +22,7 @@ try { if (!localStorage.getItem('tok')) { document.documentElement.classList.add
 <script src="/ux-upload.js"></script>
 <script src="/tb.js?v=4.97.1"></script>
 <script src="/app3.js?v=4.99.9"></script>
-<script src="/vs-edit.js?v=4.99.6"></script>
+<script src="/vs-edit.js?v=4.100.0"></script>
 <script src="/viec.js?v=4.99.9"></script>
 <script src="/tim.js?v=4.99.3"></script>
 <script src="/copyhinh.js?v=4.99.3"></script>
@@ -1265,7 +1265,7 @@ async function vsLoad(force) {
   S.vsLoading = true;
   try {
     const d = await api('vsGetData');
-    S.vs = d; store.set('vs58', JSON.stringify(d));
+    S.vs = d; store.set('vs58', JSON.stringify(d)); if (window.vsHinh) vsHinh(d);
     if (S.tab === 'home' && S.me && S.state) renderHome();
     if (S.tab === 'vs') renderVsTab();
   } catch (e) { console.warn('Không tải được khu vực vệ sinh: ' + e.message); }

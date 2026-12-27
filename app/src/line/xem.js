@@ -3,9 +3,10 @@
 import { choSql, TEN_CHO } from '../chatcho.js';
 import { addDays_, toMin_ } from '../gas/core.js';
 import { getConfig_, readPosts_, daysRecs_, computeAlerts_ } from '../gas/staff.js';
+import { vsMap_, hinhMa } from '../gas/vesinh.js';
 import { rosterDay, rosterRange, pickGroup, caNow } from '../roster.js';
 import { maMap } from '../dash.js';
-import { dm, short, period, dueTxt, mondayOf } from './core.js';
+import { dm, short, period, dueTxt, mondayOf, norm } from './core.js';
 import { vpLive } from './vp.js';
 import { clsP } from './the.js';
 import { tr, f1 } from './so.js';
@@ -126,6 +127,11 @@ export async function lichK(X, o) {
   let N = Object.keys(R).filter(n => !ten.length || ten.indexOf(n) >= 0); if (o.nhom && o.nhom !== 'all') { const g = pickGroup(o.nhom, R, X.staff, new Set(Object.keys((await X.H.kvGet(X.env, 'pg_cfg')) || {})), X.now.min); N = N.filter(n => g.indexOf(n) >= 0); }
   const lam = N.filter(n => R[n].c === 'W'), mx = await pc(d); return { the: { t: 'LỊCH ' + thuNgay(d), big: lam.length + ' bạn đi làm', sub: mx ? 'Trực MXH: ' + mx : '', rows: N.map(n => Object.assign(tenPic(X, n), { v: R[n].c === 'OFF' ? 'nghỉ' : '', c: R[n].c === 'OFF' ? 'm' : 'n', s: X.caTxt(R[n]).replace(/^nghỉ \(OFF\)$/, '') })) }, ai: [], tap: lam, nd: 'đi làm ' + (d === X.now.date ? 'hôm nay' : thuNgay(d)) };
 }
+/** Sơ đồ vệ sinh → {cua: {tên: [khu]}, trong: [khu chưa có người], chua: [bạn chưa có khu], co(khu)}; người đã nghỉ việc không tính */
+function khuVs(X, m) {
+  const cua = {}, co = z => (z.persons || []).filter(n => X.staff.indexOf(n) >= 0); m.zones.forEach(z => co(z).forEach(n => (cua[n] = cua[n] || []).push(z.name)));
+  return { cua, co, trong: m.zones.filter(z => !co(z).length).map(z => z.name), chua: X.staff.filter(n => !cua[n]) };
+}
 export const XEM = {
   /** Ai chưa chấm công hôm nay (máy MWG đọc lúc 30 và 60 phút sau giờ vào ca) */
   async chamcong(X) {
@@ -223,6 +229,22 @@ export const XEM = {
   async chuyencan(X, o) {
     const C = await X.goi('GET /api/cc', { q: { p: 'm' } }), L = C.list.filter(s => !o.ten || o.ten.indexOf(s.n) >= 0).slice().sort((a, b) => a.score - b.score);
     return { the: { t: 'CHUYÊN CẦN · ' + C.label, big: L.length ? Math.round(L.reduce((s, x) => s + x.score, 0) / L.length) + ' điểm' : 'Chưa có', sub: L.length > 1 ? 'Trung bình ' + L.length + ' bạn, thấp nhất ở trên' : '', rows: L.map(s => Object.assign(tenPic(X, s.n), { v: String(s.score), c: s.score >= 90 ? 'x' : s.score >= 70 ? 'v' : 'd', p: s.score, s: s.ok + '/' + s.need + ' việc đúng hạn' + (s.late ? ' · ' + s.late + ' trễ' : '') + (s.miss ? ' · ' + s.miss + ' bỏ' : '') + (s.vp ? ' · ' + s.vp + ' lỗi' : '') })) }, ai: L.filter(s => s.score < 70).map(s => s.n), cau: 'Chuyên cần tháng này dưới 70 điểm.', nd: 'chuyên cần tháng này', url: '/#cc' };
+  },
+  /** Hình sơ đồ vệ sinh (vsHinh trong vs-edit.js vẽ sẵn): chỉ tên khu, không ghi tên người */
+  async sodo(X) {
+    const m = await vsMap_(X.G); if (!m || !m.zones.length) return { t: 'Chưa có sơ đồ vệ sinh trong app.' };
+    const r = await X.env.DB.prepare("SELECT ma FROM hd_anh WHERE k='sodo' AND v='vs'").first(); if (!r) return XEM.khuvs(X, {});
+    const V = khuVs(X, m); return { hinh: X.origin + '/api/line/hd?ma=' + r.ma, them: [V.trong.length ? 'Khu chưa có người: ' + V.trong.join(', ') + '.' : '', V.chua.length ? 'Bạn chưa có khu: ' + V.chua.join(', ') + '.' : '', hinhMa(m) !== r.ma ? 'Sơ đồ vừa sửa, hình này là bản trước. Mở app 1 lần là có hình mới.' : ''].filter(Boolean).join('\n') };
+  },
+  /** Ai giữ khu nào. o.ten = chỉ các bạn đó, o.a = chữ đang hỏi (có tên khu thì chỉ khu đó), o.trong = khu chưa có người */
+  async khuvs(X, o) {
+    const m = await vsMap_(X.G); if (!m || !m.zones.length) return { t: 'Chưa có sơ đồ vệ sinh trong app.' };
+    const V = khuVs(X, m), s = ' ' + norm(o.a || '') + ' ', nk = z => norm(z.name).replace(/[^a-z0-9]+/g, ' ').trim(), url = '/';
+    if ((o.ten || []).length) return { the: { t: 'KHU VỆ SINH', big: o.ten.length === 1 ? o.ten[0] : o.ten.length + ' bạn', sub: 'Khu đang phụ trách', rows: o.ten.map(n => Object.assign(tenPic(X, n), V.cua[n] ? { s: V.cua[n].join(', ') } : { v: 'chưa có khu', c: 'd' })) }, url };
+    if (o.trong) return { the: { t: 'KHU VỆ SINH', big: V.trong.length ? V.trong.length + ' khu chưa có người' : 'Khu nào cũng có người', sub: V.chua.length ? V.chua.length + ' bạn chưa có khu' : 'Bạn nào cũng có khu', rows: V.trong.map(k => ({ n: k, v: 'chưa có người', c: 'd', i: '!' })).concat(V.chua.map(n => Object.assign(tenPic(X, n), { v: 'chưa có khu', c: 'v' }))), trong: 'Sơ đồ đã chia đủ.', dv: 'dòng' }, url };
+    const Z = m.zones.filter(z => s.indexOf(' ' + nk(z) + ' ') >= 0);
+    if (Z.length) return { the: { t: 'KHU VỆ SINH', big: Z.length === 1 ? Z[0].name : Z.length + ' khu', sub: 'Người phụ trách', rows: Z.flatMap(z => { const p = V.co(z); return p.length ? p.map(n => Object.assign(tenPic(X, n), { s: z.name })) : [{ n: z.name, v: 'chưa có người', c: 'd', i: '!' }]; }) }, url };
+    return { the: { t: 'KHU VỆ SINH', big: m.zones.length + ' khu', sub: V.trong.length ? V.trong.length + ' khu chưa có người' : 'Khu nào cũng có người', max: 30, canh: V.trong.length ? 'Chưa có người: ' + V.trong.join(', ') : '', rows: X.staff.filter(n => V.cua[n]).map(n => Object.assign(tenPic(X, n), { s: V.cua[n].join(', ') })).concat(V.chua.map(n => Object.assign(tenPic(X, n), { v: 'chưa có khu', c: 'd' }))) }, url };
   },
   async baocao(X) {
     const V = await treViec(X), P = {}; V.tre.forEach(t => t.ds.forEach(x => { (P[x.name] = P[x.name] || []).push(t.l + (/thiếu/.test(x.note) ? ' (' + x.note + ')' : '')); })); const L = Object.keys(P).sort((a, b) => P[b].length - P[a].length), s = V.tiep[0];

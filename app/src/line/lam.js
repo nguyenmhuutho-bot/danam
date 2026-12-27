@@ -114,7 +114,7 @@ async function xem(X, o) {
   if (o.cd === 'lich' && (o.nhom || o.d)) { X.tagged = []; return X.tra(await lichK(X, o)); }   // "ca sáng hôm nay gồm những ai": chỉ các bạn của ca đó
   const cu = { lich: () => SO.lich(X, a), viec: () => VP.viecList(X), tuongtac: () => TB.tuongtac(X, a), danam: () => TB.danam(X, a), ctnv: () => SO.doso(X, 'ct', a), maycu: () => SO.cvql(X, 'maycu', ''), cong: () => SO.cvql(X, 'cong', ''), cvql: () => SO.cvql(X, 'xem', '') }[o.cd]; X.tagged = [];
   if (cu) return cu();
-  const K = !X.gom && NANG.indexOf(o.cd) >= 0 ? (await X.xa('k', o)) || { t: 'Chưa lấy được số, thử lại giúp bot sau ít phút.' } : await XEM[o.cd](X, o); X.tapK = K.tap || K.ai || []; if (K.t && !K.the) return X.say(K.t);
+  const K = !X.gom && NANG.indexOf(o.cd) >= 0 ? (await X.xa('k', o)) || { t: 'Chưa lấy được số, thử lại giúp bot sau ít phút.' } : await XEM[o.cd](X, o); X.tapK = K.tap || K.ai || []; if (K.hinh) return X.reply([{ type: 'image', originalContentUrl: K.hinh, previewImageUrl: K.hinh }].concat(K.them ? [textMsg(K.them, {})] : [])); if (K.t && !K.the) return X.say(K.t);
   if (o.chu && K.chu && !o.doi) return X.say(K.chu);
   if (o.doi) return K.ai && K.ai.length ? doi(X, K.ai, K.nd, o.due, K) : X.tra(K);
   return X.tra(K);

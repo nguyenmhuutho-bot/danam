@@ -15,6 +15,7 @@ export const RPC = {
   vsGetData: { fn: V.vsGetData },
   vsSubmit: { fn: V.vsSubmit },
   vsAdmSave: { fn: V.vsAdmSave, level: 2 },
+  vsAdmHinh: { fn: V.vsAdmHinh, level: 2 },
   vsAdmImport: { fn: V.vsAdmImport, level: 2 },
   submitLink: { fn: S.submitLink },
   resetTask: { fn: S.resetTask },

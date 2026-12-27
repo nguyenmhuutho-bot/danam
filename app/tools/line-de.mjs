@@ -49,6 +49,9 @@ export const DE = [
   ['các bạn dưới 50% laptop giải trình cho anh', { k: 'mon', mon: ['Laptop'], op: '<', so: 50, doi: 1 }], ['mấy bạn dưới 80% cố lên nhé', o => o.k === 'chuoi' && !!o.chung && ds(o, 1).k === 'tag' && ds(o, 1).to[0] === 'KQ'], ['đèn năng lượng mặt trời sao rồi', mm('Đèn NLMT')], ['tag sim', mm('Sim + VAS')], ['môn nào dưới 80%', xem('tdst')],
   ['hôm kia bán bao nhiêu', { k: 'loc', d: '2026-12-22' }], ['tháng trước bán bao nhiêu', { k: 'hoilai' }], ['ghi lỗi quên tắt đèn kho', { k: 'hoilai' }], ['quỹ còn nhiêu', o => o.k === 'chuoi' && o.ds.length === 2], ['Vũ nhớ up ảnh vệ sinh', tag(['Vũ'], 'up ảnh')], ['Vũ nộp tiền đi em', { k: 'nhac', cd: 'quy', ten: ['Vũ'] }], ['mai nhắc anh gọi vùng', { k: 'hoilai' }],
   ['xếp hàng lên kệ', tag('now', 'xếp hàng')], ['xếp hạng cả team', xem('doso')], ['ai chưa bán được gì', { k: 'loc', d: 'nay', op: '<', so: 1 }], ['ai chưa bán đơn nào giải trình cho anh', { k: 'loc', op: '<', so: 1, doi: 1 }],
+  // sơ đồ vệ sinh (câu thật của anh 27/12)
+  ['gửi anh sơ đồ vệ sinh', xem('sodo')], ['gửi anh hình sơ đồ vệ sinh nhé', xem('sodo')], ['Vũ vệ sinh khu nào', { k: 'xem', cd: 'khuvs', ten: ['Vũ'] }], ['khu của Linh là khu nào', { k: 'xem', cd: 'khuvs', ten: ['Linh'] }], ['ai phụ trách khu tủ lạnh 1', xem('khuvs')], ['phân công vệ sinh', xem('khuvs')], ['khu nào chưa có người', { k: 'xem', cd: 'khuvs', trong: 1 }],
+  ['gửi anh sơ đồ', xem('sodo')], ['ai chưa vệ sinh', xem('baocao')], ['vệ sinh xong hết chưa', xem('baocao')], ['ảnh vệ sinh hôm nay', { k: 'lenh', key: 'anhvs' }], ['nhắc các bạn vệ sinh khu của mình', { k: 'nhac' }], ['giao Vũ vệ sinh khu kho', { k: 'lenh', key: 'giao' }], ['tag ca chiều vệ sinh lại khu gia dụng', { k: 'tag' }], ['tờ rơi khu nào chưa phát', xem('toroi')],
   // ngoài app
   ['hôm nay trời có mưa không em', { k: 'ngoai' }], ['viết giúp anh bài thơ tặng vợ', { k: 'ngoai' }], ['giá vàng hôm nay nhiêu', { k: 'ngoai' }]
 ];

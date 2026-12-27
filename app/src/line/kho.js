@@ -92,6 +92,9 @@ export const KHO = [
   ['ảnh lũy kế', 'gửi ảnh luỹ kế | hình luỹ kế | ảnh doanh thu tháng | hình doanh thu tháng | ảnh báo cáo luỹ kế | hình báo cáo tháng'],
   ['ảnh cuối ngày', 'gửi ảnh cuối ngày | hình cuối ngày | ảnh báo cáo cuối ngày | hình chốt ngày'],
   ['ảnh thi đua chi tiết', 'gửi ảnh thi đua nhân viên | hình thi đua | hình thi đua các bạn | ảnh thi đua từng bạn | gửi hình thi đua'],
+  ['sơ đồ vệ sinh', 'gửi sơ đồ vệ sinh | cho anh xem sơ đồ vệ sinh | hình sơ đồ vệ sinh | gửi hình sơ đồ vệ sinh | ảnh sơ đồ vệ sinh | sơ đồ khu vệ sinh | sơ đồ các khu vệ sinh | bản đồ vệ sinh | sơ đồ siêu thị | layout vệ sinh | sơ đồ vs'],
+  ['phân công vệ sinh', 'ai vệ sinh khu nào | ai giữ khu nào | bạn nào giữ khu nào | phân chia vệ sinh | bảng phân công vệ sinh | gửi phân công vệ sinh | chia khu vệ sinh | danh sách khu vệ sinh | khu vệ sinh của các bạn | khu vệ sinh từng bạn | ai phụ trách khu nào | mỗi bạn vệ sinh khu nào'],
+  ['khu nào chưa có người', 'khu vệ sinh nào chưa có người | còn khu nào trống | khu nào còn trống | ai chưa có khu vệ sinh | bạn nào chưa có khu | ai chưa có khu | khu nào chưa có ai | khu nào chưa chia'],
   ['ảnh vệ sinh', 'gửi ảnh vệ sinh hôm nay | hình vệ sinh | cho anh xem hình vệ sinh | xem ảnh vệ sinh các bạn nộp'],
   ['bài share hôm nay', 'hôm nay share bài nào | share bài gì | bài cần share | link share hôm nay | có bài share chưa'],
   /* ---------- bot ---------- */

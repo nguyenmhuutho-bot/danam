@@ -20,7 +20,9 @@ const keyOf = n => fold(n).replace(/[^a-z0-9]+/g, ' ').trim() || ('k' + Date.now
 const EMPTY = () => ({ rows: 28, cols: 18, base: BASE.slice(), groups: [], zones: [], at: '' });
 export async function vsMap_(G) {
   const m = await G.jsonProp('VS_MAP', null);
-  return m && Array.isArray(m.zones) ? m : null;
+  if (!m || !Array.isArray(m.zones)) return null;
+  const S = await G.jsonProp('STAFF', null); if (Array.isArray(S) && S.length) m.zones.forEach(z => { z.persons = (z.persons || []).filter(n => S.indexOf(n) >= 0); });   // người đã nghỉ việc thì khu thành chưa có người
+  return m;
 }
 async function save_(G, m) {
   m.at = nowInfo_().hm + ' ' + nowInfo_().date.slice(8, 10) + '/' + nowInfo_().date.slice(5, 7);
@@ -34,8 +36,31 @@ function out_(m) {
     at: m.at || '', empty: !m.zones || !m.zones.length };
 }
 
+/* ---------- hình sơ đồ cho bot LINE (4.100.0) ----------
+   Vẽ ngay trên máy quản lý (vsHinh trong vs-edit.js), cất ở D1 hd_anh k='sodo'. Hình chỉ có tên khu, không có tên người.
+   Mã hình tính từ chính sơ đồ: sơ đồ đổi là mã đổi, máy quản lý nào mở app cũng tự vẽ lại. */
+const HINH_VE = 1;   // tăng khi đổi cách vẽ
+export function hinhMa(m) {
+  const s = JSON.stringify([HINH_VE, m.rows, m.cols, (m.zones || []).map(z => [z.name, (z.persons || []).length ? 1 : 0, z.cells])]);
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return 'vs' + (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0');
+}
+/** Kèm hm = mã hình cần vẽ khi hình đang cũ (chỉ gửi cho quản lý) */
+async function kemHinh_(G, m, d) {
+  if (!m || !m.zones.length || !G.sess || G.sess.level < 2) return d;
+  const ma = hinhMa(m); if (await G.prop('VS_HINH') !== ma) d.hm = ma; return d;
+}
+export async function vsAdmHinh(G, ma, anh) {
+  const m = await vsMap_(G); if (!m || hinhMa(m) !== ma) return { ok: false };   // sơ đồ vừa đổi tiếp, bỏ hình này
+  const x = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(anh || '')); if (!x || x[1].length > 1200000) fail('Hình sơ đồ không hợp lệ.');
+  await G.db.prepare("INSERT OR REPLACE INTO hd_anh(k,v,ma,buoc,d) VALUES('sodo','vs',?,0,?)").bind(ma, x[1]).run();
+  await G.setProp('VS_HINH', ma); return { ok: true };
+}
+
 /* ---------- API cho trang ---------- */
-export async function vsGetData(G) { return out_(await vsMap_(G)); }
+export async function vsGetData(G) { const m = await vsMap_(G); return kemHinh_(G, m, out_(m)); }
 
 const THU = /^((?:T[2-7]|CN)(?:\s*,\s*(?:T[2-7]|CN))*)\s*:\s*/i;
 /** Ý này có phải tick hôm nay không (thu = 'T2'…'CN') */
@@ -77,7 +102,7 @@ export async function vsAdmSave(G, d) {
     return { id, name, persons: (z.persons || []).map(String).filter(Boolean), groups: (z.groups || []).map(n => n | 0).filter(n => n >= 0 && n < groups.length), cells };
   }).filter(Boolean);
   const base = (d.base || BASE).map(s => String(s).trim()).filter(Boolean).slice(0, 10);
-  return out_(await save_(G, { rows, cols, base, groups, zones }));
+  const m = await save_(G, { rows, cols, base, groups, zones }); return kemHinh_(G, m, out_(m));
 }
 
 /** Chép 1 lần từ Sheet "1896 - LAYOUT". legacy = {zoneId: [persons]} từ bản lưu tạm sơ đồ cũ trên máy ADMIN. */

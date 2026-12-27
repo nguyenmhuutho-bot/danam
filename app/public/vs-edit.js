@@ -24,6 +24,36 @@
     '.ve-gi{border:1px solid var(--a-line);border-radius:14px;padding:10px;margin-bottom:8px}.ve-gi .a3-in{margin-bottom:6px}' +
     '</style>';
 
+  /* ----- hình sơ đồ cho bot LINE: vẽ bằng canvas, chỉ ghi tên khu, xanh = đã có người, đỏ = chưa ----- */
+  let chuHinh = null, henHinh = 0;
+  const napChu = () => chuHinh || (chuHinh = Promise.all([700, 800].map(async w => { const f = new FontFace('BVS', 'url(/bvn' + w + '.ttf)', { weight: String(w) }); await f.load(); document.fonts.add(f); })));
+  /** Chia chữ thành dòng vừa bề ngang w, không vừa thì null */
+  function dongChu(g, chu, w) {
+    const L = []; let cur = '';
+    for (const t of chu.split(/(?<=\/)|\s+/)) { const s = cur ? cur + (/\/$/.test(cur) ? '' : ' ') + t : t; if (g.measureText(s).width <= w) cur = s; else { if (!cur || g.measureText(t).width > w) return null; L.push(cur); cur = t; } }
+    if (cur) L.push(cur); return L;
+  }
+  const coChu = (g, chu, w, h, max) => { for (let s = max; s >= 9; s -= .5) { g.font = '800 ' + s + 'px BVS'; const L = dongChu(g, chu, w); if (L && L.length * s * 1.12 <= h) return { s, L }; } return null; };
+  async function veHinh(d) {
+    await napChu(); const O = 68, V = 54, K = 5, LE = 26, o1 = d.zones.flatMap(z => z.cells), r0 = Math.min(...o1.map(q => q[0])), r1 = Math.max(...o1.map(q => q[0] + q[2] - 1)), DAU = 136, W = LE * 2 + d.cols * O, H = DAU + (r1 - r0 + 1) * V + LE, T = 1.25, c = document.createElement('canvas'); c.width = Math.round(W * T); c.height = Math.round(H * T);
+    const g = c.getContext('2d'); g.scale(T, T); g.fillStyle = '#F4F6FA'; g.fillRect(0, 0, W, H); g.fillStyle = '#0B1B3F'; g.fillRect(0, 0, W, DAU - 22);
+    const o = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+    const trong = d.zones.filter(z => !z.persons.length).length; g.textBaseline = 'middle'; g.textAlign = 'left';
+    g.fillStyle = '#F5C330'; g.font = '800 44px BVS'; g.fillText('SƠ ĐỒ VỆ SINH', LE, 56);
+    let x = W - LE; g.font = '700 25px BVS'; [[trong + ' khu chưa có người', '#FF8A80', trong], [(d.zones.length - trong) + ' khu đã có người', '#7CE0A6', 1]].forEach(([t, m, co]) => { if (!co) return; const w = g.measureText(t).width; g.fillStyle = '#fff'; g.fillText(t, x - w, 57); g.fillStyle = m; o(x - w - 34, 45, 24, 24, 6); g.fill(); x -= w + 66; });
+    g.textAlign = 'center';
+    d.zones.forEach(z => z.cells.forEach(q => {
+      const co = z.persons.length, X = LE + (q[1] - 1) * O + K / 2, Y = DAU + (q[0] - r0) * V + K / 2, w = q[3] * O - K, h = q[2] * V - K, ten = z.name.toUpperCase();
+      o(X, Y, w, h, 9); g.fillStyle = co ? '#CDEFDB' : '#FFE9E7'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = co ? '#5DB888' : '#D9534A'; g.setLineDash(co ? [] : [8, 5]); g.stroke(); g.setLineDash([]);
+      const a = coChu(g, ten, w - 8, h - 6, 34), b = h > w ? coChu(g, ten, h - 10, w - 8, 34) : null, doc = b && (!a || b.s > a.s * 1.25), k = doc ? b : a; if (!k) return;
+      g.save(); g.translate(X + w / 2, Y + h / 2); if (doc) g.rotate(-Math.PI / 2); g.font = '800 ' + k.s + 'px BVS'; g.fillStyle = co ? '#0B4A2B' : '#A31D16';
+      k.L.forEach((t, i) => g.fillText(t, 0, (i - (k.L.length - 1) / 2) * k.s * 1.12 + k.s * .04)); g.restore();
+    }));
+    return c.toDataURL('image/jpeg', .88);
+  }
+  /** Sơ đồ đổi thì vẽ lại hình và gửi lên, chạy ngầm; đang sửa liên tục thì chờ xong 2 giây */
+  window.vsHinh = d => { if (!d || !d.hm || !d.zones.length) return; clearTimeout(henHinh); henHinh = setTimeout(async () => { try { await api('vsAdmHinh', d.hm, await veHinh(d)); } catch (e) { console.warn('Chưa vẽ được hình sơ đồ: ' + e.message); } }, 2000); };
+
   let D = null, sel = null, draw = null, dirty = false, sh = null, zs = null, luu = Promise.resolve(), lan = 0;
   const staff = () => ((typeof S !== 'undefined' && S.state && S.state.staff) || []).slice();
   const zone = () => D.zones.find(z => z.id === sel);
@@ -77,7 +107,7 @@
   /** Lưu ngay, lần lượt từng lượt; hỏng thì bật lại nút Lưu */
   function ghi(tb) {
     const m = ++lan, goi = JSON.parse(JSON.stringify(D)); dirty = false; render();
-    luu = luu.then(() => api('vsAdmSave', goi)).then(d => { if (m !== lan || !D) return; D.at = d.at; refreshMain(); render(); if (tb) toast(tb); }, er => { dirty = true; toast('Chưa lưu được: ' + er.message, 'err'); render(); });
+    luu = luu.then(() => api('vsAdmSave', goi)).then(d => { if (m === lan) vsHinh(d); if (m !== lan || !D) return; D.at = d.at; refreshMain(); render(); if (tb) toast(tb); }, er => { dirty = true; toast('Chưa lưu được: ' + er.message, 'err'); render(); });
     return luu;
   }
   function render() {

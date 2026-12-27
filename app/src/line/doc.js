@@ -94,7 +94,7 @@ function kemDuoi(o, D) {
 const LEDU = ['tag', 'gui', 'nhac', 'hen', 'doi', 'hd', 'nv', 'xem', 'loc', 'mon', 'dem'];
 /** 1 việc, không xét câu nhiều việc */
 function mot(t, E) {
-  const quen = x => quenHet(x, E.tagged, E.staff), ch = o => chac(t, o, E.tagged, E.staff), don = (x, e) => mot(x, e || E); let y = khopY(t, E); if (y) { const o = hieuCau(y, Object.assign({}, E, { tagged: E.tagged || [] })); if (gioi(o)) return Object.assign({}, o, { chac: 1 }); }
+  const quen = x => quenHet(x, E.tagged, E.staff), ch = o => chac(t, o, E.tagged, E.staff), don = (x, e) => mot(x, e || E); let y = /sơ đồ/i.test(t) && !/vệ sinh/i.test(t) ? null : khopY(t, E); if (y) { const o = hieuCau(y, Object.assign({}, E, { tagged: E.tagged || [] })); if (gioi(o)) return Object.assign({}, o, { chac: 1 }); }
   const C = xemRoiLam(t, E, x => hieuDon(x, Object.assign({}, E, { ctx: null }))) || nhieuDk(t, E); if (C) return C;
   if (/^(nho|hay|dung|phai) /.test(gon(timTen(t, [], E.staff).con)) && !laHoi(t)) { const L = lenhRo(t, E, null, quen); if (L) return L; }   // "Vũ nhớ up ảnh vệ sinh" là lời dặn, không phải xem
   const o = hieuCau(t, E, don), c = ch(o), la = o && XEM.indexOf(o.k) >= 0 && !o.doi; if (c && !la && o.k !== 'chuoi' || o && o.doi) return o;

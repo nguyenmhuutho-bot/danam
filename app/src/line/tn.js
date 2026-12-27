@@ -48,6 +48,15 @@ export function catDoi(text, now, chat) {
   return { doi, due, rest: t.replace(/\s+/g, ' ').replace(/^[\s,.;:?!\-–]+|[\s,.;:\-–]+$/g, '').replace(/,\s*(và|va|thì|thi)?$/i, '').trim() };
 }
 
+/** "sơ đồ vệ sinh" = hình; "Vũ vệ sinh khu nào", "phân công vệ sinh", "khu nào chưa có người" = thẻ ai giữ khu nào */
+function khuVeSinh(s, co, goc) {
+  if (/\b(to roi|roadshow|khach|phat|cong no|kiem ke|dinh ky)\b/.test(s)) return null;
+  if (/\b(khu|ai|ban|may ban) .*\bchua (co|duoc) (nguoi|ai|khu|ban nao|chia|giao|phan)\b|\bkhu (nao |gi )?(con |dang )*(trong|chua co)\b/.test(s) && /\bkhu\b/.test(s)) return { k: 'xem', cd: 'khuvs', a: '', trong: 1 };
+  if (/\bso do\b/.test(s) && !co && (/sơ đồ/i.test(goc) || /\bso do .*(ve sinh|\bvs\b|\bkhu\b|sieu thi)/.test(s)) || /\b(ban do|layout|mat bang) (khu )?ve sinh\b/.test(s)) return { k: 'xem', cd: 'sodo', a: '' };
+  if (/\b(tre|xong|nop|lam chua|chua (lam|ve sinh|nop|xong)|anh|hinh)\b/.test(s)) return null;
+  if (/ve sinh/.test(s) && /\b(khu|cho|phan cong|phan chia|chia|phu trach|giu)\b/.test(s) || /\bkhu\b/.test(s) && /\b(phu trach|giu|cua ai|cua ban|khu nao|khu gi)\b/.test(s)) return { k: 'xem', cd: 'khuvs', a: s };
+  return null;
+}
 const CHUDE = [
   ['chamcong', /cham cong/], ['doctin', /(doc|xem) (het )?(tin|thong bao)( app| trong app| cua app)?\b(?! nhan)/], ['baohanh', /(phieu|thong tin|so) bao hanh|bao hanh khach|^bao hanh$/],
   ['gopy', /gop y/], ['snv', /so nhac|nhac viec|khach hen|hen khach/], ['dk', /dinh ky/], ['kehoach', /ke hoach/], ['vtb', /\bvtb\b|don (nho )?vung|vung (tra loi|chua|da|rep)|nho vung/],
@@ -188,6 +197,9 @@ export function hieu(raw, o) {
 
   /* ---------- đóng việc giúp ---------- */
   const xg = dongViec(s0, N, coGt); if (xg) return xg; if (co && /\b(xong|lam|nop)( viec| bien ban| xong)* chua( vay| nhi)?$/.test(s0) && !/kiem ke|cuoi ca|ve sinh|share|tiktok/.test(s0)) return { k: 'xem', cd: 'viec', a: '' };
+
+  /* ---------- sơ đồ vệ sinh, ai giữ khu nào (khác "vệ sinh hôm nay ai chưa làm") ---------- */
+  const ks = khuVeSinh(s0, co, goc); if (ks) return Object.assign(ks, co && ks.cd === 'khuvs' ? { ten: N.ten } : {});
 
   /* ---------- ảnh báo cáo, bảng trễ tháng ---------- */
   if (/(^|\s)(ảnh|hình)(\s|$)/i.test(goc) && !/tinh hinh/.test(s0)) {
