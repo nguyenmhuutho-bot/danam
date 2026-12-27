@@ -33,6 +33,7 @@ import { qstRoutes } from './quyst.js';
 import { vppRoutes } from './vpp.js';
 import { snvRoutes } from './nhacviec.js';
 import { cnRoutes } from './congno.js';
+import { jcRoutes } from './jobcard.js';
 import { ccaRoutes } from './chotca.js';
 import { ckRoutes } from './camket.js';
 import { khRoutes } from './kehoach.js';
@@ -43,7 +44,7 @@ import { pbhRoutes } from './baohanh.js';
 import { popupRoutes } from './popup.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.100.0';
+const VERSION = '4.101.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -610,13 +611,14 @@ Object.keys(KK).forEach(k => { if (k[0] !== '_') routes[k] = KK[k]; });
 const QST = qstRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, ADMIN_SHOW }), VPP = vppRoutes({ session, body, kvGet, kvSet, notify, fail, ADMIN_SHOW });
 const SNV = snvRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail });
 const CN = cnRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQL: (...a) => B4._toQL(...a) });
+const JC = jcRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQL: (...a) => B4._toQL(...a) });
 const BG = bgRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, ADMIN_SHOW });
 const PBH = pbhRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, gemini: (...a) => DASH._gemini(...a), ADMIN_SHOW });
-const CCA = ccaRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQL: (...a) => B4._toQL(...a), gemini: (...a) => DASH._gemini(...a), duties: (...a) => PC._duties(...a), choKhach: (...a) => CHAT._cho(...a) });
+const CCA = ccaRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQL: (...a) => B4._toQL(...a), gemini: (...a) => DASH._gemini(...a), duties: (...a) => PC._duties(...a), choKhach: (...a) => CHAT._cho(...a), jobcard: env => JC._ds(env) });
 const CK = ckRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQL: (...a) => B4._toQL(...a), addVp: (...a) => B4._addVp(...a), chotLai: env => TUAN._chotLai(env) });
 const KH = khRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQL: (...a) => B4._toQL(...a), gemini: (...a) => DASH._gemini(...a) });
-[QST, VPP, SNV, CN, BG, PBH, CCA, CK, KH].forEach(M => Object.keys(M).forEach(k => { if (k[0] !== '_') routes[k] = M[k]; }));
-const B4 = b4Routes({ session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP, SNV, CN, BG, PBH, CCA, CK, KH, PHEP });
+[QST, VPP, SNV, CN, JC, BG, PBH, CCA, CK, KH].forEach(M => Object.keys(M).forEach(k => { if (k[0] !== '_') routes[k] = M[k]; }));
+const B4 = b4Routes({ session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP, SNV, CN, BG, PBH, CCA, CK, KH, PHEP, JC });
 const VTB = vtbRoutes({ session, body, kvGet, kvSet, fail, ADMIN_SHOW, toQL: (...a) => B4._toQL(...a), kpi: (...a) => B4._kpi(...a) });
 Object.keys(VTB).forEach(k => { if (k[0] !== '_') routes[k] = VTB[k]; });
 Object.keys(B4).forEach(k => { if (k[0] !== '_') routes[k] = B4[k]; });
@@ -693,6 +695,7 @@ export default {
       try { await QST._cron(env); } catch (e) { console.error('qst', e); }
       try { await SNV._cron(env); } catch (e) { console.error('snv', e); }
       try { await CN._cron(env); } catch (e) { console.error('cn', e); }
+      try { await JC._cron(env); } catch (e) { console.error('jc', e); }
       try { await BG._cron(env); } catch (e) { console.error('bg', e); }
       try { await PBH._cron(env); } catch (e) { console.error('pbh', e); }
       try { await CCA._cron(env); } catch (e) { console.error('cca', e); }

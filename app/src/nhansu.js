@@ -146,7 +146,7 @@ export function nhanSuRoutes(H) {
       if (media) Q.push(ghiKv(env, 'media', K.media.filter(x => x !== n)));
       if (K.chat_duty && K.chat_duty.n === n) Q.push(D.prepare("DELETE FROM kv WHERE k='chat_duty'"));
       Q.push(D.prepare("DELETE FROM devices WHERE token IN (SELECT token FROM sessions WHERE role='staff' AND name=?)").bind(n), D.prepare("DELETE FROM sessions WHERE role='staff' AND name=?").bind(n), D.prepare('DELETE FROM pwreq WHERE name=?').bind(n),
-        D.prepare('DELETE FROM llv_busy WHERE name=? AND (day>=? OR day IS NULL)').bind(n, t.date), D.prepare('DELETE FROM b4_hold WHERE who=?').bind(n),
+        D.prepare('DELETE FROM llv_busy WHERE name=? AND (day>=? OR day IS NULL)').bind(n, t.date), D.prepare('DELETE FROM b4_hold WHERE who=?').bind(n), D.prepare("UPDATE jc SET nv='' WHERE nv=? AND st IN ('','hen')").bind(n),
         D.prepare('UPDATE chat_conv SET assignee=NULL, nhan=NULL, giao=0 WHERE assignee=? AND wait_since>0').bind(n), D.prepare("UPDATE gn SET st='qua' WHERE name=? AND st=''").bind(n), D.prepare('UPDATE line_viec SET done=2, donet=? WHERE staff=? AND done=0').bind(t.date + ' ' + t.hm, n),
         D.prepare("UPDATE ck SET st='mien', ls=ls||char(10)||? WHERE nv=? AND st IN ('cho','ql','gui')").bind(gioY() + ' Đã nghỉ', n), D.prepare("UPDATE kem SET st='huy', ls=ls||char(10)||? WHERE nv=? AND st IN ('dang','cho')").bind(gioY() + ' Đã nghỉ', n), D.prepare("UPDATE kem SET kem='' WHERE kem=? AND st='dang'").bind(n));
       if (ma) Q.push(D.prepare("UPDATE phep SET st='huy',ly='Đã nghỉ',up=? WHERE u=? AND st IN ('cho','duyet')").bind(now(), ma));

@@ -54,7 +54,7 @@
     { o: '#tab-cv [data-cca-open]', t: 'Mở Cuối ca', d: 'Ai có ca cuối ngày thì thấy việc này trong danh sách. Người cùng tổ tick chung 1 bảng.', b: 1 },
     { o: ['[data-cc=st][data-id=k1]^', '[data-cc=st][data-id=k1]'], t: 'Chọn cho từng việc', d: 'Xong: đã làm. Chưa: phải ghi lý do, mai app nhắc tiếp. Không có: hôm nay không phát sinh.' },
     { o: '[data-cc=st][data-st=x][data-id=k2]', t: 'Việc cần ảnh', d: 'Bấm Xong thì app mở máy ảnh. Chụp tại chỗ, không dùng được ảnh cũ.' },
-    { o: '[data-cc=gui]', t: 'Gửi báo cáo', d: 'Chọn đủ mọi việc thì nút này sáng lên. Gửi được từ 21:00, hạn 22:30.' }), { gio: '21:10', di: 'q_cca', tk: 'chot ca kho thu ngan ban giao' });
+    { o: '[data-cc=gui]', t: 'Gửi báo cáo', d: 'Chọn đủ mọi việc thì nút này sáng lên. Riêng Jobcard app tự đếm, hết máy là tự Xong. Gửi được từ 21:00, hạn 22:30.' }), { gio: '21:10', di: 'q_cca', tk: 'chot ca kho thu ngan ban giao' });
   T('dk', 'Việc định kỳ', 'Lau kính, kiểm kệ, làm theo lịch', g2, ['nv', 'pg'], 'check', 'violet', B(
     { o: '#tab-cv .vi5-m[data-b4=dk1]^', t: 'Mở việc', d: 'Tới lịch thì việc tự hiện trong danh sách, có giờ hạn.', b: 1 },
     { o: '.sh.on .a3-btn^', t: 'Báo hoàn tất', d: 'Làm xong thì chụp ảnh rồi bấm nút này. Việc cần nhiều ảnh thì mỗi ảnh 1 nút, đủ ảnh là app tự gửi.', ms: 2500 }), { mo: 0, tk: 'lau kinh tong ve sinh' });
@@ -151,6 +151,13 @@
     { o: ['#qcD', '#qcA'], t: 'Mua gì và ảnh hoá đơn', d: 'Bắt buộc có ảnh hoá đơn hoặc món đã mua, rồi bấm Gửi thủ quỹ.', f: H => H.dien('#qcD', '2 thùng nước suối'), b: H => H.dongBang(1) },
     { o: '[data-qs=ung]', t: 'Hoặc xin tạm ứng', d: 'Nhận tiền trước để đi mua, xong nộp hoá đơn trong 2 ngày.' },
     v => v === 'nv' && { o: '[data-qs=gd]^', t: 'Việc của bạn', d: 'Khoản đang chờ bạn nằm ở đây. Nhận được tiền thì bấm Đã nhận, được chia thưởng thì nộp quỹ đúng hạn.' }), { mt: 'Quỹ ST', tk: 'tam ung hoa don thu chi thuong' });
+  T('q_jc', 'Jobcard: trả máy bảo hành, thanh lý', 'Làm xong thì app tự chọn trong sheet', g4, ['nv'], 'jc', 'orange', B(
+    mo('q_jc', 'Jobcard'),
+    { o: '.sh.on [data-jc=ct]^', t: 'Mở máy cần xử lý', d: 'Mỗi dòng gồm mã Jobcard, tên máy, IMEI, nội dung. Máy không có IMEI thì bỏ trống.', cho: '[data-jc=ct]', b: 1 },
+    { o: '.jc5-n', t: 'Làm trên WMS trước', d: 'Trả Jobcard hoặc chuyển kho trên WMS xong rồi mới bấm ở đây.', cho: '.jc5-n' },
+    { o: '[data-a=hen]', t: 'Khách chưa tới nhận', d: 'Ghi lý do, lý do vào cột Ghi chú trong sheet. Khách tới lấy thì mở lại máy này.' },
+    { o: '[data-a=tra]', t: 'Đã trả khách', d: 'Bấm nút này khi khách đã nhận máy.', b: 1 },
+    { o: '#jcA', t: 'Gửi 1 ảnh', d: 'Bắt buộc có ảnh. Bấm Hoàn tất là app tự chọn đúng ô trong sheet.', cho: '#jcA' }), { mt: 'Jobcard', tk: 'bao hanh sua chua imei thanh ly tra khach chuyen kho wms' });
   T('q_vpp', 'Đặt văn phòng phẩm', 'Chọn món vào đơn chung', g4, ['nv'], 'box', 'indigo', B(
     mo('q_vpp', 'Đặt VPP'),
     { o: '.vp5-g^', t: 'Chọn nhóm hàng', d: 'Chạm hình tròn để nhảy tới nhóm đó, hoặc gõ tên món ở ô tìm.', cho: '.vp5-g' },
@@ -366,6 +373,12 @@
     { o: '[data-cn=don]^', t: 'Đơn quá 24 giờ', d: 'Nằm trên cùng, có tên người phụ trách và trễ bao lâu.', cho: '[data-cn=don]', b: 1 },
     { o: ['[data-a=gan]', '[data-a=bo]'], t: 'Đổi người hoặc thôi theo dõi', d: 'Giao sai người thì đổi lại. Thôi theo dõi phải ghi lý do.', cho: '[data-a=gan]', b: H => H.dongBang(1) },
     { o: '[data-cn=copy]', t: 'Copy danh sách', d: 'Lấy danh sách dạng chữ để dán vào nhóm.' }), { di: 'q_cn', mt: 'Công nợ' });
+  T('qjc', 'Theo dõi Jobcard', 'Máy cần trả khách, hàng tới hạn thanh lý', q5, ql, 'jc', 'orange', B(
+    mq('q_jc', 'Jobcard'),
+    { o: '.sh.on .qs-k', t: 'Số máy cần xử lý', d: 'App tự đọc 2 sheet 15 phút 1 lần, chỉ lấy máy của siêu thị mình. Số này cũng hiện trong Cuối ca Kho.', cho: '.jc5-3' },
+    { o: '.sh.on [data-jc=ct]^', t: 'Mở 1 máy', d: 'Xem ai đã làm, ảnh và lịch sử.', b: 1 },
+    { o: '[data-a=gan]', t: 'Giao cho 1 bạn', d: 'Không giao thì ai làm cũng được. Bạn được giao nhận thông báo ngay.', cho: '[data-a=gan]', b: H => H.dongBang(1) },
+    { o: '[data-jc=link]', t: 'Đổi link sheet', d: 'Sheet thanh lý mỗi tháng 1 file. Sang tháng thì dán link mới vào đây.' }), { di: 'q_jc', mt: 'Jobcard', tk: 'bao hanh thanh ly sheet' });
   T('qquy', 'Tiền nhân viên đang giữ', 'Ai chưa nộp quỹ sau ca', q5, ql, 'cash', 'amber', B(
     mq('q_quy', 'Tiền NV giữ'),
     { o: '.sh.on .a3c,.sh.on .qz,.sh.on .mr@@Nguyễn', t: 'Từng người đang giữ', d: 'Xanh là đang trong ca, đỏ là ngoài ca, kèm giờ hết ca hoặc vào ca. Chưa xem nghĩa là người đó chưa mở tin nhắc nộp tiền.', ms: 2500 },

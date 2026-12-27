@@ -25,6 +25,7 @@ export const HD = {
   tr: ['Phát tờ rơi', 'nv pg', 'to roi|phat to roi|phat to|roadshow|tuyen phat'],
   q_kk: ['Kiểm kê', 'nv', 'kiem ke'],
   q_qst: ['Quỹ siêu thị', 'nv pg', 'quy|quy sieu thi|quy st|tam ung|hoa don|nhap khoan chi|nop thuong|nhan thuong'],
+  q_jc: ['Jobcard: trả máy bảo hành, thanh lý', 'nv', 'jobcard|job card|tra jobcard|thanh ly jobcard'],
   q_vpp: ['Đặt văn phòng phẩm', 'nv', 'vpp|van phong pham|dat vpp'],
   lich: ['Xem ca làm', 'nv pg', 'xem ca|xem lich|ca lam|lich lam|lich lam viec|ca cua toi'],
   off: ['Đăng ký ngày OFF', 'nv', 'off|dang ky off|dang ky lich|dang ky nghi|ngay nghi'],

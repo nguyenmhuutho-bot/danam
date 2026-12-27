@@ -34,7 +34,7 @@ function docGop(env) {
 }
 const MAY_IM = 6 * 60000;
 export function b4Routes(H) {
-  const { session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP, SNV, CN, BG, PBH, CCA, CK, KH } = H;
+  const { session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP, SNV, CN, BG, PBH, CCA, CK, KH, JC } = H;
   const cfgOf = async env => Object.assign({}, CFG_DEF, (await kvGet(env, 'b4_cfg')) || {});
   const all = async (env, sql, ...a) => (await env.DB.prepare(sql).bind(...a).all()).results || [];
   const tc = async env => (await all(env, 'SELECT name FROM acct WHERE role>=2')).map(x => x.name);
@@ -427,6 +427,7 @@ export function b4Routes(H) {
     try { const v = await trViec(env, t.date), w = {}, g = Object.keys(v.goi).filter(n => v.goi[n].some(h => h < now())); viecHan(v, t.date).forEach(x => { w[x[0]] = (w[x[0]] || 0) + 1; }); const k = Object.keys(w); if (k.length) L.push('Tờ rơi chưa phát xong: ' + k.map(n => short(n) + ' ' + w[n]).join(', ')); if (g.length) L.push('Khách tờ rơi quá 24 giờ chưa gọi: ' + g.map(n => short(n) + ' ' + v.goi[n].filter(h => h < now()).length).join(', ')); } catch (e) { console.warn('bc tr', e && e.message); }
     try { const ck = CK ? await CK._bc(env) : ''; if (ck) L.push(ck); } catch (e) { console.warn('bc ck', e && e.message); }
     try { const cn = CN ? await CN._bc(env) : ''; if (cn) L.push(cn); } catch (e) { console.warn('bc cn', e && e.message); }
+    try { const jc = JC ? await JC._bc(env) : ''; if (jc) L.push(jc); } catch (e) { console.warn('bc jc', e && e.message); }
     const tien = await kvGet(env, 'cvql_tien');
     if (tien && now() - tien.at < 3 * 36e5) L.push('Tiền NV đang giữ: ' + tr(tien.holders.reduce((a, h) => a + (+h.amt || 0), 0)) + ' (' + tien.holders.length + ' NV)');
     const don = await kvGet(env, 'cvql_don');
@@ -479,7 +480,7 @@ export function b4Routes(H) {
       const out = { date: t.date, kpi: await kpi(env).catch(() => null), ev: EV ? await EV._mini(env, s).catch(() => null) : null, kk: KK ? await KK._mini(env, s).catch(() => null) : null,
         kh: KH ? await KH._mini(env, s).catch(e => { console.warn('kh mini', e && e.message); return null; }) : null,
         ck: CK ? await CK._mini(env, s).catch(e => { console.warn('ck mini', e && e.message); return null; }) : null,
-        cca: CCA ? await CCA._mini(env, s).catch(e => { console.warn('cca mini', e && e.message); return null; }) : null, qst: QST ? await QST._mini(env, s).catch(() => null) : null, vpp: VPP ? await VPP._mini(env).catch(() => null) : null, snv: SNV ? await SNV._mini(env, s).catch(() => null) : null, cn: CN ? await CN._mini(env, s).catch(() => null) : null, bg: BG ? await BG._mini(env, s).catch(() => null) : null, pbh: PBH ? await PBH._mini(env, s).catch(() => null) : null, phep: H.PHEP ? await H.PHEP._mini(env, s).catch(() => null) : null };
+        cca: CCA ? await CCA._mini(env, s).catch(e => { console.warn('cca mini', e && e.message); return null; }) : null, qst: QST ? await QST._mini(env, s).catch(() => null) : null, vpp: VPP ? await VPP._mini(env).catch(() => null) : null, snv: SNV ? await SNV._mini(env, s).catch(() => null) : null, cn: CN ? await CN._mini(env, s).catch(() => null) : null, jc: JC ? await JC._mini(env, s).catch(e => { console.warn('jc mini', e && e.message); return null; }) : null, bg: BG ? await BG._mini(env, s).catch(() => null) : null, pbh: PBH ? await PBH._mini(env, s).catch(() => null) : null, phep: H.PHEP ? await H.PHEP._mini(env, s).catch(() => null) : null };
       if (s.level >= 2) { out.sai = await viecSai(env).catch(e => (console.warn(e), [])); const w = await cc(env, 'm', 0).catch(() => null); if (w) out.cc = { label: w.label, top: w.list.slice(0, 3), bot: w.list.slice(-3).reverse() }; }
       if (n) {
         out.mon = await nvMonth(env, n).catch(() => null);

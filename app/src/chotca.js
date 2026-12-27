@@ -15,7 +15,8 @@ const BPS = Object.keys(BP), TO = ['kho', 'tn'], LDR = { ld: 'mxh', ha: 'img' };
 /* id · t tên · nh nhóm · g ghi chú · a số ảnh ít nhất (0 = không cần) · k 1 = được chọn Không có · l lịch ('' mỗi ngày | 'w:1,4' thứ 2, thứ 5 | 'm:25' ngày 25)
    q 1 = xong thì báo quản lý duyệt · ai máy đọc ảnh ('' | pos | kho) · hd hướng dẫn dài · tu ngày thêm việc
    mh 1 = nhận ảnh chụp màn hình trong ngày (không gửi máy đọc) · nt 1 = chỉ tính trong ngày, Chưa thì không theo sang hôm sau
-   lk nút kèm theo: pop In popup giá · chat Tin nhắn khách (tự ghi còn mấy khách chờ) · anh ảnh vệ sinh cả team nộp hôm nay */
+   lk nút kèm theo: pop In popup giá · chat Tin nhắn khách (tự ghi còn mấy khách chờ) · anh ảnh vệ sinh cả team nộp hôm nay
+      jc Jobcard cần xử lý: app tự đếm theo jobcard.js, về 0 là tự Xong, còn máy thì phải xử lý hết hoặc chọn Chưa kèm lý do */
 const DS = {
   ld: [
     { id: 'l1', nh: 'Trong ngày', t: 'Mail BCNB', g: 'Xử lý hết mail rồi chụp màn hình hộp thư', a: 1, mh: 1 },
@@ -36,6 +37,7 @@ const DS = {
     { id: 'k2', nh: 'Hàng hoá', t: 'Xuất chuyển kho (Ctrl + K)', k: 1 },
     { id: 'k3', nh: 'Hàng hoá', t: 'Tick nhận phiếu chuyển kho (Ctrl + P)', g: 'Không quá 48 giờ từ khi nhận hàng', k: 1 },
     { id: 'k4', nh: 'Hàng hoá', t: 'Tick nhận hàng nhập trả (Ctrl + Shift + N)', k: 1 },
+    { id: 'k14', nh: 'Bảo hành', t: 'Jobcard cần xử lý', g: 'App tự đếm theo sheet, xử lý hết thì tự Xong', k: 1, nt: 1, lk: 'jc' },
     { id: 'k5', nh: 'Bảo hành', t: 'JC chưa trả khách', g: 'DSC và nội bộ', k: 1 },
     { id: 'k6', nh: 'Bảo hành', t: 'Đổi code hàng ICT', g: 'Hàng sửa xong chuyển ĐSD', k: 1 },
     { id: 'k7', nh: 'Bảo hành', t: 'Hàng trạng thái Lỗi', g: 'Đổ tồn, tạo JC, xuất chuyển kho', k: 1 },
@@ -116,7 +118,7 @@ export function chamAnh(k, r, d, nay) {
 }
 
 export function ccaRoutes(H) {
-  const { session, body, kvGet, kvSet, notify, staffNames, fail, toQL, gemini, duties, choKhach } = H;
+  const { session, body, kvGet, kvSet, notify, staffNames, fail, toQL, gemini, duties, choKhach, jobcard } = H;
   const all = async (env, sql, ...a) => (await env.DB.prepare(sql).bind(...a).all()).results || [];
   const one = (env, sql, ...a) => env.DB.prepare(sql).bind(...a).first();
 
@@ -162,24 +164,29 @@ export function ccaRoutes(H) {
 
   /** Trọn bảng 1 tổ trong 1 ngày: việc cần làm, đã tick gì, ảnh, còn tồn từ khi nào */
   async function bang(env, cfg, bp, d, N) {
-    const C = ca1(cfg, N, bp), [R, A, G, K] = await Promise.all([
+    const C = ca1(cfg, N, bp), [R, A, G, K, JC] = await Promise.all([
       all(env, 'SELECT * FROM cca_viec WHERE bp=? AND day>=? AND day<=? ORDER BY day', bp, addDays_(d, -NHO), d),
       all(env, 'SELECT id,vid,by_,at,co,soat,ly FROM cca_anh WHERE day=? AND bp=? AND bo=0 ORDER BY at', d, bp),
       one(env, 'SELECT nv,at,tre FROM cca_bang WHERE bp=? AND day=?', bp, d),
-      bp === 'ld' && d === ngayLam().d ? khach(env) : null
+      bp === 'ld' && d === ngayLam().d ? khach(env) : null, jcNay(env, cfg, bp, d)
     ]);
     const cu = {}, nay = {}, xong = {};
     R.forEach(r => { if (r.day === d) nay[r.vid] = r; else { cu[r.vid] = r; if (r.st === 'x' || r.st === 'k') xong[r.vid] = r.day; } });
-    const D = viecNgay(cfg.ds[bp], d, cfg.tu, xong);
+    const D = viecNgay(cfg.ds[bp], d, cfg.tu, xong).filter(v => jcCo(v, d, nay));
     Object.keys(nay).filter(id => !D.some(v => v.id === id)).forEach(id => D.push({ id, t: nay[id].ten || id, nh: 'Việc đã bỏ khỏi danh sách' }));
     const ds = D.map(v => {
-      const r = nay[v.id] || {}, p = cu[v.id], h = v.l ? denLich(v.l, d) : d;
+      const Z = v.lk === 'jc' ? JC : null, r = jcSt(Z, nay[v.id] || {}, G), p = cu[v.id], h = v.l ? denLich(v.l, d) : d;
       const tu = v.nt ? '' : r.st === 'c' && r.tu ? r.tu : p && p.st === 'c' ? p.tu || p.day : h < d ? h : '';
-      return { id: v.id, nh: v.nh || '', t: v.t, g: v.g || '', a: v.a || 0, k: v.k ? 1 : 0, l: v.l || '', lk: v.lk || '', hd: v.hd || '', mh: v.mh ? 1 : 0, nt: v.nt ? 1 : 0, cho: v.lk === 'chat' && K !== null ? K : undefined, st: r.st || '', nv: r.nv || '', at: r.at || 0, ghi: r.ghi || '', ls: r.ls ? r.ls.split('\n').reverse() : [],
+      return { id: v.id, nh: v.nh || '', t: v.t, g: v.g || '', a: v.a || 0, k: v.k ? 1 : 0, l: v.l || '', lk: v.lk || '', hd: v.hd || '', mh: v.mh ? 1 : 0, nt: v.nt ? 1 : 0, cho: v.lk === 'chat' && K !== null ? K : undefined, jc: Z || undefined, st: r.st || '', nv: r.nv || '', at: r.at || 0, ghi: r.ghi || '', ls: r.ls ? r.ls.split('\n').reverse() : [],
         ton: tu && tu < d ? { tu, n: cach(tu, d), ly: p && p.st === 'c' ? p.ghi : '' } : null, anh: A.filter(x => x.vid === v.id).map(x => ({ id: x.id, by: x.by_, at: x.at, co: x.co, soat: x.soat.split('|')[0], ai: x.soat.split('|')[1] || '', ly: x.ly })) };
     });
     return { bp, t: BP[bp], ds, n: ds.length, x: ds.filter(v => v.st).length, chua: ds.filter(v => v.st === 'c').length, gui: G || null, nguoi: C.ng, ld: LDR[bp] ? 1 : 0, mo: C.g.mo, han: C.g.han };
   }
+  /* Jobcard cần xử lý: số lấy thẳng từ jobcard.js nên chỉ có của hôm nay; các ngày trước chỉ còn dòng đã lưu lúc bấm Gửi */
+  const jcNay = async (env, cfg, bp, d) => { if (d !== ngayLam().d || !cfg.ds[bp].some(v => v.lk === 'jc')) return null; try { return await jobcard(env); } catch (e) { console.warn('cca jc', e && e.message); return null; } };
+  const jcCo = (v, d, nay) => v.lk !== 'jc' || d === ngayLam().d || !!(nay[v.id] || {}).st;
+  /** Về 0 thì tự Xong; còn máy thì chỉ tính khi đã chọn Chưa. Báo cáo gửi rồi mà có máy mới thì vẫn giữ Xong */
+  const jcSt = (J, r, gui) => !J || gui && r.st === 'x' ? r : !J.n ? Object.assign({}, r, { st: 'x', ghi: '', tu: '' }) : r.st === 'c' ? r : Object.assign({}, r, { st: '' });
   /** Số khách Facebook, Zalo đang chờ trả lời (null = chưa kết nối kênh nào) */
   const khach = async env => { try { return await choKhach(env); } catch (e) { console.warn('cca khach', e && e.message); return null; } };
   /** Ảnh vệ sinh cả team nộp trong ngày d + ai đi làm mà chưa nộp */
@@ -190,12 +197,13 @@ export function ccaRoutes(H) {
   }
   /** Bản nhẹ cho trang Hôm nay + cron: chỉ đếm (không đọc lại 31 ngày) */
   async function dem(env, cfg, bp, d) {
-    const P = cfg.ds[bp].filter(v => v.l).map(v => v.id), [R, G, X] = await Promise.all([
-      all(env, 'SELECT vid,st,ghi FROM cca_viec WHERE bp=? AND day=?', bp, d), one(env, 'SELECT nv,at,tre FROM cca_bang WHERE bp=? AND day=?', bp, d),
+    const P = cfg.ds[bp].filter(v => v.l).map(v => v.id), [R, G, JC, X] = await Promise.all([
+      all(env, 'SELECT vid,st,ghi FROM cca_viec WHERE bp=? AND day=?', bp, d), one(env, 'SELECT nv,at,tre FROM cca_bang WHERE bp=? AND day=?', bp, d), jcNay(env, cfg, bp, d),
       P.length ? all(env, "SELECT vid, MAX(day) m FROM cca_viec WHERE bp=? AND vid IN (" + P.map(() => '?').join(',') + ") AND day>=? AND day<? AND st IN ('x','k') GROUP BY vid", bp, ...P, addDays_(d, -NHO), d) : []]);
     const xong = {}, st = {}; X.forEach(r => { xong[r.vid] = r.m; }); R.forEach(r => { st[r.vid] = r; });
-    const D = viecNgay(cfg.ds[bp], d, cfg.tu, xong), con = D.filter(v => !(st[v.id] || {}).st);
-    return { bp, t: BP[bp], n: D.length, x: D.length - con.length, con: con.map(v => v.t), chua: D.filter(v => (st[v.id] || {}).st === 'c').map(v => ({ t: v.t, ly: st[v.id].ghi })), lai: con.filter(v => st[v.id]).length, gui: G || null };
+    if (JC) cfg.ds[bp].filter(v => v.lk === 'jc').forEach(v => { st[v.id] = jcSt(JC, st[v.id] || {}, G); });
+    const D = viecNgay(cfg.ds[bp], d, cfg.tu, xong).filter(v => jcCo(v, d, st)), con = D.filter(v => !(st[v.id] || {}).st);
+    return { bp, t: BP[bp], n: D.length, x: D.length - con.length, con: con.map(v => v.t), chua: D.filter(v => (st[v.id] || {}).st === 'c').map(v => ({ t: v.t, ly: st[v.id].ghi })), lai: con.filter(v => st[v.id] && v.lk !== 'jc').length, gui: G || null };
   }
   const canXem = (env, d) => all(env, "SELECT bp,vid FROM cca_anh WHERE day>=? AND day<=? AND bo=0 AND co!='' AND soat=''", addDays_(d, -2), d);
   /** Ảnh quản lý cần xem trong 3 ngày: ảnh có cờ trước, rồi mỗi ngày bốc 2 ảnh ngẫu nhiên (theo mã Drive nên cố định, xem rồi không bốc thêm) */
@@ -315,6 +323,7 @@ export function ccaRoutes(H) {
       const P = await ctx(env, req), b = await body(req), bp = bpOf(P, b.bp), st = String(b.st || ''), { B, v } = await moKhoa(env, P, bp, String(b.id || ''));
       if (!TT[st]) fail(400, 'Chọn Xong, Chưa hoặc Không có.');
       if (st === 'k' && !v.k) fail(400, 'Việc này ngày nào cũng phải làm, không chọn Không có được.');
+      if (v.jc && st !== 'c') fail(400, v.jc.n ? 'Còn ' + v.jc.n + ' Jobcard chưa xử lý. Xử lý hết, hoặc chọn Chưa và ghi lý do.' : 'Không còn Jobcard nào, app đã tự tính Xong.');
       const ghi = clean(b.ghi, 200); if (st === 'c' && ghi.length < 3) fail(400, 'Ghi lý do chưa xong.');
       if (st === 'x' && v.a) {
         if (v.anh.some(x => x.soat === 'lai')) fail(400, 'Còn ảnh quản lý yêu cầu chụp lại.');
@@ -382,6 +391,7 @@ export function ccaRoutes(H) {
       const B = await bang(env, P.cfg, bp, d, N); if (B.gui) fail(400, short(B.gui.nv) + ' đã gửi lúc ' + hm(B.gui.at) + '.');
       if (B.mo && P.L.min < toMin_(B.mo)) fail(400, 'Từ ' + B.mo + ' mới gửi được báo cáo Cuối ca.');
       const con = B.ds.filter(v => !v.st); if (con.length) fail(400, 'Còn ' + con.length + ' việc chưa chọn: ' + con.slice(0, 3).map(v => v.t).join(', ') + '.');
+      const jc0 = B.ds.filter(v => v.jc && !v.jc.n); if (jc0.length) await env.DB.batch(jc0.map(v => env.DB.prepare("INSERT INTO cca_viec(bp,day,vid,ten,st,nv,at,ghi,tu,ls) VALUES(?,?,?,?,'x',?,?,?,'',?) ON CONFLICT(bp,day,vid) DO UPDATE SET st='x', ghi=excluded.ghi, tu='', ls=excluded.ls").bind(bp, d, v.id, v.t, P.me, now(), 'Còn 0 Jobcard', dong(v, 'Còn 0 Jobcard cần xử lý'))));
       await env.DB.prepare('INSERT INTO cca_bang(bp,day,nv,at,tre) VALUES(?,?,?,?,?) ON CONFLICT(bp,day) DO NOTHING').bind(bp, d, P.me, now(), P.L.min >= toMin_(B.han) ? 1 : 0).run();
       await tatTin(env, bp);
       return xemBang(env, P, d);
@@ -428,7 +438,7 @@ export function ccaRoutes(H) {
           const o = cu[x.id], t = clean(x.t, 90); if (t.length < 3) fail(400, 'Tên việc quá ngắn.'); if (!LICH_RE.test(x.l || '')) fail(400, 'Lịch của "' + t + '" chưa đúng.');
           const id = o && !dung[x.id] ? x.id : 'v' + now().toString(36) + crypto.randomUUID().slice(0, 4); dung[id] = 1;
           const v = { id, nh: clean(x.nh, 40) || 'Việc khác', t }, g = clean(x.g, 160), hd = String(x.hd || '').normalize('NFC').trim().slice(0, 4000), a = Math.max(0, Math.min(MAX_ANH, Math.round(+x.a || 0)));
-          if (g) v.g = g; if (a) v.a = a; if (x.k) v.k = 1; if (x.l) v.l = x.l; if (x.q) v.q = 1; if (a && CAU[x.ai]) v.ai = x.ai; if (['pop', 'chat', 'anh'].indexOf(x.lk) >= 0) v.lk = x.lk; if (a && x.mh) v.mh = 1; if (x.nt) v.nt = 1; if (hd) v.hd = hd;
+          if (g) v.g = g; if (a) v.a = a; if (x.k) v.k = 1; if (x.l) v.l = x.l; if (x.q) v.q = 1; if (a && CAU[x.ai]) v.ai = x.ai; if (['pop', 'chat', 'anh', 'jc'].indexOf(x.lk) >= 0) v.lk = x.lk; if (a && x.mh) v.mh = 1; if (x.nt) v.nt = 1; if (hd) v.hd = hd;
           const tu = o ? o.tu : P.L.d; if (tu) v.tu = tu; return v;
         }) });
       }
