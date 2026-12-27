@@ -13,6 +13,7 @@ function sql() {
   const CA = ['2,3,4', '4,5,6', '1,2,3', '2,3,5,6', '3,4,5', '1,2,3,4,5', '4,5,6', '', '2,3,4'];
   for (let i = -10; i < 11; i++) NV.forEach((n, j) => O('llv_mwg', 'day,user,name,full,dept,cas,at', N(i), ma(j), n, 'Nguyễn ' + n, 'BP All In One', i === 0 && !j ? '2,3,5,6' : CA[(i + 33 + j * 2) % 9], now));
   O('llv_mwg', 'day,user,name,full,dept,cas,at', NAY, '90201', 'Tâm', 'Nguyễn Tâm', 'BP Tiếp Đón Khách Hàng', '1,2,3', now);
+  O('llv_mwg', 'day,user,name,full,dept,cas,at', NAY, '58250', 'Chủ', 'Nguyễn Chủ', 'BP Quản Lý Siêu Thị', '1,2,3', now); O('llv_mwg', 'day,user,name,full,dept,cas,at', NAY, '90301', 'Tổ', 'Nguyễn Tổ', 'BP Trưởng Ca', '4,5,6', now);
   kv('phep_so:2026-12', { ...Object.fromEntries(NV.map((n, i) => [ma(i), { n: [2, 1, 0, 3, 1, 0, 2, 1, 1][i], at: now - 36e5 }])), 90201: { n: 1, at: now - 36e5 } });   // đăng ký phép: số phép máy đã quét
   [['p1', 1, 1, 'cho'], ['p2', 3, 4, 'cho'], ['p3', 6, -2, 'xong']].forEach(([i, j, d, st]) => O('phep', 'id,th,u,ten,ngay,st,by,at,dby,dat,up', i, '2026-12', ma(j), NV[j], N(d), st, NV[j], now - 72e5, st === 'xong' ? 'ADMIN' : '', 0, now - 36e5)); kv('phep_ok', { at: now, by: 'ADMIN' }); kv('phep_tram', { at: now });
   const PK = ['S', 'C', 'S', 'G', 'C', 'S', 'OFF']; for (let i = -10; i < 4; i++) { const d = N(i), w = (new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7; O('llv_pg', 'week,name,day,kind,at,by', N(i - w), PG, d, PK[w], now, PG); }

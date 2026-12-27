@@ -13,8 +13,12 @@ r = await goi('TOKPG', '/api/phep'); ok('PG không thấy ai', r.ppl.length === 
 r = await goi(NV, '/api/phep'); ok('Nhân viên chỉ thấy mình', r.ppl.length === 1 && r.ppl[0].ten === 'An' && !r.may, r.ppl.map(p => p.ten));
 r = await goi(NV, '/api/phep/duyet', { ids: ['p1'], ok: 1 }); ok('Nhân viên không duyệt được', /ADMIN/.test(r.error), r);
 r = await goi(QL, '/api/phep/dk', { u: '90201', ds: ['2026-12-28'] }); ok('Quản lý chấm Tiếp Đón trước ngày 28, duyệt luôn', don(r, '90201', '28').st === 'duyet', r.error);
+r = await goi(QL, '/api/phep'); ok('Có nhóm Quản lý, Trưởng ca', r.ppl.filter(p => p.g === 'ql').map(p => p.u).sort().join() === '58250,90301', r.ppl.map(p => [p.u, p.g]));
+r = await goi(QL, '/api/phep/dk', { u: '58250', ds: ['2026-12-28'] }); ok('Người duyệt đăng ký cho mình mà chưa khai ai duyệt thì chặn', /Nhập mã người duyệt/.test(r.error), r);
+r = await goi(QL, '/api/phep/may', { nd: '58250' }); ok('Không cho tự duyệt cho mình', /của người khác/.test(r.error), r); r = await goi(NV, '/api/phep/may', { nd: '70001' }); ok('Nhân viên không đổi được người duyệt', !!r.error, r);
+r = await goi(QL, '/api/phep/may', { nd: '70001' }); ok('Lưu mã người duyệt', r.nd.ma === '70001', r); r = await goi(QL, '/api/phep/dk', { u: '58250', ds: ['2026-12-28'] }); const qlDon = don(r, '58250', '28'); ok('Đơn của quản lý duyệt luôn', qlDon.st === 'duyet', r.error);
 await gio('2026-12-28T07:05'); await cron();
-r = await goi(QL, '/api/phep'); ok('07:00 ngày 28 xếp hàng quét cả nhóm + Tiếp Đón', r.may.quet === 10, r.may);
+r = await goi(QL, '/api/phep'); ok('07:00 ngày 28 xếp hàng quét cả nhóm + Quản lý + Tiếp Đón', r.may.quet === 12, r.may);
 r = await goi(NV, '/api/phep/dk', { ds: ['2026-12-28', '2026-12-29', '2026-12-30'] }); ok('Còn 2 phép mà chọn 3 ngày thì chặn', /Chỉ còn 2/.test(r.error), r);
 r = await goi(NV, '/api/phep/dk', { ds: ['2027-01-02'] }); ok('Ngày ngoài tháng thì chặn', /trong tháng 12/.test(r.error), r);
 r = await goi(NV, '/api/phep/dk', { ds: ['2026-12-28', '2026-12-29'] }); ok('Chọn 2 ngày được', r.ppl[0].don.length === 2 && r.ppl[0].don.every(x => x.st === 'cho'), r);
@@ -25,8 +29,9 @@ const d1 = r.don.id; r = await may('/api/phep/viec?t=T2'); ok('Tab khác không 
 ok('Tab khác không báo thay được', (await may('/api/phep/bao', { tab: 'T2', id: d1, bam: 1 })).dung === 1);
 ok('Xin bấm Cập nhật lần 1 được', (await bao({ id: d1, bam: 1 })).ok === 1); ok('Xin bấm lần 2 thì không cho', (await bao({ id: d1, bam: 1 })).dung === 1);
 await bao({ id: d1, st: 'xong', ghi: 'Đăng ký thành công', n: 1 }); r = await goi(QL, '/api/phep'); ok('Đơn xong, số phép còn 0', don(r, '90201', '28').st === 'xong' && r.ppl.find(p => p.u === '90201').con === 0, r.ppl.find(p => p.u === '90201'));
-r = await may(V); ok('Hết đơn thì quét số phép', r.quet && r.quet.u, r); const u1 = r.quet.u; await bao({ quet: u1, n: 1.5 }); r = await goi(QL, '/api/phep'); ok('Ghi số phép (1,5 tính 1), hàng bớt 1', r.ppl.find(p => p.u === u1).con === 1 && r.may.quet === 9, r.may);
-for (let i = 0; i < 12; i++) { r = await may(V); if (!r.quet) break; await bao({ quet: r.quet.u, n: r.quet.u === '90103' ? 0 : 2 }); }
+r = await may(V); ok('Đơn của quản lý mang mã người duyệt riêng', r.don && r.don.u === '58250' && r.don.duyet === '70001', r); await bao({ id: r.don.id, bam: 1 }); await bao({ id: r.don.id, st: 'xong', ghi: 'Đăng ký thành công', n: 3 });
+r = await may(V); ok('Hết đơn thì quét số phép', r.quet && r.quet.u, r); const u1 = r.quet.u; await bao({ quet: u1, n: 1.5 }); r = await goi(QL, '/api/phep'); ok('Ghi số phép (1,5 tính 1), hàng bớt 1', r.ppl.find(p => p.u === u1).con === 1 && r.may.quet === 11, r.may);
+for (let i = 0; i < 14; i++) { r = await may(V); if (!r.quet) break; await bao({ quet: r.quet.u, n: r.quet.u === '90103' ? 0 : 2 }); }
 ok('Quét xong báo quản lý', (await tin(QL, /Đã quét số phép/)).length === 1);
 // duyệt hết, đơn lạ
 r = await goi(QL, '/api/phep'); const cho = r.ppl.flatMap(p => p.don.filter(x => x.st === 'cho').map(x => x.id)); r = await goi(QL, '/api/phep/duyet', { ids: cho, ok: 1 }); ok('Duyệt hết', r.ppl.every(p => p.don.every(x => x.st !== 'cho')) && cho.length === 3, cho);

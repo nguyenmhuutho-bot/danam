@@ -1,4 +1,4 @@
-/* Đăng ký phép (4.99.0): window.PHEP5 = { open(id) }. Nhân viên chọn ngày phép theo số phép còn, quản lý / trưởng ca duyệt, máy tính có tiện ích tự nhập lên MWG.
+/* Đăng ký phép (4.99.5): window.PHEP5 = { open(id) }. Nhân viên chọn ngày phép theo số phép còn, quản lý / trưởng ca duyệt, máy tính có tiện ích tự nhập lên MWG.
    Máy chủ app/src/phep.js (/api/phep*). Dùng CSS qs- + nút bận run() của quyst.js; lớp riêng pe5-. */
 (function () {
   'use strict';
@@ -29,7 +29,7 @@
     SH.body.addEventListener('click', bam); clearInterval(hen); hen = setInterval(() => { if (!SH) return clearInterval(hen); if (!document.hidden && !S2 && D && D.ql) tai(true); }, 20000); return tai();
   }
   async function tai(im) { try { const d = await J('/api/phep'); if (im && D && JSON.stringify(Object.assign({}, d, { now: 0 })) === JSON.stringify(Object.assign({}, D, { now: 0 }))) return; nhan(d, im); } catch (e) { if (SH && !im) SH.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; } }
-  function nhan(d) { D = d; if (S2) { const p = d.ppl.find(x => x.u === S2.u); if (p) S2.body.innerHTML = nguoiHtml(p, true); } if (!SH) return; const t = SH.body.scrollTop; SH.body.innerHTML = d.ql ? qlHtml() : d.ppl[0] ? nguoiHtml(d.ppl[0]) : '<div class="a3-empty">' + ic('ca') + 'Mục này dành cho nhân viên siêu thị.</div>'; SH.body.scrollTop = t; }
+  function nhan(d) { D = d; if (S2) { const p = d.ppl.find(x => x.u === S2.u); const g = S2.body.querySelector('#pe5Nd'), v = g && g.value; if (p) S2.body.innerHTML = nguoiHtml(p, true); const g2 = S2.body.querySelector('#pe5Nd'); if (v && g2) g2.value = v; } if (!SH) return; const t = SH.body.scrollTop; SH.body.innerHTML = d.ql ? qlHtml() : d.ppl[0] ? nguoiHtml(d.ppl[0]) : '<div class="a3-empty">' + ic('ca') + 'Mục này dành cho nhân viên siêu thị.</div>'; SH.body.scrollTop = t; }
 
   /* ---------- lịch chọn ngày của 1 người ---------- */
   const caT = c => c == null ? '' : c === '' ? 'OFF' : c.replace(/,/g, '');
@@ -41,6 +41,7 @@
     const C = bat(p), G = giuDs(p), M = mo(), n = p.con, het = n === 0;
     let h = '<div class="pe5-k"><b>' + (n == null ? '?' : n) + '</b><span><b>' + (n == null ? 'Chưa biết số phép còn lại' : het ? 'Hết phép' : 'Còn ' + n + ' ngày phép') + '</b>' +
       (D.tt === 'khoa' ? 'Đã khoá đăng ký phép ' + thang() + '.' : !M ? 'Mở đăng ký từ ngày ' + dm(D.d0) + ', khoá ' + khoaT() + '.' : n == null ? 'Máy sẽ xem trên MWG. Tạm chọn được 1 ngày.' : het ? 'Tháng này không đăng ký thêm được.' : 'Chọn tối đa ' + conLai(p) + ' ngày. Khoá ' + khoaT() + '.') + '</span></div>';
+    if (thay && M && !het && D.nd && D.nd.u === p.u) h += '<div class="pe5-c"><h3>Người duyệt phép của ' + esc(p.ten) + ' trên MWG</h3><p style="margin-top:0">' + (D.nd.ma ? 'Đang để mã ' + esc(D.nd.ma) + '.' : 'Đơn của các bạn khác do ' + esc(p.u) + ' duyệt, riêng đơn này cần mã người khác.') + '</p><div class="pe5-n" style="margin:10px 6px 0"><input class="a3-in" id="pe5Nd" inputmode="numeric" maxlength="7" aria-label="Mã nhân viên của người duyệt" placeholder="Mã nhân viên" value="' + esc(D.nd.ma) + '" style="flex:1;min-width:0"><button type="button" class="a3-btn sec" data-pe="nd" style="flex:none;width:auto;padding:0 24px">Lưu</button></div></div>';
     const du = !het || G.length;
     if (du) {
       const o = (new Date(D.th + '-01T00:00:00Z').getUTCDay() + 6) % 7; let g = DOW.map(x => '<i>' + x + '</i>').join('') + '<span></span>'.repeat(o);
@@ -74,7 +75,7 @@
     if (cho.length) h += '<div class="qs-h"><h3>Chờ duyệt · ' + cho.length + '</h3>' + (M && cho.length > 1 ? '<button type="button" data-pe="het">Duyệt hết</button>' : '') + '</div><div class="qs-c">' + cho.map(x => '<div class="pe5-r"><b>' + esc(x.p.ten) + ' · ' + thu(x.d) + ' ' + dm(x.d) + '</b><small>' + (x.p.con == null ? 'Chưa quét số phép' : 'Còn ' + x.p.con + ' ngày phép') + '</small>' + (coCa(x) ? '<small class="x">' + coCa(x) + '</small>' : '') + (M ? '<div class="n"><button type="button" class="a3-btn sec" data-pe="tc" data-id="' + x.id + '">Từ chối</button><button type="button" class="a3-btn" data-pe="duyet" data-id="' + x.id + '">Duyệt</button></div>' : '') + '</div>').join('') + '</div>';
     if (la.length) h += '<div class="qs-h"><h3>Cần xem trên MWG · ' + la.length + '</h3></div><div class="qs-c">' + la.map(x => '<div class="pe5-r"><div class="t"><span><b>' + esc(x.p.ten) + ' · ' + dm(x.d) + '</b><small>' + esc(x.ghi || '') + '</small></span>' + pill(x) + '</div><div class="n">' + (x.st === 'loi' ? '<button type="button" class="a3-btn sec" data-pe="huy" data-id="' + x.id + '">Bỏ</button>' : '') + '<button type="button" class="a3-btn sec" data-pe="lai" data-k="co" data-id="' + x.id + '">Đã có trên MWG</button>' + (M ? '<button type="button" class="a3-btn sec" data-pe="lai" data-k="gui" data-id="' + x.id + '">Gửi lại</button>' : '') + '</div></div>').join('') + '</div>';
     h += mayHtml();
-    [['ai', 'Nhân viên'], ['td', 'Tiếp Đón, bạn đăng ký thay']].forEach(([g, t]) => { const L = D.ppl.filter(p => p.g === g); if (L.length) h += '<div class="qs-h"><h3>' + t + '</h3></div><div class="qs-c">' + L.map(p => '<button type="button" class="qs-g" data-pe="ng" data-u="' + esc(p.u) + '"><span class="qs-t"><b>' + esc(p.ten) + '</b><small>' + (p.con == null ? (p.qloi ? 'Chưa đọc được số phép' : 'Chưa quét số phép') : p.con ? 'Còn ' + p.con + ' ngày phép' : 'Hết phép') + (p.ko ? ', không dùng phép tháng này' : '') + '</small></span><span class="pe5-m">' + (p.don.filter(x => x.st !== 'tc').map(x => '<span class="qs-p ' + ST[x.st][1] + '">' + dm(x.d) + '</span>').join('') || '<span class="qs-p">Chưa có</span>') + '</span>' + ic('chev') + '</button>').join('') + '</div>'; });
+    [['ai', 'Nhân viên'], ['ql', 'Quản lý, khỏi duyệt'], ['td', 'Tiếp Đón, bạn đăng ký thay']].forEach(([g, t]) => { const L = D.ppl.filter(p => p.g === g); if (L.length) h += '<div class="qs-h"><h3>' + t + '</h3></div><div class="qs-c">' + L.map(p => '<button type="button" class="qs-g" data-pe="ng" data-u="' + esc(p.u) + '"><span class="qs-t"><b>' + esc(p.ten) + '</b><small>' + (p.con == null ? (p.qloi ? 'Chưa đọc được số phép' : 'Chưa quét số phép') : p.con ? 'Còn ' + p.con + ' ngày phép' : 'Hết phép') + (p.ko ? ', không dùng phép tháng này' : '') + '</small></span><span class="pe5-m">' + (p.don.filter(x => x.st !== 'tc').map(x => '<span class="qs-p ' + ST[x.st][1] + '">' + dm(x.d) + '</span>').join('') || '<span class="qs-p">Chưa có</span>') + '</span>' + ic('chev') + '</button>').join('') + '</div>'; });
     return h;
   }
 
@@ -86,6 +87,7 @@
       return nhan(D);
     }
     if (k === 'gui') { const C = bat(p).slice(), thay = D.ql; return goi('dk', Object.assign({ ds: C }, thay ? { u } : {}), !C.length ? 'Đã bỏ đăng ký' : thay ? 'Đã đăng ký, máy sẽ nhập lên MWG' : 'Đã gửi, chờ quản lý duyệt'); }
+    if (k === 'nd') { const m = S2.body.querySelector('#pe5Nd').value.trim(), C = chon; return run(b, async () => { const r = await J('/api/phep/may', { nd: m }); chon = C; nhan(r); toast('Đã lưu người duyệt'); }); }
     if (k === 'ko') return goi('ko', {}, 'Đã ghi nhận, app thôi nhắc bạn');
     if (k === 'huy') return goi('huy', { id: b.dataset.id }, 'Đã bỏ');
     if (k === 'duyet') return goi('duyet', { ids: [b.dataset.id], ok: 1 }, 'Đã duyệt');

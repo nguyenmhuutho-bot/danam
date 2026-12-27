@@ -65,7 +65,8 @@ export const PHEP = String.raw`
       if (!o[0].selected || s.value !== o[0].value) { s.value = o[0].value; s.dispatchEvent(new Event('change', { bubbles: true })); await cho(300); await yen(); }
       if (!dung(sel(m).selectedOptions[0] || {})) throw loi('Chọn "' + ten + '" mà trang không nhận.');
     }
-    const loaiPhep = () => chonSel('VacationTypeID', o => /^nghỉ phép thường niên$/i.test(nfc(o.textContent)), 'Nghỉ phép thường niên');
+    const laPn = o => /^nghỉ phép thường niên$/i.test(nfc(o.textContent)), coLoai = ms => doi(() => { const x = sel('VacationTypeID'); return !!x && [...x.options].some(laPn); }, ms);
+    const loaiPhep = () => chonSel('VacationTypeID', laPn, 'Nghỉ phép thường niên');
     const ngay = n => q('#dateVacation input[name=' + n + ']', FORM());
     async function datNgay(d) {
       for (let l = 0; l < 3; l++) {
@@ -86,28 +87,32 @@ export const PHEP = String.raw`
       } else { const o = [...s().options].find(dung); s().value = o.value; s().dispatchEvent(new Event('change', { bubbles: true })); await cho(300); }
       await yen(); if (!dung(s().selectedOptions[0] || {})) throw loi('Chọn người duyệt ' + u + ' mà trang không nhận.');
     }
-    /** Dòng "Tổng số ngày phép đến thời điểm hiện tại: n" ở khung Thông tin nghỉ phép. Trang để trống số khi hết phép */
+    /** Dòng "Tổng số ngày phép đến thời điểm hiện tại: n" ở khung Thông tin nghỉ phép. Trang để trống số khi hết phép, hoặc không hiện dòng này (anh chốt 27/12: không thấy dòng này = 0) */
     function soPhep() {
-      const g = q('[ng-show="ShowInfo"]', FORM()); if (!g || !hien(g)) return null;
-      const p = qa('p', g).find(e => hien(e) && /tổng số ngày phép/i.test(nfc(e.textContent))); if (!p) return null;
+      const p = qa('p', FORM()).find(e => hien(e) && /tổng số ngày phép/i.test(nfc(e.textContent))); if (!p) return null;
       const b = q('b', p), t = nfc(b ? b.textContent : '').replace(',', '.'), c = nfc(p.textContent).replace(nfc(b ? b.textContent : ''), '').match(/:\s*(-?\d+(?:[.,]\d+)?)/); return t ? (isNaN(+t) ? null : +t) : c ? +c[1].replace(',', '.') : 0;
     }
     async function docSo() { let cu = null, n = 0; await doi(() => { const s = ban() ? null : soPhep(); n = s != null && s === cu ? n + 1 : 0; cu = s; return n >= 5; }, 12000); return n >= 5 ? cu : null; }   // số đứng yên mới tin
     /** Khung quanh ô Nhân viên, chỉ tên thẻ + lớp, gửi kèm khi lỗi để dò */
     const dbg = () => { const g = OT(); return g ? g.outerHTML.replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ').slice(0, 1500) : ''; };
 
+    /** Không thấy dòng số phép: chỉ được coi là 0 khi trang đã tải xong, đúng người, không báo lỗi máy chủ hoặc hết phiên */
+    async function khongCo(v) {
+      if (!await yen(20000)) throw loi('Trang MWG tải quá lâu.'); if (!daChon(v.u, v.full)) throw loi('Ô Nhân viên bị đổi.');
+      const t = tin(); if (t && /lỗi|error|đăng nhập|phiên|kết nối/i.test(t.t)) throw loi('Trang báo: ' + t.t);
+    }
     async function quet(v) {
       try {
-        await chonNv(v.u, v.full); let n = await docSo(); if (n == null) { await loaiPhep(); n = await docSo(); }
-        if (n == null) throw loi('Chọn được ' + v.u + ' nhưng không thấy dòng Tổng số ngày phép.' + (tin() ? ' Trang báo: ' + tin().t : ''));
-        await bao({ quet: v.u, n });
+        await chonNv(v.u, v.full); let n = await docSo(), kx = ''; if (n == null && await coLoai(4000)) { await loaiPhep(); n = await docSo(); }
+        if (n == null) { await khongCo(v); n = 0; kx = 'Loại phép trên trang: ' + (sel('VacationTypeID') ? [...sel('VacationTypeID').options].map(o => nfc(o.textContent)).join(', ') : 'không có'); }
+        await bao({ quet: v.u, n, kx });
       } catch (e) { await bao({ quet: v.u, loi: e.message, dbg: dbg() }); }
     }
     async function gui(v) {
       let n = null, daBam = false;
       const ket = (st, ghi, k) => bao({ id: v.id, st, ghi, k, n, dbg: st === 'loi' ? dbg() : '' });
       try {
-        await chonNv(v.u, v.full); await loaiPhep(); n = await docSo(); if (n == null) throw loi('Không đọc được Tổng số ngày phép.'); if (n < 1) throw loi('Trên MWG đã hết phép.', 'web');
+        await chonNv(v.u, v.full); if (await coLoai(8000)) await loaiPhep(); n = await docSo(); if (n == null) { await khongCo(v); n = 0; } if (n < 1) throw loi('Trên MWG đã hết phép.', 'web');
         await datNgay(v.ngay);
         const tg = sel('VacationTimeID'); if (tg && !tg.disabled && hien(tg.parentElement) && !/cả ngày|1 ngày|nguyên ngày/i.test(chuSel(tg)) && [...tg.options].some(o => /cả ngày|nguyên ngày/i.test(nfc(o.textContent)))) await chonSel('VacationTimeID', o => /cả ngày|nguyên ngày/i.test(nfc(o.textContent)), 'Cả ngày');
         await nguoiDuyet(v.duyet); await yen();

@@ -1,7 +1,7 @@
 // Đăng ký phép hộ (4.99.0): nhân viên chọn ngày phép trong app, quản lý / trưởng ca duyệt, máy tính có tiện ích 58250 tự nhập lên trang "Đăng ký phép hộ" của MWG (src/mwgphep.js).
 // Kỳ: mở 00:00 ngày 28, khoá 08:00 ngày 30 (tháng ngắn thì lùi theo ngày cuối tháng). Quản lý vào trước được để quét số phép và chấm cho Tiếp Đón.
 // Bảng phep (migration 0039). kv: phep_so:<tháng> {mã: {n số phép còn, ghi, at, loi}} · phep_q {th, cho:[mã], dang:{u,tab,up}, hong} hàng đợi quét · phep_ok đơn đầu tiên đã được xem đúng
-//     phep_dung {at, ly} đang dừng gửi · phep_nhac {th, k:{}} đã nhắc · phep_tram {at} máy hỏi lần cuối · phep_cfg {duyet} mã người duyệt.
+//     phep_dung {at, ly} đang dừng gửi · phep_nhac {th, k:{}} đã nhắc · phep_tram {at} máy hỏi lần cuối · phep_cfg {duyet, rieng:{mã: mã}} mã người duyệt; người duyệt không tự duyệt cho mình được nên đơn của họ dùng mã trong rieng.
 // Luật an toàn: đã bấm Cập nhật (b = 1) mà không thấy MWG báo xong thì để "xem", KHÔNG BAO GIỜ tự gửi lại.
 import { nowInfo_ } from './gas/core.js';
 import { appNameOf } from './lich.js';
@@ -18,14 +18,16 @@ export function phepRoutes({ session, body, kvGet, kvSet, notify, staffNames, fa
   const ky = () => kyPhep(nowInfo_().date), byOf = s => s.role === 'admin' ? 'ADMIN' : s.name;
   const khoa = async (env, req) => { const k = req.headers.get('X-Lich-Key') || ''; if (!k || k !== (await kvGet(env, 'lich_key'))) fail(403, 'Mã không đúng.'); };
 
-  /** Người được đăng ký: BP All In One (ai) + Tiếp Đón (td, quản lý chấm). Theo lịch MWG tháng này */
+  /** Người được đăng ký: BP All In One (ai) + Quản lý, Trưởng ca (ql) + Tiếp Đón (td), 2 nhóm sau do quản lý chọn, khỏi duyệt. Theo lịch MWG tháng này */
   async function nguoi(env, K) {
     const names = await staffNames(env), pg = (await kvGet(env, 'pg_cfg')) || {}, ma = await kvGet(env, 'ma_nv'), nghi = new Set(((await kvGet(env, 'nv_nghi')) || []).map(x => String(x.ma)));
     return (await all(env, 'SELECT user,name,full,dept,MAX(day) d FROM llv_mwg WHERE day>=? AND day<=? GROUP BY user', K.th + '-01', K.th + '-31')).map(r => {
-      const dept = String(r.dept || '').normalize('NFC'), g = /all\s*in\s*one/i.test(dept) ? 'ai' : /tiếp\s*đón/i.test(dept) ? 'td' : '', app = appNameOf(names, r.user, r.name, ma);
+      const dept = String(r.dept || '').normalize('NFC'), g = /all\s*in\s*one/i.test(dept) ? 'ai' : /tiếp\s*đón/i.test(dept) ? 'td' : /trưởng\s*ca|quản\s*lý/i.test(dept) ? 'ql' : '', app = appNameOf(names, r.user, r.name, ma);
       return { u: String(r.user), ten: app || r.name, full: r.full || r.name, g, app: app && !pg[app] ? app : '' };
     }).filter(p => p.g && !nghi.has(p.u) && !pg[p.ten]).sort((a, b) => a.g.localeCompare(b.g) || a.ten.localeCompare(b.ten, 'vi'));
   }
+  /** Mã người duyệt đơn của u: '' = u là người duyệt mặc định mà chưa khai ai duyệt cho mình */
+  const duyetCua = async (env, u) => { const c = (await kvGet(env, 'phep_cfg')) || {}, d = String(c.duyet || '58250'), r = String((c.rieng || {})[u] || ''); return r || (d === u ? '' : d); };
   const so = async (env, th) => (await kvGet(env, 'phep_so:' + th)) || {};
   const hang = async (env, th) => { const q = await kvGet(env, 'phep_q'); return q && q.th === th ? q : { th, cho: [], hong: 0 }; };
   /** Được gửi đơn chưa: không dừng, và đơn đầu tiên phải được quản lý xem đúng rồi mới gửi tiếp */
@@ -50,7 +52,7 @@ export function phepRoutes({ session, body, kvGet, kvSet, notify, staffNames, fa
     (await all(env, 'SELECT day,user,cas FROM llv_mwg WHERE day>=? AND day<=? AND user IN (SELECT value FROM json_each(?))', K.th + '-01', K.th + '-31', U)).forEach(x => { (ca[x.user] = ca[x.user] || {})[x.day] = x.cas || ''; });
     const o = { th: K.th, cuoi: K.cuoi, d0: K.d0, dk: K.dk, mo: K.mo, khoa: K.khoa, now: t, today: nowInfo_().date, tt: t >= K.khoa ? 'khoa' : t >= K.mo ? 'mo' : 'chua', ql,
       ppl: L.map(p => { const x = S[p.u] || {}; return { u: p.u, ten: p.ten, full: p.full, g: p.g, con: x.n == null ? null : x.n, qat: x.at || 0, qloi: ql ? x.loi || '' : '', ca: ca[p.u] || {}, ko: don.some(r => r.u === p.u && r.st === 'ko'), don: don.filter(r => r.u === p.u && r.st !== 'ko' && r.st !== 'huy').map(r => ({ id: r.id, d: r.ngay, st: r.st, by: r.by, dby: r.dby, ly: r.ly, ghi: ql || r.st === 'xong' ? r.ghi : '', up: r.up || r.at })) }; }) };
-    if (ql) { const q = await hang(env, K.th), tr = await kvGet(env, 'phep_tram'), du = await kvGet(env, 'phep_dung'); o.may = { quet: q.cho.length, at: tr ? tr.at : 0, ok: !!(await kvGet(env, 'phep_ok')), dung: du ? du.ly || 'Đang dừng' : '' }; }
+    if (ql) { const c = (await kvGet(env, 'phep_cfg')) || {}, d = String(c.duyet || '58250'); o.nd = { u: d, ma: String((c.rieng || {})[d] || '') }; const q = await hang(env, K.th), tr = await kvGet(env, 'phep_tram'), du = await kvGet(env, 'phep_dung'); o.may = { quet: q.cho.length, at: tr ? tr.at : 0, ok: !!(await kvGet(env, 'phep_ok')), dung: du ? du.ly || 'Đang dừng' : '' }; }
     return o;
   }
   const cho2 = (env, req) => session(env, req, 2);
@@ -68,13 +70,14 @@ export function phepRoutes({ session, body, kvGet, kvSet, notify, staffNames, fa
       const D = [...new Set((Array.isArray(b.ds) ? b.ds : []).map(String))].sort(); if (D.some(d => !/^\d{4}-\d{2}-\d{2}$/.test(d) || d.slice(0, 7) !== K.th || +d.slice(8) < 1 || +d.slice(8) > K.cuoi)) fail(400, 'Chọn ngày trong tháng ' + (+K.th.slice(5)) + '.');
       const x = (await so(env, K.th))[p.u], n = x && x.n != null ? x.n : null, giu = await all(env, 'SELECT ngay FROM phep WHERE u=? AND th=? AND st IN (' + (CON + ",'xong'").replace("'cho',", '') + ')', p.u, K.th), M = D.filter(d => !giu.some(r => r.ngay === d));
       if (M.length) {
+        if (!(await duyetCua(env, p.u))) fail(400, 'Nhập mã người duyệt phép của ' + p.ten + ' trước.');
         if (n === 0) fail(400, (ql ? p.ten : 'Bạn') + ' đã hết phép.');
         const dang = (await one(env, 'SELECT COUNT(*) n FROM phep WHERE u=? AND th=? AND st IN (' + CON.replace("'cho',", '') + ')', p.u, K.th)).n;
         if (dang + M.length > (n == null ? 1 : n)) fail(400, n == null ? 'Máy chưa xem được số phép còn lại, tạm chọn 1 ngày.' : 'Chỉ còn ' + n + ' ngày phép' + (dang ? ', đã có ' + dang + ' ngày đang đăng ký' : '') + '.');
       }
       const t = now(), Q = [env.DB.prepare("DELETE FROM phep WHERE u=? AND th=? AND st IN ('cho','ko')").bind(p.u, K.th)];
       M.forEach(d => Q.push(env.DB.prepare('INSERT INTO phep(id,th,u,ten,ngay,st,by,at,dby,dat,up) VALUES(?,?,?,?,?,?,?,?,?,?,?)').bind(crypto.randomUUID().slice(0, 12), K.th, p.u, p.ten, d, ql ? 'duyet' : 'cho', byOf(s), t, ql ? byOf(s) : '', ql ? t : 0, t)));
-      await env.DB.batch(Q); if (ql && M.length) await baoTen(env, P, p.u, 'Quản lý đã đăng ký phép cho bạn', 'Ngày ' + M.map(dm).join(', ') + '. Máy nhập lên MWG xong app sẽ báo.');
+      await env.DB.batch(Q); if (ql && M.length && p.app !== s.name) await baoTen(env, P, p.u, 'Quản lý đã đăng ký phép cho bạn', 'Ngày ' + M.map(dm).join(', ') + '. Máy nhập lên MWG xong app sẽ báo.');
       return view(env, s);
     },
     /** Tháng này không dùng phép: thôi nhắc */
@@ -107,11 +110,12 @@ export function phepRoutes({ session, body, kvGet, kvSet, notify, staffNames, fa
       if (!(await one(env, "SELECT 1 x FROM phep WHERE st='xem' LIMIT 1"))) await kvSet(env, 'phep_dung', null);   // đã xem hết các đơn lạ: cho máy làm tiếp
       return view(env, s);
     },
-    /** {quet:1, u?} xếp hàng quét số phép · {ok:1} đơn đầu tiên đúng rồi, gửi tiếp · {dung:0|1} */
+    /** {quet:1, u?} xếp hàng quét số phép · {ok:1} đơn đầu tiên đúng rồi, gửi tiếp · {dung:0|1} · {nd: mã người duyệt đơn của chính người duyệt mặc định} */
     'POST /api/phep/may': async (env, req) => {
       const s = await cho2(env, req), b = await body(req), K = ky();
       if (b.quet) { conMo(K); const P = await nguoi(env, K), U = P.map(p => p.u).filter(u => !b.u || u === String(b.u)); if (!U.length) fail(400, 'Chưa có danh sách nhân viên. Gửi lịch MWG lên app trước.'); const q = await hang(env, K.th); await kvSet(env, 'phep_q', { th: K.th, cho: [...new Set((b.u ? q.cho : []).concat(U))], hong: 0, at: now() }); }
       if (b.ok) { await kvSet(env, 'phep_ok', { at: now(), by: byOf(s) }); await kvSet(env, 'phep_dung', null); }
+      if (b.nd != null) { const m = String(b.nd).trim(), c = (await kvGet(env, 'phep_cfg')) || {}, d = String(c.duyet || '58250'); if (!/^\d{2,7}$/.test(m) || m === d) fail(400, 'Mã người duyệt là số nhân viên MWG của người khác.'); c.rieng = Object.assign({}, c.rieng, { [d]: m }); await kvSet(env, 'phep_cfg', c); }
       if (b.dung != null) await kvSet(env, 'phep_dung', b.dung ? { at: now(), ly: byOf(s) + ' bấm dừng' } : null);
       return view(env, s);
     },
@@ -122,10 +126,10 @@ export function phepRoutes({ session, body, kvGet, kvSet, notify, staffNames, fa
       if (!tr || t - tr.at > 60e3) await kvSet(env, 'phep_tram', { at: t }); if (t >= K.khoa - 60e3) return {};
       const dang = await all(env, "SELECT * FROM phep WHERE st='chay'");
       for (const r of dang) { if (r.tab !== tab) return {}; await ket(env, r, r.b ? 'xem' : 'loi', 'Trang MWG tự tải lại giữa chừng.', 'trang'); }   // tab này vừa tải lại khi đang làm dở
-      const cfg = (await kvGet(env, 'phep_cfg')) || {}, P = async u => (await nguoi(env, K)).find(p => p.u === u);
+      const P = async u => (await nguoi(env, K)).find(p => p.u === u);
       if (await duocGui(env)) {
         const r = await one(env, "SELECT * FROM phep WHERE th=? AND st='duyet' ORDER BY dat,ngay LIMIT 1", K.th);
-        if (r && await run(env, "UPDATE phep SET st='chay',tab=?,b=0,ghi='',up=? WHERE id=? AND st='duyet' AND NOT EXISTS(SELECT 1 FROM phep WHERE st='chay')", tab, t, r.id)) { const p = await P(r.u) || {}; return { don: { id: r.id, u: r.u, full: p.full || r.ten, ngay: dm(r.ngay) + '/' + r.ngay.slice(0, 4), duyet: String(cfg.duyet || '58250') } }; }
+        if (r && await run(env, "UPDATE phep SET st='chay',tab=?,b=0,ghi='',up=? WHERE id=? AND st='duyet' AND NOT EXISTS(SELECT 1 FROM phep WHERE st='chay')", tab, t, r.id)) { const p = await P(r.u) || {}; return { don: { id: r.id, u: r.u, full: p.full || r.ten, ngay: dm(r.ngay) + '/' + r.ngay.slice(0, 4), duyet: (await duyetCua(env, r.u)) || '58250' } }; }
       }
       const q = await hang(env, K.th); if (!q.cho.length || (q.dang && q.dang.tab !== tab && t - q.dang.up < 180e3)) return {};
       const u = q.cho[0], p = await P(u); if (!p) { q.cho.shift(); await kvSet(env, 'phep_q', q); return {}; }
@@ -135,10 +139,10 @@ export function phepRoutes({ session, body, kvGet, kvSet, notify, staffNames, fa
       await khoa(env, req); const b = await body(req), K = ky(), t = now(), n = b.n == null || !isFinite(+b.n) ? null : Math.max(0, Math.floor(+b.n));
       if (b.quet) {
         const u = String(b.quet), q = await hang(env, K.th); if (!q.dang || q.dang.u !== u || q.dang.tab !== b.tab) return { dung: 1 };
-        const S = await so(env, K.th); S[u] = n == null ? Object.assign({}, S[u], { loi: clip(b.loi, 300) || 'Không đọc được', at: t }) : { n, at: t }; await kvSet(env, 'phep_so:' + K.th, S);
+        const S = await so(env, K.th); S[u] = n == null ? Object.assign({}, S[u], { loi: clip(b.loi, 300) || 'Không đọc được', at: t }) : Object.assign({ n, at: t }, b.kx ? { kx: clip(b.kx, 160) } : {}); await kvSet(env, 'phep_so:' + K.th, S);   // kx = trang không hiện dòng Tổng số ngày phép, tính 0
         q.cho = q.cho.filter(x => x !== u); delete q.dang; q.hong = n == null ? (q.hong || 0) + 1 : 0; if (n == null) await kvSet(env, 'phep_loi', { at: t, u, loi: clip(b.loi, 300), dbg: clip(b.dbg, 1500) });
         const dung = q.hong >= 2; if (dung) q.cho = []; await kvSet(env, 'phep_q', q);
-        if (dung) await baoQl(env, 'Chưa quét được số phép trên MWG', clip(b.loi, 300)); else if (!q.cho.length) { const v = Object.values(S).filter(x => x.n != null); await baoQl(env, 'Đã quét số phép tháng ' + (+K.th.slice(5)), v.filter(x => x.n > 0).length + ' bạn còn phép, ' + v.filter(x => x.n === 0).length + ' bạn hết phép.'); }
+        if (dung) await baoQl(env, 'Chưa quét được số phép trên MWG', clip(b.loi, 300)); else if (!q.cho.length) { const v = Object.values(S).filter(x => x.n != null); await baoQl(env, 'Đã quét số phép tháng ' + (+K.th.slice(5)), (v.some(x => x.n > 0) ? '' : 'Không thấy ai còn phép, anh/chị mở trang MWG xem lại. ') + v.filter(x => x.n > 0).length + ' bạn còn phép, ' + v.filter(x => x.n === 0).length + ' bạn hết phép.'); }
         return { ok: 1 };
       }
       const r = await one(env, 'SELECT * FROM phep WHERE id=?', String(b.id || '')); if (!r || r.st !== 'chay' || r.tab !== b.tab) return { dung: 1 };

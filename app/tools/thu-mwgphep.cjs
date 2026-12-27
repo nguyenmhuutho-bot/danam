@@ -22,8 +22,8 @@ const trang = (c) => `<!doctype html><html ng-app="office"><head><meta charset=u
 const NV=[{User:'90201',Ten:'Nguyễn Tâm'},{User:'90101',Ten:'Nguyễn An'},{User:'190101',Ten:'Trần Bê'},{User:'58250',Ten:'Quản Lý'},{User:'90102',Ten:'Nguyễn Bình'},{User:'90103',Ten:'Nguyễn Chi'},{User:'90104',Ten:'Nguyễn Dũng'}];
 angular.module('office',['ngSanitize','ui.select']).directive('searchemployee',()=>({restrict:'E',template:${JSON.stringify(O[c.o || 'ui'])},controller:['$scope','$timeout',function(s,t){s.o={ds:[]};s.ds=[];s.tim=q=>{if(!q){s.ds=[];return}t(()=>{s.ds=NV.filter(x=>(x.User+x.Ten).includes(q)).concat(C.trung?[{User:q,Ten:'Người Khác'}]:[])},500)};s.chon=x=>{s.o.da=x;s.ds=[];s.nhan(x)};if(C.san)s.o.ds=[NV[3]]}]}))
 .controller('LeftHelpRegistryController',['$scope','$timeout',function(s,t){s.Vacation={VacationTypeID:-1,VacationTimeID:1,ConfirmUser:C.duyet==='khac'?'1':'58250'};s.mess='';s.VacationDate={};s.ShowInfo=false;
-t(()=>{s.vacationType=[{VacationTypeID:-1,VacationTypeName:'--Chọn loại phép--'},{VacationTypeID:1,VacationTypeName:'Nghỉ phép thường niên'},{VacationTypeID:2,VacationTypeName:'Nghỉ không lương'}];s.vacationTime=[{VacationTimeID:1,VacationTimeName:'Cả ngày'},{VacationTimeID:2,VacationTimeName:'Buổi sáng'}];s.approvers=C.duyet==='khac'?[{Username:'1',UserInfo:'1 - Sếp Khác'}]:[{Username:'58250',UserInfo:'58250 - Quản Lý'}];HideLoading()},700);
-s.nhan=x=>{s.Vacation.VacationUser=x.User;ShowLoading();t(()=>{s.ShowInfo=true;s.VacationDate={RemainMess:'Tổng số ngày phép đến thời điểm hiện tại:',RemainDate:C.con};HideLoading()},900)};
+t(()=>{s.vacationType=[{VacationTypeID:-1,VacationTypeName:'--Chọn loại phép--'},...(C.khong?[]:[{VacationTypeID:1,VacationTypeName:'Nghỉ phép thường niên'}]),{VacationTypeID:2,VacationTypeName:'Nghỉ không lương'}];s.vacationTime=[{VacationTimeID:1,VacationTimeName:'Cả ngày'},{VacationTimeID:2,VacationTimeName:'Buổi sáng'}];s.approvers=C.duyet==='khac'?[{Username:'1',UserInfo:'1 - Sếp Khác'}]:[{Username:'58250',UserInfo:'58250 - Quản Lý'}];HideLoading()},700);
+s.nhan=x=>{s.Vacation.VacationUser=x.User;ShowLoading();t(()=>{if(C.khong){if(C.khong!==1)$('#toast-container').append('<div class="toast">'+C.khong+'</div>');HideLoading();return}s.ShowInfo=true;s.VacationDate={RemainMess:'Tổng số ngày phép đến thời điểm hiện tại:',RemainDate:C.con};HideLoading()},900)};
 s.addVacation=()=>{window.__ghi(JSON.stringify(s.Vacation));ShowLoading();t(()=>{HideLoading();if(C.kq==='hoi')$('#modalApprove').modal('show');else if(C.kq==='alert')alert('Đăng ký thành công');else if(C.kq==='im')return;else $('#toast-container').append('<div class="toast">'+(C.kq||'Đăng ký phép thành công')+'</div>')},600)};
 }]);$(()=>{$('.date-picker').datepicker({autoclose:true})});</script></body></html>`;
 const DON = { don: { id: 'd1', u: '90101', full: 'Nguyễn An', ngay: '28/12/2026', duyet: '58250' } };
@@ -44,6 +44,9 @@ async function thu(ten, c, viec, xet, o = {}) {
     () => T('Quét còn 2', { con: 2 }, Q, ({ k, V }) => k.n === 2 && !V.length),
     () => T('Quét hết phép (ô số trống) = 0', { con: 0 }, Q, ({ k, V }) => k.n === 0 && !V.length),
     () => T('Quét, ô nhân viên kiểu bảng + nút Tìm', { con: 1.5, o: 'bang' }, Q, ({ k }) => k.n === 1.5),
+    () => T('Trang không hiện dòng số phép thì báo 0', { con: 0, khong: 1 }, Q, ({ k, V }) => k.n === 0 && /Nghỉ không lương/.test(k.kx) && !V.length),
+    () => T('Trang báo lỗi máy chủ thì không ghi 0', { con: 0, khong: 'Lỗi kết nối máy chủ' }, Q, ({ k }) => k.n == null && /Lỗi kết nối/.test(k.loi)),
+    () => T('Gửi đơn mà không có dòng số phép: hết phép, không bấm', { con: 0, khong: 1 }, DON, ({ k, V }) => k.st === 'loi' && k.k === 'web' && k.n === 0 && !V.length),
     () => T('Gửi đơn đúng, bấm đúng 1 lần', { con: 1 }, DON, ({ k, V }) => k.st === 'xong' && dung(V)),
     () => T('Gửi đơn ở cửa sổ thu nhỏ', { con: 1 }, DON, ({ k, V }) => k.st === 'xong' && dung(V), { an: 1 }),
     () => T('Gửi đơn, trang báo bằng alert', { con: 1, kq: 'alert', o: 'bang' }, DON, ({ k, V }) => k.st === 'xong' && dung(V)),

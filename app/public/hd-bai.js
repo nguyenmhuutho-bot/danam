@@ -443,7 +443,7 @@
     { o: '[data-pe=duyet]^', t: 'Duyệt từng bạn', d: 'Chữ đỏ là ngày đó bạn ấy đang có ca. Từ chối thì ghi lý do.', cho: '[data-pe=duyet]' },
     { o: '[data-pe=het]', t: 'Hoặc duyệt hết', d: 'Duyệt xong máy tính có tiện ích 58250 tự nhập lên MWG rồi báo lại.' },
     { o: '[data-pe=quet]', t: 'Quét số phép', d: 'Sáng ngày 28 máy tự quét. Cần số mới thì bấm nút này.' },
-    { o: '[data-pe=ng][data-u="90201"]', t: 'Đăng ký thay Tiếp Đón', d: 'Bấm tên bạn đó, chọn ngày rồi Đăng ký, không cần duyệt lại.', b: 1 },
+    { o: '[data-pe=ng][data-u="90201"]', t: 'Đăng ký cho Tiếp Đón, cho mình', d: 'Tiếp Đón, trưởng ca, quản lý: bấm tên, chọn ngày rồi Đăng ký, không cần duyệt lại.', b: 1 },
     { o: '#pe5Cal', t: 'Chọn ngày', d: 'Chạm ngày phép, nút Đăng ký nằm ngay dưới.', cho: '#pe5Cal' }), { di: 'ca', mt: 'Lịch làm việc', tk: 'nghi phep duyet phep ho tiep don' });
   T('qkh', 'Kế hoạch tháng', 'Từ ngày 25 lập kế hoạch tháng sau, 3 phần', q7, ql, 'ca', 'blue', B(
     mq('q_kh', 'Kế hoạch'),
