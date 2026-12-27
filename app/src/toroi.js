@@ -8,9 +8,8 @@ import { addDays_ } from './gas/core.js';
 import { rosterRange, rosterDay } from './roster.js';
 import { appNameOf } from './lich.js';
 
-const COLS = ['settings', 'staff', 'campaigns', 'analysis', 'track', 'roadshow', 'extra', 'mpoi',
-  'assign', 'survey', 'wedit', 'log', 'photos'];
-const ADMIN_COLS = ['settings', 'staff', 'campaigns', 'analysis', 'extra', 'mpoi', 'wedit', 'assign'];
+const COLS = ['settings', 'staff', 'campaigns', 'track', 'roadshow', 'assign', 'wedit', 'log', 'photos'];   // analysis, extra, mpoi, survey: dữ liệu cũ nằm yên trong tr_doc, trang không dùng nữa (4.99.0)
+const ADMIN_COLS = ['settings', 'staff', 'campaigns', 'wedit', 'assign'];
 const ALL_COLS = COLS.concat(['lead']);
 const LOG_KEEP = 300;
 const LITE_SKIP = ['photos', 'log'];
@@ -26,15 +25,9 @@ const NAME_MAP = { 'Huy (118)': 'Huy', 'Huy (497)': 'HuyE' };
 class TrErr extends Error { constructor(code, msg) { super('[' + code + '] ' + msg); } }
 const err = (code, msg) => { throw new TrErr(code, msg); };
 const now = () => Date.now();
-const esc = s => String(s == null ? '' : s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const fold = s => noAccent(String(s || '')).replace(/\s+/g, ' ').trim();
 const today = () => nowInfo_().date;
 const dm = iso => iso.slice(8, 10) + '/' + iso.slice(5, 7);
-const fmtTime = t => {
-  if (!t) return '?';
-  const d = nowInfo_(new Date(Number(t)));
-  return d.hm + ' ' + dm(d.date);
-};
 const newId = () => Date.now().toString(36) + crypto.randomUUID().replace(/-/g, '').slice(0, 8);
 const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
 function merge(a, b) {
@@ -191,222 +184,15 @@ class Tr {
   async trash(id) {
     try { await google.gfetch(this.G, DRIVE + '/files/' + encodeURIComponent(id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }) }); } catch (e) { }
   }
-  /* ---------- Telegram ---------- */
-  async tgFlags() {
-    const d = { dup: true, photo: false, track: true, survey: true, roadshow: true, admin: false };
-    try { const o = JSON.parse((await this.prop('TG_ON')) || '{}'); Object.keys(o).forEach(k => { d[k] = !!o[k]; }); } catch (e) { }
-    return d;
-  }
-  async tgReady() { return !!(await this.prop('TG_TOKEN')) && !!(await this.prop('TG_CHAT')); }
-  async tgOn(k) { return (await this.tgFlags())[k] && (await this.tgReady()); }
-  async tgSend(text) {
-    const t = await this.prop('TG_TOKEN'), chats = String((await this.prop('TG_CHAT')) || '').split(/[,\s]+/).filter(Boolean);
-    if (!t || !chats.length) throw new Error('Chưa cài Telegram (token + chat ID).');
-    let bad = '';
-    for (const c of chats) {
-      const r = await fetch('https://api.telegram.org/bot' + t + '/sendMessage', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: c, text: String(text).slice(0, 4000), parse_mode: 'HTML', disable_web_page_preview: true })
-      });
-      if (!r.ok) bad = (await r.text()).slice(0, 200);
-    }
-    if (bad) throw new Error('Telegram báo lỗi: ' + bad);
-  }
   /** Danh sách việc ở trang Hôm nay (kv tr_viec) phải tính lại */
   async quenViec() { await this.db.prepare("DELETE FROM kv WHERE k='tr_viec'").run(); }
   async num(k, def) { const v = await this.prop(k); return v == null || v === '' ? def : Number(v); }
 }
 const viewUrl = id => 'https://drive.google.com/file/d/' + id + '/view';
 
-/* ================== NHẬT KÝ → TELEGRAM ================== */
-const LOG_TG = {
-  track: ['track', '📦'], survey: ['survey', '📝'], 'survey-edit': ['survey', '✏️'], 'survey-del': ['survey', '🗑️'],
-  'roadshow-add': ['roadshow', '📣'], 'roadshow-edit': ['roadshow', '📣'], 'roadshow-del': ['roadshow', '📣'],
-  photo: ['photo', '📷'], 'route-done': ['track', '✅'], 'roadshow-done': ['roadshow', '✅']
-};
-const KIND_VI = {
-  track: 'cập nhật phát', survey: 'nhập khảo sát', 'survey-edit': 'sửa khảo sát', 'survey-del': 'xoá khảo sát',
-  'survey-give': 'giao khảo sát', 'roadshow-add': 'thêm roadshow', 'roadshow-edit': 'cập nhật roadshow', 'roadshow-del': 'xoá roadshow',
-  photo: 'up ảnh', 'route-done': 'hoàn tất tuyến', 'track-item': 'xong mục', 'track-qty': 'sửa số tờ thực tế', 'roadshow-done': 'hoàn tất roadshow',
-  'staff-add': 'thêm nhân viên', 'staff-del': 'xoá nhân viên', assign: 'đổi khu phụ trách', reassign: 'đổi người phụ trách tuyến',
-  'spot-add': 'thêm điểm phát', 'spot-del': 'xoá điểm phát', 'campaign-add': 'tạo đợt', 'campaign-edit': 'sửa đợt', 'campaign-del': 'xoá đợt', settings: 'đổi cài đặt', analysis: 'lưu phân tích',
-  'ward-edit': 'sửa ranh khu', 'ward-add': 'thêm khu', 'ward-del': 'xoá khu', 'ward-rename': 'đổi tên khu', 'ward-reset': 'về ranh gốc', kml: 'xuất My Maps', 'kml-import': 'nhập My Maps'
-};
-const routeName = rid => { const m = String(rid || '').match(/^(.*)_(\d+)$/); return m ? 'tuyến ' + m[2] + ' (' + m[1].replace(/-/g, ' ') + ')' : String(rid || ''); };
-async function notifyLogs(T, logs) {
-  if (!(await T.tgReady())) return;
-  const on = await T.tgFlags(), lines = [];
-  for (const l of logs) {
-    const k = LOG_TG[l.kind];
-    const cat = k ? k[0] : (l.admin ? 'admin' : '');
-    if (!cat || !on[cat]) continue;
-    const who = l.admin && !l.staffId ? 'Quản lý' : ((await T.staffName(l.staffId)) || 'Nhân viên');
-    let t = (k ? k[1] : '⚙️') + ' <b>' + esc(who) + '</b> ' + (KIND_VI[l.kind] || l.kind);
-    const tgt = l.rid || l.target;
-    if (l.rname) t += ' · ' + esc(l.rname);
-    else if (tgt) t += ' · ' + esc(/_\d+$/.test(tgt) ? routeName(tgt) : tgt);
-    if (l.item) t += ' · ' + esc(l.item);
-    if (l.change) t += '\n' + esc(l.change);
-    if (l.name && !l.change) t += ' · ' + esc(l.name);
-    lines.push(t);
-  }
-  if (lines.length) await T.tgSend(lines.join('\n\n'));
-}
-
-/* ================== BÁO CÁO (Telegram) ================== */
+const routeName = rid => { const m = String(rid || '').split('~')[0].match(/^(.*)_(\d+)$/); return m ? 'tuyến ' + m[2] + ' (' + m[1].replace(/-/g, ' ') + ')' : String(rid || ''); };
 const dayStart = day => new Date(day + 'T00:00:00+07:00').getTime();
-async function dailyText(T) {
-  const day = today(), from = dayStart(day);
-  const logs = (await T.readCol('log', from)).filter(l => Number(l.at) >= from);
-  const photos = (await T.readCol('photos', from)).filter(p => Number(p.at) >= from && !p.gone);
-  const per = {};
-  const add = async (id, k) => { const n = (await T.staffName(id)) || (id ? '?' : 'Quản lý'); per[n] = per[n] || { route: 0, item: 0, track: 0, survey: 0, rs: 0, photo: 0, dup: 0 }; per[n][k]++; };
-  for (const l of logs) {
-    if (l.kind === 'track' || l.kind === 'track-qty') await add(l.staffId, 'track');
-    if (l.kind === 'track-item') await add(l.staffId, 'item');
-    if (l.kind === 'route-done') await add(l.staffId, 'route');
-    if (l.kind === 'roadshow-done') await add(l.staffId, 'rs');
-    if (l.kind === 'survey') await add(l.staffId, 'survey');
-  }
-  for (const p of photos) { await add(p.staffId, 'photo'); if (p.dup && p.dup.length && !p.okDup) await add(p.staffId, 'dup'); }
-  const names = Object.keys(per).sort();
-  let t = '📊 <b>Tổng kết ngày ' + dm(day) + '</b> · Tuyến tờ rơi\n';
-  if (!names.length) return t + 'Hôm nay chưa có cập nhật nào.';
-  names.forEach(n => {
-    const o = per[n];
-    t += '\n• <b>' + esc(n) + '</b>: ' + [o.route ? '✅ ' + o.route + ' tuyến xong' : '', o.item ? o.item + ' mục xong' : '', o.rs ? '📣 ' + o.rs + ' roadshow' : '', o.track ? o.track + ' lần sửa' : '', o.survey ? o.survey + ' tuyến khảo sát' : '', o.photo ? o.photo + ' ảnh' : '', o.dup ? '⚠️ ' + o.dup + ' ảnh trùng' : ''].filter(Boolean).join(', ');
-  });
-  return t;
-}
-function weekRange(off) {
-  const d = new Date(today() + 'T12:00:00+07:00');
-  const dw = (d.getUTCDay() + 6) % 7;
-  const a = new Date(d.getTime() - (dw - 7 * (off || 0)) * DAY), b = new Date(a.getTime() + 6 * DAY);
-  return [nowInfo_(a).date, nowInfo_(b).date];
-}
-async function weeklyText(T, off) {
-  const [a, b] = weekRange(off || 0);
-  const from = dayStart(a), to = new Date(b + 'T23:59:59+07:00').getTime();
-  const z = () => ({ q: 0, r: 0, sp: 0, kh: 0, v: 0, rs: 0 });
-  const tot = z(), per = {}; let km = 0;
-  const P = async id => { const n = await T.staffName(id); if (!n) return z(); per[n] = per[n] || z(); return per[n]; };
-  const trk = await T.readCol('track'), tm = {};
-  trk.forEach(t => { tm[t.id] = t; });
-  for (const c of await T.readCol('campaigns')) {
-    for (const rid of Object.keys(c.plan || {})) {
-      const p = c.plan[rid] || {}, its = (tm[c.id + '__' + rid] || {}).items || {}, ks = Object.keys(p.items || {});
-      if (!ks.length || !ks.every(k => its[k] && its[k].st === 'da')) continue;
-      const last = ks.map(k => its[k].date || '').sort().pop();
-      if (last && last >= a && last <= b) { tot.r++; (await P(p.staff)).r++; }
-    }
-  }
-  for (const t of trk) {
-    const its = t.items || {};
-    for (const k of Object.keys(its)) {
-      const v = its[k]; if (!v || v.st !== 'da' || !v.date || v.date < a || v.date > b) continue;
-      const q = Number(v.qty) || 0; tot.q += q; (await P(v.staffId)).q += q; if (t.spot) { tot.sp++; (await P(v.staffId)).sp++; }
-    }
-  }
-  for (const l of await T.readCol('lead')) {
-    const at = Number(l.at); if (!(at >= from && at <= to)) continue; tot.kh++; (await P(l.staffId)).kh++; if (l.visit) { tot.v++; (await P(l.staffId)).v++; }
-  }
-  for (const x of await T.readCol('roadshow')) {
-    if (x.status !== 'xong' || !x.date || x.date < a || x.date > b) continue; tot.rs++; km += Number(x.km) || 0;
-    for (const i of x.staffIds || []) (await P(i)).rs++;
-  }
-  const f = n => Number(n).toLocaleString('vi-VN');
-  let t = '📈 <b>Báo cáo tuần ' + dm(a) + ' – ' + dm(b) + '</b> · Tuyến tờ rơi\n\n' +
-    '📮 ' + f(tot.q) + ' tờ · ✅ ' + tot.r + ' tuyến xong · 📍 ' + tot.sp + ' điểm phát\n' +
-    '👤 ' + tot.kh + ' khách mới (' + tot.v + ' sẽ ghé)\n' +
-    '📣 ' + tot.rs + ' buổi roadshow · ' + String(Math.round(km * 10) / 10).replace('.', ',') + ' km\n';
-  const names = Object.keys(per).sort((x, y) => per[y].q - per[x].q || per[y].kh - per[x].kh);
-  if (names.length) {
-    t += '\n🏆 <b>Xếp hạng</b>';
-    names.forEach((n, i) => {
-      const o = per[n];
-      t += '\n' + (i + 1) + '. <b>' + esc(n) + '</b>: ' + [o.q ? f(o.q) + ' tờ' : '', o.r ? o.r + ' tuyến' : '', o.sp ? o.sp + ' điểm' : '', o.kh ? o.kh + ' khách' + (o.v ? ' (' + o.v + ' ghé)' : '') : '', o.rs ? o.rs + ' RS' : ''].filter(Boolean).join(', ');
-    });
-  }
-  const act = (await T.readCol('staff')).filter(x => x.active !== false && !per[x.name]).map(x => x.name);
-  if (act.length) t += '\n\n💤 Không có số liệu: ' + esc(act.join(', '));
-  return t;
-}
-const routeDone = (p, t) => { const its = t.items || {}, ks = Object.keys(p.items || {}); return ks.length && ks.every(k => its[k] && its[k].st === 'da') && !(t.rv && t.rv.s === 'lai'); };
-async function overdueLines(T, day, camps, tr, rss) {
-  const lines = [];
-  for (const c of camps) {
-    if (!c.deadline || c.deadline >= day || !c.plan) continue;
-    const per = {};
-    Object.keys(c.plan).forEach(rid => { const p = c.plan[rid] || {}; if (!p.staff) return; if (!routeDone(p, tr[c.id + '__' + rid] || {})) per[p.staff] = (per[p.staff] || 0) + 1; });
-    const sp = c.spots || {};
-    Object.keys(sp).forEach(k => {
-      const s = sp[k]; if (!s || !s.date || s.date >= day) return;
-      const t = tr[c.id + '__spot-' + k] || {}; if (t.items && t.items.p && t.items.p.st === 'da') return;
-      (s.staffIds || []).forEach(i => { per[i] = (per[i] || 0) + 1; });
-    });
-    const ids = Object.keys(per);
-    if (ids.length) {
-      const nm = []; for (const i of ids) nm.push(esc((await T.staffName(i)) || '?') + ' ' + per[i]);
-      lines.push('📮 <b>' + esc(c.name || 'Đợt phát') + '</b> (hạn ' + dm(c.deadline) + '): ' + nm.join(', '));
-    }
-  }
-  rss.filter(x => x.status !== 'xong' && x.date && x.date < day)
-    .forEach(x => lines.push('📣 Roadshow ' + dm(x.date) + ((x.areas || []).length ? ' · ' + esc(x.areas.join(', ')) : '') + ': chưa hoàn tất'));
-  return lines;
-}
-async function morningText(T) {
-  const day = today();
-  const SPT = { cho: '🛒', truong: '🏫', kcn: '🏭', khac: '📍' };
-  const names = async ids => { const o = []; for (const i of ids || []) { const n = await T.staffName(i); if (n) o.push(n); } return o.join(', ') || 'chưa phân người'; };
-  const camps = await T.readCol('campaigns'), rss = await T.readCol('roadshow'), tr = {};
-  (await T.readCol('track')).forEach(t => { tr[t.id] = t; });
-  const lines = [];
-  for (const c of camps) {
-    const sp = c.spots || {};
-    const list = Object.keys(sp).map(k => sp[k]).filter(s => s && s.date === day).sort((a, b) => String(a.t0 || '').localeCompare(String(b.t0 || '')));
-    for (const s of list) lines.push((SPT[s.type] || '📍') + ' <b>' + esc(s.name) + '</b>' + (s.t0 ? ' · tập trung <b>' + esc(s.t0) + '</b>' + (s.t1 ? ', phát đến ' + esc(s.t1) : '') : '') + ' · ' + Number(s.qty || 0) + ' tờ\n   👥 ' + esc(await names(s.staffIds)));
-  }
-  for (const x of rss.filter(x => x.date === day && x.status !== 'xong').sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')))) {
-    lines.push('📣 <b>Roadshow</b>' + (x.time ? ' lúc <b>' + esc(x.time) + '</b>' : '') + ((x.areas || []).length ? ' · khu ' + esc(x.areas.join(', ')) : '') + (x.km ? ' · ' + x.km + ' km' : '') + '\n   👥 ' + esc(await names(x.staffIds)));
-  }
-  let od = [];
-  try { od = await overdueLines(T, day, camps, tr, rss); } catch (e) { console.warn('Quá hạn: ' + e.message); }
-  if (!lines.length && !od.length) return '';
-  return '☀️ <b>Việc hôm nay ' + dm(day) + '</b> · Tuyến tờ rơi' + (lines.length ? '\n\n' + lines.join('\n\n') : '') +
-    (od.length ? '\n\n⚠️ <b>Quá hạn chưa xong</b> (số tuyến/điểm)\n' + od.join('\n') : '');
-}
-async function nudgeText(T, day) {
-  const from = dayStart(day), act = {};
-  (await T.readCol('log', from)).forEach(l => { if (Number(l.at) >= from && l.staffId && !l.admin) act[l.staffId] = 1; });
-  (await T.readCol('photos', from)).forEach(p => { if (Number(p.at) >= from && p.staffId) act[p.staffId] = 1; });
-  (await T.readCol('lead')).forEach(l => { if (Number(l.at) >= from && l.staffId) act[l.staffId] = 1; });
-  const tr = {};
-  (await T.readCol('track')).forEach(t => { tr[t.id] = t; const its = t.items || {}; Object.keys(its).forEach(k => { const v = its[k]; if (v && v.date === day && v.staffId) act[v.staffId] = 1; }); });
-  const need = {};
-  const add = (id, txt) => { if (!id || act[id]) return; (need[id] = need[id] || []).push(txt); };
-  (await T.readCol('campaigns')).forEach(c => {
-    if (c.deadline && c.deadline <= day && c.plan) {
-      const per = {};
-      Object.keys(c.plan).forEach(rid => { const p = c.plan[rid] || {}; if (!p.staff) return; if (!routeDone(p, tr[c.id + '__' + rid] || {})) per[p.staff] = (per[p.staff] || 0) + 1; });
-      Object.keys(per).forEach(i => add(i, esc(c.name || 'Đợt phát') + ' ' + per[i] + ' tuyến' + (c.deadline < day ? ' (quá hạn)' : ' (hạn hôm nay)')));
-    }
-    const sp = c.spots || {};
-    Object.keys(sp).forEach(k => {
-      const x = sp[k]; if (!x || !x.date || x.date > day) return;
-      const t = tr[c.id + '__spot-' + k] || {}; if (t.items && t.items.p && t.items.p.st === 'da') return;
-      (x.staffIds || []).forEach(i => add(i, 'điểm phát ' + esc(x.name || '')));
-    });
-  });
-  (await T.readCol('roadshow')).forEach(x => {
-    if (x.status === 'xong' || !x.date || x.date >= day) return;
-    (x.staffIds || []).forEach(i => add(i, 'roadshow ' + dm(x.date) + ' chưa xong'));
-  });
-  const ids = Object.keys(need);
-  if (!ids.length) return '';
-  let t = '⏰ <b>Nhắc việc ' + dm(day) + '</b>: ' + ids.length + ' bạn có việc nhưng hôm nay chưa hoạt động\n';
-  for (const i of ids) t += '\n• <b>' + esc((await T.staffName(i)) || '?') + '</b>: ' + need[i].join(', ');
-  return t;
-}
+const routeDone = (p, t) => { const its = t.items || {}, ks = Object.keys(p.items || {}); return ks.length && ks.every(k => its[k] && its[k].st === 'da'); };
 async function cleanPhotos(T) {
   const keep = await T.num('PH_KEEP', 90);
   if (!keep) return 0;
@@ -462,26 +248,12 @@ const fpKeys = p => (p.h && p.h.length === 16 ? KHUC.map((c, i) => i + p.h.subst
 const fpThem = (T, id, p) => T.db.prepare('INSERT OR IGNORE INTO tr_fp(k,id) SELECT value, ? FROM json_each(?)').bind(id, JSON.stringify(fpKeys(p))).run();
 
 /* ================== GOOGLE MAPS → TOẠ ĐỘ ================== */
-function mapLLParse(u) {
-  u = String(u || '');
-  let d = u; try { d = decodeURIComponent(u); } catch (e) { }
-  const nm = (d.match(/\/maps\/place\/([^\/@?]+)/) || [])[1];
-  const name = nm ? nm.replace(/\+/g, ' ').trim() : '';
-  let m = d.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
-  if (!m) m = d.match(/[?&](?:q|query|ll|destination|center)=(-?\d+\.\d+)\s*,\s*\+?(-?\d+\.\d+)/);
-  if (!m) m = d.match(/\/(?:place|search|dir)\/(-?\d+\.\d+)\s*,\s*\+?(-?\d+\.\d+)/);
-  if (!m) m = d.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
-  return m ? { lat: +m[1], lng: +m[2], name } : null;
-}
-
-/* ================== KHÁCH HÀNG ================== */
 const LEAD_NEEDS = ['Tivi', 'Tủ lạnh', 'Máy lạnh', 'Máy giặt', 'Điện thoại', 'Laptop', 'Gia dụng', 'Khác'];
 function phoneNorm(p) {
   let s = String(p || '').replace(/[^\d+]/g, '');
   if (s.indexOf('+84') === 0) s = '0' + s.slice(3); else if (s.indexOf('84') === 0 && s.length === 11) s = '0' + s.slice(2);
   return /^0[35789]\d{8}$/.test(s) ? s : '';
 }
-const leadMask = p => p ? p.slice(0, 4) + ' ••• ' + p.slice(-3) : '';
 /** Kết quả gọi khách do NV chọn. knm lần đầu: khách vẫn "chưa gọi được", hẹn gọi lại sau 24 giờ. */
 const KQ = { ghe: 'Hẹn ghé', nghi: 'Đang cân nhắc', knm: 'Không nghe máy', khong: 'Không mua', sai: 'Sai số' };
 /** Hạn phải gọi (ms), 0 = không cần gọi: khách mới trong 24 giờ, không nghe máy lần 1 thì thêm 24 giờ */
@@ -489,7 +261,7 @@ const hanGoi = x => (x.st || 'moi') !== 'moi' || Number(x.at) < GOI_TU || !x.sta
 const leadMy = x => ({ id: x.id, name: x.name, phone: x.phone, needs: x.needs, note: x.note, at: x.at, visit: !!x.visit, st: x.st || 'moi', callAt: x.callAt || 0, callN: x.callN || 0, kq: x.kq || '', han: hanGoi(x), smemo: x.smemo || '', cname: x.cname, rname: x.rname, w: x.w });
 async function leadCount(T, cid, rid, meta) {
   const r = await T.db.prepare("SELECT COUNT(*) AS n FROM tr_doc WHERE col='lead' AND d IS NOT NULL AND json_extract(d,'$.cid')=? AND json_extract(d,'$.rid')=? AND json_extract(d,'$.visit')=1").bind(cid, rid).first();
-  const n = Number(r && r.n) || 0;
+  const n = Number(r && r.n) || 0; if (cid === 'rs') return n;   // khách xin lúc roadshow: không gắn vào tuyến nào
   const id = cid + '__' + rid;
   const old = (await T.get('track', id)) || { campaignId: cid, rid, w: meta.w || '', no: meta.no || '', items: {} };
   old.leadN = n;
@@ -546,16 +318,9 @@ const F = {
       if (o.col === 'log' && data) logs.push(data);
     }
     if (ops.some(o => ['campaigns', 'track', 'roadshow'].indexOf(o.col) >= 0)) await T.quenViec();
-    T.after = Promise.all([logs.length ? notifyLogs(T, logs).catch(e => console.warn('Telegram: ' + e.message)) : 0,
-      T.admin && T.notify ? baoViec(T, ops, logs).catch(e => console.warn('tr báo: ' + e.message)) : 0]);
+    T.after = T.admin && T.notify && logs.length ? baoViec(T, logs).catch(e => console.warn('tr báo: ' + e.message)) : null;
     return { dataVer: ver, ids: out };
   },
-  async appLogin(T) {
-    if (!T.admin) throw new Error('Tài khoản app của bạn không phải ADMIN. Nhờ ADMIN cấp quyền trong Cài đặt hệ thống.');
-    return { token: 'app', first: false };
-  },
-  async appSetPw() { throw new Error('Quyền quản lý tờ rơi giờ theo tài khoản ADMIN của app, không còn mật khẩu riêng.'); },
-
   /* ---------- ảnh ---------- */
   async appUpload(T, token, b64, mime, meta) {
     meta = meta || {};
@@ -605,12 +370,6 @@ const F = {
     if (meta.old) doc.old = 1;
     await T.put('photos', id, await T.nextVer(), doc);
     await fpThem(T, id, { h, md5, qid });
-    if (dup.length && await T.tgOn('dup')) {
-      const o = dup[0], same = o.staffId && o.staffId === meta.staffId;
-      T.after = T.tgSend('⚠️ <b>Ảnh trùng</b>\n' + esc(staff || 'Nhân viên') + ' vừa up 1 ảnh ' + (o.d === 0 ? 'giống hệt' : 'rất giống') + ' ảnh ' +
-        (same ? 'chính mình' : 'của ' + esc((await T.staffName(o.staffId)) || '?')) + ' up lúc ' + fmtTime(o.at) + (o.rname ? ' (' + esc(o.rname) + ')' : '') + '.\n' +
-        (meta.rname ? 'Tuyến: ' + esc(meta.rname) + '\n' : '') + '🆕 <a href="' + viewUrl(id) + '">Ảnh mới</a> · 📁 <a href="' + viewUrl(o.id) + '">Ảnh cũ</a>').catch(e => console.warn(e.message));
-    }
     return { id, dup: dup.slice(0, 5), md5 };
   },
   async appThumb(T, id) {
@@ -652,10 +411,6 @@ const F = {
     await T.put('lead', id, await T.nextVer(), lead);
     return { ok: true, id, n: await leadCount(T, lead.cid, lead.rid, d) };
   },
-  async appLeadMine(T, staffId, cid, rid) {
-    return (await T.leadOf(staffId)).filter(x => x.cid === cid && x.rid === rid).sort((a, b) => b.at - a.at)
-      .map(x => ({ name: x.name, phone: leadMask(x.phone), needs: x.needs, note: x.note, at: x.at, visit: !!x.visit }));
-  },
   async appLeadMy(T, staffId) {
     if (!staffId) return [];
     return (await T.leadOf(staffId)).sort((a, b) => b.at - a.at).map(leadMy);
@@ -677,13 +432,6 @@ const F = {
     o.updAt = now();
     await T.put('lead', id, await T.nextVer(), o);
     return leadMy(Object.assign({ id }, o));
-  },
-  /** Quản lý: ai còn khách quá 24 giờ chưa gọi */
-  async appGoi(T) {
-    T.needAdmin();
-    const m = {}, t = now();
-    (await chuaGoi(T.env)).forEach(x => { const o = m[x.staffId] = m[x.staffId] || { staffId: x.staffId, n: 0, tre: 0 }; o.n++; if (x.han < t) o.tre++; });
-    return Object.values(m).sort((a, b) => b.tre - a.tre);
   },
   async appLeads(T) { T.needAdmin(); return T.readCol('lead'); },
   async appLeadUpd(T, token, id, d) {
@@ -708,65 +456,8 @@ const F = {
     return { ok: true };
   },
 
-  /* ---------- hệ thống, Telegram ---------- */
-  async appUrl() { return ''; },
-  async appReload() { return { ver: 'CF' }; },
-  async appSys(T) {
-    T.needAdmin();
-    const fid = await T.prop('PHOTO_FOLDER');
-    return {
-      ver: 'CF', sheetUrl: '', folderUrl: fid ? 'https://drive.google.com/drive/folders/' + fid : '',
-      tg: { hasToken: !!(await T.prop('TG_TOKEN')), chat: (await T.prop('TG_CHAT')) || '', on: await T.tgFlags(), daily: await T.num('TG_DAILY', -1), morning: await T.num('TG_MORNING', -1), nudge: await T.num('TG_NUDGE', -1) },
-      phKeep: await T.num('PH_KEEP', 90)
-    };
-  },
-  async appPhKeep(T, token, days) {
-    T.needAdmin();
-    await T.setProp('PH_KEEP', String(Math.max(0, Math.round(Number(days) || 0))));
-    return F.appSys(T);
-  },
-  async appTgSave(T, token, cfg) {
-    T.needAdmin(); cfg = cfg || {};
-    if (cfg.token) await T.setProp('TG_TOKEN', String(cfg.token).trim());
-    if (cfg.chat !== undefined) await T.setProp('TG_CHAT', String(cfg.chat || '').trim());
-    if (cfg.on) { const o = {}; Object.keys(cfg.on).forEach(k => { o[k] = !!cfg.on[k]; }); await T.setProp('TG_ON', JSON.stringify(o)); }
-    for (const [k, p] of [['morning', 'TG_MORNING'], ['nudge', 'TG_NUDGE'], ['daily', 'TG_DAILY']]) {
-      if (cfg[k] !== undefined) { const n = Number(cfg[k]); await T.setProp(p, String(isFinite(n) ? n : -1)); }
-    }
-    return F.appSys(T);
-  },
-  async appTgFind(T) {
-    T.needAdmin();
-    const t = await T.prop('TG_TOKEN');
-    if (!t) throw new Error('Chưa lưu token bot.');
-    const j = await (await fetch('https://api.telegram.org/bot' + t + '/getUpdates')).json();
-    if (!j.ok) throw new Error('Telegram báo lỗi: ' + (j.description || ''));
-    const seen = {};
-    (j.result || []).forEach(u => {
-      const m = u.message || u.channel_post || u.my_chat_member || u.edited_message, c = m && m.chat;
-      if (c) seen[c.id] = { id: String(c.id), name: c.title || [c.first_name, c.last_name].filter(Boolean).join(' ') || c.username || '', type: c.type };
-    });
-    return Object.keys(seen).map(k => seen[k]);
-  },
-  async appTgTest(T) { T.needAdmin(); await T.tgSend('✅ Kết nối Telegram với trang <b>Tuyến tờ rơi</b> (app 58250) thành công.\n' + fmtTime(now())); return { ok: true }; },
-  async appTgDaily(T) { T.needAdmin(); await T.tgSend(await dailyText(T)); return { ok: true }; },
-  async appTgWeek(T, token, off) { T.needAdmin(); await T.tgSend(await weeklyText(T, Math.min(0, Math.round(Number(off) || 0)))); return { ok: true }; },
-  async appLich(T) { T.needAdmin(); return lichApp(T); },
-  async appMapLL(T, token, url) {
-    T.needAdmin();
-    let u = String(url || '').trim();
-    const direct = u.match(/^(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)$/);
-    if (direct) return { lat: +direct[1], lng: +direct[2], name: '' };
-    if (!/^https?:\/\/([\w-]+\.)*(google\.[a-z.]+|goo\.gl|g\.co)\//i.test(u)) err('invalid_argument', 'Link không phải Google Maps.');
-    for (let i = 0; i < 6; i++) {
-      const hit = mapLLParse(u); if (hit) return hit;
-      const r = await fetch(u, { redirect: 'manual' });
-      const loc = r.headers.get('location');
-      if (!loc) { const b = (await r.text()).slice(0, 200000); const hb = mapLLParse(b.replace(/\\u0026/g, '&')); if (hb) return hb; break; }
-      u = new URL(loc, u).href;
-    }
-    err('invalid_argument', 'Không đọc được toạ độ từ link này.');
-  }
+  /* ---------- lịch làm việc ---------- */
+  async appLich(T) { T.needAdmin(); return lichApp(T); }
 };
 
 /* ================== VIỆC TỪNG NGƯỜI + THÔNG BÁO APP (loại tin 'tr') ================== */
@@ -778,46 +469,40 @@ async function chuaGoi(env) {
 }
 /** Việc tờ rơi chưa xong của cả nhóm, gom sẵn vào kv `tr_viec`. Chỉ đọc lại dữ liệu tờ rơi khi có người sửa đợt / tuyến / khách (quenViec),
  *  sang ngày mới, hoặc đã quá 1 giờ: không có đợt phát thì gần như không tốn lượt đọc D1.
- *  ds: [tên app, ngày, 0 tuyến | 1 điểm phát, tên điểm, giờ, 1 = phải làm lại, hạn của đợt] · goi: { tên app: [hạn gọi (ms)] }
+ *  ds: [tên app, ngày, 0 tuyến | 1 điểm phát, tên điểm, giờ, 0, hạn của đợt] · goi: { tên app: [hạn gọi (ms)] }
  *  dot: [{ ten, bd, han, het = ngày cuối (hạn hoặc điểm phát sau hạn), n tuyến, x tuyến xong, sp điểm phát chưa xong }] */
 export async function trViec(env, day) {
   const c = await env.DB.prepare("SELECT v FROM kv WHERE k='tr_viec'").first().then(r => r && JSON.parse(r.v)).catch(() => null);
   if (c && c.goi && c.dot && c.day === day && now() - c.at < 3600e3) return c;
   const doc = async (sql, ...a) => ((await env.DB.prepare(sql).bind(...a).all()).results || []).map(r => { try { return Object.assign(JSON.parse(r.d), { id: r.id }); } catch (e) { return null; } }).filter(Boolean);
   const m = await tenTr(env), ten = i => m.app[i] || m.ten[i] || '', ds = [], goi = {}, dot = [];
-  const cs = (await doc("SELECT id,d FROM tr_doc WHERE col='campaigns' AND d IS NOT NULL")).filter(x => (x.plan || x.spots) && (!x.deadline || x.deadline >= addDays_(day, -30)));
+  const cs = (await doc("SELECT id,d FROM tr_doc WHERE col='campaigns' AND d IS NOT NULL")).filter(x => !x.dong && (x.plan || x.spots) && (!x.deadline || x.deadline >= addDays_(day, -30)));
   for (const x of cs) {
-    const D = { ten: x.name || 'Đợt phát', bd: x.start || '', han: x.deadline || '', het: x.deadline || '', n: 0, x: 0, sp: 0 }; dot.push(D);
+    const D = { ten: x.name || 'Đợt phát', bd: x.start || '', han: x.gom ? '' : x.deadline || '', het: x.gom ? '' : x.deadline || '', n: 0, x: 0, sp: 0 }; dot.push(D);   // gom = sổ chung chợ, trường của tháng
     const tk = {}; (await doc("SELECT id,d FROM tr_doc WHERE col='track' AND d IS NOT NULL AND id>=? AND id<?", x.id + '__', x.id + '_`')).forEach(y => { tk[y.id] = y; });
     Object.keys(x.plan || {}).forEach(r => {
       const p = x.plan[r] || {}, y = tk[x.id + '__' + r] || {}, d = p.day || x.deadline; if (!p.staff || !Object.keys(p.items || {}).length) return;
       D.n++; if (routeDone(p, y)) { D.x++; return; }
-      if (d) ds.push([ten(p.staff), d, 0, '', '', y.rv && y.rv.s === 'lai' ? 1 : 0, D.han]);
+      if (d) ds.push([ten(p.staff), d, 0, '', '', 0, D.han]);
     });
     Object.keys(x.spots || {}).forEach(k => {
-      const p = x.spots[k] || {}, y = tk[x.id + '__spot-' + k] || {}; if (!p.date) return; if (p.date > D.het) D.het = p.date;
-      if (y.items && y.items.p && y.items.p.st === 'da') return;
+      const p = x.spots[k] || {}, y = tk[x.id + '__spot-' + k] || {}; if (!p.date) return;
+      if (y.items && y.items.p && y.items.p.st === 'da') return; if (p.date > D.het) D.het = p.date;
       D.sp++; (p.staffIds || []).forEach(i => ds.push([ten(i), p.date, 1, p.name || 'Điểm phát', p.t0 || '', 0, D.han]));
     });
   }
   (await chuaGoi(env)).forEach(x => { const n = ten(x.staffId); if (n) (goi[n] = goi[n] || []).push(x.han); });
-  const o = { at: now(), day, ds, goi, dot };
+  const o = { at: now(), day, ds, goi, dot: dot.filter(x => x.n || x.sp) };
   await env.DB.prepare('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind('tr_viec', JSON.stringify(o)).run();
   return o;
 }
 /** Việc phải xong đúng hôm nay: tuyến của đợt có HẠN là hôm nay, điểm phát hẹn hôm nay. Ngày khác thì không nhắc. */
 export const viecHan = (V, day) => V.ds.filter(x => x[0] && (x[2] ? x[1] === day : x[6] === day));
-/** Quản lý vừa giao / đổi / bắt làm lại → báo đúng người */
-async function baoViec(T, ops, logs) {
+/** Quản lý vừa giao / đổi → báo đúng người (dựa vào dòng nhật ký trang ghi kèm; l.ids = chỉ báo các bạn mới thêm) */
+async function baoViec(T, logs) {
   const m = await tenTr(T.env), ns = ids => [...new Set((ids || []).map(i => m.app[i]).filter(Boolean))];
   const gui = (ids, title, body, t) => { const staff = ns(ids); return staff.length ? T.notify(T.env, { kind: 'tr', title, body, url: '/#tr=' + (t || 'nvh'), staff, admin: false }) : null; };
-  const tt = await tenTuyen(T.env), tuyen = r => tt[r] || routeName(r);
-  for (const o of ops) {
-    const rv = o.col === 'track' && o.data && o.data.rv; if (!rv || rv.s !== 'lai') continue;
-    const [cid, rid] = String(o.id).split('__'), c = await T.get('campaigns', cid); if (!c) continue;
-    const sp = /^spot-/.test(rid || '') ? (c.spots || {})[rid.slice(5)] : null, p = (c.plan || {})[rid];
-    await gui(sp ? sp.staffIds : p && p.staff ? [p.staff] : [], 'Tờ rơi: cần làm lại', (sp ? sp.name : tuyen(rid)) + (rv.note ? '. ' + rv.note : ''), 'td');
-  }
+  const tt = await tenTuyen(T.env), tuyen = r => { const [g, n] = String(r).split('~'); return (tt[g] || routeName(g)) + (n ? ', phần ' + n : ''); };
   for (const l of logs) {
     if (l.kind === 'campaign-add' || (l.kind === 'campaign-edit' && !l.change)) {
       const c = await T.get('campaigns', l.target); if (!c || (c.deadline && c.deadline < today())) continue;
@@ -825,12 +510,12 @@ async function baoViec(T, ops, logs) {
     } else if (l.kind === 'reassign' && l.after) {
       const c = await T.get('campaigns', l.cid), p = c && (c.plan || {})[l.rid];
       await gui([l.after], 'Bạn nhận thêm 1 tuyến tờ rơi', tuyen(l.rid) + (p && p.day ? ', phát ngày ' + dm(p.day) : ''));
-    } else if (l.kind === 'spot-add') {
-      const c = await T.get('campaigns', l.cid), sp = c && Object.values(c.spots || {}).filter(x => x && x.name === l.name).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
-      if (sp) await gui(sp.staffIds, 'Điểm phát tờ rơi: ' + sp.name, [sp.date ? 'Ngày ' + dm(sp.date) : '', sp.t0 ? 'tập trung ' + sp.t0 : '', sp.qty ? sp.qty + ' tờ' : ''].filter(Boolean).join(', '));
-    } else if (l.kind === 'roadshow-add' || l.kind === 'roadshow-redo') {
-      const x = await T.get('roadshow', l.target); if (!x) continue;
-      await gui(x.staffIds, l.kind === 'roadshow-add' ? 'Bạn có lịch roadshow' : 'Roadshow: cần làm lại', [x.date ? 'Ngày ' + dm(x.date) : '', x.time || '', (x.areas || []).length ? 'khu ' + x.areas.join(', ') : '', l.kind === 'roadshow-redo' && x.rv && x.rv.note || ''].filter(Boolean).join(', '), 'rs');
+    } else if (l.kind === 'spot-add' || l.kind === 'spot-doi') {
+      const c = await T.get('campaigns', l.cid), S = (c && c.spots) || {}, sp = l.sid ? S[l.sid] : Object.values(S).filter(x => x && x.name === l.name).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
+      if (sp && !(sp.date < today())) await gui(l.ids || sp.staffIds, (l.kind === 'spot-doi' && !l.ids ? 'Đổi lịch phát tờ: ' : 'Bạn đi phát tờ ở ') + sp.name, [sp.date ? 'Ngày ' + dm(sp.date) : '', sp.t0 ? 'tập trung ' + sp.t0 : '', sp.qty ? sp.qty + ' tờ, ' + (sp.staffIds || []).length + ' bạn' : ''].filter(Boolean).join(', '));
+    } else if (l.kind === 'roadshow-add' || l.kind === 'roadshow-doi') {
+      const x = await T.get('roadshow', l.target); if (!x || x.date < today()) continue;
+      await gui(l.ids || x.staffIds, l.kind === 'roadshow-doi' && !l.ids ? 'Đổi lịch roadshow' : 'Bạn có lịch roadshow', [x.date ? 'Ngày ' + dm(x.date) : '', x.time || '', (x.areas || []).length ? 'khu ' + x.areas.join(', ') : '', (x.cho || []).length ? 'kèm phát ' + x.cho.map(z => z.name).join(', ') : ''].filter(Boolean).join(', '));
     }
   }
 }
@@ -839,8 +524,8 @@ async function nhacCa(env, notify, ni) {
   const p = ni.hm.split(':').map(Number), min = p[0] * 60 + p[1], day = ni.date;
   if (min < 450 || min > 1290) return;
   const V = await trViec(env, day), het = Date.parse(day + 'T23:59:59+07:00'), W = {};
-  const o = n => W[n] = W[n] || { nay: 0, lai: 0, diem: [], goi: 0, gap: 0 };
-  viecHan(V, day).forEach(x => { const w = o(x[0]); if (x[2]) w.diem.push(x[3] + (x[4] ? ' lúc ' + x[4] : '')); else if (x[5]) w.lai++; else w.nay++; });
+  const o = n => W[n] = W[n] || { nay: 0, diem: [], goi: 0, gap: 0 };
+  viecHan(V, day).forEach(x => { const w = o(x[0]); if (x[2]) w.diem.push(x[3] + (x[4] ? ' lúc ' + x[4] : '')); else w.nay++; });
   Object.keys(V.goi).forEach(n => V.goi[n].forEach(h => { if (h > het) return; const w = o(n); w.goi++; if (h < now() + 3 * 3600e3) w.gap++; }));
   const L = Object.keys(W); if (!L.length) return;
   const kv = await env.DB.prepare("SELECT v FROM kv WHERE k='tr_nhac'").first().then(r => r && JSON.parse(r.v)).catch(() => null), st = kv && kv.day === day ? kv : { day, a: {}, b: {} };
@@ -852,7 +537,7 @@ async function nhacCa(env, notify, ni) {
     const g = r && r.ranges && r.ranges.length ? r.ranges : [[510, 1050]], vao = Math.min(...g.map(x => x[0])), ra = Math.max(...g.map(x => x[1]));
     const k = !st.a[n] && min >= vao && min < ra - 120 ? 'a' : !st.b[n] && min >= ra - 120 && min < ra ? 'b' : '';
     if (!k) continue;
-    const pt = w.nay + w.lai, L2 = [w.lai && w.lai + ' tuyến phải làm lại', w.nay && w.nay + ' tuyến', w.diem.length && w.diem.join(', '), w.goi && 'gọi lại ' + w.goi + ' khách' + (w.gap ? ' (sắp quá 24 giờ)' : '')].filter(Boolean);
+    const pt = w.nay, L2 = [w.nay && w.nay + ' tuyến', w.diem.length && w.diem.join(', '), w.goi && 'gọi lại ' + w.goi + ' khách' + (w.gap ? ' (sắp quá 24 giờ)' : '')].filter(Boolean);
     st[k][n] = 1; if (k === 'b') st.a[n] = 1; gui++;
     await notify(env, { kind: 'tr', title: k === 'a' ? (pt || w.diem.length ? (pt ? 'Tờ rơi: hôm nay là hạn chót' : 'Hôm nay bạn phát tờ rơi') : 'Gọi lại ' + w.goi + ' khách hôm nay') : 'Tờ rơi: còn việc chưa xong', body: L2.join(' · '), url: '/#tr=' + (pt || w.diem.length ? 'nvh' : 'mk'), staff: [n], admin: false, replace: false });
   }
@@ -885,7 +570,7 @@ export async function trMap(env, req, url) {
 async function nvTr(T, n) { const m = await tenTr(T.env); return { m, id: Object.keys(m.app).find(i => m.app[i] === n) || '' }; }
 async function viecTr(T, id) {
   const o = { tuyen: [], diem: [], rs: [], goi: [] }, day = today(); if (!id) return o;
-  const cs = (await T.readCol('campaigns')).filter(x => !x.deadline || x.deadline >= addDays_(day, -30)), tr = {};
+  const cs = (await T.readCol('campaigns')).filter(x => !x.dong && (!x.deadline || x.deadline >= addDays_(day, -30))), tr = {};
   if (cs.some(x => Object.values(x.plan || {}).some(p => p && p.staff === id) || Object.values(x.spots || {}).some(p => p && (p.staffIds || []).indexOf(id) >= 0))) (await T.readCol('track')).forEach(t => { tr[t.id] = t; });
   cs.forEach(x => {
     Object.keys(x.plan || {}).forEach(r => { const p = x.plan[r] || {}; if (p.staff === id && Object.keys(p.items || {}).length && !routeDone(p, tr[x.id + '__' + r] || {})) o.tuyen.push([x, r]); });
@@ -902,7 +587,7 @@ export async function trDo(env, n) {
 export async function trChuyen(env, n, den) {
   const T = new Tr(env, { role: 'admin', level: 2 }), a = await nvTr(T, n); if (!a.id) return;
   const id = a.id, moi = Object.keys(a.m.app).find(i => a.m.app[i] === den) || await trThem(env, den), v = await viecTr(T, id), ver = await T.nextVer(), thay = L => [...new Set((L || []).map(i => i === id ? moi : i))], C = new Set(), Q = [];
-  v.tuyen.forEach(([x, r]) => { x.plan[r].staff = moi; C.add(x); }); v.diem.forEach(([x, k]) => { x.spots[k].staffIds = thay(x.spots[k].staffIds); C.add(x); });
+  v.tuyen.forEach(([x, r]) => { x.plan[r].staff = moi; C.add(x); }); v.diem.forEach(([x, k]) => { const z = x.spots[k]; z.staffIds = thay(z.staffIds); if (z.q && z.q[id] != null) { z.q[moi] = (+z.q[moi] || 0) + +z.q[id]; delete z.q[id]; } C.add(x); });
   const ghi = (col, x) => { const d = Object.assign({}, x), i = d.id; delete d.id; delete d.ver; Q.push(env.DB.prepare('UPDATE tr_doc SET ver=?, d=? WHERE col=? AND id=?').bind(ver, JSON.stringify(d), col, String(i))); };
   C.forEach(x => { if (x.staffIds && x.staffIds.indexOf(moi) < 0) x.staffIds = x.staffIds.concat(moi); x.updatedAt = now(); ghi('campaigns', x); });
   v.rs.forEach(x => { x.staffIds = thay(x.staffIds); ghi('roadshow', x); });
@@ -946,7 +631,7 @@ export function toroiRoute(H) {
 /** Tổng quan quản lý + bot LINE. Lấy từ bản gom sẵn (trViec); chỉ khi ĐANG có đợt chưa xong mới đếm ảnh hôm nay (nhớ 5 phút). Không có đợt: { dot: null }. */
 export async function toroiToday(env) {
   const day = today(), V = await trViec(env, day), con = x => x.x < x.n || x.sp;
-  const mo = V.dot.filter(x => x.het >= day && (!x.bd || x.bd <= day)).sort((a, b) => a.het < b.het ? -1 : 1), cu = V.dot.filter(x => x.het < day && x.x < x.n).sort((a, b) => a.het < b.het ? 1 : -1);
+  const mo = V.dot.filter(x => x.het >= day && (!x.bd || x.bd <= day)).sort((a, b) => (b.n > 0) - (a.n > 0) || (a.het < b.het ? -1 : 1)), cu = V.dot.filter(x => x.het < day && x.x < x.n).sort((a, b) => a.het < b.het ? 1 : -1);
   const D = mo.find(con) || mo[0] || cu[0]; if (!D) return { dot: null };
   const o = { dot: { ten: D.ten, han: D.han, n: D.n, x: D.x, sp: D.sp, tre: !!D.han && D.han < day && D.x < D.n }, photo: 0, dup: 0, ppl: 0 };
   if (!(D.het >= day && con(D))) return o;
@@ -959,7 +644,7 @@ export async function toroiToday(env) {
   }
   return Object.assign(o, { photo: A.n, dup: A.t, ppl: A.p });
 }
-/** Hẹn giờ (cron 5 phút): nhắc việc theo ca bằng thông báo app, dọn ảnh cũ, Telegram (nếu có cài). */
+/** Hẹn giờ (cron 5 phút): nhắc việc theo ca bằng thông báo app, dọn ảnh cũ. */
 export async function toroiCron(env, notify) {
   const T = new Tr(env, { level: 2, role: 'admin' });
   if (!(await env.DB.prepare('SELECT 1 FROM tr_doc LIMIT 1').first().catch(() => null))) return;
@@ -967,12 +652,4 @@ export async function toroiCron(env, notify) {
   const once = async (k, fn) => { if ((await T.prop(k)) === day) return; await T.setProp(k, day); try { await fn(); } catch (e) { console.warn(k + ': ' + e.message); } };
   if (hh >= 1 && hh <= 5) await once('PH_CLEAN_LAST', () => cleanPhotos(T));
   if (notify) { try { await nhacCa(env, notify, ni); } catch (e) { console.warn('tr nhac: ' + e.message); } try { await baoHan(env, notify, ni); } catch (e) { console.warn('tr han: ' + e.message); } }
-  if (!(await T.tgReady())) return;
-  const m = await T.num('TG_MORNING', -1), nu = await T.num('TG_NUDGE', -1), dl = await T.num('TG_DAILY', -1);
-  if (m >= 0 && hh === m) return once('TG_MORNING_LAST', async () => { const t = await morningText(T); if (t) await T.tgSend(t); });
-  if (nu >= 0 && hh === nu) return once('TG_NUDGE_LAST', async () => { const t = await nudgeText(T, day); if (t) await T.tgSend(t); });
-  if (dl >= 0 && hh === dl) return once('TG_DAILY_LAST', async () => {
-    await T.tgSend(await dailyText(T));
-    if (new Date(day + 'T12:00:00+07:00').getUTCDay() === 0) await T.tgSend(await weeklyText(T, 0));
-  });
 }

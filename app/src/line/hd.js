@@ -22,7 +22,7 @@ export const HD = {
   q_cn: ['Công nợ: thu tiền, nộp bill', 'nv', 'cong no|nop bill|thu no|thu cong no'],
   ck: ['Cam kết doanh thu, thi đua', 'nv', 'cam ket|chot so'],
   kem: ['Đang được kèm: xem tiến bộ', 'nv', 'kem cap|dang hoc|xem tien bo|phieu kem'],
-  tr: ['Phát tờ rơi', 'nv pg', 'to roi|phat to roi|phat to|roadshow|khao sat|tuyen phat'],
+  tr: ['Phát tờ rơi', 'nv pg', 'to roi|phat to roi|phat to|roadshow|tuyen phat'],
   q_kk: ['Kiểm kê', 'nv', 'kiem ke'],
   q_qst: ['Quỹ siêu thị', 'nv pg', 'quy|quy sieu thi|quy st|tam ung|hoa don|nhap khoan chi|nop thuong|nhan thuong'],
   q_vpp: ['Đặt văn phòng phẩm', 'nv', 'vpp|van phong pham|dat vpp'],

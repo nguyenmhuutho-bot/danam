@@ -102,7 +102,7 @@ export function khRoutes(H) {
     (await all(env, "SELECT json_extract(d,'$.at') at,json_extract(d,'$.staffId') s FROM tr_doc WHERE col='lead' AND d IS NOT NULL")).forEach(r => { if (!(+r.at >= ms(a) && +r.at < ms(addDays_(b, 1)))) return; o(ngayMs(r.at)).khach++; nv(P.tr[r.s], 'khach', 1); });
     const FB = (await kvGet(env, 'kh_fb')) || {}; Object.keys(FB).forEach(d => { if (trong(d)) o(d).fb = FB[d].length; });
     (await all(env, 'SELECT k,v FROM kv WHERE k>=? AND k<=?', 'wk:' + a, 'wk:' + b)).forEach(r => { const v = js(r.v, {}); if (v.st != null) o(r.k.slice(3)).ds = +v.st; });
-    const CP = (await all(env, "SELECT id,d FROM tr_doc WHERE col='campaigns' AND d IS NOT NULL")).map(r => Object.assign(js(r.d, {}), { id: r.id })).map(c => ({ id: c.id, n: c.name || 'Đợt phát', a: c.start || (c.createdAt ? ngayMs(c.createdAt) : c.deadline || ''), b: c.deadline || '', total: +c.total || 0, plan: c.plan || {} })).filter(c => c.b && c.a <= b && c.b >= a);
+    const CP = (await all(env, "SELECT id,d FROM tr_doc WHERE col='campaigns' AND d IS NOT NULL")).map(r => Object.assign(js(r.d, {}), { id: r.id })).filter(c => !c.gom).map(c => ({ id: c.id, n: c.name || 'Đợt phát', a: c.start || (c.createdAt ? ngayMs(c.createdAt) : c.deadline || ''), b: c.deadline || '', total: +c.total || 0, plan: c.plan || {} })).filter(c => c.b && c.a <= b && c.b >= a);
     return { nay, D, NV, RS, CP };
   }
   /** Tiến độ 1 việc: m = [{k, so}], L = các ngày */
@@ -176,7 +176,7 @@ export function khRoutes(H) {
   }
   /** Tuyến, ngày, số tờ, buổi roadshow của từng người lấy từ Tờ rơi */
   async function tuToRoi(env, th, P, T, Y) {
-    const O = {}; T.CP.filter(c => c.b >= th + '-01' && c.b <= cuoiT(th)).forEach(c => Object.keys(c.plan).forEach(rid => { const p = c.plan[rid] || {}, n = P.tr[p.staff]; if (!n) return; const x = O[n] = O[n] || { t: [], d: [], q: 0, r: [], ar: [] }, w = Y.ten[rid]; if (w && x.t.indexOf(w) < 0) x.t.push(w); if (p.day) x.d.push(p.day); x.q += Object.values(p.items || {}).reduce((s, v) => s + (+v || 0), 0); }));
+    const O = {}; T.CP.filter(c => c.b >= th + '-01' && c.b <= cuoiT(th)).forEach(c => Object.keys(c.plan).forEach(rid => { const p = c.plan[rid] || {}, n = P.tr[p.staff]; if (!n) return; const x = O[n] = O[n] || { t: [], d: [], q: 0, r: [], ar: [] }, w = Y.ten[rid.split('~')[0]]; if (w && x.t.indexOf(w) < 0) x.t.push(w); if (p.day) x.d.push(p.day); x.q += Object.values(p.items || {}).reduce((s, v) => s + (+v || 0), 0); }));
     T.RS.filter(r => r.d >= th + '-01' && r.d <= cuoiT(th)).forEach(r => r.n.forEach(n => { const x = O[n] = O[n] || { t: [], d: [], q: 0, r: [], ar: [] }; x.r.push((r.t && r.t < '12' ? 'Sáng ' : r.t ? 'Chiều ' : '') + dm(r.d)); r.ar.forEach(q => { if (x.ar.indexOf(q) < 0) x.ar.push(q); }); })); return O;
   }
   async function nenTn(env, th, P, cu) {

@@ -130,15 +130,16 @@
 
   /* ================= Siêu thị ================= */
   const TR = 'iframe[src*="/toroi"]';
-  T('tr', 'Phát tờ rơi', 'Xem tuyến, up ảnh, ghi khách', g4, ['nv', 'pg'], 'map', 'green', B(
+  T('tr', 'Phát tờ rơi, roadshow', 'Xem tuyến, chụp ảnh, ghi khách', g4, ['nv', 'pg'], 'map', 'green', B(
     mo('tr', 'Tờ rơi'),
-    { o: '[data-an=nvh]', kh: TR, t: 'Nhiệm vụ', d: 'Tuyến phải phát hôm nay và các ngày tới.', cho: '[data-an=nvh]' },
-    v => v === 'nv' && [{ o: '.nvI[data-rid]^', kh: TR, t: 'Tuyến của bạn hôm nay', d: 'Bấm vào tuyến để xem đường và số tờ phải phát.' },
-      { o: '[data-an=td]', kh: TR, t: 'Vào mục Tuyến', d: 'Khi đi phát thì mở mục này.', b: 1 },
-      { o: '.sUp^', kh: TR, t: 'Up ảnh', d: 'Mỗi tuyến khoảng 10 ảnh, rải đều các đoạn, mỗi ảnh 1 chỗ khác nhau. Bật định vị để app biết bạn chụp đúng tuyến. Đủ ảnh là tự hoàn tất.', cho: '.sUp' },
-      { o: '.stLead^', kh: TR, t: 'Ghi khách', d: 'Gặp khách quan tâm thì ghi tên, số điện thoại và món khách cần.' }],
-    { o: '[data-an=mk]', kh: TR, t: 'Khách của tôi', d: 'Danh sách khách bạn đã xin số. Bấm để xem.', b: 1 },
-    v => v === 'nv' && { o: '.mkQs^', kh: TR, t: 'Gọi lại trong 24 giờ', d: 'Gọi xong bấm khách nói sao: hẹn ghé, đang cân nhắc, không nghe máy… Không nghe máy thì mai app nhắc gọi lại 1 lần nữa.', cho: '.mkQs' }), { mt: 'Tờ rơi', tk: 'tuyen phat roadshow khao sat khach' });
+    { o: '#nvSo', kh: TR, t: 'Số tháng này của bạn', d: 'Số tờ đã phát, số lần roadshow và phát chợ. Quản lý dựa vào đây để chia đều cho mọi người.', cho: '#nvSo' },
+    v => v === 'nv' && [{ o: '.dotNv [data-m=tuyen]^', kh: TR, t: 'Chọn tuyến để đi phát', d: 'Tuyến xếp theo ngày nên đi. Bấm vào để xem bản đồ.', b: 1 },
+      { o: '#tyK', kh: TR, t: 'Chọn xe máy hoặc đi bộ', d: 'Rồi bấm Chỉ đường ở từng kiệt bên dưới, Google Maps dẫn tới đúng chỗ. Kiệt nào phát xong thì trên bản đồ chuyển màu xanh.', cho: '#tyK button' },
+      { o: '#day label', kh: TR, t: 'Chụp ảnh', d: 'Phát tới đâu chụp tới đó, chọn nhiều ảnh một lần được. Bật định vị để app xếp ảnh vào đúng kiệt. Đủ ảnh là xong, không cần bấm gì thêm.' },
+      { o: '#day [data-a=khach]', kh: TR, t: 'Ghi khách', d: 'Gặp khách quan tâm thì ghi số điện thoại, món khách cần.' },
+      { o: '#dau .bk', kh: TR, t: 'Quay lại', d: 'Về danh sách việc.', b: 1 },
+      { o: '#nvViec [data-m=rs]^', kh: TR, t: 'Buổi roadshow', d: 'Bấm để xem vùng chạy, ai đi cùng và số tờ phát chợ của bạn. Chạy xong gửi 1 ảnh Strava và 5 ảnh lúc chạy.', cho: '#nvViec' }],
+    { o: '#nvKhach button', kh: TR, t: 'Khách của tôi', d: 'Danh sách khách bạn đã xin số. Gọi trong 24 giờ rồi bấm khách nói sao: hẹn ghé, đang cân nhắc, không nghe máy…', cho: '#nvKhach' }), { mt: 'Tờ rơi', tk: 'tuyen phat roadshow khach strava' });
   T('q_kk', 'Kiểm kê', 'Kiểm nhóm hàng được chia', g4, ['nv'], 'clip', 'teal', B(
     { o: '#tab-cv [data-kk-open]', t: 'Mở Kiểm kê', d: 'Được chia nhóm thì việc này hiện trong danh sách, có giờ hạn.', b: 1 },
     { o: '[data-kk=tick]^', t: 'Chọn nhóm đã kiểm', d: 'Kiểm thật xong nhóm nào mới chạm nhóm đó.', cho: '[data-kk=tick]', b: 1, lai: 1 },
@@ -322,18 +323,32 @@
     { o: '[data-st=sang]', cho: '[data-st=sang]', t: 'Tiêu đề bài', d: 'Ghi ngắn để nhân viên biết share bài nào.', f: H => H.dien('[data-st=sang]', 'Noel giá sốc, giảm đến 50%') },
     { o: '[data-su=sang]', t: 'Link bài', d: 'Mở bài trên Fanpage, sao chép liên kết rồi dán vào đây.', f: H => H.dien('[data-su=sang]', 'https://facebook.com/vidu') },
     { o: '[data-sa=sang]', t: 'Thêm bài', d: 'Bài hiện ngay trong Share sáng của mọi người. Ca chiều làm ở phần dưới.' }), { di: 'bshare', mt: 'Bài share Fanpage' });
-  T('qtr', 'Kiểm soát tờ rơi', 'Ảnh trùng, lỡ lịch, tiến độ', g3, ql, 'map', 'green', B(
-    mq('tr', 'Tờ rơi'),
-    { o: '[data-an=ks]', kh: TR, t: 'Kiểm soát', d: 'Mục Cần kiểm tra báo ảnh trùng, ảnh chụp xa tuyến, khách chưa gọi, việc quá hạn.', cho: '.ksMv' },
-    { o: ['.ksMv^', '.ksSt^'], kh: TR, t: 'Lỡ lịch phát', d: 'Dời sang ngày nhân viên đi làm, hoặc chuyển cho người khác. Cả đợt quá hạn thì đầu trang có nút Xếp ngày theo ca.' },
-    { o: '[data-an=tdg]', kh: TR, t: 'Theo dõi', d: 'Xem bản đồ từng tuyến, ảnh đã up, roadshow và khảo sát.' },
-    { o: '[data-an=kq]', kh: TR, t: 'Kết quả', d: 'Khách hàng xin được và báo cáo tuần.' }), { di: 'tr', mt: 'Tờ rơi', tk: 'roadshow khach hang' });
-  T('qtrd', 'Tạo đợt phát tờ rơi', 'Chia tuyến, chia tờ theo ca', g3, ql, 'map', 'teal', B(
-    ...mcf('qtr', 'Tờ rơi', 'Bấm dòng này trong Cài đặt.'),
-    { o: '#dNew', kh: TR, t: 'Tạo đợt mới', d: 'Chọn ngày, số tờ, khu và nhân viên. App chia theo lịch làm việc của từng người.', cho: '#dNew' },
-    { o: '.dEdit', kh: TR, t: 'Sửa, chia lại', d: 'Đổi người hoặc đổi ngày phát của từng tuyến.' },
-    { o: ['[data-sn=dot]', '[data-sn=khu]'], kh: TR, t: 'Các mục khác', d: 'Danh sách nhân viên phát, bản đồ khu và cài đặt số ảnh.' }), { di: 'qtr', mt: 'Cài đặt Tờ rơi' });
-
+  const trM = mq('tr', 'Tờ rơi');
+  T('qtr', 'Xem tiến độ tờ rơi, roadshow', 'Ai phát tới đâu, ai đi ít', g3, ql, 'map', 'green', B(
+    trM,
+    { o: '#khoTo .n', kh: TR, t: 'Điền số tờ đang có', d: 'Điền tờ của ngày 1–15 và 16 đến cuối tháng, có Event thì thêm riêng. App tự trừ phần đã giao để biết còn bao nhiêu.', cho: '#khoTo' },
+    { o: '#dangChay .r^', kh: TR, t: 'Đang chạy', d: 'Mỗi đợt phát, roadshow, chợ có 1 thanh tiến độ. Bấm vào để xem ảnh, đổi người, đổi ngày.' },
+    { o: '#tongThang .n', kh: TR, t: 'Theo từng bạn', d: 'Bấm để xem mỗi bạn phát bao nhiêu tờ, đi mấy roadshow, mấy lần phát chợ.', b: 1 },
+    { o: '#than table', kh: TR, t: 'Chia cho công bằng', d: 'Bạn ít lượt nhất nằm trên cùng. Lần giao tới app tự ưu tiên các bạn này.', cho: '#than table' }), { di: 'tr', mt: 'Tờ rơi', tk: 'cong bang so luong to khach hang' });
+  T('qtrd', 'Tạo đợt phát tờ rơi', 'Chọn đường, app chia người', g3, ql, 'map', 'teal', B(
+    trM,
+    { o: '#taoDot', kh: TR, t: 'Tạo đợt phát tờ', d: 'Bấm để bắt đầu.', cho: '#taoDot', b: 1 },
+    { o: '#kkK', kh: TR, t: 'Chọn khu', d: 'Bấm khu nào thì bản đồ mở đúng khu đó. Chọn đường ở nhiều khu trong 1 đợt được.', cho: '#kkK button' },
+    { o: '.mp', kh: TR, t: 'Chọn đường trên bản đồ', d: 'Chạm số của đường để chọn. Nhà màu đỏ là chỗ đông, đường màu xanh lá là vừa phát trong 20 ngày.' },
+    { o: '#chonGiup', kh: TR, t: 'Chọn giúp', d: 'Nhập số tờ cần phát, app chọn đường lâu chưa phát và đông nhà trước. Tab Chợ, Trường nằm ngay trên.' },
+    { o: '#dsT [data-a=tuyen]^', kh: TR, t: 'Hoặc chọn trong danh sách', d: 'Mỗi đường ghi sẵn số tờ, số kiệt, lần phát trước.', b: 1, lai: 1 },
+    { o: '#day [data-a=tiep]', kh: TR, t: 'Chia người', d: 'App chia nhiều hơn cho bạn có nhiều buổi ngoài ca, bạn tháng này phát ít thì bù thêm. Sửa số tờ từng bạn được, rồi bấm Giao việc.', b: 1 },
+    { o: '#taoNg .st^', kh: TR, t: 'Sửa số tờ của 1 bạn', d: 'Bấm trừ hoặc cộng, app tự bù cho các bạn còn lại. Xong bấm Giao việc ở dưới, app báo từng bạn.', cho: '#taoNg' }), { di: 'tr', mt: 'Tờ rơi', tk: 'chia tuyen duong cho truong hoc' });
+  T('qtrs', 'Tạo roadshow', 'Khoanh vùng chạy, kèm phát chợ', g3, ql, 'map', 'orange', B(
+    trM,
+    { o: '#taoRs', kh: TR, t: 'Tạo roadshow', d: 'Bấm để bắt đầu.', cho: '#taoRs', b: 1 },
+    { o: '#rsK', kh: TR, t: 'Chọn khu', d: 'Dưới tên khu là lần chạy gần nhất.', cho: '#rsK button' },
+    { o: 'input[type=range]', kh: TR, t: 'Kéo bán kính vùng chạy', d: 'Chạm bản đồ để dời tâm vùng. App đếm số mái nhà trong vùng, chỗ vừa chạy 14 ngày qua bị tô mờ.' },
+    { o: '#rsD [data-a=kem]^', kh: TR, t: 'Kèm phát chợ', d: 'Bật nếu buổi này phát luôn ở chợ gần đó. App tính 1 roadshow và 1 lần phát chợ.', cho: '#rsD [data-a=kem]', b: 1, lai: 1 },
+    { o: '#day [data-a=tiep]', kh: TR, t: 'Chọn ngày và người', d: 'Bấm để qua bước sau.', b: 1 },
+    { o: '#rsNgay', kh: TR, t: 'Ngày và giờ', d: 'Đổi ngày giờ thì app xem lại ai đang ngoài ca.', cho: '#rsNgay' },
+    { o: '#rsTo', kh: TR, t: 'Số tờ phát chợ', d: 'App chia đều cho các bạn được chọn, sửa từng bạn được.' },
+    { o: '#nh_ngoai', kh: TR, t: 'Ai đi', d: 'App chọn sẵn bạn ngoài ca và đi ít nhất. Bạn OFF nằm cuối, vẫn chọn được. Xong bấm Giao.', cho: '#nh_ngoai' }), { di: 'tr', mt: 'Tờ rơi', tk: 'vung chay ban kinh cho' });
   T('qgh', 'Gán đơn giao', 'Đơn tới giờ mà chưa có người giao', q5, ql, 'send', 'orange', B(
     mq('q_gh', 'Giao hàng'),
     { o: '[data-cq=o]^', t: 'Chọn đơn', d: 'Chạm từng đơn, hoặc bấm Chọn hết.', cho: '[data-cq=o]', b: 1 },
