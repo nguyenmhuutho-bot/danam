@@ -1,5 +1,5 @@
 // VTB - CV QL (24/12, app 4.60.0): việc của Quản lý, Trưởng ca (cấp 2) với vùng: nhờ DM (Google Form điền sẵn), mẫu báo cáo nội bộ, tra cứu, theo dõi DM trả lời.
-// Không bảng D1. kv: vtb {src, goc, mau, viec, dm, ten, lk, dmoi (đầu mối liên hệ), sdt} mẫu đang dùng · vtb_cu bản trước (để trả lại) · vtb_kt lần kiểm tra Sheet, Form gần nhất · vtb_kq đơn của siêu thị mình trong bảng kết quả.
+// Không bảng D1. kv: vtb {src, goc, mau, viec, dm, ten, lk, dmoi (đầu mối liên hệ), sdt} mẫu đang dùng · vtb_cu bản trước (để trả lại) · vtb_kt lần kiểm tra Sheet, Form gần nhất · vtb_kq đơn của siêu thị mình trong bảng kết quả · vtb_dong {id: {k: 'xong' | 'huy', by, at}} đơn quản lý tự đóng (4.98.2, chỉ trong app, bảng của vùng không đổi).
 // Mẫu, link, tên + mã người của vùng CHỈ nằm trong kv, KHÔNG ghi vào code (repo công khai). App không tự gửi form: chỉ mở form đã điền sẵn, người bấm Gửi.
 import { Ctx, nowInfo_ } from './gas/core.js';
 import * as google from './google.js';
@@ -203,7 +203,7 @@ export function docKq(tab, V, ma) {
 }
 
 export function vtbRoutes(H) {
-  const { session, body, kvGet, kvSet, fail, toQL, kpi } = H;
+  const { session, body, kvGet, kvSet, fail, toQL, kpi, ADMIN_SHOW } = H;
   const D0 = { src: {}, goc: {}, mau: [], viec: [], dm: [], ten: [], lk: [], dmoi: null, sdt: {} };
   const lay = async env => Object.assign(clone(D0), (await kvGet(env, 'vtb')) || {});
   /** Mã + tên NV siêu thị mình theo lịch MWG (2 tháng gần nhất) */
@@ -245,19 +245,22 @@ export function vtbRoutes(H) {
 
   /* ---------- theo dõi kết quả ---------- */
   const cho = x => (x.st === 'cho' || x.st === 'dang') && !x.ngoai, tre = x => cho(x) && now() - x.t >= NGAY;
+  /** Đơn quản lý bấm Đã xử lý / Huỷ: thôi đếm, thôi nhắc, DM trả lời sau cũng không báo. Để kv riêng vì lượt đọc bảng (vài giây) ghi đè cả vtb_kq. */
+  const dongOf = async env => (await kvGet(env, 'vtb_dong')) || {};
+  const conTre = async (env, ds) => { const L = (ds || []).filter(tre); if (!L.length) return L; const G = await dongOf(env); return L.filter(x => !G[x.id]); };
   const moTa = x => { const f = re => (x.nd.find(n => re.test(fold(n[0]))) || [])[1]; return [f(/^ma (yeu cau|link|chung)/) || f(/^code/) || f(/^user can thao tac/) || f(/^(nganh|cau hoi|noi dung)/), f(/^ma kho nhan/) && 'kho ' + f(/^ma kho xuat/) + ' sang ' + f(/^ma kho nhan/)].filter(Boolean).join(', ').replace(/^([\s\S]{70})[\s\S]{6,}$/, '$1…'); };
   const gio = t => { const s = new Date(t + 7 * GIO).toISOString(); return s.slice(11, 16) + ' ' + s.slice(8, 10) + '/' + s.slice(5, 7); };
   /** Đọc bảng kết quả, chỉ giữ đơn của mình (kv vtb_kq); DM vừa trả lời thì báo quản lý. Lần đầu chỉ lưu, không báo đơn cũ. */
   async function kqDoc(env) {
     const D = await lay(env), u = (D.lk.find(x => x.k === 'kq') || {}).u, id = idSheet(u); if (!id) return null;
     const K = (await kvGet(env, 'vtb_kq')) || {}, cu = {}; (K.ds || []).forEach(x => { cu[x.id] = x; });
-    const N = {}; (await nvs(env)).forEach(x => { N[String(x.user)] = String(x.full || x.user); }); ((await kvGet(env, 'tk_ql')) || []).forEach(x => { if (x.ma && !N[x.ma]) N[x.ma] = x.n; });
+    const G = await dongOf(env), N = {}; (await nvs(env)).forEach(x => { N[String(x.user)] = String(x.full || x.user); }); ((await kvGet(env, 'tk_ql')) || []).forEach(x => { if (x.ma && !N[x.ma]) N[x.ma] = x.n; });
     let T; try { T = await tabs(env, id, t => !/^data$/i.test(t.trim())); } catch (e) { K.at = now(); K.err = loiGg(e, 'bảng kết quả'); await kvSet(env, 'vtb_kq', K); return K; }
     const L = T.flatMap(t => docKq(t.ten, t.v, N)), co = {}; L.forEach(x => { co[x.id] = 1; });
     const cotDoi = !T.some(t => (t.v || []).slice(0, 6).some(r => (r || []).some(c => fold(c) === 'trang thai')));
     if (cotDoi) { K.at = now(); K.err = 'Bảng kết quả đổi cột, không thấy cột Trạng thái.'; await kvSet(env, 'vtb_kq', K); return K; }
-    const giu = (K.ds || []).filter(x => !co[x.id] && !cho(x) && now() - x.t < 200 * NGAY);   // vùng mở bảng tháng mới: giữ đơn cũ đã xong để xem lại
-    const ds = L.concat(giu).sort((a, b) => b.t - a.t).slice(0, 300), moi = K.id ? L.filter(x => !x.ngoai && x.st !== 'cho' && x.st !== 'dang' && (!cu[x.id] ? now() - x.t < 3 * NGAY : cu[x.id].st !== x.st || cu[x.id].ph !== x.ph)) : [];
+    const giu = (K.ds || []).filter(x => !co[x.id] && (!cho(x) || G[x.id]) && now() - x.t < 200 * NGAY);   // vùng mở bảng tháng mới: giữ đơn cũ đã xong để xem lại
+    const ds = L.concat(giu).sort((a, b) => b.t - a.t).slice(0, 300), moi = K.id ? L.filter(x => !x.ngoai && !G[x.id] && x.st !== 'cho' && x.st !== 'dang' && (!cu[x.id] ? now() - x.t < 3 * NGAY : cu[x.id].st !== x.st || cu[x.id].ph !== x.ph)) : [];
     const R = Object.assign({}, K, { id, at: now(), ds }); delete R.err; await kvSet(env, 'vtb_kq', R);
     for (const x of moi.slice(0, 6)) await toQL(env, { kind: 'vtb', title: 'DM ' + (x.st === 'xong' ? 'đã xử lý xong' : x.st === 'tu' ? 'từ chối' : 'đã trả lời') + ': ' + x.viec, body: [moTa(x), x.ph && 'DM ghi: ' + x.ph].filter(Boolean).join('\n').slice(0, 300), url: '/#vtb=' + x.id });
     return R;
@@ -272,23 +275,31 @@ export function vtbRoutes(H) {
   async function cron(env) {
     const t = nowInfo_(); if (t.min < 450 || t.min > 1320) return; await kiem(env, 24);
     let K = (await kvGet(env, 'vtb_kq')) || {}; if (now() - (K.at || 0) >= 14 * 60000) K = await kqDoc(env); if (!K || !K.ds) return;
-    if (t.min < 540 || K.nhac === t.date) return; const L = K.ds.filter(tre); if (!L.length) return;
+    if (t.min < 540 || K.nhac === t.date) return; const L = await conTre(env, K.ds); if (!L.length) return;
     K.nhac = t.date; await kvSet(env, 'vtb_kq', K);
     await toQL(env, { kind: 'vtb', title: L.length + ' yêu cầu DM chưa trả lời quá 1 ngày', body: L.slice(0, 6).map(x => x.viec + ', gửi ' + gio(x.t) + (moTa(x) ? ': ' + moTa(x) : '')).join('\n'), url: '/#vtb=' + (L.length === 1 ? L[0].id : 'kq') });
   }
-  const kqXem = K => ({ at: K.at || 0, err: K.err || '', ds: (K.ds || []).map(x => Object.assign({}, x, { mt: moTa(x), tre: tre(x) ? 1 : 0 })) });
+  const kqXem = (K, G) => ({ at: K.at || 0, err: K.err || '', ds: (K.ds || []).map(x => Object.assign({}, x, { mt: moTa(x), tre: tre(x) && !G[x.id] ? 1 : 0 }, G[x.id] ? { dg: G[x.id] } : null)) });
 
   return {
     _cron: cron,
-    _dem: async env => ((await kvGet(env, 'vtb_kq')) || { ds: [] }).ds.filter(tre).length,
+    _dem: async env => (await conTre(env, ((await kvGet(env, 'vtb_kq')) || {}).ds)).length,
     'GET /api/vtb': async (env, req) => {
-      const s = await session(env, req, 2), [D, N, K, kt, cu, T] = await Promise.all([lay(env), nvs(env), kvGet(env, 'vtb_kq'), kvGet(env, 'vtb_kt'), kvGet(env, 'vtb_cu'), kpi(env).catch(() => null)]), me = await toi(env, s, N);
+      const s = await session(env, req, 2), [D, N, K, kt, cu, T, G] = await Promise.all([lay(env), nvs(env), kvGet(env, 'vtb_kq'), kvGet(env, 'vtb_kt'), kvGet(env, 'vtb_cu'), kpi(env).catch(() => null), dongOf(env)]), me = await toi(env, s, N);
       const { goc, ...x } = D;
-      return Object.assign(x, { form: goc.form ? { url: goc.form.url, e: goc.form.e, o: Object.fromEntries(Object.entries(goc.form.viec).map(([k, v]) => [k, v.o])) } : null, kq: kqXem(K || {}), kt: kt || {}, cu: cu ? cu.src.at || 1 : 0,
+      return Object.assign(x, { form: goc.form ? { url: goc.form.url, e: goc.form.e, o: Object.fromEntries(Object.entries(goc.form.viec).map(([k, v]) => [k, v.o])) } : null, kq: kqXem(K || {}, G), kt: kt || {}, cu: cu ? cu.src.at || 1 : 0,
         dien: Object.assign(me, { ms: MA_ST, dk: T && T.pctDk != null ? String(T.pctDk) : '', nh: T && T.td ? T.td.dat + '/' + T.td.n : '' }), nv: N.map(r => r.user + ' - ' + r.full) });
     },
     /** Đọc lại bảng kết quả ngay */
-    'POST /api/vtb/kq': async (env, req) => { await session(env, req, 2); return kqXem((await kqDoc(env)) || {}); },
+    'POST /api/vtb/kq': async (env, req) => { await session(env, req, 2); const K = (await kqDoc(env)) || {}; return kqXem(K, await dongOf(env)); },
+    /** Tự đóng 1 yêu cầu: k = xong (đã xử lý) | huy (huỷ, không cần nữa) | '' (mở lại) */
+    'POST /api/vtb/kqdong': async (env, req) => {
+      const s = await session(env, req, 2), b = await body(req), id = String(b.id || ''), k = String(b.k || ''); if (['', 'xong', 'huy'].indexOf(k) < 0) fail(400, 'Lựa chọn không đúng.');
+      const [K, G] = await Promise.all([kvGet(env, 'vtb_kq'), dongOf(env)]), x = ((K || {}).ds || []).find(y => y.id === id && !y.ngoai); if (!x) fail(404, 'Không thấy yêu cầu này trong bảng kết quả.');
+      if (k) G[id] = { k, by: s.role === 'admin' ? ADMIN_SHOW : s.name, at: now() }; else delete G[id];
+      Object.keys(G).forEach(i => { if (now() - G[i].at > 400 * NGAY) delete G[i]; });
+      await kvSet(env, 'vtb_dong', G); return kqXem(K, G);
+    },
     /** Tự kiểm tra Sheet + Form có bản mới không (6 giờ/lần, gọi ngầm lúc mở màn) */
     'POST /api/vtb/kiem': async (env, req) => {
       await session(env, req, 2); return kiem(env, 6);

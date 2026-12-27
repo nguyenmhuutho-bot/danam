@@ -405,6 +405,7 @@
     mq('q_vtb', 'VTB - CV QL'),
     { o: '#vtKq', t: 'Yêu cầu đã gửi', d: 'App tự đọc bảng của vùng. DM trả lời thì app báo, quá 1 ngày chưa ai trả lời thì hiện đỏ.', cho: '#vtKq' },
     { o: '[data-vt=kq]^', t: 'Nhắc DM', d: 'Bấm vào yêu cầu đang chờ để copy câu nhắc hoặc gửi lại.' },
+    { o: '.vt-dg^', t: 'Đóng yêu cầu', d: 'Việc đã xong ngoài app thì bấm Đã xử lý, không cần nữa thì Huỷ yêu cầu. Bấm nhầm thì mở lại trong mục Đã xong.' },
     { o: '[data-vt=viec]^', t: 'Gửi yêu cầu mới', d: 'Chọn việc cần nhờ, app mở ô nhập.', b: 1 },
     { o: '#vt_x', t: 'Nhập phần còn trống', d: 'User, họ tên, mã siêu thị app đã điền sẵn.', cho: '#vt_x', f: H => H.dien('#vt_x', '852') },
     { o: '[data-vt=form]', t: 'Mở form đã điền sẵn', d: 'Google Form mở ra đủ thông tin. Bạn bấm Tiếp rồi Gửi, app không tự gửi.' }), { di: 'q_vtb', mt: 'VTB - CV QL', tk: 'vtb vung form chuyen kho gio cong led apple' });

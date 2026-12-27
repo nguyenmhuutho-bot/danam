@@ -2652,7 +2652,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     b.hidden = lvl() >= 2;
   }
   /** 4.55: nút ? đầu trang = hướng dẫn chỉ từng bước ngay trên màn hình (hd.js, chỉ tải khi bấm). Sửa hd.js / hd-bai.js / hd-mau.json thì tăng HD_V. */
-  const HD_V = '4.98.0';
+  const HD_V = '4.98.2';
   function navHd() {
     const th = $('thB'); if (!th || $('hdTop')) return;
     const b = document.createElement('button'); b.type = 'button'; b.id = 'hdTop'; b.className = 'th-b'; b.dataset.a3 = 'hd'; b.setAttribute('aria-label', 'Hướng dẫn sử dụng'); b.setAttribute('aria-haspopup', 'dialog');
@@ -2895,7 +2895,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
 
   /* ---------------- API cho index.html ---------------- */
   window.APP3 = { ngay: t => innerWidth < 1024 ? ngGon(t || '') : t,
-    screen, sheet, anhCopy, lamMoi, gopy, ting, mod: modOpen, qtSheet, sysSet, share: () => shareSheet(),
+    screen, sheet, anhCopy, lamMoi, ov: () => ovLoad().then(() => { if (S.main === 'mn') drawMn(); }), gopy, ting, mod: modOpen, qtSheet, sysSet, share: () => shareSheet(),
     J, ic, T, rowHtml, tileGo, lvl, fns: fnList, hit: mnHit, hash: openHash, my: k => myTask(k), pcm: () => pcmTasks(), inbox: () => IN.items, openNt: x => islOpen(x), renderCv: () => renderCv(), giao: giaoSheet, team: teamTask, tname: k => TNAME[k], staff: () => (hasS() && S.state && S.state.staff) || [], leads: () => tileGo('kh'), ovTodo: () => ovTodo().filter(t => t.k !== 'ov_ok'), ovRow: t => ovRow(t),
     dayStat() { const st = hasS() && S.state; if (!st) return null; let d = 0, n = 0; TK.forEach(k => { const x = teamTask(k); d += x.done; n += x.need; }); const late = {}; (st.alerts.late || []).forEach(l => l.names.forEach(x => { late[x.name] = 1; })); return { d, n, late: Object.keys(late).length, staff: st.staff.length }; }, viewer: (t, s2, ids, i) => viewer(t, s2, ids, i || 0), setMain: t => window.setTab && setTab(t),
     main(tab) {
