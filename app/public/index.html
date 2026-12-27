@@ -21,14 +21,14 @@ try { if (!localStorage.getItem('tok')) { document.documentElement.classList.add
 <script src="/ux-btn.js"></script>
 <script src="/ux-upload.js"></script>
 <script src="/tb.js?v=4.97.1"></script>
-<script src="/app3.js?v=4.99.0"></script>
-<script src="/vs-edit.js"></script>
-<script src="/viec.js?v=4.99.0"></script>
-<script src="/tim.js?v=4.98.0"></script>
-<script src="/copyhinh.js?v=4.98.0"></script>
+<script src="/app3.js?v=4.99.7"></script>
+<script src="/vs-edit.js?v=4.99.6"></script>
+<script src="/viec.js?v=4.99.7"></script>
+<script src="/tim.js?v=4.99.3"></script>
+<script src="/copyhinh.js?v=4.99.3"></script>
 <script src="/nhansu.js?v=4.97.1"></script>
 <script src="/theodoi.js?v=4.82.0"></script>
-<script src="/b4.js?v=4.97.1"></script>
+<script src="/b4.js?v=4.99.6"></script>
 <script src="/ev.js?v=4.28.0"></script>
 <script src="/tuan.js?v=4.97.1"></script>
 <script src="/kk.js?v=4.37.5"></script>
@@ -42,10 +42,11 @@ try { if (!localStorage.getItem('tok')) { document.documentElement.classList.add
 <script src="/camket.js?v=4.98.0"></script>
 <script src="/kehoach.js?v=4.62.0"></script>
 <script src="/xepca.js?v=4.64.1"></script>
+<script src="/phep.js?v=4.99.5"></script>
 <script src="/vtb.js?v=4.98.2"></script>
 <script src="/danam.js?v=4.81.0"></script>
 <script src="/line.js?v=4.81.0"></script>
-<script src="/popup.js?v=4.69.2"></script>
+<script src="/popup.js?v=4.99.2"></script>
 <script src="/chat.js?v=4.95.0"></script>
 <script src="/ux-tabbar.js?v=4.46.0"></script>
 <base target="_top">
@@ -717,6 +718,23 @@ main{padding-bottom:calc(110px + max(8px,env(safe-area-inset-bottom)))}
   document.addEventListener('DOMContentLoaded', apply);
 })();
 </script>
+<style data-keep>
+/* Sơ đồ vệ sinh: người có khu thì khu của mình nổi màu, khu khác mờ đi */
+.vs-fc .vs-z,.vs-fc .vs-z.ok,.vs-fc .vs-z.off,.vs-fc .vs-z.fx,.vs-fc .vs-z.no{background:#F3F5F9;border-color:#E6EAF1;color:#A3ADBD}
+.vs-fc .vs-z.me,.vs-fc .vs-z.me.no,.vs-fc .vs-z.me.off{background:#FFB800;border-color:#D98E00;color:#0B1B3F;font-weight:800;z-index:2;box-shadow:0 0 0 2px rgba(255,184,0,.38),0 3px 9px rgba(180,110,0,.45);animation:vsfc 1.7s ease-in-out infinite}
+.vs-fc .vs-z.me.ok{background:#16A34A;border-color:#0F7A37;color:#fff;box-shadow:0 0 0 2px rgba(22,163,74,.3);animation:none}
+.vs-wrap .vs-fc .vs-z.me{font-size:9px}.vs-wrap .vs-z.s1{white-space:nowrap;word-break:normal;font-size:7px;letter-spacing:-.2px}.vs-wrap .vs-fc .vs-z.me.s1{font-size:7.5px;overflow:visible}
+.vs-chip{background:#FFB800!important;color:#0B1B3F!important}
+.vs-fc .vs-z.sel{outline:2.5px solid #0B1B3F;outline-offset:1px}
+@keyframes vsfc{50%{box-shadow:0 0 0 5px rgba(255,184,0,.22),0 3px 12px rgba(180,110,0,.55)}}
+@media (prefers-reduced-motion:reduce){.vs-fc .vs-z.me{animation:none!important}}
+.vs-my{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 2px 10px}.vs-my b{font-size:13px;width:100%}
+.vs-mc{background:#FFB800;color:#0B1B3F;border:1px solid #D98E00;border-radius:99px;padding:0 14px;min-height:38px;font-size:13.5px;font-weight:800}.vs-mc.on{box-shadow:0 0 0 2.5px #0B1B3F}
+.vs-nt{margin-top:8px;font-size:13px}.vs-nt summary{font-weight:800;cursor:pointer;padding:8px 0}.vs-nt ul{margin:2px 0 6px;padding-left:16px;line-height:1.45}
+html[data-theme=dark] .vs-fc .vs-z,html[data-theme=dark] .vs-fc .vs-z.ok,html[data-theme=dark] .vs-fc .vs-z.off,html[data-theme=dark] .vs-fc .vs-z.fx,html[data-theme=dark] .vs-fc .vs-z.no{background:#1A2438;border-color:#26324A;color:#66738C}
+html[data-theme=dark] .vs-fc .vs-z.me{background:#FFB800;border-color:#FFD25C;color:#0B1B3F}html[data-theme=dark] .vs-fc .vs-z.me.ok{background:#16A34A;border-color:#3CCB72;color:#fff}
+html[data-theme=dark] .vs-fc .vs-z.sel,html[data-theme=dark] .vs-mc.on{outline-color:#fff;box-shadow:0 0 0 2.5px #fff}
+</style>
 </head>
 <body>
 
@@ -1214,16 +1232,28 @@ function vsIsMine(person, name) {
   return p === n || p.split(/[\s,\/&+]+/).indexOf(n) >= 0;
 }
 function vsMine(name) { return S.vs && name ? S.vs.zones.filter(z => (z.persons || []).indexOf(name) >= 0) : []; }
-/** Tiêu chí bắt buộc: [{k, t, g}] — g = tên nhóm */
+/** Tiêu chí bắt buộc hôm nay: [{k, t, g}] = chung mọi khu + riêng theo loại khu của người đó (ý trùng chữ chỉ tick 1 lần). Giống needKeys_ ở vesinh.js. */
 function vsNeed(name) {
   const d = S.vs; if (!d) return [];
-  const out = d.base.map((t, i) => ({ k: 'b' + i, t: t, g: '3 KHÔNG' }));
-  const seen = {};
-  vsMine(name).forEach(z => z.groups.forEach(gi => {
-    if (seen[gi]) return; seen[gi] = 1;
-    d.groups[gi].items.forEach((t, ii) => out.push({ k: 'g' + gi + '-' + ii, t: t, g: d.groups[gi].t }));
+  const thu = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][new Date(((S.state && S.state.date) || new Date(Date.now() + 252e5).toISOString().slice(0, 10)) + 'T00:00:00Z').getUTCDay()];
+  const out = d.base.map((t, i) => ({ k: 'b' + i, t: t, g: 'Mọi khu' })), co = {}, seen = {};
+  vsMine(name).forEach(z => (z.groups || []).forEach(gi => {
+    if (seen[gi] || !d.groups[gi]) return; seen[gi] = 1;
+    d.groups[gi].items.forEach((t, ii) => {
+      const m = /^((?:T[2-7]|CN)(?:\s*,\s*(?:T[2-7]|CN))*)\s*:\s*/i.exec(t), f = vsFold(t);
+      if (co[f] || (m && m[1].toUpperCase().split(/\s*,\s*/).indexOf(thu) < 0)) return;
+      co[f] = 1; out.push({ k: 'g' + gi + '-' + ii, t: m ? t.slice(m[0].length) : t, g: d.groups[gi].t });
+    });
   }));
   return out;
+}
+/** Tiêu chí riêng của khu, xem trong sơ đồ */
+function vsNote(zones) {
+  const d = S.vs, seen = {};
+  return zones.map(z => (z.groups || []).map(gi => {
+    if (seen[gi] || !d.groups[gi]) return ''; seen[gi] = 1;
+    return '<div class="vs-gt">' + esc(d.groups[gi].t) + '</div><ul>' + d.groups[gi].items.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>';
+  }).join('')).join('');
 }
 const vsCkKey = () => 'vsck|' + (S.state ? S.state.date : '') + '|' + S.me;
 function vsChecked() { try { return JSON.parse(store.get(vsCkKey()) || '[]'); } catch (e) { return []; } }
@@ -1263,7 +1293,7 @@ function vsCropHtml(mine) {
   while (c1 - c0 < 6 && (c0 > 1 || c1 < d.cols)) { if (c0 > 1) c0--; if (c1 < d.cols && c1 - c0 < 6) c1++; }
   while (r1 - r0 < 4 && (r0 > 1 || r1 < d.rows)) { if (r0 > 1) r0--; if (r1 < d.rows && r1 - r0 < 4) r1++; }
   const nr = r1 - r0 + 1, nc = c1 - c0 + 1;
-  let h = '<div class="vs-grid vs-crop" style="--vc:' + nc + ';--vr:' + (nr > 10 ? 24 : 30) + 'px;--vg:3px">';
+  let h = '<div class="vs-grid vs-crop vs-fc" style="--vc:' + nc + ';--vr:' + (nr > 10 ? 24 : 30) + 'px;--vg:3px">';
   d.zones.forEach(z => {
     const cls = vsZoneCls(z);
     z.cells.forEach(c => {
@@ -1278,14 +1308,15 @@ function vsCropHtml(mine) {
 }
 function vsGridHtml(opt) {
   const d = S.vs, mini = opt.mini;
-  let h = '<div class="vs-grid" style="--vc:' + d.cols + ';--vr:' + (mini ? '9px' : '21px') + ';--vg:' + (mini ? '2px' : '3px') + '">';
+  const fc = vsMine(S.me).length;
+  let h = '<div class="vs-grid' + (fc ? ' vs-fc' : '') + '" style="--vc:' + d.cols + ';--vr:' + (mini ? '9px' : '21px') + ';--vg:' + (mini ? '2px' : '3px') + '">';
   d.zones.forEach(z => {
     const cls = vsZoneCls(z) + (opt.sel === z.id ? ' sel' : '');
     z.cells.forEach(c => {
       const small = c[3] === 1 && c[2] <= 3;
       const lbl = mini || !small ? z.name : vsShort(z);
-      h += '<div class="vs-z ' + cls + (c[2] > c[3] * 2 ? ' v' : '') + '" style="grid-row:' + c[0] + ' / span ' + c[2] + ';grid-column:' + c[1] + ' / span ' + c[3] + '"' +
-        (mini ? '' : ' data-act="vsZone" data-z="' + esc(z.id) + '"') + ' title="' + esc(z.name + ((z.persons || []).length ? ' · ' + z.persons.join(', ') : '')) + '">' + esc(lbl) + '</div>';
+      h += '<div class="vs-z ' + cls + (c[2] > c[3] * 2 || (c[3] === 1 && c[2] === 2) ? ' v' : c[3] === 1 ? ' s1' : '') + '" style="grid-row:' + c[0] + ' / span ' + c[2] + ';grid-column:' + c[1] + ' / span ' + c[3] + '"' +
+        (mini ? '' : ' data-act="vsZone" data-z="' + esc(z.id) + '"') + ' title="' + esc(z.name) + '">' + esc(lbl) + '</div>';
     });
   });
   return h + '</div>';
@@ -1312,13 +1343,14 @@ function vsGate(st, nd, mx) {
   if (!S.vs) return uploadUI('vesinh', st, nd, mx, false);
   const need = vsNeed(S.me), ck = vsChecked();
   const ok = need.filter(x => ck.indexOf(x.k) >= 0).length, all = ok === need.length;
-  let h = '<div class="vs-clh"><b>✅ Tiêu chí vệ sinh</b><span class="' + (all ? 'ok' : '') + '">' + ok + '/' + need.length + '</span></div>';
-  let g = '';
+  let h = '<div class="vs-clh"><b>Tiêu chí bắt buộc</b><span class="' + (all ? 'ok' : '') + '">' + ok + '/' + need.length + '</span></div>';
+  let nh = '';
   need.forEach(x => {
-    if (x.g !== g) { g = x.g; h += '<div class="vs-gt">' + esc(g) + '</div>'; }
+    if (x.g !== nh) { nh = x.g; h += '<div class="vs-gt" style="margin-top:12px;font-size:12px">' + esc(nh) + '</div>'; }
     const on = ck.indexOf(x.k) >= 0;
     h += '<label class="vs-ck' + (on ? ' on' : '') + '"><input type="checkbox" data-vsck="' + x.k + '"' + (on ? ' checked' : '') + '><i></i><span>' + esc(x.t) + '</span></label>';
   });
+  if (need.some(x => /trống lỗ/i.test(x.t))) h += '<div class="hint" style="margin-top:8px">Trống lỗ = còn để thêm được 1 sản phẩm.</div>';
   h += '<div class="vs-gate">' + (all ? uploadUI('vesinh', st, nd, mx, false)
     : '<button type="button" class="btn block teal" disabled>🔒 Tick đủ tiêu chí để up ảnh · còn ' + (need.length - ok) + '</button>') + '</div>';
   return h;
@@ -1326,8 +1358,7 @@ function vsGate(st, nd, mx) {
 
 /** Mở tab Sơ đồ (từ thẻ Vệ sinh), chọn sẵn 1 khu */
 function vsOpenMap(zid) {
-  const mine = vsMine(S.me);
-  S.vsSel = zid || S.vsSel || (mine[0] && mine[0].id) || '';
+  S.vsSel = zid || '';
   setTab('vs');
 }
 const vsStat = n => { const r = S.state && S.state.records[n]; return !S.state ? '' : r && r.vesinh ? '✅' : r && r.nghi ? '😴' : '⏳'; };
@@ -1337,31 +1368,28 @@ function renderVsTab() {
   if (!d) { el.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div>'; return; }
   const z = d.zones.filter(x => x.id === S.vsSel)[0];
   if (d.empty && !d.zones.length) { el.innerHTML = '<div class="card"><div class="card-b"><div class="hint">Chưa có sơ đồ vệ sinh trong app.' + (window.vsEdit && (window.ME && ME.level >= 2) ? '' : ' Quản lý sẽ cập nhật sớm.') + '</div>' + (window.vsEdit && (window.ME && ME.level >= 2) ? '<button type="button" class="btn block teal" onclick="vsEdit()">Tạo / chép sơ đồ</button>' : '') + '</div></div>'; return; }
-  let h = '<div class="card"><div class="card-h h-teal"><span class="ttl">🗺 Sơ đồ vệ sinh</span><span class="meta">cập nhật ' + esc(d.at || '') + ((window.ME && ME.level >= 2) ? ' · <a href="javascript:vsEdit()" style="color:inherit;text-decoration:underline">Sửa</a>' : '') + '</span></div><div class="card-b">' +
-    '<div class="vs-lg">' + (S.me ? '<span><i style="background:var(--teal)"></i>Khu của bạn</span>' : '') + '<span><i style="background:var(--green-soft)"></i>Đã vệ sinh</span>' +
-    '<span><i style="background:#fff"></i>Chưa vệ sinh</span><span><i style="background:var(--amber-soft)"></i>Người phụ trách nghỉ</span><span><i style="background:#F1F5F9"></i>Khu chung</span></div>' +
+  const ql = !!(window.ME && ME.level >= 2), mine = vsMine(S.me), i5 = (c, t) => '<span><i style="background:' + c + '"></i>' + t + '</span>';
+  let h = '<div class="card"><div class="card-h h-teal"><span class="ttl">Sơ đồ vệ sinh</span><span class="meta">cập nhật ' + esc(d.at || '') + (ql ? ' · <a href="javascript:vsEdit()" style="color:inherit;text-decoration:underline">Sửa</a>' : '') + '</span></div><div class="card-b">' +
+    (mine.length ? '<div class="vs-my"><b>Khu của bạn</b>' + mine.map(x => '<button type="button" class="vs-mc' + (x.id === S.vsSel ? ' on' : '') + '" data-act="vsZone" data-z="' + esc(x.id) + '">' + esc(x.name) + '</button>').join('') + '</div>'
+      : '<div class="vs-lg">' + i5('var(--green-soft)', 'Đã vệ sinh') + i5('#fff', 'Chưa vệ sinh') + i5('var(--amber-soft)', 'Người phụ trách nghỉ') + i5('#F1F5F9', 'Chưa có người') + '</div>') +
     '<div class="vs-wrap">' + vsGridHtml({ sel: S.vsSel }) + '</div>';
   if (z) {
-    const items = d.base.concat([].concat.apply([], z.groups.map(gi => d.groups[gi].items)));
     const ps = z.persons || [];
     h += '<div class="vs-info" id="vsInfo"><h3>' + esc(z.name) + '</h3><div class="who">' +
-      (ps.length ? ps.map(n => vsStat(n) + ' ' + esc(n)).join(' · ') : 'Khu chung · chưa phân công') + '</div>' +
-      '<b>Tiêu chí</b>' + (z.groups.length ? ' <small class="hint">(' + esc(z.groups.map(gi => d.groups[gi].t).join(' + ')) + ')</small>' : '') +
-      '<ul>' + items.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></div>';
-  } else h += '<div class="vs-info" id="vsInfo"><div class="hint">Chạm vào 1 khu để xem người phụ trách và tiêu chí.</div></div>';
+      (ps.indexOf(S.me) >= 0 ? 'Khu của bạn' : !ps.length ? 'Khu chung' : ql ? ps.map(n => vsStat(n) + ' ' + esc(n)).join(' · ') : 'Khu của bạn khác') + '</div>' +
+      '<b>Tiêu chí bắt buộc</b><ul>' + d.base.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>' + (z.groups.length ? '<div class="vs-nt">' + vsNote([z]) + '</div>' : '') + '</div>';
+  } else h += '<div class="vs-info" id="vsInfo"><div class="hint">Chạm vào 1 khu để xem tiêu chí.</div></div>';
   h += '</div></div>';
-  // 👥 Phân công: Tên: khu, khu…
-  const by = {};
-  d.zones.forEach(x => (x.persons || []).forEach(p => (by[p] = by[p] || []).push(x)));
-  const order = ((S.state && S.state.staff) || []).filter(n => by[n]).concat(Object.keys(by).filter(n => !(S.state && S.state.staff.indexOf(n) >= 0)).sort((a, b) => a.localeCompare(b, 'vi')));
-  if (S.me && by[S.me]) order.splice(order.indexOf(S.me), 1), order.unshift(S.me);
-  const free = d.zones.filter(x => !(x.persons || []).length);
-  h += '<div class="card"><div class="card-h h-navy"><span class="ttl">👥 Phân công vệ sinh</span><span class="meta">' + order.length + ' người</span></div><div class="card-b">' +
-    (order.length ? order.map(n => '<div class="vs-pr' + (n === S.me ? ' me' : '') + '"><b>' + esc(n) + '</b><span class="zs">' +
-      by[n].map(x => '<button type="button" class="vs-tag' + (x.id === S.vsSel ? ' on' : '') + '" data-act="vsZone" data-z="' + esc(x.id) + '">' + esc(x.name) + '</button>').join('') +
-      '</span><span class="st" title="Hôm nay">' + vsStat(n) + '</span></div>').join('') : '<div class="hint">Chưa phân công khu nào.</div>') +
-    (free.length ? '<div class="vs-pr"><b style="color:var(--muted)">Khu chung</b><span class="zs">' + free.map(x => '<button type="button" class="vs-tag' + (x.id === S.vsSel ? ' on' : '') + '" data-act="vsZone" data-z="' + esc(x.id) + '">' + esc(x.name) + '</button>').join('') + '</span></div>' : '') +
-    '</div></div>';
+  // Ai giữ khu nào: chỉ quản lý thấy (sơ đồ không ghi tên người)
+  if (ql) {
+    const by = {};
+    d.zones.forEach(x => (x.persons || []).forEach(p => (by[p] = by[p] || []).push(x)));
+    const sf = (S.state && S.state.staff) || [], order = sf.concat(Object.keys(by).filter(n => sf.indexOf(n) < 0)), free = d.zones.filter(x => !(x.persons || []).length);
+    const tag = x => '<button type="button" class="vs-tag' + (x.id === S.vsSel ? ' on' : '') + '" data-act="vsZone" data-z="' + esc(x.id) + '">' + esc(x.name) + '</button>';
+    h += '<div class="card"><div class="card-h h-navy"><span class="ttl">Phân công vệ sinh</span><span class="meta">' + Object.keys(by).length + ' người</span></div><div class="card-b">' +
+      order.slice().sort((a, b) => !!by[a] - !!by[b]).map(n => '<div class="vs-pr' + (by[n] ? '' : ' no') + '"><b>' + esc(n) + '</b><span class="zs">' + (by[n] ? by[n].map(tag).join('') : '<b style="color:#B3261E;font-size:12.5px">Chưa có khu</b>') + '</span><span class="st" title="Hôm nay">' + vsStat(n) + '</span></div>').join('') +
+      (free.length ? '<div class="vs-pr"><b style="color:#B3261E">Khu chưa có người</b><span class="zs">' + free.map(tag).join('') + '</span></div>' : '') + '</div></div>';
+  }
   el.innerHTML = h;
 }
 

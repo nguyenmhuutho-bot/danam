@@ -47,8 +47,8 @@
     { o: '#ttBtn', t: 'Hoàn tất', d: 'Bấm nút này để nộp link.' }), { di: 'tt', mt: 'Truyền thông' });
   T('vs', 'Báo cáo vệ sinh', 'Xem khu của bạn, tick đủ, nộp ảnh', g2, ['nv', 'pg'], 'vs', 'teal', B(
     { o: '#tab-cv .vi5-m[data-go="task:vesinh"]', t: 'Mở Báo cáo vệ sinh', d: 'Bấm việc này trong danh sách.', b: 1 },
-    v => v === 'nv' && [{ o: '.vs-chip', t: 'Khu của bạn', d: 'Đây là khu bạn phụ trách. Bấm để xem nằm chỗ nào trong siêu thị.' },
-      { o: ['.vs-ck^', '.vs-ck'], t: 'Tick từng tiêu chí', d: 'Dọn xong mục nào thì tick mục đó. Tick đủ mới nộp được ảnh.', b: async H => { for (let i = 0; i < 20; i++) { const x = [...document.querySelectorAll('[data-vsck]')].find(y => !y.checked); if (!x) break; x.click(); await H.wait(40); } } }],
+    v => v === 'nv' && [{ o: '.vs-chip', t: 'Khu của bạn', d: 'Đây là khu bạn phụ trách. Khu của bạn nổi màu vàng, bấm để xem nằm chỗ nào trong siêu thị.' }],
+    { o: ['.vs-ck^', '.vs-ck'], t: 'Tick từng tiêu chí', d: 'Dọn xong mục nào thì tick mục đó. Tick đủ mới nộp được ảnh.', b: async H => { for (let i = 0; i < 20; i++) { const x = [...document.querySelectorAll('[data-vsck]')].find(y => !y.checked); if (!x) break; x.click(); await H.wait(40); } } },
     { o: '.u032-zone', t: 'Chụp ảnh khu vực', d: 'Chụp rõ toàn khu sau khi dọn. ' + ANH, ms: 2500 }), { di: 'vs', mt: 'Vệ sinh', tk: 'don dep khu vuc so do' });
   T('cca', 'Báo cáo Cuối ca', 'Kho, Thu ngân làm trước khi về', g2, ['nv'], 'lock', 'ink', B(
     { o: '#tab-cv [data-cca-open]', t: 'Mở Cuối ca', d: 'Ai có ca cuối ngày thì thấy việc này trong danh sách. Người cùng tổ tick chung 1 bảng.', b: 1 },
@@ -98,8 +98,8 @@
     { o: ['[data-o=kho][data-v=a4]', '[data-o=kho][data-v=a8]'], t: 'Chọn khổ', d: 'A4 là 1 popup 1 tờ. Khổ nhỏ hơn thì nhiều popup 1 tờ, cắt theo nét đứt.' },
     { o: '#ppL', t: 'Kiểm lại giá', d: 'Dòng máy đọc từ ảnh phải bấm xác nhận giá mới in được. Sai thì bấm vào sửa.', f: async H => { if (H.$q('.pop5-r,#ppL [data-i]')) return; H.bam('[data-x=them]'); await H.wait(200); const l = [...document.querySelectorAll('#ppL input')]; const s = (i, v) => { if (l[i]) { const P = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; P.call(l[i], v); l[i].dispatchEvent(new Event('input', { bubbles: true })); l[i].dispatchEvent(new Event('change', { bubbles: true })); } }; s(0, 'Quạt điều hoà 40 lít'); s(1, '3990000'); s(2, '2990000'); await H.wait(400); } },
     { o: '#ppV', t: 'Xem bản in thử', d: 'Đúng như tờ giấy sẽ ra. Nền vàng chỉ là màu giấy.' },
-    { o: '#ppM', t: 'Chọn máy in', d: 'Chọn máy in ở siêu thị hoặc in từ điện thoại này.' },
-    { o: '.pop5-ft', t: 'In', d: 'Bỏ giấy vàng vào máy in rồi bấm In.' }), { mt: 'In popup giá', tk: 'bang gia giay vang event' });
+    { o: '#ppM', t: 'Nối Wi‑Fi trước khi in', d: 'In từ điện thoại thì PG nối Wi‑Fi Demo, nhân viên nối MWG hoặc Demo. Dùng 4G, 5G thì không thấy máy in.' },
+    { o: '.pop5-ft', t: 'In', d: 'Bỏ giấy vàng vào máy in rồi bấm In, nối đúng Wi‑Fi, chọn máy in Brother.' }), { mt: 'In popup giá', tk: 'bang gia giay vang event' });
   T('q_pmh', 'Lấy phiếu mua hàng', 'Nhận mã giảm giá cho đơn', g3, ['nv', 'pg', 'ql'], 'cart', 'pink', B(
     v => Object.assign(mo('q_pmh', 'Phiếu mua hàng', 'App mở trang Phiếu mua hàng.')(v), { b: 0 }),
     { t: 'Nhập mã nhân viên', d: 'Gõ mã nhân viên, tên của bạn tự hiện ra.' },
@@ -170,6 +170,12 @@
     { o: ['.li-o^', '.li-o'], t: 'Chọn 1 ngày muốn nghỉ', d: 'Mỗi tuần 1 ngày, mỗi ngày tối đa 1 bạn. Ô ghi Hết là đã có bạn khác. Không chọn nghĩa là đi làm bình thường.', cho: '.li-o' },
     { t: 'Khi nào phải chờ duyệt?', d: 'Doanh thu dự kiến từ 100% trở lên thì được OFF luôn và được ưu tiên dù đăng ký sau. Dưới 100% thì chờ Quản lý duyệt.' },
     { t: 'Khoá lúc 08:00 thứ 6', d: 'Sau giờ đó không đổi được nữa. Lịch chính thức do Quản lý xếp, có lịch thì app báo.' }), { di: 'ca', mt: 'Lịch làm việc', tk: 'dang ky nghi tuan' });
+  T('phep', 'Đăng ký ngày phép', 'Mở ngày 28, khoá 08:00 ngày 30', g5, ['nv'], 'ca', 'teal', B(
+    mo('ca', 'Lịch làm việc'),
+    { o: '[data-a3g=q_ph]', t: 'Đăng ký phép', d: 'Nằm trong Lịch làm việc.', cho: '[data-a3g=q_ph]', b: 1 },
+    { o: '.pe5-k', t: 'Số ngày phép còn lại', d: 'App lấy từ trang nhân sự MWG. Còn mấy ngày thì chọn được tối đa mấy ngày.', cho: '.pe5-k' },
+    { t: 'Đăng ký từ ngày 28', d: 'Tới ngày 28 app hiện lịch của tháng. Bạn chạm ngày muốn dùng phép, nên chọn ngày OFF, rồi bấm Gửi đăng ký.' },
+    { t: 'Khoá lúc 08:00 ngày 30', d: 'Quản lý duyệt xong app tự gửi lên MWG và báo lại cho bạn. Không dùng phép thì bấm Không dùng phép để app thôi nhắc.' }), { di: 'ca', mt: 'Lịch làm việc', tk: 'nghi phep nam xin nghi' });
   T('pgca', 'PG chọn ca tuần tới', 'Sáng, Chiều, Gãy, OFF', g5, ['pg'], 'ca', 'violet', B(
     mo('ca', 'Lịch làm việc'),
     { o: '[data-a3g=dk]', t: 'Đăng ký lịch', d: 'App mở sẵn tuần tới. Khoá lúc 08:00 Chủ nhật.', b: 1 },
@@ -393,8 +399,8 @@
     mq('vs', 'Vệ sinh'),
     { o: '[data-a3=nhac1]^', t: 'Nhắc người chưa làm', d: 'Bấm Nhắc từng người, hoặc nhắc cả nhóm ở cuối danh sách.', cho: '[data-a3=nhac1]', b: H => H.dongBang(0) },
     ...mcf('vsed', 'Sơ đồ vệ sinh', 'Muốn đổi khu, đổi người phụ trách thì vào đây.'),
-    { o: ['[data-a=new]', '[data-a=size]'], t: 'Thêm khu', d: 'Bấm Thêm khu, chạm ô đầu và ô cuối trên sơ đồ, rồi chọn người.', cho: '[data-a=new]' },
-    { o: '[data-a=save]', t: 'Lưu', d: 'Sửa xong phải bấm Lưu thì nhân viên mới thấy.' }), { di: 'vs', mt: 'Vệ sinh' });
+    { o: ['[data-a=new]', '[data-a=size]'], t: 'Thêm khu', d: 'Bấm Thêm khu, chạm ô đầu và ô cuối trên sơ đồ, rồi chọn người. Khu xanh là đã có người, khu đỏ là chưa.', cho: '[data-a=new]' },
+    { o: '[data-a=save]', t: 'Lưu', d: 'Chọn người thì app tự lưu. Sửa tiêu chí, cỡ lưới thì bấm Lưu.' }), { di: 'vs', mt: 'Vệ sinh' });
   T('qdk', 'Đặt việc định kỳ', 'Lau kính, kiểm kệ theo lịch', g4, ql, 'check', 'violet', B(
     mq('dkq', 'Việc định kỳ'),
     { o: '[data-k=new]', t: 'Thêm việc', d: 'Bấm chữ Thêm việc bên phải mục Mẫu việc.', cho: '[data-k=new]', b: 1 },
@@ -446,6 +452,14 @@
     { o: '[data-xc=xep]', t: 'Xếp lại', d: 'Muốn app chia lại từ đầu thì bấm nút này. Bình thường 08:00 thứ 6 app khoá đăng ký OFF rồi tự chia.' },
     { o: '[data-xc=ok]', t: 'Duyệt', d: 'Duyệt xong có nút Cập nhật lên MWG. Máy tính đang mở trang phân ca tự xếp ca, Kho, Thu ngân, lưu rồi gửi lịch về app.' },
     { o: '[data-xc=cf]', t: 'Cài đặt', d: 'Số bạn mỗi ca, ai là nhân viên cứng, mốc doanh thu được OFF.' }), { di: 'q_xc', mt: 'Lịch làm việc', tk: 'chia ca xep lich 123 456 cung' });
+  T('qph', 'Duyệt ngày phép', 'Máy tự nhập lên trang đăng ký phép hộ', q7, ql, 'ca', 'teal', B(
+    mq('ca', 'Lịch làm việc'),
+    { o: '.sh.on [data-a3g=q_ph]', t: 'Đăng ký phép', d: 'Nằm trong Lịch làm việc. Nhân viên đăng ký từ ngày 28, khoá 08:00 ngày 30.', cho: '.sh.on [data-a3g=q_ph]', b: 1 },
+    { o: '[data-pe=duyet]^', t: 'Duyệt từng bạn', d: 'Chữ đỏ là ngày đó bạn ấy đang có ca. Từ chối thì ghi lý do.', cho: '[data-pe=duyet]' },
+    { o: '[data-pe=het]', t: 'Hoặc duyệt hết', d: 'Duyệt xong máy tính có tiện ích 58250 tự nhập lên MWG rồi báo lại.' },
+    { o: '[data-pe=quet]', t: 'Quét số phép', d: 'Sáng ngày 28 máy tự quét. Cần số mới thì bấm nút này.' },
+    { o: '[data-pe=ng][data-u="90201"]', t: 'Đăng ký cho Tiếp Đón, cho mình', d: 'Tiếp Đón, trưởng ca, quản lý: bấm tên, chọn ngày rồi Đăng ký, không cần duyệt lại.', b: 1 },
+    { o: '#pe5Cal', t: 'Chọn ngày', d: 'Chạm ngày phép, nút Đăng ký nằm ngay dưới.', cho: '#pe5Cal' }), { di: 'ca', mt: 'Lịch làm việc', tk: 'nghi phep duyet phep ho tiep don' });
   T('qkh', 'Kế hoạch tháng', 'Từ ngày 25 lập kế hoạch tháng sau, 3 phần', q7, ql, 'ca', 'blue', B(
     mq('q_kh', 'Kế hoạch'),
     { o: '.sh.on [data-kh=phan][data-v=ch]', t: '3 phần phải lập', d: 'Cơ hội, Tài nguyên, Phần cứng. Ngày 25 app soạn sẵn bản nháp tháng sau và nhắc mỗi sáng tới khi xong. Bấm Cơ hội.', cho: '[data-kh=phan]', b: 1 },

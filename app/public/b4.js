@@ -175,10 +175,10 @@
   }
   function dkRows(list, mine) {
     return list.map(x => {
-      const p = mine ? x.me : null, done = mine ? !!(p && p.done) : x.people.every(y => y.done || y.off);
+      const p = mine ? x.me : null, done = mine ? !!(p && p.done) : x.who === 'mot' ? x.people.some(y => y.done) : x.people.every(y => y.done || y.off);
       const nd = x.people.filter(y => y.done).length, now = new Date(), hm = now.getHours() * 60 + now.getMinutes(), dl = +x.dl.slice(0, 2) * 60 + +x.dl.slice(3);
       return '<button type="button" class="b4r" data-b4="dk1" data-tid="' + x.tid + '"><span class="tm">' + esc(x.dl) + '</span><span class="tx"><b>' + esc(x.name) + '</b><small>' +
-        esc(mine ? (p.part || x.note || 'Việc định kỳ') : nd + '/' + x.people.length + ' người xong') + '</small></span>' +
+        esc(mine ? (p.part || x.note || 'Việc định kỳ') : x.who === 'mot' ? (nd ? x.people[0].done.by + ' đã báo cáo' : 'Chưa ai báo cáo') : nd + '/' + x.people.length + ' người xong') + '</small></span>' +
         '<span class="st ' + (done ? 'ok' : hm > dl ? 'bad' : '') + '">' + (done ? 'Xong' : hm > dl ? 'Trễ' : 'Chưa') + '</span></button>';
     }).join('');
   }
@@ -212,7 +212,7 @@
   }
 
   /* ---------- tải ảnh (dùng compress + uploadImage của trang chính) ---------- */
-  function pickImgs(task, btn, cb) {
+  function pickImgs(task, btn, cb, giu) {
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
     inp.onchange = async () => {
       const fs = Array.from(inp.files || []); if (!fs.length) return;
@@ -220,14 +220,17 @@
       try {
         for (let i = 0; i < fs.length; i++) { btn.textContent = 'Đang tải ' + (i + 1) + '/' + fs.length; ids.push(await api('uploadImage', me(), task, await compress(fs[i]))); }
         cb(ids);
-      } catch (e) { toast(e.message, 'err'); }
+      } catch (e) { toast(e.message, 'err'); if (giu && ids.length) return cb(ids); }
       btn.disabled = false; btn.textContent = old;
     };
     inp.click();
   }
 
   /* ---------- Việc định kỳ ---------- */
-  const CYC = { d: 'Mỗi ngày', w: 'Hằng tuần', m: 'Hằng tháng', once: 'Một lần' }, WHO = { ca: 'Toàn bộ người có ca', all: 'Toàn bộ (kể cả OFF)', xoay: 'Xoay vòng 1 người' };
+  const CYC = { d: 'Mỗi ngày', w: 'Hằng tuần', m: 'Hằng tháng', once: 'Một lần' }, WHO = { ca: 'Toàn bộ người có ca', all: 'Toàn bộ (kể cả OFF)', xoay: 'Xoay vòng 1 người', mot: 'Cả nhóm, 1 bạn báo cáo là đủ' }, NHOM = { '': 'Tất cả', nam: 'Nhân viên nam', nu: 'Nhân viên nữ', nv: 'Nhân viên (trừ PG)' };
+  const tickK = tid => 'dkT_' + tid + '_' + new Date().toDateString(), tickCo = tid => { try { return JSON.parse(localStorage.getItem(tickK(tid))) || []; } catch (e) { return []; } };
+  /* ảnh đã tải mà chưa đủ số: máy nhớ trong ngày, thoát ra vào lại vẫn còn */
+  const anhK = tid => 'dkA_' + tid + '_' + new Date().toDateString(), anhCo = tid => { try { return JSON.parse(localStorage.getItem(anhK(tid))) || []; } catch (e) { return []; } }, anhLuu = (tid, l) => { try { l.length ? localStorage.setItem(anhK(tid), JSON.stringify(l)) : localStorage.removeItem(anhK(tid)); } catch (e) {} };
   const DOW = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
   function dkSheet(focus) {
     css();
@@ -239,18 +242,18 @@
       if (mine.length) h += '<div class="b4h"><h2>Của tôi hôm nay</h2></div>' + mine.map(x => {
         const p = x.people.find(y => y.n === n);
         return '<div class="a3c"><b style="font-size:16px">' + esc(x.name) + '</b><div class="b4mu">Hạn ' + esc(x.dl) + (p.part ? ' · Phần của bạn: <b>' + esc(p.part) + '</b>' : '') + '</div>' +
-          (x.note ? '<div class="b4mu" style="margin-top:4px">' + esc(x.note) + '</div>' : '') +
-          (p.done ? '<div style="margin-top:10px;font-weight:800;color:var(--a-green)">Đã xong ' + new Date(p.done.at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + (p.done.files.length ? ' · ' + p.done.files.length + ' ảnh' : '') + '</div><button class="a3-btn sec" data-k="undo" data-t="' + x.tid + '" style="margin-top:8px">Làm lại</button>'
-            : '<textarea class="a3-ta" data-note="' + x.tid + '" rows="2" placeholder="Ghi chú (không bắt buộc)" style="margin-top:10px"></textarea>' +
-              (x.img ? '<button class="a3-btn" data-k="img" data-t="' + x.tid + '" style="margin-top:8px">' + ic('cam') + 'Chụp ảnh và hoàn tất</button>' : '<button class="a3-btn" data-k="ok" data-t="' + x.tid + '" style="margin-top:8px">' + ic('check') + 'Báo xong</button>')) + '</div>';
+          (x.note ? '<div class="b4mu" style="margin-top:4px">' + esc(x.note) + '</div>' : '') + (x.who === 'mot' && !p.done ? '<div class="b4mu" style="margin-top:4px">Việc chung của ' + esc(x.people.map(y => short(y.n)).join(', ')) + '. 1 bạn báo cáo là đủ.</div>' : '') +
+          (p.done ? '<div style="margin-top:10px;font-weight:800;color:var(--a-green)">Đã xong ' + new Date(p.done.at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + (p.done.files.length ? ' · ' + p.done.files.length + ' ảnh' : '') + (p.done.by && p.done.by !== n ? ' · ' + esc(p.done.by) + ' đã báo cáo' : '') + '</div>' + (p.done.by && p.done.by !== n ? '' : '<button class="a3-btn sec" data-k="undo" data-t="' + x.tid + '" style="margin-top:8px">Làm lại</button>')
+            : (x.tc || []).map((t, i) => { const on = tickCo(x.tid).indexOf(t) >= 0; return (i ? '' : '<div class="b4mu" style="margin:10px 0 2px;font-weight:800">Tick đủ rồi mới nộp</div>') + '<label class="vs-ck' + (on ? ' on' : '') + '"><input type="checkbox" data-dkt="' + x.tid + '" data-i="' + i + '"' + (on ? ' checked' : '') + '><i></i><span>' + esc(t) + '</span></label>'; }).join('') + '<textarea class="a3-ta" data-note="' + x.tid + '" rows="2" placeholder="Ghi chú (không bắt buộc)" style="margin-top:10px"></textarea>' +
+              (x.img ? '<button class="a3-btn" data-k="img" data-t="' + x.tid + '" style="margin-top:8px">' + ic('cam') + (x.so > 1 ? (anhCo(x.tid).length ? 'Thêm ảnh' : 'Chụp ảnh') + ' (' + anhCo(x.tid).length + '/' + x.so + ')' : 'Chụp ảnh và hoàn tất') + '</button>' : '<button class="a3-btn" data-k="ok" data-t="' + x.tid + '" style="margin-top:8px">' + ic('check') + 'Báo xong</button>')) + '</div>';
       }).join('');
       if (lvl() >= 2) {
         h += '<div class="b4h"><h2>Cả siêu thị hôm nay</h2></div>' + (D.list.length ? D.list.map(x => '<div class="a3c"><b>' + esc(x.name) + '</b> <span class="b4mu">· hạn ' + esc(x.dl) + '</span>' +
-          x.people.map(p => '<div class="b4rk" style="padding:7px 0"><span class="nm">' + esc(short(p.n)) + (p.part ? '<small>' + esc(p.part) + '</small>' : '') + '</span>' +
-            (p.done ? '<span class="st ok" style="font-size:12px;font-weight:800;color:var(--a-green)">' + (p.done.files.length ? '<a data-k="ph" data-f="' + esc(p.done.files.join(',')) + '" data-n="' + esc(p.n) + '" style="text-decoration:underline">' + p.done.files.length + ' ảnh</a> · ' : '') + 'Xong</span>' : '<span style="font-size:12px;font-weight:800;color:' + (p.off ? 'var(--a-mut)' : 'var(--a-red)') + '">' + (p.off ? 'OFF' : 'Chưa') + '</span>') + '</div>').join('') + '</div>').join('')
+          (x.who === 'mot' ? (p => '<div class="b4rk" style="padding:7px 0"><span class="nm">' + (p ? esc(short(p.by)) + ' đã báo cáo' : 'Chưa ai báo cáo') + '<small>Giao chung: ' + esc(x.people.map(y => short(y.n)).join(', ') || 'chưa có ai trong nhóm đi làm') + '</small></span>' + (p ? '<span class="st ok" style="font-size:12px;font-weight:800;color:var(--a-green)">' + (p.files.length ? '<a data-k="ph" data-f="' + esc(p.files.join(',')) + '" data-n="' + esc(p.by) + '" style="text-decoration:underline">' + p.files.length + ' ảnh</a> · ' : '') + 'Xong</span>' : '<span style="font-size:12px;font-weight:800;color:var(--a-red)">Chưa</span>') + '</div>')((x.people[0] || {}).done) : x.people.map(p => '<div class="b4rk" style="padding:7px 0"><span class="nm">' + esc(short(p.n)) + (p.part ? '<small>' + esc(p.part) + '</small>' : '') + '</span>' +
+            (p.done ? '<span class="st ok" style="font-size:12px;font-weight:800;color:var(--a-green)">' + (p.done.files.length ? '<a data-k="ph" data-f="' + esc(p.done.files.join(',')) + '" data-n="' + esc(p.n) + '" style="text-decoration:underline">' + p.done.files.length + ' ảnh</a> · ' : '') + 'Xong</span>' : '<span style="font-size:12px;font-weight:800;color:' + (p.off ? 'var(--a-mut)' : 'var(--a-red)') + '">' + (p.off ? 'OFF' : 'Chưa') + '</span>') + '</div>').join('')) + '</div>').join('')
           : '<div class="b4e">Hôm nay không có việc định kỳ.</div>');
         h += '<div class="b4h"><h2>Mẫu việc</h2><span data-k="new" role="button" style="color:var(--a-ink);text-decoration:underline">Thêm việc</span></div><div class="b4c">' + (D.tpls || []).map(t =>
-          '<button type="button" class="b4r" data-k="edit" data-t="' + t.id + '"><span class="tx"><b>' + esc(t.name) + '</b><small>' + CYC[t.cyc] + (t.cyc === 'w' ? ' ' + (t.dow || []).map(x => DOW[x - 1]).join(', ') : t.cyc === 'm' ? ' ngày ' + (t.dom || []).map(x => x >= 31 ? 'cuối' : x).join(', ') : t.cyc === 'once' ? ' ' + esc(t.date) : '') + ' · ' + WHO[t.who] + ' · hạn ' + esc(t.dl) + '</small></span><span class="st ' + (t.on ? 'ok' : '') + '">' + (t.on ? 'Bật' : 'Tắt') + '</span></button>').join('') + '</div>';
+          '<button type="button" class="b4r" data-k="edit" data-t="' + t.id + '"><span class="tx"><b>' + esc(t.name) + '</b><small>' + CYC[t.cyc] + (t.cyc === 'w' ? ' ' + (t.dow || []).map(x => DOW[x - 1]).join(', ') : t.cyc === 'm' ? ' ngày ' + (t.dom || []).map(x => x >= 31 ? 'cuối' : x).join(', ') : t.cyc === 'once' ? ' ' + esc(t.date) : '') + ' · ' + WHO[t.who] + (t.nhom ? ' · ' + NHOM[t.nhom] : '') + ' · hạn ' + esc(t.dl) + '</small></span><span class="st ' + (t.on ? 'ok' : '') + '">' + (t.on ? 'Bật' : 'Tắt') + '</span></button>').join('') + '</div>';
       } else if (!mine.length) h += '<div class="b4e">Hôm nay bạn không có việc định kỳ.</div>';
       s.body.innerHTML = h;
     };
@@ -259,13 +262,24 @@
       const b = e.target.closest('[data-k]'); if (!b) return;
       const k = b.dataset.k, tid = +b.dataset.t;
       const note = () => { const t = s.body.querySelector('[data-note="' + tid + '"]'); return t ? t.value : ''; };
-      const done = async files => { try { D.list = (await J('/api/dk/done', { tid, note: note(), files })).list; toast('Đã báo xong'); A().ting && A().ting(); draw(); load(); } catch (er) { toast(er.message, 'err'); } };
+      const done = async files => { try { D.list = (await J('/api/dk/done', { tid, note: note(), files, tick: ((D.list.find(y => y.tid === tid) || {}).tc || []).length })).list; toast('Đã báo xong'); A().ting && A().ting(); draw(); load(); } catch (er) { toast(er.message, 'err'); } };
+      if (k === 'ok' || k === 'img') { const co = tickCo(tid), con = ((D.list.find(y => y.tid === tid) || {}).tc || []).filter(t => co.indexOf(t) < 0).length; if (con) return toast('Còn ' + con + ' tiêu chí chưa tick', 'err'); }
       if (k === 'ok') return done([]);
-      if (k === 'img') return pickImgs('dk', b, ids => done(ids));
+      if (k === 'img') { const x = D.list.find(y => y.tid === tid), so = (x && x.so) || 1; if (so < 2) return pickImgs('dk', b, ids => done(ids));
+        const gui = async l => { await done(l); if (!D.list.some(y => y.tid === tid && y.people.some(p => p.n === me() && p.done))) return draw(); anhLuu(tid, []); };
+        if (anhCo(tid).length >= so) return gui(anhCo(tid));
+        return pickImgs('dk', b, ids => { const l = anhCo(tid).concat(ids).slice(0, 10), nt = note(); anhLuu(tid, l); if (l.length >= so) return gui(l); toast('Đã có ' + l.length + '/' + so + ' ảnh, thêm ' + (so - l.length) + ' ảnh nữa'); draw(); const el = s.body.querySelector('[data-note="' + tid + '"]'); if (el) el.value = nt; }, 1); }
       if (k === 'undo') { try { D.list = (await J('/api/dk/done', { tid, undo: 1 })).list; draw(); load(); } catch (er) { toast(er.message, 'err'); } return; }
       if (k === 'ph') return A().viewer(b.dataset.n, '', b.dataset.f.split(','), 0);
       if (k === 'new') return dkEdit(null, D, reload);
       if (k === 'edit') return dkEdit((D.tpls || []).find(t => t.id === tid), D, reload);
+    });
+    s.body.addEventListener('change', e => {
+      const c = e.target; if (!c.dataset || !c.dataset.dkt) return;
+      const x = D.list.find(y => y.tid === +c.dataset.dkt), t = x && x.tc[+c.dataset.i]; if (!t) return;
+      const l = tickCo(x.tid).filter(y => y !== t); if (c.checked) l.push(t);
+      try { localStorage.setItem(tickK(x.tid), JSON.stringify(l)); } catch (er) {}
+      c.closest('label').classList.toggle('on', c.checked);
     });
     reload();
   }
@@ -280,19 +294,22 @@
         (t.cyc === 'm' ? '<label class="lb">Ngày trong tháng (31 = ngày cuối tháng)</label><input class="a3-in" id="dkDom" value="' + esc((t.dom || []).join(', ')) + '" inputmode="numeric">' : '') +
         (t.cyc === 'once' ? '<label class="lb">Ngày</label><input class="a3-in" id="dkDate" type="date" value="' + esc(t.date || '') + '">' : '') +
         '<label class="lb">Ai làm</label>' + chips('who', Object.keys(WHO).map(k => [k, WHO[k]]), t.who) +
+        '<label class="lb">Nhóm nhận việc</label>' + chips('nhom', Object.keys(NHOM).map(k => [k, NHOM[k]]), t.nhom || '') +
         '<label class="lb">Chia phần (mỗi dòng 1 khu / ngành hàng, mỗi người 1 phần)</label><textarea class="a3-ta" id="dkP" rows="4">' + esc((t.parts || []).join('\n')) + '</textarea>' +
+        '<label class="lb">Tiêu chí phải tick (mỗi dòng 1 ý, bỏ trống nếu không cần)</label><textarea class="a3-ta" id="dkTc" rows="4">' + esc((t.tc || []).join('\n')) + '</textarea>' +
         '<label class="lb">Hạn trong ngày</label><input class="a3-in" id="dkDl" type="time" value="' + esc(t.dl) + '">' +
         '<label class="lb">Ghi chú cho NV</label><input class="a3-in" id="dkNo" value="' + esc(t.note || '') + '">' +
         '<div class="b4sw"><span><b>Bắt buộc ảnh</b><small>NV phải chụp ảnh mới báo xong</small></span><input type="checkbox" id="dkImg"' + (t.img ? ' checked' : '') + '></div>' +
+        '<label class="lb">Số ảnh ít nhất</label><input class="a3-in" id="dkSo" type="number" min="1" max="10" inputmode="numeric" value="' + (t.so || 1) + '">' +
         '<div class="b4sw"><span><b>Đang bật</b><small>Tắt thì không giao, không nhắc</small></span><input type="checkbox" id="dkOn"' + (t.on !== false ? ' checked' : '') + '></div>' +
         '<button class="a3-btn" id="dkSave" style="margin-top:12px">Lưu</button>' + (t.id ? '<button class="a3-btn red" id="dkDel" style="margin-top:8px">Xoá việc này</button>' : '') + '</div>';
     };
     const read = () => {
       const v = id => { const el = s.body.querySelector('#' + id); return el ? el.value : null; };
-      t.name = v('dkN'); t.parts = (v('dkP') || '').split('\n').map(x => x.trim()).filter(Boolean); t.dl = v('dkDl') || t.dl; t.note = v('dkNo');
+      t.name = v('dkN'); t.parts = (v('dkP') || '').split('\n').map(x => x.trim()).filter(Boolean); t.tc = (v('dkTc') || '').split('\n').map(x => x.trim()).filter(Boolean); t.dl = v('dkDl') || t.dl; t.note = v('dkNo');
       if (v('dkDom') != null) t.dom = v('dkDom').split(/[^\d]+/).map(Number).filter(Boolean);
       if (v('dkDate') != null) t.date = v('dkDate');
-      t.img = s.body.querySelector('#dkImg').checked; t.on = s.body.querySelector('#dkOn').checked;
+      t.so = +v('dkSo') || 1; t.img = s.body.querySelector('#dkImg').checked; t.on = s.body.querySelector('#dkOn').checked;
     };
     s.body.addEventListener('click', async e => {
       const c = e.target.closest('.a3-chip');

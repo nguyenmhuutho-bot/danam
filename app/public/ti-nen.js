@@ -1,7 +1,7 @@
 // Bộ não của tiện ích 58250 - AI. Chỉ là phần VỎ: nội dung script (gán đơn, xếp lịch) tải từ app, app đổi bản thì tự đổi theo.
 // Mỗi 30 giây báo app 1 lần: app chỉ cho MỘT máy làm việc (lam), máy khác đứng chờ thay; cài đặt dùng chung đi cùng lượt báo này.
 const PB = chrome.runtime.getManifest().version, L = chrome.storage.local, P = chrome.storage.session;
-const DP = 'https://logistic.thegioididong.com/Delivery/CoordinateDeliveryList', PC = 'https://office.thegioididong.com/quan-ly-phan-ca';
+const DP = 'https://logistic.thegioididong.com/Delivery/CoordinateDeliveryList', PC = 'https://office.thegioididong.com/quan-ly-phan-ca', DKP = 'https://newinsite.thegioididong.com/office/dang-ky-phep-ho';
 // Mỗi nơi đăng nhập giữ sẵn 1 tab trong cửa sổ của máy: l Điều phối · o Phân ca · c Công, Máy cũ · k Kiểm quỹ
 const NOI = { l: ['tab', DP], o: ['tabO', PC], c: ['tabC', 'https://newinsite.thegioididong.com/office/xac-nhan-congca'], k: ['tabK', 'https://accounting.dienmayxanh.com/payment/filed-receive-money'] }, THU = Object.keys(NOI);
 // Mỗi việc làm ở tab nào [tab, trang, nơi đăng nhập]. tabT chỉ mở lúc cần, xong thì đóng
@@ -45,11 +45,11 @@ function boc(ds) {
       GM_openInTab: url => gui({ t: 'mo', url }),
       GM_xmlhttpRequest: o => { const i = ++so; cho[i] = o; gui({ t: 'xhr', i, o: { method: o.method, url: o.url, headers: o.headers, data: o.data, timeout: o.timeout } }); },
       unsafeWindow: window,
-      K58: { may: d.vai === 'may', viec, ten: d.ten, goi: () => gui({ t: 'goi' }), lam: ds => gui({ t: 'lam', ds }) },
+      K58: { may: d.vai === 'may', viec, phep: d.vai === 'phep', ten: d.ten, goi: () => gui({ t: 'goi' }), lam: ds => gui({ t: 'lam', ds }) },
     };
     const o = location.href;
     const lam = () => ds.forEach(x => {
-      if (x.ten === 'lich' ? d.vai === 'may' || viec : d.vai === 'lich') return;
+      if (x.ten === 'lich' ? d.vai === 'may' || viec : d.vai === 'lich' || d.vai === 'phep') return;
       if (!x.khop.some(r => new RegExp(r).test(o))) return;
       try { x.f(G); } catch (e) { console.error('[58250]', e); }
     });
@@ -120,9 +120,9 @@ async function donCua(moiLen) {
   if (co.cua) { await P.set(co); await nhoCua(); for (const x of GIU) if (co[x[0]]) await vaoTrang(x[0], x[1]); await thuNho(co.cua); }
   if (moiLen && typeof mt === 'number') await chrome.tabs.remove(mt).catch(() => 0);   // cửa sổ kiểu cũ (1.1.x)
 }
-const chay = (lich, moi) => lanLuot(async () => {
+const chay = (lich, moi, phep) => lanLuot(async () => {
   if (!(await cuaSo())) {
-    for (const k of [...TAB, 'tabT', 'tabL']) await dongTab(k);
+    for (const k of [...TAB, 'tabT', 'tabL', 'tabP']) await dongTab(k);
     // Mở đủ tab 1 lần: thêm tab sau thì Chrome bật cửa sổ lên
     await quenHet(); const w = await chrome.windows.create({ url: GIU.map(x => x[1]), state: 'minimized', focused: false }), ts = await chrome.tabs.query({ windowId: w.id }), n = Date.now();
     await P.set({ cua: w.id, tao: n, ...Object.fromEntries(ts.flatMap((t, i) => [[TAB[i], t.id], ['nav' + TAB[i], n]])) });
@@ -132,8 +132,10 @@ const chay = (lich, moi) => lanLuot(async () => {
   else if (moi) await vaoTrang('tab', DP);
   for (const x of GIU.slice(1)) if (!(await mayTab(x[0]))) await moTab(x[0], x[1]);
   if (!lich) await dongTab('tabL'); else if (!(await mayTab('tabL'))) await moTab('tabL', PC);
+  // Đăng ký phép hộ: chỉ mở khi app có việc và newinsite còn đăng nhập, hết việc thì đóng
+  if (!phep) await dongTab('tabP'); else if (((await lay('dnh', {})).c || {}).s === 1 && !(await mayTab('tabP'))) await moTab('tabP', DKP);
 });
-const ngung = () => lanLuot(async () => { const w = await cuaSo(); if (w) await chrome.windows.remove(w.id).catch(() => 0); await P.remove(['cua', ...TAB, 'tabT', 'tabL', 'az']); });
+const ngung = () => lanLuot(async () => { const w = await cuaSo(); if (w) await chrome.windows.remove(w.id).catch(() => 0); await P.remove(['cua', ...TAB, 'tabT', 'tabL', 'tabP', 'az']); });
 /** Máy cần làm việc gì thì cho đúng tab của việc đó vào trang, các việc chạy cùng lúc */
 const lamViec = ds => lanLuot(async () => {
   const a = await layP('az', null), d = await lay('dnh', {});
@@ -203,7 +205,7 @@ async function motNhip() {
   if (r.lam && r.san && quyen) {
     const tao = await layP('tao', 0), chet = tao && Date.now() - Math.max(tao, nm.at || 0) > 180000;   // trang đứng im 3 phút thì tải lại
     const thu = dn && Date.now() - Math.max(tao, dn) > 600000, dang = az && az.hien && Date.now() - az.at < 900000;   // chưa đăng nhập: 10 phút thử lại; đang đăng nhập dở thì đừng chuyển trang
-    await chay(!!r.xc, !tt.lam || (!dang && (moi || chet || thu)));   // vừa nhận máy: tải lại để tab Điều phối thành tab làm việc
+    await chay(!!r.xc, !tt.lam || (!dang && (moi || chet || thu)), !!r.ph && !dang);   // vừa nhận máy: tải lại để tab Điều phối thành tab làm việc
     if (!dang && !ban) await xemTruoc(sau.tl);
   } else if (r.sap && r.san && quyen) {   // chủ máy sắp vào ca: mở sẵn, đăng nhập sẵn, chưa làm gì
     const dang = az && az.hien && Date.now() - az.at < 900000; await chay(false, !!tt.lam || (!dang && dn && Date.now() - Math.max(await layP('tao', 0), dn) > 600000));
@@ -243,13 +245,13 @@ async function goiMang(o) {
   catch (e) { return e.name === 'TimeoutError' ? { het: 1 } : { loi: 1 }; }
 }
 /** Tab này là tab nào của máy: '' = tab của người dùng */
-async function laTab(s) { if (!s || !s.tab) return ''; const d = await P.get([...TAB, 'tabT', 'tabL']); return Object.keys(d).find(k => d[k] === s.tab.id) || ''; }
+async function laTab(s) { if (!s || !s.tab) return ''; const d = await P.get([...TAB, 'tabT', 'tabL', 'tabP']); return Object.keys(d).find(k => d[k] === s.tab.id) || ''; }
 async function trang(m, s) {
   const tt = await layP('tt', {}), k = await laTab(s), v = Object.keys(VIEC).find(x => VIEC[x][0] === k);
   if (k === 'tab') {
     if (/^authkey\./.test(m.host)) { await P.set({ auth: Date.now() }); setTimeout(ktDn, 25000); } else await P.remove('auth');
   }
-  return { san: !!tt.san || (await lay('rev', 0)) > 0, vai: k === 'tab' ? (tt.lam ? 'may' : 'xem') : k === 'tabL' ? 'lich' : v ? 'viec:' + v : 'xem', ten: (await may()).ten };
+  return { san: !!tt.san || (await lay('rev', 0)) > 0, vai: k === 'tab' ? (tt.lam ? 'may' : 'xem') : k === 'tabL' ? 'lich' : k === 'tabP' ? 'phep' : v ? 'viec:' + v : 'xem', ten: (await may()).ten };
 }
 /** Kết quả khám trang Điều phối */
 async function kham(m) {
@@ -268,7 +270,7 @@ async function kham(m) {
 const ngayNay = () => new Date().toLocaleDateString('sv');
 /** Trang báo còn đăng nhập (s 1) hay đang đứng ở trang đăng nhập (s 0). Chỉ tin tab của máy: accounting giữ đăng nhập theo từng tab */
 async function dnh(m, s) {
-  const k = await laTab(s), h = THU.find(x => NOI[x][0] === k) || (VIEC.maycu[0] === k ? 'c' : VIEC.ltvs[0] === k ? 'o' : ''), d = await lay('dnh', {});
+  const k = await laTab(s), h = THU.find(x => NOI[x][0] === k) || (VIEC.maycu[0] === k || k === 'tabP' ? 'c' : VIEC.ltvs[0] === k ? 'o' : ''), d = await lay('dnh', {});
   if (!h) {   // người dùng vừa đăng nhập ở tab thường: cho tab của máy vào lại
     if (m.s && m.h === 'l' && !(await cuaSo())) await L.set({ dn: 0 });
     if (m.s && m.h !== 'k' && d[m.h] && !d[m.h].s) await lanLuot(() => vaoTrang(...NOI[m.h])); return;

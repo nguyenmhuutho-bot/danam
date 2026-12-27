@@ -1,4 +1,4 @@
-// In popup giá (app 4.39.0): máy chủ chỉ đọc ảnh bảng giá bằng Gemini, không lưu gì. Danh sách, vẽ popup, dựng PDF đều ở máy người dùng (public/popup.js).
+// In popup giá (app 4.39.0): máy chủ chỉ đọc ảnh bảng giá bằng Gemini, không lưu gì; giữ mật khẩu Wi‑Fi Demo để in (kv in_wifi {mk}, KHÔNG ghi vào repo). Danh sách, vẽ popup, dựng PDF đều ở máy người dùng (public/popup.js).
 // 4.54.0: bảng giá siêu thị chia 2-3 ô giá (Chỉ giao hàng · Giao + lắp đặt · Giao + lắp đặt + dịch vụ) thì LUÔN lấy ô Giao + lắp đặt (anh chốt 24/12). AI chỉ chép các ô, code chọn ô (chonO).
 // Chỉ dùng model lite: bản flash chỉ 20 lượt/ngày, để dành cho Dashboard đọc ảnh. Đếm lượt ở kv popup_ai {d, n}.
 import { nowInfo_ } from './gas/core.js';
@@ -36,6 +36,9 @@ export function sachSp(r) {
 export function popupRoutes(H) {
   const { session, body, kvGet, kvSet, fail, gemini } = H;
   return {
+    /** Wi‑Fi để in từ điện thoại; chỉ người đã đăng nhập mới xem được, cấp 2 đổi mật khẩu */
+    'GET /api/popup/wifi': async (env, req) => { await session(env, req); return { mk: ((await kvGet(env, 'in_wifi')) || {}).mk || '' }; },
+    'POST /api/popup/wifi': async (env, req) => { await session(env, req, 2); const mk = String((await body(req)).mk || '').trim(); if (mk.length < 8 || mk.length > 63) fail(400, 'Mật khẩu Wi‑Fi từ 8 đến 63 ký tự.'); await kvSet(env, 'in_wifi', { mk }); return { mk }; },
     /** Đọc 1 ảnh: {img: data URL} → {sp:[{ten, cu, moi, gc}]}. Ai đăng nhập cũng dùng được */
     'POST /api/popup/doc': async (env, req) => {
       await session(env, req);

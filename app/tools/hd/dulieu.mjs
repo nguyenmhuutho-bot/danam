@@ -12,6 +12,10 @@ function sql() {
   // lịch: thứ 5 này An làm ca 2,3,5,6 (có ca 6 để gửi Cuối ca Kho)
   const CA = ['2,3,4', '4,5,6', '1,2,3', '2,3,5,6', '3,4,5', '1,2,3,4,5', '4,5,6', '', '2,3,4'];
   for (let i = -10; i < 11; i++) NV.forEach((n, j) => O('llv_mwg', 'day,user,name,full,dept,cas,at', N(i), ma(j), n, 'Nguyễn ' + n, 'BP All In One', i === 0 && !j ? '2,3,5,6' : CA[(i + 33 + j * 2) % 9], now));
+  O('llv_mwg', 'day,user,name,full,dept,cas,at', NAY, '90201', 'Tâm', 'Nguyễn Tâm', 'BP Tiếp Đón Khách Hàng', '1,2,3', now);
+  O('llv_mwg', 'day,user,name,full,dept,cas,at', NAY, '58250', 'Chủ', 'Nguyễn Chủ', 'BP Quản Lý Siêu Thị', '1,2,3', now); O('llv_mwg', 'day,user,name,full,dept,cas,at', NAY, '90301', 'Tổ', 'Nguyễn Tổ', 'BP Trưởng Ca', '4,5,6', now);
+  kv('phep_so:2026-12', { ...Object.fromEntries(NV.map((n, i) => [ma(i), { n: [2, 1, 0, 3, 1, 0, 2, 1, 1][i], at: now - 36e5 }])), 90201: { n: 1, at: now - 36e5 } });   // đăng ký phép: số phép máy đã quét
+  [['p1', 1, 1, 'cho'], ['p2', 3, 4, 'cho'], ['p3', 6, -2, 'xong']].forEach(([i, j, d, st]) => O('phep', 'id,th,u,ten,ngay,st,by,at,dby,dat,up', i, '2026-12', ma(j), NV[j], N(d), st, NV[j], now - 72e5, st === 'xong' ? 'ADMIN' : '', 0, now - 36e5)); kv('phep_ok', { at: now, by: 'ADMIN' }); kv('phep_tram', { at: now });
   const PK = ['S', 'C', 'S', 'G', 'C', 'S', 'OFF']; for (let i = -10; i < 4; i++) { const d = N(i), w = (new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7; O('llv_pg', 'week,name,day,kind,at,by', N(i - w), PG, d, PK[w], now, PG); }
   // Dashboard: đơn vị triệu
   const NG = [['Tivi', 62, 980], ['Tủ lạnh', 54, 860], ['Máy lạnh', 48, 720], ['Máy giặt', 40, 560], ['Điện thoại', 71, 690], ['Gia dụng', 130, 390]], T = [['Tivi', 'DT', 0, 980, 1200], ['Tủ lạnh, đông', 'DT', 1, 860, 1000], ['Máy lạnh', 'DT', 0, 720, 1100], ['Máy giặt', 'DT', 0, 560, 640], ['Điện thoại', 'SL', 1, 71, 110], ['Nồi cơm', 'SL', 0, 38, 60], ['Lọc nước', 'SL', 0, 22, 24], ['Quạt điều hòa', 'SL', 0, 9, 30], ['Loa, karaoke', 'DT', 0, 46, 60], ['Trả chậm', 'DT', 0, 410, 700], ['Phụ kiện', 'DT', 0, 32, 40], ['Bảo hiểm', 'SL', 0, 52, 50]];
@@ -92,7 +96,7 @@ async function api(U) {
   const cron = async () => { const r = await fetch(U + '/cdn-cgi/handler/scheduled?cron=*/5+*+*+*+*'); if (!r.ok) console.log('LỖI cron', r.status); };
   await gio(NAY + 'T10:05');
   await P(A, '/api/cca/cfg', { nguoi: { kho: ['An', 'Dũng', 'Khoa', 'Minh', 'Phúc'], tn: ['Chi', 'Giang', 'Lan'] } });
-  await P(A, '/api/rpc', { fn: 'vsAdmSave', args: [{ rows: 12, cols: 9, base: [], groups: [{ t: 'Sàn, kệ', items: ['Sàn sạch, khô', 'Kệ không bụi'] }], zones: [['Khu tivi', 'An', [1, 1, 4, 5]], ['Khu tủ lạnh', 'Chi', [1, 6, 4, 4]], ['Khu máy lạnh', 'Dũng', [5, 1, 4, 5]], ['Gia dụng', 'Lan', [5, 6, 4, 4]], ['Quầy thu ngân', 'Giang', [9, 1, 4, 9]]].map(([name, p, c]) => ({ name, persons: [p], groups: [0], cells: [c] })) }] });
+  await P(A, '/api/rpc', { fn: 'vsAdmSave', args: [{ rows: 12, cols: 9, base: ['Không bụi', 'Không rác', 'Không nước'], groups: [{ t: 'Kệ hàng', items: ['Món nào cũng có giá'] }], zones: [['Khu tivi', 'An', [1, 1, 4, 5]], ['Khu tủ lạnh', 'Chi', [1, 6, 4, 4]], ['Khu máy lạnh', 'Dũng', [5, 1, 4, 5]], ['Gia dụng', 'Lan', [5, 6, 4, 4]], ['Quầy thu ngân', 'Giang', [9, 1, 4, 9]]].map(([name, p, c]) => ({ name, persons: [p], groups: [0], cells: [c] })) }] });
   for (const [m, t, g] of [['101', 'Tivi LED', 'Tivi'], ['102', 'Tivi OLED', 'Tivi'], ['201', 'Tủ lạnh', 'Tủ lạnh'], ['202', 'Tủ đông', 'Tủ lạnh'], ['301', 'Máy lạnh', 'Máy lạnh'], ['302', 'Quạt điều hoà', 'Máy lạnh']]) await P(A, '/api/kk/dm', { them: { ma: m, ten: t, nganh: g } });
   await P(A, '/api/xc/xep', { week: N(4) });
   const k = await P(A, '/api/kk/tao', { ngay: NAY, hanNgay: N(1), hanGio: '21:00', nhom: ['101', '102', '201', '202', '301', '302'], ghi: '' }); await P(A, '/api/kk/chia', { ky: k.id, map: { 101: 'An', 102: 'An', 201: 'Chi', 202: 'Lan', 301: 'An', 302: 'Minh' } });
