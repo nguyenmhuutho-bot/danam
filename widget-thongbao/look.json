@@ -1,0 +1,11 @@
+{"level": 2, "use": "office",
+"core": "số tin chưa xem của 5 mục: Khẩn, Cần làm, Báo cáo, Tiền đơn, Chung; giờ tin mới nhất từng mục; nút làm mới",
+"asked": "navy and gold like the app; red when urgent; all clear says done; Khẩn and Cần làm largest",
+"theme": false, "build": "mail",
+"things": ["khay hồ sơ", "kệ chia ngăn", "chuông quầy", "bảng giao ca", "thẻ kẹp giấy", "bảng số thứ tự"],
+"ideas": [
+{"name": "Bảng số quầy", "body": "navy ground, two big numbers side by side, three small ones below", "holds": "big numbers hold Khẩn and Cần làm, the lower line holds the other three", "detail": "no message titles, no names", "own": true, "ground": "#0B1B3F, #FFFFFF, #F2C14E, #FF6B6B, dark #0B1B3F", "type": "default", "rows": "name left, time gray, count right", "fit": 5, "calm": false},
+{"name": "Kệ năm ngăn", "body": "five horizontal trays, filled by count", "holds": "each tray's fill shows a group's share", "detail": "no icons", "own": false, "ground": "#10264F, #FFFFFF, #8FB3FF, dark #0B1B3F", "type": "default", "rows": "tray bar with name and count", "fit": 4, "calm": false},
+{"name": "Chuông quầy", "body": "one bell shape, gold, its dome holds the total", "holds": "the dome holds the count to handle", "detail": "no clapper, no shine", "own": false, "ground": "#0B1B3F, #F2C14E, #FFFFFF, dark #0B1B3F", "type": "rounded", "rows": "name and count", "fit": 3, "calm": false},
+{"name": "Thẻ trắng", "body": "white card, ink text, one navy accent", "holds": "one number and a list", "detail": "no picture", "own": false, "ground": "#FFFFFF, #0B1B3F, #6B7280, dark #111827", "type": "default", "rows": "name and count", "fit": 4, "calm": true}
+]}
