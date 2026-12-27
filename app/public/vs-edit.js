@@ -43,7 +43,7 @@
     return '<div class="a3c ve-p"><div class="ve-lb">Tên khu</div><input class="a3-in" id="veName" value="' + esc(z.name) + '">' +
       '<div class="ve-lb">Người phụ trách <small style="font-weight:600">(không chọn = khu chung)</small></div><div class="a3-chips">' +
       ps.map(n => '<button class="a3-chip' + (z.persons.indexOf(n) >= 0 ? ' on' : '') + '" data-p="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div>' +
-      '<div class="ve-lb">Nhóm tiêu chí</div><div class="a3-chips">' +
+      '<div class="ve-lb">Lưu ý riêng <small style="font-weight:600">(chỉ để nhắc, không phải tick)</small></div><div class="a3-chips">' +
       (D.groups.length ? D.groups.map((g, i) => '<button class="a3-chip' + (z.groups.indexOf(i) >= 0 ? ' on' : '') + '" data-g="' + i + '">' + esc(g.t) + '</button>').join('') : '<span class="ve-hint">Chưa có nhóm. Bấm "Tiêu chí" để thêm.</span>') + '</div>' +
       '<div class="ve-lb">Vùng (' + z.cells.length + ')</div><div class="ve-bar">' +
       '<button class="a3-btn sec" data-a="addcell">Thêm vùng</button><button class="a3-btn sec" data-a="redraw">Vẽ lại</button><button class="a3-btn red" data-a="del">Xoá khu</button></div></div>';
@@ -57,8 +57,7 @@
     sh.body.innerHTML = CSS + top + '<div class="ve-bar"><button class="a3-btn sec" data-a="new">Thêm khu</button><button class="a3-btn sec" data-a="crit">Tiêu chí</button><button class="a3-btn sec" data-a="size">Cỡ lưới</button>' +
       '<button class="a3-btn" data-a="save"' + (dirty ? '' : ' disabled') + '>Lưu</button></div>' +
       '<div class="ve-wrap">' + grid() + '</div>' + panel() +
-      (D.zones.length ? '<div class="ve-hint" style="margin-top:12px">' + D.zones.length + ' khu · ' + D.zones.filter(z => !z.persons.length).length + ' khu chung' + (D.at ? ' · lưu ' + esc(D.at) : '') + '</div>' +
-        '<button class="a3-btn sec" data-a="imp" style="margin-top:6px">Chép lại từ Sheet (ghi đè)</button>' : '');
+      (D.zones.length ? '<div class="ve-hint" style="margin-top:12px">' + D.zones.length + ' khu · ' + D.zones.filter(z => !z.persons.length).length + ' khu chung' + (D.at ? ' · lưu ' + esc(D.at) : '') + '</div>' : '');
   }
   const touch = () => { dirty = true; };
   async function onClick(e) {
@@ -115,8 +114,8 @@
   function critSheet() {
     const s2 = APP3.sheet({ title: 'Tiêu chí vệ sinh' });
     const draw2 = () => {
-      s2.body.innerHTML = CSS + '<div class="ve-lb">Áp dụng mọi khu (mỗi dòng 1 tiêu chí)</div><textarea class="a3-ta" id="veBase" rows="3">' + esc(D.base.join('\n')) + '</textarea>' +
-        '<div class="ve-lb">Nhóm theo loại khu</div>' + D.groups.map((g, i) => '<div class="ve-gi"><input class="a3-in" data-gt="' + i + '" value="' + esc(g.t) + '"><textarea class="a3-ta" data-gb="' + i + '" rows="4">' + esc(g.items.join('\n')) + '</textarea>' +
+      s2.body.innerHTML = CSS + '<div class="ve-lb">Bắt buộc tick, mọi khu (mỗi dòng 1 tiêu chí)</div><textarea class="a3-ta" id="veBase" rows="3">' + esc(D.base.join('\n')) + '</textarea>' +
+        '<div class="ve-lb">Lưu ý riêng theo loại khu (chỉ để nhắc)</div>' + D.groups.map((g, i) => '<div class="ve-gi"><input class="a3-in" data-gt="' + i + '" value="' + esc(g.t) + '"><textarea class="a3-ta" data-gb="' + i + '" rows="4">' + esc(g.items.join('\n')) + '</textarea>' +
           '<button class="a3-btn red" data-gd="' + i + '" style="min-height:38px;font-size:13px">Xoá nhóm</button></div>').join('') +
         '<div class="ve-bar"><button class="a3-btn sec" data-ga="add">Thêm nhóm</button><button class="a3-btn" data-ga="ok">Xong</button></div><div class="ve-hint">Bấm Xong rồi bấm Lưu ở màn sơ đồ.</div>';
     };

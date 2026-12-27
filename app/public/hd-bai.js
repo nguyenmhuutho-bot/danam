@@ -47,8 +47,8 @@
     { o: '#ttBtn', t: 'Hoàn tất', d: 'Bấm nút này để nộp link.' }), { di: 'tt', mt: 'Truyền thông' });
   T('vs', 'Báo cáo vệ sinh', 'Xem khu của bạn, tick đủ, nộp ảnh', g2, ['nv', 'pg'], 'vs', 'teal', B(
     { o: '#tab-cv .vi5-m[data-go="task:vesinh"]', t: 'Mở Báo cáo vệ sinh', d: 'Bấm việc này trong danh sách.', b: 1 },
-    v => v === 'nv' && [{ o: '.vs-chip', t: 'Khu của bạn', d: 'Đây là khu bạn phụ trách. Bấm để xem nằm chỗ nào trong siêu thị.' },
-      { o: ['.vs-ck^', '.vs-ck'], t: 'Tick từng tiêu chí', d: 'Dọn xong mục nào thì tick mục đó. Tick đủ mới nộp được ảnh.', b: async H => { for (let i = 0; i < 20; i++) { const x = [...document.querySelectorAll('[data-vsck]')].find(y => !y.checked); if (!x) break; x.click(); await H.wait(40); } } }],
+    v => v === 'nv' && [{ o: '.vs-chip', t: 'Khu của bạn', d: 'Đây là khu bạn phụ trách. Khu của bạn nổi màu vàng, bấm để xem nằm chỗ nào trong siêu thị.' }],
+    { o: ['.vs-ck^', '.vs-ck'], t: 'Tick từng tiêu chí', d: 'Dọn xong mục nào thì tick mục đó. Tick đủ mới nộp được ảnh.', b: async H => { for (let i = 0; i < 20; i++) { const x = [...document.querySelectorAll('[data-vsck]')].find(y => !y.checked); if (!x) break; x.click(); await H.wait(40); } } },
     { o: '.u032-zone', t: 'Chụp ảnh khu vực', d: 'Chụp rõ toàn khu sau khi dọn. ' + ANH, ms: 2500 }), { di: 'vs', mt: 'Vệ sinh', tk: 'don dep khu vuc so do' });
   T('cca', 'Báo cáo Cuối ca', 'Kho, Thu ngân làm trước khi về', g2, ['nv'], 'lock', 'ink', B(
     { o: '#tab-cv [data-cca-open]', t: 'Mở Cuối ca', d: 'Ai có ca cuối ngày thì thấy việc này trong danh sách. Người cùng tổ tick chung 1 bảng.', b: 1 },

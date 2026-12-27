@@ -5,7 +5,8 @@ import * as S from './staff.js';
 import { gfetch } from '../google.js';
 
 const LAYOUT_FILE = '1896 - LAYOUT';
-const BASE = ['Không rác', 'Không nước', 'Không keo'];
+// Bắt buộc tick, mọi khu (anh chốt 27/12). Nhóm theo loại khu (groups) chỉ là lưu ý để nhắc, không phải tick.
+const BASE = ['Không bụi', 'Không rác', 'Không nước', 'Hàng hoá đầy đủ, không trống lỗ (còn để thêm được 1 sản phẩm là trống)', 'Sắp xếp đồng bộ: cùng kích thước, cùng màu, cùng thương hiệu'];
 const RULES = [
   [/dong ho/, 'dong ho'], [/phone/, 'tu phone'], [/\bbtv\b|\bbtn\b|trai nghiem|tu van/, 'trai nghiem'],
   [/\bro\b|\bmln\b|loc nuoc|laptop|dsd|tbbm/, 'loc nuoc'], [/quay/, 'quay'], [/phu kien|\bpk\b/, 'phu kien'],
@@ -36,19 +37,13 @@ function out_(m) {
 /* ---------- API cho trang ---------- */
 export async function vsGetData(G) { return out_(await vsMap_(G)); }
 
-/** Mã tiêu chí bắt buộc: b0..b2 + g{nhóm}-{dòng} của các khu người đó phụ trách. */
-function needKeys_(d, name) {
-  const keys = d.base.map((_, i) => 'b' + i);
-  d.zones.filter(z => z.persons.indexOf(name) >= 0).forEach(z => z.groups.forEach(gi => {
-    ((d.groups[gi] || {}).items || []).forEach((_, ii) => { const k = 'g' + gi + '-' + ii; if (keys.indexOf(k) < 0) keys.push(k); });
-  }));
-  return keys;
-}
+/** Mã tiêu chí bắt buộc: b0, b1… (chỉ tiêu chí chung, lưu ý riêng từng khu không phải tick). */
+const needKeys_ = d => d.base.map((_, i) => 'b' + i);
 export async function vsSubmit(G, name, ids, checks) {
   const m = await vsMap_(G);
   if (m) {
     const d = out_(m), ck = Array.isArray(checks) ? checks.map(String) : [];
-    const miss = needKeys_(d, String(name)).filter(k => ck.indexOf(k) < 0);
+    const miss = needKeys_(d).filter(k => ck.indexOf(k) < 0);
     if (miss.length) fail('Còn ' + miss.length + ' tiêu chí chưa tick.');
   }
   return S.submitTask(G, name, 'vesinh', ids);
@@ -113,7 +108,7 @@ export async function vsAdmImport(G, legacy) {
   const old = (await vsMap_(G)) || { zones: [] };
   for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
     if (cover[r + ',' + c]) continue;
-    const raw = val(lay, r, c).replace(/\s+/g, ' ').trim();
+    const raw = val(lay, r, c).replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();   // bỏ tên người trong ngoặc, sơ đồ chỉ ghi tên khu
     if (!raw || raw.length > 70 || /^[➡️⬅️⬆️⬇️→←↑↓\s]+$/.test(raw)) continue;
     const sp = span[r + ',' + c] || [1, 1], id = keyOf(raw);
     let z = byId[id];
