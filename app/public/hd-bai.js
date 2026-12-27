@@ -57,7 +57,7 @@
     { o: '[data-cc=gui]', t: 'Gửi báo cáo', d: 'Chọn đủ mọi việc thì nút này sáng lên. Gửi được từ 21:00, hạn 22:30.' }), { gio: '21:10', di: 'q_cca', tk: 'chot ca kho thu ngan ban giao' });
   T('dk', 'Việc định kỳ', 'Lau kính, kiểm kệ, làm theo lịch', g2, ['nv', 'pg'], 'check', 'violet', B(
     { o: '#tab-cv .vi5-m[data-b4=dk1]^', t: 'Mở việc', d: 'Tới lịch thì việc tự hiện trong danh sách, có giờ hạn.', b: 1 },
-    { o: '.sh.on .a3-btn^', t: 'Báo hoàn tất', d: 'Làm xong thì chụp ảnh rồi bấm nút này.', ms: 2500 }), { mo: 0, tk: 'lau kinh tong ve sinh' });
+    { o: '.sh.on .a3-btn^', t: 'Báo hoàn tất', d: 'Làm xong thì chụp ảnh rồi bấm nút này. Việc cần nhiều ảnh thì mỗi ảnh 1 nút, đủ ảnh là app tự gửi.', ms: 2500 }), { mo: 0, tk: 'lau kinh tong ve sinh' });
   T('nghi', 'Báo nghỉ đột xuất', 'Bận hoặc ốm trong ngày', g2, ['nv', 'pg'], 'ca', 'red', B(
     mo('ca', 'Lịch làm việc'),
     { o: '[data-a3g=ngh]', t: 'Báo nghỉ đột xuất', d: 'Bấm ô này khi hôm nay bạn không đi làm được.', b: 1 },
@@ -406,7 +406,8 @@
     { o: '[data-k=new]', t: 'Thêm việc', d: 'Bấm chữ Thêm việc bên phải mục Mẫu việc.', cho: '[data-k=new]', b: 1 },
     { o: '#dkN', t: 'Tên việc', d: 'Ghi ngắn, rõ việc phải làm.', cho: '#dkN', f: H => H.dien('#dkN', 'Lau quạt trần') },
     { o: '.sh.on .a3-chips@@Hằng tuần', t: 'Bao lâu 1 lần', d: 'Mỗi ngày, hằng tuần, hằng tháng hoặc 1 lần.' },
-    { o: '.sh.on .a3-chips@@Xoay vòng', t: 'Ai làm', d: 'Cả nhóm cùng làm, hoặc xoay vòng mỗi lần 1 người.' },
+    { o: '.sh.on .a3-chips@@Xoay vòng', t: 'Ai làm', d: 'Cả nhóm cùng làm, xoay vòng mỗi lần 1 người, hoặc cả nhóm nhận mà 1 bạn báo cáo là đủ.' },
+    { o: '.sh.on .a3-chips@@Chọn người', t: 'Nhóm nhận việc', d: 'Tất cả, nhân viên nam, nhân viên nữ, hoặc bấm Chọn người để chọn đúng từng bạn.' },
     { o: '#dkSave', t: 'Lưu', d: 'Tới ngày app tự giao, nhắc trước hạn và báo bạn ai chưa làm.' }), { di: 'dkq', mt: 'Việc định kỳ' });
 
   T('qlich', 'Lịch làm việc', 'Xem cả siêu thị, xếp PG', q7, ql, 'ca', 'violet', B(

@@ -19,6 +19,7 @@ const CFG_DEF = { nhac: true, autovp: true, vpTu: '2027-01-01' /* anh chốt 23/
 const LOI = ['Tác phong', 'Đồng phục', 'Điện thoại', 'Thái độ với khách', 'Vệ sinh khu', 'Đi trễ / về sớm', 'Khác'];
 const tr = v => (Math.round(v / 1e5) / 10).toLocaleString('vi-VN') + ' tr';
 const short = n => String(n || '').replace(/\s*\(.*\)$/, '');
+const gon = n => /\(\d+\)$/.test(n || '') ? n : short(n);   // trùng tên thì giữ đuôi số: Huy (118)
 
 /** 4.51: trang Hôm nay gọi ~15 mục, nhiều mục đọc lại cùng 1 câu (kv, nhân viên, lịch): trong 1 lần gọi, câu SELECT giống hệt chỉ hỏi D1 1 lần.
     Chỉ dùng cho đường chỉ đọc; mỗi nơi nhận bản sao riêng nên sửa kết quả không ảnh hưởng nơi khác. */
@@ -136,6 +137,7 @@ export function b4Routes(H) {
     }
     return false;
   }
+  const trongNhom = x => x.who === 'mot' && !x.people.length;   // cả nhóm OFF: không ai nhận, QL phải biết
   async function dkDay(env, d, staff) {
     const ts = (await dkList(env)).filter(t => t.on && dkDue(t, d));
     if (!ts.length) return [];
@@ -144,7 +146,7 @@ export function b4Routes(H) {
     const to = ts.some(t => t.nhom) ? ((await kvGet(env, 'cca_cfg')) || {}).nguoi || {} : {}, nhom = { nam: to.kho || [], nu: to.tn || [], nv: (to.kho || []).concat(to.tn || []) };   // nam / nữ = tổ Kho / Thu ngân của Cuối ca
     (await all(env, 'SELECT * FROM dk_do WHERE day=?', d)).forEach(r => { done[r.tid + '|' + r.name] = { at: r.at, note: r.note, files: JSON.parse(r.files || '[]') }; });
     return ts.map(t => {
-      const pool = (t.nhom && nhom[t.nhom] ? nhom[t.nhom] : t.pool && t.pool.length ? t.pool : staff).filter(n => staff.indexOf(n) >= 0).sort((a, b) => a.localeCompare(b, 'vi'));
+      const pool = (t.nhom && nhom[t.nhom] ? nhom[t.nhom] : t.nhom === 'chon' || t.pool && t.pool.length ? t.pool || [] : staff).filter(n => staff.indexOf(n) >= 0).sort((a, b) => a.localeCompare(b, 'vi'));
       const work = pool.filter(n => !day[n] || day[n].c === 'W');
       let ppl = t.who === 'all' ? pool : work;
       if (t.who === 'xoay' && work.length) {
@@ -161,7 +163,7 @@ export function b4Routes(H) {
         const l = Object.keys(done).filter(k => k.startsWith(t.id + '|')).map(k => Object.assign({ by: k.slice(String(t.id).length + 1) }, done[k])).sort((a, b) => a.at - b.at)[0];
         if (l) people.forEach(p => { p.done = l; });
       }
-      return { tid: t.id, name: t.name, dl: t.dl || '21:00', img: !!t.img, so: t.img ? t.so || 1 : 0, tc: t.tc || [], note: t.note || '', who: t.who, people };
+      return { tid: t.id, name: t.name, dl: t.dl || '21:00', img: !!t.img, so: t.img ? t.so || 1 : 0, anh: t.img ? t.anh || [] : [], tc: t.tc || [], note: t.note || '', who: t.who, people };
     });
   }
   const SEED = [
@@ -245,7 +247,7 @@ export function b4Routes(H) {
       if (miss.length) out.push({ k: 'late', key: l.key, dl: l.deadline, t: TNAME[l.key] + ' quá hạn', v: miss.length, sub: miss.map(x => short(x.name)).join(', '), names: miss.map(x => x.name), go: 'nh' });
     });
     const dk = await dkDay(env, t.date, cfg.staff);
-    dk.forEach(x => { if (t.min >= toMin_(x.dl)) { const m = x.people.filter(p => !p.done); if (m.length) out.push({ k: 'dk', t: x.name + (x.who === 'mot' ? ' chưa ai báo cáo' : ' chưa xong'), v: x.who === 'mot' ? 1 : m.length, sub: m.map(p => short(p.n)).join(', '), go: 'dk' }); } });
+    dk.forEach(x => { if (t.min >= toMin_(x.dl)) { const m = x.people.filter(p => !p.done); if (m.length || trongNhom(x)) out.push({ k: 'dk', t: x.name + (x.who === 'mot' ? ' chưa ai báo cáo' : ' chưa xong'), v: x.who === 'mot' ? 1 : m.length, sub: m.map(p => gon(p.n)).join(', ') || 'Không có bạn nào trong nhóm đi làm', go: 'dk' }); } });
     const q = await kvGet(env, 'b4_quy');
     if (q && q.date === t.date && q.bad && q.bad.length) out.push({ k: 'quy', t: 'Giữ tiền sau ca', v: q.bad.length, sub: q.bad.map(b => short(b.n) + ' ' + tr(b.amt)).join(', '), go: 'quy' });
     const don = await kvGet(env, 'cvql_don');
@@ -294,10 +296,15 @@ export function b4Routes(H) {
     const dk = await dkDay(env, t.date, cfg.staff);
     for (const x of dk) {
       const dl = toMin_(x.dl), left = x.people.filter(p => !p.done && !(x.who !== 'all' && p.off));
-      if (t.min >= 7 * 60 + 30) await once('dk0:' + x.tid, async () => { const ns = x.people.map(p => p.n); if (ns.length) await notify(env, { kind: 'dk', title: 'Hôm nay: ' + x.name, body: 'Hạn ' + x.dl + (x.who === 'mot' ? '. 1 bạn báo cáo, chụp ' + (x.so || 1) + ' ảnh là đủ.' : '. Mở app xem phần của bạn.'), url: '/#dk', admin: false, staff: ns, force: true, lap: 'dk:' + x.tid + ':' + t.date, moi: 1 }); });
+      if (t.min >= 7 * 60 + 30) await once('dk0:' + x.tid, async () => { const ns = x.people.map(p => p.n); if (ns.length) await notify(env, { kind: 'dk', title: 'Hôm nay: ' + x.name, body: 'Hạn ' + x.dl + (x.who === 'mot' ? '. 1 bạn báo cáo, chụp ' + (x.so || 1) + ' ảnh' + (x.anh.length ? ' (' + x.anh.join(', ').toLowerCase() + ')' : '') + ' là đủ.' : '. Mở app xem phần của bạn.'), url: '/#dk', admin: false, staff: ns, force: true, lap: 'dk:' + x.tid + ':' + t.date, moi: 1 }); });
       if (c.nhac && t.min >= dl - 30 && t.min < dl) await once('dk1:' + x.tid, async () => { if (left.length) await notify(env, { kind: 'nhac', title: 'Còn ' + (dl - t.min) + ' phút: ' + x.name, body: 'Hạn ' + x.dl + '.', url: '/#dk', admin: false, staff: left.map(p => p.n), force: true, lap: 'dk:' + x.tid + ':' + t.date }); });
-      if (c.nhac && t.min >= dl + 60) await once('dk3:' + x.tid, async () => { if (left.length) await toQL(env, { title: x.name + (x.who === 'mot' ? ': chưa ai báo cáo' : ': ' + left.length + ' NV chưa xong'), body: left.map(p => short(p.n)).join(', '), url: '/#dk' }); });
+      if (c.nhac && x.who !== 'mot' && t.min >= dl + 60) await once('dk3:' + x.tid, async () => { if (left.length) await toQL(env, { title: x.name + ': ' + left.length + ' NV chưa xong', body: left.map(p => short(p.n)).join(', '), url: '/#dk' }); });
     }
+    // việc chung cả nhóm cùng hạn (4 ô kính): gom 1 tin cho QL
+    for (const h of new Set(dk.filter(x => x.who === 'mot').map(x => x.dl))) if (c.nhac && t.min >= toMin_(h)) await once('dk3m:' + h, async () => {
+      const L = dk.filter(x => x.who === 'mot' && x.dl === h && (trongNhom(x) || x.people.some(p => !p.done)));
+      if (L.length) await toQL(env, { title: L.length > 1 ? L.length + ' việc định kỳ chưa ai báo cáo' : L[0].name + ': chưa ai báo cáo', body: L.map(x => (L.length > 1 ? x.name + ': ' : '') + (x.people.map(p => gon(p.n)).join(', ') || 'không có bạn nào trong nhóm đi làm')).join('\n'), url: '/#dk' });
+    });
     for (const x of (await rsDocs(env)).filter(y => y.date === t.date && !y.done && y.time)) {
       const m = toMin_(x.time);
       if (t.min >= m - 60 && t.min < m) await once('rs1:' + x.id, async () => {
@@ -414,7 +421,7 @@ export function b4Routes(H) {
     cfg.staff.forEach(n => { const x = r[n] || {}; if (x.nghi || x.mo) return; TASK_KEYS.forEach(k => { if (x.stk && k === 'vesinh') return; need++; const y = x[k]; if (y && toMin_(y.time) < toMin_(cfg.tasks[k].deadline) && !(y.missing && y.missing.length)) ok++; }); });
     if (need) L.push('Việc đúng hạn ' + ok + '/' + need);
     al.forEach(l => L.push(TNAME[l.key] + ' trễ: ' + l.names.map(x => short(x.name)).join(', ')));
-    dk.forEach(x => { const m = x.people.filter(p => !p.done); if (m.length) L.push(x.name + (x.who === 'mot' ? ' chưa ai báo cáo: ' : ' chưa xong: ') + m.map(p => short(p.n)).join(', ')); });
+    dk.forEach(x => { const m = x.people.filter(p => !p.done); if (m.length || trongNhom(x)) L.push(x.name + (x.who === 'mot' ? ' chưa ai báo cáo: ' : ' chưa xong: ') + (m.map(p => gon(p.n)).join(', ') || 'không có bạn nào trong nhóm đi làm')); });
     try { const pg = await PGS.overview(env); L.push('PG: ' + pg.don + ' đơn' + (pg.chua.length ? ' · chưa đơn: ' + pg.chua.map(short).join(', ') : '')); } catch (e) {}
     try { const nv = SNV ? await SNV._bc(env) : ''; if (nv) L.push(nv); } catch (e) { console.warn('bc snv', e && e.message); }
     try { const v = await trViec(env, t.date), w = {}, g = Object.keys(v.goi).filter(n => v.goi[n].some(h => h < now())); viecHan(v, t.date).forEach(x => { w[x[0]] = (w[x[0]] || 0) + 1; }); const k = Object.keys(w); if (k.length) L.push('Tờ rơi chưa phát xong: ' + k.map(n => short(n) + ' ' + w[n]).join(', ')); if (g.length) L.push('Khách tờ rơi quá 24 giờ chưa gọi: ' + g.map(n => short(n) + ' ' + v.goi[n].filter(h => h < now()).length).join(', ')); } catch (e) { console.warn('bc tr', e && e.message); }
@@ -498,14 +505,16 @@ export function b4Routes(H) {
     'GET /api/dk': async (env, req, url) => {
       const s = await session(env, req), d = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get('d') || '') ? url.searchParams.get('d') : nowInfo_().date;
       if (s.level >= 2) await dkSeed(env);
-      return { day: d, list: await dkDay(env, d), tpls: s.level >= 2 ? await dkList(env) : null, staff: s.level >= 2 ? await staffNames(env) : null };
+      return { day: d, list: await dkDay(env, d), tpls: s.level >= 2 ? await dkList(env) : null, staff: s.level >= 2 ? await (async () => { const ql = ((await kvGet(env, 'tk_ql')) || []).map(x => x.n); return (await staffNames(env)).filter(n => ql.indexOf(n) < 0); })() : null };
     },
     'POST /api/dk/save': async (env, req) => {
       await session(env, req, 2); const b = await body(req), d = b.d || {};
       const t = { name: clip(d.name, 60), cyc: ['d', 'w', 'm', 'once'].indexOf(d.cyc) >= 0 ? d.cyc : 'w', dow: (d.dow || []).map(Number).filter(x => x >= 1 && x <= 7),
-        dom: (d.dom || []).map(Number).filter(x => x >= 1 && x <= 31), date: clip(d.date, 10), who: ['xoay', 'ca', 'all', 'mot'].indexOf(d.who) >= 0 ? d.who : 'ca', nhom: ['nam', 'nu', 'nv'].indexOf(d.nhom) >= 0 ? d.nhom : '', so: Math.max(1, Math.min(10, d.so | 0 || 1)), tc: (d.tc || []).map(x => clip(x, 200)).filter(Boolean).slice(0, 12),
+        dom: (d.dom || []).map(Number).filter(x => x >= 1 && x <= 31), date: clip(d.date, 10), who: ['xoay', 'ca', 'all', 'mot'].indexOf(d.who) >= 0 ? d.who : 'ca', nhom: ['nam', 'nu', 'nv', 'chon'].indexOf(d.nhom) >= 0 ? d.nhom : '', so: Math.max(1, Math.min(10, d.so | 0 || 1)), anh: (d.anh || []).map(x => clip(x, 40).trim()).filter(Boolean).slice(0, 10), tc: (d.tc || []).map(x => clip(x, 200)).filter(Boolean).slice(0, 12),
         pool: (d.pool || []).map(String).slice(0, 60), parts: (d.parts || []).map(x => clip(x, 60)).filter(Boolean).slice(0, 40),
         dl: /^\d{2}:\d{2}$/.test(d.dl) ? d.dl : '21:00', img: !!d.img, note: clip(d.note, 300) };
+      if (t.anh.length) { t.so = t.anh.length; t.img = true; }
+      if (t.nhom === 'chon' && !t.pool.length) fail(400, 'Chưa chọn ai nhận việc.'); if (t.nhom !== 'chon') t.pool = [];
       if (!t.name) fail(400, 'Chưa nhập tên việc.');
       if (b.id) await env.DB.prepare('UPDATE dk SET d=?, on_=? WHERE id=?').bind(JSON.stringify(t), b.on ? 1 : 0, b.id).run();
       else await env.DB.prepare('INSERT INTO dk(d,on_,at) VALUES(?,?,?)').bind(JSON.stringify(t), b.on === false ? 0 : 1, now()).run();
