@@ -574,7 +574,7 @@ html[data-theme=dark] .ov-v.ok{background:rgba(34,197,94,.18);color:#4ADE80}html
 .cq-n{flex:none;min-width:86px;padding:0 10px 0 6px;display:flex;align-items:center;justify-content:flex-end;gap:4px;color:var(--a-ink);font-size:12px;font-weight:700}
 .cq-n b{font:800 24px/1 "Big Shoulders","Be Vietnam Pro",sans-serif}.cq-n .ic{width:16px;height:16px;flex:none;color:var(--a-mut);transition:transform .2s}.cq-n.mo .ic{transform:rotate(90deg)}.cq-n.k0{color:var(--a-mut)}
 .cq-ct{padding:2px 14px 10px;background:var(--a-bg)}.cq-d{padding:10px 0;font-size:12px;line-height:1.45;font-weight:600;color:var(--a-mut)}.cq-d+.cq-d{border-top:1px solid var(--a-line)}
-.cq-d b{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:14px;color:var(--a-ink)}.cq-d span{display:block;margin-top:2px}.cq-d em{font:700 12px/1 "Be Vietnam Pro",sans-serif;padding:4px 7px;border-radius:7px;background:var(--a-osoft);color:var(--a-or)}.cq-d em.ok{background:var(--a-gsoft);color:#15803D}html[data-theme=dark] .cq-d em.ok{color:#4ADE80}.cq-d.x b{color:var(--a-mut)}
+.cq-d b{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:14px;color:var(--a-ink)}.cq-d span{display:block;margin-top:2px}.cq-d em{font:700 12px/1 "Be Vietnam Pro",sans-serif;padding:4px 7px;border-radius:7px;background:var(--a-osoft);color:var(--a-or)}.cq-d em.ok{background:var(--a-gsoft);color:#15803D}html[data-theme=dark] .cq-d em.ok{color:#4ADE80}.cq-d em.mv{background:var(--a-line);color:var(--a-mut)}.cq-d.x b{color:var(--a-mut)}
 .a3-lk{font-size:13px;font-weight:800;color:var(--a-ink);text-decoration:underline}
 /* 3.10: một tông cho mọi màn — nút chính navy (tối: vàng kim chữ đậm), nút phụ trung tính, bỏ xanh dương sáng */
 :root:root:root{--a-blue:#0B1B3F;--a-blue2:#16295A;--a-bsoft:#EEF0F5;--blue:#0B1B3F;--blue-soft:#EEF0F5}
@@ -953,25 +953,29 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     const ph = a => { const m = [...String(a || '').normalize('NFC').matchAll(/(?:Phường|Xã|Đặc khu)\s+([^,(]+)/gi)].pop(); return m ? m[1].trim() : ''; };
     const pk = a => ph(a).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const gn = o => (o.ng ? o.ng.split('/').reverse().map(x => x.padStart(2, '0')).join('') : '0') + (o.gio || '99').padStart(5, '0');
+    /** Trạng thái đơn lấy ở cột Thời gian giao của trang Điều phối: ngắn thì giữ nguyên, dài thì rút gọn. mv = khách tự mang về (không phải đi giao) */
+    const mv = o => /tự mang/i.test(o.tt || '');
+    const tt = o => mv(o) ? 'KH mang về' : /^đã giao xong$/i.test(o.tt || '') || (!o.tt && o.x) ? 'Đã xong' : !o.tt ? 'Chưa giao' : o.tt.length <= 14 ? o.tt :
+      o.tt.replace(/khách hàng|\bkhách(?= )/gi, 'KH').replace(/nhân viên/gi, 'NV').replace(/điều phối/gi, 'ĐP').replace(/siêu thị/gi, 'ST').replace(/sản phẩm/gi, 'SP').replace(/không liên lạc được/gi, 'không gọi được').replace(/thời gian/gi, 'giờ').replace(/^./, c => c.toUpperCase());
     /** Đơn của từng bạn: bạn đang ca trước, rồi bạn ngoài ca đang có đơn; người ngoài siêu thị gom 1 dòng cuối. Bạn đã có đơn cùng phường với đơn đang chọn thì lên đầu */
     const nguoi = (D, V, list) => {
       const L = {}, them = (c, o) => L[c] = Object.assign(L[c] || { c, ds: [], o: 9e3 + Object.keys(L).length }, o);
       ((D && D.staff) || []).forEach((x, i) => them(x.code, { n: x.name || x.code, i: x.info || '', o: i, ca: 1 }));
       const chon = new Set(list.filter(o => st.sel.has(o.code)).map(o => pk(o.addr)).filter(Boolean)), la = [];
       ((V && V.list) || []).forEach(o => { const t = (V.ten || {})[o.nv]; if (!L[o.nv] && !t) return la.push(o); if (!L[o.nv]) them(o.nv, { n: t }); L[o.nv].ds.push(o); });
-      const R = Object.values(L); R.forEach(x => { x.cho = x.ds.filter(o => !o.x); x.xong = x.ds.length - x.cho.length; x.cung = x.cho.filter(o => chon.has(pk(o.addr))).length; });
-      if (la.length) R.push({ c: '', n: 'Người ngoài siêu thị', ds: la, cho: la.filter(o => !o.x), xong: la.filter(o => o.x).length, cung: 0, o: 1e6 });
+      const R = Object.values(L); R.forEach(x => { x.cho = x.ds.filter(o => !o.x); x.mv = x.ds.filter(o => o.x && mv(o)).length; x.xong = x.ds.length - x.cho.length - x.mv; x.cung = x.cho.filter(o => chon.has(pk(o.addr))).length; });
+      if (la.length) R.push({ c: '', n: 'Người ngoài siêu thị', ds: la, cho: la.filter(o => !o.x), mv: la.filter(o => o.x && mv(o)).length, xong: la.filter(o => o.x && !mv(o)).length, cung: 0, o: 1e6 });
       return R.sort((a, b) => (b.cung > 0) - (a.cung > 0) || b.cung - a.cung || a.o - b.o);
     };
     const nvHtml = (D, V, list) => {
       const R = nguoi(D, V, list); if (!R.length) return '';
       const theo = c => { const g = {}; c.forEach(o => { const p = ph(o.addr) || 'Chưa rõ phường'; g[p] = (g[p] || 0) + 1; }); return Object.keys(g).sort((a, b) => g[b] - g[a]).map(p => p + ' ' + g[p]).join(' · '); };
       return '<div class="ml">' + R.map(x => {
-        const mo = st.mo.has(x.c) && x.ds.length, on = x.c && st.nv === x.c, phu = [x.ca || !x.c ? '' : 'Ngoài ca', theo(x.cho), x.xong ? x.xong + ' đã xong' : ''].filter(Boolean).join(' · ') || (V ? x.i : 'Chưa có số đơn');
+        const mo = st.mo.has(x.c) && x.ds.length, on = x.c && st.nv === x.c, phu = [x.ca || !x.c ? '' : 'Ngoài ca', theo(x.cho), x.xong ? x.xong + ' đã xong' : '', x.mv ? x.mv + ' KH mang về' : ''].filter(Boolean).join(' · ') || (V ? x.i : 'Chưa có số đơn');
         const ten = '<b>' + esc(x.n) + (x.c ? '<i>' + esc(x.c) + '</i>' : '') + '</b>' + (x.cung ? '<em>Cùng phường</em>' : '') + '<small>' + esc(phu) + '</small>';
         return '<div class="cq-r' + (on ? ' on' : '') + '">' + (x.c && list.length ? '<button type="button" class="cq-p" data-cq="nv" data-c="' + esc(x.c) + '" aria-pressed="' + !!on + '"><span class="cq-ck">' + ic('check') + '</span><span>' + ten + '</span></button>' : '<div class="cq-p"><span>' + ten + '</span></div>') +
           (V ? '<button type="button" class="cq-n' + (x.cho.length ? '' : ' k0') + (mo ? ' mo' : '') + '" data-cq="xem" data-c="' + esc(x.c) + '" aria-expanded="' + !!mo + '" aria-label="' + esc('Xem ' + x.cho.length + ' đơn của ' + x.n) + '"' + (x.ds.length ? '' : ' disabled') + '><b>' + x.cho.length + '</b> đơn' + (x.ds.length ? ic('chev') : '') + '</button>' : '') + '</div>' +
-          (mo ? '<div class="cq-ct">' + x.ds.slice().sort((a, b) => a.x - b.x || gn(a).localeCompare(gn(b))).map(o => '<div class="cq-d' + (o.x ? ' x' : '') + '"><b>' + esc((o.gio || '--:--') + (o.ng ? ' ' + o.ng : '') + ' · ' + o.code) + '<em' + (o.x ? ' class="ok">Đã xong' : '>Chưa giao') + '</em></b>' + (o.addr || !o.x ? '<span>' + esc(o.addr || 'Chưa xem được địa chỉ') + '</span>' : '') + (o.kx ? '<span>Kho ' + esc(o.kx) + '</span>' : '') + (!x.c ? '<span>NV ' + esc(o.nv + (o.nn ? ' - ' + o.nn : '')) + '</span>' : '') + '</div>').join('') + '</div>' : '');
+          (mo ? '<div class="cq-ct">' + x.ds.slice().sort((a, b) => a.x - b.x || gn(a).localeCompare(gn(b))).map(o => '<div class="cq-d' + (o.x ? ' x' : '') + '"><b>' + esc((o.gio || '--:--') + (o.ng ? ' ' + o.ng : '') + ' · ' + o.code) + '<em' + (mv(o) ? ' class="mv"' : o.x ? ' class="ok"' : '') + '>' + esc(tt(o)) + '</em></b>' + (o.addr || !o.x ? '<span>' + esc(o.addr || 'Chưa xem được địa chỉ') + '</span>' : '') + (o.kx ? '<span>Kho ' + esc(o.kx) + '</span>' : '') + (!x.c ? '<span>NV ' + esc(o.nv + (o.nn ? ' - ' + o.nn : '')) + '</span>' : '') + '</div>').join('') + '</div>' : '');
       }).join('') + '</div>';
     };
     const draw = () => {

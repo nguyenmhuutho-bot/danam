@@ -132,7 +132,7 @@ export function cvqlRoutes(H) {
     /** Đơn từng NV đang có (mọi đơn đã gán của lượt quét) */
     'POST /api/cvql/nvdon': async (env, req) => {
       const b = await script(env, req);
-      const list = (Array.isArray(b.list) ? b.list : []).slice(0, 400).map(o => ({ code: clip(o.code, 40), nv: clip(o.nv, 12).replace(/\D/g, ''), nn: clip(o.nn, 60), gio: clip(o.gio, 10), ng: clip(o.ng, 8), kx: clip(o.kx, 60), addr: clip(o.addr, 200), x: o.x ? 1 : 0 })).filter(o => o.code && o.nv);
+      const list = (Array.isArray(b.list) ? b.list : []).slice(0, 400).map(o => ({ code: clip(o.code, 40), nv: clip(o.nv, 12).replace(/\D/g, ''), nn: clip(o.nn, 60), gio: clip(o.gio, 10), ng: clip(o.ng, 8), kx: clip(o.kx, 60), addr: clip(o.addr, 200), x: o.x ? 1 : 0, tt: clip(o.tt, 80) })).filter(o => o.code && o.nv);
       await kvSet(env, 'cvql_nv', { at: now(), list });
       return { ok: true };
     },
