@@ -42,7 +42,6 @@ const DS = {
     { id: 'k8', nh: 'Bảo hành', t: 'Kiểm tra JC, XCK', k: 1 },
     { id: 'k9', nh: 'Bảo hành', t: 'Jobcard không quá 24 giờ', g: 'Tạo bill chuyển', k: 1 },
     { id: 'k10', nh: 'Bảo hành', t: 'Upload hình máy cũ', g: 'Xong thì app báo quản lý duyệt', k: 1, q: 1 },
-    { id: 'k12', nh: 'Kho bãi', t: 'Dọn dẹp kho bãi', g: 'Trước 22 giờ, chụp rõ lối đi', a: 1, l: 'w:1,2,3,4', ai: 'kho' },
     { id: 'k13', nh: 'Kho bãi', t: 'Tắt laptop' }
   ],
   tn: [
