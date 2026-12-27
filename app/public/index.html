@@ -22,7 +22,7 @@ try { if (!localStorage.getItem('tok')) { document.documentElement.classList.add
 <script src="/ux-upload.js"></script>
 <script src="/tb.js?v=4.97.1"></script>
 <script src="/app3.js?v=4.98.2"></script>
-<script src="/vs-edit.js?v=4.99.0"></script>
+<script src="/vs-edit.js?v=4.99.1"></script>
 <script src="/viec.js?v=4.98.0"></script>
 <script src="/tim.js?v=4.98.0"></script>
 <script src="/copyhinh.js?v=4.98.0"></script>
@@ -1359,7 +1359,7 @@ function renderVsTab() {
   const ql = !!(window.ME && ME.level >= 2), mine = vsMine(S.me), i5 = (c, t) => '<span><i style="background:' + c + '"></i>' + t + '</span>';
   let h = '<div class="card"><div class="card-h h-teal"><span class="ttl">Sơ đồ vệ sinh</span><span class="meta">cập nhật ' + esc(d.at || '') + (ql ? ' · <a href="javascript:vsEdit()" style="color:inherit;text-decoration:underline">Sửa</a>' : '') + '</span></div><div class="card-b">' +
     (mine.length ? '<div class="vs-my"><b>Khu của bạn</b>' + mine.map(x => '<button type="button" class="vs-mc' + (x.id === S.vsSel ? ' on' : '') + '" data-act="vsZone" data-z="' + esc(x.id) + '">' + esc(x.name) + '</button>').join('') + '</div>'
-      : '<div class="vs-lg">' + i5('var(--green-soft)', 'Đã vệ sinh') + i5('#fff', 'Chưa vệ sinh') + i5('var(--amber-soft)', 'Người phụ trách nghỉ') + i5('#F1F5F9', 'Khu chung') + '</div>') +
+      : '<div class="vs-lg">' + i5('var(--green-soft)', 'Đã vệ sinh') + i5('#fff', 'Chưa vệ sinh') + i5('var(--amber-soft)', 'Người phụ trách nghỉ') + i5('#F1F5F9', 'Chưa có người') + '</div>') +
     '<div class="vs-wrap">' + vsGridHtml({ sel: S.vsSel }) + '</div>';
   if (z) {
     const ps = z.persons || [];
@@ -1375,8 +1375,8 @@ function renderVsTab() {
     const sf = (S.state && S.state.staff) || [], order = sf.concat(Object.keys(by).filter(n => sf.indexOf(n) < 0)), free = d.zones.filter(x => !(x.persons || []).length);
     const tag = x => '<button type="button" class="vs-tag' + (x.id === S.vsSel ? ' on' : '') + '" data-act="vsZone" data-z="' + esc(x.id) + '">' + esc(x.name) + '</button>';
     h += '<div class="card"><div class="card-h h-navy"><span class="ttl">Phân công vệ sinh</span><span class="meta">' + Object.keys(by).length + ' người</span></div><div class="card-b">' +
-      order.map(n => '<div class="vs-pr"><b>' + esc(n) + '</b><span class="zs">' + (by[n] ? by[n].map(tag).join('') : '<span class="hint">Chưa có khu</span>') + '</span><span class="st" title="Hôm nay">' + vsStat(n) + '</span></div>').join('') +
-      (free.length ? '<div class="vs-pr"><b style="color:var(--muted)">Khu chung</b><span class="zs">' + free.map(tag).join('') + '</span></div>' : '') + '</div></div>';
+      order.slice().sort((a, b) => !!by[a] - !!by[b]).map(n => '<div class="vs-pr' + (by[n] ? '' : ' no') + '"><b>' + esc(n) + '</b><span class="zs">' + (by[n] ? by[n].map(tag).join('') : '<b style="color:#B3261E;font-size:12.5px">Chưa có khu</b>') + '</span><span class="st" title="Hôm nay">' + vsStat(n) + '</span></div>').join('') +
+      (free.length ? '<div class="vs-pr"><b style="color:#B3261E">Khu chưa có người</b><span class="zs">' + free.map(tag).join('') + '</span></div>' : '') + '</div></div>';
   }
   el.innerHTML = h;
 }

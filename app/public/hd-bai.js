@@ -378,8 +378,8 @@
     mq('vs', 'Vệ sinh'),
     { o: '[data-a3=nhac1]^', t: 'Nhắc người chưa làm', d: 'Bấm Nhắc từng người, hoặc nhắc cả nhóm ở cuối danh sách.', cho: '[data-a3=nhac1]', b: H => H.dongBang(0) },
     ...mcf('vsed', 'Sơ đồ vệ sinh', 'Muốn đổi khu, đổi người phụ trách thì vào đây.'),
-    { o: ['[data-a=new]', '[data-a=size]'], t: 'Thêm khu', d: 'Bấm Thêm khu, chạm ô đầu và ô cuối trên sơ đồ, rồi chọn người.', cho: '[data-a=new]' },
-    { o: '[data-a=save]', t: 'Lưu', d: 'Sửa xong phải bấm Lưu thì nhân viên mới thấy.' }), { di: 'vs', mt: 'Vệ sinh' });
+    { o: ['[data-a=new]', '[data-a=size]'], t: 'Thêm khu', d: 'Bấm Thêm khu, chạm ô đầu và ô cuối trên sơ đồ, rồi chọn người. Khu xanh là đã có người, khu đỏ là chưa.', cho: '[data-a=new]' },
+    { o: '[data-a=save]', t: 'Lưu', d: 'Chọn người thì app tự lưu. Sửa tiêu chí, cỡ lưới thì bấm Lưu.' }), { di: 'vs', mt: 'Vệ sinh' });
   T('qdk', 'Đặt việc định kỳ', 'Lau kính, kiểm kệ theo lịch', g4, ql, 'check', 'violet', B(
     mq('dkq', 'Việc định kỳ'),
     { o: '[data-k=new]', t: 'Thêm việc', d: 'Bấm chữ Thêm việc bên phải mục Mẫu việc.', cho: '[data-k=new]', b: 1 },
