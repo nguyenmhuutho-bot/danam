@@ -1,4 +1,5 @@
 // Bản 3.0: Thông báo (Đã xem / Hoàn tất, khẩn, hẹn giờ, mẫu tin, gửi theo ca), Giao việc, Góp ý, Ca làm việc, chuỗi ngày.
+import { lapGhi } from './lap.js';
 import { gomInbox } from './gomtin.js';
 import { Ctx, nowInfo_, addDays_, noAccent, TASK_KEYS } from './gas/core.js';
 import { getConfig_, chuaMo_ } from './gas/staff.js';
@@ -206,7 +207,7 @@ export function v3Routes(H) {
     /** {id, seen?:1, done?:1, undo?:1, img?:dataURL} */
     'POST /api/nstat': async (env, req) => {
       const s = await session(env, req), b = await body(req), who = whoOf(s), id = Number(b.id) || 0;
-      const n = await env.DB.prepare('SELECT id,need_img,kind FROM notifs WHERE id=?').bind(id).first();
+      const n = await env.DB.prepare('SELECT id,need_img,kind,lap FROM notifs WHERE id=?').bind(id).first();
       if (!n) fail(404, 'Tin đã bị xoá.');
       let files = null;
       if (b.done && b.img) files = JSON.stringify([await saveImg(env, b.img, 'viec_' + id + '_' + noAccent(who).replace(/\W+/g, ''))]);
@@ -216,6 +217,7 @@ export function v3Routes(H) {
       await env.DB.prepare('INSERT INTO nstat(nid,who,seen,done,files) VALUES(?,?,?,?,?) ON CONFLICT(nid,who) DO UPDATE SET ' +
         'seen=COALESCE(nstat.seen,excluded.seen), done=CASE WHEN ? THEN NULL WHEN excluded.done IS NOT NULL THEN excluded.done ELSE nstat.done END, files=COALESCE(excluded.files,nstat.files)')
         .bind(id, who, t, b.done ? t : null, files, b.undo ? 1 : 0).run();
+      if (n.lap && who !== '@admin' && (b.done || b.undo)) await lapGhi(env.DB, n.lap, who, b.undo);   // các lượt nhắc sau của việc này bỏ qua bạn đó
       return { ok: true, unread: await H.unreadOf(env, s) };
     },
     /** Chi tiết ai đã xem / hoàn tất 1 tin (ADMIN hoặc người gửi) */

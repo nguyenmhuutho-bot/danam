@@ -190,12 +190,12 @@ export function pcRoutes(H) {
     if (t.min < 7 * 60) return;
     let sent = await kvGet(env, 'pc_sent'); if (!sent || sent.date !== t.date) sent = { date: t.date, keys: [] };
     const once = async (k, fn) => { if (sent.keys.indexOf(k) >= 0) return; sent.keys.push(k); await kvSet(env, 'pc_sent', sent); await fn(); };
-    const push = (x, title, body) => notify(env, { kind: 'lich', title, body, url: '/#chotca=' + BANG[x.k], admin: false, staff: [x.n], force: true });
+    const push = (x, title, body, nay) => notify(env, { kind: 'lich', title, body, url: '/#chotca=' + BANG[x.k], admin: false, staff: [x.n], force: true, lap: nay ? 'cca:' + BANG[x.k] + ':' + t.date : '', moi: 1 });
     if (t.min <= 10 * 60) await once('am', async () => {
       const L = (await teamToday(env, t.date)).items;
       for (const x of L) {
-        if (x.k === 'mxh') await push(x, 'Hôm nay bạn là Leader ngày', 'Xử lý mail BCNB, trả lời hết khách Facebook, Zalo, truyền thông MXH. Tick và gửi ở Cuối ca trước ' + x.dl + '.');
-        else await push(x, 'Hôm nay bạn là Leader hình ảnh', 'Chụp 5 khu siêu thị, nhắc chỗ sai 8NTTT, xem ảnh team nộp đã đạt chưa. Gửi ở Cuối ca trước ' + x.dl + (x.alone ? ', hôm nay bạn làm 1 mình.' : x.partner ? ', làm chung với ' + x.partner + '.' : '.'));
+        if (x.k === 'mxh') await push(x, 'Hôm nay bạn là Leader ngày', 'Xử lý mail BCNB, trả lời hết khách Facebook, Zalo, truyền thông MXH. Tick và gửi ở Cuối ca trước ' + x.dl + '.', true);
+        else await push(x, 'Hôm nay bạn là Leader hình ảnh', 'Chụp 5 khu siêu thị, nhắc chỗ sai 8NTTT, xem ảnh team nộp đã đạt chưa. Gửi ở Cuối ca trước ' + x.dl + (x.alone ? ', hôm nay bạn làm 1 mình.' : x.partner ? ', làm chung với ' + x.partner + '.' : '.'), true);
       }
     });
     if (t.min >= 20 * 60 && t.min <= 22 * 60) await once('tmr', async () => {

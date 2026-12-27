@@ -2,6 +2,7 @@
 // Bảng D1 pbh (migration 0025). Tên + SĐT người tư vấn dùng chung kv bg_nv với Báo giá. PG không dùng. Link /#pbh=<id> (không dùng #bh: đó là Bán hàng PG).
 // Ảnh gửi khách chỉ ghi NGÀY MUA + bảo hành mấy năm, KHÔNG ghi ngày hết hạn (anh chốt 26/12, tránh sai số phát sinh khiếu nại); bỏ bước chốt ngày xuất. Cột xuat, cx không còn dùng (phiếu mới: xuat = ngày mua, cx = 1).
 // Không lưu ảnh phiếu. KHÔNG gửi tên, SĐT khách cho Gemini: ảnh nhận được đã che sẵn.
+import { lapDa } from './lap.js';
 import { nowInfo_, addDays_ } from './gas/core.js';
 import { rosterRange } from './roster.js';
 import { dmxSearch, modelCode, strip, UA } from './chatai.js';
@@ -67,14 +68,16 @@ export function pbhRoutes(H) {
   /** 1 tin mỗi người mỗi ngày làm: khách sắp hết 30 ngày đầu (đổi mới 1-1) cần hỏi thăm */
   async function cron(env) {
     const t = nowInfo_(); if (t.min < 540 || t.min >= 1230) return;
-    const R = await all(env, "SELECT id,nv,ten,sdt,sp,ngay FROM pbh WHERE hoi>'' AND hoi<=?1 AND st='mo' AND nhac<?1 AND gui>0 AND nhan<2 ORDER BY hoi LIMIT 200", t.date); if (!R.length) return;
+    const R = await all(env, "SELECT id,nv,ten,sdt,sp,ngay,hoi FROM pbh WHERE hoi>'' AND hoi<=?1 AND st='mo' AND nhac<?1 AND gui>0 AND nhan<2 ORDER BY hoi LIMIT 200", t.date); if (!R.length) return;
     const het = R.filter(g => addDays_(g.ngay, DAU) < t.date); if (het.length) await env.DB.batch(het.map(g => env.DB.prepare("UPDATE pbh SET hoi='' WHERE id=?").bind(g.id)));
     const Q = (await rosterRange(env, t.date, t.date).catch(() => ({})))[t.date] || {}, M = {}, co = new Set((await staffNames(env)).concat(ADMIN_SHOW)); R.filter(g => !het.includes(g)).forEach(g => (M[g.nv] = M[g.nv] || []).push(g));
+    const khoa = g => 'pbh:' + g.id + ':' + g.hoi, da = await lapDa(env.DB, R.map(khoa));   // bạn đã bấm Hoàn tất tin nhắc khách nào thì thôi nhắc khách đó
     for (const n of Object.keys(M)) {
       const c = Q[n]; if (!co.has(n) || c && c.c !== 'W') continue; if (t.min < Math.max(540, c && c.ranges && c.ranges.length ? Math.min(...c.ranges.map(x => x[0])) + 45 : 540)) continue;
-      const L = M[n], ad = n === ADMIN_SHOW, dm = x => x.slice(8) + '/' + x.slice(5, 7);
-      await env.DB.batch(L.map(g => env.DB.prepare('UPDATE pbh SET nhac=?, nhan=nhan+1 WHERE id=?').bind(t.date, g.id)));
-      await notify(env, { kind: 'pbh', title: L.length === 1 ? 'Hỏi thăm khách: ' + L[0].ten : 'Hỏi thăm ' + L.length + ' khách sắp hết 30 ngày đổi mới', body: L.slice(0, 5).map(g => g.ten + ' ' + g.sdt + ' · ' + ((js(g.sp, [])[0] || {}).ten || '').slice(0, 40) + ', mua ' + dm(g.ngay) + ', sắp hết 30 ngày đổi mới').join('\n') + (L.length > 5 ? '\nvà ' + (L.length - 5) + ' khách nữa' : ''), url: '/#pbh' + (L.length === 1 ? '=' + L[0].id : ''), admin: ad, staff: ad ? [] : [n], force: true, replace: true });
+      const L = M[n].filter(g => !da.has(n + '|' + khoa(g))), ad = n === ADMIN_SHOW, dm = x => x.slice(8) + '/' + x.slice(5, 7);
+      await env.DB.batch(M[n].map(g => env.DB.prepare('UPDATE pbh SET nhac=?, nhan=nhan+1 WHERE id=?').bind(t.date, g.id)));
+      if (!L.length) continue;
+      await notify(env, { kind: 'pbh', lap: L.map(khoa), title: L.length === 1 ? 'Hỏi thăm khách: ' + L[0].ten : 'Hỏi thăm ' + L.length + ' khách sắp hết 30 ngày đổi mới', body: L.slice(0, 5).map(g => g.ten + ' ' + g.sdt + ' · ' + ((js(g.sp, [])[0] || {}).ten || '').slice(0, 40) + ', mua ' + dm(g.ngay) + ', sắp hết 30 ngày đổi mới').join('\n') + (L.length > 5 ? '\nvà ' + (L.length - 5) + ' khách nữa' : ''), url: '/#pbh' + (L.length === 1 ? '=' + L[0].id : ''), admin: ad, staff: ad ? [] : [n], force: true, replace: true });
     }
   }
   async function mini(env, s) {

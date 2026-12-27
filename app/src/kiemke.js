@@ -81,9 +81,9 @@ export function kkRoutes(H) {
   async function qua(env) {
     return all(env, "SELECT c.nv, COUNT(*) n FROM kk_ky k JOIN kk_chia c ON c.ky=k.id WHERE k.dong=0 AND k.han<? AND c.xong=0 GROUP BY c.nv ORDER BY n DESC", now());
   }
-  async function sendNhac(env, k, who, title) {
+  async function sendNhac(env, k, who, title, tu) {   // tu = máy tự nhắc: bỏ bạn đã bấm Hoàn tất
     const L = (await all(env, "SELECT nv, COUNT(*) n, SUM(xong=0) c FROM kk_chia WHERE ky=? AND nv!='' GROUP BY nv", k.id)).filter(x => x.c && (!who || who.indexOf(x.nv) >= 0));
-    for (const x of L) await notify(env, { kind: 'kk', title: title(x), body: 'Hạn chót ' + gio(k.han) + '. Kiểm xong nhóm nào thì vào app xác nhận nhóm đó.', url: '/#kk', admin: false, staff: [x.nv], force: true });
+    for (const x of L) await notify(env, { kind: 'kk', title: title(x), body: 'Hạn chót ' + gio(k.han) + '. Kiểm xong nhóm nào thì vào app xác nhận nhóm đó.', url: '/#kk', admin: false, staff: [x.nv], force: true, lap: tu ? 'kk:' + k.id : '' });
     return L.map(x => x.nv);
   }
 
@@ -97,19 +97,19 @@ export function kkRoutes(H) {
       if (day && k.sua && now() - k.sua > 3 * 60000) {   // chờ QL chia xong (3 phút không sửa) rồi mới báo, mỗi người 1 tin
         const L = await all(env, "SELECT nv, COUNT(*) n, SUM(bao!=nv) m FROM kk_chia WHERE ky=? AND nv!='' AND xong=0 GROUP BY nv HAVING m>0", k.id);
         await env.DB.batch([env.DB.prepare("UPDATE kk_chia SET bao=nv WHERE ky=? AND bao!=nv").bind(k.id), env.DB.prepare('UPDATE kk_ky SET sua=0 WHERE id=? AND sua=?').bind(k.id, k.sua)]);
-        for (const x of L) await notify(env, { kind: 'kk', title: 'Kiểm kê: bạn có ' + x.n + ' nhóm hàng', body: (x.m < x.n ? 'Thêm ' + x.m + ' nhóm mới. ' : '') + 'Hạn chót ' + gio(k.han) + '. Mở app xem danh sách.', url: '/#kk', admin: false, staff: [x.nv], force: true });
+        for (const x of L) await notify(env, { kind: 'kk', title: 'Kiểm kê: bạn có ' + x.n + ' nhóm hàng', body: (x.m < x.n ? 'Thêm ' + x.m + ' nhóm mới. ' : '') + 'Hạn chót ' + gio(k.han) + '. Mở app xem danh sách.', url: '/#kk', admin: false, staff: [x.nv], force: true, lap: 'kk:' + k.id, moi: 1 });
         moi = L.map(x => x.nv);
       }
       if (day && left > 0 && left <= 2 * 3600e3 && k.nhac !== k.han) {
         await env.DB.prepare('UPDATE kk_ky SET nhac=han WHERE id=?').bind(k.id).run();
         const who = (await all(env, "SELECT DISTINCT nv FROM kk_chia WHERE ky=? AND nv!='' AND xong=0", k.id)).map(x => x.nv).filter(n => moi.indexOf(n) < 0);
-        if (who.length) await sendNhac(env, k, who, x => 'Kiểm kê sắp tới hạn: còn ' + x.c + '/' + x.n + ' nhóm');
+        if (who.length) await sendNhac(env, k, who, x => 'Kiểm kê sắp tới hạn: còn ' + x.c + '/' + x.n + ' nhóm', true);
       }
       if (day && left <= 0 && k.tre !== k.han) {
         await env.DB.prepare('UPDATE kk_ky SET tre=han WHERE id=?').bind(k.id).run();
         const r = await all(env, 'SELECT nv, COUNT(*) n FROM kk_chia WHERE ky=? AND xong=0 GROUP BY nv ORDER BY n DESC', k.id), n = r.reduce((a, x) => a + x.n, 0);
         if (n) {
-          await sendNhac(env, k, null, x => 'Kiểm kê quá hạn: còn ' + x.c + '/' + x.n + ' nhóm');
+          await sendNhac(env, k, null, x => 'Kiểm kê quá hạn: còn ' + x.c + '/' + x.n + ' nhóm', true);
           await toQL(env, { title: 'Kiểm kê quá hạn: còn ' + n + ' nhóm', body: r.map(x => (x.nv ? short(x.nv) : 'Chưa chia') + ' ' + x.n).join(', '), url: '/#kk' });
         }
       }

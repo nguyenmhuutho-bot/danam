@@ -283,7 +283,7 @@ export function b4Routes(H) {
       const dl = toMin_(cfg.tasks[k].deadline), op = toMin_(cfg.tasks[k].open);
       if (t.min >= dl - 30 && t.min < dl && t.min >= op) await once('n1:' + k, async () => {
         const r = await R(), ns = working(r, k).filter(n => !(r[n] || {})[k]);
-        if (ns.length) await notify(env, { kind: 'nhac', title: 'Còn ' + (dl - t.min) + ' phút: ' + TNAME[k], body: 'Hạn ' + cfg.tasks[k].deadline + '. Nộp ngay trong app.', url: '/', admin: false, staff: ns, force: true });
+        if (ns.length) await notify(env, { kind: 'nhac', title: 'Còn ' + (dl - t.min) + ' phút: ' + TNAME[k], body: 'Hạn ' + cfg.tasks[k].deadline + '. Nộp ngay trong app.', url: '/', admin: false, staff: ns, force: true, lap: 'cv:' + k + ':' + t.date });
       });
       if (t.min >= dl + 60 && t.min < dl + 120) await once('n3:' + k, async () => {
         const r = await R(), ns = working(r, k).filter(n => !(r[n] || {})[k]);
@@ -294,8 +294,8 @@ export function b4Routes(H) {
     const dk = await dkDay(env, t.date, cfg.staff);
     for (const x of dk) {
       const dl = toMin_(x.dl), left = x.people.filter(p => !p.done && !(x.who !== 'all' && p.off));
-      if (t.min >= 7 * 60 + 30) await once('dk0:' + x.tid, async () => { const ns = x.people.map(p => p.n); if (ns.length) await notify(env, { kind: 'dk', title: 'Hôm nay: ' + x.name, body: 'Hạn ' + x.dl + (x.who === 'mot' ? '. 1 bạn báo cáo, chụp ' + (x.so || 1) + ' ảnh là đủ.' : '. Mở app xem phần của bạn.'), url: '/#dk', admin: false, staff: ns, force: true }); });
-      if (c.nhac && t.min >= dl - 30 && t.min < dl) await once('dk1:' + x.tid, async () => { if (left.length) await notify(env, { kind: 'nhac', title: 'Còn ' + (dl - t.min) + ' phút: ' + x.name, body: 'Hạn ' + x.dl + '.', url: '/#dk', admin: false, staff: left.map(p => p.n), force: true }); });
+      if (t.min >= 7 * 60 + 30) await once('dk0:' + x.tid, async () => { const ns = x.people.map(p => p.n); if (ns.length) await notify(env, { kind: 'dk', title: 'Hôm nay: ' + x.name, body: 'Hạn ' + x.dl + (x.who === 'mot' ? '. 1 bạn báo cáo, chụp ' + (x.so || 1) + ' ảnh là đủ.' : '. Mở app xem phần của bạn.'), url: '/#dk', admin: false, staff: ns, force: true, lap: 'dk:' + x.tid + ':' + t.date, moi: 1 }); });
+      if (c.nhac && t.min >= dl - 30 && t.min < dl) await once('dk1:' + x.tid, async () => { if (left.length) await notify(env, { kind: 'nhac', title: 'Còn ' + (dl - t.min) + ' phút: ' + x.name, body: 'Hạn ' + x.dl + '.', url: '/#dk', admin: false, staff: left.map(p => p.n), force: true, lap: 'dk:' + x.tid + ':' + t.date }); });
       if (c.nhac && t.min >= dl + 60) await once('dk3:' + x.tid, async () => { if (left.length) await toQL(env, { title: x.name + (x.who === 'mot' ? ': chưa ai báo cáo' : ': ' + left.length + ' NV chưa xong'), body: left.map(p => short(p.n)).join(', '), url: '/#dk' }); });
     }
     for (const x of (await rsDocs(env)).filter(y => y.date === t.date && !y.done && y.time)) {

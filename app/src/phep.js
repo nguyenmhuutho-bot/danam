@@ -179,7 +179,7 @@ export function phepRoutes({ session, body, kvGet, kvSet, notify, staffNames, fa
     await moc('quet', K.d0, 7, 12, async () => { await kvSet(env, 'phep_q', { th: K.th, cho: (await nguoi(env, K)).map(p => p.u), hong: 0, at: n }); });
     const nhac = async (gio, cuoi) => {
       const P = await nguoi(env, K), S = await so(env, K.th), co = new Set((await all(env, "SELECT DISTINCT u FROM phep WHERE th=? AND st NOT IN ('huy','tc')", K.th)).map(r => r.u)), L = P.filter(p => p.g === 'ai' && p.app && !co.has(p.u) && (S[p.u] || {}).n !== 0).map(p => p.app);
-      if (L.length) await notify(env, { kind: 'lich', title: cuoi ? 'Lần nhắc cuối: đăng ký phép tháng ' + (+K.th.slice(5)) : 'Đăng ký phép tháng ' + (+K.th.slice(5)), body: 'Bạn chưa đăng ký phép. Khoá lúc 08:00 ngày ' + dm(K.dk) + '. Bấm để chọn ngày.', staff: L, admin: false, force: true, url: '/#phep' });
+      if (L.length) await notify(env, { kind: 'lich', title: cuoi ? 'Lần nhắc cuối: đăng ký phép tháng ' + (+K.th.slice(5)) : 'Đăng ký phép tháng ' + (+K.th.slice(5)), body: 'Bạn chưa đăng ký phép. Khoá lúc 08:00 ngày ' + dm(K.dk) + '. Bấm để chọn ngày.', staff: L, admin: false, force: true, url: '/#phep', lap: 'phep:' + K.th });
     };
     await moc('n12', K.d0, 12, 14, () => nhac()); await moc('n15', K.d0, 15, 17, () => nhac()); await moc('n18', K.d0, 18, 20, () => nhac()); await moc('n22', K.d1, 22, 24, () => nhac(22, true));
     const dem = async () => Object.fromEntries((await all(env, 'SELECT st,COUNT(*) n FROM phep WHERE th=? GROUP BY st', K.th)).map(r => [r.st, r.n]));

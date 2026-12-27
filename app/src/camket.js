@@ -68,7 +68,7 @@ export function ckRoutes(H) {
   const cfgOf = async env => Object.assign({}, DEF, (await kvGet(env, 'ck_cfg')) || {});
   const row = r => r && Object.assign({}, r, { goi: js(r.goi, {}), mon: js(r.mon, []), viec: js(r.viec, []), kq: js(r.kq, {}) });
   const log = (o, s) => (o.ls ? o.ls + '\n' : '') + vn(now()).slice(11, 16) + ' ' + dm(vn(now())) + ' ' + s;
-  const bao = (env, n, title, b, id) => notify(env, { kind: 'ck', title, body: b || '', url: '/#camket' + (id ? '=' + id : ''), admin: false, staff: [n], force: true });
+  const bao = (env, n, title, b, id, o) => notify(env, { ...o, kind: 'ck', title, body: b || '', url: '/#camket' + (id ? '=' + id : ''), admin: false, staff: [n], force: true });
   const baoQL = (env, title, b, id) => toQL(env, { kind: 'ck', title, body: b || '', url: '/#camket' + (id ? '=' + id : '') });
   async function lich(env, a, b) { const R = await rosterRange(env, a, b).catch(() => ({})); return (n, d) => (R[d] || {})[n] || null; }
 
@@ -175,7 +175,7 @@ export function ckRoutes(H) {
       const han = hanGui(K, d => C.ca(x.nv, d), now()), st = han ? 'cho' : 'mien';
       const r = await run(env, 'INSERT OR IGNORE INTO ck(ky,nv,ma,den,yeu,goi,han,st,ls) VALUES(?,?,?,?,?,?,?,?,?)', K.ky, x.nv, x.ma, K.den, x.yeu, JSON.stringify(x.goi), han, st, log({}, han ? 'Mở kỳ' : 'Miễn: nghỉ hết kỳ'));
       if (!r.meta.changes || !han) continue; ten.push(short(x.nv));
-      await bao(env, x.nv, 'Cam kết ' + kyT(K), 'Gửi trước ' + vn(han).slice(11, 16) + (vn(han).slice(0, 10) === t.date ? ' hôm nay' : ' ' + thu(vn(han).slice(0, 10))) + '. Quá giờ thì app chốt mức thấp nhất và tính lỗi không gửi.');
+      await bao(env, x.nv, 'Cam kết ' + kyT(K), 'Gửi trước ' + vn(han).slice(11, 16) + (vn(han).slice(0, 10) === t.date ? ' hôm nay' : ' ' + thu(vn(han).slice(0, 10))) + '. Quá giờ thì app chốt mức thấp nhất và tính lỗi không gửi.', '', { lap: 'ck:' + K.ky, moi: 1 });
     }
     if (ten.length) await baoQL(env, 'Cam kết ' + kyT(K) + ': ' + ten.length + ' bạn', ten.join(', '));
   }
@@ -229,7 +229,7 @@ export function ckRoutes(H) {
     // hạn gửi
     for (const r of (await all(env, "SELECT * FROM ck WHERE st='cho' AND ky<=?", t.date)).map(row)) {
       const kt = kyT(r), g = vn(r.han).slice(11, 16);
-      if (now() < r.han) { if (now() > r.han - 3600e3) await once('n1:' + r.nv, () => bao(env, r.nv, 'Còn dưới 1 giờ gửi cam kết', 'Cam kết ' + kt + ', hạn ' + g + '.')); continue; }
+      if (now() < r.han) { if (now() > r.han - 3600e3) await once('n1:' + r.nv, () => bao(env, r.nv, 'Còn dưới 1 giờ gửi cam kết', 'Cam kết ' + kt + ', hạn ' + g + '.', '', { lap: 'ck:' + r.ky })); continue; }
       if (t.date > r.den) { await run(env, "UPDATE ck SET st='mien' WHERE ky=? AND nv=? AND st=?", r.ky, r.nv, r.st); continue; }
       const dt = r.yeu === 'td' ? null : r.goi.dt.min, mon = r.yeu === 'dt' ? [] : r.goi.mon.slice(0, 2).map(m => ({ t: m.t, n: m.n, sl: m.sl, so: m.min }));
       const u = await run(env, "UPDATE ck SET st='gui', dt=?, mon=?, at=?, auto=1, ls=? WHERE ky=? AND nv=? AND st=?", dt, JSON.stringify(mon), now(), log(r, 'Quá hạn ' + g + ', app chốt mức thấp nhất'), r.ky, r.nv, r.st); if (!u.meta.changes) continue;

@@ -1,6 +1,7 @@
 // Báo giá gửi khách (4.45.0): NV + quản lý lập, PDF dựng ngay trên máy (public/baogia.js + bgpdf.js), sửa lại được khi khách cần thêm món, nhắc gọi lại khách.
 // Bảng D1 (migration 0024): bg, bg_ban (các bản đã gửi trước khi sửa). kv: bg_cfg (công ty, tài khoản nhận tiền), bg_vt_web (giá vật tư tự đồng bộ theo trang ĐMX mỗi sáng), bg_vt (bảng quản lý sửa tay: có thì dùng thay bảng web), bg_nv (tên + SĐT in trên báo giá).
 // Giá do người lập nhập tay, máy không tự lấy giá. PG không dùng. Không cần duyệt.
+import { lapDa } from './lap.js';
 import { nowInfo_, addDays_ } from './gas/core.js';
 import { rosterRange } from './roster.js';
 import { VT_DEF, VT_WEB, VT_NGAY } from './vattu.js';
@@ -75,14 +76,16 @@ export function bgRoutes(H) {
     const t = nowInfo_();
     if (t.min >= 390 && t.min < 1320) { const w = await webOf(env); if (now() - (w.at || 0) > 20 * 3600e3 && now() - (w.thu || 0) > 3600e3) await dongBoVt(env); }   // mỗi sáng 1 lần, lỗi thì 1 giờ sau thử lại
     if (t.min < 480 || t.min >= 1230) return;
-    const R = await all(env, "SELECT id,nv,ten,sdt,tong FROM bg WHERE st='cho' AND sua>? AND gui>0 AND goi!='' AND goi<=? AND nhac<? AND nhan<? ORDER BY goi", now() - 30 * 864e5, t.date, t.date, NHAC); if (!R.length) return;
+    const R = await all(env, "SELECT id,nv,ten,sdt,tong,goi FROM bg WHERE st='cho' AND sua>? AND gui>0 AND goi!='' AND goi<=? AND nhac<? AND nhan<? ORDER BY goi", now() - 30 * 864e5, t.date, t.date, NHAC); if (!R.length) return;
     const Q = (await rosterRange(env, t.date, t.date).catch(() => ({})))[t.date] || {}, M = {}, co = new Set((await staffNames(env)).concat(ADMIN_SHOW)); R.forEach(g => (M[g.nv] = M[g.nv] || []).push(g));
+    const khoa = g => 'bg:' + g.id + ':' + g.goi, da = await lapDa(env.DB, R.map(khoa));   // bạn đã bấm Hoàn tất tin nhắc khách nào thì thôi nhắc khách đó
     for (const n of Object.keys(M)) {
       const c = Q[n]; if (!co.has(n) || c && c.c !== 'W') continue;   // hôm nay nghỉ: để ngày làm kế tiếp
       if (t.min < Math.max(540, c && c.ranges && c.ranges.length ? Math.min(...c.ranges.map(x => x[0])) + 30 : 540)) continue;
-      const L = M[n], ad = n === ADMIN_SHOW;
-      await env.DB.batch(L.map(g => env.DB.prepare('UPDATE bg SET nhac=?, nhan=nhan+1 WHERE id=?').bind(t.date, g.id)));
-      await notify(env, { kind: 'bg', title: L.length === 1 ? 'Gọi lại khách báo giá: ' + L[0].ten : 'Gọi lại ' + L.length + ' khách đã báo giá', body: L.slice(0, 6).map(g => g.ten + ' ' + g.sdt + ' · ' + tienT(g.tong)).join('\n') + (L.length > 6 ? '\nvà ' + (L.length - 6) + ' khách nữa' : ''), url: '/#bg' + (L.length === 1 ? '=' + L[0].id : ''), admin: ad, staff: ad ? [] : [n], force: true, replace: true });
+      const L = M[n].filter(g => !da.has(n + '|' + khoa(g))), ad = n === ADMIN_SHOW;
+      await env.DB.batch(M[n].map(g => env.DB.prepare('UPDATE bg SET nhac=?, nhan=nhan+1 WHERE id=?').bind(t.date, g.id)));
+      if (!L.length) continue;
+      await notify(env, { kind: 'bg', lap: L.map(khoa), title: L.length === 1 ? 'Gọi lại khách báo giá: ' + L[0].ten : 'Gọi lại ' + L.length + ' khách đã báo giá', body: L.slice(0, 6).map(g => g.ten + ' ' + g.sdt + ' · ' + tienT(g.tong)).join('\n') + (L.length > 6 ? '\nvà ' + (L.length - 6) + ' khách nữa' : ''), url: '/#bg' + (L.length === 1 ? '=' + L[0].id : ''), admin: ad, staff: ad ? [] : [n], force: true, replace: true });
     }
   }
   /** Số cho ô Báo giá + dòng ở trang Hôm nay */

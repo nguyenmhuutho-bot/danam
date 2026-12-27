@@ -454,7 +454,7 @@ ${MENU}${TU_CHAY}})();
       if (kind === 'pg') for (const [i, at] of [[1, lk - 12 * 3600e3], [2, lk - 2 * 3600e3]]) {
         await once('lichrem:' + kind + ':' + week + ':' + i, at, async () => {
           const ms = await missing(week);
-          if (ms.length) await notify(env, { kind: 'lich', title: '📅 Nhắc ' + what, body: 'Bạn chưa ' + what + ' ' + lab + '. Hạn chót ' + hh + '. Vào Hôm nay › Lịch làm việc › Đăng ký lịch.', staff: ms, admin: false, force: true, url: '/#lich' });
+          if (ms.length) await notify(env, { kind: 'lich', title: '📅 Nhắc ' + what, body: 'Bạn chưa ' + what + ' ' + lab + '. Hạn chót ' + hh + '. Vào Hôm nay › Lịch làm việc › Đăng ký lịch.', staff: ms, admin: false, force: true, url: '/#lich', lap: 'capg:' + week });
         });
       }
       if (kind === 'pg') await once('lichsnap:' + prev, lockFn(prev) + 60e3, () => snapWeek(env, prev));

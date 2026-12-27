@@ -1,4 +1,5 @@
 // App 58250 — máy chủ (Cloudflare Worker). Trang app nằm trong public/, API ở /api/*.
+import { lapDa } from './lap.js';
 import { KINDS } from './kinds.js';
 import { newVapid, sendPush, b64u } from './push.js';
 import { Ctx, UserErr, defaultPw, noAccent } from './gas/core.js';
@@ -42,7 +43,7 @@ import { pbhRoutes } from './baohanh.js';
 import { popupRoutes } from './popup.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.99.6';
+const VERSION = '4.99.7';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -234,14 +235,20 @@ export async function notify(env, o) {
     if (Array.isArray(o.staff)) { names = (o.force || cfg.staff[kind]) ? o.staff.map(String).filter(Boolean) : []; toStaff = names.length ? '|' + names.join('|') + '|' : ''; }
     else if (o.staff === true || (o.staff === undefined && cfg.staff[kind])) toStaff = '*';
   }
+  // 4.99.7: việc nhắc nhiều lượt (o.lap): bỏ bạn đã bấm Hoàn tất ở lượt trước. o.moi = việc vừa giao, tính lại từ đầu
+  const lap = [].concat(o.lap || []).filter(Boolean);
+  if (lap.length && names && names.length) {
+    if (o.moi) await env.DB.prepare('DELETE FROM nlap WHERE lap IN (SELECT value FROM json_each(?)) AND who IN (SELECT value FROM json_each(?))').bind(JSON.stringify(lap), JSON.stringify(names)).run();
+    else { const da = await lapDa(env.DB, lap); names = names.filter(n => !lap.every(k => da.has(n + '|' + k))); toStaff = names.length ? '|' + names.join('|') + '|' : ''; if (!names.length && !toAdmin) return { id: 0, sent: 0, failed: 0 }; }
+  }
   const title = clip(plain(o.title), 200) || 'Thông báo', body = clip(plain(o.body), 3000), url = clip(o.url, 500);
   // 4.10.0: feed:false = chỉ đẩy về máy, không lưu hộp thư; replace:true = xoá tin cùng loại + cùng link trước đó (1 thẻ/khách)
   if (o.replace && url) {
     const old = (await env.DB.prepare('SELECT id FROM notifs WHERE kind=? AND url=? AND urgent=0').bind(kind, url).all()).results || [];
     if (old.length) await env.DB.batch(old.flatMap(x => [env.DB.prepare('DELETE FROM nstat WHERE nid=?').bind(x.id), env.DB.prepare('DELETE FROM notifs WHERE id=?').bind(x.id)]));
   }
-  const r = o.feed === false ? { meta: { last_row_id: 0 } } : await env.DB.prepare('INSERT INTO notifs(at,kind,title,body,url,to_admin,to_staff,urgent,img,sender,due,need_img) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
-    .bind(now(), kind, title, body, url, toAdmin, toStaff, o.urgent ? 1 : 0, clip(o.img, 200) || null, o.sender || null, o.due || null, o.need_img ? 1 : 0).run();
+  const r = o.feed === false ? { meta: { last_row_id: 0 } } : await env.DB.prepare('INSERT INTO notifs(at,kind,title,body,url,to_admin,to_staff,urgent,img,sender,due,need_img,lap) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    .bind(now(), kind, title, body, url, toAdmin, toStaff, o.urgent ? 1 : 0, clip(o.img, 200) || null, o.sender || null, o.due || null, o.need_img ? 1 : 0, lap.join('|') || null).run();
   const id = r.meta.last_row_id;
   // 4.82: ghi sổ theo từng nhân viên (kể cả bạn chưa bật thông báo) để quản lý xem ai nhận, ai đọc
   let so = {};
@@ -698,6 +705,7 @@ export default {
     await env.DB.batch([
       env.DB.prepare('DELETE FROM notifs WHERE at<?').bind(now() - KEEP_NOTIF_DAYS * DAY),
       env.DB.prepare('DELETE FROM ntheo WHERE at<?').bind(now() - KEEP_NOTIF_DAYS * DAY),
+      env.DB.prepare('DELETE FROM nlap WHERE at<?').bind(now() - KEEP_NOTIF_DAYS * DAY),
       env.DB.prepare('DELETE FROM devices WHERE fails>=20'),
       env.DB.prepare('DELETE FROM chat_msg WHERE at<?').bind(now() - 365 * DAY),
       env.DB.prepare('DELETE FROM chat_conv WHERE last_at<?').bind(now() - 365 * DAY),

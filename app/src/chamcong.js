@@ -49,7 +49,7 @@ export function chamCong({ kvGet, kvSet, notify, nameOf, nowInfo_ }) {
       await kvSet(env, 'cham_ngay', st);
       if (C.mo && !lo) for (const p of nv) {
         const a = nm(p.u); if (!a) continue;
-        await notify(env, { kind: 'cham', title: 'Bạn chưa chấm công hôm nay', body: 'Ca ' + p.k + ' vào lúc ' + gio(p.vao) + ', tới ' + gio(m) + ' hệ thống chưa ghi nhận. Bạn chấm công ngay nhé.', url: '/#tb', admin: false, staff: [a], force: true });
+        await notify(env, { kind: 'cham', title: 'Bạn chưa chấm công hôm nay', body: 'Ca ' + p.k + ' vào lúc ' + gio(p.vao) + ', tới ' + gio(m) + ' hệ thống chưa ghi nhận. Bạn chấm công ngay nhé.', url: '/#tb', admin: false, staff: [a], force: true, lap: 'cham:' + nowInfo_().date });
       }
       if (ql.length) await notify(env, {
         kind: 'cham', title: ql.length + ' bạn chưa chấm công', url: '/#tb', admin: true, staff: false,

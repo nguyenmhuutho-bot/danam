@@ -1,6 +1,7 @@
 // Sổ nhắc việc (23/12, app 4.31.0): NV tự tạo việc phải nhớ (nợ khuyến mãi, bao giá, khách hẹn…), app nhắc theo ca; quản lý chỉ xem tổng quát.
 // Bảng D1 (migration 0019): snv, snv_anh. Trạng thái nhắc trong ngày: kv snv_ngay.
 // Không dời hạn · hoàn tất loại nào cũng phải có ảnh · PG không dùng · không báo từng việc cho quản lý, không ghi vi phạm.
+import { lapDa } from './lap.js';
 import { Ctx, nowInfo_, addDays_ } from './gas/core.js';
 import { rosterRange } from './roster.js';
 import * as google from './google.js';
@@ -83,14 +84,15 @@ export function snvRoutes(H) {
     const L = await all(env, "SELECT id FROM notifs WHERE at>? AND kind='snv' AND to_staff=?", now() - 15 * 864e5, '|' + n + '|');
     if (L.length) await env.DB.batch(L.flatMap(x => [env.DB.prepare('DELETE FROM nstat WHERE nid=?').bind(x.id), env.DB.prepare('DELETE FROM notifs WHERE id=?').bind(x.id)]));
   }
-  const bao = (env, n, title, b, id) => notify(env, { kind: 'snv', title, body: b, url: '/#snv' + (id ? '=' + id : ''), admin: false, staff: [n], force: true });
+  const bao = (env, n, title, b, id, lap) => notify(env, { kind: 'snv', title, body: b, url: '/#snv' + (id ? '=' + id : ''), admin: false, staff: [n], force: true, lap });
   const noi = v => [v.ten, v.nd, v.mdh || v.sdt].filter(Boolean).join(' · ');
   const tieu = (v, nay) => v.loai === 'gia' && v.ngay >= nay ? 'Bao giá: xem lại giá (' + (v.ngay === nay ? 'ngày cuối' : cach(nay, v.ngay) === 1 ? 'mai là ngày cuối' : conT(v.ngay, nay).toLowerCase()) + ')' : LOAI[v.loai].t + ': ' + conT(v.ngay, nay).toLowerCase();
   async function guiNhac(env, n, L, nay, cuoi) {
+    const khoa = v => 'snv:' + v.id + ':' + nay, da = await lapDa(env.DB, L.map(khoa)); L = L.filter(v => !da.has(n + '|' + khoa(v))); if (!L.length) return;   // đã bấm Hoàn tất tin nhắc sáng nay thì thôi nhắc lại
     await donTin(env, n);
-    if (L.length === 1) return bao(env, n, (cuoi ? 'Chưa xong · ' : '') + tieu(L[0], nay), noi(L[0]), L[0].id);
+    if (L.length === 1) return bao(env, n, (cuoi ? 'Chưa xong · ' : '') + tieu(L[0], nay), noi(L[0]), L[0].id, L.map(khoa));
     return bao(env, n, cuoi ? 'Còn ' + L.length + ' việc tới hạn chưa xong' : 'Nhắc việc: ' + L.length + ' việc của bạn',
-      L.slice(0, 6).map(v => tieu(v, nay) + ' · ' + noi(v)).join('\n') + (L.length > 6 ? '\nvà ' + (L.length - 6) + ' việc nữa' : ''));
+      L.slice(0, 6).map(v => tieu(v, nay) + ' · ' + noi(v)).join('\n') + (L.length > 6 ? '\nvà ' + (L.length - 6) + ' việc nữa' : ''), '', L.map(khoa));
   }
 
   /* ---------- cron 5 phút: vào ca nhắc 1 lần, trước khi hết ca 2 giờ nhắc lại việc tới hạn ---------- */

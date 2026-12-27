@@ -6,6 +6,7 @@
  *      + LINE / Telegram khi bật công tắc APP_EXT (mặc định TẮT, tránh trùng với GAS cũ trong lúc chuyển).
  * Mẫu tin, giờ hạn, lời nhắc đọc từ cấu hình đã chép từ GAS (TPL, TASKS, REM_IDS/REM_*, TAG_FMT, PUSH_SW).
  */
+import { lapDa } from '../lap.js';
 import { TASK_KEYS, SHIFT_KEYS, APP_TITLE, nowInfo_, toMin_, dateLabel_, isoDow_ } from './core.js';
 import { getConfig_, readDayR_, readPosts_, visiblePosts_, annotate_, computeAlerts_, hidePosts_, monthLate_, chuaMo_ } from './staff.js';
 
@@ -141,18 +142,18 @@ export async function lineSend_(G, room, text) {
 }
 
 /** Tin riêng cho từng người (chỉ việc của chính họ). mode 'late' = đã qua hạn, 'todo' = lời nhắc việc chưa làm. */
-function personal_(cfg, recs, alerts, keys, mode) {
+function personal_(cfg, recs, alerts, keys, mode, da, date) {   // da = 'tên|khoá' đã bấm Hoàn tất (lap.js): bỏ dòng của việc đó
   const out = {};
-  const add = (n, line) => { (out[n] = out[n] || []).push(line); };
+  const add = (n, line, k) => { const l = 'cv:' + k + ':' + date; if (da && da.has(n + '|' + l)) return; (out[n] = out[n] || []).push(line); (out[n].lap = out[n].lap || []).push(l); };
   if (mode === 'late') {
     alerts.late.filter(l => keys.indexOf(l.key) >= 0).forEach(l => l.names.forEach(x => add(x.name,
-      '❗ ' + l.label + ': ' + (x.note === 'chưa nộp' ? 'bạn chưa nộp' : x.note) + ' (hạn ' + l.deadline + ')')));
+      '❗ ' + l.label + ': ' + (x.note === 'chưa nộp' ? 'bạn chưa nộp' : x.note) + ' (hạn ' + l.deadline + ')', l.key)));
   } else {
     workingOf_(cfg, recs).forEach(n => keys.forEach(k => {
       const r = recs[n] || {}, x = r[k], t = cfg.tasks[k];
       if (STK_FREE_.indexOf(k) >= 0 && r.stk) return;
-      if (!x) add(n, '⏳ ' + t.label + ': bạn chưa làm (hạn ' + t.deadline + ')');
-      else if (x.missing && x.missing.length) add(n, '⏳ ' + t.label + ': cần bổ sung ' + x.missing.length + ' bài (hạn ' + t.deadline + ')');
+      if (!x) add(n, '⏳ ' + t.label + ': bạn chưa làm (hạn ' + t.deadline + ')', k);
+      else if (x.missing && x.missing.length) add(n, '⏳ ' + t.label + ': cần bổ sung ' + x.missing.length + ' bài (hạn ' + t.deadline + ')', k);
     }));
   }
   return out;
@@ -185,7 +186,7 @@ async function deliver_(G, notify, kind, room, text, test, per) {
     for (const n of names) {
       const my = per && per[n];
       if (per && !(my && my.length)) continue;
-      await notify(G.env, { kind, admin: false, staff: [n], url: '/',
+      await notify(G.env, { kind, admin: false, staff: [n], url: '/', lap: my && my.lap,
         title: (head || 'Việc của bạn') + ' · ' + n,
         body: my && my.length ? my.join('\n') : 'Bạn có tên trong tin "' + head + '". Mở app xem việc của bạn.' });
     }
@@ -219,6 +220,7 @@ export async function runAuto(G, notify, opt = {}) {
   const alerts = computeAlerts_(cfg, recs, now.min);
   const tpl = await templates_(G);
   const base = baseVars_(alerts, now.date);
+  const da = test ? null : await lapDa(G.db, TASK_KEYS.map(k => 'cv:' + k + ':' + now.date));
   const due = key => now.min >= toMin_(cfg.tasks[key].deadline);
   const skip = key => !test && sent.keys.indexOf(key) >= 0;
   const out = [];
@@ -230,14 +232,14 @@ export async function runAuto(G, notify, opt = {}) {
 
   for (const k of SHIFT_KEYS) {
     if (!due(k) || skip(k)) continue;
-    await send(k, k, 'A', renderTpl_(tpl.share_deadline, Object.assign({}, base, await shareVars_(G, cfg, alerts, k))), personal_(cfg, recs, alerts, [k], 'late'));
+    await send(k, k, 'A', renderTpl_(tpl.share_deadline, Object.assign({}, base, await shareVars_(G, cfg, alerts, k))), personal_(cfg, recs, alerts, [k], 'late', da, now.date));
   }
   if (due('vesinh') && !skip('vesinh')) {
-    await send('vesinh', 'vesinh', 'B', renderTpl_(tpl.clean_summary, Object.assign({}, base, await cleanVars_(G, cfg, recs, alerts, now, posts))), personal_(cfg, recs, alerts, ['vesinh'], 'late'));
+    await send('vesinh', 'vesinh', 'B', renderTpl_(tpl.clean_summary, Object.assign({}, base, await cleanVars_(G, cfg, recs, alerts, now, posts))), personal_(cfg, recs, alerts, ['vesinh'], 'late', da, now.date));
   }
   const lastDl = Math.max.apply(null, TASK_KEYS.map(k => toMin_(cfg.tasks[k].deadline)));
   if (now.min >= lastDl && !skip('summary')) {
-    await send('summary', 'summary', 'A', renderTpl_(tpl.share_summary, Object.assign({}, base, await shareSummaryVars_(G, cfg, recs, alerts, now, posts))), personal_(cfg, recs, alerts, ['sang', 'chieu', 'tiktok'], 'late'));
+    await send('summary', 'summary', 'A', renderTpl_(tpl.share_summary, Object.assign({}, base, await shareSummaryVars_(G, cfg, recs, alerts, now, posts))), personal_(cfg, recs, alerts, ['sang', 'chieu', 'tiktok'], 'late', da, now.date));
   }
   const dow = isoDow_(now.date);
   let remVars = null;
@@ -250,7 +252,7 @@ export async function runAuto(G, notify, opt = {}) {
     remVars = remVars || reminderVars_(cfg, recs, alerts, posts, now);
     const txt = renderTpl_(r.text, Object.assign({}, remVars, { gio: r.time }));
     const rk = TASK_KEYS.filter(k => REM_KEYS_[k].test(r.text));
-    if (txt) await send(key, 'rem', r.room || 'A', txt, rk.length ? personal_(cfg, recs, alerts, rk, 'todo') : null);
+    if (txt) await send(key, 'rem', r.room || 'A', txt, rk.length ? personal_(cfg, recs, alerts, rk, 'todo', da, now.date) : null);
     else if (!test) sent.keys.push(key);
   }
   if (!test && out.length) await G.setProp('APP_SENT', JSON.stringify(sent));

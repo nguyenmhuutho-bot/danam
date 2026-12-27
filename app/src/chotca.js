@@ -231,7 +231,7 @@ export function ccaRoutes(H) {
       S.k.push(k); await kvSet(env, 'cca_sent', S);   // ghi trước khi gửi: lỗi giữa chừng cũng không gửi 2 lần
       const x = await dem(env, cfg, bp, d); if (x.gui) continue;
       const con = x.con.length ? 'Còn ' + x.con.length + ' việc: ' + x.con.slice(0, 5).join(', ') + (x.con.length > 5 ? '…' : '') : 'Đã tick đủ, chưa bấm Gửi báo cáo';
-      const tin = (title, bd) => c.ng.length ? notify(env, { kind: 'cca', title, body: bd, url: link(bp), admin: false, staff: c.ng, force: true }) : 0;
+      const tin = (title, bd) => c.ng.length ? notify(env, { kind: 'cca', title, body: bd, url: link(bp), admin: false, staff: c.ng, force: true, lap: 'cca:' + bp + ':' + d }) : 0;
       if (t.min < h) await tin('Cuối ca ' + x.t + ' trước ' + c.g.han, con + '.');
       else {
         await tin('Trễ hạn Cuối ca ' + x.t, con + '. Làm xong và gửi ngay.');
