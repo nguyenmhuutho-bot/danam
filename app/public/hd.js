@@ -72,6 +72,7 @@ html[data-theme=dark] .hd5-b,html[data-theme=dark] .hd5-e{background:#1C1F27;col
       if (tt !== undefined) { let b = {}; try { b = JSON.parse((o && o.body) || '{}'); } catch (e) {} const lay = x => M.ghi ? win.fetch(x, { headers: { Authorization: 'Bearer ' + that('tok') } }).then(r => r.json()) : Promise.resolve(JSON.parse(JSON.stringify(tim(x) || {}))); return Promise.resolve(typeof tt === 'function' ? tt(b, lay, url) : tt).then(j => tra(j)); }
       if (p === '/api/boot') return Promise.resolve(tra({ version: that('appv') || '' }));
       if (!doc(m, p) || (p === '/api/rpc' && !/#(adminLogin|getState|getSummary|vsGetData|llvTabModule|adminUi)\b/.test(k)) || (p !== '/api/rpc' && m !== 'GET' && !/#app(Info|Init|Cols|Sync|Data|Lead(Mine|My|s)|Lich|Goi|Sys|Thumb|Lay|Don|AdminDangNhap|AdminLayDon|AdminHeThong)/.test(k))) return Promise.resolve(tra({ error: 'Đang xem hướng dẫn, chưa lưu gì.' }, 409));
+      if (/#appSync\b/.test(k)) return Promise.resolve(/#appSync\[0\]/.test(k) ? tra({ error: 'Đang xem hướng dẫn.' }, 409) : tra({ ok: true, r: { docs: [] } }));   // trang Tờ rơi hỏi dữ liệu mới 12 giây/lần: lúc xem hướng dẫn thì không có gì mới
       if (M.ghi) return f.apply(win, arguments).then(async r => { try { const j = await r.clone().json(); if (r.ok) M.ghi[k] = j; else M.thieu[k] = 'máy chủ: ' + (j.error || r.status); } catch (e) {} return r; });
       const j = tim(k); if (j !== undefined) return Promise.resolve(tra(j));
       M.thieu[k] = 1; return Promise.resolve(tra({ error: 'Dữ liệu ví dụ không có mục này.' }, 404));

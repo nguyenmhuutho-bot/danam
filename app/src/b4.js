@@ -178,12 +178,12 @@ export function b4Routes(H) {
     const m = await tenTr(env).catch(() => ({ app: {}, ten: {} })), st = Object.assign({}, m.ten, m.app);
     return (await all(env, "SELECT id,d FROM tr_doc WHERE col='roadshow'").catch(() => [])).map(r => { try { const x = JSON.parse(r.d); return { id: r.id, date: x.date || '', time: x.time || '', done: x.status === 'xong', names: (x.staffIds || []).map(i => st[i]).filter(Boolean) }; } catch (e) { return null; } }).filter(x => x && x.date);
   }
-  /** Việc tờ rơi của 1 người (gom sẵn trong toroi.js): tuyến hôm nay / trễ / làm lại / sắp tới, điểm phát, khách phải gọi */
+  /** Việc tờ rơi của 1 người (gom sẵn trong toroi.js). Ngày của tuyến chỉ là gợi ý, chỉ coi là trễ khi qua HẠN của đợt; điểm phát, khách phải gọi */
   async function trCua(env, n, day) {
-    const V = await trViec(env, day), L = V.ds.filter(x => x[0] === n), T = L.filter(x => !x[2]), mai = addDays_(day, 2);
-    const G = (V.goi[n] || []).slice().sort((a, b) => a - b), o = { goi: G.length ? { n: G.length, han: G[0], tre: G.filter(h => h < now()).length } : null, lai: T.filter(x => x[5]).length, nay: T.filter(x => !x[5] && x[1] === day).length, tre: T.filter(x => !x[5] && x[1] < day).length, cu: T.filter(x => !x[5] && x[1] < day).map(x => x[1]).sort()[0] || '', sap: {}, diem: L.filter(x => x[2] && x[1] >= day && x[1] <= mai).map(x => ({ d: x[1], t: x[4], n: x[3] })) };
-    T.filter(x => !x[5] && x[1] > day && x[1] <= mai).forEach(x => { o.sap[x[1]] = (o.sap[x[1]] || 0) + 1; });
-    return o.goi || o.lai || o.nay || o.tre || o.diem.length || Object.keys(o.sap).length ? o : null;
+    const V = await trViec(env, day), L = V.ds.filter(x => x[0] === n), T = L.filter(x => !x[2]), mai = addDays_(day, 2), qua = x => x[6] && x[6] < day, han = A => A.map(x => x[6]).filter(Boolean).sort()[0] || '';
+    const N = T.filter(x => !qua(x) && x[1] <= day), C = T.filter(qua), G = (V.goi[n] || []).slice().sort((a, b) => a - b), o = { goi: G.length ? { n: G.length, han: G[0], tre: G.filter(h => h < now()).length } : null, nay: N.length, hanNay: han(N), tre: C.length, cu: han(C), sap: {}, diem: L.filter(x => x[2] && x[1] >= day && x[1] <= mai).map(x => ({ d: x[1], t: x[4], n: x[3] })) };
+    T.filter(x => !qua(x) && x[1] > day && x[1] <= mai).forEach(x => { o.sap[x[1]] = (o.sap[x[1]] || 0) + 1; });
+    return o.goi || o.nay || o.tre || o.diem.length || Object.keys(o.sap).length ? o : null;
   }
   const sameName = (app, tr) => app === tr || short(app) === tr || short(app).toLowerCase() === String(tr).toLowerCase();
 

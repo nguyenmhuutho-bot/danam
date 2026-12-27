@@ -84,13 +84,12 @@ html[data-theme=dark] .vi5-cta{background:#F5C330;color:#0B1B3F}html[data-theme=
     if (d.tr) {
       const t = d.tr, a = 'data-a3t="tr"', n = x => 'Phát tờ rơi ' + x + ' tuyến';
       if (t.goi) add({ k: 'trg', t: 'Gọi lại ' + t.goi.n + ' khách', s: t.goi.tre ? t.goi.tre + ' khách quá 24 giờ chưa gọi' : 'Khách xin được lúc phát tờ rơi', ms: t.goi.han, tre: t.goi.han < now, a: 'data-a3t="kh"', i: 'tel', l: 'Gọi khách' });
-      if (t.lai) add({ k: 'trl', t: 'Làm lại ' + t.lai + ' tuyến tờ rơi', s: 'Quản lý yêu cầu làm lại', ms: luc(nay), ca: true, tre: true, a, l: 'Mở tờ rơi' });
-      if (t.tre) add({ k: 'tr0', t: n(t.tre), s: 'Đã qua ngày phát', ms: luc(t.cu), ca: true, tre: true, a, l: 'Mở tờ rơi' });
-      if (t.nay) add({ k: 'tr1', t: n(t.nay), s: 'Tuyến của bạn hôm nay', ms: luc(nay), ca: true, a, l: 'Mở tờ rơi' });
+      if (t.tre) add({ k: 'tr0', t: n(t.tre), s: 'Đã quá hạn ' + t.cu.slice(8, 10) + '/' + t.cu.slice(5, 7), ms: luc(t.cu), ca: true, tre: true, a, l: 'Mở tờ rơi' });
+      if (t.nay) add({ k: 'tr1', t: n(t.nay), s: t.hanNay && t.hanNay > nay ? 'Nên phát hôm nay, hạn ' + t.hanNay.slice(8, 10) + '/' + t.hanNay.slice(5, 7) : 'Hôm nay là hạn', ms: luc(nay), ca: true, a, l: 'Mở tờ rơi' });
       Object.keys(t.sap).forEach(x => add({ k: 'tr' + x, t: n(t.sap[x]), s: 'Tuyến của bạn', ms: luc(x), ca: true, a, l: 'Mở tờ rơi' }));
       t.diem.forEach((x, i) => add({ k: 'td' + i, t: 'Phát tờ tại ' + x.n, s: 'Điểm phát tờ rơi', ms: luc(x.d, x.t), ca: !x.t, bd: !!x.t, a, l: 'Mở tờ rơi' }));
     }
-    (d.rs || []).forEach((x, i) => add({ k: 'rs' + i + x.date, t: 'Roadshow', s: 'Xem tuyến, báo hoàn tất', ms: luc(x.date, x.time), ca: !x.time, bd: !!x.time, xong: x.done ? 'xong' : '', a: 'data-b4="rs"', l: 'Mở roadshow' }));
+    (d.rs || []).forEach((x, i) => add({ k: 'rs' + i + x.date, t: 'Roadshow', s: 'Xem vùng chạy, gửi ảnh', ms: luc(x.date, x.time), ca: !x.time, bd: !!x.time, xong: x.done ? 'xong' : '', a: 'data-b4="rs"', l: 'Mở roadshow' }));
     const N = x => ngay(x.ms) <= nay || x.tre, D = L.filter(x => !x.xong), f = (a, b) => sx(a) - sx(b), sx = x => x.ca && ngay(x.ms) === nay ? luc(nay, '20:00') : x.ms;   // việc với khách, tờ rơi (cả ngày) xếp trước việc cuối ca
     const o = { tre: D.filter(x => x.tre).sort(f), nay: D.filter(x => !x.tre && N(x)).sort(f), sap: D.filter(x => !N(x) && x.ms < now + 7 * NGAY).sort(f), xong: L.filter(x => x.xong).sort((a, b) => String(b.xong).localeCompare(String(a.xong))), off, mo: !!(S5 && S5.mo), tai: !(window.B4 && B4.data && B4.data()) };
     o.d = o.xong.length; o.n = o.d + o.tre.length + o.nay.length; o.dau = o.tre[0] || o.nay.find(x => !x.cho) || o.nay[0] || null; return o;
