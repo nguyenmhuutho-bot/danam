@@ -12,6 +12,9 @@ function sql() {
   // lịch: thứ 5 này An làm ca 2,3,5,6 (có ca 6 để gửi Cuối ca Kho)
   const CA = ['2,3,4', '4,5,6', '1,2,3', '2,3,5,6', '3,4,5', '1,2,3,4,5', '4,5,6', '', '2,3,4'];
   for (let i = -10; i < 11; i++) NV.forEach((n, j) => O('llv_mwg', 'day,user,name,full,dept,cas,at', N(i), ma(j), n, 'Nguyễn ' + n, 'BP All In One', i === 0 && !j ? '2,3,5,6' : CA[(i + 33 + j * 2) % 9], now));
+  O('llv_mwg', 'day,user,name,full,dept,cas,at', NAY, '90201', 'Tâm', 'Nguyễn Tâm', 'BP Tiếp Đón Khách Hàng', '1,2,3', now);
+  kv('phep_so:2026-12', { ...Object.fromEntries(NV.map((n, i) => [ma(i), { n: [2, 1, 0, 3, 1, 0, 2, 1, 1][i], at: now - 36e5 }])), 90201: { n: 1, at: now - 36e5 } });   // đăng ký phép: số phép máy đã quét
+  [['p1', 1, 1, 'cho'], ['p2', 3, 4, 'cho'], ['p3', 6, -2, 'xong']].forEach(([i, j, d, st]) => O('phep', 'id,th,u,ten,ngay,st,by,at,dby,dat,up', i, '2026-12', ma(j), NV[j], N(d), st, NV[j], now - 72e5, st === 'xong' ? 'ADMIN' : '', 0, now - 36e5)); kv('phep_ok', { at: now, by: 'ADMIN' }); kv('phep_tram', { at: now });
   const PK = ['S', 'C', 'S', 'G', 'C', 'S', 'OFF']; for (let i = -10; i < 4; i++) { const d = N(i), w = (new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7; O('llv_pg', 'week,name,day,kind,at,by', N(i - w), PG, d, PK[w], now, PG); }
   // Dashboard: đơn vị triệu
   const NG = [['Tivi', 62, 980], ['Tủ lạnh', 54, 860], ['Máy lạnh', 48, 720], ['Máy giặt', 40, 560], ['Điện thoại', 71, 690], ['Gia dụng', 130, 390]], T = [['Tivi', 'DT', 0, 980, 1200], ['Tủ lạnh, đông', 'DT', 1, 860, 1000], ['Máy lạnh', 'DT', 0, 720, 1100], ['Máy giặt', 'DT', 0, 560, 640], ['Điện thoại', 'SL', 1, 71, 110], ['Nồi cơm', 'SL', 0, 38, 60], ['Lọc nước', 'SL', 0, 22, 24], ['Quạt điều hòa', 'SL', 0, 9, 30], ['Loa, karaoke', 'DT', 0, 46, 60], ['Trả chậm', 'DT', 0, 410, 700], ['Phụ kiện', 'DT', 0, 32, 40], ['Bảo hiểm', 'SL', 0, 52, 50]];

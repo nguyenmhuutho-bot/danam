@@ -13,6 +13,7 @@ import { chepCron } from './trchep.js';
 import { donCron } from './donlieu.js';
 import { lichRoutes } from './lich.js';
 import { xcRoutes } from './xepca.js';
+import { phepRoutes } from './phep.js';
 import { vtbRoutes } from './vtb.js';
 import { nhanSuRoutes } from './nhansu.js';
 import { pcRoutes } from './phancong.js';
@@ -42,7 +43,7 @@ import { popupRoutes } from './popup.js';
 import { traminRoutes } from './tramin.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.98.2';
+const VERSION = '4.99.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -580,6 +581,8 @@ const routes = {
 /** Google gọi về sau khi anh bấm Cho phép */
 const XC = xcRoutes({ session, body, kvGet, kvSet, staffNames, fail, notify });
 Object.keys(XC).forEach(k => { if (k[0] !== '_') routes[k] = XC[k]; });
+const PHEP = phepRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail });
+Object.keys(PHEP).forEach(k => { if (k[0] !== '_') routes[k] = PHEP[k]; });
 const LICH = lichRoutes({ xepCa: XC, session, body, kvGet, kvSet, notify, staffNames, fail });
 Object.keys(LICH).forEach(k => { if (k[0] !== '_') routes[k] = LICH[k]; });
 Object.assign(routes, vpRoutes({ session, body, notify, fail, kvGet, kvSet }));
@@ -587,7 +590,7 @@ const PC = pcRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, cuo
 Object.keys(PC).forEach(k => { if (k[0] !== '_') routes[k] = PC[k]; });
 const PGS = pgsRoute({ session, kvGet, kvSet, staffNames, notify });
 Object.assign(routes, overviewRoutes({ session, kvGet, kvSet, fail, PGS, vtbDem: env => VTB._dem(env) }));
-const CVQL = cvqlRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, lichKey: env => LICH._key(env) });
+const CVQL = cvqlRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, lichKey: env => LICH._key(env), phepCo: env => PHEP._co(env) });
 Object.assign(routes, CVQL);
 const V3 = v3Routes({ weekView: LICH._weekView, session, body, kvGet, kvSet, notify, pushTo, staffNames, whoOf, visibleSql, fail, clip, unreadOf, resolveName, ADMIN_NAME });
 Object.keys(V3).forEach(k => { if (k[0] !== '_') routes[k] = V3[k]; });
@@ -607,7 +610,7 @@ const CCA = ccaRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, t
 const CK = ckRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQL: (...a) => B4._toQL(...a), addVp: (...a) => B4._addVp(...a), chotLai: env => TUAN._chotLai(env) });
 const KH = khRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQL: (...a) => B4._toQL(...a), gemini: (...a) => DASH._gemini(...a) });
 [QST, VPP, SNV, CN, BG, PBH, CCA, CK, KH].forEach(M => Object.keys(M).forEach(k => { if (k[0] !== '_') routes[k] = M[k]; }));
-const B4 = b4Routes({ session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP, SNV, CN, BG, PBH, CCA, CK, KH });
+const B4 = b4Routes({ session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP, SNV, CN, BG, PBH, CCA, CK, KH, PHEP });
 const VTB = vtbRoutes({ session, body, kvGet, kvSet, fail, ADMIN_SHOW, toQL: (...a) => B4._toQL(...a), kpi: (...a) => B4._kpi(...a) });
 Object.keys(VTB).forEach(k => { if (k[0] !== '_') routes[k] = VTB[k]; });
 Object.keys(B4).forEach(k => { if (k[0] !== '_') routes[k] = B4[k]; });
@@ -673,6 +676,7 @@ export default {
       try { await V3._cron(env); } catch (e) { console.error('v3cron', e); }
       try { await toroiCron(env, notify); } catch (e) { console.error('toroi', e); }
       try { await LICH._cron(env); } catch (e) { console.error('lich', e); }
+      try { await PHEP._cron(env); } catch (e) { console.error('phep', e); }
       try { await PGS.cron(env); } catch (e) { console.error('pgs', e); }
       try { await XC._cron(env); } catch (e) { console.error('xc', e); }
       try { await PC._cron(env); } catch (e) { console.error('pc', e); }

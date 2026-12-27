@@ -42,7 +42,7 @@ export function cvqlRoutes(H) {
   const nameOf = async env => { const m = await maMap(env, staffNames, kvGet); return code => m[String(code || '').replace(/\D/g, '')] || ''; };
   const queue = async env => ((await kvGet(env, 'cvql_q')) || []).filter(c => now() - c.at < 2 * 864e5);
 
-  const MC = mayChay({ kvGet, kvSet, notify, fail, nowInfo_ });
+  const MC = mayChay({ kvGet, kvSet, notify, fail, nowInfo_, phepCo: H.phepCo });
   /** Như script() nhưng không ghi "script còn sống": máy đứng chờ cũng gọi */
   const maDung = async (env, req) => { const k = req.headers.get('X-Cvql-Key') || ''; if (!k || k !== (await kvGet(env, 'cvql_key'))) fail(403, 'Mã CVQL đã đổi. Tải lại tiện ích trong app › Menu › Cài đặt › CVQL.'); return body(req); };
   /** Dựng 1 lệnh gán đơn: codes = mã đơn, staff = mã NV */

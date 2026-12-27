@@ -169,6 +169,12 @@
     { o: ['.li-o^', '.li-o'], t: 'Chọn 1 ngày muốn nghỉ', d: 'Mỗi tuần 1 ngày, mỗi ngày tối đa 1 bạn. Ô ghi Hết là đã có bạn khác. Không chọn nghĩa là đi làm bình thường.', cho: '.li-o' },
     { t: 'Khi nào phải chờ duyệt?', d: 'Doanh thu dự kiến từ 100% trở lên thì được OFF luôn và được ưu tiên dù đăng ký sau. Dưới 100% thì chờ Quản lý duyệt.' },
     { t: 'Khoá lúc 08:00 thứ 6', d: 'Sau giờ đó không đổi được nữa. Lịch chính thức do Quản lý xếp, có lịch thì app báo.' }), { di: 'ca', mt: 'Lịch làm việc', tk: 'dang ky nghi tuan' });
+  T('phep', 'Đăng ký ngày phép', 'Mở ngày 28, khoá 08:00 ngày 30', g5, ['nv'], 'ca', 'teal', B(
+    mo('ca', 'Lịch làm việc'),
+    { o: '[data-a3g=q_ph]', t: 'Đăng ký phép', d: 'Nằm trong Lịch làm việc.', cho: '[data-a3g=q_ph]', b: 1 },
+    { o: '.pe5-k', t: 'Số ngày phép còn lại', d: 'App lấy từ trang nhân sự MWG. Còn mấy ngày thì chọn được tối đa mấy ngày.', cho: '.pe5-k' },
+    { t: 'Đăng ký từ ngày 28', d: 'Tới ngày 28 app hiện lịch của tháng. Bạn chạm ngày muốn dùng phép, nên chọn ngày OFF, rồi bấm Gửi đăng ký.' },
+    { t: 'Khoá lúc 08:00 ngày 30', d: 'Quản lý duyệt xong app tự gửi lên MWG và báo lại cho bạn. Không dùng phép thì bấm Không dùng phép để app thôi nhắc.' }), { di: 'ca', mt: 'Lịch làm việc', tk: 'nghi phep nam xin nghi' });
   T('pgca', 'PG chọn ca tuần tới', 'Sáng, Chiều, Gãy, OFF', g5, ['pg'], 'ca', 'violet', B(
     mo('ca', 'Lịch làm việc'),
     { o: '[data-a3g=dk]', t: 'Đăng ký lịch', d: 'App mở sẵn tuần tới. Khoá lúc 08:00 Chủ nhật.', b: 1 },
@@ -431,6 +437,14 @@
     { o: '[data-xc=xep]', t: 'Xếp lại', d: 'Muốn app chia lại từ đầu thì bấm nút này. Bình thường 08:00 thứ 6 app khoá đăng ký OFF rồi tự chia.' },
     { o: '[data-xc=ok]', t: 'Duyệt', d: 'Duyệt xong có nút Cập nhật lên MWG. Máy tính đang mở trang phân ca tự xếp ca, Kho, Thu ngân, lưu rồi gửi lịch về app.' },
     { o: '[data-xc=cf]', t: 'Cài đặt', d: 'Số bạn mỗi ca, ai là nhân viên cứng, mốc doanh thu được OFF.' }), { di: 'q_xc', mt: 'Lịch làm việc', tk: 'chia ca xep lich 123 456 cung' });
+  T('qph', 'Duyệt ngày phép', 'Máy tự nhập lên trang đăng ký phép hộ', q7, ql, 'ca', 'teal', B(
+    mq('ca', 'Lịch làm việc'),
+    { o: '.sh.on [data-a3g=q_ph]', t: 'Đăng ký phép', d: 'Nằm trong Lịch làm việc. Nhân viên đăng ký từ ngày 28, khoá 08:00 ngày 30.', cho: '.sh.on [data-a3g=q_ph]', b: 1 },
+    { o: '[data-pe=duyet]^', t: 'Duyệt từng bạn', d: 'Chữ đỏ là ngày đó bạn ấy đang có ca. Từ chối thì ghi lý do.', cho: '[data-pe=duyet]' },
+    { o: '[data-pe=het]', t: 'Hoặc duyệt hết', d: 'Duyệt xong máy tính có tiện ích 58250 tự nhập lên MWG rồi báo lại.' },
+    { o: '[data-pe=quet]', t: 'Quét số phép', d: 'Sáng ngày 28 máy tự quét. Cần số mới thì bấm nút này.' },
+    { o: '[data-pe=ng][data-u="90201"]', t: 'Đăng ký thay Tiếp Đón', d: 'Bấm tên bạn đó, chọn ngày rồi Đăng ký, không cần duyệt lại.', b: 1 },
+    { o: '#pe5Cal', t: 'Chọn ngày', d: 'Chạm ngày phép, nút Đăng ký nằm ngay dưới.', cho: '#pe5Cal' }), { di: 'ca', mt: 'Lịch làm việc', tk: 'nghi phep duyet phep ho tiep don' });
   T('qkh', 'Kế hoạch tháng', 'Từ ngày 25 lập kế hoạch tháng sau, 3 phần', q7, ql, 'ca', 'blue', B(
     mq('q_kh', 'Kế hoạch'),
     { o: '.sh.on [data-kh=phan][data-v=ch]', t: '3 phần phải lập', d: 'Cơ hội, Tài nguyên, Phần cứng. Ngày 25 app soạn sẵn bản nháp tháng sau và nhắc mỗi sáng tới khi xong. Bấm Cơ hội.', cho: '[data-kh=phan]', b: 1 },
