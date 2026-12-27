@@ -5,8 +5,8 @@ import * as S from './staff.js';
 import { gfetch } from '../google.js';
 
 const LAYOUT_FILE = '1896 - LAYOUT';
-// Bắt buộc tick, mọi khu (anh chốt 27/12). Nhóm theo loại khu (groups) chỉ là lưu ý để nhắc, không phải tick.
-const BASE = ['Không bụi', 'Không rác', 'Không nước', 'Hàng hoá đầy đủ, không trống lỗ (còn để thêm được 1 sản phẩm là trống)', 'Sắp xếp đồng bộ: cùng kích thước, cùng màu, cùng thương hiệu'];
+// Bắt buộc tick (anh chốt 27/12): 3 Không cho mọi khu + tiêu chí riêng theo loại khu (groups). Ý ghi "T3, T6: …" chỉ hiện đúng thứ đó.
+const BASE = ['Không bụi', 'Không rác', 'Không nước'];
 const RULES = [
   [/dong ho/, 'dong ho'], [/phone/, 'tu phone'], [/\bbtv\b|\bbtn\b|trai nghiem|tu van/, 'trai nghiem'],
   [/\bro\b|\bmln\b|loc nuoc|laptop|dsd|tbbm/, 'loc nuoc'], [/quay/, 'quay'], [/phu kien|\bpk\b/, 'phu kien'],
@@ -37,13 +37,23 @@ function out_(m) {
 /* ---------- API cho trang ---------- */
 export async function vsGetData(G) { return out_(await vsMap_(G)); }
 
-/** Mã tiêu chí bắt buộc: b0, b1… (chỉ tiêu chí chung, lưu ý riêng từng khu không phải tick). */
-const needKeys_ = d => d.base.map((_, i) => 'b' + i);
+const THU = /^((?:T[2-7]|CN)(?:\s*,\s*(?:T[2-7]|CN))*)\s*:\s*/i;
+/** Ý này có phải tick hôm nay không (thu = 'T2'…'CN') */
+const homNay_ = (t, thu) => { const m = THU.exec(t); return !m || m[1].toUpperCase().split(/\s*,\s*/).indexOf(thu) >= 0; };
+/** Mã tiêu chí bắt buộc của 1 người hôm nay: b0… (chung) + g<nhóm>-<ý> theo các khu người đó giữ; ý trùng chữ chỉ tính 1 lần. Giống vsNeed ở index.html. */
+export function needKeys_(d, name, date) {
+  const thu = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][new Date(date + 'T00:00:00Z').getUTCDay()], out = d.base.map((_, i) => 'b' + i), co = {}, seen = {};
+  d.zones.forEach(z => { if (z.persons.indexOf(name) >= 0) z.groups.forEach(gi => {
+    if (seen[gi] || !d.groups[gi]) return; seen[gi] = 1;
+    d.groups[gi].items.forEach((t, ii) => { const f = fold(t); if (co[f] || !homNay_(t, thu)) return; co[f] = 1; out.push('g' + gi + '-' + ii); });
+  }); });
+  return out;
+}
 export async function vsSubmit(G, name, ids, checks) {
   const m = await vsMap_(G);
   if (m) {
     const d = out_(m), ck = Array.isArray(checks) ? checks.map(String) : [];
-    const miss = needKeys_(d).filter(k => ck.indexOf(k) < 0);
+    const miss = needKeys_(d, name, nowInfo_().date).filter(k => ck.indexOf(k) < 0);
     if (miss.length) fail('Còn ' + miss.length + ' tiêu chí chưa tick.');
   }
   return S.submitTask(G, name, 'vesinh', ids);

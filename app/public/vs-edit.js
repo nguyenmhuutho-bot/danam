@@ -61,7 +61,7 @@
       '<div class="ve-ps">' + ps.map(n => { const k = khuCua(n), on = z.persons.indexOf(n) >= 0;
         return '<button class="ve-pb' + (on ? ' on' : k.length ? '' : ' no') + '" data-p="' + esc(n) + '">' + esc(n) + '<small>' + (k.length ? esc((k.length > 1 ? k.length + ' khu: ' : '') + k.map(x => x.name).join(', ')) : 'Chưa có khu') + '</small></button>'; }).join('') + '</div>' +
       '<div class="ve-lb">Tên khu</div><input class="a3-in" id="veName" value="' + esc(z.name) + '">' +
-      '<div class="ve-lb">Lưu ý riêng <small style="font-weight:600">(chỉ để nhắc, không phải tick)</small></div><div class="a3-chips">' +
+      '<div class="ve-lb">Tiêu chí riêng <small style="font-weight:600">(bắt buộc tick, thêm vào 3 Không)</small></div><div class="a3-chips">' +
       (D.groups.length ? D.groups.map((g, i) => '<button class="a3-chip' + (z.groups.indexOf(i) >= 0 ? ' on' : '') + '" data-g="' + i + '">' + esc(g.t) + '</button>').join('') : '<span class="ve-hint">Chưa có nhóm. Bấm "Tiêu chí" để thêm.</span>') + '</div>' +
       '<div class="ve-lb">Vùng (' + z.cells.length + ')</div><div class="ve-bar">' +
       '<button class="a3-btn sec" data-a="addcell">Thêm vùng</button><button class="a3-btn sec" data-a="redraw">Vẽ lại</button><button class="a3-btn red" data-a="del">Xoá khu</button></div>';
@@ -153,7 +153,7 @@
     const s2 = APP3.sheet({ title: 'Tiêu chí vệ sinh' });
     const draw2 = () => {
       s2.body.innerHTML = CSS + '<div class="ve-lb">Bắt buộc tick, mọi khu (mỗi dòng 1 tiêu chí)</div><textarea class="a3-ta" id="veBase" rows="3">' + esc(D.base.join('\n')) + '</textarea>' +
-        '<div class="ve-lb">Lưu ý riêng theo loại khu (chỉ để nhắc)</div>' + D.groups.map((g, i) => '<div class="ve-gi"><input class="a3-in" data-gt="' + i + '" value="' + esc(g.t) + '"><textarea class="a3-ta" data-gb="' + i + '" rows="4">' + esc(g.items.join('\n')) + '</textarea>' +
+        '<div class="ve-lb">Tiêu chí riêng theo loại khu, bắt buộc tick (mỗi dòng 1 ý; ghi "T3, T6: …" thì chỉ hiện đúng thứ đó)</div>' + D.groups.map((g, i) => '<div class="ve-gi"><input class="a3-in" data-gt="' + i + '" value="' + esc(g.t) + '"><textarea class="a3-ta" data-gb="' + i + '" rows="4">' + esc(g.items.join('\n')) + '</textarea>' +
           '<button class="a3-btn red" data-gd="' + i + '" style="min-height:38px;font-size:13px">Xoá nhóm</button></div>').join('') +
         '<div class="ve-bar"><button class="a3-btn sec" data-ga="add">Thêm nhóm</button><button class="a3-btn" data-ga="ok">Xong</button></div><div class="ve-hint">Bấm Xong rồi bấm Lưu ở màn sơ đồ.</div>';
     };

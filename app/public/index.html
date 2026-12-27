@@ -22,13 +22,13 @@ try { if (!localStorage.getItem('tok')) { document.documentElement.classList.add
 <script src="/ux-upload.js"></script>
 <script src="/tb.js?v=4.97.1"></script>
 <script src="/app3.js?v=4.99.3"></script>
-<script src="/vs-edit.js?v=4.99.1"></script>
-<script src="/viec.js?v=4.99.4"></script>
+<script src="/vs-edit.js?v=4.99.6"></script>
+<script src="/viec.js?v=4.99.6"></script>
 <script src="/tim.js?v=4.99.3"></script>
 <script src="/copyhinh.js?v=4.99.3"></script>
 <script src="/nhansu.js?v=4.97.1"></script>
 <script src="/theodoi.js?v=4.82.0"></script>
-<script src="/b4.js?v=4.99.4"></script>
+<script src="/b4.js?v=4.99.6"></script>
 <script src="/ev.js?v=4.28.0"></script>
 <script src="/tuan.js?v=4.97.1"></script>
 <script src="/kk.js?v=4.37.5"></script>
@@ -1232,12 +1232,22 @@ function vsIsMine(person, name) {
   return p === n || p.split(/[\s,\/&+]+/).indexOf(n) >= 0;
 }
 function vsMine(name) { return S.vs && name ? S.vs.zones.filter(z => (z.persons || []).indexOf(name) >= 0) : []; }
-/** Tiêu chí bắt buộc, khu nào cũng như nhau: [{k, t}] */
+/** Tiêu chí bắt buộc hôm nay: [{k, t, g}] = chung mọi khu + riêng theo loại khu của người đó (ý trùng chữ chỉ tick 1 lần). Giống needKeys_ ở vesinh.js. */
 function vsNeed(name) {
   const d = S.vs; if (!d) return [];
-  return d.base.map((t, i) => ({ k: 'b' + i, t: t }));
+  const thu = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][new Date(((S.state && S.state.date) || new Date(Date.now() + 252e5).toISOString().slice(0, 10)) + 'T00:00:00Z').getUTCDay()];
+  const out = d.base.map((t, i) => ({ k: 'b' + i, t: t, g: 'Mọi khu' })), co = {}, seen = {};
+  vsMine(name).forEach(z => (z.groups || []).forEach(gi => {
+    if (seen[gi] || !d.groups[gi]) return; seen[gi] = 1;
+    d.groups[gi].items.forEach((t, ii) => {
+      const m = /^((?:T[2-7]|CN)(?:\s*,\s*(?:T[2-7]|CN))*)\s*:\s*/i.exec(t), f = vsFold(t);
+      if (co[f] || (m && m[1].toUpperCase().split(/\s*,\s*/).indexOf(thu) < 0)) return;
+      co[f] = 1; out.push({ k: 'g' + gi + '-' + ii, t: m ? t.slice(m[0].length) : t, g: d.groups[gi].t });
+    });
+  }));
+  return out;
 }
-/** Lưu ý riêng theo loại khu: chỉ để nhắc, không phải tick */
+/** Tiêu chí riêng của khu, xem trong sơ đồ */
 function vsNote(zones) {
   const d = S.vs, seen = {};
   return zones.map(z => (z.groups || []).map(gi => {
@@ -1334,12 +1344,13 @@ function vsGate(st, nd, mx) {
   const need = vsNeed(S.me), ck = vsChecked();
   const ok = need.filter(x => ck.indexOf(x.k) >= 0).length, all = ok === need.length;
   let h = '<div class="vs-clh"><b>Tiêu chí bắt buộc</b><span class="' + (all ? 'ok' : '') + '">' + ok + '/' + need.length + '</span></div>';
+  let nh = '';
   need.forEach(x => {
+    if (x.g !== nh) { nh = x.g; h += '<div class="vs-gt" style="margin-top:12px;font-size:12px">' + esc(nh) + '</div>'; }
     const on = ck.indexOf(x.k) >= 0;
     h += '<label class="vs-ck' + (on ? ' on' : '') + '"><input type="checkbox" data-vsck="' + x.k + '"' + (on ? ' checked' : '') + '><i></i><span>' + esc(x.t) + '</span></label>';
   });
-  const nt = vsNote(vsMine(S.me));
-  if (nt) h += '<details class="vs-nt"><summary>Lưu ý riêng khu của bạn</summary>' + nt + '</details>';
+  if (need.some(x => /trống lỗ/i.test(x.t))) h += '<div class="hint" style="margin-top:8px">Trống lỗ = còn để thêm được 1 sản phẩm.</div>';
   h += '<div class="vs-gate">' + (all ? uploadUI('vesinh', st, nd, mx, false)
     : '<button type="button" class="btn block teal" disabled>🔒 Tick đủ tiêu chí để up ảnh · còn ' + (need.length - ok) + '</button>') + '</div>';
   return h;
@@ -1366,7 +1377,7 @@ function renderVsTab() {
     const ps = z.persons || [];
     h += '<div class="vs-info" id="vsInfo"><h3>' + esc(z.name) + '</h3><div class="who">' +
       (ps.indexOf(S.me) >= 0 ? 'Khu của bạn' : !ps.length ? 'Khu chung' : ql ? ps.map(n => vsStat(n) + ' ' + esc(n)).join(' · ') : 'Khu của bạn khác') + '</div>' +
-      '<b>Tiêu chí bắt buộc</b><ul>' + d.base.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>' + (z.groups.length ? '<details class="vs-nt" open><summary>Lưu ý riêng</summary>' + vsNote([z]) + '</details>' : '') + '</div>';
+      '<b>Tiêu chí bắt buộc</b><ul>' + d.base.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>' + (z.groups.length ? '<div class="vs-nt">' + vsNote([z]) + '</div>' : '') + '</div>';
   } else h += '<div class="vs-info" id="vsInfo"><div class="hint">Chạm vào 1 khu để xem tiêu chí.</div></div>';
   h += '</div></div>';
   // Ai giữ khu nào: chỉ quản lý thấy (sơ đồ không ghi tên người)
