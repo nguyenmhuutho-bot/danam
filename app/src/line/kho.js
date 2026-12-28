@@ -32,12 +32,12 @@ export const KHO = [
   ['môn nào cần đẩy', 'đẩy môn nào | nên đẩy môn nào | nên đẩy gì | hôm nay đẩy gì | giờ đẩy gì | cần đẩy gì | tập trung môn nào | tập trung vô môn nào | tập trung vào đâu | môn nào gần đạt | môn nào sắp về | môn nào gần về | môn nào yếu | môn nào đang yếu | môn nào bị liệt | thi đua môn nào yếu | cần kéo môn nào | kéo môn nào | môn nào dễ về | thi đua cần đẩy môn nào | mấy môn yếu | còn thiếu môn nào'],
   ['danh sách môn', 'có những môn nào | có mấy môn thi đua | kể tên các môn thi đua | tháng này thi đua những môn gì | tên các môn'],
   /* ---------- 1 bạn ---------- */
-  ['Vũ hôm nay sao rồi', 'Vũ sao rồi | Vũ bán sao rồi | số của Vũ | Vũ nay được nhiêu | Vũ được bao nhiêu rồi | xem Vũ | Vũ chạy số sao | Vũ bán được bao nhiêu | Vũ đạt chưa | Vũ đạt bao nhiêu phần trăm | doanh thu của Vũ | doanh số của Vũ | tình hình của Vũ | kết quả của Vũ | Vũ tới đâu rồi | luỹ kế của Vũ | luỹ kế Vũ | Vũ tháng này sao | Vũ tháng này được bao nhiêu | Vũ có đạt không | thông tin của Vũ | xem số Vũ giúp anh | Vũ thế nào rồi | Vũ dạo này sao | Vũ làm ăn sao rồi | Vũ ổn không'],
+  ['Vũ hôm nay sao rồi', 'Vũ sao rồi | Vũ bán sao rồi | số của Vũ | Vũ nay được nhiêu | Vũ được bao nhiêu rồi | xem Vũ | Vũ chạy số sao | Vũ bán được bao nhiêu | Vũ đạt chưa | Vũ đạt bao nhiêu phần trăm | doanh thu của Vũ | doanh số của Vũ | tình hình của Vũ | kết quả của Vũ | Vũ tới đâu rồi | Vũ tháng này được bao nhiêu | Vũ có đạt không | thông tin của Vũ | xem số Vũ giúp anh | Vũ thế nào rồi | Vũ dạo này sao | Vũ làm ăn sao rồi | Vũ ổn không'],
   ['hồ sơ Vũ', 'xem hồ sơ của Vũ | hồ sơ của Vũ | hồ sơ nhân viên Vũ | xem hết về Vũ | tổng hợp về Vũ'],
   ['Vũ yếu môn nào', 'Vũ yếu gì | Vũ yếu cái gì | Vũ mạnh môn nào | Vũ mạnh gì | môn nào Vũ yếu | Vũ chưa đạt môn nào | Vũ thiếu môn nào | thi đua của Vũ yếu gì | Vũ cần đẩy môn nào | Vũ liệt môn nào | Vũ còn môn nào chưa đạt'],
   ['Vũ còn thiếu bao nhiêu', 'Vũ thiếu bao nhiêu nữa | hôm nay Vũ còn thiếu bao nhiêu | Vũ hụt bao nhiêu | Vũ cần bán thêm bao nhiêu'],
   ['Vũ cần bán bao nhiêu mỗi ngày', 'mỗi ngày Vũ phải bán bao nhiêu | Vũ phải bán bao nhiêu mỗi ngày mới đạt | tháng này Vũ còn thiếu bao nhiêu'],
-  ['vi phạm của Vũ', 'Vũ có lỗi gì không | Vũ bị lỗi gì | Vũ bị mấy lỗi | tháng này Vũ bị lỗi gì | Vũ có vi phạm gì | lỗi của Vũ | Vũ có bị ghi lỗi không | xem lỗi Vũ'],
+  ['vi phạm của Vũ', 'Vũ có lỗi gì không | Vũ bị lỗi gì | tháng này Vũ bị lỗi gì | lỗi của Vũ | Vũ có bị ghi lỗi không | xem lỗi Vũ'],
   ['lịch của Vũ', 'Vũ làm ca nào | Vũ mai làm ca gì | hôm nay Vũ làm ca nào | Vũ nghỉ ngày nào | Vũ off hôm nào | tuần này Vũ off ngày nào | mai Vũ có làm không | lịch làm của Vũ | ca của Vũ | nay Vũ có đi làm không'],
   ['chuyên cần của Vũ', 'điểm chuyên cần của Vũ | Vũ chuyên cần sao | chuyên cần Vũ bao nhiêu'],
   /* ---------- lịch, chấm công ---------- */
@@ -51,7 +51,7 @@ export const KHO = [
   ['ai trực mxh hôm nay', 'hôm nay ai trực | ai leader hôm nay | hôm nay leader là ai | nay ai leader | ai trực bcnb | nay ai trực mxh | phân công hôm nay | phân công | ai chụp 8nttt | ai làm 8nttt tuần này | tuần này ai 8nttt | bảng phân công | mai ai leader'],
   ['đơn chờ duyệt', 'có gì chờ anh duyệt không | có đơn nào chờ duyệt không | ai xin nghỉ | ai xin off | có ai xin off không | ai đang xin nghỉ | có khiếu nại nào không | có gì cần duyệt không | duyệt off sao rồi | đơn off chờ duyệt | cần duyệt gì không'],
   /* ---------- việc trong ngày ---------- */
-  ['có gì cần xử lý', 'báo cáo ngày | báo cáo trong ngày | ai cần nhắc | hôm nay nhắc ai | hôm nay cần nhắc ai | có gì gấp không | báo cáo | báo cáo tình hình | báo cáo anh nghe | hôm nay có gì | nay có gì gấp không | tình hình sao rồi | tình hình hôm nay | có việc gì cần làm không | có việc gì gấp không | tổng quan hôm nay | báo cáo nhanh | báo cáo nhanh giúp anh | có gì mới không | nay có vấn đề gì không | cần xử lý gì | việc cần xử lý | có gì sai không | việc sai hôm nay | hôm nay có vấn đề gì không | tổng hợp hôm nay | điểm qua hôm nay | nắm tình hình | cho anh nắm tình hình | có gì cần anh lo không | siêu thị sao rồi'],
+  ['có gì cần xử lý', 'báo cáo ngày | báo cáo trong ngày | ai cần nhắc | hôm nay nhắc ai | hôm nay cần nhắc ai | có gì gấp không | báo cáo tình hình | báo cáo anh nghe | hôm nay có gì | nay có gì gấp không | tình hình sao rồi | tình hình hôm nay | có việc gì cần làm không | có việc gì gấp không | tổng quan hôm nay | báo cáo nhanh | báo cáo nhanh giúp anh | có gì mới không | nay có vấn đề gì không | cần xử lý gì | việc cần xử lý | có gì sai không | việc sai hôm nay | hôm nay có vấn đề gì không | tổng hợp hôm nay | điểm qua hôm nay | nắm tình hình | cho anh nắm tình hình | có gì cần anh lo không | siêu thị sao rồi'],
   ['ai trễ việc', 'ai chưa làm việc | việc hằng ngày sao rồi | việc hằng ngày tới đâu | ai chưa nộp việc | ai chưa share | share đủ chưa | ai chưa share sáng | ai chưa share chiều | mấy bạn chưa share | truyền thông sao rồi | tiktok ai chưa làm | ai chưa làm tiktok | tiktok sao rồi | vệ sinh sao rồi | ai chưa vệ sinh | ai chưa làm vệ sinh | vệ sinh xong chưa | bạn nào chưa vệ sinh | ai chưa xong việc | ai còn việc chưa làm | ai chưa báo cáo | việc hôm nay xong chưa'],
   ['bảng cuối ca', 'cuối ca sao rồi | cuối ca gửi chưa | ai chưa gửi cuối ca | ai chưa nộp cuối ca | cuối ca xong chưa | leader báo chưa | leader nộp chưa | kho báo chưa | thu ngân báo chưa | cuối ca hôm nay đủ chưa | bàn giao ca sao rồi | báo cáo cuối ca'],
   ['việc đang chờ', 'việc đã giao sao rồi | việc giao sao rồi | việc giao tới đâu rồi | ai chưa xong việc được giao | việc giao xong chưa | việc anh giao sao rồi | ai chưa nộp biên bản | biên bản nộp chưa | biên bản sao rồi | danh sách việc đã giao | việc nào quá hạn | còn việc nào chưa xong'],
@@ -87,10 +87,22 @@ export const KHO = [
   ['ai chưa đọc tin app', 'ai chưa đọc thông báo app | tin app ai chưa đọc | ai chưa xem tin trong app | ai không bật thông báo'],
   ['ai chưa giải trình', 'ai chưa trả lời anh | ai chưa phản hồi | ai chưa phản hồi anh | còn ai chưa giải trình | mấy bạn chưa phản hồi | còn ai chưa trả lời anh | ai chưa rep anh | giải trình đủ chưa'],
   ['ai giải trình rồi', 'ai trả lời rồi | ai phản hồi rồi | ai đã giải trình | ai phản hồi gì rồi | các bạn giải trình sao | mấy bạn giải trình gì'],
+  /* ---------- báo cáo theo giờ, thẻ từng bạn (bc.js, 28/12) ---------- */
+  ['báo cáo sáng', 'gửi báo cáo sáng | gửi anh báo cáo sáng | báo cáo sáng nay | báo cáo buổi sáng | báo cáo đầu ngày | bộ sáng | cho anh báo cáo sáng nhé'],
+  ['báo cáo trưa', 'báo cáo chiều | báo cáo giữa ngày | báo cáo hiện tại | báo cáo realtime | ảnh báo cáo realtime | gửi báo cáo trưa | gửi báo cáo chiều nay | số từ sáng tới giờ | từ sáng đến giờ sao rồi | doanh thu từ sáng tới hiện tại | số trưa nay | số chiều nay'],
+  ['báo cáo cuối ngày', 'ảnh báo cáo cuối ngày | báo cáo tối | báo cáo tối nay | gửi báo cáo cuối ngày | tổng kết ngày | tổng kết hôm nay | tổng kết cuối ngày | chốt số ngày | chốt số cuối ngày'],
+  ['báo cáo', 'gửi báo cáo | gửi anh báo cáo | báo cáo số liệu | báo cáo siêu thị | gửi số liệu | như mọi khi | như thường lệ | gửi như mọi hôm'],
+  ['luỹ kế siêu thị và nhân viên', 'luỹ kế ST và nhân viên | luỹ kế ST và NV | gửi luỹ kế ST với NV | ảnh báo cáo luỹ kế | báo cáo luỹ kế | báo cáo tháng này'],
+  ['luỹ kế Vũ', 'luỹ kế của Vũ | gửi luỹ kế bạn Vũ | gửi anh luỹ kế của Vũ | luỹ kế bạn Vũ sao rồi | Vũ luỹ kế bao nhiêu | Vũ tháng này sao | doanh thu luỹ kế Vũ | xem luỹ kế Vũ'],
+  ['Vũ vi phạm mấy lần', 'Vũ bị mấy lỗi | Vũ có vi phạm gì | vi phạm Vũ | Vũ có mấy lỗi rồi | Vũ bị bao nhiêu lỗi'],
+  ['báo cáo Vũ', 'báo cáo của Vũ | báo cáo bạn Vũ | gửi báo cáo Vũ | chi tiết Vũ | chi tiết bạn Vũ | gửi anh chi tiết của Vũ | báo cáo đầy đủ Vũ'],
+  ['jobcard', 'jobcard còn mấy phiếu | ai chưa trả jobcard | jobcard chưa trả | ai còn jobcard | xem jobcard | jobcard sao rồi'],
+  ['ai chưa đăng ký phép', 'đăng ký phép sao rồi | ai chưa chọn ngày phép | tình hình đăng ký phép | ai đăng ký phép rồi | phép năm sao rồi'],
+  ['share sáng', 'ai trễ share sáng | share chiều | ai trễ tiktok | ai trễ vệ sinh'],
   /* ---------- ảnh ---------- */
-  ['ảnh realtime', 'gửi ảnh realtime | chụp số hôm nay | chụp số gửi anh | chụp realtime | hình realtime | gửi hình doanh thu hôm nay | gửi ảnh doanh thu hôm nay | ảnh báo cáo realtime | hình số hôm nay | ảnh số hôm nay'],
-  ['ảnh lũy kế', 'gửi ảnh luỹ kế | hình luỹ kế | ảnh doanh thu tháng | hình doanh thu tháng | ảnh báo cáo luỹ kế | hình báo cáo tháng'],
-  ['ảnh cuối ngày', 'gửi ảnh cuối ngày | hình cuối ngày | ảnh báo cáo cuối ngày | hình chốt ngày'],
+  ['ảnh realtime', 'gửi ảnh realtime | chụp số hôm nay | chụp số gửi anh | chụp realtime | hình realtime | gửi hình doanh thu hôm nay | gửi ảnh doanh thu hôm nay | hình số hôm nay | ảnh số hôm nay'],
+  ['ảnh lũy kế', 'gửi ảnh luỹ kế | hình luỹ kế | ảnh doanh thu tháng | hình doanh thu tháng | hình báo cáo tháng'],
+  ['ảnh cuối ngày', 'gửi ảnh cuối ngày | hình cuối ngày | hình chốt ngày'],
   ['ảnh thi đua chi tiết', 'gửi ảnh thi đua nhân viên | hình thi đua | hình thi đua các bạn | ảnh thi đua từng bạn | gửi hình thi đua'],
   ['sơ đồ vệ sinh', 'gửi sơ đồ vệ sinh | cho anh xem sơ đồ vệ sinh | hình sơ đồ vệ sinh | gửi hình sơ đồ vệ sinh | ảnh sơ đồ vệ sinh | sơ đồ khu vệ sinh | sơ đồ các khu vệ sinh | bản đồ vệ sinh | sơ đồ siêu thị | layout vệ sinh | sơ đồ vs'],
   ['phân công vệ sinh', 'ai vệ sinh khu nào | ai giữ khu nào | bạn nào giữ khu nào | phân chia vệ sinh | bảng phân công vệ sinh | gửi phân công vệ sinh | chia khu vệ sinh | danh sách khu vệ sinh | khu vệ sinh của các bạn | khu vệ sinh từng bạn | ai phụ trách khu nào | mỗi bạn vệ sinh khu nào'],
@@ -98,6 +110,6 @@ export const KHO = [
   ['ảnh vệ sinh', 'gửi ảnh vệ sinh hôm nay | hình vệ sinh | cho anh xem hình vệ sinh | xem ảnh vệ sinh các bạn nộp'],
   ['bài share hôm nay', 'hôm nay share bài nào | share bài gì | bài cần share | link share hôm nay | có bài share chưa'],
   /* ---------- bot ---------- */
-  ['help', 'em làm được gì | em làm được những gì | bot làm được gì | e có thể làm được gì | em giúp được gì | hỏi em được những gì | các câu lệnh | danh sách câu hỏi | hướng dẫn dùng bot | cách dùng bot | anh hỏi được gì | hỏi được gì'],
+  ['help', 'menu | mở menu | danh sách lệnh | em làm được gì | em làm được những gì | bot làm được gì | e có thể làm được gì | em giúp được gì | hỏi em được những gì | các câu lệnh | danh sách câu hỏi | hướng dẫn dùng bot | cách dùng bot | anh hỏi được gì | hỏi được gì'],
   ['huỷ', 'huỷ đi | bỏ cái vừa rồi | gỡ cái vừa rồi | thôi huỷ | lỡ tay bấm nhầm | nhầm rồi huỷ đi | thu hồi lại']
 ];

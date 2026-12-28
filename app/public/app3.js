@@ -2771,7 +2771,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     b.hidden = lvl() >= 2;
   }
   /** 4.55: nút ? đầu trang = hướng dẫn chỉ từng bước ngay trên màn hình (hd.js, chỉ tải khi bấm). Sửa hd.js / hd-bai.js / hd-mau.json thì tăng HD_V. */
-  const HD_V = '4.107.0';
+  const HD_V = '4.108.0';
   function navHd() {
     const th = $('thB'); if (!th || $('hdTop')) return;
     const b = document.createElement('button'); b.type = 'button'; b.id = 'hdTop'; b.className = 'th-b'; b.dataset.a3 = 'hd'; b.setAttribute('aria-label', 'Hướng dẫn sử dụng'); b.setAttribute('aria-haspopup', 'dialog');
@@ -2798,7 +2798,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     // Dashboard 1896 (/dash = dash.html trong khung, tự đặt chiều cao = nội dung, cả trang cuộn 1 lần): ADMIN thấy hết, NV thấy tổng siêu thị + số của mình
     const t = $('tab-db');
     if (!t.querySelector('#dbFr')) {
-      t.innerHTML = '<iframe id="dbFr" src="/dash?v=4.55.0" scrolling="no" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
+      t.innerHTML = '<iframe id="dbFr" src="/dash?v=4.108.0" scrolling="no" title="Dashboard" allow="clipboard-write" style="display:block;width:100%;border:0;background:transparent;border-radius:18px"></iframe>';
       addEventListener('resize', sizeDb);
       if (window.B4) B4.dbTop(t);
     }

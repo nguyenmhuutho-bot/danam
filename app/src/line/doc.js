@@ -8,9 +8,10 @@ import { nhanMon } from './mon.js';
 import { hieu } from './tn.js';
 import { hieuViec, tachDuoi } from './vapp.js';
 import { addDays_ } from '../gas/core.js';
+import { hieuBc } from './bc.js';
 import { khopY, giongKho, lenhRo, tbNgam, nhieuDk, xemRoiLam, doiChu, laHoi, NGOAI, gon, hoaTen } from './cau.js';
 
-const TU = 'ai anh ảnh bao báo bảng biên bán bản bạn bị bot bài ca các cái cam cao cần chi chị cho chuyên chuyện chưa chờ chi tiết còn có coi con công của cua cuối danh danh sách doanh số duyệt dưới dụng dự event em e a gia giao giá giúp giữ gán gì góp gửi hàng hình hôm hẹn hồ sơ im lặng kho khách không ko k kiến kiểm kê kiểm quỹ quỹ kế hoạch kết quả kỳ loa lũy luỹ kế lý làm lạnh lịch lỗi mai mxh máy móc món môn mấy mỗi mới nay này ngày nghe nghỉ ngành nhiều nhiêu nhân nhất nhỉ nhé nha nv nào nữa nên nói nắm nộp nợ pg phân phần qua quản realtime rơi rồi sao sau share sim siêu so sách sánh sổ target thi thiếu thu tháng thông thấp thế thị tiết tiền top tivi tủ trên trăm trước trễ trả lời trực trong tuần tương tác tình hình từ từng tử tối sáng chiều tốt tới tờ team cả vas và viên việc vpp vùng về với vẫn xem xong xử yếu ý đang điện đua đâu đã đích đơn được đạt đẩy đến để định ơi hồi đi ạ ra chấm đọc tin app phiếu bao nhiêu hiện giờ nhóm st 8nttt bcnb % off lũy yêu phản quá hạn thứ chủ nhật bảy phạm full giải thích đủ gửi trình';
+const TU = 'jobcard phép đăng ký ký cặp kèm ai anh ảnh bao báo bảng biên bán bản bạn bị bot bài ca các cái cam cao cần chi chị cho chuyên chuyện chưa chờ chi tiết còn có coi con công của cua cuối danh danh sách doanh số duyệt dưới dụng dự event em e a gia giao giá giúp giữ gán gì góp gửi hàng hình hôm hẹn hồ sơ im lặng kho khách không ko k kiến kiểm kê kiểm quỹ quỹ kế hoạch kết quả kỳ loa lũy luỹ kế lý làm lạnh lịch lỗi mai mxh máy móc món môn mấy mỗi mới nay này ngày nghe nghỉ ngành nhiều nhiêu nhân nhất nhỉ nhé nha nv nào nữa nên nói nắm nộp nợ pg phân phần qua quản realtime rơi rồi sao sau share sim siêu so sách sánh sổ target thi thiếu thu tháng thông thấp thế thị tiết tiền top tivi tủ trên trăm trước trễ trả lời trực trong tuần tương tác tình hình từ từng tử tối sáng chiều tốt tới tờ team cả vas và viên việc vpp vùng về với vẫn xem xong xử yếu ý đang điện đua đâu đã đích đơn được đạt đẩy đến để định ơi hồi đi ạ ra chấm đọc tin app phiếu bao nhiêu hiện giờ nhóm st 8nttt bcnb % off lũy yêu phản quá hạn thứ chủ nhật bảy phạm full giải thích đủ gửi trình';
 const TUNGHI = 'dạo vì tại vậy muốn phải cách ổn không đánh giá nhận xét phân tích gợi đề xuất kéo tăng lên giảm nguyên do thì là gì bây';
 const DU = new Set(TU.split(/\s+/)), KD = new Set([...DU].map(norm).filter(w => ['don', 'bao', 'gui', 'goi', 'tra', 'nop', 'noi'].indexOf(w) < 0)), DU2 = new Set([...DU, ...TUNGHI.split(' ')]), KD2 = new Set([...KD, ...TUNGHI.split(' ').map(norm)]);
 /** Mọi chữ trong câu (bỏ tên người, số) đều là chữ quen của câu xem số */
@@ -80,6 +81,7 @@ function themY(t, o, E) {
 }
 /** Đọc bằng từ khoá, có nhận tên môn thi đua. E = {staff, tagged, now, ctx, gt, mons}. Kèm phat: 1 (trễ thì ghi lỗi), bao: 1 (xong báo lại), nghi: 1 (chưa chắc) */
 export function hieuCau(t0, E, f) {
+  { const b = E.now && hieuBc(t0, E); if (b) return b; }   // báo cáo theo giờ, thẻ từng bạn
   const D = E.now ? tachDuoi(t0) : { t: t0, phat: 0, bao: 0 }, t = D.t || t0; if (D.phat && !D.t) return { k: 'phat', chac: 1 };
   let o = hieuDon(t, E); const N = phaiNghi(t, o, E);
   if (N) { const ds = canSo(N.s, N.ten, E.now), c = ds.length > 1 ? { k: 'chuoi', ds } : ds[0]; c[quenHet(t, E.tagged, E.staff, 1) ? 'chac' : 'nghi'] = 1; if (c.nghi) c.vs = 1; return c; }
@@ -111,7 +113,7 @@ function mot(t, E) {
 }
 /** Hiểu câu đủ mọi cách → việc phải làm, hoặc null khi không chắc */
 export function hieuHet(t0, E) {
-  const G = E.tagged || [], viec = o => o && o.k !== 'hoilai' && o.k !== 'ngoai' && !(XEM.indexOf(o.k) >= 0 && !o.doi); if (!G.length) return hieu1(t0, E);
+  const G = E.tagged || [], viec = o => o && o.k !== 'hoilai' && o.k !== 'ngoai' && !(XEM.indexOf(o.k) >= 0 && !o.doi); { const b = E.now && hieuBc(t0, E); if (b) return b; } if (!G.length) return hieu1(t0, E);
   // có tag tên người: đọc như thường, chưa ra việc phải làm thì đọc lại với tên đặt đầu câu ("@Vũ @Linh dọn kho trước 20h")
   const a = hieu1(t0, E); if (viec(a) && !/^(nho|hay|dung|phai) /.test(gon(t0))) return a; const b = hieu1(G.join(', ') + ' ' + t0, Object.assign({}, E, { tagged: [] })); if (viec(b)) return b;
   return a || b || (E.now && String(t0).trim().length > 2 && !laHoi(t0) ? { k: 'tag', to: G.slice(), nd: String(t0).trim(), chac: 1 } : null);

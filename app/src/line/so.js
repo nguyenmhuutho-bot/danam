@@ -30,7 +30,7 @@ async function view(G, rep) {
   return { order, cols: cols.length ? cols : REP[rep].cols || [], name: v.name || 'ma_ten', red: num(v.red, 100), sort: v.sort || (rep === 'ct' ? 'pct' : 'dt'), top: num(v.top, 0), g: num(v.g, 100), y: num(v.y, 80), stale: num(v.stale, rep === 'rt' ? 2 : 0),
     tag: { on: t.on == null ? nd : !!t.on && nd, thr: num(t.thr, 100), head: t.head == null ? '⚠️ Chưa đạt target ngày{gio}:' : String(t.head), foot: t.foot == null ? (rep === 'rt' ? 'Cố lên nhé! 💪' : 'Mai cố gắng hơn nhé! 💪') : String(t.foot), line: t.line || 'full' } };
 }
-async function batches(G, date) {
+export async function batches(G, date) {
   const folder = await G.prop('DOSO_FOLDER'); if (!folder) return {};
   const re = /^doso__([a-z0-9-]+)__(\d{4}-\d{2}-\d{2})__(\d{6})__(p(\d+)of(\d+)\.(?:jpe?g|png)|cards\.json)$/, acc = {}; let page = '';
   for (let i = 0; i < 5; i++) {
@@ -42,7 +42,7 @@ async function batches(G, date) {
   const best = {}; Object.values(acc).forEach(b => { if (b.cards && (!best[b.key] || b.stamp > best[b.key].stamp)) best[b.key] = b; });
   return best;
 }
-async function readBatch(G, b) {
+export async function readBatch(G, b) {
   let J = {}; try { J = await (await google.gfetch(G, 'https://www.googleapis.com/drive/v3/files/' + b.cards + '?alt=media&supportsAllDrives=true')).json(); } catch (e) { console.warn('doso json', e && e.message); }
   const a = x => Array.isArray(x) ? x : [];
   return { key: b.key, stamp: b.stamp, name: J.name || '', cards: a(J.cards), tag: a(J.tag), nvt: a(J.nvt), mons: a(J.mons), monDen: J.monDen || '', gio: J.gio || '', imgs: b.imgs.filter(Boolean) };
@@ -104,7 +104,7 @@ function monCard(R, V, m) {
 }
 function monFind(R, V, args) {
   const a = norm(args), M = R.mons;
-  if (!M.length) return [{ type: 'text', text: '📭 Bộ số hôm nay chưa có số từng môn. Bấm "Gửi lên bot" lại ở Dashboard › Chi tiết NV.' }];
+  if (!M.length) return [{ type: 'text', text: '📭 Bộ số hôm nay chưa có số từng môn. Up ảnh lũy kế nhân viên ở Số liệu.' }];
   if (/^(menu|mon|ds)$/.test(a)) return [monMenu(R, V)];
   let hit = /^\d+$/.test(a) ? M.filter(m => m.n === +a) : [];
   if (!/^\d+$/.test(a)) { const w = a.split(' '); hit = M.filter(m => { const t = ' ' + norm(m.ten) + ' ' + norm(m.goc); return w.every(x => t.indexOf(' ' + x) >= 0); }); const ex = hit.filter(m => norm(m.ten) === a || norm(m.goc) === a); if (ex.length === 1) hit = ex; }

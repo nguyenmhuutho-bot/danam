@@ -334,18 +334,10 @@ button.nvrow:active{background:var(--blue-soft)}
 .sect-b{padding:12px 14px}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .linebtn{background:#06c755;color:#fff}
-.botbtn{background:var(--surface);color:var(--blue-ink);border:1.5px solid var(--blue)}
-.botbtn.sm{min-height:34px;padding:4px 10px;font-size:12.5px;border-radius:10px}
-.sect-h .botbtn,.sh .botbtn{text-transform:none;letter-spacing:0}
-.sect-h .botbtn{background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.45)}
-.botpanel:empty{display:none}
-.botpanel{margin:8px 2px 4px}
-.botmsg{font-size:13px;font-weight:600;color:var(--good);background:var(--good-bg);border-radius:10px;padding:8px 11px;line-height:1.45}
-.botmsg.err{color:var(--bad);background:var(--bad-bg)}
-.botask{display:grid;gap:7px;padding:10px 11px;border-radius:12px;background:var(--blue-soft);border:1px solid var(--line);font-size:12.5px;line-height:1.45}
-.botask-r{display:flex;gap:6px;flex-wrap:wrap}
-.botask-r input{flex:1 1 200px;font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:42px}
-.botask-e{color:var(--bad);font-weight:600}
+.botst{font-size:12px;font-weight:600;color:var(--mut);text-transform:none;letter-spacing:0;line-height:1.35}
+.botst:empty{display:none}
+.botst .bad{color:var(--bad)}
+.botst button{font:inherit;color:var(--blue-ink);background:none;border:0;text-decoration:underline;padding:8px 4px;min-height:44px}
 .botbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 2px 0}
 .shot{display:block;width:100%;border-radius:12px;border:1px solid var(--line);cursor:zoom-in}
 /* Xem ảnh phóng to */
@@ -695,7 +687,7 @@ nav button.on::after{display:none}
 /* Ảnh báo cáo (4.22.1): không viền riêng, tràn sát mép thẻ cho chữ to hơn; thẻ .sect tự bo góc */
 .sect-b>.shot{width:calc(100% + 28px);max-width:none;margin-inline:-14px;border:0;border-radius:0}
 .sect-b>.shot:last-child{margin-bottom:-12px}
-.sect-h .cpi,.sect-h .botbtn{background:var(--surface2);color:var(--ink);border:1px solid var(--line)}
+.sect-h .cpi{background:var(--surface2);color:var(--ink);border:1px solid var(--line)}
 .sect-h .cpi:hover{background:var(--blue-soft)}
 .sect-h .cpi.ok{background:#16A34A;color:#fff;border-color:#16A34A}
 /* Thẻ lớn: navy như thẻ tiến độ của app */
@@ -707,7 +699,6 @@ nav button.on::after{display:none}
 .chip.on,.tg-luu{color:var(--on-blue)}
 /* Nút tải ảnh: viền vàng kim */
 .up-pick,.ctbar .lay{border-color:var(--gold);background:var(--blue-soft);color:var(--ink)}
-.botbtn{border-color:var(--line);color:var(--ink)}
 /* ===== Ô tải ảnh 4.12.0 — Lucian #432 (vòng tiến độ + dấu tích), #454 (các bước), #032/#075 (ảnh thu nhỏ) ===== */
 .upcard.upx{padding:12px;border:0;border-radius:22px}
 .ux-h{display:flex;align-items:center;gap:6px}
@@ -1564,6 +1555,7 @@ const views={ st:viewST, rt:()=>khoiCotRT()+viewRT(), ctnv:viewCTNV, target:view
 
 let curTab = (gioVN().h < 10) ? 'st' : 'rt';   // trước 10h mở sẵn Lũy Kế ST, sau 10h mở sẵn Realtime
 function show(){
+  tuBotHen();
   const nav = document.getElementById('nav');
   if(DASH.admin!==true){
     if(nav) nav.hidden = true;
@@ -2008,7 +2000,7 @@ function khoiCotRT(){
   const C = cotRT();
   return `<details class="cotrt"${window._cotMo?' open':''}><summary>⚙ Cột bảng nhân viên <span>${C.map(k=>esc(RT_COT.find(c=>c.k===k).ten)).join(' · ')}</span></summary>
    <div class="cotrt-b">${RT_COT.map(c=>`<label class="chk"><input type="checkbox" data-cotrt="${c.k}" ${C.includes(c.k)?'checked':''}>${esc(c.ten)}</label>`).join('')}</div>
-   <div class="note" style="margin:4px 0 8px">Áp dụng cho ảnh báo cáo trong ngày / cuối ngày và thẻ bot #realtime, #cuoingay (bấm 📤 Gửi lên bot lại để bot nhận cột mới). % DK tháng = DT dự kiến tháng ÷ target tháng · % DK cuối ngày = % HT ngày ÷ % quỹ giờ bán hàng đã qua.</div>
+   <div class="note" style="margin:4px 0 8px">Áp dụng cho ảnh báo cáo trong ngày / cuối ngày và thẻ bot #realtime, #cuoingay (đổi cột xong app tự đưa hình mới lên bot). % DK tháng = DT dự kiến tháng ÷ target tháng · % DK cuối ngày = % HT ngày ÷ % quỹ giờ bán hàng đã qua.</div>
    <div class="msg" id="cotMsg"></div></details>`;
 }
 document.addEventListener('toggle', e=>{ if(e.target && e.target.classList && e.target.classList.contains('cotrt')) window._cotMo = e.target.open; }, true);
@@ -2373,11 +2365,10 @@ async function hydrateImgs(){
   }
 }
 
-/* ===== 📤 Gửi lên bot LINE: dựng ảnh + thẻ số liệu, lưu vào thư mục Google Drive của app "58250 - AI".
-   Bot đọc bộ mới nhất HÔM NAY khi có người gõ #doso / #realtime / #cuoingay / #ctnv / #doso Tên.
+/* ===== Đưa hình lên bot LINE (4.108.0: TỰ CHẠY khi số đổi, không còn nút bấm; xem tuBotChay ở dưới): dựng ảnh + thẻ số liệu, lưu vào thư mục Google Drive của app "58250 - AI".
+   Bot đọc bộ mới nhất trong ngày (src/line/bc.js). Bộ: st lũy kế · ds nhân viên dự kiến tháng · ct chi tiết thi đua NV · rt realtime · cn cuối ngày.
    Tên file: doso__<báo cáo>__<yyyy-MM-dd>__<HHmmss>__p<i>of<n>.jpg rồi ...__cards.json (ghi sau cùng = gửi xong) ===== */
-const botBtn = (spec, cls) => !DASH.admin ? '' : `<button type="button" class="botbtn ${cls||''}" data-bot="${esc(spec)}">📤 Gửi lên bot</button>`;
-const BOT_DANG = new Set();
+const botBtn = spec => { const k = botKey(spec); return !DASH.admin || !TUBOT_KEY.includes(k) ? '' : `<span class="botst" data-botst="${k}">${tuBotChu(k)}</span>`; };
 function botKey(spec){ const s = genBase(spec); return s.startsWith('ct') ? 'ct' : s.startsWith('nv:') ? 'nv-'+s.slice(3).replace(/[^0-9a-zA-Z]/g,'') : s; }
 function botPhan(spec){
   const s = genBase(spec);
@@ -2582,33 +2573,7 @@ function botCards(spec){
   }
   return [];
 }
-let botFolderId = null;
-/* Ô báo + ô nhập ID thư mục nằm ngay dưới nút (trình xem artifact chặn prompt/alert) */
-function botPanel(btn){
-  const anchor = btn.closest('.sh,.botbar,.acts') || btn;
-  let p = anchor.nextElementSibling;
-  if(!p || !p.classList.contains('botpanel')){ p = document.createElement('div'); p.className = 'botpanel'; anchor.after(p); }
-  return p;
-}
-function luuThuMuc(v){
-  const m = String(v||'').match(/folders\/([\w-]{10,})/) || String(v||'').trim().match(/[?&]id=([\w-]{10,})/) || String(v||'').trim().match(/^([\w-]{10,})$/);
-  if(!m) return null;
-  botFolderId = m[1];
-  if(db) db.doc('meta/botDoso').set({folderId:botFolderId, luc:new Date().toISOString()}).catch(()=>{});
-  return botFolderId;
-}
-function hoiThuMuc(spec, btn){
-  const p = botPanel(btn);
-  p.innerHTML = `<div class="botask"><label for="botFolderIn">Lần đầu gửi: dán <b>ID thư mục nhận số</b> (app 58250 - AI › ADMIN 2 › 🤖 Bot LINE › 📊 Đổ số › 📋 Copy ID)</label>
-    <div class="botask-r"><input id="botFolderIn" type="text" autocomplete="off" placeholder="Dán ID hoặc link thư mục" value="${esc(botFolderId||'')}"><button type="button" class="botok">Lưu và gửi</button><button type="button" class="sec botno">Huỷ</button></div>
-    <div class="botask-e" hidden>ID chưa đúng. Dán lại ID vừa copy (một chuỗi dài khoảng 33 ký tự).</div></div>`;
-  const inp = p.querySelector('input'), err = p.querySelector('.botask-e');
-  const ok = () => { if(!luuThuMuc(inp.value)){ err.hidden = false; inp.focus(); return; } p.innerHTML = ''; guiBot(spec, btn); };
-  p.querySelector('.botok').onclick = ok;
-  p.querySelector('.botno').onclick = () => { p.innerHTML = ''; };
-  inp.onkeydown = e => { if(e.key==='Enter'){ e.preventDefault(); ok(); } };
-  inp.focus();
-}
+let botFolderId = null;   /* trống thì máy chủ dùng thư mục trong props DOSO_FOLDER */
 function loiDrive(e){
   const c = e && e.code;
   if(c==='server_not_connected' || c==='selection_required') return 'chưa kết nối Google Drive — thêm trong claude.ai › Cài đặt › Kết nối';
@@ -2617,53 +2582,71 @@ function loiDrive(e){
   if(c==='server_unavailable') return 'Google Drive đang không phản hồi, thử lại sau ít phút';
   if(loiQuaLon(e)) return 'ảnh báo cáo quá lớn dù đã nén — thử lại, nếu vẫn lỗi báo Claude';
   const m = String((e && e.message) || e || '');
-  if(/not ?found|404|parent/i.test(m)) return 'không thấy thư mục nhận số — bấm lại và dán đúng ID thư mục';
+  if(/not ?found|404|parent/i.test(m)) return 'không thấy thư mục nhận số trên Google Drive';
   return m.slice(0,160) || 'lỗi không rõ';
 }
-async function guiBot(spec, btn){
-  const pn = botPanel(btn);
-  const bao = (t, loi) => { pn.innerHTML = `<div class="botmsg${loi?' err':''}">${esc(t)}</div>`; };
-  const key = botKey(spec);
-  if(BOT_DANG.has(key)) return;
-  if(!mcpNS){ bao('✕ Trang chưa được cấp quyền dùng Google Drive. Vào Quản trị › Cài đặt hệ thống để kết nối Google.', 1); return; }
-  const phan = botPhan(spec);
-  if(!phan.length){ bao('✕ Chưa đủ số liệu để gửi. Tải ảnh số lên trước.', 1); return; }
-  if(!botFolderId){ hoiThuMuc(spec, btn); return; }
-  const folder = botFolderId;
-  BOT_DANG.add(key); btn.disabled = true;
-  const g = gioBot(), goc = `doso__${key}__${g.ngay}__${g.gio}__`;
-  try{
-    const n = phan.length;
-    for(let i=0;i<n;i++){
-      bao(`Đang gửi ảnh ${i+1}/${n} lên bot…`);
-      const urlAnh = await genRender(phan[i]);
-      let lim = 600000;
-      for(let lan=0;;lan++){
-        const b64 = await anhJpegB64(urlAnh, lim);
-        try{
-          await mcpNS.callTool('Google Drive','create_file',{ title:`${goc}p${i+1}of${n}.jpg`, parentId:folder, base64Content:b64, contentMimeType:'image/jpeg', disableConversionToGoogleType:true },{cache:false});
-          break;
-        }catch(e){
-          if(lan<3 && loiQuaLon(e)){ lim = Math.round(lim/2); bao(`Ảnh ${i+1}/${n} hơi lớn, đang nén nhỏ hơn và gửi lại…`); continue; }
-          throw e;
-        }
-      }
+/* Gửi 1 bộ hình. Trả về số ảnh đã gửi; lỗi thì ném ra */
+async function guiBot(spec){
+  const key = botKey(spec), phan = botPhan(spec), folder = botFolderId || '', n = phan.length, g = gioBot(), goc = `doso__${key}__${g.ngay}__${g.gio}__`;
+  if(!mcpNS) throw new Error('trang chưa nối được Google Drive');
+  for(let i=0;i<n;i++){
+    const urlAnh = await genRender(phan[i]);
+    let lim = 600000;
+    for(let lan=0;;lan++){
+      const b64 = await anhJpegB64(urlAnh, lim);
+      try{
+        await mcpNS.callTool('Google Drive','create_file',{ title:`${goc}p${i+1}of${n}.jpg`, parentId:folder, base64Content:b64, contentMimeType:'image/jpeg', disableConversionToGoogleType:true },{cache:false});
+        break;
+      }catch(e){ if(lan<3 && loiQuaLon(e)){ lim = Math.round(lim/2); continue; } throw e; }
     }
-    let cards = []; try{ cards = botCards(spec); }catch(e){ console.warn('botCards', e); }
-    const base = genBase(spec), ten = base.startsWith('nv:') ? ((STATE.nv[base.slice(3)]||{}).ten||'') : '';
-    await mcpNS.callTool('Google Drive','create_file',{ title:`${goc}cards.json`, parentId:folder, textContent:JSON.stringify({v:1, key, name:ten, gui:new Date().toISOString(), cards, cot:(key==='rt'||key==='cn') ? cotRT() : undefined, tag:(()=>{ try{ return botTag(spec); }catch(e){ return []; } })(), nvt:(()=>{ try{ return botNvRows(spec); }catch(e){ console.warn('botNvRows', e); return []; } })(), mons:(()=>{ try{ return botMons(spec); }catch(e){ console.warn('botMons', e); return undefined; } })(), monDen:(genBase(spec).startsWith('ct') && STATE.ctnv && STATE.ctnv.denHetNgay) || undefined, gio:(()=>{ const s0 = genBase(spec); const D = (s0==='rt'||s0==='cn') ? bcnDoc(s0==='rt'?'realtime':'cuoiNgay') : null; return (D && D.gio) || ''; })()}), contentMimeType:'application/json', disableConversionToGoogleType:true },{cache:false});
-    const lenh = {st:'ảnh lũy kế', rt:'ảnh realtime', cn:'ảnh cuối ngày', ct:'thi đua chi tiết'}[key] || ('ảnh doanh số '+(ten.split(' ').pop()||''));
-    bao(`✔ Đã gửi lên bot lúc ${g.hm} (${n} ảnh + ${cards.length} thẻ). Trong nhóm LINE, tag bot rồi nói "${lenh}" để xem.`);
-  }catch(e){
-    const t = loiDrive(e);
-    if(/không thấy thư mục/.test(t)){ botFolderId = null; }
-    bao('✕ Chưa gửi được: '+t, 1);
-  }finally{ BOT_DANG.delete(key); btn.disabled = false; }
+  }
+  const thu = (f, d) => { try{ return f(spec); }catch(e){ console.warn('bot '+key, e); return d; } }, cards = key==='ds' ? [] : thu(botCards, []);
+  await mcpNS.callTool('Google Drive','create_file',{ title:`${goc}cards.json`, parentId:folder, textContent:JSON.stringify({v:1, key, name:'', gui:new Date().toISOString(), cards, cot:(key==='rt'||key==='cn') ? cotRT() : undefined, tag:(()=>{ try{ return botTag(spec); }catch(e){ return []; } })(), nvt:(()=>{ try{ return botNvRows(spec); }catch(e){ console.warn('botNvRows', e); return []; } })(), mons:(()=>{ try{ return botMons(spec); }catch(e){ console.warn('botMons', e); return undefined; } })(), monDen:(genBase(spec).startsWith('ct') && STATE.ctnv && STATE.ctnv.denHetNgay) || undefined, gio:(()=>{ const s0 = genBase(spec); const D = (s0==='rt'||s0==='cn') ? bcnDoc(s0==='rt'?'realtime':'cuoiNgay') : null; return (D && D.gio) || ''; })()}), contentMimeType:'application/json', disableConversionToGoogleType:true },{cache:false});
+  return n;
 }
-document.addEventListener('click', e=>{
-  const t = e.target.closest('[data-bot]'); if(!t) return;
-  e.preventDefault(); guiBot(t.dataset.bot, t);
-});
+/* ===== Tự đưa hình lên bot: mỗi lần số đổi (đổ ảnh, sửa tay, đổi target, đổi cột) thì chờ 2,5 giây rồi gửi đúng bộ có thay đổi.
+   Dấu của bộ đã gửi nằm ở meta/botDoso.gui {key:{sig, ngay, hm}} nên tắt app giữa chừng thì lần mở sau gửi tiếp, máy khác không gửi lại. Chỉ gửi số của HÔM NAY. */
+const TUBOT_KEY = ['rt','cn','st','ds','ct'];
+const TUBOT = { gui:{}, da:{}, tt:{}, san:false, chay:false, lai:false, hen:0, hong:0 };
+const ngayVN = iso => { const d = new Date(iso||0); return isNaN(d) ? '' : new Date(d.getTime()+7*36e5).toISOString().slice(0,10).split('-').reverse().join('/'); };
+function tuBotCo(k){
+  const nay = gioVN().ngay;
+  if(k==='rt' || k==='cn'){ const D = bcnDoc(k==='rt'?'realtime':'cuoiNgay'); if(!D || D.ngay!==nay) return false; }
+  else if((STATE.luyKe||{}).ngayDL!==nay) return false;
+  if(k==='ct' && !Object.values(STATE.thiDuaNV||{}).some(x=>x && ngayVN(x.capNhat)===nay)) return false;
+  return botPhan(k).length>0;
+}
+const tuBotSig = k => { try{ const h = botPhan(k).map(genHtml).join('|'); return h.length+':'+hash(h); }catch(e){ return ''; } };
+function tuBotChu(k){
+  const t = TUBOT.tt[k], g = TUBOT.gui[k];
+  if(t==='dang') return 'Đang đưa hình lên bot…';
+  if(t) return `<span class="bad">Bot chưa có hình mới: ${esc(t)}</span> <button type="button" data-botlai="1">Thử lại</button>`;
+  return g && g.ngay===gioVN().ngay ? '✓ Bot có hình lúc '+esc(g.hm) : '';
+}
+function tuBotVe(){ document.querySelectorAll('[data-botst]').forEach(x=>{ x.innerHTML = tuBotChu(x.dataset.botst); }); }
+function tuBotHen(ms){ if(!DASH.admin) return; clearTimeout(TUBOT.hen); TUBOT.hen = setTimeout(tuBotChay, ms||2500); }
+async function tuBotChay(){
+  if(!DASH.admin || !TUBOT.san || !db) return;
+  if(TUBOT.chay){ TUBOT.lai = true; return; }
+  if(PIPE.busy.st || PIPE.busy.rt || PIPE.busy.nv || !mcpNS){ tuBotHen(4000); return; }
+  TUBOT.chay = true; TUBOT.lai = false; let xong = 0, hong = false;
+  try{
+    for(const k of TUBOT_KEY){
+      if(!tuBotCo(k)) continue;
+      const sig = tuBotSig(k); if(!sig || TUBOT.da[k]===sig || (TUBOT.gui[k]||{}).sig===sig) continue;
+      TUBOT.tt[k] = 'dang'; tuBotVe();
+      try{
+        await guiBot(k);
+        const g = gioBot(); TUBOT.da[k] = sig; TUBOT.gui = {...TUBOT.gui, [k]:{sig, ngay:gioVN().ngay, hm:g.hm}}; delete TUBOT.tt[k]; xong++;
+        await db.doc('meta/botDoso').set({folderId:botFolderId||'', luc:new Date().toISOString(), gui:TUBOT.gui}).catch(()=>{});
+      }catch(e){ hong = true; TUBOT.tt[k] = loiDrive(e); console.warn('tuBot '+k, e); }
+      tuBotVe();
+    }
+  }finally{ TUBOT.chay = false; }
+  if(xong && !hong){ TUBOT.hong = 0; uxBao('Bot LINE đã có hình mới'); }
+  if(hong && TUBOT.hong<3){ TUBOT.hong++; tuBotHen(20000*TUBOT.hong); } else if(TUBOT.lai) tuBotHen();
+}
+document.addEventListener('click', e=>{ if(e.target.closest('[data-botlai]')){ e.preventDefault(); TUBOT.hong = 0; tuBotHen(50); } });
 
 /* ---------- Upload + bot đọc ảnh ---------- */
 const EXTRACT_PROMPT = `Bạn đang xem ảnh chụp màn hình từ app nội bộ ĐMXwork (Điện Máy Xanh), màn "Doanh thu hợp nhất" của một siêu thị.
@@ -3781,7 +3764,7 @@ if(window.claude && claude.use){
     db.doc('meta/targetNV').onSnapshot(d=>{ STATE.tgLuu=(d&&d.exists)?d.data():null; if(curTab==='target') veTgSave(); });
     db.doc('meta/chiTietNV').onSnapshot(d=>{ STATE.ctnv=(d&&d.exists)?d.data():null; if(STATE.ctnv && Array.isArray(STATE.ctnv.nv)){ xepCT(STATE.ctnv.nv); suaCT(STATE.ctnv); } renderAll(); });
     db.doc('meta/cotRT').onSnapshot(d=>{ const x = (d&&d.exists)?d.data():null; rtCot = (x && Array.isArray(x.cot)) ? x.cot : null; if(curTab==='rt') renderAll(); });
-    db.doc('meta/botDoso').onSnapshot(d=>{ const x = (d&&d.exists)?d.data():null; if(x && x.folderId) botFolderId = x.folderId; });
+    db.doc('meta/botDoso').onSnapshot(d=>{ const x = (d&&d.exists)?d.data():null; if(x && x.folderId) botFolderId = x.folderId; TUBOT.gui = (x && x.gui) || {}; TUBOT.san = true; tuBotVe(); tuBotHen(); });
     db.collection('nhanVien').onSnapshot(s=>{
       const next={}; (s&&s.docs?s.docs:[]).forEach(d=>{ next[d.id]={ma:d.id, ...d.data()}; });
       STATE.nv=next; renderAll();

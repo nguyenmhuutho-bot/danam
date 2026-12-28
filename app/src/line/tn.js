@@ -58,6 +58,7 @@ function khuVeSinh(s, co, goc) {
   return null;
 }
 const CHUDE = [
+  ['jobcard', /\bjob ?card\b|\bjc\b/], ['phep', /(dang ky|chon|gui|xin) (ngay )?phep|ngay phep|phep nam|\bdk phep/], ['kem', /kem cap|\b(dang duoc|ai duoc|phieu) kem\b|\bkem (toi|den) dau/],
   ['chamcong', /cham cong/], ['doctin', /(doc|xem) (het )?(tin|thong bao)( app| trong app| cua app)?\b(?! nhan)/], ['baohanh', /(phieu|thong tin|so) bao hanh|bao hanh khach|^bao hanh$/],
   ['gopy', /gop y/], ['snv', /so nhac|nhac viec|khach hen|hen khach/], ['dk', /dinh ky/], ['kehoach', /ke hoach/], ['vtb', /\bvtb\b|don (nho )?vung|vung (tra loi|chua|da|rep)|nho vung/],
   ['phancong', /phan cong|8 ?nttt|\bmxh\b|\bbcnb\b|ai (la |lam )?leader/], ['tuan', /(so sanh|so voi).*tuan|\bso (voi )?(2 |hai )?tuan|tuan nay (so|ban|doanh|tang|giam)|tuan truoc (ban|doanh)|tang truong/],

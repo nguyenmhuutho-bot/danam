@@ -24,7 +24,7 @@ export const DE = [
   ['nhắc công nợ', { k: 'nhac', cd: 'congno' }], ['ai chưa share thì nhắc giúp anh', { k: 'nhac', cd: 'baocao' }], ['nhắc Nhi mang thẻ tên', viec(['Nhi'], 'thẻ tên')], ['nhắc kiểm kê giúp anh', { k: 'nhac', cd: 'kiemke' }],
   // ghi lỗi
   ['Vũ lỗi đi trễ', { k: 'lenh', key: 'loi' }], ['ghi lỗi Linh không mặc đồng phục', { k: 'lenh', key: 'loi' }], ['sáng nay Danh đi trễ 20 phút, ghi lại giúp anh', o => o.k === 'lenh' && (o.key === 'loi' || o.key === 'nhac' || o.key === 'tre')], ['Vinh bỏ quầy đi ra ngoài, ghi lỗi nhé', { k: 'lenh', key: 'loi' }],
-  ['tháng này Vũ trễ mấy lần rồi', { k: 'dem', ten: ['Vũ'] }], ['ai bị ghi lỗi tuần này', xem('vipham')], ['Hạnh có vi phạm gì không', xem('vipham')],
+  ['tháng này Vũ trễ mấy lần rồi', { k: 'dem', ten: ['Vũ'] }], ['ai bị ghi lỗi tuần này', xem('vipham')], ['Hạnh có vi phạm gì không', { k: 'bc', bo: 'vp' }],
   // giải trình
   ['hôm nay ai dưới 100% phản hồi cho anh', { k: 'loc', op: '<', so: 100, doi: 1 }], ['Vũ nói anh nghe sao hôm nay thấp vậy', doi(['Vũ'])], ['Linh với Danh giải trình vì sao chưa có đơn máy lạnh', doi(['Linh', 'Danh'])], ['mấy đứa đang giữ tiền giải thích anh nghe', { k: 'xem', cd: 'quy', doi: 1 }],
   ['ai bán thấp nhất hôm nay nói lý do giúp anh', { k: 'loc', op: 'bot', doi: 1 }],

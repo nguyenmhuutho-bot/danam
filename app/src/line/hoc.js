@@ -9,10 +9,15 @@ const sach = s => norm(s).replace(/["'“”?!.,;:()]+/g, ' ').replace(/\s+/g, '
 /** Câu dạy → {k: 'tu', q, la} | {k: 'sua', la} | {k: 'ds'} | {k: 'quen', id|q} | null */
 export function cauDay(t, staff) {
   const f = sach(t); let m;
+  if (/^(em |bot )*(da |dang )?(hoc|nho|biet) (duoc |them )?(nhung |cac )?(gi|dieu gi) (ve|cua) (anh|chi|minh|tui)( vay| roi| the| e| em)*$/.test(f)) return { k: 'ds', toi: 1 };
   if (/^(em |bot )*(da |dang )?(hoc|nho) (duoc |them )?(nhung |cac )?(gi|cau nao|tu nao|chu nao)( roi| vay| the)*$/.test(f) || /^(xem |danh sach )(cau |tu |nhung gi )?(em |bot |anh )?da (hoc|day)( em| bot)?$/.test(f)) return { k: 'ds' };
   if ((m = /^quen( di)?( giup anh)? (cau|chu|tu|muc|so)( so)? (\d{1,4})( di| nhe| nha| em)*$/.exec(f))) return { k: 'quen', id: +m[5] };
   if (/^quen( di)? (chu|tu) /.test(f)) return { k: 'quen', q: bo(String(t).trim().split(/\s+/).slice(/^quen di/.test(f) ? 3 : 2).join(' ')) };
   const T = String(t).normalize('NFC').trim(), s = fold(T);
+  // sở thích riêng: "nhớ nhé, báo cáo thì gửi thẻ" · "nhớ nhé, báo cáo sáng thì gửi kèm sim vas"
+  if ((m = /^(?:(?:em|bot)\s+)?(?:ghi nho|nho)(?:\s+(?:nhe|nha|giup|cho|anh|em|rang|luon|di|nay|la))*\s*[:,.]?\s+(?:khi )?(.+?)\s+thi\s+(?:cu |luon |nho )?(?:gui|dua|xem|them)\s+(?:(?:bang|cho anh|anh|luon)\s+)*(?:(the|flex|chu|hinh|anh|hinh anh)(?:\s+(?:nhe|nha|em|thoi|flex))*|(?:kem|them)(?:\s+(?:cho anh|ca|luon))*\s+(.+))$/.exec(s.replace(/\n/g, ' ')))) {
+    const i = s.replace(/\n/g, ' ').indexOf(m[1]); return { k: 'thich', q: bo(T.slice(i, i + m[1].length)), kieu: m[3] ? 'kem' : /^(the|flex|chu)$/.test(m[2]) ? 'the' : 'hinh', la: m[3] ? bo(T.slice(T.length - m[3].length)) : /^(the|flex|chu)$/.test(m[2]) ? 'gửi thẻ' : 'gửi hình' };
+  }
   // "nhớ nhé, chốt sổ là xem kiểm quỹ"
   if ((m = /^(?:(?:em|bot)\s+)?(?:ghi nho|nho|hoc)(?:\s+(?:nhe|nha|giup|cho|anh|em|them|rang|luon|di|nay|la))*\s*[:,.]?\s+(.+?)\s+(?:co nghia la|nghia la|tuc la|la|=)\s+(.+)$/.exec(s.replace(/\n/g, ' ')))) {
     const j = s.length - m[2].length, i = s.replace(/\n/g, ' ').indexOf(m[1]), q = bo(T.slice(i, i + m[1].length)), la = bo(T.slice(j)), k = sach(q);
@@ -45,7 +50,9 @@ export function giong(t, L, staff) {
   L.filter(x => x.k === 'cau').forEach(x => { const b = bang(x.q, staff); let c = 0; a.forEach(w => { if (b.has(w)) c++; }); const d = c / (a.size + b.size - c || 1); if (d >= 0.6 && (!tot || d >= tot.d)) tot = { x, d }; });
   return tot;
 }
+/** Câu áp dụng cho người đang nói: của mình trước, của người khác chỉ khi mình chưa dạy câu đó. Sở thích (thich) chỉ của riêng mình */
+export const cuaToi = (L, by) => { const M = L.filter(x => (x.by || '') === by), co = new Set(M.map(x => x.k + '|' + sach(x.q))); return M.concat(L.filter(x => (x.by || '') !== by && x.k !== 'thich' && !co.has(x.k + '|' + sach(x.q)))); };
 export function them(L, x) {
-  const k = sach(x.q); L = L.filter(y => !(y.k === x.k && sach(y.q) === k)); if (L.length >= HOC_MAX) return null;
+  const k = sach(x.q); L = L.filter(y => !(y.k === x.k && sach(y.q) === k && (y.by || '') === (x.by || '') && (y.k !== 'thich' || (y.kieu === 'kem') === (x.kieu === 'kem')))); if (L.length >= HOC_MAX) return null;
   const id = L.reduce((m, y) => Math.max(m, y.id), 0) + 1; return L.concat([Object.assign({ id }, x)]);
 }

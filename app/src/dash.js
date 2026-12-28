@@ -235,7 +235,7 @@ export function dashRoutes(H) {
     'POST /api/dash/drive': async (env, req) => {
       await session(env, req, 2);
       const b = await body(req);
-      const folder = String(b.folder || ''), name = String(b.name || '');
+      const folder = (await new Ctx(env).prop('DOSO_FOLDER')) || String(b.folder || ''), name = String(b.name || '');
       if (!/^[\w-]{10,}$/.test(folder)) fail(400, 'ID thư mục không đúng.');
       if (!/^doso__[\w.-]{3,120}$/.test(name)) fail(400, 'Tên file không hợp lệ.');
       let bytes;

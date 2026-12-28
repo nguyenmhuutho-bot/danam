@@ -10,6 +10,7 @@ import * as TB from './tb.js';
 import * as SO from './so.js';
 import { MO, HU } from './phu.js';
 import { huongDan } from './hd.js';
+import { guiBc, doiBc } from './bc.js';
 import { chuoi } from './tl.js';
 import { VIEC as VAPP, lamViec, go, hanMac, theoMoi } from './vapp.js';
 import { lePhep, loiDan } from './le.js';
@@ -60,13 +61,15 @@ const nhomNguoi = async (X, g) => pickGroup(g, await rosterDay(X.env, X.now.date
 
 /** o = kết quả hieu(); goc = câu gốc. Chỉ quản lý đi tới đây */
 export async function lam(X, o, goc) {
+  o = doiBc(o, goc || o.goc); if (o.k === 'bc' && o.bo === 'full') o = { k: 'chuoi', ds: [{ k: 'bc', bo: 'nv', ten: o.ten, im: 1 }, { k: 'bc', bo: 'vp', ten: o.ten, im: 1 }, { k: 'nv', ten: o.ten, day: 0 }] };
+  if (o.k === 'dem' && o.ten && o.ten.length === 1) o = { k: 'bc', bo: 'vp', ten: o.ten, tu: o.tu, ky: o.ky };   // "Vũ vi phạm mấy lần rồi" = thẻ, không phải câu chữ (28/12)
   X.loi = loiDan(o); if (o.k === 'chuoi') return chuoi(X, o, goc);
   // "trễ thì ghi lỗi", "xong báo lại anh" chỉ theo dõi được với giải trình, việc giao và mục có số trong app; lời nhắc thường thì đổi thành giao việc để NV bấm xong
   if ((o.phat || o.bao) && (o.k === 'nhac' && !o.cd || o.k === 'tag')) { const g = o.k === 'nhac' ? o.ten : Array.isArray(o.to) ? o.to : await nhomNguoi(X, o.to), nd = String(o.nd || '').trim(); if (g.length && g.length <= 12 && nd.length > 1) o = { k: 'lenh', key: 'giao', args: nd, tg: g, phat: o.phat, bao: o.bao }; X.loi = loiDan(o); }
   if (o.phat && (o.k === 'doi' || o.doi) && !o.due) o.due = hanMac(X); X.phat = o.phat ? 1 : 0; X.baoLai = o.bao ? 1 : 0;
-  const tat = o.k === 'dem' ? 'vp' : o.k === 'xem' ? NHOMLENH[o.cd] : o.k === 'lenh' ? LENHNHOM[o.key] : ''; if (tat && !X.cfg.nhom[tat]) return X.say('Phần này đang tắt trong cài đặt Bot LINE.');
-  if (['xem', 'loc', 'mon', 'nv', 'dem', 'hoilai', 'ngoai', 'mo', 'sosai'].indexOf(o.k) >= 0 || o.k === 'lenh' && ['anh', 'fbxem', 'xemtb', 'trethang', 'anhvs', 'sovp', 'bangviec'].indexOf(o.key) >= 0 || o.k === 'gt' && ['chua', 'roi', 'ai', 'tre', 'tong'].indexOf(o.act) >= 0) X.chiXem = 1;   // chỉ xem thì không cần chữ [Thử]
-  if (o.k === 'hoilai') return X.say(o.t);
+  const tat = o.k === 'bc' ? (o.bo === 'vp' ? 'vp' : 'so') : o.k === 'dem' ? 'vp' : o.k === 'xem' ? NHOMLENH[o.cd] : o.k === 'lenh' ? LENHNHOM[o.key] : ''; if (tat && !X.cfg.nhom[tat]) return X.say('Phần này đang tắt trong cài đặt Bot LINE.');
+  if (['xem', 'loc', 'mon', 'nv', 'dem', 'bc', 'hoilai', 'ngoai', 'mo', 'sosai'].indexOf(o.k) >= 0 || o.k === 'lenh' && ['anh', 'fbxem', 'xemtb', 'trethang', 'anhvs', 'sovp', 'bangviec'].indexOf(o.key) >= 0 || o.k === 'gt' && ['chua', 'roi', 'ai', 'tre', 'tong'].indexOf(o.act) >= 0) X.chiXem = 1;   // chỉ xem thì không cần chữ [Thử]
+  if (o.k === 'hoilai') return X.say(o.t); if (o.k === 'bc') return guiBc(X, o);
   if (o.k === 'ngoai') return X.say(HU);
   if (o.k === 'sosai') return soTu(X, o);
   if (o.k === 'hd') return huongDan(X, o);
@@ -147,7 +150,7 @@ async function guiApp(X, L) {
 }
 /** nhắc công nợ · nhắc nộp tiền · nhắc Vũ mang thẻ tên */
 async function nhac(X, o) {
-  if (!o.cd || ['homnay', 'realtime', 'doso', 'lich', 'ctnv', 'cuoingay', 'tuongtac', 'cvql', 'maycu', 'cong', 'don', 'hoiquy', 'vipham', 'chuyencan', 'duyet', 'danam', 'toroi', 'vpp', 'event', 'bg', 'phancong', 'kehoach', 'vtb', 'tuan', 'gopy', 'hoso', 'nv'].indexOf(o.cd) >= 0 || (o.cd === 'viec' && !o.ten.length)) {
+  if (!o.cd || ['homnay', 'realtime', 'doso', 'lich', 'ctnv', 'cuoingay', 'tuongtac', 'cvql', 'maycu', 'cong', 'don', 'hoiquy', 'vipham', 'chuyencan', 'duyet', 'danam', 'toroi', 'vpp', 'event', 'bg', 'phancong', 'kehoach', 'vtb', 'tuan', 'gopy', 'hoso', 'nv', 'kem'].indexOf(o.cd) >= 0 || (o.cd === 'viec' && !o.ten.length)) {
     const nd = String(o.nd || '').trim(); if (!o.ten.length) return X.say('Nhắc ai, việc gì? Ví dụ: "nhắc nộp tiền", "nhắc công nợ", "nhắc Vũ mang thẻ tên".'); if (nd.length < 2) return X.say('Nhắc ' + o.ten.join(', ') + ' việc gì? Ví dụ: "nhắc ' + o.ten[0] + ' mang thẻ tên".');
     await guiApp(X, o.ten.map(n => ({ n, title: 'Quản lý nhắc', body: nd, kind: 'msg', url: '/#tb' }))); X.vua = { gui: 1 };
     return X.tag(o.ten.map(nm).join(' ') + '\nQuản lý nhắc: ' + nd);

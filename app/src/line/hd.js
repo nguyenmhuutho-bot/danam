@@ -28,6 +28,7 @@ export const HD = {
   q_jc: ['Jobcard: trả máy bảo hành, thanh lý', 'nv', 'jobcard|job card|tra jobcard|thanh ly jobcard'],
   q_vpp: ['Đặt văn phòng phẩm', 'nv', 'vpp|van phong pham|dat vpp'],
   lich: ['Xem ca làm', 'nv pg', 'xem ca|xem lich|ca lam|lich lam|lich lam viec|ca cua toi'],
+  phep: ['Đăng ký ngày phép', 'nv', 'dang ky phep|dang ky ngay phep|ngay phep|phep nam|chon ngay phep|dk phep'],
   off: ['Đăng ký ngày OFF', 'nv', 'off|dang ky off|dang ky lich|dang ky nghi|ngay nghi'],
   pgca: ['PG chọn ca tuần tới', 'pg', 'chon ca|dang ky ca|dang ky lich|dang ky off|off|pg chon ca'],
   bh: ['Nhập đơn bán hàng', 'pg', 'nhap don|ban hang|don hang|nhap don ban hang|bao don'],
@@ -36,7 +37,7 @@ export const HD = {
   gn: ['Khắc phục lời nhắc nhở', 'nv', 'khac phuc|nhac nho|loi nhac nho'],
   tim: ['Tìm trong app', 'nv pg', 'tim trong app|tim kiem|tim khach|tim don'],
   gy: ['Góp ý cho Quản lý', 'nv pg', 'gop y'],
-  ld_vc: ['Việc của Leader trong ngày', 'ld', 'viec leader|leader|bcnb|mxh|truc mxh|8nttt|leader ngay|leader hinh anh|bao cao leader'],
+  ld_vc: ['Việc của Leader trong ngày', 'ld', 'viec leader|leader|lead|viec cua lead|bcnb|mxh|truc mxh|8nttt|leader ngay|leader hinh anh|bao cao leader'],
   ld_nhac: ['Leader: nhắc nhân viên chưa làm', 'ld', 'nhac nhan vien|nhac nguoi chua lam|leader nhac'],
   ld_giao: ['Leader: giao việc cho nhân viên', 'ld', 'giao viec|leader giao viec'],
   ld_bai: ['Leader: thêm bài cho nhân viên share', 'ld', 'them bai|them bai share|len bai share']
