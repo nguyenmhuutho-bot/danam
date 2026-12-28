@@ -34,6 +34,7 @@ import { vppRoutes } from './vpp.js';
 import { snvRoutes } from './nhacviec.js';
 import { cnRoutes } from './congno.js';
 import { jcRoutes } from './jobcard.js';
+import { ttRoutes } from './tiktok.js';
 import { ccaRoutes } from './chotca.js';
 import { ckRoutes } from './camket.js';
 import { khRoutes } from './kehoach.js';
@@ -44,7 +45,7 @@ import { pbhRoutes } from './baohanh.js';
 import { popupRoutes } from './popup.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.103.0';
+const VERSION = '4.104.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -617,7 +618,8 @@ const PBH = pbhRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, g
 const CCA = ccaRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQL: (...a) => B4._toQL(...a), gemini: (...a) => DASH._gemini(...a), duties: (...a) => PC._duties(...a), choKhach: (...a) => CHAT._cho(...a), jobcard: env => JC._ds(env) });
 const CK = ckRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQL: (...a) => B4._toQL(...a), addVp: (...a) => B4._addVp(...a), chotLai: env => TUAN._chotLai(env) });
 const KH = khRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQL: (...a) => B4._toQL(...a), gemini: (...a) => DASH._gemini(...a) });
-[QST, VPP, SNV, CN, JC, BG, PBH, CCA, CK, KH].forEach(M => Object.keys(M).forEach(k => { if (k[0] !== '_') routes[k] = M[k]; }));
+const TT = ttRoutes({ session, kvGet, fail });
+[QST, VPP, SNV, CN, JC, TT, BG, PBH, CCA, CK, KH].forEach(M => Object.keys(M).forEach(k => { if (k[0] !== '_') routes[k] = M[k]; }));
 const B4 = b4Routes({ session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP, SNV, CN, BG, PBH, CCA, CK, KH, PHEP, JC });
 const VTB = vtbRoutes({ session, body, kvGet, kvSet, fail, ADMIN_SHOW, toQL: (...a) => B4._toQL(...a), kpi: (...a) => B4._kpi(...a) });
 Object.keys(VTB).forEach(k => { if (k[0] !== '_') routes[k] = VTB[k]; });
@@ -696,6 +698,7 @@ export default {
       try { await SNV._cron(env); } catch (e) { console.error('snv', e); }
       try { await CN._cron(env); } catch (e) { console.error('cn', e); }
       try { await JC._cron(env); } catch (e) { console.error('jc', e); }
+      try { await TT._cron(env); } catch (e) { console.error('tt', e); }
       try { await BG._cron(env); } catch (e) { console.error('bg', e); }
       try { await PBH._cron(env); } catch (e) { console.error('pbh', e); }
       try { await CCA._cron(env); } catch (e) { console.error('cca', e); }

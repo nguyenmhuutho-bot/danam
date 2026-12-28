@@ -1605,13 +1605,13 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
         return '<div class="sx"><h2>' + esc(TNAME[k]) + '</h2><span>' + X.done + '/' + X.need + (t.deadline ? ' · hạn ' + esc(t.deadline) : '') + '</span></div><div class="a3c" style="margin-bottom:14px">' +
           (late.length ? '<div class="b4xs" style="padding:4px 0;color:var(--a-red)">Trễ hạn · ' + late.length + '</div>' + late.map(x => row(x.n, k)).join('') : '') +
           (open.length ? '<div class="b4xs" style="padding:8px 0 4px">Chưa làm · ' + open.length + '</div>' + open.map(x => row(x.n, x.s.cls === 'open' ? k : '', x.s.cls === 'wait' ? 'mở ' + (x.s.open || '') : '')).join('') : '') +
-          (done.length ? '<div class="b4xs" style="padding:8px 0 4px;color:var(--a-green)">Đã xong · ' + done.length + '</div><p class="a3-mu" style="margin:0 0 4px">' + done.map(x => esc(x.n)).join(', ') + '</p>' : '') +
+          (done.length ? '<div class="b4xs" style="padding:8px 0 4px;color:var(--a-green)">Đã xong · ' + done.length + '</div><p class="a3-mu" style="margin:0 0 4px">' + done.map(x => esc(x.n)).join(', ') + '</p>' + (k === 'tiktok' && window.TTV ? '<div data-ttw></div><button type="button" class="a3-btn sec sm" style="margin-top:10px" data-ts="tt">Xem ngày trước</button>' : '') : '') +
           (!X.need ? '<p class="a3-mu" style="margin:0">Hôm nay không ai phải làm.</p>' : '') +
           (ch > 1 ? '<button type="button" class="a3-btn" style="margin-top:10px" data-a3="nhac" data-k="' + k + '">' + ic('bellR') + 'Nhắc cả ' + ch + ' người</button>' : '') + '</div>';
       }).join('') + (keys[0] === 'vesinh' ? '<button type="button" class="a3-btn sec" data-ts="vs">' + ic('map') + 'Xem sơ đồ vệ sinh</button>' : '');
     };
-    s2.body.addEventListener('click', e => { if (e.target.closest('[data-ts="vs"]')) screen('vs'); });
-    draw();
+    s2.body.addEventListener('click', e => { if (e.target.closest('[data-ts="vs"]')) screen('vs'); if (e.target.closest('[data-ts="tt"]')) TTV.open(); });
+    draw(); const tw = s2.body.querySelector('[data-ttw]'); if (tw) TTV.luoi(tw);
   }
   /* ---------- 4.12: Công việc quản lý ---------- */
   const LNK = { d: null };
@@ -1769,7 +1769,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   function teamSheet(k) {
     const draw = () => {
       const X = teamTask(k), left = X.list.filter(x => x.s.cls === 'late' || x.s.cls === 'open').map(x => x.n);
-      return '<div class="a3c a3-row"><div class="f1"><b class="a3-big" style="font-size:22px">' + X.done + '/' + X.need + ' người đã xong</b><div class="a3-mu">Hạn ' + esc(S.state.tasks[k].deadline) + ' · bấm tên để xem ảnh</div></div>' +
+      return '<div class="a3c a3-row"><div class="f1"><b class="a3-big" style="font-size:22px">' + X.done + '/' + X.need + ' người đã xong</b><div class="a3-mu">Hạn ' + esc(S.state.tasks[k].deadline) + ' · bấm tên để xem ảnh</div>' + (k === 'tiktok' && lvl() >= 1 && window.TTV ? '<button type="button" class="a3-btn sec sm" style="margin-top:8px" data-ts="tt">Xem hình các video</button>' : '') + '</div>' +
         (lvl() >= 1 && left.length ? '<button class="a3-btn sm" data-a3="nhac" data-k="' + k + '">' + ic('bellR') + 'Nhắc ' + left.length + '</button>' : '') + '</div>' +
         '<div class="pl">' + X.list.sort((a, b) => ({ late: 0, open: 1, wait: 2, done: 3, off: 4 }[a.s.cls] - { late: 0, open: 1, wait: 2, done: 3, off: 4 }[b.s.cls])).map((x, i) => {
           const L = stLabel(x);
@@ -1777,7 +1777,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
             (x.rec && x.rec.files ? x.rec.files.length + ' ảnh' : x.rec && x.rec.link ? 'Có link' : '') + '</small></span><span class="st-pill ' + L[0] + '">' + esc(L[1]) + '</span></button>';
         }).join('') + '</div>';
     };
-    const s = sheet({ title: TNAME[k] + ' · cả nhóm', html: draw() });
+    const s = sheet({ title: TNAME[k] + ' · cả nhóm', html: draw() }); s.body.addEventListener('click', e => { if (e.target.closest('[data-ts="tt"]')) TTV.open(); });
     loadAv().then(() => { s.body.innerHTML = draw(); });
   }
   function showRec(n, k, rec, label) {
