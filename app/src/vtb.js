@@ -3,6 +3,7 @@
 // Mẫu, link, tên + mã người của vùng CHỈ nằm trong kv, KHÔNG ghi vào code (repo công khai). App không tự gửi form: chỉ mở form đã điền sẵn, người bấm Gửi.
 import { Ctx, nowInfo_ } from './gas/core.js';
 import * as google from './google.js';
+import { tuNgay } from './mwgds.js';
 
 const MA_ST = '1896', GIO = 3600e3, NGAY = 864e5;
 const now = () => Date.now();
@@ -207,7 +208,7 @@ export function vtbRoutes(H) {
   const D0 = { src: {}, goc: {}, mau: [], viec: [], dm: [], ten: [], lk: [], dmoi: null, sdt: {} };
   const lay = async env => Object.assign(clone(D0), (await kvGet(env, 'vtb')) || {});
   /** Mã + tên NV siêu thị mình theo lịch MWG (2 tháng gần nhất) */
-  const nvs = async env => (await env.DB.prepare('SELECT user, full, dept, MAX(day) d FROM llv_mwg WHERE day>=? GROUP BY user').bind(new Date(now() - 60 * NGAY).toISOString().slice(0, 10)).all()).results || [];
+  const nvs = env => tuNgay(env, new Date(now() - 60 * NGAY).toISOString().slice(0, 10));
   async function toi(env, s, N) {
     const q = s.role === 'admin' ? null : ((await kvGet(env, 'tk_ql')) || []).find(x => x.n === s.name), r = s.role === 'admin' ? N.find(x => /Quản Lý/i.test(x.dept || '')) : q && N.find(x => String(x.user) === String(q.ma));
     return { ma: r ? String(r.user) : q ? String(q.ma || '') : '', ten: r ? String(r.full || '') : '', cv: s.role === 'admin' ? 'Quản Lý' : 'Trưởng Ca' };

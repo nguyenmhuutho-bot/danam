@@ -7,6 +7,7 @@ import { Ctx, nowInfo_, addDays_, isoDow_ } from './gas/core.js';
 import { rosterRange } from './roster.js';
 import { appNameOf } from './lich.js';
 import * as google from './google.js';
+import { tuNgay } from './mwgds.js';
 
 const DRV = 'https://www.googleapis.com/drive/v3/files/', UPD = 'https://www.googleapis.com/upload/drive/v3/files/';
 const PHAN = { ch: 'Cơ hội', tn: 'Tài nguyên', pc: 'Phần cứng' }, DOK = ['share', 'tiktok', 'fb', 'toroi', 'loa', 'khach', 'ds', 'tay'];
@@ -70,8 +71,8 @@ export function khRoutes(H) {
 
   /* ---------- người: mã NV Tờ rơi → tên trong app ---------- */
   async function nguoi(env) {
-    const S = await staffDs(env), pg = (await kvGet(env, 'pg_cfg')) || {}, W = await all(env, 'SELECT user,MAX(name) name,MAX("full") ten FROM llv_mwg WHERE day>=? GROUP BY user', addDays_(nowInfo_().date, -45)), tr = {}, nhan = {};
-    S.forEach(n => { if (pg[n]) nhan[n] = short(n) + ' - ' + (pg[n].brand || 'PG'); }); W.forEach(w => { const n = appNameOf(S, w.user, w.name); if (n && !pg[n]) nhan[n] = w.user + ' - ' + (w.ten || w.name); });
+    const S = await staffDs(env), pg = (await kvGet(env, 'pg_cfg')) || {}, W = await tuNgay(env, addDays_(nowInfo_().date, -45)), tr = {}, nhan = {};
+    S.forEach(n => { if (pg[n]) nhan[n] = short(n) + ' - ' + (pg[n].brand || 'PG'); }); W.forEach(w => { const n = appNameOf(S, w.user, w.name); if (n && !pg[n]) nhan[n] = w.user + ' - ' + (w.ht || w.name); });
     (await all(env, "SELECT id,d FROM tr_doc WHERE col='staff' AND d IS NOT NULL")).forEach(r => {
       const d = js(r.d, {}); if (d.active === false) return; const l = String(d.llv || ''); let n = '';
       if (/^pg:/.test(l)) n = S.find(x => x === l.slice(3).split('|')[0].normalize('NFC')); else if (l) n = appNameOf(S, l, d.name);

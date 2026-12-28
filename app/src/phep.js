@@ -5,6 +5,7 @@
 // Luật an toàn: đã bấm Cập nhật (b = 1) mà không thấy MWG báo xong thì để "xem", KHÔNG BAO GIỜ tự gửi lại.
 import { nowInfo_ } from './gas/core.js';
 import { appNameOf } from './lich.js';
+import { trongThang } from './mwgds.js';
 
 const p2 = n => String(n).padStart(2, '0'), dm = d => d.slice(8, 10) + '/' + d.slice(5, 7), clip = (s, n) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n);
 export function kyPhep(date) {
@@ -21,7 +22,7 @@ export function phepRoutes({ session, body, kvGet, kvSet, notify, staffNames, fa
   /** Người được đăng ký: BP All In One (ai) + Quản lý, Trưởng ca (ql) + Tiếp Đón (td), 2 nhóm sau do quản lý chọn, khỏi duyệt. Theo lịch MWG tháng này */
   async function nguoi(env, K) {
     const names = await staffNames(env), pg = (await kvGet(env, 'pg_cfg')) || {}, ma = await kvGet(env, 'ma_nv'), nghi = new Set(((await kvGet(env, 'nv_nghi')) || []).map(x => String(x.ma)));
-    return (await all(env, 'SELECT user,name,full,dept,MAX(day) d FROM llv_mwg WHERE day>=? AND day<=? GROUP BY user', K.th + '-01', K.th + '-31')).map(r => {
+    return (await trongThang(env, K.th)).map(r => {
       const dept = String(r.dept || '').normalize('NFC'), g = /all\s*in\s*one/i.test(dept) ? 'ai' : /tiếp\s*đón/i.test(dept) ? 'td' : /trưởng\s*ca|quản\s*lý/i.test(dept) ? 'ql' : '', app = appNameOf(names, r.user, r.name, ma);
       return { u: String(r.user), ten: app || r.name, full: r.full || r.name, g, app: app && !pg[app] ? app : '' };
     }).filter(p => p.g && !nghi.has(p.u) && !pg[p.ten]).sort((a, b) => a.g.localeCompare(b.g) || a.ten.localeCompare(b.ten, 'vi'));

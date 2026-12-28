@@ -5,6 +5,7 @@
 import { appNameOf } from './lich.js';
 import { Ctx } from './gas/core.js';
 import * as google from './google.js';
+import { dsMwg } from './mwgds.js';
 
 const now = () => Date.now();
 const PATH_OK = /^(meta|nhanVien|thiDuaNV|phien)\/[\w.-]{1,80}$/;
@@ -13,18 +14,12 @@ const MODELS = ['gemini-flash-latest', 'gemini-3-flash-preview'];
 const LITE = ['gemini-flash-lite-latest', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-/** Mã NV MWG → tên tài khoản app (NV siêu thị, không gồm PG). Tự ghép theo lịch MWG, ADMIN sửa tay được (kv ma_nv). */
-const MWG = new WeakMap();   // danh sách mã + tên theo lịch MWG, nhớ 60 giây trong máy chủ (đỡ đọc cả bảng llv_mwg mỗi lần)
-async function dsMwg(env) {
-  const goc = (env.goc || env).DB; let c = MWG.get(goc);   // env.goc: bản gộp câu hỏi của b4.js
-  if (!c || Date.now() - c.at > 60000) { c = { at: Date.now(), rows: (await env.DB.prepare('SELECT user, MAX(name) AS name, MAX(full) AS ht FROM llv_mwg GROUP BY user').all()).results || [] }; MWG.set(goc, c); }
-  return c.rows;
-}
 /** Mã các nhân viên đang hiện trong Số liệu (Set), null = chưa có ai. Bảng số chỉ gồm các bạn này, KHÔNG có quản lý, trưởng ca (anh yêu cầu 28/12). */
 export async function maHien(env) {
   const r = (await env.DB.prepare("SELECT path FROM dash_doc WHERE del=0 AND path>='nhanVien/' AND path<'nhanVien0' AND COALESCE(json_extract(d,'$.hien'),1)<>0").all()).results || [];
   return r.length ? new Set(r.map(x => x.path.slice(9))) : null;
 }
+/** Mã NV MWG → tên tài khoản app (NV siêu thị, không gồm PG). Tự ghép theo lịch MWG, ADMIN sửa tay được (kv ma_nv). */
 export async function maMap(env, staffNames, kvGet) {
   const names = await staffNames(env), pg = (await kvGet(env, 'pg_cfg')) || {};
   const rows = await dsMwg(env);

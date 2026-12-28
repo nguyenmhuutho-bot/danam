@@ -126,7 +126,7 @@ export function b4Routes(H) {
   }
 
   /* ---------- việc định kỳ ---------- */
-  async function dkList(env) { return (await all(env, 'SELECT * FROM dk ORDER BY id')).map(r => Object.assign({ id: r.id, on: !!r.on_ }, JSON.parse(r.d || '{}'))); }
+  async function dkList(env) { return (await all(env, 'SELECT * FROM dk ORDER BY id')).map(r => Object.assign({}, JSON.parse(r.d || '{}'), { id: r.id, on: !!r.on_, tao: r.at })); }
   function dkDue(t, d) {
     if (t.cyc === 'once') return t.date === d;
     if (t.cyc === 'd') return true;
@@ -137,9 +137,13 @@ export function b4Routes(H) {
     }
     return false;
   }
+  /** Mẫu việc có giao ngày d không; ngày trước khi tạo mẫu thì không tính */
+  const dkCo = (t, d) => t.on && dkDue(t, d) && d >= new Date((t.tao || 0) + 7 * 36e5).toISOString().slice(0, 10);
+  /** Ngày gần nhất có việc trước (b = -1) / sau (b = 1) ngày d, tối đa 31 ngày, không quá hôm nay */
+  const dkGan = (L, d, b, nay) => { for (let i = 1; i <= 31; i++) { const x = addDays_(d, b * i); if (x > nay) return ''; if (L.some(t => dkCo(t, x))) return x; } return ''; };
   const trongNhom = x => x.who === 'mot' && !x.people.length;   // cả nhóm OFF: không ai nhận, QL phải biết
   async function dkDay(env, d, staff) {
-    const ts = (await dkList(env)).filter(t => t.on && dkDue(t, d));
+    const ts = (await dkList(env)).filter(t => dkCo(t, d));
     if (!ts.length) return [];
     if (!staff) { const ql = ((await kvGet(env, 'tk_ql')) || []).map(x => x.n); staff = (await staffNames(env)).filter(n => ql.indexOf(n) < 0); }
     const day = await rosterDay(env, d), done = {};
@@ -481,7 +485,8 @@ export function b4Routes(H) {
         kh: KH ? await KH._mini(env, s).catch(e => { console.warn('kh mini', e && e.message); return null; }) : null,
         ck: CK ? await CK._mini(env, s).catch(e => { console.warn('ck mini', e && e.message); return null; }) : null,
         cca: CCA ? await CCA._mini(env, s).catch(e => { console.warn('cca mini', e && e.message); return null; }) : null, qst: QST ? await QST._mini(env, s).catch(() => null) : null, vpp: VPP ? await VPP._mini(env).catch(() => null) : null, snv: SNV ? await SNV._mini(env, s).catch(() => null) : null, cn: CN ? await CN._mini(env, s).catch(() => null) : null, jc: JC ? await JC._mini(env, s).catch(e => { console.warn('jc mini', e && e.message); return null; }) : null, bg: BG ? await BG._mini(env, s).catch(() => null) : null, pbh: PBH ? await PBH._mini(env, s).catch(() => null) : null, phep: H.PHEP ? await H.PHEP._mini(env, s).catch(() => null) : null };
-      if (s.level >= 2) { out.sai = await viecSai(env).catch(e => (console.warn(e), [])); const w = await cc(env, 'm', 0).catch(() => null); if (w) out.cc = { label: w.label, top: w.list.slice(0, 3), bot: w.list.slice(-3).reverse() }; }
+      if (s.level >= 2) { out.dkq = await dkDay(env, t.date).then(l => l.map(x => { const p = x.who === 'mot' ? (x.people[0] || {}).done : null, m = x.people.filter(y => !y.off); return { t: x.name, dl: x.dl, x: x.who === 'mot' ? +!!p : m.filter(y => y.done).length, n: x.who === 'mot' ? 1 : m.length, by: p ? p.by : '', at: p ? p.at : 0 }; })).catch(() => null);
+        out.sai = await viecSai(env).catch(e => (console.warn(e), [])); const w = await cc(env, 'm', 0).catch(() => null); if (w) out.cc = { label: w.label, top: w.list.slice(0, 3), bot: w.list.slice(-3).reverse() }; }
       if (n) {
         out.mon = await nvMonth(env, n).catch(() => null);
         const w = await cc(env, 'm', 0).catch(() => null), x = w && w.list.find(y => y.n === n);
@@ -506,7 +511,8 @@ export function b4Routes(H) {
     'GET /api/dk': async (env, req, url) => {
       const s = await session(env, req), d = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get('d') || '') ? url.searchParams.get('d') : nowInfo_().date;
       if (s.level >= 2) await dkSeed(env);
-      return { day: d, list: await dkDay(env, d), tpls: s.level >= 2 ? await dkList(env) : null, staff: s.level >= 2 ? await (async () => { const ql = ((await kvGet(env, 'tk_ql')) || []).map(x => x.n); return (await staffNames(env)).filter(n => ql.indexOf(n) < 0); })() : null };
+      const nay = nowInfo_().date, L = s.level >= 2 ? await dkList(env) : [];
+      return { day: d, nay, tr: dkGan(L, d, -1, nay), sau: d < nay ? dkGan(L, d, 1, nay) || nay : '', list: await dkDay(env, d), tpls: s.level >= 2 ? await dkList(env) : null, staff: s.level >= 2 ? await (async () => { const ql = ((await kvGet(env, 'tk_ql')) || []).map(x => x.n); return (await staffNames(env)).filter(n => ql.indexOf(n) < 0); })() : null };
     },
     'POST /api/dk/save': async (env, req) => {
       await session(env, req, 2); const b = await body(req), d = b.d || {};

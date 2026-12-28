@@ -6,6 +6,7 @@ import { PHEP } from './mwgphep.js';
 import { nowInfo_, addDays_, Ctx, isoDow_ } from './gas/core.js';
 import * as google from './google.js';
 import { lopCa } from './roster.js';
+import { dungLai } from './mwgds.js';
 
 const DAY = 864e5;
 export const CA = [
@@ -617,7 +618,7 @@ ${MENU}${TU_CHAY}})();
         env.DB.prepare('DELETE FROM llv_mwg WHERE day IN (SELECT value FROM json_each(?))').bind(JSON.stringify(days)),
         env.DB.prepare("INSERT INTO llv_mwg(day,user,name,full,dept,cas,at) SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]'),json_extract(value,'$[2]'),json_extract(value,'$[3]'),json_extract(value,'$[4]'),json_extract(value,'$[5]'),? FROM json_each(?)").bind(t, JSON.stringify(rows))
       ]);
-      await kvSet(env, 'llv_cache', null); await bump(env);
+      await kvSet(env, 'llv_cache', null); await bump(env); await dungLai(env);
       const names = await staffNames(env);
       const users = {}; ppl.forEach(p => { users[p.user] = p.short; });
       const maNv = await kvGet(env, 'ma_nv'), daNghi = new Set(((await kvGet(env, 'nv_nghi')) || []).map(x => x.ma)), unmatched = Object.keys(users).filter(u => !daNghi.has(u) && !appNameOf(names, u, users[u], maNv)).map(u => users[u] + ' (' + u + ')');

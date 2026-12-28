@@ -57,6 +57,7 @@
     '.b4r{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px;text-align:left;color:var(--a-ink)}.b4r+.b4r{border-top:1px solid var(--a-line)}' +
     '.b4r .tm{flex:0 0 52px;font:800 17px/1 "Big Shoulders","Be Vietnam Pro",sans-serif}.b4r .tx{flex:1;min-width:0}.b4r .tx b{display:block;font-size:15px}.b4r .tx small{display:block;font-size:12.5px;color:var(--a-mut);margin-top:2px}' +
     '.b4r .st{font-size:12px;font-weight:800;padding:4px 9px;border-radius:10px;background:var(--a-bsoft);color:var(--a-ink)}.b4r .st.ok{background:var(--a-gsoft);color:var(--a-green)}.b4r .st.bad{background:var(--a-rsoft);color:var(--a-red)}' +
+    '.b4ng{display:flex;align-items:center;gap:8px;margin:0 0 10px}.b4ng b{flex:1;text-align:center;font-size:15px;color:var(--a-ink)}.b4ng button{width:44px;height:44px;border-radius:14px;background:var(--a-bsoft);color:var(--a-ink);display:grid;place-items:center}.b4ng button svg{width:18px;height:18px}.b4ng button:first-child svg{transform:scaleX(-1)}.b4ng button:disabled{opacity:.35}.b4dkq{margin-bottom:12px}.b4dkq .b4r>svg{width:16px;height:16px;flex:none;color:var(--a-mut)}' +
     '.b4rk{display:flex;align-items:center;gap:10px;padding:9px 14px}.b4rk+.b4rk{border-top:1px solid var(--a-line)}.b4rk .n{flex:0 0 28px;height:28px;border-radius:10px;display:flex;align-items:center;justify-content:center;font:800 15px "Big Shoulders",sans-serif;background:var(--a-bsoft)}' +
     '.b4rk .n.g1{background:#F5C330;color:#111}.b4rk .n.g2{background:#D6DAE2;color:#111}.b4rk .n.g3{background:#E2B58B;color:#111}.b4rk .nm{flex:1;font-weight:700;min-width:0}.b4rk .nm small{display:block;font-weight:600;font-size:12px;color:var(--a-mut)}' +
     '.b4rk .sc{font:800 20px "Big Shoulders",sans-serif}.b4rk.me{background:var(--a-bsoft)}.b4rk .sc.bad{color:var(--a-red)}.b4bd{display:inline-block;margin-left:6px;font-size:12px;font-weight:800;padding:2px 7px;border-radius:8px;background:#F5C330;color:#111;vertical-align:2px}' +
@@ -197,7 +198,7 @@
       return same ? h.replace(/^<div class="b4x/, '<div class="b4x b4same') : h;
     }
     if (pos === 'mid') {
-      let h = (d.ev && window.EV ? EV.row(d.ev) : '') + (d.kh && window.KHT ? KHT.row(d.kh) : '') + (d.ck && window.CKT ? CKT.row(d.ck) : '') + (d.kk && window.KK ? KK.row(d.kk) : '') + (d.qst && window.QST && !isQL() ? QST.row(d.qst) : '') + (d.cn && window.CNO ? CNO.row(d.cn) : '') + (d.snv && window.SNV ? SNV.row(d.snv) : '') + (d.bg && window.BGO ? BGO.row(d.bg) : '') + (d.pbh && window.PBH ? PBH.row(d.pbh) : '');
+      let h = (isQL() && d.dkq ? dkRow(d.dkq) : '') + (d.ev && window.EV ? EV.row(d.ev) : '') + (d.kh && window.KHT ? KHT.row(d.kh) : '') + (d.ck && window.CKT ? CKT.row(d.ck) : '') + (d.kk && window.KK ? KK.row(d.kk) : '') + (d.qst && window.QST && !isQL() ? QST.row(d.qst) : '') + (d.cn && window.CNO ? CNO.row(d.cn) : '') + (d.snv && window.SNV ? SNV.row(d.snv) : '') + (d.bg && window.BGO ? BGO.row(d.bg) : '') + (d.pbh && window.PBH ? PBH.row(d.pbh) : '');
       if (!isQL() && me()) {
         h += monHtml(d);
         if (ME().pg) h += '<button type="button" class="a3-btn" data-b4="bh" style="margin:-6px 0 18px">' + ic('plus') + 'Nhập đơn bán hàng</button>';
@@ -232,12 +233,19 @@
   const tickK = tid => 'dkT_' + tid + '_' + new Date().toDateString(), tickCo = tid => { try { return JSON.parse(localStorage.getItem(tickK(tid))) || []; } catch (e) { return []; } };
   /* ảnh đã tải mà chưa đủ số: máy nhớ trong ngày, thoát ra vào lại vẫn còn */
   const anhK = tid => 'dkA_' + tid + '_' + new Date().toDateString(), anhCo = tid => { try { return JSON.parse(localStorage.getItem(anhK(tid))) || []; } catch (e) { return []; } }, anhLuu = (tid, l) => { try { l.length ? localStorage.setItem(anhK(tid), JSON.stringify(l)) : localStorage.removeItem(anhK(tid)); } catch (e) {} };
+  const dmN = d => d.slice(8) + '/' + d.slice(5, 7), thuN = d => ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][new Date(d + 'T00:00:00Z').getUTCDay()], gioN = t => new Date(t + 7 * 36e5).toISOString().slice(11, 16);
+  /** Dòng Việc định kỳ ở trang Hôm nay của quản lý: ai đã nộp, việc nào chưa */
+  function dkRow(l) {
+    const xong = l.filter(x => x.x >= x.n && x.n).length, chua = l.filter(x => !(x.x >= x.n && x.n)), g = gioN(Date.now()), tre = chua.some(x => g >= x.dl);
+    const mo = l.map(x => esc(x.t.replace(/^Lau kính mặt tiền: /, '')) + ': ' + (x.by ? esc(gon(x.by)) + ' ' + gioN(x.at) : x.n > 1 ? x.x + '/' + x.n + ' bạn' : x.x ? 'xong' : 'chưa')).join(' · ');
+    return '<div class="b4c b4dkq"><button type="button" class="b4r" data-b4="go" data-go="dk"><span class="tx"><b>Việc định kỳ</b><small>' + (l.length ? mo : 'Hôm nay không có việc. Bấm để xem ngày trước') + '</small></span>' + (l.length ? '<span class="st ' + (!chua.length ? 'ok' : tre ? 'bad' : '') + '">' + xong + '/' + l.length + '</span>' : '') + ic('chev') + '</button></div>';
+  }
   const temDk = (x, ten) => [me(), x.name, ten || ((x.people || []).find(p => p.n === me()) || {}).part].filter(Boolean).join(' · ');
   const DOW = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
   function dkSheet(focus) {
     css();
     const s = A().sheet({ title: 'Việc định kỳ', html: '<div class="sk" style="height:200px"></div>' });
-    let D = null;
+    let D = null, XEM = null;   // XEM = ngày cũ quản lý đang xem lại, null = hôm nay
     const draw = () => {
       const n = me(), mine = n ? D.list.filter(x => x.people.some(p => p.n === n)) : [];
       let h = '';
@@ -251,19 +259,21 @@
               x.img ? '<button class="a3-btn" data-k="img" data-t="' + x.tid + '" style="margin-top:8px">' + ic('cam') + (x.so > 1 ? (anhCo(x.tid).length ? 'Thêm ảnh' : 'Chụp ảnh') + ' (' + anhCo(x.tid).length + '/' + x.so + ')' : 'Chụp ảnh và hoàn tất') + '</button>' : '<button class="a3-btn" data-k="ok" data-t="' + x.tid + '" style="margin-top:8px">' + ic('check') + 'Báo xong</button>')) + '</div>';
       }).join('');
       if (lvl() >= 2) {
-        h += '<div class="b4h"><h2>Cả siêu thị hôm nay</h2></div>' + (D.list.length ? D.list.map(x => '<div class="a3c"><b>' + esc(x.name) + '</b> <span class="b4mu">· hạn ' + esc(x.dl) + '</span>' +
-          (x.who === 'mot' ? (p => '<div class="b4rk" style="padding:7px 0"><span class="nm">' + (p ? esc(gon(p.by)) + ' đã báo cáo' : 'Chưa ai báo cáo') + '<small>Giao chung: ' + esc(x.people.map(y => gon(y.n)).join(', ') || 'chưa có ai trong nhóm đi làm') + '</small></span>' + (p ? '<span class="st ok" style="font-size:12px;font-weight:800;color:var(--a-green)">' + (p.files.length ? '<a data-k="ph" data-f="' + esc(p.files.join(',')) + '" data-n="' + esc(p.by) + '" style="text-decoration:underline">' + p.files.length + ' ảnh</a> · ' : '') + 'Xong</span>' : '<span style="font-size:12px;font-weight:800;color:var(--a-red)">Chưa</span>') + '</div>')((x.people[0] || {}).done) : x.people.map(p => '<div class="b4rk" style="padding:7px 0"><span class="nm">' + esc(short(p.n)) + (p.part ? '<small>' + esc(p.part) + '</small>' : '') + '</span>' +
+        const X = XEM || D, cu = X.day && X.day !== X.nay;
+        h += '<div class="b4h"><h2>' + (cu ? 'Cả siêu thị ngày ' + dmN(X.day) : 'Cả siêu thị hôm nay') + '</h2></div>' + (X.day ? '<div class="b4ng"><button type="button" data-k="ngay" data-d="' + (X.tr || '') + '" aria-label="Ngày có việc trước đó"' + (X.tr ? '' : ' disabled') + '>' + ic('chev') + '</button><b>' + (cu ? '' : 'Hôm nay, ') + thuN(X.day) + ' ' + dmN(X.day) + '</b><button type="button" data-k="ngay" data-d="' + (X.sau || '') + '" aria-label="Ngày sau"' + (X.sau ? '' : ' disabled') + '>' + ic('chev') + '</button></div>' : '') + (X.list.length ? X.list.map(x => '<div class="a3c"><b>' + esc(x.name) + '</b> <span class="b4mu">· hạn ' + esc(x.dl) + '</span>' +
+          (x.who === 'mot' ? (p => '<div class="b4rk" style="padding:7px 0"><span class="nm">' + (p ? esc(gon(p.by)) + ' nộp lúc ' + gioN(p.at) : cu ? 'Không ai báo cáo' : 'Chưa ai báo cáo') + '<small>Giao chung: ' + esc(x.people.map(y => gon(y.n)).join(', ') || 'chưa có ai trong nhóm đi làm') + '</small></span>' + (p ? '<span class="st ok" style="font-size:12px;font-weight:800;color:var(--a-green)">' + (p.files.length ? '<a data-k="ph" data-f="' + esc(p.files.join(',')) + '" data-n="' + esc(p.by) + '" style="text-decoration:underline">' + p.files.length + ' ảnh</a> · ' : '') + 'Xong</span>' : '<span style="font-size:12px;font-weight:800;color:var(--a-red)">Chưa</span>') + '</div>')((x.people[0] || {}).done) : x.people.map(p => '<div class="b4rk" style="padding:7px 0"><span class="nm">' + esc(short(p.n)) + (p.part ? '<small>' + esc(p.part) + '</small>' : '') + '</span>' +
             (p.done ? '<span class="st ok" style="font-size:12px;font-weight:800;color:var(--a-green)">' + (p.done.files.length ? '<a data-k="ph" data-f="' + esc(p.done.files.join(',')) + '" data-n="' + esc(p.n) + '" style="text-decoration:underline">' + p.done.files.length + ' ảnh</a> · ' : '') + 'Xong</span>' : '<span style="font-size:12px;font-weight:800;color:' + (p.off ? 'var(--a-mut)' : 'var(--a-red)') + '">' + (p.off ? 'OFF' : 'Chưa') + '</span>') + '</div>').join('')) + '</div>').join('')
-          : '<div class="b4e">Hôm nay không có việc định kỳ.</div>');
+          : '<div class="b4e">' + (cu ? 'Ngày này' : 'Hôm nay') + ' không có việc định kỳ.</div>');
         h += '<div class="b4h"><h2>Mẫu việc</h2><span data-k="new" role="button" style="color:var(--a-ink);text-decoration:underline">Thêm việc</span></div><div class="b4c">' + (D.tpls || []).map(t =>
           '<button type="button" class="b4r" data-k="edit" data-t="' + t.id + '"><span class="tx"><b>' + esc(t.name) + '</b><small>' + CYC[t.cyc] + (t.cyc === 'w' ? ' ' + (t.dow || []).map(x => DOW[x - 1]).join(', ') : t.cyc === 'm' ? ' ngày ' + (t.dom || []).map(x => x >= 31 ? 'cuối' : x).join(', ') : t.cyc === 'once' ? ' ' + esc(t.date) : '') + ' · ' + WHO[t.who] + (t.nhom === 'chon' ? ' · ' + esc((t.pool || []).map(gon).join(', ')) : t.nhom ? ' · ' + NHOM[t.nhom] : '') + ' · hạn ' + esc(t.dl) + '</small></span><span class="st ' + (t.on ? 'ok' : '') + '">' + (t.on ? 'Bật' : 'Tắt') + '</span></button>').join('') + '</div>';
       } else if (!mine.length) h += '<div class="b4e">Hôm nay bạn không có việc định kỳ.</div>';
       s.body.innerHTML = h;
     };
-    const reload = () => J('/api/dk').then(r => { D = r; draw(); }).catch(e => { s.body.innerHTML = '<div class="b4e">' + esc(e.message) + '</div>'; });
+    const reload = () => J('/api/dk').then(r => { D = r; XEM = null; draw(); }).catch(e => { s.body.innerHTML = '<div class="b4e">' + esc(e.message) + '</div>'; });
     s.body.addEventListener('click', async e => {
       const b = e.target.closest('[data-k]'); if (!b) return;
       const k = b.dataset.k, tid = +b.dataset.t;
+      if (k === 'ngay') { const d = b.dataset.d; if (!d) return; b.disabled = true; try { const r = await J('/api/dk?d=' + d); if (d === r.nay) { D = r; XEM = null; } else XEM = r; const y = s.body.scrollTop; draw(); s.body.scrollTop = y; } catch (er) { toast(er.message, 'err'); b.disabled = false; } return; }
       const note = () => { const t = s.body.querySelector('[data-note="' + tid + '"]'); return t ? t.value : ''; };
       const done = async files => { try { D.list = (await J('/api/dk/done', { tid, note: note(), files, tick: ((D.list.find(y => y.tid === tid) || {}).tc || []).length })).list; toast('Đã báo xong'); A().ting && A().ting(); draw(); load(); } catch (er) { toast(er.message, 'err'); } };
       if (k === 'ok' || k === 'img' || k === 'img1') { const co = tickCo(tid), con = ((D.list.find(y => y.tid === tid) || {}).tc || []).filter(t => co.indexOf(t) < 0).length; if (con) return toast('Còn ' + con + ' tiêu chí chưa tick', 'err'); }
