@@ -152,7 +152,7 @@ function personal_(cfg, recs, alerts, keys, mode, da, date) {   // da = 'tên|kh
       const r = recs[n] || {}, x = r[k], t = cfg.tasks[k];
       if (mienViec_(r, k)) return;
       if (!x) add(n, '⏳ ' + t.label + ': bạn chưa làm (hạn ' + t.deadline + ')', k);
-      else if (x.missing && x.missing.length) add(n, '⏳ ' + t.label + ': cần bổ sung ' + x.missing.length + ' bài (hạn ' + t.deadline + ')', k);
+      else if (x.missing && x.missing.length) add(n, '⏳ ' + t.label + ': cần bổ sung ' + x.missing.length + ' bài (hạn ' + (x.mh || t.deadline) + ')', k);
     }));
   }
   return out;

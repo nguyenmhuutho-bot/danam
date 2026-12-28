@@ -1,6 +1,6 @@
 // Bot LINE · trả số liệu: đổ số (#doso, #realtime, #cuoingay, #ctnv), lịch (#llv), tình hình việc (#baocao, #share…), bài share (#FBsang…), CVQL (#cvql, #quy…), hỏi tự nhiên (#hoi).
 import { addDays_, toMin_, dateLabel_, TASK_KEYS, mienViec_ } from '../gas/core.js';
-import { getConfig_, readPosts_, visiblePosts_, eligiblePosts_, readDayR_, annotate_, computeAlerts_, monthLate_, admin1AddPost, admin1DeletePost } from '../gas/staff.js';
+import { getConfig_, readPosts_, visiblePosts_, eligiblePosts_, readDayR_, annotate_, computeAlerts_, monthLate_, admin1AddPost, admin1DeletePost, treViec_, chotBai_, baoGap_ } from '../gas/staff.js';
 import { renderTpl_ } from '../gas/auto.js';
 import { rosterRange, lopCa } from '../roster.js';
 import * as google from '../google.js';
@@ -192,7 +192,7 @@ export async function viec(X, cmd) {
       rows.push(lr(IC[k] + ' ' + t.label, d + '/' + w.length, d === w.length ? C.grn : past ? C.red : C.ink, true)); rows.push(L.length ? { note: '❗ ' + L.map(x => x.name + ' (' + x.note + ')').join(', '), c: C.red } : d === w.length ? { note: '✅ Tất cả đã xong', c: C.grn } : { note: '⏳ Hạn ' + t.deadline + ' · chưa xong: ' + w.filter(n => !(recs[n] && xong(recs[n][k]))).join(', ') }); });
     if (al.off.length) rows.push({ sep: true }, { note: '😴 Nghỉ: ' + al.off.join(', ') });
     msgs.push(flexMsg([{ title: '📋 BÁO CÁO HÔM NAY', sub: dateLabel_(now.date) + ' · lúc ' + now.hm, rows }]));
-  } else if (ks.length) msgs.push(flexMsg(ks.map(k => { const t = cfg.tasks[k], dl = toMin_(t.deadline), w = lam(k), st = n => { const r = recs[n] || {}, x = r[k]; if (r.nghi || mienViec_(r, k)) return [4, r.nghi || r.stk ? 'Nghỉ' : 'Miễn', C.mut]; if (!x) return now.min >= dl ? [0, 'Chưa nộp', C.red] : [2, 'Chưa làm', C.mut]; if (!xong(x)) return now.min >= dl ? [0, 'Thiếu ' + x.missing.length + ' bài', C.red] : [2, 'Cần bổ sung ' + x.missing.length, C.amb]; if (toMin_(x.time) >= dl) return [1, 'Trễ ' + x.time, C.amb]; if (x.upd && toMin_(x.upd) >= dl) return [1, 'Bổ sung ' + x.upd, C.amb]; return [3, '✓ ' + x.time, C.grn]; };
+  } else if (ks.length) msgs.push(flexMsg(ks.map(k => { const t = cfg.tasks[k], w = lam(k), st = n => { const r = recs[n] || {}, x = r[k]; if (r.nghi || mienViec_(r, k)) return [4, r.nghi || r.stk ? 'Nghỉ' : 'Miễn', C.mut]; const tre = treViec_(t, r, now.min); if (!x) return tre ? [0, 'Chưa nộp', C.red] : [2, 'Chưa làm', C.mut]; if (!xong(x)) return tre ? [0, 'Thiếu ' + x.missing.length + ' bài', C.red] : [2, 'Cần bổ sung ' + x.missing.length, C.amb]; if (tre) return [1, tre.replace('nộp ', 'Trễ ').replace('bổ', 'Bổ'), C.amb]; return [3, '✓ ' + x.time, C.grn]; };
     return { title: IC[k] + ' ' + t.label.toUpperCase(), sub: 'Hạn ' + t.deadline + ' · ' + w.filter(n => recs[n] && xong(recs[n][k])).length + '/' + w.length + ' xong' + (k === 'sang' || k === 'chieu' ? ' · ' + eligiblePosts_(posts, k, now.date, t.deadline).length + ' bài' : ''), color: COL[k], rows: cfg.staff.map(n => ({ n, s: st(n) })).sort((a, b) => a.s[0] - b.s[0] || a.n.localeCompare(b.n, 'vi')).map(x => lr(x.n, x.s[1], x.s[2])), foot: dateLabel_(now.date) + ' · lúc ' + now.hm }; })));
   else if (fx === 'tre') { const L = (await monthLate_(G, cfg, now.date, now, posts)).slice(0, 15), md = ['🥇', '🥈', '🥉']; msgs.push(flexMsg([{ title: '📊 SỐ LẦN TRỄ · THÁNG ' + +now.date.slice(5, 7), sub: 'Tính cả nộp trễ và thiếu, từ ngày 1', rows: L.length ? L.map((x, i) => lr((md[i] || (i + 1) + '.') + ' ' + x.name, x.count + ' lần', i < 3 ? C.red : C.ink)) : [{ note: '🎉 Tháng này chưa ai trễ.', c: C.grn }] }])); }
   if (cmd.img && cmd.img !== 'none') { const k = cmd.img, L = lam(k).map(n => ({ n, x: recs[n] && recs[n][k] })).filter(o => o.x && o.x.files && o.x.files.length).sort((a, b) => toMin_(a.x.time) - toMin_(b.x.time)).slice(0, 12);
@@ -219,11 +219,13 @@ async function postTxt(X, sh) { const P = visiblePosts_(await readPosts_(X.G)), 
 export const fbList = async X => X.say(await postTxt(X));
 export async function fbAdd(X, sh, args) {
   const cfg = await getConfig_(X.G), t = cfg.tasks[sh = sh || (X.now.min < toMin_(cfg.tasks.sang.deadline) ? 'sang' : 'chieu')];
-  if (X.now.min >= toMin_(t.deadline)) return X.say('⛔ Đã quá hạn ' + t.label.toLowerCase() + ' (' + t.deadline + ').' + (sh === 'sang' && X.now.min < toMin_(cfg.tasks.chieu.deadline) ? ' Nói "thêm bài share ca chiều" + link để đăng vào ca chiều.' : ' Hôm nay không nhận thêm bài.'));
+  const ch = chotBai_(cfg, sh, X.now.min), moi = [];   // sau giờ chốt: thêm dạng Bài gấp + báo khẩn 1 tin
+  if (ch.st === 'dong') return X.say('⛔ Đã quá hạn ' + t.label.toLowerCase() + ' (' + t.deadline + ').' + (sh === 'sang' ? ' Nói "thêm bài share ca chiều" + link để đăng vào ca chiều.' : ' Hôm nay không nhận thêm bài.'));
   const it = parsePosts(args); if (!it.length) return X.say('⚠️ Thiếu link. VD: "thêm bài share ca ' + (sh === 'sang' ? 'sáng' : 'chiều') + ' https://facebook.com/... Tên bài"');
   const vis = visiblePosts_(await readPosts_(X.G))[sh], have = new Set(vis.map(p => urlKey(p.url))); let n = vis.length, add = 0, dup = 0, full = false;
-  for (const x of it) { const k = urlKey(x.url); if (have.has(k)) { dup++; continue; } if (n >= POST_MAX) { full = true; break; } if (x.url.length > 600) continue; have.add(k); n++; if (!X.test) await admin1AddPost(X.G, sh, (x.title || 'Bài ' + n).slice(0, 200), x.url); add++; }
-  return X.say([add ? '✅ Đã thêm ' + add + ' bài · ' + CA[sh] : '', dup ? 'ℹ️ ' + dup + ' bài đã có, không thêm lại' : '', full ? '⚠️ Tối đa ' + POST_MAX + ' bài / ca' : ''].filter(Boolean).join('\n') + '\n\n' + await postTxt(X, sh));
+  for (const x of it) { const k = urlKey(x.url); if (have.has(k)) { dup++; continue; } if (n >= POST_MAX) { full = true; break; } if (x.url.length > 600) continue; have.add(k); n++; const ten = (x.title || 'Bài ' + n).slice(0, 200); if (!X.test) { const P = await admin1AddPost(X.G, sh, ten, x.url, { gap: 1, im: 1, by: X.me.staff || X.me.name || '' }), p = P.posts[sh].slice(-1)[0]; if (p) moi.push({ id: p.id, title: ten }); } add++; }
+  const bao = ch.st === 'gap' && moi.length ? await baoGap_(X.G, X.notify, sh, moi, ch.han, X.me.staff || X.me.name || '') : 0;
+  return X.say([add ? '✅ Đã thêm ' + add + ' bài · ' + CA[sh] : '', add && ch.st === 'gap' ? 'Qua giờ chốt ' + ch.chot + ' nên là bài gấp, hạn ' + ch.han + (bao ? ', đã báo ' + bao + ' bạn' : '') : '', dup ? 'ℹ️ ' + dup + ' bài đã có, không thêm lại' : '', full ? '⚠️ Tối đa ' + POST_MAX + ' bài / ca' : ''].filter(Boolean).join('\n') + '\n\n' + await postTxt(X, sh));
 }
 export async function fbDel(X, args) {
   const m = String(args).match(/https?:\/\/\S+/i), sm = /^(sang|s|chieu|c)\s*(\d+)$/.exec(norm(args).replace(/^ca\s+/, ''));

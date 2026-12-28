@@ -43,7 +43,7 @@ function parsePhoto_(s) {
   try {
     const v = JSON.parse(s || '[]');
     if (Array.isArray(v)) return { files: v.map(String), posts: null, upd: '' };
-    return { files: (v.files || []).map(String), posts: Array.isArray(v.posts) ? v.posts.map(String) : null, upd: v.upd || '' };
+    return { files: (v.files || []).map(String), posts: Array.isArray(v.posts) ? v.posts.map(String) : null, upd: v.upd || '', ut: v.ut };
   } catch (e) { return { files: [], posts: null, upd: '' }; }
 }
 const logRow_ = c => [str(c[0]).slice(0, 10), str(c[1]), str(c[2]), str(c[3]).slice(0, 5), str(c[4])];
@@ -51,7 +51,7 @@ function rowRec_(r) {
   if (r[2] === 'nghi') { let why = ''; try { why = String((JSON.parse(r[4] || '{}') || {}).why || ''); } catch (e) {} return { time: r[3], why }; }
   if (r[2] === 'tiktok') return { time: r[3], link: parseLink_(r[4]) };
   const p = parsePhoto_(r[4]);
-  return { time: r[3], files: p.files, posts: p.posts, upd: p.upd };
+  return { time: r[3], files: p.files, posts: p.posts, upd: p.upd, ut: p.ut };
 }
 export async function readDay_(G, date) {
   const out = {};
@@ -97,7 +97,7 @@ export async function readPosts_(G) {
   const out = { sang: [], chieu: [] };
   (await G.rows('Posts')).forEach(x => {
     const r = x.c, shift = str(r[1]);
-    if (out[shift]) out[shift].push({ id: str(r[0]), title: str(r[2]), url: str(r[3]), at: str(r[4]).slice(0, 16), hid: str(r[5]).slice(0, 16), by: str(r[6]), _row: x.id });
+    if (out[shift]) out[shift].push({ id: str(r[0]), title: str(r[2]), url: str(r[3]), at: str(r[4]).slice(0, 16), hid: str(r[5]).slice(0, 16), by: str(r[6]), gap: str(r[7]).slice(0, 5), _row: x.id });
   });
   return out;
 }
@@ -106,8 +106,20 @@ export function visiblePosts_(posts) {
   return { sang: clean(posts.sang || []), chieu: clean(posts.chieu || []) };
 }
 export function eligiblePosts_(posts, shift, date, deadline) {
-  const lim = date + ' ' + deadline;
-  return (posts[shift] || []).filter(p => (!p.at || p.at < lim) && (!p.hid || p.hid > lim));
+  // Bài gấp (p.gap = hạn riêng HH:MM): tính cho đúng ngày thêm, kể cả thêm sau hạn của ca
+  return (posts[shift] || []).filter(p => { const lim = date + ' ' + (p.gap || deadline); return (p.gap ? p.at.slice(0, 10) === date : !p.at || p.at < lim) && (!p.hid || p.hid > lim); });
+}
+/** Cả ca chỉ có bài gấp (Leader quên thêm bài thường): hạn của ca = hạn bài gấp muộn nhất */
+const hanGap_ = el => el.length && el.every(p => p.gap) ? el.map(p => p.gap).sort().pop() : '';
+const ganHg_ = (cfg, posts, date) => SHIFT_KEYS.forEach(k => { const h = hanGap_(eligiblePosts_(posts, k, date, cfg.tasks[k].deadline)); if (h) cfg.tasks[k].hg = h; });   // cho trang tính cùng hạn
+const muon_ = (a, b) => b && b > a ? b : a;
+/** 1 việc của 1 bạn có trễ không: '' = không · 'chưa nộp' · 'thiếu 1 bài' · 'nộp 12:06' · 'bổ sung 17:34'. r = bản ghi trong ngày của bạn đó, đã qua annotate_. Mọi chỗ tính trễ dùng hàm này. */
+export function treViec_(t, r, nowMin) {
+  const x = r && r[t.key], dl = muon_(t.deadline, r && r.hg && r.hg[t.key]);
+  if (!x) return nowMin >= toMin_(dl) ? 'chưa nộp' : '';
+  if (x.missing && x.missing.length) return nowMin >= toMin_(x.mh || dl) ? 'thiếu ' + x.missing.length + ' bài' : '';
+  if (toMin_(x.time) >= toMin_(dl)) return 'nộp ' + x.time;
+  return x.ul ? 'bổ sung ' + x.ul : '';
 }
 function missingOf_(rec, eligible, date) {
   return eligible.filter(p => rec.posts ? rec.posts.indexOf(p.id) < 0 : !!(p.at && p.at > date + ' ' + (rec.upd || rec.time)));
@@ -119,8 +131,13 @@ export function chuaMo_(date) { return date < (globalThis.MO_THU || (nowInfo_().
 export function annotate_(cfg, recs, posts, date) {
   if (chuaMo_(date)) cfg.staff.forEach(n => { (recs[n] = recs[n] || {}).mo = 1; });
   SHIFT_KEYS.forEach(k => {
-    const el = eligiblePosts_(posts, k, date, cfg.tasks[k].deadline);
-    Object.keys(recs).forEach(n => { const x = recs[n][k]; if (x) x.missing = missingOf_(x, el, date).map(p => p.id); });
+    const dl = cfg.tasks[k].deadline, el = eligiblePosts_(posts, k, date, dl), hg = hanGap_(el);
+    if (hg) cfg.staff.forEach(n => { const r = recs[n] = recs[n] || {}; (r.hg = r.hg || {})[k] = hg; });
+    Object.keys(recs).forEach(n => {
+      const x = recs[n][k]; if (!x) return; const M = missingOf_(x, el, date);
+      x.missing = M.map(p => p.id); if (M.length) x.mh = M.map(p => p.gap || dl).sort()[0];   // hạn gần nhất của bài còn thiếu
+      x.ul = x.ut !== undefined ? x.ut : x.upd && toMin_(x.upd) >= toMin_(dl) ? x.upd : '';   // giờ bổ sung TRỄ ('' = đúng hạn)
+    });
   });
   return recs;
 }
@@ -147,16 +164,12 @@ export function computeAlerts_(cfg, recs, nowMin) {
   const off = cfg.staff.filter(n => recs[n] && recs[n].nghi);
   const late = [];
   TASK_KEYS.map(k => cfg.tasks[k]).sort((a, b) => toMin_(a.deadline) - toMin_(b.deadline)).forEach(t => {
-    const dl = toMin_(t.deadline), names = [];
+    const names = [];
     cfg.staff.forEach(n => {
       const r = recs[n] || {};
       if (r.nghi || r.mo) return;
       if (mienViec_(r, t.key)) return;
-      const x = r[t.key];
-      if (!x) { if (nowMin >= dl) names.push({ name: n, note: 'chưa nộp' }); }
-      else if (x.missing && x.missing.length) { if (nowMin >= dl) names.push({ name: n, note: 'thiếu ' + x.missing.length + ' bài' }); }
-      else if (toMin_(x.time) >= dl) names.push({ name: n, note: 'nộp ' + x.time });
-      else if (x.upd && toMin_(x.upd) >= dl) names.push({ name: n, note: 'bổ sung ' + x.upd });
+      const note = treViec_(t, r, nowMin); if (note) names.push({ name: n, note });
     });
     if (names.length) late.push({ key: t.key, label: t.label, deadline: t.deadline, names });
   });
@@ -169,6 +182,7 @@ export async function getState(G) {
   const cfg = await getConfig_(G);
   const posts = await readPosts_(G);
   const recs = annotate_(cfg, await readDayR_(G, now.date), posts, now.date);
+  ganHg_(cfg, posts, now.date);
   return {
     mo: chuaMo_(now.date) ? MO_VIEC : '',   // việc báo cáo chưa mở: trang ghi "Mở từ 28/12"
     title: APP_TITLE, date: now.date, dateLabel: dateLabel_(now.date), nowMin: now.min, nowHm: now.hm,
@@ -217,8 +231,10 @@ export async function submitTask(G, name, task, ids) {
     if (ids.length < missing.length) fail('Cần bổ sung ít nhất ' + missing.length + ' ảnh (bài mới).');
     const files = ex.files.concat(ids.filter(id => ex.files.indexOf(id) < 0));
     if (files.length > max) fail('Tối đa ' + max + ' ảnh.');
+    const cu = ex.ut !== undefined ? ex.ut : ex.upd && toMin_(ex.upd) >= toMin_(t.deadline) ? ex.upd : '', ut = missing.some(p => now.min >= toMin_(p.gap || t.deadline)) ? now.hm : cu;
     await deleteRecord_(G, now.date, name, task);
-    await appendLog_(G, [now.date, name, task, ex.time, JSON.stringify({ files, posts: el.map(p => p.id), upd: now.hm })]);
+    await appendLog_(G, [now.date, name, task, ex.time, JSON.stringify({ files, posts: el.map(p => p.id), upd: now.hm, ut })]);
+    await gapXong_(G, name, task);
     return getState(G);
   }
   const need = isShare ? Math.max(1, el.length) : 1;
@@ -227,6 +243,7 @@ export async function submitTask(G, name, task, ids) {
   const old = await deleteRecord_(G, now.date, name, task);
   await drive.trashIds(G, old.filter(id => ids.indexOf(id) < 0));
   await appendLog_(G, [now.date, name, task, now.hm, JSON.stringify(isShare ? { files: ids, posts: el.map(p => p.id) } : { files: ids })]);
+  if (isShare) await gapXong_(G, name, task);
   return getState(G);
 }
 
@@ -289,6 +306,7 @@ export async function getSummary(G, date) {
   Object.keys(recs).forEach(n => { if (names.indexOf(n) < 0) names.push(n); });
   let vp = null;
   try { vp = await vpPublic_(G, date); } catch (e) { console.warn(e); }
+  ganHg_(cfg, posts, date);
   return {
     date, dateLabel: dateLabel_(date), isToday: date === now.date, nowMin, staff: names, tasks: cfg.tasks, records: recs,
     alerts: computeAlerts_(cfg, recs, nowMin), keepDays: KEEP_DAYS,
@@ -376,25 +394,55 @@ async function vpPublic_(G, date) {
 }
 
 /* ================== ADMIN 1: bài cần share ================== */
+/* 4.105 (anh duyệt 28/12): Leader thêm bài trước GIỜ CHỐT. Sau đó chỉ thêm được Bài gấp: báo khẩn, mỗi bạn có ít nhất 2 giờ để bổ sung mà không tính trễ. */
+export const CHOT_BAI = { sang: '10:00', chieu: '14:30' };
+const GAP_PHUT = 120, GAP_MUON = 22 * 60, GAP_THEM = 21 * 60;
+const hm_ = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+/** Thêm bài lúc này thì sao: {st: 'thuong' | 'gap' (kèm han) | 'dong' (hết nhận)} */
+export function chotBai_(cfg, shift, min) {
+  const dl = toMin_(cfg.tasks[shift].deadline);
+  if (min < toMin_(CHOT_BAI[shift])) return { st: 'thuong', chot: CHOT_BAI[shift], han: hm_(dl) };
+  if (min >= (shift === 'sang' ? dl : GAP_THEM)) return { st: 'dong', chot: CHOT_BAI[shift] };
+  return { st: 'gap', chot: CHOT_BAI[shift], han: hm_(Math.max(dl, Math.min(GAP_MUON, min + GAP_PHUT))) };
+}
+/** Báo khẩn Bài gấp cho các bạn đi làm hôm nay phải share. L = [{id, title}] vừa thêm */
+export async function baoGap_(G, notify, shift, L, han, by) {
+  const cfg = await getConfig_(G), t = nowInfo_(), recs = annotate_(cfg, await readDayR_(G, t.date), { sang: [], chieu: [] }, t.date);
+  const ns = cfg.staff.filter(n => { const r = recs[n] || {}; return !r.nghi && !r.mo && !mienViec_(r, shift); });
+  if (!ns.length || !L.length) return 0;
+  await notify(G.env, { kind: shift, urgent: 1, title: 'Bài gấp, share trước ' + han, body: L.map(p => p.title).join('\n') + '\nBạn nào nộp rồi thì chỉ bổ sung ảnh bài này.', url: '/#share=' + shift, admin: false, staff: ns, force: true, sender: by || '@admin', due: han, lap: 'gap:' + L[0].id });
+  return ns.length;
+}
+/** Nộp đủ rồi thì tắt tin khẩn Bài gấp của bạn đó */
+async function gapXong_(G, name, shift) {
+  try { const t = Date.now(); await G.db.prepare("INSERT INTO nstat(nid,who,seen,done) SELECT id,?1,?2,?2 FROM notifs WHERE urgent=1 AND closed=0 AND kind=?3 AND lap>='gap:' AND lap<'gap;' AND instr(to_staff,'|'||?1||'|')>0 AND at>?4 ON CONFLICT(nid,who) DO UPDATE SET done=COALESCE(nstat.done,excluded.done)").bind(name, t, shift, t - 864e5).run(); } catch (e) { console.warn('gap', e && e.message); }
+}
 export async function admin1Data_(G) {
   const posts = visiblePosts_(await readPosts_(G));
   let updated = (await G.prop('POSTS_UPDATED')) || '';
   if (!updated) SHIFT_KEYS.forEach(k => posts[k].forEach(p => { if (p.at > updated) updated = p.at; }));
-  return { posts, updated };
+  const cfg = await getConfig_(G), min = nowInfo_().min;
+  return { posts, updated, nowMin: min, chot: { sang: chotBai_(cfg, 'sang', min), chieu: chotBai_(cfg, 'chieu', min) } };
 }
-export async function admin1AddPost(G, shift, title, url) {
+/** o.gap = đồng ý thêm dạng Bài gấp · o.im = không tự báo (bot LINE thêm nhiều bài rồi báo 1 tin) · o.by = ai thêm */
+export async function admin1AddPost(G, shift, title, url, o) {
+  o = o || {};
   if (SHIFT_KEYS.indexOf(shift) < 0) fail('Ca không hợp lệ.');
   title = String(title || '').trim(); url = String(url || '').trim();
   if (!title) fail('Vui lòng nhập tiêu đề.');
   if (title.length > 200) fail('Tiêu đề quá dài (tối đa 200 ký tự).');
   if (!/^https?:\/\/\S+$/i.test(url)) fail('Link phải bắt đầu bằng http:// hoặc https://');
-  const n = nowInfo_(), stamp = n.date + ' ' + n.hm;
-  await G.append('Posts', [uuid8(), shift, title, url, stamp], n.date);
+  const n = nowInfo_(), stamp = n.date + ' ' + n.hm, c = chotBai_(await getConfig_(G), shift, n.min), id = uuid8(), by = String(o.by || (G.sess && G.sess.name) || '');
+  if (c.st === 'dong') fail(shift === 'sang' ? 'Đã hết hạn ca sáng, thêm vào ca chiều nhé.' : 'Sau 21:00 không nhận thêm bài.');
+  if (c.st === 'gap' && !o.gap) fail('Đã qua giờ chốt ' + c.chot + '. Tải lại màn này rồi bấm Thêm bài gấp.');
+  await G.append('Posts', [id, shift, title, url, stamp, '', by, c.st === 'gap' ? c.han : ''], n.date);
   await G.setProp('POSTS_UPDATED', stamp);
+  if (c.st === 'gap' && !o.im && G.notify) try { await baoGap_(G, G.notify, shift, [{ id, title }], c.han, by); } catch (e) { console.error('baogap', e); }
   return admin1Data_(G);
 }
 export async function admin1DeletePost(G, id) {
   for (const x of await G.rows('Posts')) if (str(x.c[0]) === String(id)) await G.del(x.id);
+  await G.db.prepare('UPDATE notifs SET closed=1 WHERE urgent=1 AND closed=0 AND lap=?').bind('gap:' + id).run();
   const n = nowInfo_();
   await G.setProp('POSTS_UPDATED', n.date + ' ' + n.hm);
   return admin1Data_(G);

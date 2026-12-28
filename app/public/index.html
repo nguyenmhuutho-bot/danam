@@ -21,9 +21,9 @@ try { if (!localStorage.getItem('tok')) { document.documentElement.classList.add
 <script src="/ux-btn.js"></script>
 <script src="/ux-upload.js"></script>
 <script src="/tb.js?v=4.97.1"></script>
-<script src="/app3.js?v=4.104.0"></script>
+<script src="/app3.js?v=4.105.0"></script>
 <script src="/vs-edit.js?v=4.100.0"></script>
-<script src="/viec.js?v=4.101.0"></script>
+<script src="/viec.js?v=4.105.0"></script>
 <script src="/tim.js?v=4.101.0"></script>
 <script src="/copyhinh.js?v=4.101.0"></script>
 <script src="/nhansu.js?v=4.97.1"></script>
@@ -864,7 +864,7 @@ function busy(on, txt) { S.busy = !!on; $('busy').hidden = !on; if (txt) $('busy
 
 function eligible(task) {
   const lim = S.state.date + ' ' + S.state.tasks[task].deadline;
-  return (S.state.posts[task] || []).filter(p => !p.at || p.at < lim);
+  return (S.state.posts[task] || []).filter(p => p.gap ? p.at.slice(0, 10) === S.state.date : !p.at || p.at < lim);
 }
 function need(task) {
   if (task === 'vesinh') return 1;
@@ -876,13 +876,16 @@ function fmtAt(at) { return at ? at.slice(11, 16) + ' · ' + at.slice(8, 10) + '
 function maxImgs(task) { return task === 'vesinh' ? S.state.cleanMax : 60; }
 
 /** Trạng thái 1 việc của 1 người */
+/** Hạn đang áp cho 1 việc: bài còn thiếu theo hạn riêng (Bài gấp), ca chỉ có bài gấp thì theo hạn bài gấp */
+function hanViec(t, rec) { return rec && missN(rec) ? rec.mh || t.deadline : t.hg && t.hg > t.deadline ? t.hg : t.deadline; }
+function muonBs(t, rec) { return !rec || !rec.upd ? '' : rec.ul !== undefined ? rec.ul : toMin(rec.upd) >= toMin(t.deadline) ? rec.upd : ''; }
 function missN(rec) { return rec && rec.missing ? rec.missing.length : 0; }
 function taskStatus(t, rec, isOff, nowMin) {
   if (!rec && !isOff && S.state && S.state.mo) return { cls: 'wait', txt: 'Mở từ 28/12' };   // chưa tới ngày mở việc
-  const open = toMin(t.open), dl = toMin(t.deadline);
+  const open = toMin(t.open), dl = toMin(hanViec(t, rec));
   if (rec && missN(rec)) return nowMin >= dl ? { cls: 'late', txt: 'Thiếu ' + missN(rec) + ' bài' } : { cls: 'open', txt: 'Cần bổ sung ' + missN(rec) };
   if (rec && toMin(rec.time) >= dl) return { cls: 'late', txt: 'Nộp trễ ' + rec.time };
-  if (rec && rec.upd && toMin(rec.upd) >= dl) return { cls: 'late', txt: 'Bổ sung trễ ' + rec.upd };
+  if (muonBs(t, rec)) return { cls: 'late', txt: 'Bổ sung trễ ' + rec.ul };
   if (rec) return { cls: 'done', txt: '✓ Hoàn tất ' + (rec.upd || rec.time) };
   if (isOff) return { cls: 'off', txt: 'Nghỉ' };
   if (nowMin < open) return { cls: 'wait', txt: 'Chưa mở' };
@@ -1037,7 +1040,7 @@ function renderOff(rec) {
 
 function cardHead(k, t, s) {
   return '<div class="card-h ' + COLOR[k] + '"><span class="ttl">' + ICON[k] + ' ' + esc(SHORT2[k] || t.label) + '</span>' +
-    '<span class="meta"><span class="st ' + s.cls + '">' + esc(s.txt) + '</span><span class="dl-pill">Hạn ' + esc(t.deadline) + '</span></span></div>';
+    '<span class="meta"><span class="st ' + s.cls + '">' + esc(s.txt) + '</span><span class="dl-pill">Hạn ' + esc(hanViec(t, ((S.state && S.state.records[S.me]) || {})[k])) + '</span></span></div>';
 }
 
 /** Báo cáo TikTok: dán 1 link */
@@ -1101,7 +1104,7 @@ function renderTask(k, st, myRec) {
 /** Khung báo cáo bổ sung khi có bài mới sau lần nộp */
 function suppBox(k, st, rec) {
   const titles = rec.missing.map(id => ((st.posts[k] || []).filter(p => p.id === id)[0] || {}).title).filter(Boolean);
-  return '<div class="supp"><div class="supp-h">🆕 Có ' + rec.missing.length + ' bài mới — cần báo cáo bổ sung</div>' +
+  return '<div class="supp"><div class="supp-h">🆕 Có ' + rec.missing.length + ' bài mới, bổ sung trước ' + esc(hanViec(st.tasks[k], rec)) + '</div>' +
     '<ul class="supp-list">' + titles.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>' +
     uploadUI(k, st, rec.missing.length, 60 - (rec.files || []).length, true) + '</div>';
 }
@@ -1112,7 +1115,8 @@ function uploadUI(k, st, nd, mx, isSupp) {
   {
     const p = S.pending[k];
     const ok = p.length >= nd && p.length <= mx;
-    if (st.nowMin >= toMin(t.deadline)) body += '<div class="warn">⏰ Đã quá hạn ' + esc(t.deadline) + ' — nộp bây giờ sẽ bị ghi là trễ.</div>';
+    const hv = hanViec(t, (st.records[S.me] || {})[k]);
+    if (st.nowMin >= toMin(hv)) body += '<div class="warn">⏰ Đã quá hạn ' + esc(hv) + ' — nộp bây giờ sẽ bị ghi là trễ.</div>';
     const reqTxt = k === 'vesinh'
       ? 'Up ảnh vệ sinh (tối đa <b>' + mx + '</b> ảnh)'
       : isSupp ? 'Cần thêm ít nhất <b>' + nd + '</b> ảnh <small>(= số bài mới)</small>'
@@ -1152,7 +1156,7 @@ function myState(k, st, myRec) {
   if (myRec.nghi) return { cls: 'off', txt: 'Nghỉ', icon: '😴' };
   if (mienViec(myRec, k) && !rec) return (myRec.mien || []).indexOf(k) >= 0 ? { cls: 'off', txt: 'Được miễn', icon: '✓', mien: 1 } : { cls: 'off', txt: 'ST khác', icon: '🏬' };
   if (rec && !missN(rec)) {
-    const late = toMin(rec.time) >= toMin(t.deadline) || (rec.upd && toMin(rec.upd) >= toMin(t.deadline));
+    const late = toMin(rec.time) >= toMin(hanViec(t, rec)) || !!muonBs(t, rec);
     return { cls: 'done', txt: late ? 'Xong (trễ)' : 'Xong', icon: '✓', late: late };
   }
   const s = taskStatus(t, rec, false, st.nowMin);
@@ -1185,9 +1189,9 @@ function postsIn(k, st) {
   const mine = (st.records[S.me] || {})[k];
   return '<div class="pin"><div class="pin-h">📌 ' + list.length + ' bài cần share</div>' + list.map((p, i) => {
     const isNew = mine && mine.missing && mine.missing.indexOf(p.id) >= 0;
-    const afterDl = p.at && p.at.slice(0, 10) === st.date && p.at.slice(11, 16) >= t.deadline;
+    const afterDl = !p.gap && p.at && p.at.slice(0, 10) === st.date && p.at.slice(11, 16) >= t.deadline;
     return '<div class="pin-i' + (isNew ? ' new' : '') + '"><span class="no">' + (i + 1) + '</span><span class="t">' + esc(p.title) +
-      '<small>' + (isNew ? '<b class="newtag">🆕 Cần bổ sung</b> · ' : '') + (p.at ? 'đăng ' + esc(fmtAt(p.at)) : '') + (afterDl ? ' · <i>tính từ ngày mai</i>' : '') + '</small></span>' +
+      '<small>' + (isNew ? '<b class="newtag">🆕 Cần bổ sung</b> · ' : '') + (p.gap ? '<b class="newtag">Bài gấp, hạn ' + esc(p.gap) + '</b> · ' : '') + (p.at ? 'đăng ' + esc(fmtAt(p.at)) : '') + (afterDl ? ' · <i>tính từ ngày mai</i>' : '') + '</small></span>' +
       '<button type="button" class="cp" data-act="cpLink" data-v="' + esc(p.url) + '" aria-label="Chép link">⧉</button>' +
       '<a class="go" href="' + esc(p.url) + '" target="_blank" rel="noopener">Mở ›</a></div>';
   }).join('') + '</div>';
@@ -1523,10 +1527,10 @@ async function loadSummary() {
 /** Trạng thái hiển thị ở tab Tổng hợp */
 function sumStatus(t, rec, isOff, nowMin) {
   if (isOff) return 'off';
-  const dl = toMin(t.deadline);
+  const dl = toMin(hanViec(t, rec));
   if (rec && missN(rec)) return nowMin >= dl ? 'miss' : 'todo';
-  if (rec) return (toMin(rec.time) >= dl || (rec.upd && toMin(rec.upd) >= dl)) ? 'late' : 'ok';
-  return nowMin >= toMin(t.deadline) ? 'miss' : 'todo';
+  if (rec) return (toMin(rec.time) >= dl || muonBs(t, rec)) ? 'late' : 'ok';
+  return nowMin >= dl ? 'miss' : 'todo';
 }
 function renderSummary() {
   const el = $('tab-summary');

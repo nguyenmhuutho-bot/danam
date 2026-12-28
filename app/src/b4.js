@@ -1,7 +1,7 @@
 // Bản 4 (20/12, kế hoạch app/KE_HOACH_4.md): nhắc 3 bậc, tự ghi vi phạm, chuyên cần, ghi nhận NV, việc định kỳ,
 // kiểm quỹ theo ca, cảnh báo script CVQL im, báo cáo QL (07:30, cuối ngày, tuần, tháng — chỉ gửi khi người nhận trong ca).
 import { Ctx, nowInfo_, toMin_, addDays_, isoDow_, TASK_KEYS, mienViec_, str } from './gas/core.js';
-import { getConfig_, readPosts_, daysRecs_, computeAlerts_, vpRows_, chuaMo_ } from './gas/staff.js';
+import { getConfig_, readPosts_, daysRecs_, computeAlerts_, vpRows_, chuaMo_, treViec_, chotBai_, CHOT_BAI, visiblePosts_ } from './gas/staff.js';
 import { rosterRange, rosterDay } from './roster.js';
 import { maMap } from './dash.js';
 import { chatStats } from './chat.js';
@@ -110,7 +110,7 @@ export function b4Routes(H) {
             const dl = toMin_(cfg.tasks[k].deadline); if (d === t.date && nm < dl) return;
             const x = r[k], s = S[n]; s.need++;
             if (!x) s.miss++;
-            else if (toMin_(x.time) < dl && !(x.missing && x.missing.length)) s.ok++;
+            else if (!treViec_(cfg.tasks[k], r, nm)) s.ok++;
             else s.late++;
           });
         });
@@ -288,7 +288,7 @@ export function b4Routes(H) {
     if (c.nhac) for (const k of TASK_KEYS) {
       const dl = toMin_(cfg.tasks[k].deadline), op = toMin_(cfg.tasks[k].open);
       if (t.min >= dl - 30 && t.min < dl && t.min >= op) await once('n1:' + k, async () => {
-        const r = await R(), ns = working(r, k).filter(n => !(r[n] || {})[k]);
+        const r = await R(), ns = working(r, k).filter(n => { const x = (r[n] || {})[k]; return !x || x.missing && x.missing.length && x.mh <= cfg.tasks[k].deadline; });
         if (ns.length) await notify(env, { kind: 'nhac', title: 'Còn ' + (dl - t.min) + ' phút: ' + TNAME[k], body: 'Hạn ' + cfg.tasks[k].deadline + '. Nộp ngay trong app.', url: '/', admin: false, staff: ns, force: true, lap: 'cv:' + k + ':' + t.date });
       });
       if (t.min >= dl + 60 && t.min < dl + 120) await once('n3:' + k, async () => {
@@ -296,6 +296,15 @@ export function b4Routes(H) {
         if (ns.length) await toQL(env, { kind: 'bc4', title: TNAME[k] + ': ' + ns.length + ' NV trễ hơn 1 giờ', body: ns.map(short).join(', '), url: '/' });
       });
     }
+    // 4.105: nhắc Leader ngày thêm bài trước giờ chốt 30 phút; Bài gấp hết hạn thì tắt tin khẩn
+    if (!chuaMo_(t.date)) for (const k of ['sang', 'chieu']) {
+      const ch = toMin_(CHOT_BAI[k]);
+      if (t.min >= ch - 30 && t.min < ch) await once('chot:' + k, async () => {
+        const L = (await PC._duties(env, t.date)).filter(x => x.k === 'mxh').map(x => x.n), n = visiblePosts_(await readPosts_(G))[k].length;
+        if (L.length) await notify(env, { kind: 'nhac', title: 'Thêm bài ca ' + (k === 'sang' ? 'sáng' : 'chiều') + ' trước ' + CHOT_BAI[k], body: (n ? 'Đang có ' + n + ' bài.' : 'Chưa có bài nào.') + ' Sau giờ này chỉ thêm được Bài gấp.', url: '/#baishare', admin: false, staff: L, force: true });
+      });
+    }
+    await env.DB.prepare("UPDATE notifs SET closed=1 WHERE urgent=1 AND closed=0 AND lap>='gap:' AND lap<'gap;' AND (due<=? OR at<?)").bind(t.hm, now() - 864e5).run();
     // việc định kỳ: tối hôm trước báo, 30' trước hạn nhắc, quá 1 giờ báo QL
     const dk = await dkDay(env, t.date, cfg.staff);
     for (const x of dk) {
@@ -419,11 +428,13 @@ export function b4Routes(H) {
     await toQL(env, { title: 'Sáng ' + t.date.slice(8) + '/' + t.date.slice(5, 7) + (K ? ': cần ' + K.can + ' tr/ngày' : ''), body: L.join('\n'), url: '/' });
   }
   async function bcToi(env, t, cfg, dk) {
-    const G = new Ctx(env), r = (await daysRecs_(G, cfg, t.date, t.date, await readPosts_(G)))[t.date], L = [];
+    const G = new Ctx(env), P0 = await readPosts_(G), r = (await daysRecs_(G, cfg, t.date, t.date, P0))[t.date], L = [];
     const al = computeAlerts_(cfg, r, 1440).late;
     let need = 0, ok = 0;
-    cfg.staff.forEach(n => { const x = r[n] || {}; if (x.nghi || x.mo) return; TASK_KEYS.forEach(k => { if (mienViec_(x, k)) return; need++; const y = x[k]; if (y && toMin_(y.time) < toMin_(cfg.tasks[k].deadline) && !(y.missing && y.missing.length)) ok++; }); });
+    cfg.staff.forEach(n => { const x = r[n] || {}; if (x.nghi || x.mo) return; TASK_KEYS.forEach(k => { if (mienViec_(x, k)) return; need++; if (!treViec_(cfg.tasks[k], x, 1440)) ok++; }); });
     if (need) L.push('Việc đúng hạn ' + ok + '/' + need);
+    const gap = [].concat(...['sang', 'chieu'].map(k => P0[k].filter(p => p.gap && p.at.slice(0, 10) === t.date)));
+    if (gap.length) L.push('Bài thêm sau giờ chốt: ' + gap.map(p => p.title + ' (' + (p.by ? short(p.by) + ', ' : '') + p.at.slice(11) + ')').join(', '));
     al.forEach(l => L.push(TNAME[l.key] + ' trễ: ' + l.names.map(x => short(x.name)).join(', ')));
     dk.forEach(x => { const m = x.people.filter(p => !p.done); if (m.length || trongNhom(x)) L.push(x.name + (x.who === 'mot' ? ' chưa ai báo cáo: ' : ' chưa xong: ') + (m.map(p => gon(p.n)).join(', ') || 'không có bạn nào trong nhóm đi làm')); });
     try { const pg = await PGS.overview(env); L.push('PG: ' + pg.don + ' đơn' + (pg.chua.length ? ' · chưa đơn: ' + pg.chua.map(short).join(', ') : '')); } catch (e) {}

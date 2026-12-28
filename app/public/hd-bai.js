@@ -243,7 +243,7 @@
     { o: '#tab-cv ' + mc('bshare'), t: 'Mở Bài share Fanpage', d: 'Nằm trong nhóm Leader ở trang Hôm nay.', b: 1 },
     { o: '[data-st=sang]', cho: '[data-st=sang]', t: 'Tiêu đề bài', d: 'Ghi ngắn để nhân viên biết share bài nào.', f: H => H.dien('[data-st=sang]', 'Noel giá sốc, giảm đến 50%') },
     { o: '[data-su=sang]', t: 'Link bài', d: 'Mở bài trên Fanpage, sao chép liên kết rồi dán vào đây.', f: H => H.dien('[data-su=sang]', 'https://facebook.com/vidu') },
-    { o: '[data-sa=sang]', t: 'Thêm bài', d: 'Bài hiện ngay trong Share sáng của mọi người. Ca chiều làm ở phần dưới.' }), { di: 'bshare', mt: 'Bài share Fanpage' });
+    { o: '[data-sa=sang]', t: 'Thêm bài', d: 'Thêm trước 10:00 (ca chiều trước 14:30). Sau giờ đó chỉ thêm được Bài gấp, app báo khẩn cho mọi người.' }), { di: 'bshare', mt: 'Bài share Fanpage' });
 
   /* ================= Quản lý, Trưởng ca ================= */
   const q2 = 'Mỗi ngày', q3 = 'Số liệu', q5 = 'Tiền, đơn hàng', q7 = 'Nhân viên', q8 = 'BOT và cài đặt', ql = ['ql'];
@@ -335,7 +335,7 @@
     mq('bshare', 'Bài share Fanpage'),
     { o: '[data-st=sang]', cho: '[data-st=sang]', t: 'Tiêu đề bài', d: 'Ghi ngắn để nhân viên biết share bài nào.', f: H => H.dien('[data-st=sang]', 'Noel giá sốc, giảm đến 50%') },
     { o: '[data-su=sang]', t: 'Link bài', d: 'Mở bài trên Fanpage, sao chép liên kết rồi dán vào đây.', f: H => H.dien('[data-su=sang]', 'https://facebook.com/vidu') },
-    { o: '[data-sa=sang]', t: 'Thêm bài', d: 'Bài hiện ngay trong Share sáng của mọi người. Ca chiều làm ở phần dưới.' }), { di: 'bshare', mt: 'Bài share Fanpage' });
+    { o: '[data-sa=sang]', t: 'Thêm bài', d: 'Thêm trước 10:00 (ca chiều trước 14:30). Sau giờ đó chỉ thêm được Bài gấp, app báo khẩn cho mọi người.' }), { di: 'bshare', mt: 'Bài share Fanpage' });
   const trM = mq('tr', 'Tờ rơi');
   T('qtr', 'Xem tiến độ tờ rơi, roadshow', 'Ai phát tới đâu, ai đi ít', g3, ql, 'map', 'green', B(
     trM,
