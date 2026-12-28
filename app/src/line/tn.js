@@ -219,6 +219,8 @@ export function hieu(raw, o) {
   // thi đua 1 môn: "thi đua máy lạnh ai còn 0%"
 const sm = s.replace(/\b(sieu thi|nhan vien)\b/g, 'nv');
   if ((m = /(?:thi dua|\bmon)\s+(.+?)(?=\s*[.:](?:\s|$)|\s+(?:yeu cau|nhac|bao|goi|ai|ban nao|nhung ai|con|duoi|tren|chua|hom|thang|thi)\b|$)/.exec(sm)) && (m[1] = m[1].replace(PHUMON, ' ').replace(/\s+/g, ' ').trim()) && !/^(ai|con|duoi|tren|chua|hom|thang|nhan vien|nv|sao|the nao|cua|toi dau|dat)\b/.test(m[1]) && !co) { const z = /(\d{1,3})\s*%/.exec(s); return kq({ k: 'mon', mon: m[1], op: /tren|hon|dat\b/.test(s) && !/chua|duoi/.test(s) ? '>' : '<', so: z ? (+z[1] || 1) : /chua ban|bang 0|con 0/.test(s) ? 1 : 100 }); }
+  const dkN = P && !co && /\bdu kien\b/.test(s) && !/\b(thang|luy ke|hom qua)\b/.test(s) && !fd && /\bca (sang|chieu|toi)\b/.exec(s);   // "ca sáng ai dự kiến dưới 100%" = dự kiến hết ngày của các bạn ca sáng
+  if (dkN || P && !co && NAY(s) && /\bdu kien\b/.test(s)) return kq(Object.assign({ k: 'loc', d: 'nay', dk: 1, op: P.op, so: P.so }, /\bca sang\b/.test(s) ? { ca: 'sang' } : /\bca (chieu|toi)\b/.test(s) ? { ca: 'toi' } : {}));
   if (P && !co) return kq({ k: 'loc', d: fd && ng === 'nay' && fd.date !== now.date ? fd.date : ng, op: P.op, so: P.so });
   let cd = chuDe(s); if (cd === 'doso' && NAY(s)) cd = 'realtime';
   if (co) {

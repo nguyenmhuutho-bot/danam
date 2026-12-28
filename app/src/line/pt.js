@@ -86,7 +86,7 @@ export const PT = {
   async conthieu(X, o) {
     const E = await nen(X), t = X.now.date, S = await ngaySo(X, E, t), thang = o.ky === 'thang', con = E.L.ngayConLai != null ? +E.L.ngayConLai : E.tong - E.ngay, ds = [], ros = thang ? {} : await rosterDay(X.env, t);
     // hôm nay: bạn OFF không tính là thiếu, bạn chưa tới giờ vào ca ghi riêng (giống thẻ doanh số hôm nay)
-    const cua = (m, dt) => { const w = ros[E.M[m]], c = w && w.c === 'W' ? caNow(w.ranges, X.now.min) : null; return dt ? {} : w && w.c !== 'W' ? { nghi: 1 } : c && c.in === 0 && /^vào ca/.test(c.t) ? { chua: c.t } : {}; };
+    const cua = (m, dt) => { const w = ros[E.M[m]], c = w && w.c === 'W' ? caNow(w.ranges, X.now.min) : null; return w && w.c !== 'W' ? dt ? {} : { nghi: 1 } : c && c.in === 0 && /^vào ca/.test(c.t) && X.now.min < Math.min(...w.ranges.map(v => v[0])) ? { chua: c.t } : {}; };
     const m1 = (dt, lk, tg) => ({ dt, tgN: tg / E.tong, nay: S ? Math.max(0, tg / E.tong - dt) : null, thang: lk == null ? null : tg - lk, moi: lk == null || !(con > 0) ? null : Math.max(0, tg - lk) / con });
     Object.keys(E.N).forEach(m => { const v = E.N[m], tg = E.tg(m); if (!tg || o.ten && o.ten.indexOf(E.M[m]) < 0) return; ds.push(Object.assign({ n: E.ten(m), app: E.M[m] || '' }, cua(m, S ? S.nv[m] || 0 : 0), m1(S ? S.nv[m] || 0 : 0, v.dt != null ? +v.dt : null, tg))); });
     const den = 'Lũy kế đến hết ' + (E.L.denHetNgay || 'hôm qua') + ', còn ' + con + ' ngày', cu = S ? canh(X, S) : 'Hôm nay chưa có ảnh Realtime.';
