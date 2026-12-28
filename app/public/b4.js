@@ -213,13 +213,13 @@
   }
 
   /* ---------- tải ảnh (dùng compress + uploadImage của trang chính) ---------- */
-  function pickImgs(task, btn, cb, giu, mot) {
+  function pickImgs(task, btn, cb, giu, mot, tem) {   // tem = chữ đóng lên ảnh kèm giờ chụp
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = !mot;
     inp.onchange = async () => {
       const fs = Array.from(inp.files || []); if (!fs.length) return;
       const old = btn.textContent; btn.disabled = true; const ids = [];
       try {
-        for (let i = 0; i < fs.length; i++) { btn.textContent = 'Đang tải ' + (i + 1) + '/' + fs.length; ids.push(await api('uploadImage', me(), task, await compress(fs[i]))); }
+        for (let i = 0; i < fs.length; i++) { btn.textContent = 'Đang tải ' + (i + 1) + '/' + fs.length; ids.push(await api('uploadImage', me(), task, await compress(fs[i], 0, 0, tem && window.DAU5 ? await DAU5.tem(fs[i], tem) : null))); }
         cb(ids);
       } catch (e) { toast(e.message, 'err'); if (giu && ids.length) return cb(ids); }
       btn.disabled = false; btn.textContent = old;
@@ -232,6 +232,7 @@
   const tickK = tid => 'dkT_' + tid + '_' + new Date().toDateString(), tickCo = tid => { try { return JSON.parse(localStorage.getItem(tickK(tid))) || []; } catch (e) { return []; } };
   /* ảnh đã tải mà chưa đủ số: máy nhớ trong ngày, thoát ra vào lại vẫn còn */
   const anhK = tid => 'dkA_' + tid + '_' + new Date().toDateString(), anhCo = tid => { try { return JSON.parse(localStorage.getItem(anhK(tid))) || []; } catch (e) { return []; } }, anhLuu = (tid, l) => { try { l.length ? localStorage.setItem(anhK(tid), JSON.stringify(l)) : localStorage.removeItem(anhK(tid)); } catch (e) {} };
+  const temDk = (x, ten) => [me(), x.name, ten || ((x.people || []).find(p => p.n === me()) || {}).part].filter(Boolean).join(' · ');
   const DOW = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
   function dkSheet(focus) {
     css();
@@ -267,14 +268,14 @@
       const done = async files => { try { D.list = (await J('/api/dk/done', { tid, note: note(), files, tick: ((D.list.find(y => y.tid === tid) || {}).tc || []).length })).list; toast('Đã báo xong'); A().ting && A().ting(); draw(); load(); } catch (er) { toast(er.message, 'err'); } };
       if (k === 'ok' || k === 'img' || k === 'img1') { const co = tickCo(tid), con = ((D.list.find(y => y.tid === tid) || {}).tc || []).filter(t => co.indexOf(t) < 0).length; if (con) return toast('Còn ' + con + ' tiêu chí chưa tick', 'err'); }
       if (k === 'ok') return done([]);
-      if (k === 'img') { const x = D.list.find(y => y.tid === tid), so = (x && x.so) || 1; if (so < 2) return pickImgs('dk', b, ids => done(ids));
+      if (k === 'img') { const x = D.list.find(y => y.tid === tid), so = (x && x.so) || 1; if (so < 2) return pickImgs('dk', b, ids => done(ids), 0, 0, temDk(x));
         const gui = async l => { await done(l); if (!D.list.some(y => y.tid === tid && y.people.some(p => p.n === me() && p.done))) return draw(); anhLuu(tid, []); };
         if (anhCo(tid).length >= so) return gui(anhCo(tid));
-        return pickImgs('dk', b, ids => { const l = anhCo(tid).concat(ids).slice(0, 10), nt = note(); anhLuu(tid, l); if (l.length >= so) return gui(l); toast('Đã có ' + l.length + '/' + so + ' ảnh, thêm ' + (so - l.length) + ' ảnh nữa'); draw(); const el = s.body.querySelector('[data-note="' + tid + '"]'); if (el) el.value = nt; }, 1); }
+        return pickImgs('dk', b, ids => { const l = anhCo(tid).concat(ids).slice(0, 10), nt = note(); anhLuu(tid, l); if (l.length >= so) return gui(l); toast('Đã có ' + l.length + '/' + so + ' ảnh, thêm ' + (so - l.length) + ' ảnh nữa'); draw(); const el = s.body.querySelector('[data-note="' + tid + '"]'); if (el) el.value = nt; }, 1, 0, temDk(x)); }
       if (k === 'img1') { const x = D.list.find(y => y.tid === tid), i = +b.dataset.i, du = l => x.anh.every((_, j) => l[j]);   // ảnh có tên (mặt trong, mặt ngoài): mỗi nút 1 ảnh, đủ thì tự nộp
         const gui = async l => { await done(l.slice(0, x.anh.length)); if (!D.list.some(y => y.tid === tid && y.people.some(p => p.n === me() && p.done))) return draw(); anhLuu(tid, []); };
         if (i < 0) return gui(anhCo(tid));
-        return pickImgs('dk', b, ids => { const l = anhCo(tid), nt = note(); l[i] = ids[0]; anhLuu(tid, l); if (du(l)) return gui(l); toast('Đã có ảnh, còn ' + x.anh.filter((_, j) => !l[j]).join(', ').toLowerCase()); draw(); const el = s.body.querySelector('[data-note="' + tid + '"]'); if (el) el.value = nt; }, 0, 1); }
+        return pickImgs('dk', b, ids => { const l = anhCo(tid), nt = note(); l[i] = ids[0]; anhLuu(tid, l); if (du(l)) return gui(l); toast('Đã có ảnh, còn ' + x.anh.filter((_, j) => !l[j]).join(', ').toLowerCase()); draw(); const el = s.body.querySelector('[data-note="' + tid + '"]'); if (el) el.value = nt; }, 0, 1, temDk(x, x.anh[i])); }
       if (k === 'undo') { try { D.list = (await J('/api/dk/done', { tid, undo: 1 })).list; draw(); load(); } catch (er) { toast(er.message, 'err'); } return; }
       if (k === 'ph') return A().viewer(b.dataset.n, '', b.dataset.f.split(','), 0);
       if (k === 'new') return dkEdit(null, D, reload);
