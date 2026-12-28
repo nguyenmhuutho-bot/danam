@@ -20,6 +20,11 @@ async function dsMwg(env) {
   if (!c || Date.now() - c.at > 60000) { c = { at: Date.now(), rows: (await env.DB.prepare('SELECT user, MAX(name) AS name, MAX(full) AS ht FROM llv_mwg GROUP BY user').all()).results || [] }; MWG.set(goc, c); }
   return c.rows;
 }
+/** Mã các nhân viên đang hiện trong Số liệu (Set), null = chưa có ai. Bảng số chỉ gồm các bạn này, KHÔNG có quản lý, trưởng ca (anh yêu cầu 28/12). */
+export async function maHien(env) {
+  const r = (await env.DB.prepare("SELECT path FROM dash_doc WHERE del=0 AND path>='nhanVien/' AND path<'nhanVien0' AND COALESCE(json_extract(d,'$.hien'),1)<>0").all()).results || [];
+  return r.length ? new Set(r.map(x => x.path.slice(9))) : null;
+}
 export async function maMap(env, staffNames, kvGet) {
   const names = await staffNames(env), pg = (await kvGet(env, 'pg_cfg')) || {};
   const rows = await dsMwg(env);

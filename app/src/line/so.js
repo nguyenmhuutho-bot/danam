@@ -4,7 +4,7 @@ import { getConfig_, readPosts_, visiblePosts_, eligiblePosts_, readDayR_, annot
 import { renderTpl_ } from '../gas/auto.js';
 import { rosterRange, lopCa } from '../roster.js';
 import * as google from '../google.js';
-import { maMap } from '../dash.js';
+import { maMap, maHien } from '../dash.js';
 import { C, dm, nm, norm, lr, flexMsg, bubble, fxText, textMsg, findDay, mondayOf, lh3 } from './core.js';
 
 export const f1 = v => v == null || !isFinite(+v) ? '–' : (Math.round(+v * 10) / 10).toFixed(1).replace('.', ',');
@@ -130,7 +130,7 @@ async function dosoApp(X, rep) {
   }
   const r = await X.env.DB.prepare("SELECT d FROM dash_doc WHERE path='meta/baoCaoNgay' AND del=0").first().catch(() => null), D = r ? JSON.parse(r.d || '{}') : {}, B = rep === 'cn' ? D.cuoiNgay : D.realtime;
   if (!B || B.tongDT == null) return null;
-  const nv = (B.nv || []).slice().sort((a, b) => (b.dt || 0) - (a.dt || 0)).slice(0, 25);
+  const hien = await maHien(X.env), nv = (B.nv || []).filter(x => !hien || hien.has(String(x.ma))).sort((a, b) => (b.dt || 0) - (a.dt || 0)).slice(0, 25);
   return flexMsg([{ title: rep === 'cn' ? 'CUỐI NGÀY' : 'REALTIME', sub: 'Số trong app' + (B.ngay ? ' · ' + B.ngay : '') + (B.gio ? ' ' + B.gio : ''), rows: [lr('Doanh thu', f1(B.tongDT) + ' tr', C.ink, true), { sep: true }].concat(nv.map(x => lr(X.ma[String(x.ma)] || String(x.ten || x.ma || '').split(/\s+/).pop(), f1(x.dt) + ' tr'))), foot: 'Hôm nay chưa gửi ảnh từ Dashboard' }]);
 }
 export async function doso(X, rep, args) {

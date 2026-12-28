@@ -54,7 +54,8 @@ async function nen(X, them) {
   const D = await docs(X.env, ['meta/luyKeST', 'meta/baoCaoNgay'].concat(them || [])), L = D['meta/luyKeST'] || {}, M = await maMap(X.env, X.H.staffNames, X.H.kvGet), N = {}, an = {};
   Object.keys(D).filter(p => p.startsWith('nhanVien/')).forEach(p => { const v = D[p], m = p.slice(9); if (v.hien === false) an[m] = 1; else N[m] = v; });
   const t = X.now.date, tong = +(L.quyThoiGian || {}).tong || new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7), 0)).getUTCDate(), ngay = +(L.quyThoiGian || {}).ngay || 0;
-  return { D, L, B: D['meta/baoCaoNgay'] || {}, M, N, an, tong, ngay, ten: (m, x) => M[m] || String((x || N[m] || {}).ten || m).trim().split(/\s+/).pop(), tg: m => N[m] && N[m].targetDT != null ? +N[m].targetDT : null };
+  return { D, L, B: D['meta/baoCaoNgay'] || {}, M, N, an: m => an[m] || !N[m] && Object.keys(N).length > 0,   // không phải nhân viên đang hiện trong Số liệu (quản lý, trưởng ca, đã ẩn)
+    tong, ngay, ten: (m, x) => M[m] || String((x || N[m] || {}).ten || m).trim().split(/\s+/).pop(), tg: m => N[m] && N[m].targetDT != null ? +N[m].targetDT : null };
 }
 /** Số 1 ngày: {st, nv: {mã: dt}, ng: {ngành: {dt, sl, tb}}, gio, xong} hoặc null */
 async function ngaySo(X, E, d) {
@@ -127,7 +128,7 @@ export const PT = {
   },
   async sosanh(X, o) {
     const E = await nen(X), A = await ngaySo(X, E, o.d), B = await ngaySo(X, E, o.d2), na = nhanNgay(X, o.d), nb = nhanNgay(X, o.d2); if (!A) return o.d === X.now.date ? CHUANAY : { t: 'Ngày ' + dm(o.d) + ' không có số trong app.' }; if (!B) return { t: 'Ngày ' + dm(o.d2) + ' không có số trong app (app lưu từ 21/12).' };
-    const ra = await rosterDay(X.env, o.d), rb = await rosterDay(X.env, o.d2), ng = (R, n) => R[n] && R[n].c !== 'W', c = v => v > 0 ? 'x' : v < 0 ? 'd' : 'm', dau = v => (v > 0 ? '+' : v < 0 ? '−' : '') + r0(Math.abs(v)), L = [...new Set(Object.keys(A.nv).concat(Object.keys(B.nv)))].filter(m => !E.an[m] && (!o.ten || o.ten.indexOf(E.M[m]) >= 0)).map(m => ({ n: E.ten(m), a: A.nv[m] || 0, b: B.nv[m] || 0 })).filter(x => x.a || x.b || o.ten).sort((x, y) => (x.a - x.b) - (y.a - y.b));
+    const ra = await rosterDay(X.env, o.d), rb = await rosterDay(X.env, o.d2), ng = (R, n) => R[n] && R[n].c !== 'W', c = v => v > 0 ? 'x' : v < 0 ? 'd' : 'm', dau = v => (v > 0 ? '+' : v < 0 ? '−' : '') + r0(Math.abs(v)), L = [...new Set(Object.keys(A.nv).concat(Object.keys(B.nv)))].filter(m => !E.an(m) && (!o.ten || o.ten.indexOf(E.M[m]) >= 0)).map(m => ({ n: E.ten(m), a: A.nv[m] || 0, b: B.nv[m] || 0 })).filter(x => x.a || x.b || o.ten).sort((x, y) => (x.a - x.b) - (y.a - y.b));
     const G = [...new Set(Object.keys(A.ng).concat(Object.keys(B.ng)))].map(k => ({ k, v: ((A.ng[k] || {}).dt || 0) - ((B.ng[k] || {}).dt || 0) })).filter(x => Math.round(x.v)).sort((x, y) => x.v - y.v), giam = G.filter(x => x.v < 0).slice(0, 3), tang = G.filter(x => x.v > 0).slice(-3).reverse(), one = o.ten && L.length === 1 ? L[0] : null, x = one || { a: A.st, b: B.st }, p = x.b ? Math.round((x.a - x.b) / x.b * 100) : null, dd = !A.xong;
     return { the: { t: (na + ' SO VỚI ' + nb).toUpperCase() + (one ? ' · ' + one.n.toUpperCase() : ''), big: p == null ? dau(x.a - x.b) + ' tr' : (p > 0 ? '+' : p < 0 ? '−' : '') + Math.abs(p) + '%', sub: na[0].toUpperCase() + na.slice(1) + ' ' + r0(x.a) + ' tr' + (dd ? ' (lúc ' + A.gio + ')' : '') + '\n' + nb[0].toUpperCase() + nb.slice(1) + ' ' + r0(x.b) + ' tr cả ngày', mood: dd ? '' : x.a >= x.b ? 'tim' : 'lo', canh: canh(X, A), note: [dd ? 'Hôm nay chưa hết ngày nên số còn thấp hơn là bình thường.' : '', o.ten || !tang.length ? '' : 'Ngành tăng: ' + tang.map(g => g.k + ' ' + dau(g.v)).join(' · '), o.ten || !giam.length ? '' : 'Ngành giảm: ' + giam.map(g => g.k + ' ' + dau(g.v)).join(' · ')].filter(Boolean).join('\n'), rows: one ? [] : L.map(y => Object.assign(pic(X, y.n), { v: dau(y.a - y.b) + ' tr', c: c(Math.round(y.a - y.b)), s: (!y.b && ng(rb, y.n) ? 'nghỉ' : r0(y.b)) + ' → ' + (!y.a && ng(ra, y.n) ? 'nghỉ' : r0(y.a) + ' tr') })), trong: one ? dd ? '' : 'Cả hai ngày đều là số cuối ngày.' : 'Hai ngày này chưa có số từng bạn.' }, ai: [] };
   },
@@ -144,7 +145,7 @@ export const PT = {
     const W = {}; ((await X.env.DB.prepare('SELECT k,v FROM kv WHERE k>=? AND k<=?').bind('wk:' + o.tu, 'wk:' + o.den).all()).results || []).forEach(r => { try { const w = JSON.parse(r.v); if (w.st != null) W[r.k.slice(3)] = w; } catch (e) {} });
     for (let d = o.tu; d <= o.den; d = addDays_(d, 1)) {
       const S = W[d] && d < X.now.date ? { st: +W[d].st, nv: Object.fromEntries(Object.keys(W[d].nv || {}).map(m => [m, +W[d].nv[m].dt || 0])), xong: true } : [X.now.date, addDays_(X.now.date, -1)].indexOf(d) >= 0 ? await ngaySo(X, E, d) : null; if (!S) continue;
-      co.push(d); st += S.st; if (!S.xong) { cu = canh(X, S); dd = ', hôm nay tính đến ' + S.gio; } Object.keys(S.nv).forEach(m => { if (E.an[m]) return; const p = P[m] = P[m] || { dt: 0, n: 0 }; p.dt += S.nv[m]; if (S.nv[m] > 0) p.n++; });
+      co.push(d); st += S.st; if (!S.xong) { cu = canh(X, S); dd = ', hôm nay tính đến ' + S.gio; } Object.keys(S.nv).forEach(m => { if (E.an(m)) return; const p = P[m] = P[m] || { dt: 0, n: 0 }; p.dt += S.nv[m]; if (S.nv[m] > 0) p.n++; });
     }
     if (!co.length) return { t: 'Khoảng này chưa có số từng ngày. App lưu từ 21/12.' };
     const n = Math.round((Date.parse(o.den) - Date.parse(o.tu)) / 864e5) + 1; let L = Object.keys(P).map(m => ({ n: E.ten(m), app: E.M[m] || '', dt: P[m].dt, k: P[m].n })).sort((a, b) => b.dt - a.dt), hang = 1; L.forEach((x, i) => { x.h = i + 1; });

@@ -6,7 +6,7 @@
 // tdnv = ảnh chụp thi đua lũy kế từng NV (thiDuaNV, % dự kiến) lúc cron chạy trong ngày đó (NV chỉ có số lũy kế).
 // So sánh theo TRUNG BÌNH MỖI NGÀY có số (tuần cuối tháng ngắn, tuần đang chạy chưa đủ ngày). Mọi người xem được cả team.
 import { nowInfo_, addDays_ } from './gas/core.js';
-import { maMap, ck } from './dash.js';
+import { maMap, maHien, ck } from './dash.js';
 
 const r1 = v => v == null ? null : Math.round(v * 10) / 10;
 const num = v => v == null || v === '' || !isFinite(+v) ? null : +v;
@@ -118,7 +118,7 @@ export function tuanRoutes(H) {
     }).sort((x, y) => (y.b || 0) - (x.b || 0));
     const td = [...new Set(Object.keys(B.ct).concat(Object.keys(A.ct)))].map(k => { const a = pctHT(A.ct[k]), b = pctHT(B.ct[k]); return { t: k, a, b, d: a != null && b != null ? r1(b - a) : null }; })
       .sort((x, y) => (x.b == null ? 1e9 : x.b) - (y.b == null ? 1e9 : y.b));
-    const nv = [...new Set(Object.keys(B.nv).concat(Object.keys(A.nv)))].map(k => {
+    const hien = await maHien(env), nv = [...new Set(Object.keys(B.nv).concat(Object.keys(A.nv)))].filter(k => !hien || hien.has(k)).map(k => {
       const a = A.nv[k], b = B.nv[k];
       const dA = a ? avg(a.dt, A.n) : null, dB = b ? avg(b.dt, B.n) : null, sA = a ? avg(a.sl, A.n) : null, sB = b ? avg(b.sl, B.n) : null;
       const ta = A.tdnv && A.tdnv[k], tb = B.tdnv && B.tdnv[k];

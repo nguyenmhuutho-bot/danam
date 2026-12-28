@@ -84,7 +84,8 @@ export function eventRoutes(H) {
     const keys = new Set(Object.keys(sum).concat(hien));
     const nv = [...keys].map(k => { const x = sum[k] || { dt: 0, ten: '' }; const dt = r1(x.dt), dkN = doneW ? r1(dt / doneW * W) : null, ph = phan(k), tgNV = ph == null ? null : r1(c.tg * ph), p = tgNV ? Math.round(dt / tgNV * 100) : null, pd = dkN != null && tgNV ? Math.round(dkN / tgNV * 100) : null;
       return { ma: k, ten: mm[k] ? short(mm[k]) : (x.ten || k), ph, tg: tgNV, dt, p, dk: dkN, pd, c: cls(pd), me: k === ma }; })
-      .filter(x => x.dt > 0 || hien.indexOf(x.ma) >= 0).sort((a, b) => b.dt - a.dt);
+      .filter(x => hien.length ? hien.indexOf(x.ma) >= 0 : x.dt > 0)   // chỉ nhân viên, không có quản lý, trưởng ca
+      .sort((a, b) => b.dt - a.dt);
     const trung = {}; nv.forEach(x => { trung[x.ten] = (trung[x.ten] || 0) + 1; });
     nv.forEach((x, i) => { x.rank = i + 1; if (trung[x.ten] > 1) x.ten += ' (' + String(x.ma).slice(-3) + ')'; });
     const pDk = dk != null ? Math.round(dk / c.tg * 100) : null;

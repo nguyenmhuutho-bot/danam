@@ -47,7 +47,7 @@ export async function soNV(X, d) {
   if (!nv) return { none: nay ? 'Hôm nay chưa có số. Up ảnh Realtime ở Số liệu trong app rồi hỏi lại.' : 'Ngày ' + dm(day) + ' không có số trong app.' };
   const ros = await rosterDay(env, day), ds = [];
   new Set(Object.keys(nv).concat(Object.keys(N))).forEach(m => {
-    if (N[m] === undefined && D['nhanVien/' + m]) return;   // đã ẩn khỏi danh sách
+    if (N[m] === undefined && Object.keys(N).length) return;   // chỉ nhân viên đang hiện trong Số liệu, không có quản lý, trưởng ca
     const x = nv[m], n = ten(m, x || N[m]), r = ros[M[m]], dt = +((x || {}).dt) || 0, lam = r && r.c === 'W'; if (!dt && !lam) return;
     const tg = tgM(N[m]), c = nay && r ? caNow(r.ranges, now.min) : null, chua = nay && c && c.in === 0 && /^vào ca/.test(c.t) && now.min < Math.min(...r.ranges.map(v => v[0]));   // chưa tới ca đầu tiên, kể cả đã có đơn (ca gãy nghỉ giữa giờ thì không tính)
     const dkp = lam && !chua ? dkNgay(dt, tg == null ? 0 : tg / tong, r.ranges, toMin_(A && A.gio || '') || 0, !nay || A === C) : null;
