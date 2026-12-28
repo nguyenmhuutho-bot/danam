@@ -21,12 +21,13 @@ const trang = (c) => `<!doctype html><html ng-app="office"><head><meta charset=u
 <script>const C=${JSON.stringify(c)};window.ShowLoading=()=>$('#Loading').show();window.HideLoading=()=>$('#Loading').fadeOut();
 const NV=[{User:'90201',Ten:'Nguyễn Tâm'},{User:'90101',Ten:'Nguyễn An'},{User:'190101',Ten:'Trần Bê'},{User:'58250',Ten:'Quản Lý'},{User:'90102',Ten:'Nguyễn Bình'},{User:'90103',Ten:'Nguyễn Chi'},{User:'90104',Ten:'Nguyễn Dũng'}];
 angular.module('office',['ngSanitize','ui.select']).directive('searchemployee',()=>({restrict:'E',template:${JSON.stringify(O[c.o || 'ui'])},controller:['$scope','$timeout',function(s,t){s.o={ds:[]};s.ds=[];s.tim=q=>{if(!q){s.ds=[];return}t(()=>{s.ds=NV.filter(x=>(x.User+x.Ten).includes(q)).concat(C.trung?[{User:q,Ten:'Người Khác'}]:[])},500)};s.chon=x=>{s.o.da=x;s.ds=[];s.nhan(x)};if(C.san)s.o.ds=[NV[3]]}]}))
-.controller('LeftHelpRegistryController',['$scope','$timeout',function(s,t){s.Vacation={VacationTypeID:-1,VacationTimeID:1,ConfirmUser:C.duyet==='khac'?'1':'58250'};s.mess='';s.VacationDate={};s.ShowInfo=false;
-t(()=>{s.vacationType=[{VacationTypeID:-1,VacationTypeName:'--Chọn loại phép--'},...(C.khong?[]:[{VacationTypeID:1,VacationTypeName:'Nghỉ phép thường niên'}]),{VacationTypeID:2,VacationTypeName:'Nghỉ không lương'}];s.vacationTime=[{VacationTimeID:1,VacationTimeName:'Cả ngày'},{VacationTimeID:2,VacationTimeName:'Buổi sáng'}];s.approvers=C.duyet==='khac'?[{Username:'1',UserInfo:'1 - Sếp Khác'}]:[{Username:'58250',UserInfo:'58250 - Quản Lý'}];HideLoading()},700);
+.controller('LeftHelpRegistryController',['$scope','$timeout',function(s,t){s.Vacation={VacationTypeID:-1,VacationTimeID:1,ConfirmUser:C.duyet==='khac'?'1':C.go?'':'58250'};s.mess='';s.VacationDate={};s.ShowInfo=false;
+t(()=>{s.vacationType=[{VacationTypeID:-1,VacationTypeName:'--Chọn loại phép--'},...(C.khong?[]:[{VacationTypeID:1,VacationTypeName:'Nghỉ phép thường niên'}]),{VacationTypeID:2,VacationTypeName:'Nghỉ không lương'}];s.vacationTime=[{VacationTimeID:1,VacationTimeName:'Cả ngày'},{VacationTimeID:2,VacationTimeName:'Buổi sáng'}];s.approvers=C.go?[{Username:'',UserInfo:'--Chọn người duyệt--'}]:C.duyet==='khac'?[{Username:'1',UserInfo:'1 - Sếp Khác'}]:[{Username:'58250',UserInfo:'58250 - Quản Lý'}];HideLoading()},700);
 s.nhan=x=>{s.Vacation.VacationUser=x.User;ShowLoading();t(()=>{if(C.khong){if(C.khong!==1)$('#toast-container').append('<div class="toast">'+C.khong+'</div>');HideLoading();return}s.ShowInfo=true;s.VacationDate={RemainMess:'Tổng số ngày phép đến thời điểm hiện tại:',RemainDate:C.con};HideLoading()},900)};
+if(C.go){s.isDis=C.go===6;const NG=[{id:'58250',ten:'Quản Lý'},{id:'158250',ten:'Người Lạ'},{id:'7',ten:'Quản Lý Kho'}],dung=()=>{const e=$('#target');if(e.data('select2'))return;e.select2({width:'300px',minimumInputLength:2,ajax:{delay:250,transport:(p,ok)=>{const q=p.data.term||p.data.q||'';setTimeout(()=>ok({results:C.go===4?[]:NG.filter(x=>(x.id+' '+x.ten).includes(q)).map(x=>C.go===3?{id:'u'+x.id,text:x.ten}:{id:x.id,text:x.id+' - '+x.ten})}),700);return{abort(){}}}}}).on('select2:select',v=>{if(C.go!==5)t(()=>{s.Vacation.ConfirmUser=v.params.data.id.replace('u','')})})};if(C.go===2)$(()=>$('#target').one('mousedown',()=>setTimeout(dung,300)));else t(dung,C.go===6?500:5500)}
 s.addVacation=()=>{window.__ghi(JSON.stringify(s.Vacation));ShowLoading();t(()=>{HideLoading();if(C.kq==='hoi')$('#modalApprove').modal('show');else if(C.kq==='alert')alert('Đăng ký thành công');else if(C.kq==='im')return;else $('#toast-container').append('<div class="toast">'+(C.kq||'Đăng ký phép thành công')+'</div>')},600)};
 }]);$(()=>{$('.date-picker').datepicker({autoclose:true})});</script></body></html>`;
-const DON = { don: { id: 'd1', u: '90101', full: 'Nguyễn An', ngay: '28/12/2026', duyet: '58250' } };
+const DON = { don: { id: 'd1', u: '90101', full: 'Nguyễn An', ngay: '28/12/2026', duyet: '58250', dten: 'Quản Lý' } };
 let br, hong = 0;
 async function thu(ten, c, viec, xet, o = {}) {
   const p = await br.newPage({ viewport: { width: 1200, height: 850 } }), ghi = [], bao = []; let lan = 0; const loi = []; p.on('pageerror', e => loi.push(e.message)); p.on('dialog', d => d.dismiss().catch(() => 0));
@@ -58,7 +59,13 @@ async function thu(ten, c, viec, xet, o = {}) {
     () => T('Trùng mã 2 người thì không chọn', { con: 1, trung: 1 }, DON, ({ k, V }) => k.st === 'loi' && !V.length),
     () => T('Ô có sẵn người khác thì dừng', { con: 1, san: 1 }, DON, ({ k, V }) => k.st === 'loi' && !V.length),
     () => T('Không có người duyệt đúng thì không gửi', { con: 1, duyet: 'khac' }, DON, ({ k, V }) => k.st === 'loi' && /người duyệt/i.test(k.ghi) && !V.length),
+    () => T('Ô người duyệt dựng trễ, phải gõ tìm', { con: 1, go: 1 }, DON, ({ k, V }) => k.st === 'xong' && dung(V)),
+    () => T('Ô người duyệt chỉ dựng khi bấm vào, cửa sổ thu nhỏ', { con: 1, go: 2 }, DON, ({ k, V }) => k.st === 'xong' && dung(V), { an: 1 }),
+    () => T('Danh sách người duyệt không ghi mã: nhận theo đúng họ tên', { con: 1, go: 3 }, DON, ({ k, V }) => k.st === 'xong' && dung(V)),
+    () => T('Gõ tìm không ra người duyệt thì không gửi', { con: 1, go: 4 }, DON, ({ k, V }) => k.st === 'loi' && /không ra/.test(k.ghi) && /Chọn người duyệt/.test(k.dbg) && !V.length, { ms: 70000 }),
+    () => T('Chọn rồi mà form chưa ghi nhận thì không gửi', { con: 1, go: 5 }, DON, ({ k, V }) => k.st === 'loi' && /chưa ghi nhận/.test(k.ghi) && !V.length),
+    () => T('Ô người duyệt bị khoá thì không gửi', { con: 1, go: 6 }, DON, ({ k, V }) => k.st === 'loi' && /khoá ô/.test(k.ghi) && !V.length),
     () => T('Người mở trang bằng tay: đứng im', { con: 1 }, DON, ({ k, bao }) => !k && !bao.length, { tay: 1, ms: 8000 }),
   ];
-  const X = L.slice(); await Promise.all([1, 2, 3, 4].map(async () => { while (X.length) await X.shift()(); })); await br.close(); console.log(hong ? 'HỎNG ' + hong : 'Đạt cả'); process.exit(hong ? 1 : 0);
+  const X = L.slice(); await Promise.all([1, 2, 3, 4, 5, 6, 7, 8].map(async () => { while (X.length) await X.shift()(); })); await br.close(); console.log(hong ? 'HỎNG ' + hong : 'Đạt cả'); process.exit(hong ? 1 : 0);
 })();

@@ -65,6 +65,7 @@
     let t = '', s = '', b = '';
     if (dau) { t = 'Đơn đầu tiên đã gửi: ' + dau.ten + ' ' + dm(dau.d); s = 'Mở MWG xem đơn này có đúng không. Đúng thì bấm Gửi tiếp, máy làm các đơn còn lại.'; b = '<button type="button" class="a3-btn" data-pe="ok">Đúng rồi, gửi tiếp</button>'; }
     else if (m.dung) { t = 'Máy đang dừng gửi đơn'; s = m.dung + '.'; b = '<button type="button" class="a3-btn" data-pe="chay">Cho chạy tiếp</button>'; }
+    else if (!m.ok && !m.quet && cho && (n('loi') || n('xem'))) { t = 'Còn ' + cho + ' đơn đang đợi'; s = 'Đơn đầu tiên chưa xong. Bấm Gửi lại ở đơn phía trên, đơn đó gửi được thì máy mới làm tiếp.'; }
     else if (viec) { t = m.quet ? 'Đang chờ quét số phép, còn ' + m.quet + ' bạn' : 'Đang gửi lên MWG, còn ' + (cho + n('chay')) + ' đơn'; s = song ? 'Máy tính đang làm.' : 'Chưa thấy máy tính nào nhận việc. Mở Chrome có tiện ích 58250, bấm Cập nhật nếu có bản mới.'; if (!m.ok && cho) s += ' Lần đầu máy chỉ gửi 1 đơn để bạn xem trước.'; if (cho) b = '<button type="button" class="a3-btn sec" data-pe="dung">Dừng gửi</button>'; }
     else { t = 'Máy không còn việc nào'; s = 'Duyệt xong là máy tự nhập lên MWG.'; }
     return '<div class="pe5-c" data-cpx><h3>' + esc(t) + '</h3><p style="margin-top:0">' + esc(s) + '</p><div class="pe5-n" style="margin:12px 6px 0">' + (D.tt !== 'khoa' && !m.quet ? '<button type="button" class="a3-btn sec" data-pe="quet">Quét số phép</button>' : '') + b + '</div></div>';

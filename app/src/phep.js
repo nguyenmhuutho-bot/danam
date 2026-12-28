@@ -129,7 +129,7 @@ export function phepRoutes({ session, body, kvGet, kvSet, notify, staffNames, fa
       const P = async u => (await nguoi(env, K)).find(p => p.u === u);
       if (await duocGui(env)) {
         const r = await one(env, "SELECT * FROM phep WHERE th=? AND st='duyet' ORDER BY dat,ngay LIMIT 1", K.th);
-        if (r && await run(env, "UPDATE phep SET st='chay',tab=?,b=0,ghi='',up=? WHERE id=? AND st='duyet' AND NOT EXISTS(SELECT 1 FROM phep WHERE st='chay')", tab, t, r.id)) { const p = await P(r.u) || {}; return { don: { id: r.id, u: r.u, full: p.full || r.ten, ngay: dm(r.ngay) + '/' + r.ngay.slice(0, 4), duyet: (await duyetCua(env, r.u)) || '58250' } }; }
+        if (r && await run(env, "UPDATE phep SET st='chay',tab=?,b=0,ghi='',up=? WHERE id=? AND st='duyet' AND NOT EXISTS(SELECT 1 FROM phep WHERE st='chay')", tab, t, r.id)) { const p = await P(r.u) || {}, dy = (await duyetCua(env, r.u)) || '58250'; return { don: { id: r.id, u: r.u, full: p.full || r.ten, ngay: dm(r.ngay) + '/' + r.ngay.slice(0, 4), duyet: dy, dten: (await P(dy) || {}).full || '' } }; }
       }
       const q = await hang(env, K.th); if (!q.cho.length || (q.dang && q.dang.tab !== tab && t - q.dang.up < 180e3)) return {};
       const u = q.cho[0], p = await P(u); if (!p) { q.cho.shift(); await kvSet(env, 'phep_q', q); return {}; }
@@ -140,7 +140,7 @@ export function phepRoutes({ session, body, kvGet, kvSet, notify, staffNames, fa
       if (b.quet) {
         const u = String(b.quet), q = await hang(env, K.th); if (!q.dang || q.dang.u !== u || q.dang.tab !== b.tab) return { dung: 1 };
         const S = await so(env, K.th); S[u] = n == null ? Object.assign({}, S[u], { loi: clip(b.loi, 300) || 'Không đọc được', at: t }) : Object.assign({ n, at: t }, b.kx ? { kx: clip(b.kx, 160) } : {}); await kvSet(env, 'phep_so:' + K.th, S);   // kx = trang không hiện dòng Tổng số ngày phép, tính 0
-        q.cho = q.cho.filter(x => x !== u); delete q.dang; q.hong = n == null ? (q.hong || 0) + 1 : 0; if (n == null) await kvSet(env, 'phep_loi', { at: t, u, loi: clip(b.loi, 300), dbg: clip(b.dbg, 1500) });
+        q.cho = q.cho.filter(x => x !== u); delete q.dang; q.hong = n == null ? (q.hong || 0) + 1 : 0; if (n == null) await kvSet(env, 'phep_loi', { at: t, u, loi: clip(b.loi, 300), dbg: clip(b.dbg, 2600) });
         const dung = q.hong >= 2; if (dung) q.cho = []; await kvSet(env, 'phep_q', q);
         if (dung) await baoQl(env, 'Chưa quét được số phép trên MWG', clip(b.loi, 300)); else if (!q.cho.length) { const v = Object.values(S).filter(x => x.n != null); await baoQl(env, 'Đã quét số phép tháng ' + (+K.th.slice(5)), (v.some(x => x.n > 0) ? '' : 'Không thấy ai còn phép, anh/chị mở trang MWG xem lại. ') + v.filter(x => x.n > 0).length + ' bạn còn phép, ' + v.filter(x => x.n === 0).length + ' bạn hết phép.'); }
         return { ok: 1 };
@@ -148,7 +148,7 @@ export function phepRoutes({ session, body, kvGet, kvSet, notify, staffNames, fa
       const r = await one(env, 'SELECT * FROM phep WHERE id=?', String(b.id || '')); if (!r || r.st !== 'chay' || r.tab !== b.tab) return { dung: 1 };
       if (b.bam) { if (t >= K.khoa || await kvGet(env, 'phep_dung')) { await run(env, "UPDATE phep SET st='duyet',tab='',up=? WHERE id=? AND st='chay' AND b=0", t, r.id); return { dung: 1 }; } return (await run(env, "UPDATE phep SET b=1,up=? WHERE id=? AND st='chay' AND b=0", t, r.id)) ? { ok: 1 } : { dung: 1 }; }
       if (n != null) { const S = await so(env, r.th); S[r.u] = { n, at: t }; await kvSet(env, 'phep_so:' + r.th, S); }
-      if (b.st === 'loi' && b.dbg) await kvSet(env, 'phep_loi', { at: t, u: r.u, loi: clip(b.ghi, 300), dbg: clip(b.dbg, 1500) });
+      if (b.st === 'loi' && b.dbg) await kvSet(env, 'phep_loi', { at: t, u: r.u, loi: clip(b.ghi, 300), dbg: clip(b.dbg, 2600) });
       const st = b.st === 'xong' ? 'xong' : b.st === 'loi' && !b.xem ? 'loi' : 'xem';
       await ket(env, r, st, b.ghi, b.k, n); return { ok: 1 };
     },
