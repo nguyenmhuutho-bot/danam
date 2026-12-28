@@ -75,6 +75,20 @@ export const PHEP = String.raw`
       }
       throw loi('Nhập ngày ' + d + ' mà ô ngày không nhận.');
     }
+    /** Thời gian nghỉ phép = cả ngày. Chỉ nhận lựa chọn ghi rõ cả ngày; không có thì dừng và báo nguyên văn các lựa chọn, không đoán */
+    const laCa = o => { const t = nfc(o && o.textContent).toLowerCase(); return /(cả|nguyên|trọn|toàn|full) ?(ngày|day)/.test(t) || /(^|[^\d.,\/])(0?1([.,]0+)?|một) ngày|(^|\D)8 ?(giờ|tiếng)/.test(t) && !/nửa|sáng|chiều|buổi|rưỡi/.test(t); };
+    /** Giá trị form đang giữ ở 1 ô chọn (không đọc được thì undefined) */
+    const mCua = k => { try { const p = window.angular.element(sel(k)).scope(); return p && p.Vacation ? p.Vacation[k] == null ? null : p.Vacation[k] : undefined; } catch (e) { return undefined; } };
+    const caOk = () => { const s = sel('VacationTimeID'), m = mCua('VacationTimeID'), giong = o => m === undefined ? o.selected : m !== null && String(o.value).replace(/^\w+:/, '') === String(m); return !!s && [...s.options].some(o => laCa(o) && giong(o)); };
+    const dsCa = () => { const s = sel('VacationTimeID'); return s ? [...s.options].map(o => nfc(o.textContent)).filter(Boolean).join(', ') || 'trống' : 'không có ô'; };
+    async function caNgay() {
+      await yen(); await doi(() => { const s = sel('VacationTimeID'); return s && !s.disabled && [...s.options].some(laCa); }, 8000);
+      const s = sel('VacationTimeID'); if (!s || caOk()) return; if (s.disabled) return;   // trang tự khoá ô này: để trang quyết
+      const L = [...s.options].filter(laCa); if (L.length !== 1) throw loi('Ô Thời gian nghỉ ' + (L.length ? 'có ' + L.length + ' lựa chọn cả ngày' : 'không có lựa chọn cả ngày') + '. Trang đang có: ' + dsCa() + '.');
+      for (let n = 0; n < 2 && !caOk(); n++) { s.value = L[0].value; s.dispatchEvent(new Event('change', { bubbles: true })); await cho(300); await yen(); }
+      if (!caOk()) throw loi('Chọn "' + nfc(L[0].textContent) + '" mà trang không nhận.');
+    }
+    const kiemCaNgay = () => { const s = sel('VacationTimeID'); if (s && !s.disabled && !caOk()) throw loi('Thời gian nghỉ đang là "' + (chuSel(s) || 'trống') + '", không phải cả ngày.'); };
     /** Người duyệt. Trang chỉ chọn sẵn quản lý trực tiếp, không có thì để "--Chọn người duyệt--" và dựng ô gõ tìm (select2) rất trễ, có khi chỉ dựng lúc bấm vào.
         Nhận theo mã; trang không ghi mã thì nhận theo đúng họ tên, chỉ khi ra đúng 1 người. */
     async function nguoiDuyet(u, ten) {
@@ -123,7 +137,7 @@ export const PHEP = String.raw`
     /** Gửi kèm khi lỗi để dò: trạng thái + khung ô Người duyệt, rồi khung ô Nhân viên */
     const dbg = () => {
       const gon = (e, n) => e ? e.outerHTML.replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ').slice(0, n) : 'không có'; let x = {};
-      try { const t = q('#target', FORM()), jq = window.jQuery; x = { khoa: t.disabled, ds: [...t.options].slice(0, 6).map(o => o.value + '=' + nfc(o.textContent)), m: mDuyet(), s2: !!jq(t).data('select2'), nghe: Object.keys(jq._data(t, 'events') || {}), mo: qa('.select2-results__option, .select2-result').slice(0, 5).map(e => nfc(e.textContent).slice(0, 60)) }; } catch (e) { x.loi = e.message; }
+      try { const t = q('#target', FORM()), jq = window.jQuery; x = { tg: dsCa(), tgM: mCua('VacationTimeID'), tgKhoa: (sel('VacationTimeID') || {}).disabled, khoa: t.disabled, ds: [...t.options].slice(0, 6).map(o => o.value + '=' + nfc(o.textContent)), m: mDuyet(), s2: !!jq(t).data('select2'), nghe: Object.keys(jq._data(t, 'events') || {}), mo: qa('.select2-results__option, .select2-result').slice(0, 5).map(e => nfc(e.textContent).slice(0, 60)) }; } catch (e) { x.loi = e.message; }
       return JSON.stringify(x).slice(0, 900) + ' || ' + gon((q('#target', FORM()) || {}).parentElement, 900) + ' || ' + gon(OT(), 600);
     };
 
@@ -145,12 +159,12 @@ export const PHEP = String.raw`
       try {
         await chonNv(v.u, v.full); if (await coLoai(8000)) await loaiPhep(); n = await docSo(); if (n == null) { await khongCo(v); n = 0; } if (n < 1) throw loi('Trên MWG đã hết phép.', 'web');
         await datNgay(v.ngay);
-        const tg = sel('VacationTimeID'); if (tg && !tg.disabled && hien(tg.parentElement) && !/cả ngày|1 ngày|nguyên ngày/i.test(chuSel(tg)) && [...tg.options].some(o => /cả ngày|nguyên ngày/i.test(nfc(o.textContent)))) await chonSel('VacationTimeID', o => /cả ngày|nguyên ngày/i.test(nfc(o.textContent)), 'Cả ngày');
+        await caNgay();
         await nguoiDuyet(v.duyet, v.dten); await yen();
         // đọc lại cả form lần cuối
         if (!daChon(v.u, v.full)) throw loi('Ô Nhân viên bị đổi.'); if (!/^nghỉ phép thường niên$/i.test(chuSel(sel('VacationTypeID')))) throw loi('Loại phép bị đổi.'); if (ngay('from').value !== v.ngay || ngay('to').value !== v.ngay) throw loi('Ô ngày bị đổi.');
         const nd = mDuyet(); if (nd !== undefined && !coMa(JSON.stringify(nd) || '', v.duyet)) throw loi('Người duyệt bị đổi.');
-        if (/nửa|1\/2|buổi|0[.,]5/i.test(chuSel(tg))) throw loi('Thời gian nghỉ đang là "' + chuSel(tg) + '", không phải cả ngày.');
+        kiemCaNgay();
         if (mess()) throw loi(mess(), 'web');
         const nut = qa('button[ng-click="addVacation()"]', FORM()).find(hien); if (!nut || nut.disabled) throw loi('Không thấy nút Cập nhật.'); if (tin()) { const t = tin(); if (!t.ok) throw loi('Trang báo: ' + t.t, 'web'); }
         const r = await bao({ id: v.id, bam: 1 }); if (!r.ok) return;   // app đã dừng, đã khoá hoặc đơn không còn: không bấm
