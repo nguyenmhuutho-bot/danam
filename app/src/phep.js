@@ -165,7 +165,7 @@ export function phepRoutes({ session, body, kvGet, kvSet, notify, staffNames, fa
   async function ket(env, r, st, ghi, k, n) {
     ghi = clip(ghi, 300); if (!(await run(env, "UPDATE phep SET st=?,ghi=?,up=? WHERE id=? AND st='chay'", st, ghi, now(), r.id))) return;
     const dau = !(await kvGet(env, 'phep_ok')), d = r.ten + ' ngày ' + dm(r.ngay);
-    if (st === 'xong') { await truSo(env, r.th, r.u, n); await baoTen(env, await nguoi(env, ky()), r.u, 'Đã đăng ký phép ' + dm(r.ngay), 'MWG đã nhận đơn của bạn.'); if (dau) await baoQl(env, 'Đơn phép đầu tiên đã gửi: ' + d, 'Xem lại trên MWG, đúng rồi thì vào app bấm Gửi tiếp để máy làm các đơn còn lại.'); return; }
+    if (st === 'xong') { await truSo(env, r.th, r.u, n); await baoTen(env, await nguoi(env, ky()), r.u, 'Đã đăng ký phép ' + dm(r.ngay), 'MWG đã nhận đơn của bạn.'); if (/chưa duyệt/.test(ghi)) await baoQl(env, 'Đơn phép chưa duyệt: ' + d, ghi + ' Anh/chị duyệt tay trên MWG.'); if (dau) await baoQl(env, 'Đơn phép đầu tiên đã gửi: ' + d, 'Xem lại trên MWG, đúng rồi thì vào app bấm Gửi tiếp để máy làm các đơn còn lại.'); return; }
     if (k === 'trang' || st === 'xem') await kvSet(env, 'phep_dung', { at: now(), ly: st === 'xem' ? 'Chờ xem đơn ' + d + ' trên MWG' : 'Trang MWG không như máy biết' });   // có gì lạ thì dừng cả hàng, đợi người xem
     await baoQl(env, st === 'xem' ? 'Xem lại đơn phép ' + d : 'Chưa gửi được đơn phép ' + d, (ghi || 'Không rõ lỗi.') + (st === 'xem' ? ' Máy đã bấm Cập nhật nhưng không thấy báo xong. Xem trên MWG rồi chọn Đã có hoặc Gửi lại.' : ''));
   }

@@ -24,7 +24,7 @@ export const PHEP = String.raw`
     const go = (i, v) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, v); ['input', 'keyup', 'change'].forEach(t => i.dispatchEvent(t === 'keyup' ? new KeyboardEvent('keyup', { bubbles: true }) : new Event(t, { bubbles: true }))); };
     /** Chữ báo đang hiện trên trang: {t, ok} */
     const TIN = '#toast-container .toast, .toast-message, .swal2-popup, .sweet-alert, .bootbox-body, .modal.in .modal-body, .modal.show .modal-body, .jconfirm-content, .noty_body, .notifyjs-corner, .alert-danger, .alert-success';
-    const tin = () => { for (const e of qa(TIN)) { if (!hien(e)) continue; const t = nfc(e.innerText).slice(0, 220); if (t) return { t, e, ok: /thành công/i.test(t) && !/không thành công|chưa thành công|thất bại/i.test(t) }; } return null; };
+    const tin = bo => { for (const e of qa(TIN)) { if (!hien(e) || bo && bo.has(e)) continue; const t = nfc(e.innerText).slice(0, 220); if (t) return { t, e, ok: /thành công/i.test(t) && !/không thành công|chưa thành công|thất bại/i.test(t) }; } return null; };
     const mess = () => { const e = qa('label[ng-if*="mess"]', FORM()).find(hien); return e ? nfc(e.innerText) : ''; };
 
     /* ---------- chọn nhân viên ---------- */
@@ -153,6 +153,15 @@ export const PHEP = String.raw`
         await bao({ quet: v.u, n, kx });
       } catch (e) { await bao({ quet: v.u, loi: e.message, dbg: dbg() }); }
     }
+    /** Đơn vào rồi, trang hỏi thêm "Bạn có đồng ý duyệt phép?" (máy đang đăng nhập đúng người duyệt). CHỈ câu này máy mới được bấm Đồng ý; ô "Tạo yêu cầu khóa" để nguyên */
+    const laDuyet = t => /^(xác nhận )?(bạn|anh\/chị) có (đồng ý|muốn) duyệt phép ?\?/i.test(nfc(t));
+    const hopDuyet = () => qa('.modal').find(m => hien(m) && !!q('.modal-body', m) && laDuyet(q('.modal-body', m).innerText)) || null;
+    async function dongY(m) {
+      await cho(500); const nut = qa('button', m).filter(b => hien(b) && !b.disabled && /^đồng ý$/i.test(nfc(b.innerText))); if (nut.length !== 1) return { ok: 0, t: 'Không thấy nút Đồng ý.' };
+      const cu = new Set(qa(TIN)); nut[0].click();
+      const k = await doi(() => { const x = tin(cu); return x && !laDuyet(x.t) ? x : null; }, 15000); await yen(8000);
+      return k ? { ok: k.ok, t: k.t } : hopDuyet() ? { ok: 0, t: 'Bấm Đồng ý mà hộp hỏi không đóng.' } : { ok: 1, t: '' };
+    }
     async function gui(v) {
       let n = null, daBam = false;
       const ket = (st, ghi, k) => bao({ id: v.id, st, ghi, k, n, dbg: st === 'loi' ? dbg() : '' });
@@ -168,12 +177,14 @@ export const PHEP = String.raw`
         if (mess()) throw loi(mess(), 'web');
         const nut = qa('button[ng-click="addVacation()"]', FORM()).find(hien); if (!nut || nut.disabled) throw loi('Không thấy nút Cập nhật.'); if (tin()) { const t = tin(); if (!t.ok) throw loi('Trang báo: ' + t.t, 'web'); }
         const r = await bao({ id: v.id, bam: 1 }); if (!r.ok) return;   // app đã dừng, đã khoá hoặc đơn không còn: không bấm
-        const hop = []; window.alert = m => { hop.push(nfc(m)); }; window.confirm = m => { hop.push(nfc(m)); return false; };
+        const hop = []; window.alert = m => { hop.push(nfc(m)); }; window.confirm = m => { if (laDuyet(m)) return true; hop.push(nfc(m)); return false; };
         daBam = true; nut.click();
-        const kq = await doi(() => { if (hop.length) return { t: hop[0], ok: /thành công/i.test(hop[0]) && !/không thành công/i.test(hop[0]) }; const m = q('#modalApprove'); if (m && hien(m)) return { hoi: 1, t: nfc((q('.modal-body', m) || m).innerText).slice(0, 160) }; return tin() || (mess() ? { t: mess() } : null); }, 30000);
+        const kq = await doi(() => { if (hop.length) return { t: hop[0], ok: /thành công/i.test(hop[0]) && !/không thành công/i.test(hop[0]) }; const m = hopDuyet(); if (m) { const x = qa('#toast-container .toast').filter(hien).map(e => nfc(e.innerText)).find(t => /thành công/i.test(t) && !/không thành công|chưa thành công/i.test(t)); return { m, ok: !!x, t: x || '' }; } return tin() || (mess() ? { t: mess() } : null); }, 30000);
         if (!kq) return await ket('xem', 'Trang không báo gì sau khi bấm Cập nhật.');
+        const m = kq.m || (kq.ok ? await doi(hopDuyet, 8000) : null);   // hộp hỏi duyệt hiện sau chữ thành công
+        if (m) { const d = await dongY(m); if (d.ok) return await ket('xong', 'MWG đã nhận và duyệt' + (d.t ? ': ' + d.t : '')); return await ket(kq.ok ? 'xong' : 'xem', (kq.ok ? 'MWG đã nhận đơn nhưng chưa duyệt: ' : 'Trang hỏi duyệt phép, chưa duyệt được: ') + d.t); }
         if (kq.ok) return await ket('xong', kq.t);
-        if (kq.hoi || /\?\s*$|đồng ý|xác nhận/i.test(kq.t)) return await ket('xem', 'Trang hỏi "' + kq.t + '", máy không bấm.');
+        if (/\?\s*$|đồng ý|xác nhận/i.test(kq.t)) return await ket('xem', 'Trang hỏi "' + kq.t + '", máy không bấm.');
         await ket('loi', kq.t, 'web');
       } catch (e) { await ket(daBam ? 'xem' : 'loi', e.message, e.k || 'trang'); }
     }
