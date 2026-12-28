@@ -118,13 +118,19 @@ export function pgsRoute(H) {
       kyTruoc: { tu: truocTu, den: truocDen, tong: truoc.tong, soDon: Object.keys(truoc.don).length, slThem: truoc.them }, baoDong, nghiHomNay, homNay: hn };
   }
 
+  /** Đã bán từ đầu tháng + target tháng của 1 PG */
+  async function thangCua(env, P, pg) {
+    const hn = nowInfo_().date, r = await env.DB.prepare('SELECT COALESCE(SUM(gia),0) g FROM pg_don WHERE day>=? AND day<=? AND pg=?').bind(hn.slice(0, 8) + '01', hn, pg).first();
+    return { ct: so((P.ct[pg] || {}).thang), tong: (r && r.g) || 0, d: +hn.slice(8), n: new Date(Date.UTC(+hn.slice(0, 4), +hn.slice(5, 7), 0)).getUTCDate() };
+  }
+
   /* ---------- các hàm trang gọi ---------- */
   const F = {
     async appLayDanhSach(env, s, P) {
       const me = s.level >= 2 ? '' : s.name, ct = {};
       const pgs = me ? (P.pgs.indexOf(me) >= 0 ? [me] : []) : P.pgs;
       pgs.forEach(n => { ct[n] = so((P.ct[n] || {}).ngay); });
-      return { tatCa: P.names, ct, pg: pgs, nv: P.nvs, nhom: await nhom(env), homNay: nowInfo_().date, phutXoa: PHUT_XOA, ver: VER, me, admin: s.level >= 2,
+      return { tatCa: P.names, ct, pg: pgs, nv: P.nvs, nhom: await nhom(env), homNay: nowInfo_().date, phutXoa: PHUT_XOA, ver: VER, me, admin: s.level >= 2, thang: me && pgs.length ? await thangCua(env, P, me) : null,
         coDon: s.level >= 2 ? !!(await env.DB.prepare('SELECT 1 FROM pg_don LIMIT 1').first()) : true };
     },
     async appLuuBaoCao(env, s, P, d) {
@@ -134,12 +140,13 @@ export function pgsRoute(H) {
       if (!d.nvBan) fail('Chưa chọn NV bán hàng');
       if (!d.spChinh || !d.spChinh.ten) fail('Chưa nhập sản phẩm chính');
       const t = now(), v = vn(t), day = v.slice(0, 10);
-      const ma = 'DH' + v.slice(2, 4) + v.slice(5, 7) + v.slice(8, 10) + v.slice(11, 13) + v.slice(14, 16) + v.slice(17, 19) + Math.floor(Math.random() * 90 + 10);
+      const ma = 'DH' + v.slice(2, 4) + v.slice(5, 7) + v.slice(8, 10) + v.slice(11, 13) + v.slice(14, 16) + v.slice(17, 19) + Math.floor(Math.random() * 9000 + 1000);
       const rows = [[ma, 0, t, day, pg, String(d.nvBan).slice(0, 60), 'Chính', String(d.spChinh.nhom || '').slice(0, 40), String(d.spChinh.ten).slice(0, 200), so(d.spChinh.gia)]];
       (d.banThem || []).slice(0, 40).forEach(b => { if (b && b.ten) rows.push([ma, rows.length, t, day, pg, String(d.nvBan).slice(0, 60), 'Bán thêm', String(b.nhom || '').slice(0, 40), String(b.ten).slice(0, 200), so(b.gia)]); });
       await insertRows(env, rows);
       return { ok: true, maDon: ma, tong: rows.reduce((a, r) => a + r[9], 0) };
     },
+    async appThang(env, s, P) { return s.level >= 2 ? null : thangCua(env, P, s.name); },
     async appDonCuaToi(env, s, P, pg) {
       const who = s.level >= 2 ? String(pg || '') : s.name, hn = nowInfo_().date, t = now();
       return gopDon(await rowsBy(env, 'pg=? AND day=?', [who, hn])).map(d => Object.assign(d, { xoaDuoc: t - d.ms < PHUT_XOA * 60000, conLai: Math.max(0, Math.ceil((PHUT_XOA * 60000 - (t - d.ms)) / 60000)) }));
