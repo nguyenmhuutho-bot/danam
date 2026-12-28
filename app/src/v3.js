@@ -17,6 +17,8 @@ export function v3Routes(H) {
   const G0 = env => new Ctx(env);
 
   /** Người nhận (tên NV) của 1 tin */
+  /** Tin chỉ để đọc: đọc là đủ, không có nút Hoàn tất */
+  const chiDoc = n => !n.xn && !n.due && !n.need_img && !n.urgent;
   async function recipients(env, n) {
     if (n.to_staff === '*') return staffNames(env);
     return String(n.to_staff || '').split('|').filter(Boolean);
@@ -59,7 +61,7 @@ export function v3Routes(H) {
     const staff = to === 'admin' ? false : to === 'all' || to === true ? true : Array.isArray(to) ? to : true;
     const r = await notify(env, {
       kind: p.kind || 'msg', title: p.title || (p.urgent ? 'Tin khẩn' : 'Thông báo'), body: p.body, staff, admin: true, force: true,
-      urgent: p.urgent ? 1 : 0, img: p.img || '', sender: p.sender || '@admin', due: p.due || '', need_img: p.need_img ? 1 : 0
+      urgent: p.urgent ? 1 : 0, img: p.img || '', sender: p.sender || '@admin', due: p.due || '', need_img: p.need_img ? 1 : 0, xn: p.xn && !p.urgent && !p.due ? 1 : 0
     });
     if (p.urgent) {
       const G = G0(env);
@@ -172,12 +174,12 @@ export function v3Routes(H) {
     /** Hộp thư: tin 30 ngày + trạng thái của tôi; người gửi / ADMIN có số ✓ / 👁 */
     'GET /api/inbox': async (env, req) => {
       const s = await session(env, req), v = visibleSql(s), who = whoOf(s);
-      const items = (await env.DB.prepare('SELECT n.id,n.at,n.kind,n.title,n.body,n.url,n.urgent,n.img,n.sender,n.due,n.need_img,n.closed,n.to_staff,n.lap,n.im, st.seen, st.done, st.files FROM notifs n ' +
+      const items = (await env.DB.prepare('SELECT n.id,n.at,n.kind,n.title,n.body,n.url,n.urgent,n.img,n.sender,n.due,n.need_img,n.closed,n.to_staff,n.lap,n.im,n.xn, st.seen, st.done, st.files FROM notifs n ' +
         'LEFT JOIN nstat st ON st.nid=n.id AND st.who=? WHERE n.at>? AND ' + v.where.replace(/to_/g, 'n.to_') + ' ORDER BY n.id DESC LIMIT 300')
         .bind(who, now() - 30 * DAY, ...v.args).all()).results || [];
       // tin do tôi gửi (Leader) cũng hiện dù không nằm trong danh sách nhận
       if (s.role === 'staff' && s.level >= 1) {
-        const mine = (await env.DB.prepare('SELECT id,at,kind,title,body,url,urgent,img,sender,due,need_img,closed,to_staff FROM notifs WHERE sender=? AND at>? ORDER BY id DESC LIMIT 100').bind(s.name, now() - 30 * DAY).all()).results || [];
+        const mine = (await env.DB.prepare('SELECT id,at,kind,title,body,url,urgent,img,sender,due,need_img,closed,to_staff,xn FROM notifs WHERE sender=? AND at>? ORDER BY id DESC LIMIT 100').bind(s.name, now() - 30 * DAY).all()).results || [];
         const have = new Set(items.map(x => x.id));
         mine.forEach(x => { if (!have.has(x.id)) { x.seen = 1; x.mineOnly = 1; items.push(x); } });
         items.sort((a, b) => b.id - a.id);
@@ -236,7 +238,7 @@ export function v3Routes(H) {
       const st = {};
       ((await env.DB.prepare('SELECT who,seen,done,files FROM nstat WHERE nid=?').bind(id).all()).results || []).forEach(x => { st[x.who] = x; });
       return {
-        id, urgent: n.urgent, closed: n.closed,
+        id, urgent: n.urgent, closed: n.closed, xn: n.xn, doc: chiDoc(n) ? 1 : 0,
         list: names.map(nm => ({ name: nm, seen: (st[nm] || {}).seen || 0, done: (st[nm] || {}).done || 0, files: (() => { try { return JSON.parse((st[nm] || {}).files || '[]'); } catch { return []; } })(), av: '' }))
       };
     },
@@ -246,7 +248,7 @@ export function v3Routes(H) {
       const n = await env.DB.prepare('SELECT * FROM notifs WHERE id=?').bind(id).first();
       if (!n) fail(404, 'Tin đã bị xoá.');
       if (s.role !== 'admin' && n.sender !== s.name) fail(403, 'Chỉ người gửi được nhắc.');
-      const done = new Set(((await env.DB.prepare('SELECT who FROM nstat WHERE nid=? AND done IS NOT NULL').bind(id).all()).results || []).map(x => x.who));
+      const done = new Set(((await env.DB.prepare('SELECT who FROM nstat WHERE nid=? AND (done IS NOT NULL' + (chiDoc(n) ? ' OR seen IS NOT NULL' : '') + ')').bind(id).all()).results || []).map(x => x.who));
       let left = (await recipients(env, n)).filter(x => !done.has(x));
       if (Array.isArray(b.names)) left = left.filter(x => b.names.includes(x));
       const r = await pushTo(env, await devicesOf(env, left, false), { id, kind: n.kind, title: 'Nhắc lại: ' + n.title, body: n.body || '', url: '/#tb', urgent: n.urgent, sender: n.sender, due: n.due });
@@ -261,12 +263,12 @@ export function v3Routes(H) {
       GROUPS.forEach(g => { out[g] = pickGroup(g, day, cfg.staff, pg, t.min); });
       return { groups: out, hasLich: Object.keys(day).length > 0, hm: t.hm };
     },
-    /** Soạn tin: {title, body, to:'all'|'now'|'sang'|'toi'|'ca1'..|'nv'|'pg'|[tên], urgent, img(dataURL), at(ms hẹn giờ), due('HH:MM'), need_img} */
+    /** Soạn tin: {title, body, to:'all'|'now'|'sang'|'toi'|'ca1'..|'nv'|'pg'|[tên], urgent, img(dataURL), at(ms hẹn giờ), due('HH:MM'), need_img, xn: 1 = nhân viên phải bấm Đã nắm} */
     'POST /api/nsend': async (env, req) => {
       const s = await session(env, req, 1), b = await body(req);
       const p = {
         title: clip(b.title, 200), body: clip(b.body, 3000), to: Array.isArray(b.to) ? b.to.map(String).slice(0, 200) : GROUPS.includes(b.to) ? b.to : b.to === 'chieu' ? 'toi' : 'all',
-        urgent: !!b.urgent && s.level >= 2, due: /^\d{1,2}:\d{2}$/.test(b.due || '') ? b.due : '', need_img: !!b.need_img,
+        urgent: !!b.urgent && s.level >= 2, due: /^\d{1,2}:\d{2}$/.test(b.due || '') ? b.due : '', need_img: !!b.need_img, xn: !!b.xn,
         kind: b.due ? 'tb' : 'msg', sender: s.role === 'admin' ? '@admin' : s.name
       };
       if (!p.title && !p.body) fail(400, 'Nhập tiêu đề hoặc nội dung.');

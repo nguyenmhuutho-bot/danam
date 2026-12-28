@@ -477,6 +477,8 @@ export function b4Routes(H) {
     try {   // bạn đi làm mà cả ngày không đọc tin nào (từ 2 tin có reo trở lên)
       const day = await rosterDay(env, t.date), X = (await all(env, 'SELECT who, SUM(xem IS NOT NULL) x, COUNT(*) n FROM ntheo WHERE at>=? AND gui IS NOT 2 GROUP BY who', Date.parse(t.date + 'T00:00:00+07:00'))).filter(y => !y.x && y.n >= 2 && cfg.staff.indexOf(y.who) >= 0 && (!day[y.who] || day[y.who].c === 'W'));
       if (X.length) L.push('Cả ngày chưa đọc tin: ' + X.map(y => gon(y.who)).join(', '));
+      const N = {}; (await all(env, 'SELECT n.id,n.title,t.who FROM notifs n INDEXED BY notifs_xn JOIN ntheo t ON t.nid=n.id WHERE n.xn=1 AND n.closed=0 AND n.at>? AND t.xong IS NULL', now() - 2 * 864e5)).forEach(y => { if (cfg.staff.indexOf(y.who) >= 0) (N[y.id] = N[y.id] || { t: y.title, l: [] }).l.push(gon(y.who)); });
+      Object.values(N).slice(0, 5).forEach(y => L.push('Chưa bấm Đã nắm "' + y.t + '": ' + y.l.join(', ')));
     } catch (e) { console.warn('bc doc', e && e.message); }
     const mai = addDays_(t.date, 1), dm = await dkDay(env, mai, cfg.staff);
     if (dm.length) L.push('Mai: ' + dm.map(x => x.name).join(', '));

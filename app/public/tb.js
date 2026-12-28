@@ -86,6 +86,7 @@
     <div class="mu" id="tbToWho" style="font-size:12.5px;margin-top:6px"></div>
     <div id="tbPick" class="hide grid" style="margin-bottom:10px"></div>
     <div class="st" style="border:0;margin-top:6px"><div style="flex:1"><b>🚨 Tin khẩn</b><div class="mu">Hiện khung đỏ giữa màn hình, nhắc lại mỗi 15 phút đến khi NV hoàn tất (gửi cả LINE/Telegram nếu bật)</div></div><input type="checkbox" class="sw" id="tbUrg"></div>
+    <div class="st" style="border:0"><div style="flex:1"><b>Cần xác nhận</b><div class="mu">Dùng cho tin quan trọng. Nhân viên phải bấm Đã nắm, chưa bấm thì app nhắc lại tối đa 3 lần trong ca</div></div><input type="checkbox" class="sw" id="tbXn"></div>
     <div class="st" style="border:0"><div style="flex:1"><b>⏰ Hẹn giờ gửi</b><div class="mu">Bỏ trống = gửi ngay</div></div><input type="datetime-local" id="tbAt" style="max-width:56%;border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--card);color:var(--ink);font:inherit;font-size:16px"></div>
     <button class="b" id="tbGo" style="margin-top:8px">Gửi</button>
     <div id="tbSched" style="margin-top:8px"></div>
@@ -456,7 +457,8 @@ ${loi ? '<p class="ye" role="alert"></p>' : ''}<button type="button" class="ok">
       i.click();
     };
     $('tbSched').onclick = async e => { const id = e.target.dataset.sch; if (!id) return; try { await api('/api/sched/del', { id: +id }); loadSched(); } catch (er) { toast(er.message, 'err'); } };
-    $('tbUrg').onchange = e => { $('tbGo').style.background = e.target.checked ? 'var(--red)' : ''; $('tbGo').textContent = e.target.checked ? '🚨 Gửi tin khẩn' : 'Gửi'; };
+    $('tbXn').onchange = e => { if (e.target.checked && $('tbUrg').checked) { $('tbUrg').checked = false; $('tbUrg').onchange({ target: $('tbUrg') }); } };
+    $('tbUrg').onchange = e => { if (e.target.checked) $('tbXn').checked = false; $('tbGo').style.background = e.target.checked ? 'var(--red)' : ''; $('tbGo').textContent = e.target.checked ? '🚨 Gửi tin khẩn' : 'Gửi'; };
     $('tbGo').onclick = async () => {
       const title = $('tbTitle').value.trim(), body = $('tbBody').value.trim(), urgent = $('tbUrg').checked;
       let to = SEND_TO;
@@ -466,9 +468,9 @@ ${loi ? '<p class="ye" role="alert"></p>' : ''}<button type="button" class="ok">
       const who = Array.isArray(to) ? to.length + ' người' : WHO[to] || ('Ca ' + to.slice(2) + ' hôm nay');
       if (!(await confirmAsk((urgent ? '🚨 Gửi TIN KHẨN' : 'Gửi thông báo') + ' tới ' + who + (at ? ' lúc ' + $('tbAt').value.replace('T', ' ') : '') + '?'))) return;
       save($('tbGo'), async () => {
-        const r = await api('/api/nsend', { title, body, to, urgent, img: TB_IMG, at });
+        const r = await api('/api/nsend', { title, body, to, urgent, xn: $('tbXn').checked ? 1 : 0, img: TB_IMG, at });
         $('tbTitle').value = $('tbBody').value = ''; $('tbAt').value = ''; TB_IMG = ''; $('tbImgPv').classList.add('hide'); $('tbImg').textContent = '🖼 Kèm ảnh';
-        if ($('tbUrg').checked) { $('tbUrg').checked = false; $('tbUrg').onchange({ target: $('tbUrg') }); }
+        $('tbXn').checked = false; if ($('tbUrg').checked) { $('tbUrg').checked = false; $('tbUrg').onchange({ target: $('tbUrg') }); }
         if (r.scheduled) { toast('Đã hẹn giờ gửi'); loadSched(); } else toast('Đã gửi tới ' + r.sent + ' máy' + (r.failed ? ' · ' + r.failed + ' máy lỗi' : ''));
       });
     };
