@@ -1,6 +1,6 @@
 // Bot LINE · ghi nhận vi phạm (#loi, #nhacnho, #tre, #xlkl), ảnh bằng chứng, việc theo dõi (biên bản XLKL, #giao), hồ sơ 1 người (#nv).
 // X = ngữ cảnh 1 tin (line.js › mkCtx): env, G, H, cfg, now, uid, me, chat, tagged, staff, map, token, say(), reply(), tam*
-import { addDays_, toMin_ } from '../gas/core.js';
+import { addDays_, toMin_, mienViec_ } from '../gas/core.js';
 import { readDayR_, getConfig_ } from '../gas/staff.js';
 import { renderTpl_ } from '../gas/auto.js';
 import { rosterDay } from '../roster.js';
@@ -254,7 +254,7 @@ export async function hoso(X, args) {
   ln('Vi phạm tháng', vp.length ? X.types.map(t => { const k = vp.filter(v => v.type === t.id).length; return k ? t.icon + k : ''; }).filter(Boolean).concat(vp.length > tay.length ? ['⏰' + (vp.length - tay.length)] : []).join(' ') : 'không có', vp.length ? C.red : C.grn);
   tay.slice(-3).reverse().forEach(v => rows.push({ note: dm(v.date) + ' · ' + v.label + ': ' + short(v.content, 90), c: C.ink }));
   const no = (await openOf(X, ' AND staff=?', n)).map(v => (v.due < now.date + ' ' + now.hm ? '❗ ' : '') + short(v.text, 70) + ' (hạn ' + dueTxt(v.due, now.date) + ')');
-  if (X.cfg.nhom.viec) try { const cf = await getConfig_(G), r = (await readDayR_(G, now.date))[n] || {}; if (!r.nghi) ['sang', 'chieu', 'vesinh', 'tiktok'].forEach(k => { if (!r[k] && !(k === 'vesinh' && r.stk)) no.push(cf.tasks[k].label + ' (hạn ' + cf.tasks[k].deadline + ')'); }); } catch (e) {}
+  if (X.cfg.nhom.viec) try { const cf = await getConfig_(G), r = (await readDayR_(G, now.date))[n] || {}; if (!r.nghi) ['sang', 'chieu', 'vesinh', 'tiktok'].forEach(k => { if (!r[k] && !mienViec_(r, k)) no.push(cf.tasks[k].label + ' (hạn ' + cf.tasks[k].deadline + ')'); }); } catch (e) {}
   rows.push({ sep: true }, { note: no.length ? 'Việc còn nợ' : 'Không nợ việc nào', c: no.length ? C.red : C.grn });
   no.slice(0, 10).forEach(x => rows.push({ note: '• ' + x, c: C.ink }));
   return X.reply([flexMsg([{ title: n.toUpperCase(), sub: 'Tháng ' + +ym.slice(5) + ' · lúc ' + now.hm + ' ' + dm(now.date), rows }])]);

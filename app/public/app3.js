@@ -1802,7 +1802,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     const d = SUM.data, KT = ['sang', 'chieu', 'vesinh', 'tiktok'];
     const rows = d.staff.filter(n => !(d.records[n] && d.records[n].nghi)).map(n => {
       const r = d.records[n] || {};
-      const cs = KT.map(k => sumStat(d.tasks[k], r[k], k === 'vesinh' && !!r.stk && !r[k], d.nowMin));
+      const cs = KT.map(k => sumStat(d.tasks[k], r[k], window.mienViec(r, k) && !r[k], d.nowMin));
       return { n, cs, bad: cs.filter(c => c === 'miss').length * 3 + cs.filter(c => c === 'late').length };
     }).sort((a, b) => b.bad - a.bad || a.n.localeCompare(b.n));
     const off = d.staff.filter(n => d.records[n] && d.records[n].nghi);
@@ -1824,8 +1824,8 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   function sumRow(n) {
     const d = SUM.data, r = d.records[n] || {}, KT = ['sang', 'chieu', 'vesinh', 'tiktok'];
     const lines = KT.map(k => {
-      const stt = sumStat(d.tasks[k], r[k], k === 'vesinh' && !!r.stk && !r[k], d.nowMin), rec = r[k];
-      const lab = { ok: 'Đúng hạn ' + (rec ? rec.time : ''), late: 'Trễ ' + (rec ? (rec.upd || rec.time) : ''), miss: 'Quá hạn chưa nộp', todo: 'Chưa tới hạn', off: 'ST khác' }[stt];
+      const stt = sumStat(d.tasks[k], r[k], window.mienViec(r, k) && !r[k], d.nowMin), rec = r[k];
+      const lab = { ok: 'Đúng hạn ' + (rec ? rec.time : ''), late: 'Trễ ' + (rec ? (rec.upd || rec.time) : ''), miss: 'Quá hạn chưa nộp', todo: 'Chưa tới hạn', off: (r.mien || []).indexOf(k) >= 0 ? 'Được miễn' : 'ST khác' }[stt];
       return '<div class="a3c"><div class="a3-row"><b class="f1">' + esc(TNAME[k]) + '</b><span class="st-pill ' + stt + '">' + esc(lab) + '</span></div>' +
         (rec && rec.files && rec.files.length ? '<div class="ph">' + rec.files.slice(0, 8).map((id, i) => '<img loading="lazy" alt="Ảnh ' + (i + 1) + '" src="' + esc(thumb(id, 300)) + '" data-a3="ph" data-n="' + esc(n) + '" data-k="' + k + '" data-i="' + i + '">').join('') + '</div>' : '') +
         (rec && rec.link ? '<a class="a3-btn sec sm" style="margin-top:8px" href="' + esc(rec.link) + '" target="_blank" rel="noopener">Mở link TikTok</a>' : '') +

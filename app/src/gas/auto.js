@@ -7,7 +7,7 @@
  * Mẫu tin, giờ hạn, lời nhắc đọc từ cấu hình đã chép từ GAS (TPL, TASKS, REM_IDS/REM_*, TAG_FMT, PUSH_SW).
  */
 import { lapDa } from '../lap.js';
-import { TASK_KEYS, SHIFT_KEYS, APP_TITLE, nowInfo_, toMin_, dateLabel_, isoDow_ } from './core.js';
+import { TASK_KEYS, mienViec_, SHIFT_KEYS, APP_TITLE, nowInfo_, toMin_, dateLabel_, isoDow_ } from './core.js';
 import { getConfig_, readDayR_, readPosts_, visiblePosts_, annotate_, computeAlerts_, hidePosts_, monthLate_, chuaMo_ } from './staff.js';
 
 const MARK_ = '\u200b';
@@ -56,11 +56,10 @@ async function fmtPeople_(G, names) {
 }
 
 const lateOf_ = (alerts, key) => { const l = alerts.late.filter(x => x.key === key)[0]; return l ? l.names : []; };
-const STK_FREE_ = ['vesinh'];
 const workingOf_ = (cfg, recs) => cfg.staff.filter(n => !(recs[n] && recs[n].nghi));
 const isDone_ = x => !!x && !(x.missing && x.missing.length);
 function doneOf_(cfg, recs, key) {
-  const w = workingOf_(cfg, recs).filter(n => !(STK_FREE_.indexOf(key) >= 0 && recs[n] && recs[n].stk));
+  const w = workingOf_(cfg, recs).filter(n => !mienViec_(recs[n], key));
   return w.filter(n => recs[n] && isDone_(recs[n][key])).length + '/' + w.length;
 }
 const baseVars_ = (alerts, date) => ({ ngay: dateLabel_(date), cua_hang: APP_TITLE, ds_nghi: alerts.off.join(', '), thang: String(Number(date.slice(5, 7))) });
@@ -98,7 +97,7 @@ async function cleanVars_(G, cfg, recs, alerts, now, posts) {
 }
 function reminderVars_(cfg, recs, alerts, posts, now) {
   const w = workingOf_(cfg, recs);
-  const notDone = k => w.filter(n => !(recs[n] && recs[n][k]) && !(STK_FREE_.indexOf(k) >= 0 && recs[n] && recs[n].stk)).map(nm_).join(', ');
+  const notDone = k => w.filter(n => !(recs[n] && recs[n][k]) && !mienViec_(recs[n], k)).map(nm_).join(', ');
   const needSup = k => w.filter(n => recs[n] && recs[n][k] && recs[n][k].missing && recs[n][k].missing.length).map(nm_).join(', ');
   const vp = visiblePosts_(posts);
   return Object.assign(baseVars_(alerts, now.date), {
@@ -151,7 +150,7 @@ function personal_(cfg, recs, alerts, keys, mode, da, date) {   // da = 'tên|kh
   } else {
     workingOf_(cfg, recs).forEach(n => keys.forEach(k => {
       const r = recs[n] || {}, x = r[k], t = cfg.tasks[k];
-      if (STK_FREE_.indexOf(k) >= 0 && r.stk) return;
+      if (mienViec_(r, k)) return;
       if (!x) add(n, '⏳ ' + t.label + ': bạn chưa làm (hạn ' + t.deadline + ')', k);
       else if (x.missing && x.missing.length) add(n, '⏳ ' + t.label + ': cần bổ sung ' + x.missing.length + ' bài (hạn ' + t.deadline + ')', k);
     }));

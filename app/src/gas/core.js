@@ -16,6 +16,8 @@ export const DEFAULT_TASKS = {
   tiktok: { label: 'Báo cáo TikTok', open: '07:30', deadline: '22:00' }
 };
 export const STK_FREE_ = ['vesinh'];   // 🏬 PG làm ST khác: vẫn share sáng/chiều + TikTok, chỉ miễn vệ sinh
+/** Bạn này được miễn việc k hôm đó: làm ST khác (stk), hoặc được miễn riêng (props MIEN {tên: ['tiktok']}, gắn vào r.mien). */
+export const mienViec_ = (r, k) => !!r && ((!!r.stk && STK_FREE_.indexOf(k) >= 0) || (r.mien || []).indexOf(k) >= 0);
 
 export class UserErr extends Error {}
 export const fail = msg => { throw new UserErr(msg); };

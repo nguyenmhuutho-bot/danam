@@ -16,12 +16,12 @@ try { if (!localStorage.getItem('tok')) { document.documentElement.classList.add
 <link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png?v=4161">
 <script src="/ux-icons.js"></script>
 <script src="/ux-fx.js?v=4.45.1"></script>
-<script src="/shim.js?v=4.73.0"></script>
+<script src="/shim.js?v=4.101.7"></script>
 <script src="/ux-toast.js"></script>
 <script src="/ux-btn.js"></script>
 <script src="/ux-upload.js"></script>
 <script src="/tb.js?v=4.97.1"></script>
-<script src="/app3.js?v=4.101.0"></script>
+<script src="/app3.js?v=4.101.7"></script>
 <script src="/vs-edit.js?v=4.100.0"></script>
 <script src="/viec.js?v=4.101.0"></script>
 <script src="/tim.js?v=4.101.0"></script>
@@ -1143,10 +1143,12 @@ const ST_ORDER = { late: 0, open: 1, wait: 2, done: 3, off: 4 };
 /** Trạng thái 1 việc của tôi: late = quá hạn chưa xong · open · wait · done (đã nộp đủ, kể cả nộp trễ) · off */
 /** 🏬 Ca ST khác: chỉ cần share, không cần vệ sinh + TikTok */
 const STK_FREE = ['vesinh'];
+/** Được miễn việc k: làm ST khác, hoặc miễn riêng (r.mien, máy chủ gắn từ props MIEN) */
+function mienViec(r, k) { return !!r && ((!!r.stk && STK_FREE.indexOf(k) >= 0) || (r.mien || []).indexOf(k) >= 0); }
 function myState(k, st, myRec) {
   const t = st.tasks[k], rec = myRec[k];
   if (myRec.nghi) return { cls: 'off', txt: 'Nghỉ', icon: '😴' };
-  if (STK_FREE.indexOf(k) >= 0 && myRec.stk && !rec) return { cls: 'off', txt: 'ST khác', icon: '🏬' };
+  if (mienViec(myRec, k) && !rec) return (myRec.mien || []).indexOf(k) >= 0 ? { cls: 'off', txt: 'Được miễn', icon: '✓', mien: 1 } : { cls: 'off', txt: 'ST khác', icon: '🏬' };
   if (rec && !missN(rec)) {
     const late = toMin(rec.time) >= toMin(t.deadline) || (rec.upd && toMin(rec.upd) >= toMin(t.deadline));
     return { cls: 'done', txt: late ? 'Xong (trễ)' : 'Xong', icon: '✓', late: late };
@@ -1209,6 +1211,7 @@ function renderHome() {
   let cards = '';
   if (myRec.nghi) cards = '<div class="card off-note">😴 ' + (myRec.nghi.lich ? 'Hôm nay bạn OFF theo lịch làm việc' : 'Bạn đã báo nghỉ hôm nay' + (myRec.nghi.why ? ' (' + esc(myRec.nghi.why) + ')' : '')) + ' nên không cần nộp việc nào (trừ tờ rơi).</div>';
   else L.forEach(x => {
+    if (x.s.mien) { cards += '<div class="card off-note" id="card-' + x.k + '">Bạn được miễn <b>' + esc(SHORT[x.k] || x.k) + '</b>.</div>'; return; }
     if (x.s.cls === 'off') { cards += '<div class="card off-note" id="card-' + x.k + '">🏬 Hôm nay bạn làm <b>ST khác</b> nên không cần báo <b>' + esc(SHORT[x.k] || x.k) + '</b>. Vẫn share sáng, chiều + TikTok.</div>'; return; }
     if (x.s.cls === 'done' && !S.openDone[x.k]) { cards += doneLine(x.k, st, myRec, x.s); return; }
     let h = renderTask(x.k, st, myRec).replace('<div class="card">', '<div class="card" id="card-' + x.k + '">');
@@ -1542,7 +1545,7 @@ function renderSummary() {
   const rows = working.map(n => {
     const r = d.records[n] || {};
     const cells = TASKS.map(k => {
-      const stk = STK_FREE.indexOf(k) >= 0 && !!r.stk && !r[k];
+      const stk = mienViec(r, k) && !r[k];
       return { k: k, st: sumStatus(d.tasks[k], r[k], stk, d.nowMin), rec: r[k] };
     });
     return { n: n, cells: cells, score: cells.reduce((s, c) => s + W[c.st], 0) };
@@ -1564,7 +1567,7 @@ function renderSummary() {
     '<table class="sm-t"><thead><tr><td></td>' + TASKS.map(k => '<td>' + HDR[k] + '</td>').join('') + '</tr></thead><tbody>' +
     (list.length ? list.map(x => '<tr' + (x.score >= 2 ? ' class="bad"' : '') + '><th>' + esc(x.n) + '</th>' + x.cells.map(c =>
       '<td><button type="button" class="sm-c ' + c.st + '" data-act="sumView" data-task="' + c.k + '" data-name="' + esc(x.n) + '" title="' +
-      esc(c.st === 'ok' ? 'Nộp ' + c.rec.time : c.st === 'late' ? 'Nộp trễ ' + c.rec.time : c.st === 'miss' ? 'Chưa nộp / thiếu' : c.st === 'off' ? 'ST khác' : 'Chưa tới hạn') + '">' + CELL[c.st] + '</button></td>').join('') + '</tr>').join('')
+      esc(c.st === 'ok' ? 'Nộp ' + c.rec.time : c.st === 'late' ? 'Nộp trễ ' + c.rec.time : c.st === 'miss' ? 'Chưa nộp / thiếu' : c.st === 'off' ? (c.k === 'tiktok' ? 'Được miễn' : 'ST khác') : 'Chưa tới hạn') + '">' + CELL[c.st] + '</button></td>').join('') + '</tr>').join('')
       : '<tr><td colspan="5" class="sm-none">🎉 Không ai có vấn đề.</td></tr>') +
     (off.length ? '<tr class="sm-off"><td colspan="5">😴 Nghỉ: ' + off.map(esc).join(' · ') + '</td></tr>' : '') + '</tbody></table>' +
     '<div class="sm-lg"><span><b class="ok">✓</b> đúng hạn</span><span><b class="late">⏰</b> trễ</span><span><b class="miss">✗</b> quá hạn chưa nộp</span><span><b>·</b> chưa tới hạn</span><span>🏬 ST khác</span><span>Chạm ô → xem ảnh</span></div></div>';

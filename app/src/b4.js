@@ -1,6 +1,6 @@
 // Bản 4 (20/12, kế hoạch app/KE_HOACH_4.md): nhắc 3 bậc, tự ghi vi phạm, chuyên cần, ghi nhận NV, việc định kỳ,
 // kiểm quỹ theo ca, cảnh báo script CVQL im, báo cáo QL (07:30, cuối ngày, tuần, tháng — chỉ gửi khi người nhận trong ca).
-import { Ctx, nowInfo_, toMin_, addDays_, isoDow_, TASK_KEYS, str } from './gas/core.js';
+import { Ctx, nowInfo_, toMin_, addDays_, isoDow_, TASK_KEYS, mienViec_, str } from './gas/core.js';
 import { getConfig_, readPosts_, daysRecs_, computeAlerts_, vpRows_, chuaMo_ } from './gas/staff.js';
 import { rosterRange, rosterDay } from './roster.js';
 import { maMap } from './dash.js';
@@ -106,7 +106,7 @@ export function b4Routes(H) {
         cfg.staff.forEach(n => {
           const r = recs[n] || {}; if (r.nghi || r.mo) return;
           TASK_KEYS.forEach(k => {
-            if (r.stk && k === 'vesinh') return;
+            if (mienViec_(r, k)) return;
             const dl = toMin_(cfg.tasks[k].deadline); if (d === t.date && nm < dl) return;
             const x = r[k], s = S[n]; s.need++;
             if (!x) s.miss++;
@@ -279,7 +279,7 @@ export function b4Routes(H) {
     const G = new Ctx(env), cfg = await getConfig_(G);
     let recs = null;
     const R = async () => { if (!recs) recs = (await daysRecs_(G, cfg, t.date, t.date, await readPosts_(G)))[t.date]; return recs; };
-    const working = (r, k) => cfg.staff.filter(n => { const x = r[n] || {}; return !x.nghi && !x.mo && !(x.stk && k === 'vesinh'); });
+    const working = (r, k) => cfg.staff.filter(n => { const x = r[n] || {}; return !x.nghi && !x.mo && !mienViec_(x, k); });
     // 1. Nhắc 3 bậc (bậc 2 = báo trễ lúc hạn của auto.js gửi Leader + QL)
     if (c.nhac) for (const k of TASK_KEYS) {
       const dl = toMin_(cfg.tasks[k].deadline), op = toMin_(cfg.tasks[k].open);
@@ -418,7 +418,7 @@ export function b4Routes(H) {
     const G = new Ctx(env), r = (await daysRecs_(G, cfg, t.date, t.date, await readPosts_(G)))[t.date], L = [];
     const al = computeAlerts_(cfg, r, 1440).late;
     let need = 0, ok = 0;
-    cfg.staff.forEach(n => { const x = r[n] || {}; if (x.nghi || x.mo) return; TASK_KEYS.forEach(k => { if (x.stk && k === 'vesinh') return; need++; const y = x[k]; if (y && toMin_(y.time) < toMin_(cfg.tasks[k].deadline) && !(y.missing && y.missing.length)) ok++; }); });
+    cfg.staff.forEach(n => { const x = r[n] || {}; if (x.nghi || x.mo) return; TASK_KEYS.forEach(k => { if (mienViec_(x, k)) return; need++; const y = x[k]; if (y && toMin_(y.time) < toMin_(cfg.tasks[k].deadline) && !(y.missing && y.missing.length)) ok++; }); });
     if (need) L.push('Việc đúng hạn ' + ok + '/' + need);
     al.forEach(l => L.push(TNAME[l.key] + ' trễ: ' + l.names.map(x => short(x.name)).join(', ')));
     dk.forEach(x => { const m = x.people.filter(p => !p.done); if (m.length || trongNhom(x)) L.push(x.name + (x.who === 'mot' ? ' chưa ai báo cáo: ' : ' chưa xong: ') + (m.map(p => gon(p.n)).join(', ') || 'không có bạn nào trong nhóm đi làm')); });

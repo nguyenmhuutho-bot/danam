@@ -1,7 +1,7 @@
 // Phần nhân viên: chuyển từ Mã.gs (getState, uploadImage, submitTask, submitLink, resetTask, setOff, getSummary) + ADMIN 1.
 import {
   APP_TITLE, KEEP_DAYS, CLEAN_MAX_IMAGES, SHARE_MAX_IMAGES, MAX_IMAGE_BYTES, TASK_KEYS, PHOTO_TASKS, SHIFT_KEYS,
-  POST_HIDE_MIN, DEFAULT_TASKS, STK_FREE_, fail, nowInfo_, toMin_, dateLabel_, uuid8, str, addDays_
+  POST_HIDE_MIN, DEFAULT_TASKS, mienViec_, fail, nowInfo_, toMin_, dateLabel_, uuid8, str, addDays_
 } from './core.js';
 import * as drive from '../google.js';
 import { rosterDay, rosterRange } from '../roster.js';
@@ -66,7 +66,8 @@ export async function readDay_(G, date) {
  * 📅 Lịch làm việc → việc hằng ngày: OFF theo lịch = miễn hết (nghi.lich), PG làm ST khác = chỉ miễn vệ sinh (stk).
  * OFF theo lịch mà vẫn nộp việc (đi làm thật) thì không coi là nghỉ.
  */
-export function applyRoster_(recs, day) {
+export function applyRoster_(recs, day, mien) {
+  Object.keys(mien || {}).forEach(n => { (recs[n] = recs[n] || {}).mien = mien[n]; });
   Object.keys(day || {}).forEach(n => {
     const x = day[n], r = recs[n] = recs[n] || {};
     if (x.c === 'OFF' && !r.nghi && !TASK_KEYS.some(k => r[k])) r.nghi = { time: '', lich: 1 };
@@ -78,7 +79,7 @@ export async function readDayR_(G, date) {
   const recs = await readDay_(G, date);
   let day = {};
   try { day = await rosterDay(G.env, date); } catch (e) { console.warn('roster', e); }
-  return applyRoster_(recs, day);
+  return applyRoster_(recs, day, await G.jsonProp('MIEN', {}));
 }
 /** Xoá bản ghi (date,name,task); trả về fileId của bản bị xoá. */
 async function deleteRecord_(G, date, name, task) {
@@ -150,7 +151,7 @@ export function computeAlerts_(cfg, recs, nowMin) {
     cfg.staff.forEach(n => {
       const r = recs[n] || {};
       if (r.nghi || r.mo) return;
-      if (r.stk && STK_FREE_.indexOf(t.key) >= 0) return;
+      if (mienViec_(r, t.key)) return;
       const x = r[t.key];
       if (!x) { if (nowMin >= dl) names.push({ name: n, note: 'chưa nộp' }); }
       else if (x.missing && x.missing.length) { if (nowMin >= dl) names.push({ name: n, note: 'thiếu ' + x.missing.length + ' bài' }); }
@@ -308,7 +309,8 @@ export async function monthLate_(G, cfg, date, now, posts, keys) {
   });
   let ros = {};
   try { ros = await rosterRange(G.env, month + '-01', date < now.date ? date : now.date); } catch (e) { console.warn('roster', e); }
-  Object.keys(byDay).forEach(day => annotate_(cfg, applyRoster_(byDay[day], ros[day]), posts, day));
+  const mien = await G.jsonProp('MIEN', {});
+  Object.keys(byDay).forEach(day => annotate_(cfg, applyRoster_(byDay[day], ros[day], mien), posts, day));
   const counts = {};
   cfg.staff.forEach(n => { counts[n] = 0; });
   Object.keys(byDay).forEach(day => {
@@ -334,7 +336,8 @@ export async function daysRecs_(G, cfg, from, to, posts) {
   });
   let ros = {};
   try { ros = await rosterRange(G.env, from, to); } catch (e) { console.warn('roster', e); }
-  Object.keys(byDay).forEach(day => annotate_(cfg, applyRoster_(byDay[day], ros[day]), posts, day));
+  const mien = await G.jsonProp('MIEN', {});
+  Object.keys(byDay).forEach(day => annotate_(cfg, applyRoster_(byDay[day], ros[day], mien), posts, day));
   return byDay;
 }
 

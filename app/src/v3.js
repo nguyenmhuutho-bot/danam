@@ -1,7 +1,7 @@
 // Bản 3.0: Thông báo (Đã xem / Hoàn tất, khẩn, hẹn giờ, mẫu tin, gửi theo ca), Giao việc, Góp ý, Ca làm việc, chuỗi ngày.
 import { lapGhi } from './lap.js';
 import { gomInbox } from './gomtin.js';
-import { Ctx, nowInfo_, addDays_, noAccent, TASK_KEYS } from './gas/core.js';
+import { Ctx, nowInfo_, addDays_, noAccent, TASK_KEYS, mienViec_ } from './gas/core.js';
 import { getConfig_, chuaMo_ } from './gas/staff.js';
 import { tgSend_, lineSend_ } from './gas/auto.js';
 import * as google from './google.js';
@@ -149,16 +149,17 @@ export function v3Routes(H) {
     let ros = {};
     try { ros = await rosterRange(env, from, addDays_(t.date, -1)); } catch (e) { console.warn('roster', e); }
     const out = {};
+    const mien = await G.jsonProp('MIEN', {});
     cfg.staff.forEach(n => {
       let s = 0;
       for (let i = 1; i <= 40; i++) {
         const d = addDays_(t.date, -i), set = (by[n] || {})[d], ro = (ros[d] || {})[n];
         if (set && set.has('nghi')) continue;           // ngày nghỉ: không tính, không đứt
         if (ro && ro.c === 'OFF' && !(set && TASK_KEYS.some(k => set.has(k)))) continue;   // OFF theo lịch
-        if (ro && ro.c === 'ST' && set && TASK_KEYS.every(k => k === 'vesinh' || set.has(k))) { s++; continue; }   // ST khác: không cần vệ sinh
+        const mr = { stk: ro && ro.c === 'ST', mien: mien[n] };   // ST khác: không cần vệ sinh; miễn riêng (props MIEN)
         if (chuaMo_(d)) break;
         if (!set) { if (i <= 1) continue; break; }       // hôm qua chưa có dữ liệu: bỏ qua 1 ngày
-        if (TASK_KEYS.every(k => set.has(k))) s++;
+        if (TASK_KEYS.every(k => set.has(k) || mienViec_(mr, k))) s++;
         else break;
       }
       if (s) out[n] = s;

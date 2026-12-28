@@ -1,7 +1,7 @@
 // Bot LINE · lệnh xem số kiểu thẻ mới. Mỗi mục trong XEM trả {the: nội dung thẻ, ai: [tên cần tag], nd: việc cần làm (để nhắc / đòi giải trình), loi: {tên: dòng riêng}, kind, url} hoặc {t: câu chữ}.
 // Số liệu luôn lấy từ app (X.goi gọi thẳng API trong app). KHÔNG đưa tên, SĐT khách vào nhóm.
 import { choSql, TEN_CHO } from '../chatcho.js';
-import { addDays_, toMin_ } from '../gas/core.js';
+import { addDays_, toMin_, mienViec_ } from '../gas/core.js';
 import { getConfig_, readPosts_, daysRecs_, computeAlerts_ } from '../gas/staff.js';
 import { vsMap_, hinhMa } from '../gas/vesinh.js';
 import { rosterDay, rosterRange, pickGroup, caNow } from '../roster.js';
@@ -115,7 +115,7 @@ async function viecNo(X, n) {
 async function treViec(X) {
   const G = X.G, cfg = await getConfig_(G), day = X.now.date, recs = (await daysRecs_(G, cfg, day, day, await readPosts_(G)))[day], al = computeAlerts_(cfg, recs, X.now.min);
   const tre = al.late.map(l => ({ k: l.key, l: cfg.tasks[l.key].label, dl: l.deadline, ds: l.names.filter(x => !/^nộp/.test(x.note)) })).filter(l => l.ds.length);
-  const tiep = ['sang', 'chieu', 'vesinh', 'tiktok'].filter(k => toMin_(cfg.tasks[k].deadline) > X.now.min).map(k => { const w = cfg.staff.filter(n => !(recs[n] && (recs[n].nghi || k === 'vesinh' && recs[n].stk))), c = w.filter(n => !(recs[n] && recs[n][k] && !((recs[n][k].missing || []).length))); return { k, l: cfg.tasks[k].label, dl: cfg.tasks[k].deadline, n: w.length, chua: c }; });
+  const tiep = ['sang', 'chieu', 'vesinh', 'tiktok'].filter(k => toMin_(cfg.tasks[k].deadline) > X.now.min).map(k => { const w = cfg.staff.filter(n => !(recs[n] && (recs[n].nghi || mienViec_(recs[n], k)))), c = w.filter(n => !(recs[n] && recs[n][k] && !((recs[n][k].missing || []).length))); return { k, l: cfg.tasks[k].label, dl: cfg.tasks[k].deadline, n: w.length, chua: c }; });
   return { tre, tiep };
 }
 const cho = async env => (await all(env, "SELECT week,name,day FROM llv_busy WHERE st=0 AND day IS NOT NULL AND day>=? ORDER BY day", new Date(Date.now() + 252e5).toISOString().slice(0, 10)));

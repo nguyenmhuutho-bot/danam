@@ -413,7 +413,7 @@ html[data-theme=dark] .u062-bg::before{background-image:radial-gradient(rgba(255
           try {
             const st = (await (await fetch('/api/rpc', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + j.token }, body: JSON.stringify({ fn: 'getState', args: [] }) })).json()).r;
             const rec = (st && st.records[m.name]) || {};
-            const left = rec.nghi ? 0 : ['sang', 'chieu', 'vesinh', 'tiktok'].filter(k => !rec[k]).length;
+            const left = rec.nghi ? 0 : ['sang', 'chieu', 'vesinh', 'tiktok'].filter(k => !rec[k] && (rec.mien || []).indexOf(k) < 0).length;
             hi.querySelector('.u062-n').textContent = rec.nghi ? 'Hôm nay bạn nghỉ' : left ? 'Hôm nay còn ' + left + ' việc' : 'Hôm nay đã xong hết việc 🎉';
           } catch (e2) {}
         } else hi.querySelector('.u062-n').textContent = m.ql ? 'Chúc bạn một ngày tốt lành' : 'Chúc anh một ngày tốt lành';
