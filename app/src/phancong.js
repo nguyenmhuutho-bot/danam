@@ -190,19 +190,19 @@ export function pcRoutes(H) {
     if (t.min < 7 * 60) return;
     let sent = await kvGet(env, 'pc_sent'); if (!sent || sent.date !== t.date) sent = { date: t.date, keys: [] };
     const once = async (k, fn) => { if (sent.keys.indexOf(k) >= 0) return; sent.keys.push(k); await kvSet(env, 'pc_sent', sent); await fn(); };
-    const push = (x, title, body, nay) => notify(env, { kind: 'lich', title, body, url: '/#chotca=' + BANG[x.k], admin: false, staff: [x.n], force: true, lap: nay ? 'cca:' + BANG[x.k] + ':' + t.date : '', moi: 1 });
+    const push = (x, title, body, nay, g) => notify(env, { kind: 'lich', gom: g, title, body, url: '/#chotca=' + BANG[x.k], admin: false, staff: [x.n], force: true, lap: nay ? 'cca:' + BANG[x.k] + ':' + t.date : '', moi: 1 });
     if (t.min <= 10 * 60) await once('am', async () => {
       const L = (await teamToday(env, t.date)).items;
       for (const x of L) {
-        if (x.k === 'mxh') await push(x, 'Hôm nay bạn là Leader ngày', 'Xử lý mail BCNB, trả lời hết khách Facebook, Zalo, truyền thông MXH. Tick và gửi ở Cuối ca trước ' + x.dl + '.', true);
-        else await push(x, 'Hôm nay bạn là Leader hình ảnh', 'Chụp 5 khu siêu thị, nhắc chỗ sai 8NTTT, xem ảnh team nộp đã đạt chưa. Gửi ở Cuối ca trước ' + x.dl + (x.alone ? ', hôm nay bạn làm 1 mình.' : x.partner ? ', làm chung với ' + x.partner + '.' : '.'), true);
+        if (x.k === 'mxh') await push(x, 'Hôm nay bạn là Leader ngày', 'Xử lý mail BCNB, trả lời hết khách Facebook, Zalo, truyền thông MXH. Tick và gửi ở Cuối ca trước ' + x.dl + '.', true, { k: 'dau', t: 'Leader ngày', h: x.dl });
+        else await push(x, 'Hôm nay bạn là Leader hình ảnh', 'Chụp 5 khu siêu thị, nhắc chỗ sai 8NTTT, xem ảnh team nộp đã đạt chưa. Gửi ở Cuối ca trước ' + x.dl + (x.alone ? ', hôm nay bạn làm 1 mình.' : x.partner ? ', làm chung với ' + x.partner + '.' : '.'), true, { k: 'dau', t: 'Leader hình ảnh', h: x.dl });
       }
     });
     if (t.min >= 20 * 60 && t.min <= 22 * 60) await once('tmr', async () => {
       const d2 = addDays_(t.date, 1); if (chuaMo_(d2)) return;
       for (const x of await dutiesOn(env, d2)) {
-        if (x.k === 'mxh') await push(x, 'Ngày mai bạn là Leader ngày', 'Ngày ' + dm(d2) + ' bạn trực BCNB - MXH cả ngày, gửi báo cáo ở Cuối ca.');
-        else if (mondayOf(d2) === d2) await push(x, 'Tuần sau bạn là Leader hình ảnh', 'Mỗi ngày đi làm tuần ' + dm(d2) + ' – ' + dm(addDays_(d2, 6)) + ': chụp 5 khu siêu thị, kiểm tra 8NTTT, gửi báo cáo ở Cuối ca.');
+        if (x.k === 'mxh') await push(x, 'Ngày mai bạn là Leader ngày', 'Ngày ' + dm(d2) + ' bạn trực BCNB - MXH cả ngày, gửi báo cáo ở Cuối ca.', false, { k: 'mai', t: 'trực Leader ngày' });
+        else if (mondayOf(d2) === d2) await push(x, 'Tuần sau bạn là Leader hình ảnh', 'Mỗi ngày đi làm tuần ' + dm(d2) + ' – ' + dm(addDays_(d2, 6)) + ': chụp 5 khu siêu thị, kiểm tra 8NTTT, gửi báo cáo ở Cuối ca.', false, { k: 'mai', t: 'Leader hình ảnh cả tuần' });
       }
     });
   }

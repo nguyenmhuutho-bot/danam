@@ -172,7 +172,7 @@ export function v3Routes(H) {
     /** Hộp thư: tin 30 ngày + trạng thái của tôi; người gửi / ADMIN có số ✓ / 👁 */
     'GET /api/inbox': async (env, req) => {
       const s = await session(env, req), v = visibleSql(s), who = whoOf(s);
-      const items = (await env.DB.prepare('SELECT n.id,n.at,n.kind,n.title,n.body,n.url,n.urgent,n.img,n.sender,n.due,n.need_img,n.closed,n.to_staff, st.seen, st.done, st.files FROM notifs n ' +
+      const items = (await env.DB.prepare('SELECT n.id,n.at,n.kind,n.title,n.body,n.url,n.urgent,n.img,n.sender,n.due,n.need_img,n.closed,n.to_staff,n.lap,n.im, st.seen, st.done, st.files FROM notifs n ' +
         'LEFT JOIN nstat st ON st.nid=n.id AND st.who=? WHERE n.at>? AND ' + v.where.replace(/to_/g, 'n.to_') + ' ORDER BY n.id DESC LIMIT 300')
         .bind(who, now() - 30 * DAY, ...v.args).all()).results || [];
       // tin do tôi gửi (Leader) cũng hiện dù không nằm trong danh sách nhận
@@ -204,6 +204,11 @@ export function v3Routes(H) {
       const ids = (Array.isArray(b.ids) ? b.ids : []).map(Number).filter(x => x > 0).slice(0, 300);
       if (ids.length) await env.DB.batch(ids.map(id => env.DB.prepare('INSERT INTO nstat(nid,who,seen) VALUES(?,?,?) ON CONFLICT(nid,who) DO UPDATE SET seen=COALESCE(nstat.seen,excluded.seen)').bind(id, who, t)));
       return { ok: true, unread: await H.unreadOf(env, s) };
+    },
+    /** NV vuốt 1 việc trong Cần làm: thôi nhắc việc đó {lap, undo?:1} */
+    'POST /api/nlap': async (env, req) => {
+      const s = await session(env, req), b = await body(req), l = String(b.lap || ''); if (s.role === 'admin' || l.indexOf('|') >= 0 || !/^(cv|dk|cca|kk|snv|bg|pbh|jc|pgs|tr|phep):.{1,80}$/.test(l)) fail(400, 'Không rõ việc.');
+      await lapGhi(env.DB, l, s.name, b.undo); return { ok: true };
     },
     /** {id, seen?:1, done?:1, undo?:1, img?:dataURL} */
     'POST /api/nstat': async (env, req) => {

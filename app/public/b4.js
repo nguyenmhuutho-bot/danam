@@ -431,14 +431,14 @@
       s.body.innerHTML = '<div class="a3c">' + L.map(x => '<div class="b4sw" style="border-top:0"><span><b>' + x[1] + '</b><small>' + x[2] + '</small></span><input type="checkbox" data-c="' + x[0] + '"' + (C.cfg[x[0]] ? ' checked' : '') + '></div>').join('') + '</div>' +
         '<div class="a3c b4f"><b>Tên Quản lý trên lịch</b><div class="b4mu">Báo cáo chỉ gửi khi Quản lý / Trưởng ca đang trong ca; ngoài ca giữ lại tới ca sau. Để trống = gửi Quản lý luôn.</div>' +
         '<select class="a3-sel" id="cfQl" style="margin-top:8px"><option value="">(Gửi luôn, không theo ca)</option>' + C.staff.map(n => '<option' + (C.cfg.ql === n ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select>' +
-        '<label class="lb">Báo khẩn khi sau đóng cửa NV giữ trên (triệu)</label><input class="a3-in" id="cfBig" inputmode="numeric" value="' + Math.round(C.cfg.bigCash / 1e6) + '">' +
+        '' +
         '<button class="a3-btn" id="cfSave">Lưu</button></div>' +
         '<div class="a3c"><b>Gửi thử báo cáo ngay</b><div class="b4mu">' + (C.hold ? C.hold + ' tin đang chờ người nhận vào ca' : 'Không có tin đang chờ') + '</div><div class="a3-chips" style="margin-top:8px">' +
         [['sang', 'Sáng'], ['toi', 'Cuối ngày'], ['tuan', 'Tuần'], ['thang', 'Tháng']].map(x => '<button class="a3-chip" data-t="' + x[0] + '">' + x[1] + '</button>').join('') + '</div></div>';
     };
     s.body.addEventListener('change', async e => { const c = e.target.dataset && e.target.dataset.c; if (!c) return; try { C.cfg = (await J('/api/b4/cfg', { [c]: e.target.checked })).cfg; toast('Đã lưu'); } catch (er) { toast(er.message, 'err'); } });
     s.body.addEventListener('click', async e => {
-      if (e.target.closest('#cfSave')) { try { C.cfg = (await J('/api/b4/cfg', { ql: s.body.querySelector('#cfQl').value, bigCash: +s.body.querySelector('#cfBig').value * 1e6 })).cfg; toast('Đã lưu'); } catch (er) { toast(er.message, 'err'); } }
+      if (e.target.closest('#cfSave')) { try { C.cfg = (await J('/api/b4/cfg', { ql: s.body.querySelector('#cfQl').value })).cfg; toast('Đã lưu'); } catch (er) { toast(er.message, 'err'); } }
       const t = e.target.closest('[data-t]'); if (t) { try { await J('/api/b4/test', { k: t.dataset.t }); toast('Đã gửi (hoặc giữ chờ vào ca)'); } catch (er) { toast(er.message, 'err'); } }
     });
     J('/api/b4/cfg').then(r => { C = r; draw(); }).catch(e => { s.body.innerHTML = '<div class="b4e">' + esc(e.message) + '</div>'; });

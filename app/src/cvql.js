@@ -5,6 +5,7 @@
 import { maMap } from './dash.js';
 import { rosterDay, rosterCodes, caNow } from './roster.js';
 import { nowInfo_ } from './gas/core.js';
+import { giuQuy, QUY_TOI } from './b4.js';
 import { chamCong } from './chamcong.js';
 import { mayChay, VO_VER } from './maychay.js';
 
@@ -36,7 +37,14 @@ export function cvqlRoutes(H) {
     if (now() - ((await kvGet(env, 'cvql_seen')) || 0) > 50000) await kvSet(env, 'cvql_seen', now());   // máy hỏi 5 giây/lần: đừng ghi mỗi lượt
     return body(req);
   }
-  const toAdmin = (env, title, b, url) => notify(env, { kind: 'cvql', title: clip(title, 200), body: clip(b, 3000), url: url || '/#cvql', admin: true, staff: false });
+  const toAdmin = (env, title, b, url, im) => notify(env, { im, kind: 'cvql', title: clip(title, 200), body: clip(b, 3000), url: url || '/#cvql', admin: true, staff: false });
+  /** Lượt quét không có đơn mới: 1 = đừng reo. Còn dưới 1 giờ tới giờ giao thì reo thêm 1 lần */
+  async function donCu(env, t) {
+    const ma = [...new Set(t.match(/\d{5}SO\d{8,}/g) || [])], d = nowInfo_(), cu = (await kvGet(env, 'cvql_bao')) || {}, S = cu.d === d.date ? cu : { d: d.date, m: {} }; if (!ma.length) return 0;
+    let reo = 0;
+    t.split('\n').forEach(l => { const m = /\d{5}SO\d{8,}/.exec(l); if (!m) return; const g = /\b(\d{1,2}):(\d{2})\b/.exec(l), gap = g && +g[1] * 60 + +g[2] - d.min <= 60 ? 2 : 1; if ((S.m[m[0]] || 0) < gap) { S.m[m[0]] = gap; reo = 1; } });
+    if (reo) await kvSet(env, 'cvql_bao', S); return reo ? 0 : 1;
+  }
   const toStaff = (env, names, title, b, url) => names.length ? notify(env, { kind: 'cvql', title, body: b, url: url || '/#tb', admin: false, staff: names, force: true }) : null;
   /** mã NV → tên tài khoản app (theo lịch MWG / Dashboard › Target NV) */
   const nameOf = async env => { const m = await maMap(env, staffNames, kvGet); return code => m[String(code || '').replace(/\D/g, '')] || ''; };
@@ -103,22 +111,24 @@ export function cvqlRoutes(H) {
         if (rest.length) {
           const bad = rest.filter(x => !x.ok);
           const title = bad.length ? 'CVQL lỗi: ' + bad.map(x => x.t).join(' · ') : 'CVQL xong: ' + rest.map(x => x.t).join(' · ');
-          await toAdmin(env, title, bad.length ? rest.filter(x => x.ok).map(x => x.t).join('\n') : '', '/#tb');
+          await toAdmin(env, title, bad.length ? rest.filter(x => x.ok).map(x => x.t).join('\n') : '', '/#tb', bad.length ? 0 : 1);
           return { ok: true };
         }
       }
+      // Đơn chưa gán: chỉ reo khi có đơn mới hoặc còn dưới 1 giờ tới giờ giao; quét lại vẫn đơn cũ thì nằm trong app
+      const im = b.type === 'unassigned' ? await donCu(env, t) : 0;
       // Đơn chưa gán: lấy danh sách script vừa gửi (/don) để tóm tắt
       if (b.type === 'unassigned') {
         const D = await kvGet(env, 'cvql_don'), L = D && now() - D.at < 5 * 60000 ? D.list : null;
         if (L && L.length) {
           const g = L.slice().sort((a, c) => (a.gio || '99').localeCompare(c.gio || '99'));
           const ds = g.slice(0, 4).map(o => (o.gio || '--:--') + ' ' + (phuong(o.addr) || o.code) + (o.nvb ? ' · NVBH ' + o.nvb : '')).join('\n') + (g.length > 4 ? '\n+' + (g.length - 4) + ' đơn' : '');
-          await toAdmin(env, (/NHẮC/i.test(head) ? 'Nhắc chốt: ' : '') + L.length + ' đơn chưa gán', ds, '/#cvql');
+          await toAdmin(env, (/NHẮC/i.test(head) ? 'Nhắc chốt: ' : '') + L.length + ' đơn chưa gán', ds, '/#cvql', im);
           return { ok: true };
         }
       }
-      const title = head, body = lines.join('\n').trim();
-      await toAdmin(env, title, body, b.type === 'unassigned' ? '/#cvql' : '/#tb');
+      const title = b.type === 'unassigned' ? head.replace(/^.*?(\d+) đơn chưa gán.*$/, '$1 đơn chưa gán') : head, body = lines.join('\n').trim();
+      await toAdmin(env, title, body, b.type === 'unassigned' ? '/#cvql' : '/#tb', im || (/^Tổng kết/i.test(head) ? 1 : 0));
       return { ok: true };
     },
     /** Danh sách đơn chưa gán (đánh số) + NV đang ca của lần quét gần nhất */
@@ -169,12 +179,12 @@ export function cvqlRoutes(H) {
       for (const code of Object.keys(per)) {
         const n = nm(code); if (!n) continue;
         const ds = per[code].map(x => { const o = info[x.code] || {}; return (o.gio || '--:--') + ' ' + (phuong(o.addr) || x.code); });
-        await toStaff(env, [n], 'Bạn có ' + ds.length + ' đơn giao', ds.sort().join('\n'));
+        await toStaff(env, [n], ds.length === 1 && /^\d/.test(ds[0]) ? 'Đơn giao ' + ds[0].slice(0, 5) : 'Bạn có ' + ds.length + ' đơn giao', ds.length === 1 && /^\d/.test(ds[0]) ? ds[0].slice(6) : ds.sort().join('\n'));
       }
       const tn = c => nm(c) || ten((ok.find(x => x.staff === c) || {}).name) || c, ks = Object.keys(per);
       if (ok.length) await toAdmin(env, 'Đã gán ' + ok.length + ' đơn' + (ks.length === 1 ? ' cho ' + tn(ks[0]) : ''),
         (ks.length > 1 ? ks.map(c => tn(c) + ' ' + per[c].length).join(' · ') : '') +
-        (ks.some(c => !nm(c)) ? (ks.length > 1 ? '\n' : '') + 'Chưa có tài khoản app: ' + ks.filter(c => !nm(c)).map(tn).join(', ') : ''));
+        (ks.some(c => !nm(c)) ? (ks.length > 1 ? '\n' : '') + 'Chưa có tài khoản app: ' + ks.filter(c => !nm(c)).map(tn).join(', ') : ''), '', 1);
       if (bad.length) await toAdmin(env, 'Gán lỗi ' + bad.length + ' đơn', bad.map(x => x.code + ': ' + x.err).join('\n'));
       return { ok: true };
     },
@@ -183,25 +193,33 @@ export function cvqlRoutes(H) {
       const b = await script(env, req), nm = await nameOf(env);
       const hs = (Array.isArray(b.holders) ? b.holders : []).slice(0, 100);
       const miss = [], auto = now() - ((await kvGet(env, 'b4_quy_last')) || 0) < 15 * 60000;   // lượt kiểm quỹ tự động theo ca (b4.js)
-      let day = null, tm = 0;
+      let day = null, tm = 0; const cuT = Object.fromEntries((((await kvGet(env, 'cvql_tien')) || {}).holders || []).filter(h => h.app).map(h => [h.app, h]));
       if (auto) { const t = nowInfo_(); day = await rosterDay(env, t.date); tm = t.min; }
       const ended = n => !day || !day[n] || !day[n].ranges.length || Math.max(...day[n].ranges.map(x => x[1])) <= tm + 15;   // sắp hết ca trong 15 phút (kiểm 14:45, 21:45) cũng nhắc nộp trước khi về
+      hs.forEach(h => { const m = /^\s*(\d{3,10})\s*[-–:]/.exec(String(h.name || '')); h.app = nm(String(h.code || '').trim() || (m && m[1])); });
+      // Từ 21:00: thu ngân gom tiền cả nhóm giữ là đúng, không nhắc bạn đó; các bạn khác nộp về bạn đó
+      const giu = nowInfo_().min >= QUY_TOI ? giuQuy(hs, (((await kvGet(env, 'cca_cfg')) || {}).nguoi || {}).tn, day || await rosterDay(env, nowInfo_().date)) : '';
       for (const h of hs) {
         // Bảng kiểm quỹ không có cột mã riêng: mã nằm đầu tên "11248 - Nguyễn Thị Bích Nhung"
         const m = /^\s*(\d{3,10})\s*[-–:]\s*(.*)$/.exec(String(h.name || ''));
         if (!String(h.code || '').trim() && m) { h.code = m[1]; h.name = m[2]; }
         h.app = nm(h.code);
         if (!h.app) { miss.push(ten(h.name)); continue; }
-        if (!ended(h.app)) continue;
-        const r = await toStaff(env, [h.app], 'Bạn đang giữ ' + tien(h.amt), 'Nộp về siêu thị trước khi về');
-        if (r && r.id) h.nid = r.id;
+        if (h.app === giu || !ended(h.app)) continue;
+        const c = cuT[h.app]; if (c && c.nid && now() - (c.nat || 0) < 40 * 60000) { h.nid = c.nid; h.nat = c.nat; continue; }   // vừa nhắc chưa tới 40 phút: không reo thêm
+        const r = await notify(env, { kind: 'quy', title: 'Đang giữ ' + tien(h.amt), body: 'Nộp về thu ngân' + (giu ? ' ' + giu : '') + ' trước khi về', url: '/#tb', admin: false, staff: [h.app], force: true, thay: 'Đang giữ ' });
+        if (r && r.id) { h.nid = r.id; h.nat = now(); }
+      }
+      {   // ai nộp hết rồi thì thẻ "Đang giữ" tự xong
+        const con = new Set(hs.map(h => h.app).filter(n => n !== giu)), Q = ((await env.DB.prepare("SELECT id,to_staff s FROM notifs WHERE at>? AND kind='quy' AND substr(title,1,9)='Đang giữ '").bind(now() - 864e5).all()).results || []).map(x => ({ i: x.id, n: x.s.slice(1, -1) })).filter(x => !con.has(x.n));
+        if (Q.length) await env.DB.prepare("INSERT INTO nstat(nid,who,seen,done) SELECT json_extract(value,'$.i'),json_extract(value,'$.n'),?1,?1 FROM json_each(?2) WHERE true ON CONFLICT(nid,who) DO UPDATE SET done=COALESCE(nstat.done,excluded.done)").bind(now(), JSON.stringify(Q)).run();
       }
       await kvSet(env, 'cvql_tien', { at: now(), holders: hs, total: +b.total || 0 });
       if (hs.length && !auto) {
         const g = hs.slice().sort((a, c) => (+c.amt || 0) - (+a.amt || 0)), tot = +b.total || hs.reduce((a, h) => a + (+h.amt || 0), 0);
         await toAdmin(env, hs.length + ' NV giữ ' + tien(tot),
           g.slice(0, 3).map(h => (h.app || ten(h.name)) + ' ' + tien(h.amt).replace(' tr', '')).join(' · ') + (g.length > 3 ? ' · +' + (g.length - 3) + ' người' : '') +
-          (miss.length ? '\nChưa có tài khoản app: ' + miss.join(', ') : ''), '/#quy');
+          (miss.length ? '\nChưa có tài khoản app: ' + miss.join(', ') : ''), '/#quy', Math.abs(nowInfo_().min - 1290) <= 15 || giu && hs.length === 1 ? 1 : 0);   // lượt cuối ngày 21:30: 21:45 còn kiểm lại, 22:05 có trong báo cáo
       }
       return { ok: true, miss };
     },

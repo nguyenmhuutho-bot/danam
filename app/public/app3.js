@@ -321,6 +321,18 @@ html[data-theme=dark] .ca-c.li-bad{background:#3F1212;color:#FCA5A5}
 .li-ol{margin:8px 0 10px;padding-left:20px;font-size:14px;line-height:1.5}
 .li-cf{padding:8px 0;border-top:1px solid var(--a-line)}.li-cfi{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.li-cfi .a3-in{margin:0}
 /* thông báo */
+/* 4.106: tab Thông báo của NV: Cần làm (danh sách việc + tin phải làm ngay) · Để biết */
+.tn6{background:var(--a-card);border-radius:20px;box-shadow:var(--a-sh);overflow:hidden;margin-bottom:16px}
+.tn6-r{display:flex;align-items:center;gap:11px;min-height:66px;padding:11px 12px;background:var(--a-card);color:var(--a-ink);transform:translateX(var(--x,0));transition:transform .25s var(--a-ease);touch-action:pan-y;cursor:pointer}.tn6-r.drag{transition:none}.tn6 .fx-sw{margin:0}.tn6 .fx-sw>.w,.tn6 .fx-sw .bg{border-radius:0;inset:0}.tn6 .fx-sw>.w{inset:auto}.fx-sw:not(.gone):not(:has(.drag)) .tn6-r{z-index:1}.tn6 .fx-sw:not(.gone):not(:has(.drag)) .bg{visibility:hidden}
+.tn6-r+.tn6-r,.fx-sw+.tn6-r,.tn6-r+.fx-sw,.fx-sw+.fx-sw{border-top:1px solid var(--a-line)}
+.tn6-r .ni{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:var(--kb);color:var(--kc)}.tn6-r .ni .ic{width:21px;height:21px}
+html[data-theme=dark] .tn6-r .ni{background:color-mix(in srgb,var(--kc) 24%,transparent);color:color-mix(in srgb,var(--kc) 55%,#fff)}
+.tn6-t{flex:1;min-width:0}.tn6-t b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:15px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}.tn6-t small{display:block;margin-top:2px;font-size:13px;line-height:1.35;color:var(--a-mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tn6-t p{margin:4px 0 0;font-size:13.5px;line-height:1.45;color:var(--a-ink2);white-space:pre-wrap;overflow-wrap:anywhere}
+.tn6-n{flex:none;min-height:44px;padding:0 14px;border-radius:13px;background:#0B1B3F;color:#fff;font-size:14px;font-weight:700;white-space:nowrap}html[data-theme=dark] .tn6-n{background:#F5C330;color:#0B1B3F}.tn6-n:active{transform:scale(.96)}
+.tn6-r.g{background:var(--a-rsoft)}.tn6-r.g small{color:var(--a-red);font-weight:600}.tn6-r.g .tn6-n{background:#E11D48;color:#fff}
+.tn6-r.x{cursor:default;min-height:56px}.tn6-r.x b{color:var(--a-mut);font-weight:600;text-decoration:line-through}
+.tn6-r.m .tn6-t b::after{content:"";display:inline-block;width:8px;height:8px;margin-left:7px;border-radius:50%;background:var(--a-blue);vertical-align:2px}
+.tn6-o{padding:12px 12px 0}.tn6-o .nt{margin:0 0 12px;padding-left:0;padding-right:0;opacity:1;animation:none;box-shadow:none!important;border:0!important;background:none!important}.tn6-g{margin:0 4px 8px;font-size:13.5px;font-weight:700;color:var(--a-mut)}
 .nt-day{display:flex;align-items:center;justify-content:space-between;min-height:24px;margin:14px 4px 8px;font-size:12.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--a-mut)}
 .nt-all{display:inline-flex;align-items:center;gap:5px;min-height:44px;margin:-10px 0;padding:0 4px 0 12px;font-size:13px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--a-ink)}.nt-all .ic{width:16px;height:16px}
 .a3-seg.sl button .dt{position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--a-or)}
@@ -2346,7 +2358,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   /** Chưa đọc với quản lý: việc đã xử lý xong, báo cáo cũ hơn 2 ngày thì thôi */
   const qlMoi = x => !x.seen && !x.mineOnly && !isMine(x) && !x.ok && !(qlGrp(x) === 'bc' && Date.now() - x.at > 2 * 864e5);
   function badge() {   // 4.12: QL chỉ đếm tin Khẩn + Cần làm chưa đọc
-    const n = isAdmin() ? qlGop().filter(x => qlMoi(x) && (qlGrp(x) === 'khan' || qlGrp(x) === 'xl')).length : IN.items.filter(x => !isDone(x) && !isLeaderMine(x)).length;
+    const n = isAdmin() ? qlGop().filter(x => qlMoi(x) && (qlGrp(x) === 'khan' || qlGrp(x) === 'xl')).length : nvViec().n + bietL().filter(x => !x.seen && !x.im).length;
     const b = $('bell58n'); if (b) { b.hidden = !n; b.textContent = n > 99 ? '99+' : n; }
     const urg = IN.items.some(x => conHot(x) && (isAdmin() ? !x.seen : !isDone(x)) && !isMine(x) && Date.now() - x.at < 864e5);
     const bb = b && b.closest('button'); if (bb) bb.toggleAttribute('data-urg', urg);
@@ -2389,14 +2401,92 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       '<div class="nm"><span>' + esc(when(x.at)) + '</span>' + (x.sender && x.sender !== '@admin' ? '<span>· ' + esc(x.sender) + '</span>' : '') +
       (urg ? '<span class="tag u">KHẨN</span>' : x.ok ? '<span class="tag g">Đã xử lý</span>' : '') + (due ? '<span class="tag d">Hạn ' + esc(x.due) + '</span>' : '') + (x.need_img ? '<span class="tag d">Cần ảnh</span>' : '') + (x.img && IN.open !== x.id ? '<span>' + ic('img', 'ic') + '</span>' : '') + mineDone + stat + (x.old ? '<button type="button" class="nt-old" data-a3="nold" data-id="' + x.id + '" aria-expanded="' + (IN.more === x.id) + '">' + (IN.more === x.id ? 'Ẩn tin cũ' : '+' + x.old.length + ' tin cũ') + '</button>' : '') + '</div>' +
       (x.old && IN.more === x.id ? '<div class="nt-ol">' + x.old.slice(0, 20).map(y => '<div><small>' + esc(when(y.at)) + '</small>' + esc(y.title) + '</div>').join('') + '</div>' : '') + (A ? ntNut(x) : '') +
-      (IN.open === x.id && !isAdmin() && !x.mineOnly ? '<div class="act">' + (x.done ? '<button class="a3-btn sec sm" data-a3="nundo" data-id="' + x.id + '">Bỏ hoàn tất</button>'
+      (IN.open === x.id && !isAdmin() && !x.mineOnly && nvLoai(x) !== 'biet' ? '<div class="act">' + (x.done ? '<button class="a3-btn sec sm" data-a3="nundo" data-id="' + x.id + '">Bỏ hoàn tất</button>'
         : '<button class="a3-btn" data-a3="ndone" data-id="' + x.id + '">' + (x.kind === 'cn' ? ic('cam') + 'Mở đơn, nộp bill' : ic(x.need_img ? 'cam' : 'check') + (x.need_img ? 'Chụp ảnh & Hoàn tất' : 'Hoàn tất')) + '</button>') + '</div>' : '') +
       (IN.open === x.id && isAdmin() && urg && !x.closed ? '<div class="act"><button class="a3-btn red sm" data-a3="nclose" data-id="' + x.id + '">Kết thúc tin khẩn</button></div>' : '') + '</div>';
+  }
+  /* ---------- 4.106: tab Thông báo của nhân viên ---------- */
+  const TIN_NHAC = ['nhac', 'sang', 'chieu', 'vesinh', 'summary', 'rem', 'pgs', 'cca'];
+  /** can = phải làm ngay (thành 1 dòng trong Cần làm) · nhac = lời nhắc của việc đã có sẵn trong danh sách Cần làm, không hiện lại · biet = để đọc · gui = Leader gửi đi · cu = hết tác dụng */
+  function nvLoai(x) {
+    if (isLeaderMine(x) || x.mineOnly) return 'gui';
+    const nay = vnDate(x.at) === vnDate();
+    if (gapUrl(x)) return x.closed || !nay ? 'cu' : 'can';
+    if (x.due && !x.closed && x.kind !== 'cn' && Date.now() - x.at < 14 * 864e5) return 'nhac';
+    if (x.kind === 'quy' || x.kind === 'cham' || x.kind === 'cvql' || /^capg:/.test(x.lap || '')) return nay ? 'can' : 'cu';
+    if (x.kind === 'cn') return 'nhac';
+    if (x.urgent && !x.closed && Date.now() - x.at < 864e5 || x.need_img && !x.closed) return 'can';
+    return x.lap || TIN_NHAC.indexOf(x.kind) >= 0 ? 'nhac' : 'biet';
+  }
+  /** Khoá thôi nhắc của 1 việc (cột lap của tin đã nhắc trong ngày), chưa nhắc lần nào thì không có */
+  function lapViec(k) {
+    const t = vnDate(), m = /^(dk|cca|kk|sn|bg)(.+)$/.exec(k), p = TK.indexOf(k) >= 0 ? 'cv:' + k + ':' + t : k === 'pgd' ? 'pgs:' + t : k === 'jc' ? 'jc:' + t : k === 'phep' || k === 'pbh' ? k + ':' : /^tr(0|1|g)$/.test(k) ? 'tr:' + t : m ? ({ sn: 'snv' }[m[1]] || m[1]) + ':' + m[2] : '';
+    if (!p) return ''; const L = IN.items.flatMap(x => String(x.lap || '').split('|'));
+    return L.find(l => l === p || l.indexOf(p.replace(/:?$/, ':')) === 0) || '';
+  }
+  const VK = { tiktok: 'tiktok', pgd: 'pgs', nt: 'bot', ckn: 'ck', kem: 'ck', sn: 'snv', qs: 'qst', phep: 'lich', tr: 'tr', td: 'tr', rs: 'rs' };
+  function vkOf(k) {
+    const g = TK.indexOf(k) >= 0 ? k : ['ckn', 'kem', 'pgd', 'phep', 'pbh', 'cca', 'nt', 'sn', 'qs', 'tr', 'td', 'rs', 'dk', 'cn', 'jc', 'ck', 'gn', 'kk', 'bg'].find(p => k.indexOf(p) === 0) || '';
+    return g === 'tiktok' ? ['ttb', '#0B1B3F', '#E6EAF2'] : g === 'vesinh' ? ['cam', '#0E9F8E', '#DDF7F2'] : g === 'rs' || g === 'tr' || g === 'td' ? [g === 'rs' ? 'rs' : 'tr', '#1F6FEB', '#E8F0FE'] : KIC[VK[g] || g] || ['clip', '#1F6FEB', '#E8F0FE'];
+  }
+  /** Chữ nút ngắn từ chữ nút lớn của trang Hôm nay */
+  const nutNgan = l => { l = String(l || ''); return l.length <= 9 ? l : /^Nộp ảnh/.test(l) ? 'Nộp ảnh' : /^Gửi link/.test(l) ? 'Gửi link' : /^Gửi/.test(l) ? 'Gửi' : /^Chụp/.test(l) ? 'Chụp ảnh' : /^Chốt/.test(l) ? 'Chốt số' : /^Chọn/.test(l) ? 'Chọn' : /^Gọi/.test(l) ? 'Gọi' : /^(Báo|Hoàn)/.test(l) ? 'Xong' : 'Mở'; };
+  function nvViec() {
+    let o = { tre: [], nay: [], xong: [], tai: true }; try { if (window.VIEC && hasS() && S.state) o = VIEC.gom(); } catch (e) { console.warn('viec', e); }
+    const N = IN.items.filter(x => nvLoai(x) === 'can'), can = N.filter(x => !x.done), gap = can.filter(gapUrl).map(x => (/#share=(\w+)/.exec(x.url) || [])[1]), bo = x => gap.indexOf(x.k) < 0;
+    return { can, tre: o.tre.filter(bo), nay: o.nay.filter(bo), xong: o.xong, xongN: N.filter(x => x.done && vnDate(x.done) === vnDate()), tai: o.tai, off: o.off, n: can.length + o.tre.filter(bo).length + o.nay.filter(x => bo(x) && !x.cho).length };
+  }
+  const tn6 = (kc, cl, at, t, s, nut, them) => '<div class="tn6-r ' + cl + '" ' + at + ' style="--kc:' + kc[1] + ';--kb:' + kc[2] + '"><span class="ni">' + ic(kc[0]) + '</span><div class="tn6-t"><b>' + esc(t) + '</b>' + (s ? '<small>' + esc(s) + '</small>' : '') + (them || '') + '</div>' + (nut || '') + '</div>';
+  function nvCanHtml() {
+    const o = nvViec(), hm = ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    const tin = x => {
+      const gap = gapUrl(x), lich = /^capg:/.test(x.lap || ''), mo = IN.open === x.id, d0 = String(x.body || '').split('\n')[0];
+      const nut = '<button type="button" class="tn6-n" data-a3="' + (gap || lich ? 'ngo' : 'ndone') + '" data-id="' + x.id + '">' + (gap ? 'Nộp ảnh' : lich ? 'Chọn ca' : x.need_img ? 'Chụp ảnh' : x.kind === 'quy' ? 'Đã nộp' : x.kind === 'cham' ? 'Đã chấm' : x.kind === 'cvql' ? 'Đã nhận' : 'Xong') + '</button>';
+      return tn6(gap ? ['alert', '#E11D48', '#FFE4E6'] : KIC[x.kind] || kcOf(x), x.kind === 'cvql' || lich ? '' : 'g', 'data-a3="nt" data-id="' + x.id + '" role="button" tabindex="0"', gap ? 'Bài gấp: ' + (d0 || 'share ngay') : x.title, mo ? '' : gap ? 'Share trước ' + x.due : d0, nut, mo && x.body ? '<p>' + esc(x.body) + '</p>' : '');
+    };
+    const viec = x => { const tre = x.tre, h = x.ca ? 'Trong hôm nay' : hm(x.ms), khac = vnDate(x.ms) !== vnDate();
+      return tn6(vkOf(x.k), tre ? 'g' : '', x.a + ' data-vk="' + esc(x.k) + '" role="button" tabindex="0"', x.t, tre ? 'Trễ hạn ' + (khac ? vnDate(x.ms).slice(8) + '/' + vnDate(x.ms).slice(5, 7) : h) : x.cho ? 'Mở lúc ' + x.cho + ', hạn ' + h : x.ca ? x.s || h : (x.bd ? 'Lúc ' : 'Hạn ') + h, x.cho ? '' : '<button type="button" class="tn6-n" ' + (x.b || x.a) + '>' + esc(nutNgan(x.l)) + '</button>'); };
+    const do_ = o.can.filter(x => x.kind !== 'cvql' && !/^capg:/.test(x.lap || '')), kh = o.can.filter(x => do_.indexOf(x) < 0), G = do_.map(tin).concat(o.tre.map(viec)), H = kh.map(tin).concat(o.nay.map(viec)), X = o.xong.map(x => [x.t, x.xong]).concat(o.xongN.map(x => [x.title, hm(x.done)]));
+    if (o.tai && window.B4 && !IN.b4) { IN.b4 = 1; B4.load(); }
+    return (G.length ? '<div class="tn6">' + G.join('') + '</div>' : '') + (H.length ? '<div class="tn6-g">Hôm nay</div><div class="tn6">' + H.join('') + '</div>' : '') + (o.tai ? '<div class="sk" style="height:66px"></div>' : '') +
+      (!G.length && !H.length && !o.tai ? '<div class="a3-empty">' + ic('check') + (o.off ? 'Hôm nay bạn nghỉ, không có việc nào.' : X.length ? 'Xong hết việc hôm nay. Tuyệt vời!' : 'Chưa có việc nào cần làm.') + '</div>' : '') +
+      (X.length ? '<div class="tn6-g">Đã xong hôm nay · ' + X.length + '</div><div class="tn6">' + X.map(x => tn6(['check', '#16A34A', '#DCFCE7'], 'x', '', x[0], /^\d/.test(x[1]) ? 'Xong ' + x[1] : '')).join('') + '</div>' : '');
+  }
+  const bietL = () => { let mai = 0; return IN.items.filter(x => nvLoai(x) === 'biet' && !(x.title === 'Ngày mai của bạn' && (vnDate(x.at) !== vnDate() || mai++))); };
+  function nvBietHtml(L) {
+    const d0 = new Date(); d0.setHours(0, 0, 0, 0); const t0 = d0.getTime(); let cur = '', h = '';
+    L.slice(0, 80).forEach((x, i) => {
+      const g = x.at >= t0 ? 'Hôm nay' : x.at >= t0 - 864e5 ? 'Hôm qua' : 'Cũ hơn', w = x.sender ? (x.sender === '@admin' ? 'Quản lý' : x.sender) + ' · ' + when(x.at) : '';
+      if (g !== cur) { h += (cur ? '</div>' : '') + '<div class="tn6-g">' + g + '</div><div class="tn6">'; cur = g; }
+      h += IN.open === x.id ? '<div class="tn6-o">' + ntHtml(x, i) + '</div>' : tn6(kcOf(x), !x.seen && !x.im ? 'm' : '', 'data-a3="nt" data-id="' + x.id + '" role="button" tabindex="0"', x.title, w || String(x.body || '').split('\n')[0] || when(x.at));
+    });
+    return h ? h + '</div>' : '<div class="a3-empty">' + ic('tb') + 'Chưa có tin nào.</div>';
+  }
+  /** Mở danh sách việc = đã thấy lời nhắc của các việc đó; mở Để biết = đã thấy tin không reo. Tin quản lý gửi thì phải bấm vào mới tính là đã đọc */
+  function nvXem(tab) {
+    if (isAdmin() || !IN.loaded || document.hidden) return;
+    const L = IN.items.filter(x => { if (x.seen || x.mineOnly) return false; const l = nvLoai(x); return l === 'nhac' && !x.sender || l === 'cu' || tab === 'todo' && l === 'can' && !x.sender || tab === 'chung' && l === 'biet' && x.im; }); if (!L.length) return;
+    const t = Date.now(); L.forEach(x => { x.seen = t; }); J('/api/nseen', { ids: L.map(x => x.id) }).catch(() => {});
+  }
+  function drawNv(el) {
+    const L = lvl() >= 1, segs = [['todo', 'Cần làm'], ['chung', 'Để biết']].concat(L ? [['sent', 'Đã gửi']] : []); if (!segs.some(s => s[0] === IN.seg)) IN.seg = 'todo';
+    const B = bietL(), em = { todo: nvViec().n, chung: B.filter(x => !x.seen && !x.im).length }, sw = IN.sw; IN.sw = 0; const y = IN.items.filter(x => nvLoai(x) === 'gui');
+    el.innerHTML = '<div class="a3-seg sl" role="tablist"><span class="pill" aria-hidden="true" style="--x:' + (IN.px || 0) + 'px;--w:' + (IN.pw || 0) + 'px"></span>' + segs.map(s => '<button type="button" role="tab" aria-selected="' + (IN.seg === s[0]) + '" data-a3="seg" data-s="' + s[0] + '" class="' + (IN.seg === s[0] ? 'on' : '') + '">' + s[1] + (em[s[0]] ? '<em>' + em[s[0]] + '</em>' : '') + '</button>').join('') + '</div><div class="' + (sw ? 'ntsw' : '') + '" style="--d:' + (IN.dir || 1) + '">' +
+      (IN.seg === 'todo' ? nvCanHtml() : IN.seg === 'chung' ? nvBietHtml(B) : y.length ? dayGroups(y.slice(0, 120)) : '<div class="a3-empty">' + ic('tb') + 'Chưa gửi tin nào.</div>') + '</div>';
+    segPill(el);
+    if (IN.seg === 'todo' && window.UXFX) { let co = 0; el.querySelectorAll('.tn6-r[data-vk]').forEach(r => { const l = lapViec(r.dataset.vk); if (!l || IN.tn && IN.tn[l]) return; co = 1; UXFX.swipe(r, 'Thôi nhắc', () => thoiNhac(l)); }); if (co) el.insertAdjacentHTML('beforeend', '<p class="a3-mu" style="text-align:center;font-size:12.5px">Vuốt việc sang trái để app thôi nhắc việc đó</p>'); }
+    nvXem(IN.seg);
+  }
+  async function thoiNhac(l) {
+    try { await J('/api/nlap', { lap: l }); } catch (er) { toast(er.message, 'err'); return false; }
+    (IN.tn = IN.tn || {})[l] = 1; setTimeout(() => { if (S.main === 'tb') drawInbox(); }, 450);
+    UXFX.undoBar(() => 'App thôi nhắc việc này', async () => { try { await J('/api/nlap', { lap: l, undo: 1 }); delete IN.tn[l]; if (S.main === 'tb') drawInbox(); } catch (er) { toast(er.message, 'err'); } });
   }
   let a3grp = () => '';
   function drawInbox() {
     const el = $('tab-tb'); if (!el) return;
     if (!IN.loaded) { el.innerHTML = '<div class="sk" style="height:90px"></div><div class="sk" style="height:90px"></div><div class="sk" style="height:90px"></div>'; return; }
+    if (!isAdmin()) return drawNv(el);
     const A = isAdmin(), L = lvl() >= 1, IT = A ? qlGop() : IN.items;
     // Bản 4: chia nhóm. QL: Khẩn · Xử lý · Báo cáo · Tiền & đơn · Tin chung. NV: Việc của tôi · Tin chung · Đã xong
     const chung = x => x.sender || x.kind === 'msg' || x.kind === 'tb' || x.kind === 'dangbai';
@@ -2491,6 +2581,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   /* đảo thông báo + tin khẩn */
   let islT = 0;
   function arrive(x) {
+    if (x.im) return;
     if (isAdmin() && !x.urgent) return island(x);
     if (x.urgent && !isAdmin()) return urgent(x);
     island(x);
@@ -2500,13 +2591,13 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     markSeen(x);
     if (/#\w/.test(x.url || '') && openHash(x.url)) return;
     while (SHEETS.length) topSheet().close();
-    IN.seg = isAdmin() ? qlGrp(x) : isDone(x) ? 'done' : x.sender || ['msg', 'tb', 'dangbai'].indexOf(x.kind) >= 0 ? 'chung' : 'todo'; IN.open = x.id; setTab('tb');
-    requestAnimationFrame(() => { const el = document.querySelector('#tab-tb .nt[data-id="' + x.id + '"]'); if (el) el.scrollIntoView({ block: 'center' }); });
+    IN.seg = isAdmin() ? qlGrp(x) : nvLoai(x) === 'biet' ? 'chung' : 'todo'; IN.open = x.id; setTab('tb');
+    requestAnimationFrame(() => { const el = document.querySelector('#tab-tb [data-id="' + x.id + '"]'); if (el) el.scrollIntoView({ block: 'center' }); });
   }
   function island(x) {
     let w = document.querySelector('.isl');
     if (!w) { w = document.createElement('div'); w.setAttribute('role', 'status'); document.body.appendChild(w); }
-    const kc = kcOf(x), nv = !isAdmin() && !x.mineOnly && !x.done && x.kind !== 'cn';
+    const kc = kcOf(x), nv = !isAdmin() && !x.mineOnly && !x.done && nvLoai(x) !== 'nhac' && !/^\/?#/.test(x.url || '');   // lời nhắc: chạm vào là mở việc, làm xong thì tự hết
     w.className = 'isl' + (x.urgent ? ' uu' : '');
     w.style.setProperty('--kc', kc[1]); w.style.setProperty('--kb', kc[2]); w.style.setProperty('--dy', '0px');
     w.innerHTML = '<span class="ni">' + ic(kc[0]) + '</span><div class="tx"><b></b><small></small></div>' +
@@ -2677,7 +2768,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     b.hidden = lvl() >= 2;
   }
   /** 4.55: nút ? đầu trang = hướng dẫn chỉ từng bước ngay trên màn hình (hd.js, chỉ tải khi bấm). Sửa hd.js / hd-bai.js / hd-mau.json thì tăng HD_V. */
-  const HD_V = '4.105.0';
+  const HD_V = '4.106.0';
   function navHd() {
     const th = $('thB'); if (!th || $('hdTop')) return;
     const b = document.createElement('button'); b.type = 'button'; b.id = 'hdTop'; b.className = 'th-b'; b.dataset.a3 = 'hd'; b.setAttribute('aria-label', 'Hướng dẫn sử dụng'); b.setAttribute('aria-haspopup', 'dialog');
@@ -2895,7 +2986,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   document.addEventListener('change', e => {
     if (e.target.matches('[data-a3=sumd]') && e.target.value) { SUM.date = e.target.value; if (SUM.sheet && SUM.sheet.reload) SUM.sheet.reload(); }
   });
-  document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.nt')) { e.preventDefault(); e.target.click(); } });
+  document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.nt,.tn6-r')) { e.preventDefault(); e.target.click(); } });
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => {
     const d = e.data || {};
     if (d.t === 'push') loadInbox();

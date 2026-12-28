@@ -152,7 +152,7 @@ export function jcRoutes(H) {
     if (nhac) S.nhac = t.date; delete S.moi; await kvSet(env, 'jc_st', S);   // ghi trước khi gửi: lỗi giữa chừng cũng không gửi 2 lần
     const P = await canLam(env), N = P.filter(v => M.indexOf(v.id) >= 0), L = nhac ? P : N; if (!L.length) return;
     const day = await rosterDay(env, t.date).catch(() => ({})), pg = (await kvGet(env, 'pg_cfg')) || {}, nv = (await staffNames(env)).filter(n => !pg[n]);
-    const ca = inShiftNow(day, t.min).filter(n => nv.indexOf(n) >= 0), tin = (ns, X) => notify(env, { kind: 'jc', title: (nhac ? '' : 'Mới: ') + X.length + ' Jobcard cần xử lý', body: nhieu(X, 6), url: url(X), admin: false, staff: ns, force: true, lap: 'jc:' + t.date, moi: nhac ? 0 : 1 });
+    const ca = inShiftNow(day, t.min).filter(n => nv.indexOf(n) >= 0), tin = (ns, X) => notify(env, { kind: 'jc', gom: nhac ? { k: 'dau', t: X.length + ' Jobcard' } : null, title: (nhac ? '' : 'Mới: ') + X.length + ' Jobcard cần xử lý', body: nhieu(X, 6), url: url(X), admin: false, staff: ns, force: true, lap: 'jc:' + t.date, moi: nhac ? 0 : 1 });
     const chung = L.filter(v => !v.nv); if (chung.length && ca.length) await tin(ca, chung);
     for (const n of [...new Set(L.map(v => v.nv).filter(Boolean))]) if (!day[n] || day[n].c === 'W') await tin([n], L.filter(v => v.nv === n));
     if (N.length) await toQL(env, { kind: 'jc', title: 'Mới: ' + N.length + ' Jobcard cần xử lý', body: nhieu(N, 8), url: url(N) });

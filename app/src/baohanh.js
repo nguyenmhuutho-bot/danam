@@ -77,7 +77,7 @@ export function pbhRoutes(H) {
       const L = M[n].filter(g => !da.has(n + '|' + khoa(g))), ad = n === ADMIN_SHOW, dm = x => x.slice(8) + '/' + x.slice(5, 7);
       await env.DB.batch(M[n].map(g => env.DB.prepare('UPDATE pbh SET nhac=?, nhan=nhan+1 WHERE id=?').bind(t.date, g.id)));
       if (!L.length) continue;
-      await notify(env, { kind: 'pbh', lap: L.map(khoa), title: L.length === 1 ? 'Hỏi thăm khách: ' + L[0].ten : 'Hỏi thăm ' + L.length + ' khách sắp hết 30 ngày đổi mới', body: L.slice(0, 5).map(g => g.ten + ' ' + g.sdt + ' · ' + ((js(g.sp, [])[0] || {}).ten || '').slice(0, 40) + ', mua ' + dm(g.ngay) + ', sắp hết 30 ngày đổi mới').join('\n') + (L.length > 5 ? '\nvà ' + (L.length - 5) + ' khách nữa' : ''), url: '/#pbh' + (L.length === 1 ? '=' + L[0].id : ''), admin: ad, staff: ad ? [] : [n], force: true, replace: true });
+      await notify(env, { kind: 'pbh', gom: ad ? null : { k: 'dau', t: L.length === 1 ? 'hỏi thăm ' + L[0].ten : 'hỏi thăm ' + L.length + ' khách đã mua' }, lap: L.map(khoa), title: L.length === 1 ? 'Hỏi thăm khách: ' + L[0].ten : 'Hỏi thăm ' + L.length + ' khách sắp hết 30 ngày đổi mới', body: L.slice(0, 5).map(g => g.ten + ' ' + g.sdt + ' · ' + ((js(g.sp, [])[0] || {}).ten || '').slice(0, 40) + ', mua ' + dm(g.ngay) + ', sắp hết 30 ngày đổi mới').join('\n') + (L.length > 5 ? '\nvà ' + (L.length - 5) + ' khách nữa' : ''), url: '/#pbh' + (L.length === 1 ? '=' + L[0].id : ''), admin: ad, staff: ad ? [] : [n], force: true, replace: true });
     }
   }
   async function mini(env, s) {

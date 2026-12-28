@@ -85,7 +85,7 @@ export function bgRoutes(H) {
       const L = M[n].filter(g => !da.has(n + '|' + khoa(g))), ad = n === ADMIN_SHOW;
       await env.DB.batch(M[n].map(g => env.DB.prepare('UPDATE bg SET nhac=?, nhan=nhan+1 WHERE id=?').bind(t.date, g.id)));
       if (!L.length) continue;
-      await notify(env, { kind: 'bg', lap: L.map(khoa), title: L.length === 1 ? 'Gọi lại khách báo giá: ' + L[0].ten : 'Gọi lại ' + L.length + ' khách đã báo giá', body: L.slice(0, 6).map(g => g.ten + ' ' + g.sdt + ' · ' + tienT(g.tong)).join('\n') + (L.length > 6 ? '\nvà ' + (L.length - 6) + ' khách nữa' : ''), url: '/#bg' + (L.length === 1 ? '=' + L[0].id : ''), admin: ad, staff: ad ? [] : [n], force: true, replace: true });
+      await notify(env, { kind: 'bg', gom: ad ? null : { k: 'dau', t: L.length === 1 ? 'gọi lại ' + L[0].ten : 'gọi lại ' + L.length + ' khách báo giá' }, lap: L.map(khoa), title: L.length === 1 ? 'Gọi lại khách báo giá: ' + L[0].ten : 'Gọi lại ' + L.length + ' khách đã báo giá', body: L.slice(0, 6).map(g => g.ten + ' ' + g.sdt + ' · ' + tienT(g.tong)).join('\n') + (L.length > 6 ? '\nvà ' + (L.length - 6) + ' khách nữa' : ''), url: '/#bg' + (L.length === 1 ? '=' + L[0].id : ''), admin: ad, staff: ad ? [] : [n], force: true, replace: true });
     }
   }
   /** Số cho ô Báo giá + dòng ở trang Hôm nay */

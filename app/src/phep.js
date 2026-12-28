@@ -43,8 +43,10 @@ export function phepRoutes({ session, body, kvGet, kvSet, notify, staffNames, fa
   }
   const qls = async env => ((await kvGet(env, 'tk_ql')) || []).map(x => String(x.n));
   const baoQl = async (env, title, b) => notify(env, { kind: 'lich', title, body: b, admin: true, staff: await qls(env), force: true, replace: true, url: '/#phep=ql' });
-  const baoNv = (env, ten, title, b) => notify(env, { kind: 'lich', title, body: b, staff: [ten], admin: false, force: true, url: '/#phep' });
-  const baoTen = async (env, P, u, title, b) => { const p = P.find(x => x.u === u); if (p && p.app) await baoNv(env, p.app, title, b); };
+  const baoNv = (env, ten, title, b, them) => notify(env, { ...them, kind: 'lich', title, body: b, staff: [ten], admin: false, force: true, url: '/#phep' });
+  const baoTen = async (env, P, u, title, b, them) => { const p = P.find(x => x.u === u); if (p && p.app) await baoNv(env, p.app, title, b, them); };
+  /** Mỗi đơn vào MWG: chỉ giữ 1 tin "Đã nhận N ngày phép" ghi đủ các ngày, không reo */
+  const daNhan = async (env, r) => { const L = (await all(env, "SELECT ngay FROM phep WHERE th=? AND u=? AND st='xong' ORDER BY ngay", r.th, r.u)).map(x => x.ngay); return ['Đã nhận ' + Math.max(1, L.length) + ' ngày phép', 'MWG đã nhận: ' + (L.length ? L : [r.ngay]).map(dm).join(', ') + '.', { im: 1, thay: 'Đã nhận ' }]; };
 
   async function view(env, s) {
     const K = ky(), P = await nguoi(env, K), ql = s.level >= 2, t = now(), S = await so(env, K.th);
@@ -106,7 +108,7 @@ export function phepRoutes({ session, body, kvGet, kvSet, notify, staffNames, fa
     /** Đơn máy chưa chắc hoặc lỗi: k = 'co' đã thấy trên MWG · 'gui' chưa có, gửi lại */
     'POST /api/phep/lai': async (env, req) => {
       const s = await cho2(env, req), b = await body(req), K = ky(), r = await one(env, 'SELECT * FROM phep WHERE id=?', String(b.id || '')); if (!r) fail(404, 'Không còn đơn này.');
-      if (b.k === 'co') { if (await run(env, "UPDATE phep SET st='xong',up=?,dby=? WHERE id=? AND st IN ('xem','loi')", now(), byOf(s), r.id)) { await truSo(env, r.th, r.u); await kvSet(env, 'phep_ok', { at: now(), by: byOf(s) }); await baoTen(env, await nguoi(env, K), r.u, 'Đã đăng ký phép ' + dm(r.ngay), 'MWG đã nhận đơn của bạn.'); } }
+      if (b.k === 'co') { if (await run(env, "UPDATE phep SET st='xong',up=?,dby=? WHERE id=? AND st IN ('xem','loi')", now(), byOf(s), r.id)) { await truSo(env, r.th, r.u); await kvSet(env, 'phep_ok', { at: now(), by: byOf(s) }); await baoTen(env, await nguoi(env, K), r.u, ...(await daNhan(env, r))); } }
       else { conMo(K); await run(env, "UPDATE phep SET st='duyet',b=0,ghi='',tab='',up=? WHERE id=? AND st IN ('xem','loi')", now(), r.id); }
       if (!(await one(env, "SELECT 1 x FROM phep WHERE st='xem' LIMIT 1"))) await kvSet(env, 'phep_dung', null);   // đã xem hết các đơn lạ: cho máy làm tiếp
       return view(env, s);
@@ -166,7 +168,7 @@ export function phepRoutes({ session, body, kvGet, kvSet, notify, staffNames, fa
   async function ket(env, r, st, ghi, k, n) {
     ghi = clip(ghi, 300); if (!(await run(env, "UPDATE phep SET st=?,ghi=?,up=? WHERE id=? AND st='chay'", st, ghi, now(), r.id))) return;
     const dau = !(await kvGet(env, 'phep_ok')), d = r.ten + ' ngày ' + dm(r.ngay);
-    if (st === 'xong') { await truSo(env, r.th, r.u, n); await baoTen(env, await nguoi(env, ky()), r.u, 'Đã đăng ký phép ' + dm(r.ngay), 'MWG đã nhận đơn của bạn.'); if (/chưa duyệt/.test(ghi)) await baoQl(env, 'Đơn phép chưa duyệt: ' + d, ghi + ' Anh/chị duyệt tay trên MWG.'); if (dau) await baoQl(env, 'Đơn phép đầu tiên đã gửi: ' + d, 'Xem lại trên MWG, đúng rồi thì vào app bấm Gửi tiếp để máy làm các đơn còn lại.'); return; }
+    if (st === 'xong') { await truSo(env, r.th, r.u, n); await baoTen(env, await nguoi(env, ky()), r.u, ...(await daNhan(env, r))); if (/chưa duyệt/.test(ghi)) await baoQl(env, 'Đơn phép chưa duyệt: ' + d, ghi + ' Anh/chị duyệt tay trên MWG.'); if (dau) await baoQl(env, 'Đơn phép đầu tiên đã gửi: ' + d, 'Xem lại trên MWG, đúng rồi thì vào app bấm Gửi tiếp để máy làm các đơn còn lại.'); return; }
     if (k === 'trang' || st === 'xem') await kvSet(env, 'phep_dung', { at: now(), ly: st === 'xem' ? 'Chờ xem đơn ' + d + ' trên MWG' : 'Trang MWG không như máy biết' });   // có gì lạ thì dừng cả hàng, đợi người xem
     await baoQl(env, st === 'xem' ? 'Xem lại đơn phép ' + d : 'Chưa gửi được đơn phép ' + d, (ghi || 'Không rõ lỗi.') + (st === 'xem' ? ' Máy đã bấm Cập nhật nhưng không thấy báo xong. Xem trên MWG rồi chọn Đã có hoặc Gửi lại.' : ''));
   }

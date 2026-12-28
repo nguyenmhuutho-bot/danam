@@ -6,13 +6,21 @@ const now = () => Date.now(), DAY = 864e5;
 const ma = () => [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
 
 /** Ghi sổ trước khi đẩy. Trả { tên: mã r }. Lỗi thì trả {} để tin vẫn gửi được */
-export async function soGhi(env, o, names) {
+export async function soGhi(env, o, names) {   // o.im: tin chỉ nằm trong app, không reo → gui = 2
   const L = [...new Set(names)].filter(Boolean).map(n => ({ n, r: ma() })); if (!L.length) return {};
   try {
-    await env.DB.prepare("INSERT INTO ntheo(nid,who,at,kind,title,body,r,gui) SELECT ?,json_extract(value,'$.n'),?,?,?,?,json_extract(value,'$.r'),0 FROM json_each(?)")
-      .bind(o.id || 0, now(), o.kind, o.title, String(o.body || '').slice(0, 600), JSON.stringify(L)).run();
+    await env.DB.prepare("INSERT INTO ntheo(nid,who,at,kind,title,body,r,gui) SELECT ?,json_extract(value,'$.n'),?,?,?,?,json_extract(value,'$.r'),? FROM json_each(?)")
+      .bind(o.id || 0, now(), o.kind, o.title, String(o.body || '').slice(0, 600), o.im ? 2 : 0, JSON.stringify(L)).run();
     return Object.fromEntries(L.map(x => [x.n, x.r]));
   } catch (e) { console.error('ntheo', e && e.message); return {}; }
+}
+/** Nhiều người, mỗi người 1 tin riêng: L = [{id, n, kind, title, body}] → gắn mã r vào từng tin */
+export async function soGhiNhieu(env, L) {
+  const X = L.map(x => ({ ...x, body: String(x.body || '').slice(0, 600), r: ma() }));
+  try {
+    await env.DB.prepare("INSERT INTO ntheo(nid,who,at,kind,title,body,r,gui) SELECT json_extract(value,'$.id'),json_extract(value,'$.n'),?,json_extract(value,'$.kind'),json_extract(value,'$.title'),json_extract(value,'$.body'),json_extract(value,'$.r'),0 FROM json_each(?)").bind(now(), JSON.stringify(X)).run();
+    L.forEach((x, i) => { x.r = X[i].r; });
+  } catch (e) { console.error('ntheo', e && e.message); }
 }
 /** Nhắc lại 1 tin cũ: lấy mã của những người sắp được nhắc, đếm thêm 1 lần nhắc */
 export async function soNhac(env, nid, names) {
@@ -56,7 +64,7 @@ export function theoDoiRoutes({ session, body, kvGet, staffNames, fail }) {
       }
       const pg = (await kvGet(env, 'pg_cfg')) || {};
       const [T, M, S, tin] = await Promise.all([
-        all(env, 'SELECT who, COUNT(*) n, SUM(xem IS NOT NULL) x FROM ntheo WHERE at>? GROUP BY who', now() - 7 * DAY),
+        all(env, 'SELECT who, COUNT(*) n, SUM(xem IS NOT NULL) x FROM ntheo WHERE at>? AND gui IS NOT 2 GROUP BY who', now() - 7 * DAY),
         all(env, 'SELECT s.name, COUNT(*) n FROM devices d JOIN sessions s ON s.token=d.token GROUP BY s.name'),
         all(env, "SELECT name, MAX(last) t FROM sessions WHERE role='staff' GROUP BY name"),
         all(env, 'SELECT ' + COT + ' FROM ntheo WHERE at>? ORDER BY at DESC, id DESC LIMIT 600', now() - 3 * DAY)

@@ -539,7 +539,7 @@ async function nhacCa(env, notify, ni) {
     if (!k) continue;
     const pt = w.nay, L2 = [w.nay && w.nay + ' tuyến', w.diem.length && w.diem.join(', '), w.goi && 'gọi lại ' + w.goi + ' khách' + (w.gap ? ' (sắp quá 24 giờ)' : '')].filter(Boolean);
     st[k][n] = 1; if (k === 'b') st.a[n] = 1; gui++;
-    await notify(env, { kind: 'tr', title: k === 'a' ? (pt || w.diem.length ? (pt ? 'Tờ rơi: hôm nay là hạn chót' : 'Hôm nay bạn phát tờ rơi') : 'Gọi lại ' + w.goi + ' khách hôm nay') : 'Tờ rơi: còn việc chưa xong', body: L2.join(' · '), url: '/#tr=' + (pt || w.diem.length ? 'nvh' : 'mk'), staff: [n], admin: false, replace: false, lap: 'tr:' + day });
+    await notify(env, { kind: 'tr', gom: { k: k === 'a' ? 'dau' : 'han', t: L2.join(', ').replace(/^(\d+) tuyến/, 'phát tờ rơi $1 tuyến') }, title: k === 'a' ? (pt || w.diem.length ? (pt ? 'Tờ rơi: hôm nay là hạn chót' : 'Hôm nay bạn phát tờ rơi') : 'Gọi lại ' + w.goi + ' khách hôm nay') : 'Tờ rơi: còn việc chưa xong', body: L2.join(' · '), url: '/#tr=' + (pt || w.diem.length ? 'nvh' : 'mk'), staff: [n], admin: false, replace: false, lap: 'tr:' + day });
   }
   if (gui) await env.DB.prepare('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind('tr_nhac', JSON.stringify(st)).run();
 }

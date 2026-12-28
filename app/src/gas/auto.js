@@ -141,23 +141,26 @@ export async function lineSend_(G, room, text) {
 }
 
 /** Tin riêng cho từng người (chỉ việc của chính họ). mode 'late' = đã qua hạn, 'todo' = lời nhắc việc chưa làm. */
+const TEN_ = { sang: 'Share sáng', chieu: 'Share chiều', vesinh: 'Vệ sinh', tiktok: 'TikTok' };
 function personal_(cfg, recs, alerts, keys, mode, da, date) {   // da = 'tên|khoá' đã bấm Hoàn tất (lap.js): bỏ dòng của việc đó
   const out = {};
-  const add = (n, line, k) => { const l = 'cv:' + k + ':' + date; if (da && da.has(n + '|' + l)) return; (out[n] = out[n] || []).push(line); (out[n].lap = out[n].lap || []).push(l); };
+  const add = (n, line, k, h) => { const l = 'cv:' + k + ':' + date; if (da && da.has(n + '|' + l)) return; (out[n] = out[n] || []).push(line); (out[n].lap = out[n].lap || []).push(l); (out[n].v = out[n].v || []).push({ t: TEN_[k], h: h || cfg.tasks[k].deadline }); };
   if (mode === 'late') {
-    alerts.late.filter(l => keys.indexOf(l.key) >= 0).forEach(l => l.names.forEach(x => add(x.name,
+    alerts.late.filter(l => keys.indexOf(l.key) >= 0).forEach(l => l.names.forEach(x => isDone_((recs[x.name] || {})[l.key]) || add(x.name,   // đã bổ sung đủ thì thôi, không báo lại lỗi cũ
+     
       '❗ ' + l.label + ': ' + (x.note === 'chưa nộp' ? 'bạn chưa nộp' : x.note) + ' (hạn ' + l.deadline + ')', l.key)));
   } else {
     workingOf_(cfg, recs).forEach(n => keys.forEach(k => {
       const r = recs[n] || {}, x = r[k], t = cfg.tasks[k];
       if (mienViec_(r, k)) return;
       if (!x) add(n, '⏳ ' + t.label + ': bạn chưa làm (hạn ' + t.deadline + ')', k);
-      else if (x.missing && x.missing.length) add(n, '⏳ ' + t.label + ': cần bổ sung ' + x.missing.length + ' bài (hạn ' + (x.mh || t.deadline) + ')', k);
+      else if (x.missing && x.missing.length) add(n, '⏳ ' + t.label + ': cần bổ sung ' + x.missing.length + ' bài (hạn ' + (x.mh || t.deadline) + ')', k, x.mh);
     }));
   }
   return out;
 }
 const REM_KEYS_ = { sang: /chua_nop_sang|can_bo_sung_sang/, chieu: /chua_nop_chieu|can_bo_sung_chieu/, vesinh: /chua_vs/, tiktok: /chua_tiktok/ };
+async function leadNgay_(G) { try { const r = await G.db.prepare("SELECT v FROM kv WHERE k='pc_lead'").first(), p = r && JSON.parse(r.v); return p && p.date === nowInfo_().date ? p.names : []; } catch (e) { return []; } }
 async function leaders_(G) {
   // Trưởng ca (cấp 2) + Leader theo phân công hôm nay (kv pc_lead do phancong.js ghi, cron làm mới trước)
   const tc = ((await G.db.prepare('SELECT name FROM acct WHERE role>=2').all()).results || []).map(x => x.name);
@@ -170,7 +173,7 @@ async function leaders_(G) {
  * (per = { tên: [dòng...] }), và LINE/Telegram nếu đã bật.
  * test = true: chỉ ADMIN nhận, có chữ [THỬ], không gửi LINE/Telegram.
  */
-async function deliver_(G, notify, kind, room, text, test, per) {
+async function deliver_(G, notify, kind, room, text, test, per, im, k) {   // im: bản đầy đủ chỉ nằm trong app (22:05 đã có báo cáo cuối ngày) · k: loại gom tin riêng ('tre' | 'han')
   if (!text) return;
   const plain = plainTags_(text);
   const lines = plain.split('\n');
@@ -178,15 +181,22 @@ async function deliver_(G, notify, kind, room, text, test, per) {
   const body = lines.slice(1).join('\n').trim() || lines[0];
   const cfg = await getConfig_(G);
   const lead = test ? [] : (await leaders_(G)).filter(n => cfg.staff.indexOf(n) >= 0);
-  await notify(G.env, { kind, title, body, url: '/', admin: true, staff: lead });
+  if (test || im) await notify(G.env, { kind, title, body, url: '/', admin: true, staff: lead, im: test ? 0 : 1 });
+  else {   // báo trễ giữa ngày: Leader ngày đi nhắc nên phải reo; quản lý xem trong app
+    const ld = await leadNgay_(G), a = lead.filter(n => ld.indexOf(n) >= 0), c = lead.filter(n => ld.indexOf(n) < 0);
+    await notify(G.env, { kind, title, body, url: '/', admin: true, staff: c, im: 1 });
+    if (a.length) await notify(G.env, { kind, title, body, url: '/', admin: false, staff: a });
+  }
   if (!test) {
-    const names = tagged_(text).filter(n => cfg.staff.indexOf(n) >= 0 && lead.indexOf(n) < 0);
+    const names = tagged_(text).filter(n => cfg.staff.indexOf(n) >= 0 && (per || lead.indexOf(n) < 0));   // Leader cũng nhận tin về việc của chính mình
     const head = lines[0].replace(/^[^\p{L}\d]+/u, '').slice(0, 80);
     for (const n of names) {
       const my = per && per[n];
       if (per && !(my && my.length)) continue;
+      const v = my && my.v || [];
+      if (v.length) { for (let i = 0; i < v.length; i++) await notify(G.env, { kind, admin: false, staff: [n], url: '/#tb', lap: my.lap[i], gom: { k: k || 'tre', t: v[i].t, h: v[i].h }, title: (k === 'han' ? 'Chưa xong: ' : 'Quá hạn: ') + v[i].t, body: 'Hạn ' + v[i].h + '. Nộp ngay trong app.' }); continue; }
       await notify(G.env, { kind, admin: false, staff: [n], url: '/', lap: my && my.lap,
-        title: (head || 'Việc của bạn') + ' · ' + n,
+        title: head || 'Việc của bạn',
         body: my && my.length ? my.join('\n') : 'Bạn có tên trong tin "' + head + '". Mở app xem việc của bạn.' });
     }
   }
@@ -223,8 +233,8 @@ export async function runAuto(G, notify, opt = {}) {
   const due = key => now.min >= toMin_(cfg.tasks[key].deadline);
   const skip = key => !test && sent.keys.indexOf(key) >= 0;
   const out = [];
-  const send = async (key, kind, room, text, per) => {
-    await deliver_(G, notify, kind, room, text, test, per);
+  const send = async (key, kind, room, text, per, im, k) => {
+    await deliver_(G, notify, kind, room, text, test, per, im, k);
     out.push({ key, text: plainTags_(text, true) });
     if (!test) sent.keys.push(key);
   };
@@ -234,11 +244,11 @@ export async function runAuto(G, notify, opt = {}) {
     await send(k, k, 'A', renderTpl_(tpl.share_deadline, Object.assign({}, base, await shareVars_(G, cfg, alerts, k))), personal_(cfg, recs, alerts, [k], 'late', da, now.date));
   }
   if (due('vesinh') && !skip('vesinh')) {
-    await send('vesinh', 'vesinh', 'B', renderTpl_(tpl.clean_summary, Object.assign({}, base, await cleanVars_(G, cfg, recs, alerts, now, posts))), personal_(cfg, recs, alerts, ['vesinh'], 'late', da, now.date));
+    await send('vesinh', 'vesinh', 'B', renderTpl_(tpl.clean_summary, Object.assign({}, base, await cleanVars_(G, cfg, recs, alerts, now, posts))), personal_(cfg, recs, alerts, ['vesinh'], 'late', da, now.date), 1);
   }
   const lastDl = Math.max.apply(null, TASK_KEYS.map(k => toMin_(cfg.tasks[k].deadline)));
   if (now.min >= lastDl && !skip('summary')) {
-    await send('summary', 'summary', 'A', renderTpl_(tpl.share_summary, Object.assign({}, base, await shareSummaryVars_(G, cfg, recs, alerts, now, posts))), personal_(cfg, recs, alerts, ['sang', 'chieu', 'tiktok'], 'late', da, now.date));
+    await send('summary', 'summary', 'A', renderTpl_(tpl.share_summary, Object.assign({}, base, await shareSummaryVars_(G, cfg, recs, alerts, now, posts))), personal_(cfg, recs, alerts, ['tiktok'], 'late', da, now.date), 1);   // share sáng, chiều đã báo lúc hết hạn
   }
   const dow = isoDow_(now.date);
   let remVars = null;
@@ -251,7 +261,7 @@ export async function runAuto(G, notify, opt = {}) {
     remVars = remVars || reminderVars_(cfg, recs, alerts, posts, now);
     const txt = renderTpl_(r.text, Object.assign({}, remVars, { gio: r.time }));
     const rk = TASK_KEYS.filter(k => REM_KEYS_[k].test(r.text));
-    if (txt) await send(key, 'rem', r.room || 'A', txt, rk.length ? personal_(cfg, recs, alerts, rk, 'todo', da, now.date) : null);
+    if (txt) await send(key, 'rem', r.room || 'A', txt, rk.length ? personal_(cfg, recs, alerts, rk, 'todo', da, now.date) : null, 0, 'han');
     else if (!test) sent.keys.push(key);
   }
   if (!test && out.length) await G.setProp('APP_SENT', JSON.stringify(sent));

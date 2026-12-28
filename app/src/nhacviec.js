@@ -84,15 +84,15 @@ export function snvRoutes(H) {
     const L = await all(env, "SELECT id FROM notifs WHERE at>? AND kind='snv' AND to_staff=?", now() - 15 * 864e5, '|' + n + '|');
     if (L.length) await env.DB.batch(L.flatMap(x => [env.DB.prepare('DELETE FROM nstat WHERE nid=?').bind(x.id), env.DB.prepare('DELETE FROM notifs WHERE id=?').bind(x.id)]));
   }
-  const bao = (env, n, title, b, id, lap) => notify(env, { kind: 'snv', title, body: b, url: '/#snv' + (id ? '=' + id : ''), admin: false, staff: [n], force: true, lap });
+  const bao = (env, n, title, b, id, lap, gom) => notify(env, { kind: 'snv', gom, title, body: b, url: '/#snv' + (id ? '=' + id : ''), admin: false, staff: [n], force: true, lap });
   const noi = v => [v.ten, v.nd, v.mdh || v.sdt].filter(Boolean).join(' · ');
   const tieu = (v, nay) => v.loai === 'gia' && v.ngay >= nay ? 'Bao giá: xem lại giá (' + (v.ngay === nay ? 'ngày cuối' : cach(nay, v.ngay) === 1 ? 'mai là ngày cuối' : conT(v.ngay, nay).toLowerCase()) + ')' : LOAI[v.loai].t + ': ' + conT(v.ngay, nay).toLowerCase();
   async function guiNhac(env, n, L, nay, cuoi) {
     const khoa = v => 'snv:' + v.id + ':' + nay, da = await lapDa(env.DB, L.map(khoa)); L = L.filter(v => !da.has(n + '|' + khoa(v))); if (!L.length) return;   // đã bấm Hoàn tất tin nhắc sáng nay thì thôi nhắc lại
-    await donTin(env, n);
-    if (L.length === 1) return bao(env, n, (cuoi ? 'Chưa xong · ' : '') + tieu(L[0], nay), noi(L[0]), L[0].id, L.map(khoa));
+    await donTin(env, n); const g = { k: cuoi ? 'han' : 'dau', t: L.length === 1 ? LOAI[L[0].loai].t + (L[0].ten ? ' ' + L[0].ten : '') : L.length + ' việc trong Sổ nhắc việc' };
+    if (L.length === 1) return bao(env, n, (cuoi ? 'Chưa xong · ' : '') + tieu(L[0], nay), noi(L[0]), L[0].id, L.map(khoa), g);
     return bao(env, n, cuoi ? 'Còn ' + L.length + ' việc tới hạn chưa xong' : 'Nhắc việc: ' + L.length + ' việc của bạn',
-      L.slice(0, 6).map(v => tieu(v, nay) + ' · ' + noi(v)).join('\n') + (L.length > 6 ? '\nvà ' + (L.length - 6) + ' việc nữa' : ''), '', L.map(khoa));
+      L.slice(0, 6).map(v => tieu(v, nay) + ' · ' + noi(v)).join('\n') + (L.length > 6 ? '\nvà ' + (L.length - 6) + ' việc nữa' : ''), '', L.map(khoa), g);
   }
 
   /* ---------- cron 5 phút: vào ca nhắc 1 lần, trước khi hết ca 2 giờ nhắc lại việc tới hạn ---------- */

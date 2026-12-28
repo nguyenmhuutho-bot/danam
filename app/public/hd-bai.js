@@ -63,12 +63,12 @@
     { o: '[data-a3g=ngh]', t: 'Báo nghỉ đột xuất', d: 'Bấm ô này khi hôm nay bạn không đi làm được.', b: 1 },
     { o: ['#ngW', 'label[for=ngW]'], t: 'Ghi lý do', d: 'Bắt buộc ghi lý do.', f: H => H.dien('#ngW', 'Bị sốt, đi khám') },
     { o: '#ngGo', t: 'Gửi', d: 'Quản lý nhận tin ngay, việc hôm nay của bạn được miễn. Báo nhầm thì vào lại đây huỷ.' }), { di: 'ca', mt: 'Lịch làm việc', tk: 'om benh xin nghi' });
-  T('tb', 'Đọc và hoàn tất thông báo', 'Tin Quản lý gửi, việc được giao', g2, ['nv', 'pg'], 'tb', 'amber', B(
-    { o: '.tb4 [data-tab=tb]', t: 'Mở Thông báo', d: 'Số đỏ là số tin chưa đọc.', b: 1 },
-    { o: '#tab-tb .a3-seg', t: 'Ba mục', d: 'Của tôi: việc và lời nhắc cho riêng bạn. Tin chung: tin cho cả siêu thị. Đã xong: tin cũ.' },
-    v => v === 'nv' && { o: '#tab-tb .nt^', t: 'Bấm vào tin để đọc', d: 'Tin có kèm việc thì bấm là mở thẳng việc đó.' },
-    { o: '#tab-tb [data-s=chung]', t: 'Tin chung', d: 'Thông báo và việc Quản lý giao nằm ở mục này.', b: 1 },
-    { o: '#tab-tb .nt^', t: 'Làm xong thì báo', d: 'Đọc hoặc làm xong thì bấm Hoàn tất trên tin. Việc cần ảnh thì app hỏi ảnh trước.' }), { di: 'tab:tb', mt: 'Thông báo' });
+  T('tb', 'Xem thông báo, làm việc', 'Việc cần làm và tin để biết', g2, ['nv', 'pg'], 'tb', 'amber', B(
+    { o: '.tb4 [data-tab=tb]', t: 'Mở Thông báo', d: 'Số đỏ là số việc chưa làm và tin quản lý chưa đọc.', b: 1 },
+    { o: '#tab-tb .a3-seg', t: 'Hai mục', d: 'Cần làm: mọi việc hôm nay, việc gấp nền đỏ nằm trên cùng. Để biết: tin chỉ để đọc.' },
+    v => v === 'nv' && { o: '#tab-tb .tn6-n^', t: 'Bấm nút để làm luôn', d: 'Nút mở thẳng đúng chỗ. Làm xong thì việc tự xuống Đã xong, không phải bấm Hoàn tất.' },
+    { o: '#tab-tb [data-s=chung]', t: 'Để biết', d: 'Tin của Quản lý và tin không cần làm gì nằm ở mục này.', b: 1 },
+    { o: '#tab-tb .tn6-r^', t: 'Bấm vào tin để đọc', d: 'Chấm xanh là tin chưa đọc. Quản lý thấy bạn đã đọc hay chưa.' }), { di: 'tab:tb', mt: 'Thông báo' });
 
   /* ================= Bán hàng ================= */
   T('q_bg', 'Lập báo giá gửi khách', 'Ra file PDF gửi Zalo, mail', g3, ['nv', 'ql'], 'tr', 'green', B(

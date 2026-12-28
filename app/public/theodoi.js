@@ -13,6 +13,7 @@
     if (x.xem) return ['Đã đọc ' + luc(x.xem, x.at), 'gr'];
     if (x.hien) return ['Điện thoại đã hiện ' + luc(x.hien, x.at) + ', chưa đọc', 'or'];
     if (x.gui === 1) return ['Đã gửi tới điện thoại, chưa đọc', 'or'];
+    if (x.gui === 2) return ['Tin để biết, không reo, chưa đọc', 'mut'];
     if (x.gui === 0) return ['Điện thoại chưa bật thông báo, chưa đọc', 'rd'];
     if (x.gui === -1) return ['Không gửi được tới điện thoại, chưa đọc', 'rd'];
     return ['Chưa đọc', 'or'];
