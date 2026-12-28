@@ -46,7 +46,7 @@ import { pbhRoutes } from './baohanh.js';
 import { popupRoutes } from './popup.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.106.0';
+const VERSION = '4.107.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -260,8 +260,8 @@ export async function notify(env, o) {
     const old = (await env.DB.prepare('SELECT id FROM notifs WHERE kind=? AND url=? AND urgent=0').bind(kind, url).all()).results || [];
     if (old.length) await env.DB.batch(old.flatMap(x => [env.DB.prepare('DELETE FROM nstat WHERE nid=?').bind(x.id), env.DB.prepare('DELETE FROM notifs WHERE id=?').bind(x.id)]));
   }
-  const r = o.feed === false ? { meta: { last_row_id: 0 } } : await env.DB.prepare('INSERT INTO notifs(at,kind,title,body,url,to_admin,to_staff,urgent,img,sender,due,need_img,lap,im) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-    .bind(now(), kind, title, body, url, toAdmin, toStaff, o.urgent ? 1 : 0, clip(o.img, 200) || null, o.sender || null, o.due || null, o.need_img ? 1 : 0, lap.join('|') || null, o.im ? 1 : null).run();
+  const r = o.feed === false ? { meta: { last_row_id: 0 } } : await env.DB.prepare('INSERT INTO notifs(at,kind,title,body,url,to_admin,to_staff,urgent,img,sender,due,need_img,lap,im,xn) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    .bind(now(), kind, title, body, url, toAdmin, toStaff, o.urgent ? 1 : 0, clip(o.img, 200) || null, o.sender || null, o.due || null, o.need_img ? 1 : 0, lap.join('|') || null, o.im ? 1 : null, o.xn ? 1 : null).run();
   const id = r.meta.last_row_id;
   // 4.82: ghi sổ theo từng nhân viên (kể cả bạn chưa bật thông báo) để quản lý xem ai nhận, ai đọc
   let so = {};
@@ -667,7 +667,8 @@ async function gomCron(env) {
   const r = await env.TU.fetch(new Request('https://trong/api/gom/trong', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Trong': k }, body: '{}' })); if (!r.ok) throw new Error('gom trong ' + r.status + ' ' + (await r.text()).slice(0, 150));
 }
 routes['POST /api/gom/trong'] = async (env, req) => { const k = ((await kvGet(env, 'line_sec')) || {}).k; if (!k || req.headers.get('X-Trong') !== k) fail(403, 'Sai mã.'); return GOM.chay(env); };
-Object.assign(routes, theoDoiRoutes({ session, body, kvGet, staffNames, fail }));
+const NTHEO = theoDoiRoutes({ session, body, kvGet, kvSet, staffNames, fail, pushTo });
+Object.keys(NTHEO).forEach(k => { if (k[0] !== '_') routes[k] = NTHEO[k]; });
 Object.assign(routes, timRoutes({ session, kvGet, staffNames, fail, ADMIN_SHOW, CHAT, B4, PC }));
 
 async function googleCallback(env, url) {
@@ -733,6 +734,7 @@ export default {
       try { await SNV._cron(env); } catch (e) { console.error('snv', e); }
       try { await CN._cron(env); } catch (e) { console.error('cn', e); }
       try { await JC._cron(env); } catch (e) { console.error('jc', e); }
+      try { await NTHEO._cron(env); } catch (e) { console.error('xacnhan', e); }
       try { await TT._cron(env); } catch (e) { console.error('tt', e); }
       try { await BG._cron(env); } catch (e) { console.error('bg', e); }
       try { await PBH._cron(env); } catch (e) { console.error('pbh', e); }

@@ -1,0 +1,22 @@
+// Thử tin "Cần xác nhận" + nút Nhắc ở Theo dõi tin: node app/tools/thu-xacnhan.mjs http://localhost:<cổng> <thư mục máy thử vừa dựng>. Phải "Đạt cả".
+import { execFileSync } from 'node:child_process';
+const U = process.argv[2], W = process.argv[3]; let hong = 0;
+const ok = (t, c, x) => { if (!c) hong++; console.log((c ? '✓ ' : '✗ ') + t + (c ? '' : '  → ' + JSON.stringify(x))); };
+const goi = async (tok, p, d) => (await fetch(U + p, { method: d ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: d ? JSON.stringify(d) : undefined })).json();
+const luc = async t => { await fetch(U + '/__gio?t=2026-12-24T' + t); await fetch(U + '/cdn-cgi/handler/scheduled?cron=*/5+*+*+*+*'); };
+const sql = q => JSON.parse(execFileSync('python3', ['-c', 'import sqlite3,sys,glob,json\nf=[x for x in glob.glob(sys.argv[1]+"/app/.wrangler/state/v3/d1/**/*.sqlite",recursive=True) if "metadata" not in x][0]\nc=sqlite3.connect("file:"+f+"?mode=ro",uri=True);c.row_factory=sqlite3.Row\nprint(json.dumps([dict(r) for r in c.execute(sys.argv[2])]))', W, q]).toString());
+const lan = (id, n) => (sql(`SELECT lan FROM ntheo WHERE nid=${id} AND who='${n}'`)[0] || {}).lan;
+await luc('14:20');
+const r = await goi('TOKADMIN', '/api/nsend', { title: 'Đổi giá máy lạnh từ 15:00', body: 'Bấm lại giá trên hệ thống trước khi tư vấn khách.', to: ['An', 'Bình', 'Mai'], xn: 1 }); ok('Gửi tin cần xác nhận', r.id > 0, r); const id = r.id;
+const thuong = await goi('TOKADMIN', '/api/nsend', { title: 'Tin thường', body: 'Để biết.', to: ['An', 'Bình'] });
+ok('NV thấy cờ xác nhận', (await goi('TOKNV', '/api/inbox')).items.find(x => x.id === id).xn === 1);
+await luc('14:40'); ok('Chưa tới 1 giờ thì chưa nhắc', lan(id, 'An') === 1, lan(id, 'An'));
+let k = await goi('TOKADMIN', '/api/ntheo/nhac', { nid: id, n: ['An', 'Bình', 'Mai'] }); ok('Quản lý bấm Nhắc 3 bạn', k.nguoi === 3, k); k = await goi('TOKADMIN', '/api/ntheo/nhac', { nid: id, n: ['An'] }); ok('Bấm lại trong 5 phút thì bỏ qua', k.nguoi === 0 && k.cho === 1, k);
+await goi('TOKNV', '/api/nstat', { id, seen: 1 }); let D = await goi('TOKADMIN', '/api/ntheo'); let a = D.xn.find(x => x.nid === id && x.who === 'An'); ok('Mới đọc thì chưa tính đã nắm', a.xem && !a.xong, a);
+await goi('TOKLD', '/api/nstat', { id, seen: 1, done: 1 }); D = await goi('TOKADMIN', '/api/ntheo'); a = D.xn.find(x => x.nid === id && x.who === 'Bình'); ok('Bấm Đã nắm thì ghi giờ', !!a.xong, a);
+const b0 = lan(id, 'Bình'), a0 = lan(id, 'An'); await luc('17:45'); ok('An nghỉ giữa ca (15:00 đến 18:00) thì chưa nhắc', lan(id, 'An') === a0, lan(id, 'An')); await luc('18:05'); ok('Vào ca lại thì nhắc bạn chưa bấm', lan(id, 'An') === a0 + 1, [a0, lan(id, 'An')]); ok('Bạn đã bấm thì thôi', lan(id, 'Bình') === b0, lan(id, 'Bình'));
+await luc('18:10'); ok('Không nhắc dồn', lan(id, 'An') === a0 + 1, lan(id, 'An')); await luc('21:10'); await luc('21:30'); ok('Tối đa 3 lần', lan(id, 'An') <= 4, lan(id, 'An')); ok('Mai còn trong ca thì nhắc', lan(id, 'Mai') >= 3, lan(id, 'Mai')); ok('Tin thường không tự nhắc', lan(thuong.id, 'An') === 1, lan(thuong.id, 'An'));
+await goi('TOKNV', '/api/nstat', { id: thuong.id, seen: 1 }); const st = await goi('TOKADMIN', '/api/nstat?id=' + thuong.id); ok('Tin thường: đọc là đủ', st.doc === 1, st);
+k = await goi('TOKADMIN', '/api/ntheo/nhac', { n: ['An', 'Bình', 'Mai', 'Lan'] }); ok('Nhắc các bạn còn tin chưa đọc', k.nguoi >= 1, k); ok('NV không gọi được', (await goi('TOKNV', '/api/ntheo/nhac', { n: ['An'] })).error);
+const g = sql('SELECT MAX(id) m FROM notifs')[0].m; await luc('22:06'); const bc = sql(`SELECT body FROM notifs WHERE id>${g} AND title LIKE 'Cuối ngày%'`)[0]; ok('Báo cáo 22:05 ghi ai chưa nắm', bc && /Chưa bấm Đã nắm "Đổi giá máy lạnh từ 15:00": An, Mai/.test(bc.body), bc);
+console.log(hong ? 'HỎNG ' + hong : 'Đạt cả'); process.exit(hong ? 1 : 0);

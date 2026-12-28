@@ -279,8 +279,9 @@
     { o: ['#tbTitle', '#tbBody'], t: 'Tiêu đề và nội dung', d: 'Tin hay dùng thì bấm Lưu làm mẫu, lần sau chọn lại ở Mẫu tin.', cho: '#tbTitle', f: H => { H.dien('#tbTitle', 'Họp đầu ca 8:00'); H.dien('#tbBody', 'Mọi người có mặt đủ giúp nhé.'); } },
     { o: ['.sh.on [data-to=all]', '.sh.on [data-to=toi]', '.sh.on [data-to=pick]'], t: 'Gửi tới ai', d: 'Bên dưới có tên từng người sẽ nhận.' },
     { o: '#tbUrg', t: 'Tin khẩn', d: 'Hiện khung đỏ giữa màn hình, nhắc lại 15 phút 1 lần tới khi nhân viên hoàn tất.' },
+    { o: '#tbXn', t: 'Cần xác nhận', d: 'Bật cho tin quan trọng. Nhân viên phải bấm Đã nắm, chưa bấm thì app nhắc lại.' },
     { o: '#tbAt', t: 'Hẹn giờ', d: 'Để trống là gửi ngay.' },
-    { o: '#tbGo', t: 'Gửi', d: 'Gửi xong, vào tab Lịch sử để xem ai đã đọc.' }), { di: 'tbx', mt: 'Tạo thông báo', tk: 'tin khan hen gio' });
+    { o: '#tbGo', t: 'Gửi', d: 'Gửi xong, vào Menu, Theo dõi tin để xem ai đã đọc, ai đã nắm.' }), { di: 'tbx', mt: 'Tạo thông báo', tk: 'tin khan hen gio' });
   T('qtb', 'Đọc thông báo', 'Khẩn, cần làm, báo cáo, tiền', q2, ql, 'bellR', 'red', B(
     { o: '#tbTop', t: 'Bấm chuông', d: 'Số đỏ chỉ đếm tin khẩn và việc cần làm.', b: 1 },
     { o: '#tab-tb .a3-seg', t: 'Năm mục', d: 'Khẩn, Cần làm, Báo cáo, Tiền và Chung. Số đỏ là việc phải xử lý, chấm cam là có tin mới. Xem Khẩn trước.' },
@@ -490,8 +491,9 @@
     { o: '[data-pc=re]', t: 'Phân công lại', d: 'Dùng khi lịch làm việc vừa đổi nhiều. Ngày đã qua giữ nguyên.' }), { di: 'q_pc', mt: 'Phân công', tk: 'bcnb mxh 8nttt leader' });
   T('qnt', 'Theo dõi tin đã gửi', 'Nhân viên nhận chưa, đọc lúc nào', q7, ql, 'msg', 'green', B(
     mq('q_nt', 'Theo dõi tin'),
-    { o: '.sh.on [data-seg=nv]', t: 'Theo nhân viên', d: '7 ngày qua mỗi bạn đọc bao nhiêu tin. Bạn nào chưa bật thông báo thì nằm trên cùng, chữ đỏ.', cho: '.sh.on [data-seg=nv]' },
+    { o: '.sh.on [data-seg=nv]', t: 'Theo nhân viên', d: 'Hôm nay mỗi bạn đọc mấy tin. Bạn chưa bật thông báo, bạn chưa đọc nằm trên cùng, có nút Nhắc.', cho: '.sh.on [data-seg=nv]' },
     { o: '.sh.on [data-seg=tin]', t: 'Theo tin đã gửi', d: 'Từng tin trong 3 ngày qua, bao nhiêu bạn đã đọc.', b: 1 },
+    { o: '.sh.on [data-seg=xn]', t: 'Cần xác nhận', d: 'Tin quan trọng: ai đã bấm Đã nắm, ai chưa.', b: 1 },
     { o: '.sh.on [data-seg=nv]', t: 'Xem 1 bạn', d: 'Quay lại danh sách nhân viên.', b: 1 },
     { o: '.sh.on [data-n=An]', t: 'Chạm tên', d: 'Mở mọi tin app đã gửi bạn đó.', cho: '.sh.on [data-n=An]', b: 1 },
     { o: '.sh.on [data-c="1"]', t: 'Tin chưa đọc', d: 'Mỗi tin ghi giờ gửi, điện thoại đã hiện chưa, đọc lúc mấy giờ.', cho: '.sh.on [data-c="1"]' }), { di: 'q_nt', mt: 'Theo dõi tin', tk: 'thong bao da doc chua doc nhan duoc' });

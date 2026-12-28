@@ -2394,12 +2394,12 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     const kc = kcOf(x);
     const icn = kc[0];
     const stat = x.stat && x.sender ? '<span class="stat" data-a3="nst" data-id="' + x.id + '">' + ic('check') + x.stat.done + '/' + x.stat.n + ' ' + ic('eye') + x.stat.seen + '/' + x.stat.n + '</span>' : '';
-    const mineDone = x.done ? '<span class="tag g">✓ Hoàn tất ' + esc(when(x.done)) + '</span>' : '';
+    const mineDone = x.done ? '<span class="tag g">✓ ' + (x.xn ? 'Đã nắm ' : 'Hoàn tất ') + esc(when(x.done)) + '</span>' : '';
     return '<div class="nt' + (urg ? ' uu' : '') + (due ? ' due' : '') + ((A ? qlMoi(x) : !x.seen && !x.mineOnly && !isMine(x)) ? ' new' : '') + (x.ok ? ' okk' : '') + (IN.open === x.id ? ' open' : '') + '" style="--i:' + i + ';--kc:' + kc[1] + ';--kb:' + kc[2] + '" data-a3="nt" data-id="' + x.id + '" role="button" tabindex="0">' +
       '<span class="ni">' + ic(icn) + '</span><h5>' + esc(x.title) + '</h5>' + (x.chl && x.chl.length ? chlHtml(x) : x.cnl && x.cnl.length ? cnlHtml(x) : x.body ? '<p>' + esc(x.body) + '</p>' : '') +
       (x.img && IN.open === x.id ? '<img class="im" alt="Ảnh kèm" src="' + esc(thumb(x.img, 900)) + '" data-a3="nimg" data-id="' + x.img + '">' : '') +
       '<div class="nm"><span>' + esc(when(x.at)) + '</span>' + (x.sender && x.sender !== '@admin' ? '<span>· ' + esc(x.sender) + '</span>' : '') +
-      (urg ? '<span class="tag u">KHẨN</span>' : x.ok ? '<span class="tag g">Đã xử lý</span>' : '') + (due ? '<span class="tag d">Hạn ' + esc(x.due) + '</span>' : '') + (x.need_img ? '<span class="tag d">Cần ảnh</span>' : '') + (x.img && IN.open !== x.id ? '<span>' + ic('img', 'ic') + '</span>' : '') + mineDone + stat + (x.old ? '<button type="button" class="nt-old" data-a3="nold" data-id="' + x.id + '" aria-expanded="' + (IN.more === x.id) + '">' + (IN.more === x.id ? 'Ẩn tin cũ' : '+' + x.old.length + ' tin cũ') + '</button>' : '') + '</div>' +
+      (urg ? '<span class="tag u">KHẨN</span>' : x.ok ? '<span class="tag g">Đã xử lý</span>' : '') + (due ? '<span class="tag d">Hạn ' + esc(x.due) + '</span>' : '') + (x.need_img ? '<span class="tag d">Cần ảnh</span>' : '') + (x.xn && !x.done ? '<span class="tag d">Cần xác nhận</span>' : '') + (x.img && IN.open !== x.id ? '<span>' + ic('img', 'ic') + '</span>' : '') + mineDone + stat + (x.old ? '<button type="button" class="nt-old" data-a3="nold" data-id="' + x.id + '" aria-expanded="' + (IN.more === x.id) + '">' + (IN.more === x.id ? 'Ẩn tin cũ' : '+' + x.old.length + ' tin cũ') + '</button>' : '') + '</div>' +
       (x.old && IN.more === x.id ? '<div class="nt-ol">' + x.old.slice(0, 20).map(y => '<div><small>' + esc(when(y.at)) + '</small>' + esc(y.title) + '</div>').join('') + '</div>' : '') + (A ? ntNut(x) : '') +
       (IN.open === x.id && !isAdmin() && !x.mineOnly && nvLoai(x) !== 'biet' ? '<div class="act">' + (x.done ? '<button class="a3-btn sec sm" data-a3="nundo" data-id="' + x.id + '">Bỏ hoàn tất</button>'
         : '<button class="a3-btn" data-a3="ndone" data-id="' + x.id + '">' + (x.kind === 'cn' ? ic('cam') + 'Mở đơn, nộp bill' : ic(x.need_img ? 'cam' : 'check') + (x.need_img ? 'Chụp ảnh & Hoàn tất' : 'Hoàn tất')) + '</button>') + '</div>' : '') +
@@ -2415,6 +2415,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     if (x.due && !x.closed && x.kind !== 'cn' && Date.now() - x.at < 14 * 864e5) return 'nhac';
     if (x.kind === 'quy' || x.kind === 'cham' || x.kind === 'cvql' || /^capg:/.test(x.lap || '')) return nay ? 'can' : 'cu';
     if (x.kind === 'cn') return 'nhac';
+    if (x.xn && !x.done && !x.closed && Date.now() - x.at < 7 * 864e5) return 'can';   // tin quan trọng: phải bấm Đã nắm, bấm rồi thì nằm ở Để biết để xem lại
     if (x.urgent && !x.closed && Date.now() - x.at < 864e5 || x.need_img && !x.closed) return 'can';
     return x.lap || TIN_NHAC.indexOf(x.kind) >= 0 ? 'nhac' : 'biet';
   }
@@ -2441,8 +2442,9 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     const o = nvViec(), hm = ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
     const tin = x => {
       const gap = gapUrl(x), lich = /^capg:/.test(x.lap || ''), mo = IN.open === x.id, d0 = String(x.body || '').split('\n')[0];
-      const nut = '<button type="button" class="tn6-n" data-a3="' + (gap || lich ? 'ngo' : 'ndone') + '" data-id="' + x.id + '">' + (gap ? 'Nộp ảnh' : lich ? 'Chọn ca' : x.need_img ? 'Chụp ảnh' : x.kind === 'quy' ? 'Đã nộp' : x.kind === 'cham' ? 'Đã chấm' : x.kind === 'cvql' ? 'Đã nhận' : 'Xong') + '</button>';
-      return tn6(gap ? ['alert', '#E11D48', '#FFE4E6'] : KIC[x.kind] || kcOf(x), x.kind === 'cvql' || lich ? '' : 'g', 'data-a3="nt" data-id="' + x.id + '" role="button" tabindex="0"', gap ? 'Bài gấp: ' + (d0 || 'share ngay') : x.title, mo ? '' : gap ? 'Share trước ' + x.due : d0, nut, mo && x.body ? '<p>' + esc(x.body) + '</p>' : '');
+      const doc = x.xn && !mo && (x.body || x.img);   // có nội dung thì mở ra đọc trước, đọc xong mới có nút Đã nắm
+      const nut = doc ? '<button type="button" class="tn6-n tn6-doc" data-a3="nt" data-id="' + x.id + '">Đọc tin</button>' : '<button type="button" class="tn6-n" data-a3="' + (gap || lich ? 'ngo' : 'ndone') + '" data-id="' + x.id + '">' + (gap ? 'Nộp ảnh' : lich ? 'Chọn ca' : x.need_img ? 'Chụp ảnh' : x.kind === 'quy' ? 'Đã nộp' : x.kind === 'cham' ? 'Đã chấm' : x.kind === 'cvql' ? 'Đã nhận' : x.xn ? 'Đã nắm' : 'Xong') + '</button>';
+      return tn6(gap ? ['alert', '#E11D48', '#FFE4E6'] : KIC[x.kind] || kcOf(x), x.kind === 'cvql' || lich ? '' : 'g', 'data-a3="nt" data-id="' + x.id + '" role="button" tabindex="0"', gap ? 'Bài gấp: ' + (d0 || 'share ngay') : x.title, mo ? '' : gap ? 'Share trước ' + x.due : x.xn ? 'Tin quan trọng, đọc rồi bấm Đã nắm' : d0, nut, mo ? (x.body ? '<p>' + esc(x.body) + '</p>' : '') + (x.img ? '<img alt="Ảnh kèm" style="width:100%;margin-top:8px;border-radius:12px" src="' + esc(thumb(x.img, 900)) + '" data-a3="nimg" data-id="' + x.img + '">' : '') : '');
     };
     const viec = x => { const tre = x.tre, h = x.ca ? 'Trong hôm nay' : hm(x.ms), khac = vnDate(x.ms) !== vnDate();
       return tn6(vkOf(x.k), tre ? 'g' : '', x.a + ' data-vk="' + esc(x.k) + '" role="button" tabindex="0"', x.t, tre ? 'Trễ hạn ' + (khac ? vnDate(x.ms).slice(8) + '/' + vnDate(x.ms).slice(5, 7) : h) : x.cho ? 'Mở lúc ' + x.cho + ', hạn ' + h : x.ca ? x.s || h : (x.bd ? 'Lúc ' : 'Hạn ') + h, x.cho ? '' : '<button type="button" class="tn6-n" ' + (x.b || x.a) + '>' + esc(nutNgan(x.l)) + '</button>'); };
@@ -2571,10 +2573,11 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       const [r] = await Promise.all([J('/api/nstat?id=' + id), loadAv()]);
       const g = (t, a, sub) => '<div class="cv-sec">' + t + ' · ' + a.length + '</div>' + (a.length ? '<div class="pl">' + a.map((p, i) => '<div class="pr" style="--i:' + i + '">' + avHtml(p.name) + '<span class="nm"><b>' + esc(p.name) + '</b><small>' + sub(p) + '</small></span>' +
         (p.files && p.files.length ? '<img src="' + esc(thumb(p.files[0], 200)) + '" alt="Ảnh" data-a3="nimg" data-id="' + esc(p.files[0]) + '" style="width:44px;height:44px;border-radius:10px;object-fit:cover">' : '') + '</div>').join('') + '</div>' : '<p class="a3-mu" style="margin:4px">Không có</p>');
+      if (r.doc) r.list.forEach(p => { if (p.seen) p.done = p.done || p.seen; });   // tin chỉ để đọc: đọc là xong
       const no = r.list.filter(p => !p.seen && !p.done), seen = r.list.filter(p => p.seen && !p.done), done = r.list.filter(p => p.done);
-      s.body.innerHTML = (no.length + seen.length ? '<button class="a3-btn" data-a3="nrem" data-id="' + id + '">' + ic('bellR') + 'Nhắc lại ' + (no.length + seen.length) + ' người chưa xong</button>' : '') +
+      s.body.innerHTML = (no.length + seen.length ? '<button class="a3-btn" data-a3="nrem" data-id="' + id + '">' + ic('bellR') + 'Nhắc lại ' + (no.length + seen.length) + ' người ' + (r.doc ? 'chưa đọc' : r.xn ? 'chưa bấm Đã nắm' : 'chưa xong') + '</button>' : '') +
         (r.urgent && !r.closed && isAdmin() ? '<button class="a3-btn red" style="margin-top:8px" data-a3="nclose" data-id="' + id + '">Kết thúc tin khẩn</button>' : '') +
-        g('Chưa xem', no, () => 'Chưa mở tin') + g('Đã xem', seen, p => 'Xem lúc ' + when(p.seen)) + g('Đã hoàn tất', done, p => 'Xong lúc ' + when(p.done));
+        g('Chưa xem', no, () => 'Chưa mở tin') + (r.doc ? '' : g('Đã xem' + (r.xn ? ', chưa bấm Đã nắm' : ''), seen, p => 'Xem lúc ' + when(p.seen))) + g(r.doc ? 'Đã đọc' : r.xn ? 'Đã nắm' : 'Đã hoàn tất', done, p => (r.doc ? 'Đọc lúc ' : r.xn ? 'Bấm lúc ' : 'Xong lúc ') + when(p.done));
     } catch (e) { s.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; }
   }
 
@@ -2597,7 +2600,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   function island(x) {
     let w = document.querySelector('.isl');
     if (!w) { w = document.createElement('div'); w.setAttribute('role', 'status'); document.body.appendChild(w); }
-    const kc = kcOf(x), nv = !isAdmin() && !x.mineOnly && !x.done && nvLoai(x) !== 'nhac' && !/^\/?#/.test(x.url || '');   // lời nhắc: chạm vào là mở việc, làm xong thì tự hết
+    const kc = kcOf(x), nv = !isAdmin() && !x.mineOnly && !x.done && !x.xn && ['nhac', 'biet'].indexOf(nvLoai(x)) < 0 && !/^\/?#/.test(x.url || '');   // lời nhắc: chạm vào là mở việc, làm xong thì tự hết
     w.className = 'isl' + (x.urgent ? ' uu' : '');
     w.style.setProperty('--kc', kc[1]); w.style.setProperty('--kb', kc[2]); w.style.setProperty('--dy', '0px');
     w.innerHTML = '<span class="ni">' + ic(kc[0]) + '</span><div class="tx"><b></b><small></small></div>' +
@@ -2768,7 +2771,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     b.hidden = lvl() >= 2;
   }
   /** 4.55: nút ? đầu trang = hướng dẫn chỉ từng bước ngay trên màn hình (hd.js, chỉ tải khi bấm). Sửa hd.js / hd-bai.js / hd-mau.json thì tăng HD_V. */
-  const HD_V = '4.106.0';
+  const HD_V = '4.107.0';
   function navHd() {
     const th = $('thB'); if (!th || $('hdTop')) return;
     const b = document.createElement('button'); b.type = 'button'; b.id = 'hdTop'; b.className = 'th-b'; b.dataset.a3 = 'hd'; b.setAttribute('aria-label', 'Hướng dẫn sử dụng'); b.setAttribute('aria-haspopup', 'dialog');
@@ -2964,7 +2967,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     if (A === 'nclose') { e.stopPropagation(); if (!(await window.ask({ icon: '🚨', t: 'Kết thúc tin khẩn?', d: 'NV sẽ không bị nhắc lại tin này nữa.', ok: 'Kết thúc' }))) return; try { await J('/api/nclose', { id: +a.dataset.id }); toast('Đã kết thúc tin khẩn'); loadInbox(); } catch (er) { toast(er.message, 'err'); } return; }
     if (A === 'nt') {
       const x = IN.items.filter(y => y.id === +a.dataset.id)[0]; if (!x) return;
-      if (e.target.closest('a,button,img') || a.dataset.swiped) return;
+      if (e.target.closest('a,button:not(.tn6-doc),img') || a.dataset.swiped) return;
       if (/#\w/.test(x.url || '') && openHash(x.url)) { markSeen(x); return; }
       IN.open = IN.open === x.id ? null : x.id; markSeen(x); drawInbox(); return;
     }
