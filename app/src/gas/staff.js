@@ -421,8 +421,9 @@ export async function admin1Data_(G) {
   const posts = visiblePosts_(await readPosts_(G));
   let updated = (await G.prop('POSTS_UPDATED')) || '';
   if (!updated) SHIFT_KEYS.forEach(k => posts[k].forEach(p => { if (p.at > updated) updated = p.at; }));
-  const cfg = await getConfig_(G), min = nowInfo_().min;
-  return { posts, updated, nowMin: min, chot: { sang: chotBai_(cfg, 'sang', min), chieu: chotBai_(cfg, 'chieu', min) } };
+  const cfg = await getConfig_(G), t = nowInfo_(), min = t.min, nop = {};   // nop[id] = số bạn đã nộp ảnh bài đó hôm nay (cảnh báo khi xoá)
+  Object.values(await readDay_(G, t.date)).forEach(r => SHIFT_KEYS.forEach(k => r[k] && (r[k].posts || []).forEach(id => { nop[id] = (nop[id] || 0) + 1; })));
+  return { posts, nop, updated, nowMin: min, chot: { sang: chotBai_(cfg, 'sang', min), chieu: chotBai_(cfg, 'chieu', min) } };
 }
 /** o.gap = đồng ý thêm dạng Bài gấp · o.im = không tự báo (bot LINE thêm nhiều bài rồi báo 1 tin) · o.by = ai thêm */
 export async function admin1AddPost(G, shift, title, url, o) {
@@ -438,6 +439,20 @@ export async function admin1AddPost(G, shift, title, url, o) {
   await G.append('Posts', [id, shift, title, url, stamp, '', by, c.st === 'gap' ? c.han : ''], n.date);
   await G.setProp('POSTS_UPDATED', stamp);
   if (c.st === 'gap' && !o.im && G.notify) try { await baoGap_(G, G.notify, shift, [{ id, title }], c.han, by); } catch (e) { console.error('baogap', e); }
+  return admin1Data_(G);
+}
+/** Sửa tiêu đề, link của bài đang có: giữ mã bài, giờ thêm, hạn nên bạn đã nộp không phải nộp lại, không báo khẩn lại. */
+export async function admin1EditPost(G, id, title, url) {
+  title = String(title || '').trim(); url = String(url || '').trim();
+  if (!title) fail('Vui lòng nhập tiêu đề.');
+  if (title.length > 200) fail('Tiêu đề quá dài (tối đa 200 ký tự).');
+  if (!/^https?:\/\/\S+$/i.test(url)) fail('Link phải bắt đầu bằng http:// hoặc https://');
+  if (url.length > 600) fail('Link quá dài.');
+  const x = (await G.rows('Posts')).find(r => str(r.c[0]) === String(id) && !str(r.c[5]));
+  if (!x) fail('Bài này không còn. Tải lại màn này nhé.');
+  const c = x.c.slice(), n = nowInfo_(); c[2] = title; c[3] = url;
+  await G.update(x.id, c);
+  await G.setProp('POSTS_UPDATED', n.date + ' ' + n.hm);
   return admin1Data_(G);
 }
 export async function admin1DeletePost(G, id) {

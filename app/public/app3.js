@@ -1714,13 +1714,13 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     const s2 = sheet({ title: 'Bài share Fanpage', html: '<div class="sk" style="height:120px"></div>' });
     let lay = 0;
     const draw = d => {
-      lay = Date.now(); s2.C = d.chot || {}; s2.M = d.nowMin || 0;
+      lay = Date.now(); s2.C = d.chot || {}; s2.M = d.nowMin || 0; s2.N = d.nop || {}; s2.P = [].concat(d.posts && d.posts.sang || [], d.posts && d.posts.chieu || []);
       s2.body.innerHTML = ['sang', 'chieu'].map(sh => {
         const list = (d.posts && d.posts[sh]) || [], nm = sh === 'sang' ? 'sáng' : 'chiều', c = s2.C[sh] || {};
         return '<div class="sx"><h2>Ca ' + nm + '</h2><span>' + list.length + ' bài</span></div><div class="a3c" style="margin-bottom:14px">' +
           '<div data-chot="' + sh + '"></div>' +
           list.map((p, i) => '<div class="a3-row" style="padding:10px 0;border-bottom:1px solid var(--a-line)"><div class="f1" style="min-width:0"><b>' + (i + 1) + '. ' + esc(p.title) + '</b><div class="a3-mu" style="margin-top:2px">' + (p.at ? 'Thêm ' + esc(p.at.slice(11)) : '') + (p.by ? ' · ' + esc(p.by) : '') + (p.gap ? ' · <b style="color:var(--a-red)">Bài gấp, hạn ' + esc(p.gap) + '</b>' : '') + ' · <a href="' + esc(p.url) + '" target="_blank" rel="noopener">Mở bài</a></div></div>' +
-            '<button class="a3-btn sec sm" data-sd="' + esc(p.id) + '" data-t="' + esc(p.title) + '">Xoá</button></div>').join('') +
+            '<button class="a3-btn sec sm" data-se="' + esc(p.id) + '">Sửa</button><button class="a3-btn sec sm" data-sd="' + esc(p.id) + '" data-t="' + esc(p.title) + '">Xoá</button></div>').join('') +
           (c.st === 'dong' ? '' : '<label class="a3-lb">Tiêu đề bài</label><input class="a3-in" data-st="' + sh + '" maxlength="200" placeholder="VD: BLACK FRIDAY – GIẢM ĐẾN 50%">' +
           '<label class="a3-lb">Link bài</label><input class="a3-in" data-su="' + sh + '" type="url" placeholder="https://facebook.com/...">' +
           '<button class="a3-btn' + (c.st === 'gap' ? ' red' : '') + '" data-sa="' + sh + '" style="margin-top:10px">' + ic(c.st === 'gap' ? 'alert' : 'plus') + (c.st === 'gap' ? 'Thêm bài gấp ca ' : 'Thêm bài ca ') + nm + '</button>') + '</div>';
@@ -1742,9 +1742,23 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     };
     const dT = setInterval(() => { if (!s2.body.isConnected) return clearInterval(dT); if (lay) dem(); }, 20000);
     const run = (fn, ...a) => window.api(fn, '', ...a).then(r => { draw(r && r.posts ? r : r.data); return true; }).catch(e => { toast(e.message, 'err'); return false; });
+    const suaBai = p => {
+      if (!p) return;
+      const s3 = sheet({ title: 'Sửa bài share', html: '<div class="a3c"><label class="a3-lb">Tiêu đề bài</label><input class="a3-in" data-et maxlength="200" value="' + esc(p.title) + '"><label class="a3-lb">Link bài</label><input class="a3-in" data-eu type="url" value="' + esc(p.url) + '">' +
+        '<p class="a3-mu" style="margin:10px 0 0">Bạn nào nộp rồi không phải nộp lại. Đổi sang bài khác hẳn thì thêm bài mới.</p><button class="a3-btn" data-ek style="margin-top:12px">Lưu</button></div>' });
+      const b = s3.body.querySelector('[data-ek]');
+      b.addEventListener('click', async () => {
+        const t = s3.body.querySelector('[data-et]').value.trim(), u = s3.body.querySelector('[data-eu]').value.trim();
+        if (!t || !u) return toast('Nhập tiêu đề và link bài', 'err');
+        b.disabled = true; const ok = await run('admin1EditPost', p.id, t, u); b.disabled = false;
+        if (ok) { s3.close(); toast('Đã sửa bài'); }
+      });
+    };
     s2.body.addEventListener('click', async e => {
       const d = e.target.closest('[data-sd]'), a = e.target.closest('[data-sa]');
-      if (d) { if (await window.ask({ icon: '🗑', t: 'Xoá bài "' + d.dataset.t + '"?', ok: 'Xoá' })) run('admin1DeletePost', d.dataset.sd).then(ok => ok && toast('Đã xoá bài')); }
+      const ed = e.target.closest('[data-se]'); if (ed) return suaBai(s2.P.find(p => p.id === ed.dataset.se));
+      const da = d && s2.N[d.dataset.sd];
+      if (d) { if (await window.ask({ icon: '🗑', t: 'Xoá bài "' + d.dataset.t + '"?', d: da ? da + ' bạn đã nộp ảnh bài này. Nếu chỉ sai tiêu đề hoặc link thì bấm Huỷ rồi bấm Sửa. Xoá rồi thêm lại thì các bạn đó phải bổ sung ảnh.' : '', ok: 'Xoá' })) run('admin1DeletePost', d.dataset.sd).then(ok => ok && toast('Đã xoá bài')); }
       if (a) {
         const sh = a.dataset.sa, t = s2.body.querySelector('[data-st="' + sh + '"]').value.trim(), u = s2.body.querySelector('[data-su="' + sh + '"]').value.trim();
         if (!t || !u) return toast('Nhập tiêu đề và link bài', 'err');
@@ -1790,6 +1804,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     const r = x.rec, c = x.s.cls;
     if (c === 'done') return ['ok', (x.s.late ? 'Trễ ' : '✓ ') + ((r && (r.upd || r.time)) || '')];
     if (c === 'off') return ['off', x.s.txt];
+    if (r && window.missN(r)) return [c === 'late' ? 'miss' : 'todo', 'Thiếu ' + window.missN(r) + ' bài'];
     if (c === 'late') return ['miss', 'Quá hạn'];
     if (c === 'wait') return ['todo', 'Chưa mở'];
     return ['todo', 'Chưa làm'];
@@ -1860,8 +1875,9 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     const d = SUM.data, r = d.records[n] || {}, KT = ['sang', 'chieu', 'vesinh', 'tiktok'];
     const lines = KT.map(k => {
       const stt = sumStat(d.tasks[k], r[k], window.mienViec(r, k) && !r[k], d.nowMin), rec = r[k];
-      const lab = { ok: 'Đúng hạn ' + (rec ? rec.time : ''), late: 'Trễ ' + (rec ? (rec.upd || rec.time) : ''), miss: 'Quá hạn chưa nộp', todo: 'Chưa tới hạn', off: (r.mien || []).indexOf(k) >= 0 ? 'Được miễn' : 'ST khác' }[stt];
-      return '<div class="a3c"><div class="a3-row"><b class="f1">' + esc(TNAME[k]) + '</b><span class="st-pill ' + stt + '">' + esc(lab) + '</span></div>' +
+      const lab = { ok: 'Đúng hạn ' + (rec ? rec.time : ''), late: 'Trễ ' + (rec ? (rec.upd || rec.time) : ''), miss: 'Quá hạn chưa nộp', todo: 'Chưa tới hạn', off: (r.mien || []).indexOf(k) >= 0 ? 'Được miễn' : 'ST khác' }[stt], thieu = rec && window.missN(rec);
+      return '<div class="a3c"><div class="a3-row"><b class="f1">' + esc(TNAME[k]) + '</b><span class="st-pill ' + stt + '">' + esc(thieu && stt === 'todo' ? 'Thiếu ' + thieu + ' bài' : thieu ? 'Quá hạn, thiếu ' + thieu + ' bài' : lab) + '</span></div>' +
+        (thieu ? '<div class="a3-mu" style="margin-top:4px">Đã nộp ' + esc(rec.time) + '. Có ' + thieu + ' bài mới cần bổ sung, hạn ' + esc(window.hanViec(d.tasks[k], rec)) + '.</div>' : '') +
         (rec && rec.files && rec.files.length ? '<div class="ph">' + rec.files.slice(0, 8).map((id, i) => '<img loading="lazy" alt="Ảnh ' + (i + 1) + '" src="' + esc(thumb(id, 300)) + '" data-a3="ph" data-n="' + esc(n) + '" data-k="' + k + '" data-i="' + i + '">').join('') + '</div>' : '') +
         (rec && rec.link ? '<a class="a3-btn sec sm" style="margin-top:8px" href="' + esc(rec.link) + '" target="_blank" rel="noopener">Mở link TikTok</a>' : '') +
         (lvl() >= 1 && d.isToday && (stt === 'miss' || stt === 'todo') ? '<button class="a3-btn sm" style="margin-top:8px" data-a3="nhac1" data-n="' + esc(n) + '" data-k="' + k + '">' + ic('bellR') + 'Nhắc</button>' : '') + '</div>';

@@ -23,5 +23,6 @@ export const RPC = {
   getSummary: { fn: S.getSummary },
   adminLogin: { fn: adminLogin, level: 1, pw: true },
   admin1AddPost: { fn: S.admin1AddPost, level: 1, pw: true },
+  admin1EditPost: { fn: S.admin1EditPost, level: 1, pw: true },
   admin1DeletePost: { fn: S.admin1DeletePost, level: 1, pw: true }
 };
