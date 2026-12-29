@@ -15,7 +15,7 @@ export const DEFAULT_TASKS = {
   vesinh: { label: 'Vệ sinh',        open: '07:30', deadline: '22:00' },
   tiktok: { label: 'Báo cáo TikTok', open: '07:30', deadline: '22:00' }
 };
-export const STK_FREE_ = ['vesinh'];   // 🏬 PG làm ST khác: vẫn share sáng/chiều + TikTok, chỉ miễn vệ sinh
+export const STK_FREE_ = ['vesinh', 'tiktok'];   // 🏬 PG làm ST khác: chỉ share sáng/chiều, miễn vệ sinh + TikTok
 /** Bạn này được miễn việc k hôm đó: làm ST khác (stk), hoặc được miễn riêng (props MIEN {tên: ['tiktok']}, gắn vào r.mien). */
 export const mienViec_ = (r, k) => !!r && ((!!r.stk && STK_FREE_.indexOf(k) >= 0) || (r.mien || []).indexOf(k) >= 0);
 

@@ -158,7 +158,7 @@ export function v3Routes(H) {
         const d = addDays_(t.date, -i), set = (by[n] || {})[d], ro = (ros[d] || {})[n];
         if (set && set.has('nghi')) continue;           // ngày nghỉ: không tính, không đứt
         if (ro && ro.c === 'OFF' && !(set && TASK_KEYS.some(k => set.has(k)))) continue;   // OFF theo lịch
-        const mr = { stk: ro && ro.c === 'ST', mien: mien[n] };   // ST khác: không cần vệ sinh; miễn riêng (props MIEN)
+        const mr = { stk: ro && ro.c === 'ST', mien: mien[n] };   // ST khác: không cần vệ sinh, TikTok; miễn riêng (props MIEN)
         if (chuaMo_(d)) break;
         if (!set) { if (i <= 1) continue; break; }       // hôm qua chưa có dữ liệu: bỏ qua 1 ngày
         if (TASK_KEYS.every(k => set.has(k) || mienViec_(mr, k))) s++;

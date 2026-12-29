@@ -63,7 +63,7 @@ export async function readDay_(G, date) {
   return out;
 }
 /**
- * 📅 Lịch làm việc → việc hằng ngày: OFF theo lịch = miễn hết (nghi.lich), PG làm ST khác = chỉ miễn vệ sinh (stk).
+ * 📅 Lịch làm việc → việc hằng ngày: OFF theo lịch = miễn hết (nghi.lich), PG làm ST khác = miễn vệ sinh + TikTok (stk).
  * OFF theo lịch mà vẫn nộp việc (đi làm thật) thì không coi là nghỉ.
  */
 export function applyRoster_(recs, day, mien) {

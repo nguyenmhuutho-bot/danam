@@ -1969,7 +1969,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
         '<div class="pc-lg"><span><span class="pc-av tmp sm" style="background:#94a3b8"></span> chấm cam = tạm gán</span><span>Viền xanh = ngày của bạn</span><span>Chạm 1 ngày để xem người làm đúp</span></div></div>';
       if (D.week === D.cur && D.leads) h += '<div class="pcm-t" style="margin-top:10px">Leader hôm nay: <b>' + (D.leads.length ? D.leads.map(esc).join(', ') : 'chưa có') + '</b>, tự lấy theo bảng này. Báo cáo gửi ở Cuối ca.</div>';
       if (!D.hasLich && !D.days.some(x => x.mxh)) h += '<p class="a3-mu" style="margin:10px 4px">Tuần này chưa có lịch MWG của NV nên chưa phân công được.</p>';
-      if (D.admin) h += '<div class="a3-row" style="gap:8px;margin-top:14px">' + (!D.frozen && D.hasLich ? '<button class="a3-btn sec" data-pc="re" style="flex:1">🔀 Phân công lại</button>' : '') + '<button class="a3-btn sec" data-pc="imp" style="flex:1">📥 Chép lại từ Sheet GAS</button></div>' +
+      if (D.admin) h += '<div class="a3-row" style="gap:8px;margin-top:14px">' + (!D.frozen && D.hasLich ? '<button class="a3-btn sec" data-pc="re" style="flex:1">🔀 Phân công lại</button>' : '') + '</div>' +
         '<p class="a3-mu" style="margin:8px 4px 0">Phân công tự cập nhật khi lịch MWG đổi; ngày đã qua giữ nguyên. Ngày có ≥ 2 người làm đúp: bấm vào ngày để chọn tay.</p>' +
         '<button class="a3-btn sec" data-pc="team" style="margin-top:10px">Xem Leader đã gửi Cuối ca chưa</button>';
       s.body.innerHTML = h;
@@ -1984,7 +1984,6 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       if (t === 'w') { const p = week.split('-').map(Number), d = new Date(Date.UTC(p[0], p[1] - 1, p[2] + +b.dataset.d)); open = -1; return load(d.toISOString().slice(0, 10)); }
       if (t === 'd') { open = open === +b.dataset.i ? -1 : +b.dataset.i; return draw(); }
       if (t === 'pick') { try { D = Object.assign(D, await J('/api/pc/pick', { week, iso: b.dataset.iso, n: b.dataset.n })); open = -1; draw(); toast('Đã chọn ' + b.dataset.n); } catch (er) { toast(er.message, 'err'); } return; }
-      if (t === 'imp') { try { const r = await J('/api/pc/import', {}); toast('Đã chép ' + r.weeks.length + ' tuần' + (r.skip.length ? ' · bỏ qua: ' + r.skip.join(', ') : '')); load(week); } catch (er) { toast(er.message, 'err'); } return; }
       if (t === 'team') return modOpen('CCA');
       if (t === 're') { try { D = Object.assign(D, await J('/api/pc/reshuffle', { week })); draw(); toast('Đã phân công lại'); } catch (er) { toast(er.message, 'err'); } }
     });
