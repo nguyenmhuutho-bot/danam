@@ -68,7 +68,7 @@ export function caNow(ranges, min) {
 
 /**
  * Chữ hiện của ca NV (anh chốt 25/12): 123, 1234 = SANG · 456, 3456 = TOI · 12345, 123456 (liền từ 5 ca) = DUP · đứt quãng như 2456 = GAY · trống = OFF.
- * Ca lẻ khác: nghiêng về buổi nào tính buổi đó, đúng giữa (2345) = DUP. Chỉ để HIỆN; chọn người trực MXH vẫn theo shiftClass (phancong.js).
+ * Ca lẻ khác: nghiêng về buổi nào tính buổi đó, đúng giữa (2345) = DUP. Chỉ để HIỆN; chọn Leader ngày theo shiftClass (phancong.js: chỉ 12345, 123456 là đúp).
  */
 export function lopCa(cas) {
   if (!cas || !cas.length) return 'OFF';

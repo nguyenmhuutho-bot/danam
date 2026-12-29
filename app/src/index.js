@@ -18,6 +18,7 @@ import { phepRoutes } from './phep.js';
 import { vtbRoutes } from './vtb.js';
 import { nhanSuRoutes } from './nhansu.js';
 import { pcRoutes } from './phancong.js';
+import { lichMwg } from './lichmwg.js';
 import { vpRoutes } from './vipham.js';
 import { pgsRoute } from './pgsales.js';
 import { overviewRoutes, anOf } from './overview.js';
@@ -46,7 +47,7 @@ import { pbhRoutes } from './baohanh.js';
 import { popupRoutes } from './popup.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.110.0';
+const VERSION = '4.111.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -623,6 +624,7 @@ const LICH = lichRoutes({ xepCa: XC, session, body, kvGet, kvSet, notify, staffN
 Object.keys(LICH).forEach(k => { if (k[0] !== '_') routes[k] = LICH[k]; });
 Object.assign(routes, vpRoutes({ session, body, notify, fail, kvGet, kvSet }));
 const PC = pcRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, cuoiCa: (...a) => CCA._leader(...a) });
+const LMWG = lichMwg({ kvGet, kvSet, notify, staffNames, PC });
 Object.keys(PC).forEach(k => { if (k[0] !== '_') routes[k] = PC[k]; });
 const PGS = pgsRoute({ session, kvGet, kvSet, staffNames, notify });
 Object.assign(routes, overviewRoutes({ session, kvGet, kvSet, fail, PGS, vtbDem: env => VTB._dem(env) }));
@@ -717,6 +719,7 @@ export default {
   async scheduled(ev, env, ctx) {
     if (ev.cron === MIN_CRON) { try { if (await donCron(env, { kvGet, kvSet, google, notify })) return; } catch (e) { console.error('don', e); } try { await CHAT._cron(env); } catch (e) { console.error('chat', e); } try { await chepCron(env); } catch (e) { console.error('chep', e); } return; }
     if (ev.cron !== CLEAN_CRON) {   // mỗi 5 phút: nhắc việc / báo trễ / tổng kết
+      try { await LMWG._cron(env); } catch (e) { console.error('lichmwg', e); }
       try { await PC._leads(env, true); } catch (e) { console.error('pclead', e); }
       try { await runAuto(new Ctx(env), notify); } catch (e) { console.error('auto', e); }
       try { await V3._cron(env); } catch (e) { console.error('v3cron', e); }

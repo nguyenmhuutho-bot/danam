@@ -40,6 +40,7 @@ Các dòng ghi theo số bản và ngày. **Hai dòng trái nhau thì bản mớ
 | Bot tin nhắn khách | `node app/tools/thu-bot.mjs`, tăng `BOT_VER` |
 | Script CVQL | `node app/tools/thu-cvql.cjs <tệp script>` |
 | Phép | `thu-phep.mjs`, `thu-mwgphep.cjs` |
+| Lịch từ MWG, luật Leader ngày | `thu-lich.mjs` |
 | Kèm cặp / Jobcard / thôi nhắc | `thu-kem.mjs` / `thu-jobcard.mjs` / `thu-lap.mjs` |
 | Giao diện có trong hướng dẫn "?" | `app/tools/hd/kiem.sh`, xem `giao-dien.md` |
 

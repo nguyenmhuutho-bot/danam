@@ -1,7 +1,7 @@
 // 👥 PHÂN CÔNG NHIỆM VỤ (chuyển từ "Bảng 4" của GAS 58250 - AI › LLV.gs), dựa trên Lịch làm việc của app (llv_mwg).
 // Luật giữ nguyên:
-//  - 📣 BCNB - MXH: mỗi ngày 1 NV làm ĐÚP (ca liền từ sáng tới tối). Không ai đúp → chọn NV ca GÃY.
-//    Ưu tiên người ít lượt nhất trong tuần → trong tháng → bốc thăm cố định theo tuần. ADMIN chọn tay được khi có ≥ 2 người.
+//  - 📣 BCNB - MXH: mỗi ngày 1 NV làm ĐÚP (12345, 123456), 7 ngày 7 bạn khác nhau, không trùng 2 bạn Hình ảnh. Không ai đúp → chọn NV ca GÃY.
+//    Ưu tiên người ít lượt nhất trong tháng → bốc thăm cố định theo tuần. ADMIN chọn tay được khi có ≥ 2 người.
 //  - 📷 Hình ảnh 8NTTT: 2 NV cả tuần, không trùng người MXH tuần đó, có đi làm, chưa làm trong tháng, ưu tiên NV có ca tối.
 //  - Tuần đã qua: giữ nguyên (không bốc lại). Chỉ NV siêu thị (không tính PG).
 // Lưu: kv `pc:<thứ 2>` = { mxh: { 'YYYY-MM-DD': { n, cas, m (ADMIN chọn), note } }, img: [tên], at }
@@ -18,14 +18,29 @@ const dm = d => d.slice(8, 10) + '/' + d.slice(5, 7);
 const validWeek = w => /^\d{4}-\d{2}-\d{2}$/.test(w || '') && mondayOf(w) === w;
 const monthOfWeek = wk => addDays_(wk, 3).slice(0, 7);
 
-/** Lớp ca giống GAS: SANG / TOI / DUP (liền, từ sáng qua tối) / GAY (đứt quãng) / OFF / NONE */
+/** Lớp ca để chọn Leader ngày (anh chốt 29/12): chỉ 12345, 123456 = DUP · đứt quãng = GAY · còn lại SANG / TOI · trống = OFF */
 export function shiftClass(cas) {
   if (!cas || !cas.length) return 'OFF';
-  const a = cas.slice().sort((x, y) => x - y);
-  for (let i = 1; i < a.length; i++) if (a[i] - a[i - 1] !== 1) return 'GAY';
-  if (a[0] >= 4) return 'TOI';
-  if (a[a.length - 1] <= 4) return 'SANG';
-  return 'DUP';
+  const a = cas.slice().sort((x, y) => x - y), d = a[0], c = a[a.length - 1];
+  if (c - d !== a.length - 1) return 'GAY';
+  return d === 1 && c >= 5 ? 'DUP' : d + c < 7 ? 'SANG' : 'TOI';
+}
+/**
+ * Mỗi ngày 1 người, không trùng trong tuần (ghép cặp có đường lùi: hết người rảnh thì dời bạn ở ngày khác).
+ * days = [{ khoa: tên đã chốt (ngày qua, hôm nay, ADMIN chọn), cu: tên đang lưu, ds: [tên ưu tiên], ds2: [tên chỉ lấy khi hết cách, vd Leader hình ảnh] }] → [tên | null = không đủ người]
+ */
+export function xepNgay(days) {
+  const kq = days.map(x => x.khoa || null), cua = {}, chot = new Set(kq.filter(Boolean));
+  const dat = (i, n) => { kq[i] = n; cua[n] = i; };
+  days.forEach((x, i) => { if (!kq[i] && x.cu && x.ds.concat(x.ds2).indexOf(x.cu) >= 0 && !chot.has(x.cu) && cua[x.cu] === undefined) dat(i, x.cu); });
+  const tim = (i, ds2, qua) => {
+    const L = days[i].ds.concat(ds2 ? days[i].ds2 : []).filter(n => !chot.has(n) && !qua.has(n));
+    const r = L.find(n => cua[n] === undefined); if (r) { dat(i, r); return true; }
+    for (const n of L) { if (qua.has(n)) continue; qua.add(n); if (tim(cua[n], ds2, qua)) { dat(i, n); return true; } }
+    return false;
+  };
+  days.forEach((x, i) => { if (!kq[i] && !tim(i, false, new Set())) tim(i, true, new Set()); });
+  return kq;
 }
 function hash01(s) {
   let h = 2166136261;
@@ -71,30 +86,39 @@ export function pcRoutes(H) {
 
     const out = { week, label: dm(week) + ' – ' + dm(addDays_(week, 6)), month: 'tháng ' + (+mk.slice(5, 7)) + '/' + mk.slice(0, 4),
       days: [], img: [], used, warnings: [], hasLich: elig.length > 0, frozen };
-    const mxhWeek = {}, save = { mxh: {}, img: [] };
-    iso.forEach((d, i) => {
-      const dup = elig.filter(n => cl(n, d) === 'DUP');
-      let tier = dup, fb = false;
-      if (!tier.length) { tier = elig.filter(n => cl(n, d) === 'GAY'); fb = tier.length > 0; }
-      const old = stored && stored.mxh && stored.mxh[d];
-      let pick = null, manual = false, note = '';
-      if (frozen) {
-        if (old) { pick = old.n; manual = !!old.m; note = old.note || ''; }
-      } else {
-        if (ov && ov.iso === d) {
-          if (tier.indexOf(ov.n) < 0) fail(400, ov.n + ' không làm ' + (fb ? 'gãy' : 'đúp') + ' ngày ' + dm(d) + '.');
-          pick = ov.n; manual = true;
-        } else if (old && d < today && !reshuffle) { pick = old.n; manual = !!old.m; note = old.note || ''; }   // ngày đã qua: giữ nguyên
-        else if (old && (!reshuffle || old.m) && tier.indexOf(old.n) >= 0) { pick = old.n; manual = !!old.m; }
-        if (!pick && tier.length) pick = tier.slice().sort((a, b) => (mxhWeek[a] || 0) - (mxhWeek[b] || 0) || (mxhMonth[a] || 0) - (mxhMonth[b] || 0) || tie[a] - tie[b])[0];
-        if (pick && fb) note = 'Không ai làm đúp, chọn NV ca gãy';
-        else if (!pick && elig.length) note = 'Không có NV làm đúp / gãy';
-      }
-      const pc = pick ? (casOf(pick, d).join('') || (old && old.n === pick ? old.cas || '' : '')) : '';
-      if (pick) { mxhWeek[pick] = (mxhWeek[pick] || 0) + 1; save.mxh[d] = { n: pick, cas: pc, m: manual ? 1 : 0, note }; }
-      out.days.push({ iso: d, dow: DOW[i], date: dm(d), mxh: pick ? { n: pick, cas: pc } : null, manual, note,
-        options: tier.map(n => ({ n, cas: casOf(n, d).join('') })), dup: dup.map(n => ({ n, cas: casOf(n, d).join('') })) });
+    const save = { mxh: {}, img: [] }, imgCu = (!reshuffle && stored && stored.img) || [];
+    const N = iso.map(d => {
+      const dup = elig.filter(n => cl(n, d) === 'DUP'), fb = !dup.length, tier = fb ? elig.filter(n => cl(n, d) === 'GAY') : dup;
+      const old = stored && stored.mxh && stored.mxh[d], x = { dup, tier, fb: fb && tier.length > 0, old, khoa: null, manual: false, note: '', ds: [], ds2: [] };
+      if (frozen) { if (old) { x.khoa = old.n; x.manual = !!old.m; x.note = old.note || ''; } return x; }
+      const con = old && tier.indexOf(old.n) >= 0;
+      if (ov && ov.iso === d) {
+        if (tier.indexOf(ov.n) < 0) fail(400, ov.n + ' không làm ' + (fb ? 'gãy' : 'đúp') + ' ngày ' + dm(d) + '.');
+        x.khoa = ov.n; x.manual = true;
+      } else if (old && d < today) { x.khoa = old.n; x.manual = !!old.m; x.note = old.note || ''; }   // ngày đã qua: giữ nguyên
+      else if (con && old.m) { x.khoa = old.n; x.manual = true; }
+      else if (con && !reshuffle) { if (d === today) x.khoa = old.n; else x.cu = old.n; }   // hôm nay đang trực: không dời
+      const uu = tier.slice().sort((a, b) => (mxhMonth[a] || 0) - (mxhMonth[b] || 0) || tie[a] - tie[b]);
+      x.ds = uu.filter(n => imgCu.indexOf(n) < 0); x.ds2 = uu.filter(n => imgCu.indexOf(n) >= 0);   // Leader hình ảnh tuần này: chỉ lấy khi hết người
+      return x;
     });
+    const xep = frozen ? N.map(x => x.khoa) : xepNgay(N), dem = {};
+    xep.forEach(n => { if (n) dem[n] = (dem[n] || 0) + 1; });
+    iso.forEach((d, i) => {
+      const x = N[i], old = x.old; let pick = xep[i], note = x.note;
+      if (!frozen && !x.khoa) {
+        if (!pick && x.tier.length) {   // không đủ người khác nhau: đành lặp, lấy bạn ít lượt nhất
+          pick = x.ds.concat(x.ds2).sort((a, b) => (dem[a] || 0) - (dem[b] || 0))[0]; dem[pick] = (dem[pick] || 0) + 1;
+        }
+        if (!pick && elig.length) note = 'Không có NV làm đúp / gãy';
+      }
+      if (pick && x.fb && !(d < today && old)) note = 'Không ai làm đúp, chọn NV ca gãy';
+      const pc = pick ? (casOf(pick, d).join('') || (old && old.n === pick ? old.cas || '' : '')) : '';
+      if (pick) save.mxh[d] = { n: pick, cas: pc, m: x.manual ? 1 : 0, note };
+      out.days.push({ iso: d, dow: DOW[i], date: dm(d), mxh: pick ? { n: pick, cas: pc } : null, manual: x.manual, note,
+        options: x.tier.map(n => ({ n, cas: casOf(n, d).join('') })), dup: x.dup.map(n => ({ n, cas: casOf(n, d).join('') })) });
+    });
+    if (!frozen) Object.keys(dem).filter(n => dem[n] > 1).forEach(n => out.warnings.push(n + ' trực Leader ngày ' + dem[n] + ' ngày: ' + out.days.filter(x => x.mxh && x.mxh.n === n).map(x => x.dow).join(', ') + '. Chạm vào ngày để đổi nếu có bạn khác làm đúp.'));
 
     if (frozen) out.img = (stored.img || []).slice();
     else {
@@ -183,6 +207,26 @@ export function pcRoutes(H) {
     });
   }
 
+  /** Lịch đổi (lichmwg.js): _luu lấy phân công trước khi ghi lịch, _doiLich tính lại rồi trả các dòng đổi; bạn dính tới hôm nay (sau 20:00: cả ngày mai) được báo ngay vì tin sáng, tin tối đã gửi */
+  async function luu(env, days) { const o = {}; for (const w of new Set(days.map(mondayOf))) o[w] = (await kvGet(env, 'pc:' + w)) || {}; return o; }
+  async function doiLich(env, truoc) {
+    const t = nowInfo_(), mai = addDays_(t.date, 1), L = [];
+    for (const w of Object.keys(truoc)) {
+      const a = truoc[w], r = await build(env, w); if (!a.mxh) continue;
+      for (const x of r.days) {
+        const c = (a.mxh[x.iso] || {}).n || '', m = x.mxh ? x.mxh.n : ''; if (c === m || x.iso < t.date) continue;
+        L.push('Leader ngày ' + x.dow + ' ' + x.date + ': ' + (c || 'chưa có') + ' đổi thành ' + (m || 'chưa có'));
+        if (!(x.iso === t.date ? t.min >= 7 * 60 : x.iso === mai && t.min >= 20 * 60) || chuaMo_(x.iso)) continue;
+        const khi = x.iso === t.date ? 'Hôm nay' : 'Ngày mai';
+        if (m) await notify(env, { kind: 'lich', title: khi + ' bạn là Leader ngày', body: 'Lịch vừa đổi nên bạn trực thay ' + (c || 'ngày này') + '. Báo cáo gửi ở Cuối ca.', url: '/#chotca=ld', admin: false, staff: [m], force: true });
+        if (c) await notify(env, { kind: 'lich', title: khi + ' bạn không trực Leader ngày', body: 'Lịch vừa đổi' + (m ? ', ' + m + ' trực thay' : '') + '.', url: '/#pc', admin: false, staff: [c], force: true });
+      }
+      const ia = (a.img || []).slice().sort().join(', '), ib = r.img.slice().sort().join(', '); if (ia !== ib && w >= mondayOf(t.date)) L.push('Leader hình ảnh tuần ' + dm(w) + ': ' + (ia || 'chưa có') + ' đổi thành ' + (ib || 'chưa có'));
+    }
+    if (L.length) await homNay(env, true);
+    return L;
+  }
+
   const CU = async (env, req) => { await session(env, req); fail(400, 'Báo cáo Leader đã chuyển sang Cuối ca. Đóng app mở lại rồi vào ô Cuối ca nhé.'); };
   return {
     'GET /api/pc': async (env, req, url) => {
@@ -217,6 +261,8 @@ export function pcRoutes(H) {
       return teamToday(env, /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : nowInfo_().date);
     },
     _cron: cron,
+    _luu: luu,
+    _doiLich: doiLich,
     _leads: dutyLeads,
     _today: teamToday,
     _duties: duties

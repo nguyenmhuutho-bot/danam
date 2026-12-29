@@ -1111,7 +1111,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     u = String(u || '');
     if (window.B4 && B4.open(u)) return true;
     if (window.CHAT && CHAT.open(u)) return true;
-    const M = [[/#quy/, quySheet], [/#cvqlcf/, cvqlCfgSheet], [/#cvql/, cvqlSheet], [/#gopy/, gopy], [/#pwreq/, pwqSheet], [/#vp/, vpSheet], [/#bh/, pgSales], [/#kk/, () => modOpen('KK')], [/#qst/, () => modOpen('QST', hashId(u))], [/#vpp/, () => modOpen('VPP5', hashId(u))], [/#snv/, () => modOpen('SNV', hashId(u))], [/#vtb/, () => modOpen('VTB', hashId(u))], [/#cn\b/, () => modOpen('CNO', hashId(u))], [/#jobcard/, () => modOpen('JCB', hashId(u))], [/#bg\b/, () => modOpen('BGO', hashId(u))], [/#pbh\b/, () => modOpen('PBH', hashId(u))], [/#chotca/, () => modOpen('CCA', hashId(u))], [/#camket/, () => modOpen('CKT', hashId(u))], [/#tr=/, () => hashId(u) === 'mk' && lvl() < 2 ? trOpen('mk', 'nv') : trSheet()], [/#trienkhai/, () => modOpen('DNM', hashId(u))], [/#pcm/, () => modOpen('CCA')], [/#xepca/, () => modOpen('XCA')], [/#phep/, () => modOpen('PHEP5')], [/#popup/, () => modOpen('POP5')], [/#share=(sang|chieu)/, () => goShare(hashId(u))], [/#baishare/, () => { if (lvl() >= 1) shareSheet(); }], [/#kehoach/, () => modOpen('KHT', hashId(u))], [/#lichcf/, lichCfgSheet], [/#lich/, lichSheet], [/#line/, () => modOpen('LNB', /#line=hoc/.test(u) ? 'hoc' : '')]];
+    const M = [[/#calv/, () => caSheet(lvl() >= 2)], [/#quy/, quySheet], [/#cvqlcf/, cvqlCfgSheet], [/#cvql/, cvqlSheet], [/#gopy/, gopy], [/#pwreq/, pwqSheet], [/#vp/, vpSheet], [/#bh/, pgSales], [/#kk/, () => modOpen('KK')], [/#qst/, () => modOpen('QST', hashId(u))], [/#vpp/, () => modOpen('VPP5', hashId(u))], [/#snv/, () => modOpen('SNV', hashId(u))], [/#vtb/, () => modOpen('VTB', hashId(u))], [/#cn\b/, () => modOpen('CNO', hashId(u))], [/#jobcard/, () => modOpen('JCB', hashId(u))], [/#bg\b/, () => modOpen('BGO', hashId(u))], [/#pbh\b/, () => modOpen('PBH', hashId(u))], [/#chotca/, () => modOpen('CCA', hashId(u))], [/#camket/, () => modOpen('CKT', hashId(u))], [/#tr=/, () => hashId(u) === 'mk' && lvl() < 2 ? trOpen('mk', 'nv') : trSheet()], [/#trienkhai/, () => modOpen('DNM', hashId(u))], [/#pcm/, () => modOpen('CCA')], [/#xepca/, () => modOpen('XCA')], [/#phep/, () => modOpen('PHEP5')], [/#popup/, () => modOpen('POP5')], [/#share=(sang|chieu)/, () => goShare(hashId(u))], [/#baishare/, () => { if (lvl() >= 1) shareSheet(); }], [/#kehoach/, () => modOpen('KHT', hashId(u))], [/#lichcf/, lichCfgSheet], [/#lich/, lichSheet], [/#line/, () => modOpen('LNB', /#line=hoc/.test(u) ? 'hoc' : '')]];
     for (const [re, f] of M) if (re.test(u)) { if (re.source === '#quy' || re.source === '#cvql' || re.source === '#cvqlcf' || re.source === '#lichcf' || re.source === '#line' || re.source === '#xepca' || re.source === '#vtb' || re.source === '#kehoach' || re.source === '#trienkhai') { if (lvl() < 2) return false; } f(); return true; }
     return false;
   }
@@ -2017,6 +2017,9 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
         const L = LLV[k], ti = L.today.idx, me = S.me; week = L.week;
         const d0 = L.dates[0], d6 = L.dates[6], f = d => d.slice(8, 10) + '/' + d.slice(5, 7);
         let h = '<div class="li-wk"><button class="a3-btn sec sm" data-ca="-7"' + (L.week <= L.first ? ' disabled' : '') + ' aria-label="Tuần trước">‹</button><b>T2 ' + f(d0) + ' → CN ' + f(d6) + (L.week === L.cur ? '<small class="a3-mu" style="display:block;font-size:12px">Tuần này</small>' : '') + '</b><button class="a3-btn sec sm" data-ca="7"' + (L.week >= L.last ? ' disabled' : '') + ' aria-label="Tuần sau">›</button></div>';
+        // Giờ lấy lịch từ MWG: quá 1 ngày thì cảnh báo ngay đầu màn, bình thường ghi nhỏ ở cuối. PG xem ca mình thì không cần
+        const mwT = L.mwgAt && (team || !L.rows.some(x => x.name === me && x.pg)) ? 'Lịch nhân viên lấy từ MWG lúc ' + esc(when(L.mwgAt)) : '';
+        if (mwT && L.mwgCu) h += '<p class="pc-warn" style="margin:0 4px 10px">⚠ ' + mwT + ', đã hơn 1 ngày chưa cập nhật nên có thể sai.</p>';
         if (!team) {
           const r = L.rows.filter(x => x.name === me)[0];
           if (!r) h += '<div class="a3-empty">' + ic('ca') + 'Chưa có lịch của bạn tuần này.</div>';
@@ -2047,6 +2050,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
           if (L.rows.length && !NV.length && !PG.length) h += '<div class="a3-empty">Tuần này chưa có lịch.</div>';
         }
         if (!L.rows.length) h += '<div class="a3-empty">Tuần này chưa có lịch.</div>';
+        if (mwT && !L.mwgCu) h += '<p class="a3-mu" style="margin:8px 4px">' + mwT + '</p>';
         s.body.innerHTML = h;
       } catch (e) { s.body.innerHTML = '<div class="a3-empty">' + ic('ca') + esc(e.message) + '</div>'; }
     };
@@ -3066,6 +3070,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     if (/#vp/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(vpSheet, 400); }
     if (/#pcm/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(() => openHash('/#pcm'), 400); }
     else if (/#pc/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pcSheet, 400); }
+    if (/#calv/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(() => openHash('/#calv'), 400); }
     if (/#lich/.test(location.hash)) { const cf = /#lichcf/.test(location.hash); history.replaceState(null, '', '/'); setTimeout(cf ? lichCfgSheet : lichSheet, 400); }
     setTimeout(coach, 1200); hdMo();
   });

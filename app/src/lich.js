@@ -155,7 +155,9 @@ export function lichRoutes(H) {
     rows.forEach(r => { if (!r.name || ti < 0) return; const x = r.d[ti]; if (!x.c) return; if (x.c === 'OFF' || x.c === 'ST') today.off.push(r.name); if (/SANG|DUP|GAY/.test(x.c)) today.sang.push(r.name); if (/TOI|DUP|GAY/.test(x.c)) today.chieu.push(r.name); });
     const snap = await env.DB.prepare('SELECT at FROM llv_snap WHERE week=?').bind(week).first();
     const first = await env.DB.prepare('SELECT MIN(w) w FROM (SELECT MIN(week) w FROM llv_pg UNION SELECT MIN(day) w FROM llv_mwg UNION SELECT MIN(week) w FROM llv_snap)').first();
-    return { week, dates: ds, days: ds.map((d, i) => DOW[i] + ' (' + dm(d) + ')'), rows, today, at: now(), src, snapAt: snap ? snap.at : 0, cur, first: first && first.w ? mondayOf(first.w) : cur, last: addDays_(cur, 7) };
+    // Lịch NV lấy từ MWG lúc nào: lần ghi mới nhất, hoặc lần máy chạy MWG đọc lại thấy đúng (kv lich_doc, lichmwg.js). mwgCu = tuần này mà quá 1 ngày
+    const doc = (await kvGet(env, 'lich_doc')) || {}, mwgAt = mw.length ? Math.max(mw.reduce((a, x) => Math.max(a, +x.at || 0), 0), (doc.ds || []).some(d => ds.indexOf(d) >= 0) ? doc.at || 0 : 0) : 0;
+    return { week, dates: ds, days: ds.map((d, i) => DOW[i] + ' (' + dm(d) + ')'), rows, today, at: now(), src, mwgAt, mwgCu: !!mwgAt && week === cur && now() - mwgAt > 864e5, snapAt: snap ? snap.at : 0, cur, first: first && first.w ? mondayOf(first.w) : cur, last: addDays_(cur, 7) };
   }
 
   /* ---------- Chép lịch PG từ Sheet: "1896 - LAYOUT" › PG (tuần đang xếp + giờ ca riêng) và "58250 - QL LLV" › Luu_Tru_PG (các tuần cũ) ---------- */
