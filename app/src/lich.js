@@ -615,12 +615,13 @@ ${MENU}${TU_CHAY}})();
         });
       });
       if (!rows.length) fail(400, 'Không đọc được ca nào trong bảng.');
-      const days = [...ds].sort(), t = now();
+      const days = [...ds].sort(), t = now(), cu = (await env.DB.prepare('SELECT day,user,cas FROM llv_mwg WHERE day IN (SELECT value FROM json_each(?))').bind(JSON.stringify(days)).all()).results || [], truoc = await H.luuPc(env, days);
       await env.DB.batch([
         env.DB.prepare('DELETE FROM llv_mwg WHERE day IN (SELECT value FROM json_each(?))').bind(JSON.stringify(days)),
         env.DB.prepare("INSERT INTO llv_mwg(day,user,name,full,dept,cas,at) SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]'),json_extract(value,'$[2]'),json_extract(value,'$[3]'),json_extract(value,'$[4]'),json_extract(value,'$[5]'),? FROM json_each(?)").bind(t, JSON.stringify(rows))
       ]);
       await kvSet(env, 'llv_cache', null); await bump(env); await dungLai(env);
+      try { await H.sauLich(env, cu, rows, truoc); } catch (e) { console.error('pc doi ca', e); }
       const names = await staffNames(env);
       const users = {}; ppl.forEach(p => { users[p.user] = p.short; });
       const maNv = await kvGet(env, 'ma_nv'), daNghi = new Set(((await kvGet(env, 'nv_nghi')) || []).map(x => x.ma)), unmatched = Object.keys(users).filter(u => !daNghi.has(u) && !appNameOf(names, u, users[u], maNv)).map(u => users[u] + ' (' + u + ')');
