@@ -38,7 +38,17 @@ export function soLich(P, cu, nay, roi = {}) {
 }
 
 export function lichMwg({ kvGet, kvSet, notify, staffNames, PC }) {
+  /** Đổi ca → phần Leader đi theo ca. doi = [{d,u,name,tu,den}] */
+  const theoCa = async (env, doi) => { const N = await staffNames(env), ma = await kvGet(env, 'ma_nv'); return PC._doiCa(env, doi.map(x => ({ d: x.d, n: appNameOf(N, x.u, x.name, ma), tu: x.tu || '', den: x.den || '' }))); };
   return {
+    /** Lịch gửi tay (/api/lich/import): cu = dòng llv_mwg trước khi ghi, rows = [[day,user,name,full,dept,cas]]. truoc = PC._luu gọi trước khi ghi */
+    _tay: async (env, cu, rows, truoc) => {
+      const O = {}, nay = nowInfo_().date; cu.forEach(x => { O[x.day + x.user] = x.cas || ''; });
+      const doi = rows.filter(r => r[0] >= nay && O[r[0] + r[1]] !== undefined && O[r[0] + r[1]] !== r[5]).map(r => ({ d: r[0], u: r[1], name: r[2], tu: O[r[0] + r[1]], den: r[5] }));
+      const bao = await theoCa(env, doi), ld = await PC._doiLich(env, truoc);
+      for (const n of Object.keys(bao)) await notify(env, { kind: 'lich', title: 'Đổi ca, đổi phần Leader', body: bao[n].join('\n'), url: '/#pc', admin: false, staff: [n], force: true });
+      if (ld.length) await notify(env, { kind: 'lich', title: 'Phân công Leader sau khi đổi lịch', body: ld.join('\n'), url: '/#pc', admin: true, staff: false });
+    },
     async _cron(env) {
       const kho = await env.DB.prepare("SELECT rev FROM cvql_kho WHERE k='phanca'").first(), doc = (await kvGet(env, 'lich_doc')) || {};
       if (!kho || kho.rev === doc.rev) return null;
@@ -47,13 +57,14 @@ export function lichMwg({ kvGet, kvSet, notify, staffNames, PC }) {
       const cu = (await env.DB.prepare('SELECT day,user,name,full,dept,cas,at FROM llv_mwg WHERE day>=? ORDER BY day').bind(addDays_(nay, -7)).all()).results || [];
       const roi = {}; ((await kvGet(env, 'nv_nghi')) || []).forEach(x => { if (x.ma) roi[x.ma] = x.ngay; });
       const S = soLich(P, cu, nay, roi);
-      let ld = [];
+      let ld = [], bao2 = {};
       if (S.ghi.length) {
         const truoc = await PC._luu(env, S.ghi.map(x => x[0]));
         await env.DB.prepare("INSERT INTO llv_mwg(day,user,name,full,dept,cas,at) SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]'),json_extract(value,'$[2]'),json_extract(value,'$[3]'),json_extract(value,'$[4]'),json_extract(value,'$[5]'),? FROM json_each(?) WHERE true ON CONFLICT(day,user) DO UPDATE SET cas=excluded.cas, at=excluded.at")
           .bind(P.updatedAt, JSON.stringify(S.ghi)).run();
         await kvSet(env, 'llv_cache', null); await kvSet(env, 'lich_v', Date.now());
         if (S.moi) await dungLai(env);
+        try { bao2 = await theoCa(env, S.doi); } catch (e) { console.error('pc doi ca', e); }
         try { ld = await PC._doiLich(env, truoc); } catch (e) { console.error('pc doi lich', e); }
       }
       // Ghi sổ trước khi gửi tin: gửi lỗi thì thôi, đừng báo lại 5 phút/lần
@@ -62,7 +73,8 @@ export function lichMwg({ kvGet, kvSet, notify, staffNames, PC }) {
       if (S.doi.length) {
         const names = await staffNames(env), ma = await kvGet(env, 'ma_nv'), N = {}, dong = x => thu(x.d) + ': ' + caT(x.tu) + ' đổi thành ' + caT(x.den);
         S.doi.forEach(x => { const n = appNameOf(names, x.u, x.name, ma); (N[n || x.name] = N[n || x.name] || { app: !!n, L: [] }).L.push(dong(x)); });
-        for (const n of Object.keys(N)) if (N[n].app) await notify(env, { kind: 'lich', title: 'Ca của bạn vừa đổi', body: N[n].L.join('\n'), url: '/#calv', admin: false, staff: [n], force: true });
+        for (const n of Object.keys(N)) if (N[n].app) await notify(env, { kind: 'lich', title: 'Ca của bạn vừa đổi', body: N[n].L.concat(bao2[n] || []).join('\n'), url: '/#calv', admin: false, staff: [n], force: true });
+        for (const n of Object.keys(bao2)) if (!N[n]) await notify(env, { kind: 'lich', title: 'Đổi ca, đổi phần Leader', body: bao2[n].join('\n'), url: '/#pc', admin: false, staff: [n], force: true });
         await notify(env, { kind: 'lich', title: 'Lịch MWG đổi ' + S.doi.length + ' ca', body: Object.keys(N).map(n => n + ' · ' + N[n].L.join(' · ')).concat(ld).join('\n'), url: '/#calv', admin: true, staff: false });
       }
       if (bao.length) await notify(env, { kind: 'lich', title: 'Lịch MWG thiếu nhiều người', body: bao.map(thu).join(', ') + ': trang phân ca mất hơn nửa số người có ca, có thể đang xếp dở. App tạm giữ lịch cũ.', url: '/#calv', admin: true, staff: false });

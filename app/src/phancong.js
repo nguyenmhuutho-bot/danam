@@ -4,6 +4,7 @@
 //    Ưu tiên người ít lượt nhất trong tháng → bốc thăm cố định theo tuần. ADMIN chọn tay được khi có ≥ 2 người.
 //  - 📷 Hình ảnh 8NTTT: 2 NV cả tuần, không trùng người MXH tuần đó, có đi làm, chưa làm trong tháng, ưu tiên NV có ca tối.
 //  - KHOÁ (anh chốt 30/12): đã phân công thì giữ nguyên dù lịch / ca đổi, chỉ ADMIN chọn tay hoặc bấm Phân công lại mới đổi. App chỉ điền ngày còn trống, thay bạn đã nghỉ hẳn; bạn hết ca đúp thì cảnh báo quản lý.
+//  - ĐỔI CA (anh chốt 30/12): 2 bạn đổi ca cho nhau trong cùng ngày thì phần Leader ngày đó đi theo ca (doiCa + capDoi).
 //  - Tuần đã qua: giữ nguyên (không bốc lại). Chỉ NV siêu thị (không tính PG).
 // Lưu: kv `pc:<thứ 2>` = { mxh: { 'YYYY-MM-DD': { n, cas, m (ADMIN chọn), note } }, img: [tên], at }
 import { nowInfo_, addDays_ } from './gas/core.js';
@@ -42,6 +43,17 @@ export function xepNgay(days) {
   };
   days.forEach((x, i) => { if (!kq[i] && !tim(i, false, new Set())) tim(i, true, new Set()); });
   return kq;
+}
+/**
+ * Tìm các cặp đổi ca cho nhau: cùng ngày, ca mới của bạn này đúng bằng ca cũ của bạn kia. P = [{d, n, tu, den}] ('1,2,3' · '' = OFF).
+ * Nhiều bạn cùng khớp thì lấy bạn đổi chung nhiều ngày nhất; vẫn ngang nhau thì KHÔNG đoán. → [{d, a, b}]
+ */
+export function capDoi(P) {
+  const khop = (x, y) => x.n !== y.n && x.d === y.d && x.tu !== x.den && x.tu === y.den && x.den === y.tu, chung = {}, k = (a, b) => [a, b].sort().join('|');
+  P.forEach(x => P.forEach(y => { if (x.n < y.n && khop(x, y)) chung[k(x.n, y.n)] = (chung[k(x.n, y.n)] || 0) + 1; }));
+  const nhat = x => { const L = P.filter(y => khop(x, y)).map(y => [chung[k(x.n, y.n)], y.n]).sort((p, q) => q[0] - p[0]); return L.length && (L.length === 1 || L[0][0] > L[1][0]) ? L[0][1] : ''; };
+  const out = []; P.forEach(x => { const b = nhat(x); if (!b || x.n > b) return; const y = P.find(z => z.d === x.d && z.n === b); if (nhat(y) === x.n) out.push({ d: x.d, a: x.n, b }); });
+  return out;
 }
 function hash01(s) {
   let h = 2166136261;
@@ -87,7 +99,8 @@ export function pcRoutes(H) {
 
     const out = { week, label: dm(week) + ' – ' + dm(addDays_(week, 6)), month: 'tháng ' + (+mk.slice(5, 7)) + '/' + mk.slice(0, 4),
       days: [], img: [], used, warnings: [], hasLich: elig.length > 0, frozen };
-    const save = { mxh: {}, img: [] }, imgCu = (!reshuffle && stored && stored.img) || [];
+    out.thay = (!reshuffle && stored && stored.thay) || {};
+    const save = { mxh: {}, img: [], thay: out.thay }, imgCu = (!reshuffle && stored && stored.img) || [];
     const N = iso.map(d => {
       const dup = elig.filter(n => cl(n, d) === 'DUP'), fb = !dup.length, tier = fb ? elig.filter(n => cl(n, d) === 'GAY') : dup;
       const old = stored && stored.mxh && stored.mxh[d], x = { dup, tier, fb: fb && tier.length > 0, old, khoa: null, manual: false, note: '', ds: [], ds2: [] };
@@ -146,6 +159,7 @@ export function pcRoutes(H) {
         if (sig(save) !== sig(stored)) { save.at = now(); await kvSet(env, 'pc:' + week, save); }
       }
     }
+    Object.keys(out.thay).sort().forEach(d => { if (d >= today) Object.keys(out.thay[d]).forEach(n => { if (out.img.indexOf(n) >= 0 && !casOf(n, d).length) out.warnings.push(DOW[iso.indexOf(d)] + ' ' + dm(d) + ': ' + out.thay[d][n] + ' làm Leader hình ảnh thay ' + n + ' (đổi ca).'); }); });
     return out;
   }
 
@@ -163,8 +177,8 @@ export function pcRoutes(H) {
     const works = n => !nghi[n] && (!ros[n] || ros[n].c === 'W');
     const out = [];
     if (day && day.mxh && works(day.mxh.n)) out.push({ k: 'mxh', n: day.mxh.n });
-    const imgW = r.img.filter(works);
-    imgW.forEach(n => out.push({ k: 'img', n, partner: r.img.filter(x => x !== n).join(', '), alone: imgW.length === 1 && r.img.length > 1 }));
+    const thay = r.thay[date] || {}, img = [...new Set(r.img.map(n => !works(n) && thay[n] ? thay[n] : n))], imgW = img.filter(works);
+    imgW.forEach(n => out.push({ k: 'img', n, partner: img.filter(x => x !== n).join(', '), alone: imgW.length === 1 && r.img.length > 1 }));
     return out;
   }
   /** Leader hôm nay: nhớ kv pc_lead 5 phút (cron làm mới) */
@@ -213,6 +227,33 @@ export function pcRoutes(H) {
 
   /** Lịch đổi (lichmwg.js): _luu lấy phân công trước khi ghi lịch, _doiLich tính lại rồi trả các dòng đổi; bạn dính tới hôm nay (sau 20:00: cả ngày mai) được báo ngay vì tin sáng, tin tối đã gửi */
   async function luu(env, days) { const o = {}; for (const w of new Set(days.map(mondayOf))) o[w] = (await kvGet(env, 'pc:' + w)) || {}; return o; }
+  /**
+   * 2 bạn đổi ca cho nhau: phần Leader ngày đi theo ca; Leader hình ảnh chỉ nhường hôm mình thành OFF. Gọi sau _luu + ghi lịch, trước _doiLich.
+   * D = [{d, n: tên trong app, tu, den}]. MWG có thể sửa 2 bạn cách nhau vài lượt đọc nên bạn chưa có cặp được nhớ 2 ngày ở kv pc_cho. → {tên: [dòng báo]}
+   */
+  async function doiCa(env, D) {
+    const nay = nowInfo_().date, M = {}, bao = {}, ghi = (n, t) => { (bao[n] = bao[n] || []).push(t); };
+    ((await kvGet(env, 'pc_cho')) || []).forEach(x => { if (x.d >= nay && x.at > now() - 1728e5) M[x.d + x.n] = x; });
+    D.forEach(x => { if (x.d < nay || !x.n) return; const k = x.d + x.n, c = M[k]; M[k] = { d: x.d, n: x.n, tu: c ? c.tu : x.tu, den: x.den, at: now() }; if (M[k].tu === M[k].den) delete M[k]; });
+    const C = capDoi(Object.values(M)), W = {};
+    if (C.length) {
+      const ql = ((await kvGet(env, 'tk_ql')) || []).map(x => x.n), pg = (await kvGet(env, 'pg_cfg')) || {}, nv = (await staffNames(env)).filter(n => ql.indexOf(n) < 0 && !pg[n]), lop = s => shiftClass(s ? s.split(',').map(Number) : []);
+      for (const c of C) {
+        const w = mondayOf(c.d), A = M[c.d + c.a], B = M[c.d + c.b], P = W[w] = W[w] || (await kvGet(env, 'pc:' + w)) || {}, L = P.mxh && P.mxh[c.d], ten = DOW[(new Date(c.d + 'T00:00:00Z').getUTCDay() + 6) % 7] + ' ' + dm(c.d); let xong = false;
+        for (const [x, y] of [[A, B], [B, A]]) {
+          if (nv.indexOf(y.n) < 0) continue;
+          if (!xong && L && L.n === x.n && lop(x.tu) !== lop(x.den)) { P.mxh[c.d] = Object.assign({}, L, { n: y.n, cas: y.den.replace(/,/g, '') }); P.sua = xong = true; ghi(y.n, 'Bạn nhận Leader ngày ' + ten + ' của ' + x.n); ghi(x.n, y.n + ' làm Leader ngày ' + ten + ' thay bạn'); }
+          const T = (P.thay || {})[c.d] || {}, goc = (P.img || []).indexOf(x.n) >= 0 ? x.n : Object.keys(T).find(g => T[g] === x.n);   // goc = bạn Hình ảnh của tuần, x có thể đang làm thay
+          if (goc && !x.den && goc !== y.n && (P.img || []).indexOf(y.n) < 0) { P.thay = Object.assign({}, P.thay, { [c.d]: Object.assign({}, T, { [goc]: y.n }) }); P.sua = true; ghi(y.n, 'Bạn làm Leader hình ảnh ' + ten + ' thay ' + x.n); ghi(x.n, y.n + ' làm Leader hình ảnh ' + ten + ' thay bạn'); }
+        }
+        delete M[c.d + c.a]; delete M[c.d + c.b];
+      }
+      for (const w of Object.keys(W)) if (W[w].sua) { delete W[w].sua; await kvSet(env, 'pc:' + w, W[w]); }
+    }
+    await kvSet(env, 'pc_cho', Object.values(M));
+    if (Object.keys(bao).length) await homNay(env, true);
+    return bao;
+  }
   async function doiLich(env, truoc) {
     const t = nowInfo_(), mai = addDays_(t.date, 1), L = [];
     for (const w of Object.keys(truoc)) {
@@ -226,6 +267,7 @@ export function pcRoutes(H) {
         if (m) await notify(env, { kind: 'lich', title: khi + ' bạn là Leader ngày', body: 'Lịch vừa đổi nên bạn trực thay ' + (c || 'ngày này') + '. Báo cáo gửi ở Cuối ca.', url: '/#chotca=ld', admin: false, staff: [m], force: true });
         if (c) await notify(env, { kind: 'lich', title: khi + ' bạn không trực Leader ngày', body: 'Lịch vừa đổi' + (m ? ', ' + m + ' trực thay' : '') + '.', url: '/#pc', admin: false, staff: [c], force: true });
       }
+      Object.keys(r.thay).forEach(d => Object.keys(r.thay[d]).forEach(n => { if (((a.thay || {})[d] || {})[n] !== r.thay[d][n]) L.push('Leader hình ảnh ' + dm(d) + ': ' + r.thay[d][n] + ' thay ' + n); }));
       const ia = (a.img || []).slice().sort().join(', '), ib = r.img.slice().sort().join(', '); if (ia !== ib && w >= mondayOf(t.date)) L.push('Leader hình ảnh tuần ' + dm(w) + ': ' + (ia || 'chưa có') + ' đổi thành ' + (ib || 'chưa có'));
     }
     if (L.length) await homNay(env, true);
@@ -268,6 +310,7 @@ export function pcRoutes(H) {
     _cron: cron,
     _luu: luu,
     _doiLich: doiLich,
+    _doiCa: doiCa,
     _leads: dutyLeads,
     _today: teamToday,
     _duties: duties

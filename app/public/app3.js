@@ -1972,11 +1972,11 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       h += '<div class="pc-img"><div class="t">📷 8NTTT · CẢ TUẦN</div><p class="pc-dsc">Kiểm tra kỹ hình ảnh mọi ngóc ngách, đảm bảo hình ảnh 8NTTT</p><div class="pp">' +
         (D.img.length ? D.img.map((n, k) => '<span class="' + (me && n === me ? 'me' : '') + '">' + av(n) + (k + 1) + '. ' + esc(n) + '</span>').join('') : '<span class="red">Chưa có</span>') + '</div>' +
         (D.warnings || []).map(w => '<div class="pc-warn">⚠ ' + esc(w) + '</div>').join('') + '</div>' +
-        '<div class="pc-lg"><span>🔒 Đã khoá, đổi ca không đổi người</span><span>Viền xanh = ngày của bạn</span><span>Chạm 1 ngày để xem người làm đúp</span></div></div>';
+        '<div class="pc-lg"><span>🔒 Đã khoá, 2 bạn đổi ca thì phần Leader đi theo ca</span><span>Viền xanh = ngày của bạn</span><span>Chạm 1 ngày để xem người làm đúp</span></div></div>';
       if (D.week === D.cur && D.leads) h += '<div class="pcm-t" style="margin-top:10px">Leader hôm nay: <b>' + (D.leads.length ? D.leads.map(esc).join(', ') : 'chưa có') + '</b>, tự lấy theo bảng này. Báo cáo gửi ở Cuối ca.</div>';
       if (!D.hasLich && !D.days.some(x => x.mxh)) h += '<p class="a3-mu" style="margin:10px 4px">Tuần này chưa có lịch MWG của NV nên chưa phân công được.</p>';
       if (D.admin) h += '<div class="a3-row" style="gap:8px;margin-top:14px">' + (!D.frozen && D.hasLich ? '<button class="a3-btn sec" data-pc="re" style="flex:1">🔀 Phân công lại</button>' : '') + '</div>' +
-        '<p class="a3-mu" style="margin:8px 4px 0">Phân công đã khoá: lịch MWG hay ca có đổi cũng giữ nguyên người. Muốn đổi thì bấm vào ngày để chọn tay.</p>' +
+        '<p class="a3-mu" style="margin:8px 4px 0">Phân công đã khoá: lịch MWG đổi vẫn giữ người. Riêng 2 bạn đổi ca cho nhau thì phần Leader tự đổi theo. Muốn đổi tay thì bấm vào ngày để chọn tay.</p>' +
         '<button class="a3-btn sec" data-pc="team" style="margin-top:10px">Xem Leader đã gửi Cuối ca chưa</button>';
       s.body.innerHTML = h;
     };

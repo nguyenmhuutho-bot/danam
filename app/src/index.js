@@ -621,7 +621,7 @@ const XC = xcRoutes({ session, body, kvGet, kvSet, staffNames, fail, notify });
 Object.keys(XC).forEach(k => { if (k[0] !== '_') routes[k] = XC[k]; });
 const PHEP = phepRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail });
 Object.keys(PHEP).forEach(k => { if (k[0] !== '_') routes[k] = PHEP[k]; });
-const LICH = lichRoutes({ xepCa: XC, session, body, kvGet, kvSet, notify, staffNames, fail });
+const LICH = lichRoutes({ luuPc: (...a) => PC._luu(...a), sauLich: (...a) => LMWG._tay(...a), xepCa: XC, session, body, kvGet, kvSet, notify, staffNames, fail });
 Object.keys(LICH).forEach(k => { if (k[0] !== '_') routes[k] = LICH[k]; });
 Object.assign(routes, vpRoutes({ session, body, notify, fail, kvGet, kvSet }));
 const PC = pcRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, cuoiCa: (...a) => CCA._leader(...a) });
