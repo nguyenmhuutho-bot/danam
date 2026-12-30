@@ -21,7 +21,7 @@ export const KHU = [
   { id: 'l5', ten: 'Gia dụng vách 2: lò vi sóng, lò nướng, loa kéo', vs: /^GIA DỤNG VÁCH 2/i },
   { id: 'l4', ten: 'Gia dụng vách 3: chảo, nồi, bộ nồi, bình giữ nhiệt, dụng cụ nhà bếp, bộ lau nhà', vs: /^GIA DỤNG VÁCH 3/i },
   { id: 'tp', ten: 'Tủ phone', vs: /^TỦ PHONE/i },
-  { id: 'btn', ten: 'BTN: bàn trải nghiệm', vs: /^BTN/i, ca: 1 },
+  { id: 'btn', ten: 'BTN: điện thoại, máy tính bảng trưng bày', vs: /^BTN/i },
   { id: 'pk', ten: 'Phụ kiện 1, 2', vs: /^PHỤ KIỆN/i },
   { id: 'dh', ten: 'Đồng hồ 1, 2', vs: /^ĐỒNG HỒ/i },
   { id: 'lap', ten: 'PK/Laptop/ĐSD 2 mặt: laptop, gia dụng ĐSD và bỏ mẫu, cạo râu, cân, loa bluetooth, loa vi tính', vs: /LAPTOP/i },
@@ -30,13 +30,13 @@ export const KHU = [
 const IDS = KHU.map(k => k.id), tenKhu = id => (KHU.find(k => k.id === id) || {}).ten || id;
 /** Nhóm hàng → khu. Xét từ trên xuống, dòng khớp đầu tiên thắng (nên thứ tự có ý nghĩa) */
 const LUAT = [
-  ['-', /^khuyến mãi/], ['lap', /^gia dụng (đsd|bỏ mẫu)|chăm sóc sức khỏe|cạo râu|cân điện tử|cân sức khỏe|loa di động|loa bluetooth|loa vi tính/], ['l4', /vệ sinh nhà cửa|lau nhà/],
+  ['-', /^khuyến mãi/], ['tp', /^tủ phone/], ['lap', /^gia dụng (đsd|bỏ mẫu)|chăm sóc sức khỏe|cạo râu|cân điện tử|cân sức khỏe|loa di động|loa bluetooth|loa vi tính/], ['l4', /vệ sinh nhà cửa|lau nhà/],
   ['l3', /quạt sạc|quạt treo|đèn sạc|đèn bàn|đèn pin|ổ cắm|vợt muỗi/],
   ['vk', /quạt điều h(òa|oà)|máy làm mát|quạt cây|quạt đứng|quạt hơi nước/], ['l3', /máy sấy tóc/], ['mg', /máy giặt|rửa chén|rửa bát|máy sấy(?! thực phẩm)|tủ chăm sóc quần áo/],
   ['tl', /tủ lạnh|tủ đông|tủ mát|tủ ướp|tủ rượu/], ['mln', /lọc nước|nước nóng lạnh|cây nước|cây nóng lạnh|lõi lọc/], ['ml', /máy lạnh|điều h(òa|oà)|nước nóng|bình nóng lạnh/],
   ['tv', /tivi|ti vi|loa thanh|dàn máy|amply|dàn âm thanh/], ['l5', /lò vi sóng|lò nướng|loa kéo/], ['vk', /karaoke/],
   ['pk', /phụ kiện|ốp lưng|ốp điện|bao da|dây cáp|cáp sạc|sạc|tai nghe|thẻ nhớ|miếng dán|chuột|bàn phím|usb|camera|giá đỡ|gậy chụp|balo|túi/],
-  ['dh', /đồng hồ|vòng đeo|smartwatch|smartband/], ['tp', /điện thoại|smartphone|máy tính bảng|tablet|ipad|iphone/], ['lap', /laptop|macbook|máy in|màn hình|máy tính/], ['vk', /loa/],
+  ['dh', /đồng hồ|vòng đeo|smartwatch|smartband/], ['btn', /điện thoại|smartphone|máy tính bảng|tablet|ipad|iphone/], ['lap', /laptop|macbook|máy in|màn hình|máy tính/], ['vk', /loa/],
   ['l1', /nồi cơm|nồi chiên|hút mùi|lẩu|áp suất|nồi điện|bếp nướng|bếp điện âm|bếp (điện |từ |điện từ )?đôi/], ['l2', /bếp|máy xay|máy ép|vắt cam|bình thu[ỷy]|bình th[ủu]y|siêu tốc|bình đun|pha cà phê|làm sữa|đánh trứng/],
   ['l3', /quạt|đèn|sưởi|lọc không khí|hút bụi|robot|bàn ủi|bàn là|hút ẩm/], ['l4', /chảo|nồi|dao|thớt|hộp|bình giữ nhiệt|bình nước|chén|dụng cụ|vỉ nướng|đồ dùng/]
 ];
