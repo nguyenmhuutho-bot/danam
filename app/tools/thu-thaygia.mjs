@@ -66,7 +66,7 @@ nv('Bình'); await hu('không báo xong khu người khác', () => goi('POST /ap
 /* giữa chừng: Bình bận → phần chưa xong sang bạn khác, An đã xong giữ nguyên */
 db.exec('DELETE FROM ngom'); const xongAn = sp().filter(c => c.xong).length; await goi('POST /api/tg/ng', { dot: k.id, n: 'Bình', w: 0 });
 la('Bình hết phần', tai()['Bình'], undefined); la('phần xong giữ nguyên', sp().filter(c => c.xong).length, xongAn); la('có báo người nhận', db.prepare('SELECT COUNT(*) n FROM ngom').get().n > 0, true);
-const mg = sp().find(c => c.khu === 'ps'); await goi('POST /api/tg/doi', { dot: k.id, khu: 'ps', tu: mg.nv, den: 'Phúc' }); la('chuyển tay cho Phúc', tai()['Phúc'], 20);
+const mg = sp().find(c => c.khu === 'dl'); await goi('POST /api/tg/doi', { dot: k.id, khu: 'dl', tu: mg.nv, den: 'Phúc' }); la('chuyển tay cho Phúc', tai()['Phúc'], 20);
 await goi('POST /api/tg/mo', { dot: k.id, khu: 'tv', nv: 'An', ly: 'Thiếu giấy nền' }); la('mở lại', sp().filter(c => c.nv === 'An' && c.khu === 'tv' && c.xong).length, 0);
 await goi('POST /api/tg/ton', { sp: F.slice(0, 200) }); la('nạp lại không mất khu', new Set(sp().map(c => c.khu)).size, KHU.length); la('không dòng trống người', tai()[''], undefined);
 
