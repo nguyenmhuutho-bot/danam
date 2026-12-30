@@ -68,6 +68,7 @@ export function chia(R, free, w, uu) {
   khoi.forEach(g => g.L.forEach(c => { out[c.ma] = g.n; })); return out;
 }
 
+export const NV_SQL = 'UPDATE tg_sp SET nv=? WHERE dot=? AND xong=0 AND ma IN (SELECT value FROM json_each(?))';
 export function tgRoutes(H) {
   const { session, body, kvGet, kvSet, notify, staffNames, fail, toQL } = H;
   const now = () => Date.now(), all = async (env, q, ...a) => (await env.DB.prepare(q).bind(...a).all()).results || [], one = (env, q, ...a) => env.DB.prepare(q).bind(...a).first();
@@ -98,7 +99,8 @@ export function tgRoutes(H) {
     return L.map((x, i) => Object.assign(x, { stt: i + 1, nv: '', tick: 0, xong: 0 }));
   }
   const ghiSp = (env, id, L) => env.DB.prepare("INSERT OR REPLACE INTO tg_sp(dot,ma,stt,khu,ten,nv,kl,ca) SELECT ?, json_extract(value,'$[0]'), json_extract(value,'$[1]'), json_extract(value,'$[2]'), json_extract(value,'$[3]'), json_extract(value,'$[4]'), json_extract(value,'$[5]'), json_extract(value,'$[6]') FROM json_each(?)").bind(id, JSON.stringify(L.map(c => [c.ma, c.stt, c.khu, c.ten, c.nv, c.kl, c.ca])));
-  const ghiNv = (env, id, M) => env.DB.prepare("UPDATE tg_sp SET nv=j.n FROM (SELECT json_extract(value,'$[0]') m, json_extract(value,'$[1]') n FROM json_each(?)) j WHERE tg_sp.dot=? AND tg_sp.ma=j.m AND tg_sp.xong=0").bind(JSON.stringify(Object.entries(M)), id);
+  /** Ghi người giữ: mỗi bạn 1 câu, tìm thẳng theo khoá (dot, ma). ĐỪNG viết UPDATE … FROM json_each ghép theo ma: SQLite quét cả danh sách cho từng dòng (30/12: 1.400 mã × 1.400 × 3 lần = 6 triệu dòng, D1 bị khoá tới sáng) */
+  const ghiNv = async (env, id, M) => { const G = {}; Object.keys(M).forEach(ma => { (G[M[ma]] = G[M[ma]] || []).push(ma); }); await env.DB.batch(Object.keys(G).map(n => env.DB.prepare(NV_SQL).bind(n, id, JSON.stringify(G[n])))); };
   /** Báo nhiều bạn trong 2 câu D1: cất vào ngom, lượt cron 5 phút gom mỗi bạn 1 tin (gomgui.js). L = [{n, title, body}], k = 'han' (gửi ngay lượt tới) | 'dau' (tin đầu ca), moi = việc vừa giao: bỏ dấu "thôi nhắc" cũ, tu = máy tự nhắc: bỏ bạn đã thôi nhắc */
   async function bao(env, d, L, o = {}) {
     if (!L.length) return; const lap = 'tg:' + d.id, ten = JSON.stringify(L.map(x => x.n)), v = JSON.stringify(L.map(x => [x.n, x.title, x.body.slice(0, 600)]));
@@ -118,7 +120,7 @@ export function tgRoutes(H) {
   /** Chia free của đợt k rồi ghi, báo người được thêm */
   async function chiaLai(env, k, R, free, truoc) {
     const w = await wOf(env, k), M = chia(R, free, w, await quen(env)), R1 = R.map(c => c.ma in M ? Object.assign({}, c, { nv: M[c.ma] }) : c);
-    if (Object.keys(M).length) await ghiNv(env, k.id, M).run(); await baoThem(env, k, truoc || R, R1); return Object.keys(M).length;
+    if (Object.keys(M).length) await ghiNv(env, k.id, M); await baoThem(env, k, truoc || R, R1); return Object.keys(M).length;
   }
   /** Tạo đợt nháp + chia luôn */
   async function taoDot(env, ngay, han, khu, ghi, by) {
@@ -250,7 +252,7 @@ export function tgRoutes(H) {
     'POST /api/tg/doi': async (env, req) => {
       await session(env, req, 2); const b = await body(req), k = await dotOf(env, b.dot, true), tu = String(b.tu || ''), den = String(b.den || ''), R = await rows(env, k.id), L = R.filter(c => c.nv === tu && c.khu === String(b.khu) && !c.xong);
       if ((await doi(env)).indexOf(den) < 0) fail(400, 'Chọn người nhận.'); if (!L.length) fail(400, 'Phần này đã xong hoặc đã đổi người, tải lại.');
-      const M = {}; L.forEach(c => { M[c.ma] = den; }); await ghiNv(env, k.id, M).run(); const ng = js(k.ng, {}); if (!ng[den]) { ng[den] = 1; await env.DB.prepare('UPDATE tg_dot SET ng=? WHERE id=?').bind(JSON.stringify(ng), k.id).run(); }
+      const M = {}; L.forEach(c => { M[c.ma] = den; }); await ghiNv(env, k.id, M); const ng = js(k.ng, {}); if (!ng[den]) { ng[den] = 1; await env.DB.prepare('UPDATE tg_dot SET ng=? WHERE id=?').bind(JSON.stringify(ng), k.id).run(); }
       await baoThem(env, k, R, R.map(c => M[c.ma] ? Object.assign({}, c, { nv: den }) : c)); return { n: L.length };
     },
     'POST /api/tg/giao': async (env, req) => {

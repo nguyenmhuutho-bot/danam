@@ -1,7 +1,7 @@
 // Thử mục Thay giá (không mạng, tên và hàng bịa): node app/tools/thu-thaygia.mjs
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
-import { tgRoutes, chia, khuCua, KHU } from '../src/thaygia.js';
+import { tgRoutes, chia, khuCua, KHU, NV_SQL } from '../src/thaygia.js';
 
 let ok = 0, sai = 0; const la = (t, a, b) => { const x = JSON.stringify(a), y = JSON.stringify(b); if (x === y) ok++; else { sai++; console.log('SAI ' + t + '\n  ra   ' + x + '\n  cần  ' + y); } };
 const db = new DatabaseSync(':memory:'); db.exec(readFileSync(new URL('../migrations/0046_thaygia.sql', import.meta.url), 'utf8')); db.exec(readFileSync(new URL('../migrations/0040_nlap.sql', import.meta.url), 'utf8').replace(/ALTER TABLE[^;]+;/g, ''));
@@ -55,6 +55,8 @@ la('60 tivi trọn cho An', sp().filter(c => c.khu === 'tv').map(c => [c.nv, c.t
 la('nhóm chưa rõ', (await goi('GET /api/tg')).ton.dem[''], 15);
 await goi('POST /api/tg/map', { map: { 'Kỳ lạ': 'l5' } }); la('xếp tay vào Vách 2', sp().find(c => c.khu === 'l5').kl, 15);
 await goi('POST /api/tg/ng', { dot: k.id, n: 'Lan', w: .5 }); L = tai(); la('bận một phần: nhận khu nhẹ', L.Lan < L.Minh, true);
+
+la('ghi người giữ tìm theo khoá, không quét cả đợt', /dot=\? AND ma=\?/.test(db.prepare('EXPLAIN QUERY PLAN ' + NV_SQL).all('a', 'b', '[]')[0].detail), true);
 
 /* giao */
 await goi('POST /api/tg/giao', { dot: k.id }); la('mỗi bạn 1 tin', db.prepare('SELECT COUNT(*) n, COUNT(DISTINCT who) m FROM ngom').get(), { n: 9, m: 9 }); await hu('không giao 2 lần', () => goi('POST /api/tg/giao', { dot: k.id }), /đã giao/);

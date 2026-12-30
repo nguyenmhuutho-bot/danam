@@ -41,11 +41,17 @@ export function v3Routes(H) {
     if (!conds.length) return [];
     return (await env.DB.prepare('SELECT d.*, s.role, s.name, s.read_id FROM devices d JOIN sessions s ON s.token=d.token WHERE ' + conds.join(' OR ')).bind(...args).all()).results || [];
   }
-  async function stats(env, ids) {
-    if (!ids.length) return {};
+  /** Số ✓ / 👁 của tin. Nhớ trong máy chủ để đỡ đọc D1: tin trong 2 ngày nhớ 1 phút, tin cũ hơn nhớ 10 phút */
+  const statNho = new Map();
+  async function stats(env, L) {
+    const t = now(), o = {}, thieu = [];
+    L.forEach(x => { const c = statNho.get(x.id); if (c && t - c.t < (t - x.at < 2 * DAY ? 6e4 : 6e5)) o[x.id] = c.v; else thieu.push(x.id); });
+    if (!thieu.length) return o;
     const r = (await env.DB.prepare('SELECT nid, SUM(seen IS NOT NULL) AS s, SUM(done IS NOT NULL) AS d FROM nstat WHERE who<>\'@admin\' AND nid IN (SELECT value FROM json_each(?)) GROUP BY nid')
-      .bind(JSON.stringify(ids)).all()).results || [];
-    const o = {}; r.forEach(x => { o[x.nid] = { seen: x.s, done: x.d }; }); return o;
+      .bind(JSON.stringify(thieu)).all()).results || [];
+    if (statNho.size > 3000) statNho.clear();
+    thieu.forEach(id => { o[id] = { seen: 0, done: 0 }; }); r.forEach(x => { o[x.nid] = { seen: x.s, done: x.d }; }); thieu.forEach(id => statNho.set(id, { t, v: o[id] }));
+    return o;
   }
   /** Nhóm người nhận: all · now (đang trong ca lúc gửi) · sang/toi · ca1..ca6 (theo ca hôm nay) · nv · pg */
   const GROUPS = ['all', 'now', 'sang', 'toi', 'ca1', 'ca2', 'ca3', 'ca4', 'ca5', 'ca6', 'nv', 'pg'];
@@ -185,8 +191,7 @@ export function v3Routes(H) {
         items.sort((a, b) => b.id - a.id);
       }
       const canStat = x => s.role === 'admin' || x.sender === s.name;
-      const ids = items.filter(canStat).map(x => x.id);
-      const st = await stats(env, ids);
+      const st = await stats(env, items.filter(canStat));
       const total = (await staffNames(env)).length;
       items.forEach(x => {
         if (canStat(x)) {
