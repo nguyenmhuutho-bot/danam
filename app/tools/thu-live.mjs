@@ -37,12 +37,12 @@ la('báo tối trước', T.map(x => x[1]), ['mai', 'mai', 'mai', 'mai']); la('k
 
 /* 31/12: đầu ca, nhắc 30 phút, 45 phút, quá 60 phút */
 la('tin đầu ca', (await cron('2026-12-31T07:00')).map(x => x[1]), ['dau', 'dau', 'dau', 'dau']); la('trước 30 phút', (await cron('2026-12-31T09:30')).map(x => [x[0], x[1]]), [[A[0].nv, 'han']]);
-nv(A[0].nv); await hu('chưa tới giờ', () => goi('POST /api/lv/nop', { day: '2026-12-31', s: 1, xem: 9, files: ['abcdefghijkl'] }), /Chưa tới giờ/);
+nv(A[0].nv); await hu('chưa tới giờ', () => goi('POST /api/lv/nop', { day: '2026-12-31', s: 1, xem: 9, files: ['abcdefghijkl', 'mnopqrstuvwx'] }), /Chưa tới giờ/);
 la('đang live không nhắc', (await cron('2026-12-31T10:30')).length, 0); la('45 phút chưa nộp thì nhắc', (await cron('2026-12-31T10:45')).map(x => [x[0], x[2]]), [[A[0].nv, 'Nộp báo cáo livestream trước 11:00']]);
 la('chưa quá 60 phút', (await cron('2026-12-31T10:55')).length, 0); la('quá 60 phút báo cả QL', (await cron('2026-12-31T11:00')).map(x => x[0]), [A[0].nv, 'QL']); la('quá hạn báo 1 lần', (await cron('2026-12-31T11:05')).length, 0);
-await hu('thiếu ảnh', () => goi('POST /api/lv/nop', { day: '2026-12-31', s: 1, xem: 9, files: [] }), /ảnh/); await hu('thiếu số người xem', () => goi('POST /api/lv/nop', { day: '2026-12-31', s: 1, xem: '', files: ['abcdefghijkl'] }), /người xem/);
-la('nộp trễ', await goi('POST /api/lv/nop', { day: '2026-12-31', s: 1, xem: 120, files: ['abcdefghijkl'] }), { tre: true }); nv('Nam'); await hu('NV không xem được', () => xem(), /chỉ dành cho PG/); await hu('không nộp giúp', () => goi('POST /api/lv/nop', { day: '2026-12-31', s: 1, xem: 1, files: ['abcdefghijkl'] }), /không phải của bạn/);
-dat('2026-12-31T14:59'); nv(A[1].nv); la('nộp phút 59 là đúng hạn', await goi('POST /api/lv/nop', { day: '2026-12-31', s: 2, xem: 50, files: ['abcdefghijkl'] }), { tre: false });
+await hu('thiếu ảnh', () => goi('POST /api/lv/nop', { day: '2026-12-31', s: 1, xem: 9, files: [] }), /đủ 2 hình/); await hu('mới 1 hình', () => goi('POST /api/lv/nop', { day: '2026-12-31', s: 1, xem: 9, files: ['abcdefghijkl'] }), /đủ 2 hình/); await hu('thiếu số người xem', () => goi('POST /api/lv/nop', { day: '2026-12-31', s: 1, xem: '', files: ['abcdefghijkl', 'mnopqrstuvwx'] }), /người xem/);
+la('nộp trễ', await goi('POST /api/lv/nop', { day: '2026-12-31', s: 1, xem: 120, files: ['abcdefghijkl', 'mnopqrstuvwx'] }), { tre: true }); nv('Nam'); await hu('NV không xem được', () => xem(), /chỉ dành cho PG/); await hu('không nộp giúp', () => goi('POST /api/lv/nop', { day: '2026-12-31', s: 1, xem: 1, files: ['abcdefghijkl', 'mnopqrstuvwx'] }), /không phải của bạn/);
+dat('2026-12-31T14:59'); nv(A[1].nv); la('nộp phút 59 là đúng hạn', await goi('POST /api/lv/nop', { day: '2026-12-31', s: 2, xem: 50, files: ['abcdefghijkl', 'mnopqrstuvwx'] }), { tre: false });
 
 /* đổi lịch: bạn 16:00 báo nghỉ thì tìm người khác, không có thì dời 17:30 */
 db.prepare("INSERT INTO rows(sheet,d,c) VALUES('Log','2026-12-31',?)").run(JSON.stringify(['2026-12-31', 'Bi', 'nghi', '15:00', '{}'])); T = await cron('2026-12-31T15:00'); A = L('2026-12-31');

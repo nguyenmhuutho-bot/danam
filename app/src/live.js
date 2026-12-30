@@ -89,10 +89,10 @@ export function lvRoutes({ session, body, kvGet, kvSet, notify, fail, toQL }) {
     for (const r of await all(env, "SELECT * FROM lv WHERE day=? AND at=0 AND nv<>''", t.date)) {
       const con = luc(r.day, r.gio) - g, han = hanOf(r), h = hm(phut(r.gio) + HAN);
       if (con > 30 * 6e4) { if (!(r.nhac & 1) && await dau(env, r, 1)) await bao(env, r, { title: 'Hôm nay bạn livestream lúc ' + r.gio, body: tenM(r) + ': ' + tua(r) + '.', gom: { k: 'dau', t: 'Livestream', h: r.gio } }); }
-      else if (con > 0) { if (!(r.nhac & 2) && await dau(env, r, 2)) await bao(env, r, { title: r.gio + ' bạn livestream ' + tenM(r).toLowerCase(), body: tua(r) + '. Tải khung, xem kịch bản. Báo cáo trước ' + h + '.', gom: { k: 'han', t: 'Livestream', h: r.gio } }); }
-      else if (g < han) { if (con <= -45 * 6e4 && !(r.nhac & 4) && await dau(env, r, 4)) await bao(env, r, { title: 'Nộp báo cáo livestream trước ' + h, body: 'Gửi ảnh màn hình kết quả và số người xem.', gom: { k: 'han', t: 'Báo cáo livestream', h } }); }
+      else if (con > 0) { if (!(r.nhac & 2) && await dau(env, r, 2)) await bao(env, r, { title: r.gio + ' bạn livestream ' + tenM(r).toLowerCase(), body: tua(r) + '. Nhớ chụp 1 hình lúc đang live, 1 hình tổng kết. Báo cáo trước ' + h + '.', gom: { k: 'han', t: 'Livestream', h: r.gio } }); }
+      else if (g < han) { if (con <= -45 * 6e4 && !(r.nhac & 4) && await dau(env, r, 4)) await bao(env, r, { title: 'Nộp báo cáo livestream trước ' + h, body: 'Gửi hình đang live, hình tổng kết và số người xem.', gom: { k: 'han', t: 'Báo cáo livestream', h } }); }
       else if (!(r.nhac & 8) && await dau(env, r, 8)) {
-        await bao(env, r, { title: 'Quá hạn báo cáo livestream ' + r.gio, body: 'Nộp ngay ảnh kết quả và số người xem.', gom: { k: 'tre', t: 'Báo cáo livestream', h } });
+        await bao(env, r, { title: 'Quá hạn báo cáo livestream ' + r.gio, body: 'Nộp ngay hình đang live, hình tổng kết và số người xem.', gom: { k: 'tre', t: 'Báo cáo livestream', h } });
         await toQL(env, { kind: 'lv', title: r.nv + ' chưa báo cáo livestream ' + r.gio, body: tenM(r) + ', hạn ' + h + '.', url });
       }
     }
@@ -131,7 +131,7 @@ export function lvRoutes({ session, body, kvGet, kvSet, notify, fail, toQL }) {
       const s = await session(env, req), b = await body(req), r = await phien(env, b), t = nowInfo_(), n = me(s); if (!n || r.nv !== n) fail(403, 'Phiên này không phải của bạn.');
       if (luc(r.day, r.gio) > now()) fail(400, 'Chưa tới giờ live ' + r.gio + '.'); if (r.day < addDays_(t.date, -1)) fail(400, 'Phiên này quá 1 ngày, không nộp được nữa.');
       const xem = Number(b.xem); if (b.xem === '' || b.xem == null || !Number.isInteger(xem) || xem < 0 || xem > 1e7) fail(400, 'Nhập số người xem.');
-      const F = [...new Set((Array.isArray(b.files) ? b.files : []).map(String).filter(f => /^[\w-]{10,}$/.test(f)))].slice(0, 5); if (!F.length) fail(400, 'Gửi ít nhất 1 ảnh màn hình kết quả.');
+      const F = [...new Set((Array.isArray(b.files) ? b.files : []).map(String).filter(f => /^[\w-]{10,}$/.test(f)))].slice(0, 2); if (F.length < 2) fail(400, 'Gửi đủ 2 hình: hình đang live và hình tổng kết sau live.');
       const at = r.at || now(); await run(env, 'UPDATE lv SET at=?,xem=?,files=?,ghi=? WHERE day=? AND s=? AND nv=?', at, xem, JSON.stringify(F), String(b.ghi || '').trim().slice(0, 300), r.day, r.s, n);
       return { tre: at > hanOf(r) };
     },
