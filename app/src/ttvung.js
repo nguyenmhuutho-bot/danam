@@ -1,4 +1,4 @@
-// Ảnh truyền thông gửi Vùng (4.112.0, 30/12, anh yêu cầu): bài Fanpage mới → chụp màn hình, 21:00 gom ảnh Share + ảnh bìa TikTok của các bạn; tất cả vào thư mục ngày "dd/MM" trên Drive của Vùng.
+// Ảnh truyền thông gửi Vùng (4.112.0, 30/12, anh yêu cầu): bài Fanpage mới → chụp màn hình, 21:00 gom ảnh Share sáng, chiều của các bạn (anh chốt 30/12: không lấy TikTok); tất cả vào thư mục ngày "dd/MM" trên Drive của Vùng.
 // kv ttv_cfg {f: mã thư mục, tu: chỉ lấy bài đăng từ lúc này} (link thư mục chỉ nằm trong D1) · kv ttv {bai: {id: {at, st: 0 chờ | 1 ảnh chụp | 2 ảnh gốc của bài, n lần hỏng}}, d ngày, da số ảnh đã gửi, tong, loi, bao}
 // Chụp bằng Worker chup58250 (binding CHUP, app/chup). Trùng ảnh: nhìn TÊN file trong thư mục ngày, nên chạy lại bao nhiêu lần cũng không gửi 2 lần.
 import * as google from './google.js';
@@ -6,10 +6,10 @@ import { Ctx, nowInfo_ } from './gas/core.js';
 const DRIVE = 'https://www.googleapis.com/drive/v3', GV = 'https://graph.facebook.com/v23.0', LO = 25, CA = { sang: 'Share sáng', chieu: 'Share chiều' };
 const vn = t => new Date(t + 7 * 36e5).toISOString(), tm = d => d.slice(8, 10) + '/' + d.slice(5, 7);
 /** Ảnh các bạn nộp trong ngày: dòng Log mới nhất của mỗi bạn, mỗi ca */
-export function gomAnh(rows, tt) {
+export function gomAnh(rows) {
   const M = new Map(), T = []; rows.forEach(c => { const [, n, k, , j] = c; if (CA[k]) { try { M.set(k + '|' + n, [k, n, JSON.parse(j).files || []]); } catch (e) {} } });
   [...M.values()].sort((a, b) => (a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : a[1].localeCompare(b[1], 'vi'))).forEach(([k, n, f]) => f.forEach((id, i) => T.push({ ten: CA[k] + ' - ' + n + ' ' + (i + 1) + '.jpg', id })));
-  tt.forEach(x => T.push({ ten: 'TikTok - ' + x.name + '.jpg', vid: x.vid })); return T;
+  return T;
 }
 export function ttVungRoutes(H) {
   const { session, kvGet, kvSet, fail, toQL } = H, now = () => Date.now();
@@ -36,19 +36,18 @@ export function ttVungRoutes(H) {
   /** Gom ảnh các bạn: mỗi lượt gọi LO ảnh (giới hạn 50 lượt gọi ra ngoài) */
   async function gom(env) {
     const cfg = await kvGet(env, 'ttv_cfg'), d = nowInfo_().date; if (!cfg || !cfg.f) return { con: 0 };
-    const [A, B] = await env.DB.batch([env.DB.prepare("SELECT c FROM rows WHERE sheet='Log' AND d=? ORDER BY id").bind(d), env.DB.prepare('SELECT n.name, n.vid FROM tt_nop n JOIN tt_anh a ON a.vid=n.vid WHERE n.day=? ORDER BY n.name').bind(d)]);
-    const T = gomAnh(A.results.map(r => JSON.parse(r.c)), B.results), V = await cho(env); if (V.d === d && V.da >= T.length) return { con: 0 };
+    const [A] = await env.DB.batch([env.DB.prepare("SELECT c FROM rows WHERE sheet='Log' AND d=? ORDER BY id").bind(d)]);
+    const T = gomAnh(A.results.map(r => JSON.parse(r.c))), V = await cho(env); if (V.d === d && V.da >= T.length) return { con: 0 };
     if (!T.length) return { con: 0 };
     const G = new Ctx(env), f = await thuMuc(G, cfg.f, d), co = await daCo(G, f), L = T.filter(x => !co.has(x.ten)), Q = L.slice(0, LO); let da = T.length - L.length, loi = '';
     for (let i = 0; i < Q.length; i += 5) await Promise.all(Q.slice(i, i + 5).map(async x => {
       try {
-        if (x.id) await google.gfetch(G, DRIVE + '/files/' + x.id + '/copy?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: x.ten, parents: [f] }) });
-        else { const r = await env.DB.prepare('SELECT d FROM tt_anh WHERE vid=?').bind(x.vid).first(), m = /^data:(image\/\w+);base64,(.+)$/.exec(r.d); await google.upload(G, f, x.ten, m[1], Uint8Array.from(atob(m[2]), c => c.charCodeAt(0)), false); }
+        await google.gfetch(G, DRIVE + '/files/' + x.id + '/copy?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: x.ten, parents: [f] }) });
         da++;
       } catch (e) { loi = String(e.message || e).slice(0, 180); }
     }));
     Object.assign(V, { d, da, tong: T.length, loi, at: now() });
-    const xong = da >= T.length; if (V.bao !== d && xong) { V.bao = d; const nb = Object.values(V.bai).filter(b => (b.st === 1 || b.st === 2) && vn(b.at).slice(0, 10) === d).length; await toQL(env, { kind: 'vtb', title: 'Đã gửi ảnh truyền thông ' + tm(d) + ' cho Vùng', body: T.length + ' ảnh của các bạn' + (nb ? ', ' + nb + ' bài Fanpage' : '') + '.', url: '/#vtb=cv' }); }
+    const xong = da >= T.length; if (V.bao !== d && xong) { V.bao = d; const nb = Object.values(V.bai).filter(b => (b.st === 1 || b.st === 2) && vn(b.at).slice(0, 10) === d).length; await toQL(env, { kind: 'vtb', title: 'Đã gửi ảnh truyền thông ' + tm(d) + ' cho Vùng', body: T.length + ' ảnh share của các bạn' + (nb ? ', ' + nb + ' bài Fanpage' : '') + '.', url: '/#vtb=cv' }); }
     await kvSet(env, 'ttv', V); return { con: T.length - da, tien: Q.length && !loi, loi };
   }
   return {

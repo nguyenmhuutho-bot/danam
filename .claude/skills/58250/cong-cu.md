@@ -62,4 +62,4 @@
   - Nhắc: tối hôm trước (từ 20:00), trước hạn 3 giờ, quá hạn. Có bảng lịch theo cụm mà chưa chọn cụm thì app hỏi ngay trong màn.
 - **Ảnh truyền thông gửi Vùng (4.112.0, 30/12, anh yêu cầu):** `app/src/ttvung.js`, thử bằng `app/tools/thu-ttvung.mjs`. kv `ttv_cfg` {f thư mục Drive của Vùng, tu}, kv `ttv` (đã gửi gì, lỗi). Vào thư mục con `dd/MM`.
   - Bài Fanpage mới (API `/posts`, 5 phút/lần, 1 bài/lượt): chụp màn hình khung nhúng công khai của Facebook bằng Worker riêng **chup58250** (`app/chup`, Browser Rendering miễn phí 10 phút/ngày, 1 lượt/10 giây; triển khai TRƯỚC app chính vì app nối qua binding `CHUP`). API Facebook không có ảnh chụp màn hình. Chụp hỏng 3 lần thì gửi ảnh gốc của bài.
-  - 21:00–22:59: chép ảnh Share sáng, Share chiều và ảnh bìa TikTok của các bạn, 25 ảnh/lượt. Chống trùng bằng TÊN file trong thư mục ngày, nên đừng đổi cách đặt tên. Đủ thì báo quản lý 1 tin, 22:55 còn thiếu cũng báo.
+  - 21:00–22:59: chép ảnh Share sáng, Share chiều của các bạn (anh chốt: không lấy TikTok), 25 ảnh/lượt. Chống trùng bằng TÊN file trong thư mục ngày, nên đừng đổi cách đặt tên. Đủ thì báo quản lý 1 tin, 22:55 còn thiếu cũng báo.
