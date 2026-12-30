@@ -23,6 +23,7 @@ const R = tgRoutes({ session: async (e, q, lv) => { if (AI.level < (lv || 0)) th
 const goi = (k, b) => { SO = 0; return R[k](env, b, new URL('https://x/')); }, hu = async (t, fn, re) => { try { await fn(); sai++; console.log('SAI ' + t + ': không bị chặn'); } catch (e) { if (re.test(e.message)) ok++; else { sai++; console.log('SAI ' + t + ': ' + e.message); } } };
 const nv = n => { AI = { role: 'staff', name: n, level: 0 }; }, ad = () => { AI = { role: 'admin', name: '', level: 2 }; };
 const sp = () => db.prepare('SELECT * FROM tg_sp ORDER BY stt').all(), tai = () => { const o = {}; sp().forEach(c => { o[c.nv] = (o[c.nv] || 0) + c.kl; }); return o; };
+const cat = () => { const o = {}; sp().forEach(c => { (o[c.khu] ??= new Set()).add(c.nv); }); return Object.keys(o).filter(q => o[q].size > 1); };   // khu bị cắt cho nhiều bạn
 
 /* xếp khu theo tên nhóm */
 la('nhóm → khu', ['Tivi', 'Tủ lạnh', 'Máy giặt', 'Máy sấy tóc', 'Quạt điều hòa', 'Máy lạnh', 'Máy nước nóng', 'Máy lọc nước', 'Nồi cơm điện', 'Bếp từ', 'Máy lọc không khí', 'Lò vi sóng', 'Chảo chống dính', 'Ốp lưng điện thoại', 'Điện thoại', 'Đồng hồ thông minh', 'Laptop', 'Loa bluetooth', 'Loa kéo', 'Quạt đứng', 'Hàng lạ'].map(x => khuCua(x, '', {})), ['tv', 'tl', 'mg', 'l3', 'vk', 'ml', 'ml', 'mln', 'l1', 'l2', 'l3', 'l5', 'l4', 'pk', 'tp', 'dh', 'lap', 'lap', 'l5', 'vk', '']);
@@ -36,7 +37,7 @@ la('báo QL 1 lần', [QL.length, QL[0][0]], [1, 'ql']); la('nhân viên chưa c
 await R._cron(env); la('không soạn 2 lần', db.prepare('SELECT COUNT(*) n FROM tg_dot').get().n, 1);
 la('chưa có file: đủ khu', sp().length, KHU.length); la('bạn OFF vẫn có phần, quản lý thì không', [tai()['Phúc'] > 0, tai()['Sếp'], tai()['']], [true, undefined, undefined]); la('cả 10 bạn', Object.keys(tai()).length, 10);
 await goi('POST /api/tg/ng', { dot: k.id, n: 'Phúc', w: 0 }); la('quản lý chọn Phúc off thay giá', tai()['Phúc'], undefined);
-la('9 bạn còn lại đều có phần', Object.keys(tai()).length, 9); la('chia đều 2-3 khu', Object.values(tai()).every(n => n >= 2 && n <= 3), true);
+la('9 bạn còn lại đều có phần', Object.keys(tai()).length, 9); la('mỗi khu đúng 1 bạn', cat(), []);
 la('quen khu nhận khu', ['tv', 'tl', 'mln', 'vk', 'l1', 'l5', 'dh'].map(x => sp().find(c => c.khu === x).nv), ['An', 'Bình', 'Mai', 'Chi', 'Dũng', 'Giang', 'Khoa']);
 nv('An'); la('nhân viên chưa thấy nháp', [(await goi('GET /api/tg')).dot.length, await R._mini(env, AI)], [0, null]); await hu('NV không giao được', () => goi('POST /api/tg/giao', { dot: k.id }), /quyền/); ad();
 
@@ -49,19 +50,18 @@ const F = []; const them = (n, nh, ten) => { for (let i = 0; i < n; i++) F.push(
 them(60, 'Tivi', 'Tivi'); them(40, 'Tủ lạnh', 'Tủ lạnh'); them(25, 'Máy giặt', 'Máy giặt'); them(20, 'Máy lạnh', 'Máy lạnh'); them(30, 'Nồi cơm', 'Nồi cơm'); them(45, 'Chảo', 'Chảo'); them(30, 'Đồng hồ', 'Đồng hồ'); them(35, 'Điện thoại', 'Điện thoại'); them(15, 'Kỳ lạ', 'Món lạ');
 F.push(['Tivi0', 'trùng mã', 'Tivi', 1], ['', 'thiếu mã', '', 1]);
 const t = await goi('POST /api/tg/ton', { sp: F, f: 'ton.xlsx' }); la('truy vấn nạp < 40', SO < 40, true); la('nạp', [t.n, t.dot], [300, 1]);
-let L = tai(), tong = Object.values(L).reduce((a, b) => a + b, 0); la('tải đều ±15%', Object.values(L).every(x => Math.abs(x - tong / 9) <= tong / 9 * .15 + 10), true); if (sai) console.log(L);
-la('60 tivi chia người, An vẫn có', sp().some(c => c.khu === 'tv' && c.nv === 'An'), true);
+let L; la('có file: vẫn mỗi khu đúng 1 bạn, 9 bạn đều có phần', [cat(), Object.keys(tai()).length], [[], 9]);
+la('60 tivi trọn cho An', sp().filter(c => c.khu === 'tv').map(c => [c.nv, c.ten, c.kl]), [['An', '60 mã', 60]]);
 la('nhóm chưa rõ', (await goi('GET /api/tg')).ton.dem[''], 15);
-await goi('POST /api/tg/map', { map: { 'Kỳ lạ': 'l5' } }); la('xếp tay vào Vách 2', sp().filter(c => c.khu === 'l5').length, 15);
-await goi('POST /api/tg/ng', { dot: k.id, n: 'Lan', w: .5 }); L = tai(); la('bận một phần: khoảng nửa phần', L.Lan < L.Minh * .75, true);
+await goi('POST /api/tg/map', { map: { 'Kỳ lạ': 'l5' } }); la('xếp tay vào Vách 2', sp().find(c => c.khu === 'l5').kl, 15);
+await goi('POST /api/tg/ng', { dot: k.id, n: 'Lan', w: .5 }); L = tai(); la('bận một phần: nhận khu nhẹ', L.Lan < L.Minh, true);
 
 /* giao */
 await goi('POST /api/tg/giao', { dot: k.id }); la('mỗi bạn 1 tin', db.prepare('SELECT COUNT(*) n, COUNT(DISTINCT who) m FROM ngom').get(), { n: 9, m: 9 }); await hu('không giao 2 lần', () => goi('POST /api/tg/giao', { dot: k.id }), /đã giao/);
 nv('An'); const cua = (await goi('GET /api/tg')).dot[0].sp; la('chỉ thấy phần mình', cua.every(c => c.nv === 'An') && cua.length > 0, true);
-const tv = cua.filter(c => c.khu === 'tv'), bx = o => goi('POST /api/tg/xong', Object.assign({ dot: k.id, khu: 'tv', tc: 3, files: ['anhthaygia001'] }, o));
-await hu('chưa tick', () => bx(), /mã chưa thay/); await goi('POST /api/tg/tick', { dot: k.id, ma: tv.map(c => c.ma), on: 1 });
+const bx = o => goi('POST /api/tg/xong', Object.assign({ dot: k.id, khu: 'tv', tc: 3, files: ['anhthaygia001'] }, o));
 await hu('thiếu ý', () => bx({ tc: 2 }), /3 ý/); await hu('thiếu ảnh', () => bx({ files: [] }), /ảnh/); await bx(); la('xong', sp().filter(c => c.khu === 'tv' && c.nv === 'An').every(c => c.xong), true);
-nv('Bình'); await goi('POST /api/tg/tick', { dot: k.id, ma: tv.map(c => c.ma), on: 1 }); la('không tick phần người khác', sp().filter(c => c.nv === 'Bình' && c.tick).length, 0); ad();
+nv('Bình'); await hu('không báo xong khu người khác', () => goi('POST /api/tg/xong', { dot: k.id, khu: 'l1', tc: 3, files: ['anhthaygia001'] }), /./); ad();
 
 /* giữa chừng: Bình bận → phần chưa xong sang bạn khác, An đã xong giữ nguyên */
 db.exec('DELETE FROM ngom'); const xongAn = sp().filter(c => c.xong).length; await goi('POST /api/tg/ng', { dot: k.id, n: 'Bình', w: 0 });
@@ -78,6 +78,6 @@ db.exec('UPDATE tg_sp SET xong=1'); await R._cron(env); la('xong hết, qua hạ
 
 /* chia: ngẫu nhiên nhiều cỡ, không sót, không trống người */
 let hong = 0; for (let v = 0; v < 400; v++) { const rd = (s => () => (s = s * 16807 % 2147483647) / 2147483647)(v + 7), T = NV.slice(0, 2 + Math.floor(rd() * 8)), w = {}, u = {}, X = []; T.forEach(n => { w[n] = rd() < .2 ? .5 : 1; }); KHU.forEach(q => { u[q.id] = rd() < .7 ? [T[Math.floor(rd() * T.length)]] : []; const c = Math.floor(rd() * 60); if (q.ca || !c) X.push({ ma: 'k' + q.id, khu: q.id, kl: 20, ca: 1, stt: X.length, nv: '' }); else for (let i = 0; i < c; i++) X.push({ ma: q.id + i, khu: q.id, kl: 1, ca: 0, stt: X.length, nv: '' }); });
-  const M = chia(X, X, w, u), n = {}; X.forEach(c => { n[M[c.ma]] = (n[M[c.ma]] || 0) + c.kl; }); const tg = X.reduce((a, c) => a + c.kl, 0), sw = T.reduce((a, x) => a + w[x], 0); if (X.some(c => !w[M[c.ma]]) || T.some(x => !n[x]) || T.some(x => Math.abs(n[x] - tg * w[x] / sw) > 26)) hong++; }
+  const M = chia(X, X, w, u), n = {}, k = {}; X.forEach(c => { n[M[c.ma]] = 1; (k[c.khu] ??= new Set()).add(M[c.ma]); }); if (X.some(c => !w[M[c.ma]]) || T.some(x => !n[x]) || Object.values(k).some(x => x.size > 1)) hong++; }
 la('400 lần chia ngẫu nhiên đều đạt', hong, 0);
 console.log(sai ? sai + ' SAI, ' + ok + ' đạt' : 'Đạt cả ' + ok); process.exit(sai ? 1 : 0);
