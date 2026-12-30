@@ -16,6 +16,8 @@ import { lichRoutes } from './lich.js';
 import { xcRoutes } from './xepca.js';
 import { phepRoutes } from './phep.js';
 import { vtbRoutes } from './vtb.js';
+import { cvvRoutes } from './cvvung.js';
+import { ttVungRoutes } from './ttvung.js';
 import { nhanSuRoutes } from './nhansu.js';
 import { pcRoutes } from './phancong.js';
 import { lichMwg } from './lichmwg.js';
@@ -47,7 +49,7 @@ import { pbhRoutes } from './baohanh.js';
 import { popupRoutes } from './popup.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.111.0';
+const VERSION = '4.112.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -627,7 +629,7 @@ const PC = pcRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, cuo
 const LMWG = lichMwg({ kvGet, kvSet, notify, staffNames, PC });
 Object.keys(PC).forEach(k => { if (k[0] !== '_') routes[k] = PC[k]; });
 const PGS = pgsRoute({ session, kvGet, kvSet, staffNames, notify });
-Object.assign(routes, overviewRoutes({ session, kvGet, kvSet, fail, PGS, vtbDem: env => VTB._dem(env) }));
+Object.assign(routes, overviewRoutes({ session, kvGet, kvSet, fail, PGS, vtbDem: async env => (await VTB._dem(env)) + (await CVV._dem(env)) }));
 const CVQL = cvqlRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, lichKey: env => LICH._key(env), phepCo: env => PHEP._co(env) });
 Object.assign(routes, CVQL);
 const V3 = v3Routes({ weekView: LICH._weekView, session, body, kvGet, kvSet, notify, pushTo, staffNames, whoOf, visibleSql, fail, clip, unreadOf, resolveName, ADMIN_NAME });
@@ -653,6 +655,9 @@ const TT = ttRoutes({ session, kvGet, fail });
 const B4 = b4Routes({ session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP, SNV, CN, BG, PBH, CCA, CK, KH, PHEP, JC });
 const VTB = vtbRoutes({ session, body, kvGet, kvSet, fail, ADMIN_SHOW, toQL: (...a) => B4._toQL(...a), kpi: (...a) => B4._kpi(...a) });
 Object.keys(VTB).forEach(k => { if (k[0] !== '_') routes[k] = VTB[k]; });
+const TTV = ttVungRoutes({ session, kvGet, kvSet, fail, toQL: (...a) => B4._toQL(...a) }); Object.keys(TTV).forEach(k => { if (k[0] !== '_') routes[k] = TTV[k]; });
+const CVV = cvvRoutes({ tt: TTV._xem, session, body, kvGet, kvSet, fail, ADMIN_SHOW, toQL: (...a) => B4._toQL(...a), nvs: VTB._nvs, toi: VTB._toi });
+Object.keys(CVV).forEach(k => { if (k[0] !== '_') routes[k] = CVV[k]; });
 Object.keys(B4).forEach(k => { if (k[0] !== '_') routes[k] = B4[k]; });
 const DASH = dashRoutes({ session, body, kvGet, kvSet, staffNames, fail });
 Object.keys(DASH).forEach(k => { if (k[0] !== '_') routes[k] = DASH[k]; });
@@ -745,6 +750,8 @@ export default {
       try { await CK._cron(env); } catch (e) { console.error('ck', e); }
       try { await KH._cron(env); } catch (e) { console.error('kh', e); }
       try { await VTB._cron(env); } catch (e) { console.error('vtb', e); }
+      try { await CVV._cron(env); } catch (e) { console.error('cvv', e); }
+      try { await TTV._cron(env); } catch (e) { console.error('ttv', e); }
       try { await LINE._cron(env); } catch (e) { console.error('linecron', e); }
       try { await gomCron(env); } catch (e) { console.error('gom', e); }   // luôn để cuối: gom tin các mục trên vừa cất
       return;

@@ -283,7 +283,7 @@ export function vtbRoutes(H) {
   const kqXem = (K, G) => ({ at: K.at || 0, err: K.err || '', ds: (K.ds || []).map(x => Object.assign({}, x, { mt: moTa(x), tre: tre(x) && !G[x.id] ? 1 : 0 }, G[x.id] ? { dg: G[x.id] } : null)) });
 
   return {
-    _cron: cron,
+    _cron: cron, _nvs: nvs, _toi: toi,
     _dem: async env => (await conTre(env, ((await kvGet(env, 'vtb_kq')) || {}).ds)).length,
     'GET /api/vtb': async (env, req) => {
       const s = await session(env, req, 2), [D, N, K, kt, cu, T, G] = await Promise.all([lay(env), nvs(env), kvGet(env, 'vtb_kq'), kvGet(env, 'vtb_kt'), kvGet(env, 'vtb_cu'), kpi(env).catch(() => null), dongOf(env)]), me = await toi(env, s, N);

@@ -1,4 +1,4 @@
-/* VTB - CV QL (4.60.0): window.VTB = { open(id) }. Chỉ cấp 2. Máy chủ app/src/vtb.js (/api/vtb*).
+/* VTB - CV QL (4.60.0; mục CV Vùng ở cvv.js): window.VTB = { open(id) }. Chỉ cấp 2. Máy chủ app/src/vtb.js (/api/vtb*).
    Nhờ DM (mở Google Form đã điền sẵn, người bấm Gửi) + đơn đang chờ DM · Mẫu BCNB (nhập ô, copy người nhận / tiêu đề / nội dung) · Đầu mối (DM nào lo việc gì, tỉnh nào, gọi / Zalo) · Tra cứu (link) · Cập nhật từ Sheet, Form.
    Mẫu, link, tên người của vùng đều từ máy chủ, không ghi ở đây. Dùng CSS qs- và nút bận của quyst.js. Lớp vt-. */
 (function () {
@@ -37,7 +37,7 @@
 @media(min-width:672px){.vt-ft{bottom:-24px;margin:16px -22px -24px;padding:12px 22px 16px}}
 </style>`;
   const css = () => { window.QST.css(); if (!document.getElementById('vtcss')) document.head.insertAdjacentHTML('beforeend', CSS); };
-  const sheet = (title, html) => { css(); return A().sheet({ title, html: '<div class="vt-b">' + (html || '<div class="sk" style="height:260px"></div>') + '</div>', full: false }); };
+  const sheet = (title, html, onClose) => { css(); return A().sheet({ title, onClose, html: '<div class="vt-b">' + (html || '<div class="sk" style="height:260px"></div>') + '</div>', full: false }); };
   const mau = k => { const c = A().T('', '', '', k); return ' style="--tc:' + c.c + ';--tc-bg:' + c.bg + '"'; };
   const h3 = (t, r) => '<div class="vt-h"><h3>' + t + '</h3>' + (r || '') + '</div>';
 
@@ -51,7 +51,7 @@
   const lau = t => { const h = Math.floor((Date.now() - t) / 36e5); return h < 1 ? 'vừa gửi' : h < 24 ? h + ' giờ' : Math.floor(h / 24) + ' ngày'; };
 
   /* ---------- dữ liệu ---------- */
-  let D = null, T = 0, Q = '', MAIN = null, VAL = {}, moKq = false;
+  let D = null, T = 4, cvLoi = '', Q = '', MAIN = null, VAL = {}, moKq = false;
   const lsK = () => 'vtb_me:' + ((window.ME || {}).name || ''), meL = () => { try { return JSON.parse(localStorage.getItem(lsK()) || '{}') || {}; } catch (e) { return {}; } };
   const nho = (k, v) => { const o = meL(); o[k] = v; try { localStorage.setItem(lsK(), JSON.stringify(o)); } catch (e) { } };
   function tuDien(f) {
@@ -250,22 +250,27 @@
   }
   const pDm = q => { if (daMo()) return ''; const h = D.dm.map((d, i) => { const g = d.nhom.map(n => [n[0], n[1].filter(t => khop(q, t, n[0], D.ten[i] || ''))]).filter(n => n[1].length); return g.length ? '<div class="qs-c"><div class="vt-dn"><b>DM ' + (i + 1) + '</b><input class="a3-in" data-ten="' + i + '" value="' + esc(D.ten[i] || '') + '" placeholder="Nhập mã, tên DM" aria-label="Tên DM ' + (i + 1) + '"></div>' + g.map(n => '<div class="vt-dm"><b>' + esc(n[0]) + '</b><ul>' + n[1].map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></div>').join('') + '</div>' : ''; }).join(''); return h ? h3('DM nào phụ trách việc gì' + (moi() ? ' (tới hết ' + dmy(cong(moi().tu, -1)) + ')' : '')) + h : ''; };
   const cnHtml = () => '<div class="vt-cn"><span>' + (D.kt.n ? '<b style="color:var(--a-red)">Vùng vừa đổi ' + D.kt.n + ' chỗ</b>' : 'Mẫu và link cập nhật ' + (D.src.at ? dmy(vn(D.src.at).slice(0, 10)) : '')) + '</span><button type="button" class="a3-btn sm ' + (D.kt.n ? '' : 'sec') + '" data-vt="cn">' + ic('moi') + 'Cập nhật</button></div>';
-  function than() { const q = fold(Q); if (q) return pViec(q) + pMau(q) + pDmoi(q) + pLk(q) + pDm(q) || '<div class="a3-empty">Không có mục nào khớp</div>'; return T === 0 ? pViec('') + kqHtml() : T === 1 ? pMau('') : T === 2 ? pDmoi('') : pLk('') + pDm(''); }
+  const cvHtml = () => cvLoi ? '<div class="a3-empty">' + esc(cvLoi) + '</div>' : window.CVV ? CVV.html('') : '<div class="sk" style="height:220px;margin-top:12px"></div>';
+  /** Mục CV Vùng nằm ở cvv.js; trang lưu bản cũ chưa có file này thì nạp thêm */
+  const cvNap = () => window.CVV ? Promise.resolve() : new Promise((ok, no) => { const x = document.createElement('script'); x.src = '/cvv.js?t=' + Date.now(); x.onload = () => window.CVV ? ok() : no(new Error('Mạng yếu, chưa tải được. Thử lại nhé.')); x.onerror = () => { x.remove(); no(new Error('Mạng yếu, chưa tải được. Thử lại nhé.')); }; document.head.appendChild(x); });
+  const cvMo = s => cvNap().then(() => { CVV.gan({ esc, ic, J, toast, run, sheet, h3, moLink }, () => { if (MAIN !== s || !D) return; const so = s.body.querySelector('[data-vt=tab][data-i="4"]'); if (so) so.innerHTML = cvTen(); if (T === 4 || Q) veTh(); }); return CVV.mo(); }).catch(e => { cvLoi = e.message; if (MAIN === s && D && T === 4) veTh(); });
+  const cvTen = () => 'CV Vùng' + (window.CVV && CVV.so() ? '<em>' + CVV.so() + '</em>' : '');
+  function than() { const q = fold(Q); if (q) return (window.CVV ? CVV.html(q) : '') + pViec(q) + pMau(q) + pDmoi(q) + pLk(q) + pDm(q) || '<div class="a3-empty">Không có mục nào khớp</div>'; return T === 4 ? cvHtml() : T === 0 ? pViec('') + kqHtml() : T === 1 ? pMau('') : T === 2 ? pDmoi('') : pLk('') + pDm(''); }
   function ve() {
     if (!MAIN || !D) return; const B = MAIN.body.querySelector('.vt-b');
     if (!D.mau.length && !D.viec.length) { B.innerHTML = '<div class="a3-empty">Chưa có mẫu nào</div>' + cnHtml(); return; }
-    B.innerHTML = '<div class="a3-seg vt-seg">' + ['Nhờ DM', 'Mẫu BCNB', 'Đầu mối', 'Tra cứu'].map((t, i) => '<button type="button" class="' + (i === T ? 'on' : '') + '" data-vt="tab" data-i="' + i + '">' + t + '</button>').join('') + '</div><div class="vt-tim">' + ic('tim') + '<input class="a3-in" id="vtQ" type="search" autocomplete="off" value="' + esc(Q) + '" placeholder="Tìm việc, mẫu, đầu mối, link" aria-label="Tìm việc, mẫu, đầu mối, link"></div><div id="vtTh">' + than() + '</div>' + cnHtml();
+    B.innerHTML = '<div class="a3-seg vt-seg cv-seg">' + [[4, cvTen()], [0, 'Nhờ DM'], [1, 'Mẫu BCNB'], [2, 'Đầu mối'], [3, 'Tra cứu']].map(([i, t]) => '<button type="button" class="' + (i === T ? 'on' : '') + '" data-vt="tab" data-i="' + i + '">' + t + '</button>').join('') + '</div><div class="vt-tim">' + ic('tim') + '<input class="a3-in" id="vtQ" type="search" autocomplete="off" value="' + esc(Q) + '" placeholder="Tìm việc, mẫu, đầu mối, link" aria-label="Tìm việc, mẫu, đầu mối, link"></div><div id="vtTh">' + than() + '</div>' + cnHtml();
   }
   const veTh = () => { const h = MAIN && MAIN.body.querySelector('#vtTh'); if (h) h.innerHTML = than(); };
   async function tai() { D = await J('/api/vtb'); D.viec.forEach(m => { m.viec = 1; }); }
   function open(id) {
-    T = 0; Q = ''; moSo = ''; moKq = false; const s = MAIN = sheet('VTB - CV QL');
+    T = id && id !== 'cv' ? 0 : 4; if (id === 'cv') id = ''; cvLoi = ''; Q = ''; moSo = ''; moKq = false; const s = MAIN = sheet('VTB - CV QL');
     s.body.addEventListener('input', e => {
       const t = e.target; if (t.id === 'vtQ') { Q = t.value; return veTh(); }
       if (t.dataset.ten) { const i = +t.dataset.ten; D.ten[i] = t.value; clearTimeout(t._h); t._h = setTimeout(() => J('/api/vtb/ten', { i, ten: t.value }).then(() => toast('Đã lưu tên DM ' + (i + 1)), er => toast(er.message, 'err')), 1200); }
     });
     s.body.addEventListener('click', e => {
-      if (goi(e)) return; const b = e.target.closest('[data-vt]'); if (!b) return; const a = b.dataset.vt, x = b.dataset.id;
+      if (goi(e)) return; const cv = e.target.closest('[data-cv]'); if (cv) return CVV.click(cv); const b = e.target.closest('[data-vt]'); if (!b) return; const a = b.dataset.vt, x = b.dataset.id;
       if (a === 'so') { moSo = moSo === b.dataset.nm ? '' : b.dataset.nm; veTh(); const i = s.body.querySelector('#vtSo'); if (i) i.focus(); return; }
       if (a === 'soluu') return run(b, async () => { D.sdt = (await J('/api/vtb/sdt', { ten: b.dataset.nm, sdt: s.body.querySelector('#vtSo').value })).sdt; moSo = ''; veTh(); toast('Đã lưu số ' + b.dataset.nm); });
       if (a === 'tab') { T = +b.dataset.i; Q = ''; ve(); s.body.scrollTop = 0; } else if (a === 'viec') nhap(D.viec.find(m => m.id === x)); else if (a === 'mau') nhap(D.mau.find(m => m.id === x));
@@ -273,7 +278,7 @@
       else if (a === 'dong') run(b, () => dong(x, b.dataset.k)); else if (a === 'kqlai') run(b, async () => { D.kq = await J('/api/vtb/kq', {}); veTh(); toast(D.kq.err ? 'Chưa đọc được bảng' : 'Đã xem mới'); }); else if (a === 'cn') capNhat();
     });
     tai().then(() => {
-      ve(); if (id && id !== 'kq') kqMo(id); else if (id) { const k = s.body.querySelector('#vtKq'); if (k) k.scrollIntoView(); }
+      ve(); cvMo(s); if (id && id !== 'kq') kqMo(id); else if (id) { const k = s.body.querySelector('#vtKq'); if (k) k.scrollIntoView(); }
       if (!D.kq.at || Date.now() - D.kq.at > 20 * 60000) J('/api/vtb/kq', {}).then(k => { if (MAIN !== s) return; D.kq = k; if (T === 0 && !Q) veTh(); }).catch(() => { });
       J('/api/vtb/kiem', {}).then(k => { if (MAIN !== s) return; D.kt = k; const c = s.body.querySelector('.vt-cn'); if (c && k.n) c.outerHTML = cnHtml(); }).catch(() => { });
     }).catch(e => { s.body.querySelector('.vt-b').innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; });

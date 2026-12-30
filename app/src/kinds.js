@@ -33,7 +33,7 @@ export const KINDS = {
   bg:      { name: 'Báo giá (nhắc gọi lại khách)',      icon: '📄', staff: true },
   pbh:     { name: 'Bảo hành (nhắc hỏi thăm khách)',    icon: '🛡', staff: true },
   ck:      { name: 'Cam kết doanh thu, thi đua',        icon: '🎯', staff: true },
-  vtb:     { name: 'VTB: DM trả lời yêu cầu',            icon: '📨', staff: false, admin: true },
+  vtb:     { name: 'VTB: CV Vùng, DM trả lời',           icon: '📨', staff: false, admin: true },
   kh:      { name: 'Kế hoạch tháng',                    icon: '🗓', staff: false, admin: true },
   tr:      { name: 'Tờ rơi (tuyến, làm lại, gọi khách)', icon: '🗺', staff: true },
   snv:     { name: 'Sổ nhắc việc NV tự tạo',            icon: '⏰', staff: true },

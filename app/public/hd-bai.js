@@ -436,8 +436,14 @@
     { o: '[data-dn=copy]', t: 'Copy hình', d: 'Copy xong mở nhóm LINE rồi Dán.', b: H => H.dongBang(1) },
     { o: '[data-dn=tab][data-k=nv]', t: 'Theo nhân viên', d: 'Trong tháng mỗi bạn nắm đúng hạn bao nhiêu, trễ mấy lần, bỏ mấy lần.', cho: '[data-dn=tab]', b: 1 },
     { o: '[data-dn=nv]^', t: 'Xem 1 bạn', d: 'Bấm tên để xem bạn đó chưa nắm thông báo nào.', cho: '[data-dn=nv]' }), { di: 'q_dn', mt: 'Đã triển khai', tk: 'da nam thong bao line trien khai ai chua nam nhac' });
+  T('qcvv', 'Việc Vùng giao', 'Điền sheet, gửi ảnh cho Vùng ngay trong app', g4, ql, 'send', 'blue', B(
+    mq('q_vtb', 'VTB - CV QL'),
+    { o: '[data-cv=viec]^', t: 'Việc cần làm', d: 'App tự đọc các bảng của Vùng, chỉ lấy phần của siêu thị mình. Việc gần hạn nằm trên. Bấm vào để làm.', cho: '[data-cv=viec]', b: 1 },
+    { o: '.cv-o^', t: 'Điền ngay ở đây', d: 'Chọn hoặc nhập ô còn trống. Mã người chịu trách nhiệm app tự điền.', cho: '.cv-o' },
+    { o: '[data-cv=luu]', t: 'Lưu lên sheet', d: 'App ghi thẳng vào đúng dòng của siêu thị mình trên bảng của Vùng.' }), { di: 'q_vtb', mt: 'VTB - CV QL', tk: 'cv vung viec vung giao sheet tet truyen thong cuoi thang hanh chinh event tuyen dung phuon' });
   T('qvtb', 'Nhờ DM hỗ trợ', 'Chuyển kho, giờ công, duyệt chứng từ', g4, ql, 'send', 'blue', B(
     mq('q_vtb', 'VTB - CV QL'),
+    { o: '[data-vt=tab][data-i="0"]', t: 'Nhờ DM', d: 'Mục thứ hai, ngay sau CV Vùng.', cho: '[data-vt=tab]', b: 1 },
     { o: '#vtKq', t: 'Yêu cầu đã gửi', d: 'App tự đọc bảng của vùng. DM trả lời thì app báo, quá 1 ngày chưa ai trả lời thì hiện đỏ.', cho: '#vtKq' },
     { o: '[data-vt=kq]^', t: 'Nhắc DM', d: 'Bấm vào yêu cầu đang chờ để copy câu nhắc hoặc gửi lại.' },
     { o: '.vt-dg^', t: 'Đóng yêu cầu', d: 'Việc đã xong ngoài app thì bấm Đã xử lý, không cần nữa thì Huỷ yêu cầu. Bấm nhầm thì mở lại trong mục Đã xong.' },

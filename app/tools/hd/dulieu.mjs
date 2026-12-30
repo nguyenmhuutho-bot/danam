@@ -11,7 +11,8 @@ function sql() {
   [['TOKADMIN', 'admin', 'ADMIN'], ['TOKNV', 'staff', 'An'], ['TOKPG', 'staff', PG], ['TOKLD', 'staff', 'Bình']].forEach(([t, r, n]) => O('sessions', 'token,role,name,created,last,read_id,ua', t, r, n, now, now, 0, 't'));
   // lịch: thứ 5 này An làm ca 2,3,5,6 (có ca 6 để gửi Cuối ca Kho)
   const CA = ['2,3,4', '4,5,6', '1,2,3', '2,3,5,6', '3,4,5', '1,2,3,4,5', '4,5,6', '', '2,3,4'];
-  for (let i = -10; i < 11; i++) NV.forEach((n, j) => O('llv_mwg', 'day,user,name,full,dept,cas,at', N(i), ma(j), n, 'Nguyễn ' + n, 'BP All In One', i === 0 && !j ? '2,3,5,6' : CA[(i + 33 + j * 2) % 9], now));
+  const D5 = '1,2,3,4,5', RIENG = { '0|An': '2,3,5,6', '0|Bình': D5, '0|Giang': '2,3,4', '-3|Bình': '1,2,3', '-3|Chi': D5, '2|Lan': D5, '2|Giang': D5 };   // Bình là Leader hôm nay (tài khoản TOKLD), thứ 7 có 3 bạn làm đúp để đổi người
+  for (let i = -10; i < 11; i++) NV.forEach((n, j) => O('llv_mwg', 'day,user,name,full,dept,cas,at', N(i), ma(j), n, 'Nguyễn ' + n, 'BP All In One', RIENG[i + '|' + n] || CA[(i + 33 + j * 2) % 9], now));
   O('llv_mwg', 'day,user,name,full,dept,cas,at', NAY, '90201', 'Tâm', 'Nguyễn Tâm', 'BP Tiếp Đón Khách Hàng', '1,2,3', now);
   O('llv_mwg', 'day,user,name,full,dept,cas,at', NAY, '58250', 'Chủ', 'Nguyễn Chủ', 'BP Quản Lý Siêu Thị', '1,2,3', now); O('llv_mwg', 'day,user,name,full,dept,cas,at', NAY, '90301', 'Tổ', 'Nguyễn Tổ', 'BP Trưởng Ca', '4,5,6', now);
   kv('phep_so:2026-12', { ...Object.fromEntries(NV.map((n, i) => [ma(i), { n: [2, 1, 0, 3, 1, 0, 2, 1, 1][i], at: now - 36e5 }])), 90201: { n: 1, at: now - 36e5 } });   // đăng ký phép: số phép máy đã quét
@@ -62,6 +63,13 @@ function sql() {
     lk: [{ n: 'Kết quả DM đã xử lý', s: 'Bảng gốc của vùng', u: vS + '2/edit', g: 0, k: 'kq' }, { n: 'Gia dụng', u: vS + '3/edit', g: 1 }] });
   kv('vtb_kt', { at: now, n: 0 });
   kv('vtb_kq', { id: 'mau', at: now, ds: [{ id: 'v1', tab: 'Lệnh chuyển kho', viec: 'Tạo lệnh chuyển kho', t: now - 30 * 36e5, ma: ma(0), ten: 'Nguyễn An', nd: [['User QL yêu cầu', ma(0)], ['Mã kho xuất', '852'], ['Mã kho nhận', '1896'], ['Code hoặc IMEI', '4901234567890']], ph: '', tt: '', dm: '', ngoai: 0, st: 'cho' }, { id: 'v2', tab: 'Xác nhận công', viec: 'Giờ công', t: now - 5 * 36e5, ma: ma(0), ten: 'Nguyễn An', nd: [['Mã siêu thị', '1896'], ['User cần thao tác', ma(6)]], ph: 'Bổ sung hình chấm công', tt: 'Đã gửi thông tin', dm: 'DM 2', ngoai: 0, st: 'tl' }, { id: 'v3', tab: 'Lệnh chuyển kho', viec: 'Tạo lệnh chuyển kho', t: now - 90 * 36e5, ma: ma(0), ten: 'Nguyễn An', nd: [['Mã kho xuất', '901'], ['Mã kho nhận', '1896']], ph: '', tt: 'Hoàn tất', dm: 'DM 1', ngoai: 0, st: 'xong' }] });
+  // CV Vùng (link, việc đều bịa)
+  const cvO = (c, h, v, x) => Object.assign({ c, h, v }, x || {}), HT = { l: ['Hoàn tất'], s: 1, can: 1 }, nm = N(1).slice(8, 10) + '/' + N(1).slice(5, 7);
+  kv('ttv_cfg', { f: 'mau', tu: now + 9e9 }); kv('ttv', { bai: { 1: { at: now, st: 1 }, 2: { at: now, st: 1 } } });
+  kv('cvv_cfg', { cum: 'A', lk: [{ id: 'tet', n: 'Truyền thông Tết', u: 'https://drive.google.com/drive/folders/mau000000000000000000001' }, { id: 'ct', n: 'Cuối tháng', u: vS + '5/edit' }, { id: 'hc', n: 'Hành chính hằng ngày', u: vS + '6/edit' }] });
+  kv('cvv', { at: now, con: 0, D: {}, L: { ct: { at: now, xem: now, mt: 'x', v: 1, sua: 1, T: [{ gid: 0, ten: 'THAY ĐỔI GIÁ', title: 'THAY ĐỔI GIÁ', R: [{ r: 5, h: 1, c: 2, o: [cvO(0, 'Tỉnh', 'Đà Nẵng'), cvO(2, 'MST', '1896'), cvO(5, 'HOÀN TẤT NIÊM PHONG TỜ RƠI', 'Hoàn tất', HT), cvO(6, 'CHUẨN BỊ ĐỦ VẬT TƯ IN GIÁ', '', HT), cvO(8, 'HOÀN TẤT THAY GIÁ TRƯỚC 23H NGÀY ' + nm, '', HT), cvO(9, 'USER CẬP NHẬT', '', { s: 1, can: 1 }), cvO(11, 'GHI CHÚ', '', { s: 1 })] }] }] },
+    hc: { at: now, xem: now, mt: 'x', v: 1, sua: 1, T: [], V: [{ k: 'dat vpp', ngay: '', loai: 'Hành chính', ten: 'ĐĂNG KÝ BỔ SUNG VPP', ct: 'Siêu thị có nhu cầu thì điền vào link.', kem: null, tinh: 'Tất cả', lead: 'DM An', han: '22h ngày ' + N(2).slice(8, 10) + '/' + N(2).slice(5, 7), tt: 'Đang xử lý', gc: '' }] },
+    tet: { at: now, xem: now, mt: 'x', v: 1, sua: 1, F: { n: '1896 - Truyền thông Tết', minh: 1, f: [], ds: [{ id: 'm1', n: '01 - Phướn', u: 'https://drive.google.com', so: 2, ngay: 0, f: [] }, { id: 'm2', n: '02 - Roadshow', u: 'https://drive.google.com', so: 0, ngay: 0, f: [] }] } } } });
   // cam kết
   kv('ck_cfg', { tu: '2026-12-01' });
   kv('kh_cfg', { folder: 'mau', ch: 'mau', tn: 'mau', ngoai: 'mau', trong: 'mau' });

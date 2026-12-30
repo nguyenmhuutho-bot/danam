@@ -23,6 +23,11 @@ migrations_dir = "migrations"
 binding = "TU"
 service = "dmx58250"
 
+# Chụp màn hình bài Fanpage (app/chup, triển khai trước app này)
+[[services]]
+binding = "CHUP"
+service = "chup58250"
+
 [triggers]
 # * * * * *: nhắc tin nhắn khách chờ (src/chat.js) · 20:00 UTC = 03:00 giờ VN: dọn thông báo cũ, thiết bị hỏng · */5: nhắc việc / báo trễ / tổng kết (src/gas/auto.js)
 crons = ["0 20 * * *", "*/5 * * * *", "* * * * *"]

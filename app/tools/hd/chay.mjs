@@ -6,20 +6,21 @@ const [URL0, ...a] = process.argv.slice(2), o = (n, d) => { const i = a.indexOf(
 const TOK = { ql: 'TOKADMIN', nv: 'TOKNV', pg: 'TOKPG', ld: 'TOKLD' }, GHI = o('ghi'), ANH = o('anh'), LOC = o('loc') && String(o('loc')).split(','), W = +o('rong', 390), HH = +o('cao', 800), LUI = !!o('lui'), CHEO = !!o('cheo');
 const VAI = String(o('vai', 'nv,pg,ld,ql')).split(','); let hong = 0, tong = 0;
 const mau = GHI && fs.existsSync(GHI) ? JSON.parse(fs.readFileSync(GHI, 'utf8')) : {};
-const gio = g => fetch(URL0 + '/__gio?t=2026-12-24T' + (g || '10:05'));
+const gio = async (g, c) => { const t = '2026-12-24T' + (g || '10:05'); await fetch(URL0 + '/__gio?t=' + t); if (GHI && c) { const l = Date.parse(t + ':00+07:00') - Date.now(); await c.addInitScript(l => { window.__lech = l; }, l); for (const p of c.pages()) await p.evaluate(l => { window.__lech = l; }, l).catch(() => {}); } };   // lúc ghi, giờ điện thoại phải trùng giờ máy thử (lệch ngày thì nút của hôm nay bị ẩn)
 const b = await chromium.launch(); if (ANH) fs.mkdirSync(ANH, { recursive: true });
 async function chay(vai) {
   const c = await b.newContext({ viewport: { width: W, height: HH }, isMobile: W < 700, hasTouch: W < 700, serviceWorkers: 'block', colorScheme: o('toi') ? 'dark' : 'light' }), p = await c.newPage(), loi = [], goi = [];
   p.on('pageerror', e => loi.push('LỖI JS ' + e.message.slice(0, 160)));
   await c.addInitScript(t => { if (!localStorage.getItem('tok')) { localStorage.setItem('tok', t); localStorage.setItem('coach3', '1'); localStorage.setItem('hd1', '1'); sessionStorage.setItem('pwLater', '1'); } }, TOK[CHEO ? 'ql' : vai]);
-  await gio(); await p.goto(URL0); await p.waitForTimeout(900); await p.reload().catch(() => p.waitForTimeout(1500)); await p.waitForFunction(() => window.ME && window.APP3 && typeof S !== 'undefined' && S.state, null, { timeout: 15000 }); await p.waitForTimeout(700);
+  if (GHI) await c.addInitScript(() => { const D = Date, n = () => D.now() + (window.__lech || 0); window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(n()); } static now() { return n(); } }; });
+  await gio('', c); await p.goto(URL0); await p.waitForTimeout(900); await p.reload().catch(() => p.waitForTimeout(1500)); await p.waitForFunction(() => window.ME && window.APP3 && typeof S !== 'undefined' && S.state, null, { timeout: 15000 }); await p.waitForTimeout(700);
   await p.evaluate(() => { document.querySelectorAll('.urg').forEach(x => x.remove()); });
   await p.addScriptTag({ url: '/hd.js?v=thu' }); if (GHI) await p.evaluate(() => { HD5._t.MAU = {}; HD5._t.M.ghi = {}; HD5._t.bai(); }); 
   await p.waitForTimeout(400); await p.evaluate(() => HD5._t.bai());
   p.on('request', r => { const u = r.url().replace(URL0, ''); if (!GHI && u.startsWith('/api/') && !/^\/api\/(vpp\/anh|boot|trmap)/.test(u)) goi.push(u); });
   const L = (await p.evaluate(v => HD5BAI.filter(x => x.v.indexOf(v) >= 0).map(x => ({ k: x.k, gio: x.gio || '', n: x.n })), vai)).filter(x => !LOC || LOC.includes(x.k)); let truoc = await p.evaluate(() => JSON.stringify(localStorage));
   for (const T of L) {
-    tong++; const ma = vai + '_' + T.k, t0 = Date.now(), log = []; if (GHI) { await gio(T.gio); await p.evaluate(() => { HD5._t.M.ghi = {}; HD5._t.M.thieu = {}; HD5._t.M.vai = ''; }); }
+    tong++; const ma = vai + '_' + T.k, t0 = Date.now(), log = []; if (GHI) { await gio(T.gio, c); await p.evaluate(() => { HD5._t.M.ghi = {}; HD5._t.M.thieu = {}; HD5._t.M.vai = ''; }); }
     await p.evaluate(([k, v]) => { window.__loi = ''; HD5.tour(k, v).catch(e => { window.__loi = 'tour: ' + (e.stack || e.message).slice(0, 300); }); }, [T.k, vai]);
     let n = 0, het = false;
     const cho = () => p.waitForFunction(() => { const X = HD5._t.ON; return X && !X.ban && document.querySelector('.hd5-b').style.opacity === '1'; }, null, { timeout: GHI ? 25000 : 9000 });

@@ -1,0 +1,10 @@
+# Chụp màn hình trang công khai (bài Fanpage) cho app 58250. Triển khai: cd app/chup && wrangler deploy
+# Worker riêng vì quickAction cần compatibility_date mới, không muốn đổi ngày của app chính. Không mở ra Internet: chỉ app gọi qua binding CHUP.
+name = "chup58250"
+main = "index.js"
+compatibility_date = "2026-03-24"
+workers_dev = false
+preview_urls = false
+
+[browser]
+binding = "BROWSER"

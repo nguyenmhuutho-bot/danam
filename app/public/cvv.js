@@ -1,0 +1,135 @@
+/* CV Vùng (4.112.0): mục đầu của VTB - CV QL, window.CVV do vtb.js gọi. Máy chủ app/src/cvvung.js (/api/vtb/cv*).
+   Việc Vùng giao cho siêu thị mình: sửa ô trong app thì app ghi thẳng lên Sheet, chụp ảnh thì app đưa vào đúng thư mục. Link, tên người từ máy chủ, không ghi ở đây. Lớp cv-. */
+(function () {
+  'use strict';
+  let H = null, D = null, ve = null, moXong = false, moKhong = false, dang = null;
+  const fold = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const CSS = `<style data-keep id="cvcss">
+.cv-l{display:flex;align-items:center;gap:10px;margin:2px 4px 0;font-size:13px;color:var(--a-mut)}.cv-l span{flex:1;line-height:1.4}
+.cv-nd{padding:12px 16px;font-size:14.5px;line-height:1.55;color:var(--a-ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.cv-o{padding:12px 14px}.cv-o+.cv-o{border-top:1px solid var(--a-line)}.cv-o>label,.cv-o>b{display:block;margin-bottom:8px;font-size:14px;font-weight:700;line-height:1.4;color:var(--a-ink);overflow-wrap:anywhere}.cv-o>label i{font-style:normal;color:var(--a-red);font-size:12.5px;margin-left:6px}.cv-o input.a3-in,.cv-o textarea.a3-ta{display:block;box-sizing:border-box;width:100%;min-width:0}
+.cv-o .a3-chip{min-height:44px;background:var(--a-bg)}.cv-o .a3-chip.on{background:var(--a-navy);color:#fff}html[data-theme=dark] .cv-o .a3-chip.on{color:#0B1B3F}
+.cv-ft{display:flex;gap:10px;margin-top:14px}.cv-ft .a3-btn{flex:1;padding:0 8px}.cv-ft .a3-btn .ic{width:18px;height:18px}
+.cv-b{margin:0 0 10px;padding:11px 14px;border-radius:14px;background:var(--a-bsoft);color:var(--a-ink);font-size:14px;line-height:1.5}.cv-b.r{background:var(--a-rsoft);color:var(--a-red)}
+.qs-t small.cv-2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.qs-g .qs-p{flex:none}
+.cv-seg{display:flex!important;overflow-x:auto;scrollbar-width:none}.cv-seg::-webkit-scrollbar{display:none}.cv-seg button{flex:1 0 auto!important;padding:0 11px!important;white-space:nowrap}
+</style>`;
+  const css = () => { if (!document.getElementById('cvcss')) document.head.insertAdjacentHTML('beforeend', CSS); };
+  const e_ = s => H.esc(s), vn = t => new Date(t + 7 * 36e5).toISOString(), gio = t => { const s = vn(t); return s.slice(11, 16) + ' ' + s.slice(8, 10) + '/' + s.slice(5, 7); }, dm = t => { const s = vn(t); return s.slice(8, 10) + '/' + s.slice(5, 7); };
+  const hanP = v => { if (!v.han) return ['', '']; const c = v.han - Date.now(); if (v.loai === 'c') return [dm(v.han), c < 864e5 ? 'y' : '']; return c <= 0 ? ['Quá hạn', 'r'] : c < 36e5 ? ['Còn ' + Math.ceil(c / 6e4) + ' phút', 'r'] : c < 864e5 ? ['Còn ' + Math.floor(c / 36e5) + ' giờ', 'y'] : [gio(v.han), '']; };
+  const hang = (a, id, t, s, p, cls) => '<button type="button" class="qs-g" data-cv="' + a + '" data-id="' + e_(id) + '"><span class="qs-t"><b>' + e_(t) + '</b>' + (s ? '<small class="cv-2">' + e_(s) + '</small>' : '') + '</span>' + (p ? '<span class="qs-p ' + (cls || '') + '">' + e_(p) + '</span>' : '') + H.ic('chev') + '</button>';
+  const viecR = v => { const h = hanP(v), xong = v.st !== 'can'; return hang('viec', v.k, v.t, xong ? v.ly : [v.han && v.loai !== 'c' ? 'Hạn ' + gio(v.han) : '', v.s, v.ly].filter(Boolean).join(' · '), xong ? '' : h[0] || (v.loai === 'f' ? 'Chưa có ảnh' : ''), h[1] || (v.loai === 'f' ? 'y' : '')); };
+  const box = l => '<div class="qs-c">' + l.join('') + '</div>';
+  const coO = x => (x.T || []).reduce((a, t) => a + t.R.length, 0);
+  function linkS(l) {
+    const x = D.L[l.id]; if (!x) return 'Chưa đọc'; if (x.err) return x.err; if (x.F) return x.F.ds.length + ' thư mục' + (x.F.f.length ? ', ' + x.F.f.length + ' file' : '');
+    const n = coO(x); return [x.V ? x.V.length + ' việc' : '', n ? n + ' dòng của siêu thị mình' : '', (x.R || []).length ? 'có lịch theo cụm' : ''].filter(Boolean).join(', ') || 'Không có dòng của siêu thị mình';
+  }
+  function html(q) {
+    if (!D) return '<div class="sk" style="height:220px;margin-top:12px"></div>';
+    const k = v => !q || fold(v).indexOf(q) >= 0, can = D.viec.filter(v => v.st === 'can' && k(v.t + ' ' + v.s)), xa = D.viec.filter(v => v.st === 'xa' && k(v.t)), xong = D.viec.filter(v => v.st === 'xong' && k(v.t)), khong = D.viec.filter(v => v.st === 'khong' && k(v.t)), L = D.lk.filter(l => k(l.n));
+    if (q) return (can.length ? H.h3('Việc Vùng giao') + box(can.map(viecR)) : '') + (xong.length + khong.length ? H.h3('Đã xong, không áp dụng') + box(xong.concat(khong).map(viecR)) : '') + (L.length ? H.h3('Link của Vùng') + box(L.map(l => hang('link', l.id, l.n, linkS(l)))) : '');
+    const g = (a, t, L_, mo) => L_.length ? '<div class="qs-c"><button type="button" class="qs-g" data-cv="' + a + '"><span class="qs-t"><b>' + t + '</b></span><span class="qs-p g">' + L_.length + '</span></button>' + (mo ? L_.map(viecR).join('') : '') + '</div>' : '';
+    const cum = [...new Set(D.lk.flatMap(l => ((D.L[l.id] || {}).R || []).flatMap(t => t.ds.map(c => c.cum))))];
+    return H.h3('Cần làm' + (can.length ? ' · ' + can.length : ''), '<button type="button" data-cv="doc">' + H.ic('moi') + 'Đọc lại</button>') +
+      (!D.cum && cum.length ? '<div class="cv-b">Siêu thị mình chạy roadshow theo cụm nào? Chọn 1 lần, app nhắc đúng ngày chạy.<div class="a3-chips" style="margin-top:8px">' + cumChon(cum) + '</div></div>' : '') +
+      (can.length ? box(can.map(viecR)) : '<div class="qs-c"><div class="a3-empty">' + (D.at ? 'Không còn việc nào' : 'Chưa đọc các bảng, bấm Đọc lại') + '</div></div>') +
+      (xa.length ? H.h3('Sắp tới') + box(xa.map(viecR)) : '') + g('xong', 'Đã xong', xong, moXong) + g('khong', 'Không áp dụng cho mình', khong, moKhong) +
+      (D.tt ? H.h3('Ảnh truyền thông hôm nay') + '<div class="qs-c"><button type="button" class="qs-g" data-cv="mo" data-u="' + e_(D.tt.u) + '"><span class="qs-t"><b>' + (D.tt.bai ? D.tt.bai + ' bài Fanpage' : 'Chưa có bài Fanpage mới') + '</b><small>' + e_(D.tt.tong ? 'Ảnh của các bạn: đã gửi ' + D.tt.da + '/' + D.tt.tong : 'Ảnh của các bạn: tự gửi lúc 21:00') + (D.tt.loi ? '<br><span style="color:var(--a-red,#DC2645)">Lượt vừa rồi lỗi, app đang thử lại</span>' : '') + '</small></span>' + H.ic('ngoai') + '</button></div>' : '') +
+      H.h3('Link của Vùng', '<button type="button" data-cv="sua">' + H.ic('sua') + 'Sửa link</button>') + box(D.lk.map(l => hang('link', l.id, l.n, linkS(l)))) +
+      (D.ls.length ? H.h3('App vừa ghi') + '<div class="qs-c" style="padding:4px 16px">' + D.ls.slice(0, 5).map(x => '<div class="qs-kv"><span>' + e_(x.t + ', ' + x.h) + '<br>' + e_(x.by + ' ' + gio(x.at)) + '</span><b>' + e_(x.v || 'Xoá trống') + '</b></div>').join('') + '</div>' : '') +
+      (D.at ? '<p class="cv-l"><span>Đọc lúc ' + gio(D.at) + '. App tự đọc 15 phút 1 lần từ 07:00 đến 22:00.</span></p>' : '');
+  }
+  const cumChon = L => [...new Map(L.map(c => [fold(c), c])).values()].map(c => '<button type="button" class="a3-chip' + (fold(c) === fold(D.cum) ? ' on' : '') + '" data-cv="cum" data-id="' + e_(c) + '" style="min-height:44px">Cụm ' + e_(c) + '</button>').join('');
+  const tai = async () => { D = await H.J('/api/vtb/cv'); };
+  /** Đọc lại tới khi hết link chờ (mỗi lượt máy chủ chỉ đọc được vài link) */
+  function doc(l) {
+    if (dang) return dang;
+    return dang = (async () => { for (let i = 0; i < 4; i++) { D = await H.J('/api/vtb/cv/doc', { l: i ? '' : l || '' }); ve(); if (!D.con) break; } })().finally(() => { dang = null; });
+  }
+  const g_ = (r, re) => { const o = r.o.find(x => re.test(fold(x.h))); return o ? o.v : ''; };
+  function tenDong(t, r) { const uu = r.o.find(x => fold(x.h) === 'uu tien'); return uu ? 'Vị trí ' + uu.v + ': ' + (g_(r, /^ten duong/) || 'chưa điền') : t.uv ? g_(r, /ung vien/) : g_(r, /^ngay event/) ? 'Event ' + g_(r, /^ngay event/) : t.ten; }
+  const phuDong = (t, r) => { const thieu = r.o.filter(o => o.can && !o.v).length; return thieu ? 'Còn ' + thieu + ' ô trống' : t.uv ? [g_(r, /^ngay phong van/), g_(r, /^gio phong van/), g_(r, /^ket qua cuoi/) || 'Chưa có kết quả', g_(r, /^note/)].filter(Boolean).join(' · ') : g_(r, /^loai event/) ? g_(r, /^loai event/) + (g_(r, /^xac nhan/) ? ', ' + g_(r, /^xac nhan/).toLowerCase() : '') : g_(r, /^sl phuon/) ? g_(r, /^sl phuon/) + ' phướn, ' + g_(r, /^xin phep/).toLowerCase() : ''; };
+  const dongHtml = (l, T) => T.map(t => H.h3(e_(t.ten)) + box(t.R.map(r => hang('dong', l + '|' + t.gid + '|' + r.r, tenDong(t, r), phuDong(t, r))))).join('');
+  const kv = (a, b, u) => String(b).length > 40 && !u ? '<div class="vt-dai"><span>' + e_(a) + '</span>' + e_(b) + '</div>' : '<div class="qs-kv"><span>' + e_(a) + '</span><b>' + (u ? '<button type="button" class="vt-lk" style="min-height:44px;margin:-11px 0;padding:0" data-cv="mo" data-u="' + e_(u) + '">' + e_(/^https?:/.test(b) ? 'Mở link' : b) + ' ' + H.ic('ngoai') + '</button>' : e_(b)) + '</b></div>';
+  const urlOf = l => (D.lk.find(x => x.id === l) || {}).u || 'https://docs.google.com/spreadsheets/d/' + l + '/edit';
+  const moNut = (u, t) => '<button type="button" class="a3-btn sec" data-cv="mo" data-u="' + e_(u) + '">' + H.ic('ngoai') + t + '</button>';
+
+  /* ---------- 1 dòng của mình: sửa rồi app ghi lên Sheet ---------- */
+  function dong(id, v) {
+    const [l, gid, r] = id.split('|'), N = D.L[l] || D.D[l], t = N && (N.T || []).find(x => String(x.gid) === gid), d = t && t.R.find(x => String(x.r) === r); if (!d) return H.toast('Bảng vừa đổi, bấm Đọc lại', 'err');
+    const S = d.o.filter(o => o.s), X = d.o.filter(o => !o.s && o.v && !/^(stt|tinh|vung|mst|ma st|ma sieu thi|kenh|boss|cum|ten st|ten sieu thi)/.test(fold(o.h))), A = d.o.filter(o => /\/folders\//.test(o.u || '')), V = {};
+    const s = H.sheet(tenDong(t, d), (N.sua ? '' : '<div class="cv-b r">Vùng chưa mở quyền sửa bảng này cho tài khoản Google của app. Bấm Mở sheet để điền.</div>') +
+      (S.length ? '<div class="qs-c">' + S.map(o => '<div class="cv-o" data-c="' + o.c + '"><label' + (o.l ? '' : ' for="cv_' + o.c + '"') + '>' + e_(o.h) + (o.can && !o.v ? '<i>chưa điền</i>' : '') + '</label>' + (o.l ? '<div class="a3-chips">' + o.l.map(x => '<button type="button" class="a3-chip' + (x === o.v ? ' on' : '') + '" data-cv="chon" data-v="' + e_(x) + '">' + e_(x) + '</button>').join('') + '</div>' : o.v.length > 60 ? '<textarea class="a3-ta" id="cv_' + o.c + '" rows="3">' + e_(o.v) + '</textarea>' : '<input class="a3-in" id="cv_' + o.c + '" autocomplete="off" value="' + e_(o.v) + '"' + (/^user cap nhat/.test(fold(o.h)) ? ' placeholder="Để trống thì app điền mã của bạn"' : '') + '>') + '</div>').join('') + '</div>' : '<div class="cv-b">Dòng này do Vùng điền, siêu thị chỉ xem.</div>') +
+      A.map(o => H.h3('Ảnh báo cáo') + '<div data-anh="' + o.c + '"></div>').join('') + (X.length ? H.h3('Vùng đã ghi') + '<div class="qs-c" style="padding:4px 16px">' + X.map(o => kv(o.h, o.v, o.u || (/^https:\/\/\S+$/.test(o.v) ? o.v : ''))).join('') + '</div>' : '') +
+      '<div class="cv-ft">' + moNut(urlOf(l).replace(/\/edit.*$/, '/edit#gid=' + gid), 'Mở sheet') + (S.length ? '<button type="button" class="a3-btn" data-cv="luu">Lưu lên sheet</button>' : '') + '</div>' + (v ? dongNut(v) : ''));
+    A.forEach(o => anh(s.body.querySelector('[data-anh="' + o.c + '"]'), 'l=' + encodeURIComponent(l) + '&gid=' + gid + '&r=' + r + '&c=' + o.c));
+    s.body.addEventListener('click', e => {
+      const b = e.target.closest('[data-cv]'); if (!b) return; const a = b.dataset.cv;
+      if (a === 'mo') return H.moLink(b.dataset.u);
+      if (a === 'chon') { const w = b.closest('.cv-o'), on = b.classList.contains('on'); w.querySelectorAll('.a3-chip').forEach(x => x.classList.remove('on')); if (!on) b.classList.add('on'); V[w.dataset.c] = on ? '' : b.dataset.v; return; }
+      if (a === 'dong') return H.run(b, async () => { await dongV(v); s.close(); });
+      if (a === 'luu') return H.run(b, async () => {
+        const o = S.map(x => ({ c: x.c, cu: x.v, v: x.l ? (V[x.c] === undefined ? x.v : V[x.c]) : s.body.querySelector('#cv_' + x.c).value.trim() })).filter(x => x.v !== x.cu); if (!o.length) throw new Error('Chưa sửa ô nào.');
+        D = await H.J('/api/vtb/cv/ghi', { l, gid: +gid, r: +r, o }); s.close(); ve(); if (window.UXFX) UXFX.ok('Đã ghi lên sheet Vùng'); else H.toast('Đã ghi lên sheet Vùng');
+      });
+    });
+  }
+  function anh(host, q) { const b = window.QST.anhBox(host, 10, '/api/vtb/cv/anh?' + q); return b; }
+  const dongNut = v => v.st === 'can' ? '<div class="cv-ft" style="margin-top:10px"><button type="button" class="a3-btn sec" data-cv="dong">' + H.ic('check') + 'Đã xử lý, thôi nhắc</button></div>' : v.dg ? '<div class="cv-ft" style="margin-top:10px"><button type="button" class="a3-btn sec" data-cv="dong">Mở lại việc này</button></div>' : '';
+  const dongV = async v => { D = await H.J('/api/vtb/cv/dong', { k: v.k, mo: v.dg ? 1 : 0 }); ve(); H.toast(v.dg ? 'Đã mở lại' : 'Đã đóng, app thôi nhắc'); };
+
+  /* ---------- 1 việc ---------- */
+  function viec(k) {
+    const v = D.viec.find(x => x.k === k); if (!v) return H.toast('Việc này vừa đổi, bấm Đọc lại', 'err');
+    if (v.loai === 'o') return dong(v.l + '|' + v.gid + '|' + v.r, v); if (v.loai === 'f') return muc(v.l, v.fid, v);
+    let h = '';
+    if (v.loai === 'c') h = '<div class="qs-c" style="padding:4px 16px">' + kv('Ngày chạy', dm(v.han)) + kv('Thứ tự', v.s) + '</div><div class="cv-ft">' + moNut(urlOf(v.l), 'Mở sheet') + '</div>' + dongNut(v);
+    else {
+      const x = ((D.L[v.l] || {}).V || []).find(y => y.k === v.vk) || {}, K = x.fid && D.D[x.fid];
+      h = '<p class="vt-x" style="margin:0 4px 10px;font-weight:700;color:var(--a-ink)">' + e_(v.t) + '</p><div class="qs-c" style="padding:4px 16px">' + [['Hạn', x.han], ['Phụ trách', x.lead], ['Tỉnh', x.tinh], ['Vùng ghi', x.tt], ['Ghi chú', x.gc]].filter(y => y[1]).map(y => kv(y[0], y[1])).join('') + '</div>' + (x.ct ? H.h3('Nội dung') + '<div class="qs-c cv-nd">' + e_(x.ct) + '</div>' : '') +
+        (K ? K.err ? '<div class="cv-b r" style="margin-top:12px">File kèm: ' + e_(K.err) + '</div>' : !K.n ? '<div class="cv-b" style="margin-top:12px">Không thấy mã 1896 trong ' + (K.dau ? 'trang đầu của file kèm. File có nhiều trang thì mở xem lại.' : 'file kèm.') + '</div>' : K.T ? dongHtml(x.fid, K.T) : H.h3('Dòng của mình trong file · ' + K.n) + K.L.map(r => '<div class="qs-c" style="padding:4px 16px">' + r.map(y => kv(y[0], y[1])).join('') + '</div>').join('') : '') +
+        '<div class="cv-ft">' + (x.kem && x.kem.u ? moNut(x.kem.u, 'Mở file kèm') : '') + moNut(urlOf(v.l), 'Mở sheet Vùng') + '</div>' + dongNut(v);
+    }
+    const s = H.sheet(v.loai === 'c' ? v.t : 'Việc Vùng giao', h);
+    s.body.addEventListener('click', e => { const b = e.target.closest('[data-cv]'); if (!b) return; const a = b.dataset.cv; if (a === 'mo') H.moLink(b.dataset.u); else if (a === 'dong') { if (b.dataset.id) dong(b.dataset.id); else H.run(b, async () => { await dongV(v); s.close(); }); } });
+  }
+  /** Thư mục con: gửi ảnh thẳng lên Drive của Vùng */
+  function muc(l, fid, v) {
+    const F = (D.L[l] || {}).F, f = F && F.ds.find(x => x.id === fid); if (!f) return H.toast('Thư mục vừa đổi, bấm Đọc lại', 'err'); let bx = null;
+    const s = H.sheet(f.n, (F.minh ? H.h3('Gửi ảnh vào thư mục này') + '<div data-anh></div><p class="vt-x" style="margin-top:8px">Ảnh chọn xong là nằm ngay trên Drive của Vùng.</p>' + (f.ngay ? '<p class="vt-x" style="margin-top:8px">App tự đưa vào thư mục con của ngày hôm nay.</p>' : '') : '') + H.h3('Đang có' + (f.so ? ' · ' + f.so : '')) + (f.f.length ? '<div class="qs-c">' + f.f.map(x => '<button type="button" class="qs-g" data-cv="mo" data-u="' + e_(x.u) + '"><span class="qs-t"><b>' + e_(x.n) + '</b></span>' + H.ic('ngoai') + '</button>').join('') + '</div>' : '<div class="qs-c"><div class="a3-empty">Chưa có file nào</div></div>') + '<div class="cv-ft">' + moNut(f.u, 'Mở thư mục') + '</div>' + (v ? dongNut(v) : ''), () => { if (bx && bx.n()) doc(l).catch(() => {}); });
+    if (F.minh) bx = anh(s.body.querySelector('[data-anh]'), 'f=' + encodeURIComponent(fid));
+    s.body.addEventListener('click', e => { const b = e.target.closest('[data-cv]'); if (!b) return; if (b.dataset.cv === 'mo') H.moLink(b.dataset.u); else if (b.dataset.cv === 'dong') H.run(b, async () => { await dongV(v); s.close(); }); });
+  }
+  /* ---------- 1 link ---------- */
+  function link(l) {
+    const k = D.lk.find(x => x.id === l), x = D.L[l] || {}; if (!k) return; const V = D.viec.filter(v => v.l === l && v.loai === 'v'), uv = (x.T || []).some(t => t.uv);
+    const s = H.sheet(k.n, (x.err ? '<div class="cv-b r">' + e_(x.err) + '</div>' : '') + (x.F ? H.h3(e_(x.F.n)) + box(x.F.ds.map(f => hang('muc', f.id, f.n, '', f.so ? f.so + ' file' : 'Trống', f.so ? 'g' : x.F.minh ? 'y' : ''))) + (x.F.f.length ? box(x.F.f.map(f => '<button type="button" class="qs-g" data-cv="mo" data-u="' + e_(f.u) + '"><span class="qs-t"><b>' + e_(f.n) + '</b></span>' + H.ic('ngoai') + '</button>')) : '') : '') +
+      (V.length ? H.h3('Việc hằng ngày') + box(V.map(viecR)) : '') + dongHtml(l, x.T || []) + (uv ? '<div class="cv-ft"><button type="button" class="a3-btn" data-cv="uv">Thêm ứng viên</button></div>' : '') +
+      ((x.R || []).length ? H.h3('Cụm của mình') + '<div class="a3-chips">' + cumChon(x.R.flatMap(t => t.ds.map(c => c.cum))) + '</div>' + x.R.map(t => H.h3(e_(t.ten)) + '<div class="qs-c" style="padding:4px 16px">' + t.ds.map(c => kv('Cụm ' + c.cum + (c.nd ? ', ' + c.nd : ''), c.lan.map(dm).join(', '))).join('') + '</div>').join('') : '') +
+      '<div class="cv-ft">' + moNut(k.u, x.F ? 'Mở thư mục' : 'Mở sheet') + '</div>');
+    s.body.addEventListener('click', e => { const b = e.target.closest('[data-cv]'); if (!b) return; const a = b.dataset.cv, id = b.dataset.id; if (a === 'mo') H.moLink(b.dataset.u); else if (a === 'dong') dong(id); else if (a === 'viec') viec(id); else if (a === 'muc') muc(l, id); else if (a === 'uv') themUv(l); else if (a === 'cum') chonCum(b, () => { s.close(); }); });
+  }
+  const chonCum = (b, f) => H.run(b, async () => { D = await H.J('/api/vtb/cv/cfg', { cum: b.dataset.id }); ve(); H.toast('Đã chọn cụm ' + b.dataset.id); if (f) f(); });
+  function themUv(l) {
+    const o = (k, t, p, x) => '<div class="cv-o"><label for="cu_' + k + '">' + t + '</label><input class="a3-in" id="cu_' + k + '" autocomplete="off" placeholder="' + p + '" ' + (x || '') + '></div>';
+    const s = H.sheet('Thêm ứng viên', '<div class="qs-c">' + o('ten', 'Họ và tên', 'Nguyễn Văn A') + o('sdt', 'Số điện thoại', '10 số', 'type="tel" inputmode="tel"') + o('u', 'Link hồ sơ (nếu có)', 'https://…', 'type="url"') + '</div><p class="vt-x" style="margin-top:8px">App ghi vào dòng trống tiếp theo trong bảng của Vùng, kèm mã siêu thị 1896. Tên quản lý, tên siêu thị bảng tự hiện.</p><div class="cv-ft"><button type="button" class="a3-btn" data-luu>Lưu lên sheet</button></div>');
+    s.body.querySelector('[data-luu]').onclick = e => H.run(e.currentTarget, async () => { const v = k => s.body.querySelector('#cu_' + k).value.trim(); D = await H.J('/api/vtb/cv/uv', { l, ten: v('ten'), sdt: v('sdt'), u: v('u') }); s.close(); ve(); H.toast('Đã thêm ứng viên'); });
+  }
+  function suaLink() {
+    let L = D.lk.map(x => Object.assign({}, x)); const s = H.sheet('Link của Vùng', ''), B = s.body.querySelector('.vt-b') || s.body;
+    const lay = () => B.querySelectorAll('[data-i]').forEach(x => { L[+x.dataset.i][x.dataset.k] = x.value.trim(); });
+    const draw = () => { B.innerHTML = '<div class="qs-c">' + L.map((x, i) => '<div class="cv-o"><input class="a3-in" data-i="' + i + '" data-k="n" value="' + e_(x.n) + '" placeholder="Tên" aria-label="Tên link ' + (i + 1) + '" style="margin-bottom:8px;font-weight:700"><input class="a3-in" type="url" data-i="' + i + '" data-k="u" value="' + e_(x.u) + '" placeholder="Dán link Google Sheet hoặc thư mục Drive" aria-label="Link ' + (i + 1) + '"><button type="button" class="vt-lk" data-xoa="' + i + '">Bỏ link này</button></div>').join('') + '</div><p class="vt-x">App tự tìm dòng có mã 1896 trong bảng, không cần cài gì thêm.</p><div class="cv-ft"><button type="button" class="a3-btn sec" data-them>Thêm link</button><button type="button" class="a3-btn" data-luu>Lưu</button></div>'; };
+    draw(); B.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return; lay(); if (b.dataset.xoa) { L.splice(+b.dataset.xoa, 1); return draw(); } if (b.dataset.them !== undefined) { L.push({ n: '', u: '' }); return draw(); }
+      if (b.dataset.luu !== undefined) H.run(b, async () => { D = await H.J('/api/vtb/cv/cfg', { lk: L }); s.close(); ve(); H.toast('Đã lưu, đang đọc link'); doc().catch(er => H.toast(er.message, 'err')); });
+    });
+  }
+  function click(b) {
+    const a = b.dataset.cv, id = b.dataset.id;
+    if (a === 'viec') viec(id); else if (a === 'link') link(id); else if (a === 'sua') suaLink(); else if (a === 'cum') chonCum(b);
+    else if (a === 'xong') { moXong = !moXong; ve(); } else if (a === 'khong') { moKhong = !moKhong; ve(); }
+    else if (a === 'doc') H.run(b, async () => { H.toast('Đang đọc các bảng của Vùng'); await doc(); H.toast('Đã đọc xong'); });
+  }
+  window.CVV = { gan: (h, v) => { H = h; ve = v; css(); }, mo: async () => { moXong = moKhong = false; await tai(); ve(); if (!D.at || D.con || Date.now() - D.at > 5 * 6e4) doc().catch(() => {}); }, html, click, so: () => D ? D.viec.filter(v => v.st === 'can').length : 0 };
+})();

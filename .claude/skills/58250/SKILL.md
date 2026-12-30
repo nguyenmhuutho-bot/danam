@@ -42,6 +42,7 @@ Các dòng ghi theo số bản và ngày. **Hai dòng trái nhau thì bản mớ
 | Phép | `thu-phep.mjs`, `thu-mwgphep.cjs` |
 | Lịch từ MWG, luật Leader ngày | `thu-lich.mjs` |
 | Kèm cặp / Jobcard / thôi nhắc | `thu-kem.mjs` / `thu-jobcard.mjs` / `thu-lap.mjs` |
+| CV Vùng / ảnh truyền thông gửi Vùng | `thu-cvv.mjs` / `thu-ttvung.mjs` |
 | Giao diện có trong hướng dẫn "?" | `app/tools/hd/kiem.sh`, xem `giao-dien.md` |
 
 ## Bot LINE hiểu sai hoặc cần thêm câu
