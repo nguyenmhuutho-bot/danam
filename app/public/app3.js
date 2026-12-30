@@ -1958,29 +1958,29 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       let h = '<div class="li-wk"><button class="a3-btn sec sm" data-pc="w" data-d="-7" aria-label="Tuần trước">‹</button><b>' + (D.week === D.cur ? 'Tuần này' : D.week < D.cur ? 'Tuần trước' : 'Tuần sau') + '</b><button class="a3-btn sec sm" data-pc="w" data-d="7" aria-label="Tuần sau">›</button></div>';
       h += '<div class="pc-card"><div class="pc-h"><b>📣 BCNB - MXH</b><span>' + esc(D.label) + '</span></div><p class="pc-dsc">Xử lý BCNB trong ngày, tương tác KH và truyền thông MXH</p><div class="pc-d7">' +
         D.days.map((x, i) => {
-          const m = x.mxh, tmp = x.options.length >= 2 && !x.manual, gay = m && x.note;
+          const m = x.mxh, gay = m && x.note;
           const c = (x.iso < D.today ? ' past' : '') + (x.iso === D.today ? ' today' : '') + (i === open ? ' sel' : '') + (m && me && m.n === me ? ' me' : '');
           return '<button type="button" class="pc-dc' + c + '" data-pc="d" data-i="' + i + '"><small>' + x.dow + '</small><b>' + x.date.slice(0, 2) + '</b>' +
-            (m ? av(m.n, tmp) + '<span class="nm">' + esc(m.n) + (gay ? '<i>gãy</i>' : '') + '</span>' : '<span class="pc-av none">?</span><span class="nm red">Chưa có</span>') + '</button>';
+            (m ? av(m.n) + '<span class="nm">' + esc(m.n) + (gay ? '<i>' + (!x.lech ? 'gãy' : /OFF/.test(x.lech) ? 'OFF' : 'đổi ca') + '</i>' : '') + '</span>' : '<span class="pc-av none">?</span><span class="nm red">Chưa có</span>') + '</button>';
         }).join('') + '</div>';
       if (open >= 0 && D.days[open]) {
-        const x = D.days[open], cur = x.mxh ? x.mxh.n : '', can = D.admin && x.options.length >= 2 && !D.frozen && x.iso >= D.today;
+        const x = D.days[open], cur = x.mxh ? x.mxh.n : '', can = D.admin && x.options.some(o => o.n !== cur) && !D.frozen && x.iso >= D.today;
         const list = can ? x.options : x.dup;
         h += '<div class="pc-pop"><div class="t"><b>' + x.dow + ' ' + x.date + (can ? ' · chọn người BCNB - MXH' : ' · làm đúp') + '</b><button type="button" data-pc="d" data-i="' + open + '" aria-label="Đóng">✕</button></div>' +
           (list.length ? list.map(o => { const on = o.n === cur;
             return '<' + (can ? 'button type="button" data-pc="pick" data-iso="' + x.iso + '" data-n="' + esc(o.n) + '"' : 'div') + ' class="o' + (on ? ' on' : '') + '">' + av(o.n) + '<span>' + esc(o.n) + (on ? ' ✓' : '') + '</span><small>ca ' + esc(caR(o.cas)) + '</small></' + (can ? 'button' : 'div') + '>'; }).join('')
             : '<div class="a3-mu" style="padding:6px">Không ai làm đúp hôm này.</div>') +
           (x.note ? '<div class="pc-warn">⚠ ' + esc(x.note) + '</div>' : '') +
-          (!can && x.options.length >= 2 && !x.manual && !D.admin ? '<div class="a3-mu" style="font-size:12px;padding:4px 6px 0">Đang tạm gán · ADMIN có thể chọn lại.</div>' : '') + '</div>';
+          '</div>';
       }
       h += '<div class="pc-img"><div class="t">📷 8NTTT · CẢ TUẦN</div><p class="pc-dsc">Kiểm tra kỹ hình ảnh mọi ngóc ngách, đảm bảo hình ảnh 8NTTT</p><div class="pp">' +
         (D.img.length ? D.img.map((n, k) => '<span class="' + (me && n === me ? 'me' : '') + '">' + av(n) + (k + 1) + '. ' + esc(n) + '</span>').join('') : '<span class="red">Chưa có</span>') + '</div>' +
         (D.warnings || []).map(w => '<div class="pc-warn">⚠ ' + esc(w) + '</div>').join('') + '</div>' +
-        '<div class="pc-lg"><span><span class="pc-av tmp sm" style="background:#94a3b8"></span> chấm cam = tạm gán</span><span>Viền xanh = ngày của bạn</span><span>Chạm 1 ngày để xem người làm đúp</span></div></div>';
+        '<div class="pc-lg"><span>🔒 Đã khoá, 2 bạn đổi ca thì phần Leader đi theo ca</span><span>Viền xanh = ngày của bạn</span><span>Chạm 1 ngày để xem người làm đúp</span></div></div>';
       if (D.week === D.cur && D.leads) h += '<div class="pcm-t" style="margin-top:10px">Leader hôm nay: <b>' + (D.leads.length ? D.leads.map(esc).join(', ') : 'chưa có') + '</b>, tự lấy theo bảng này. Báo cáo gửi ở Cuối ca.</div>';
       if (!D.hasLich && !D.days.some(x => x.mxh)) h += '<p class="a3-mu" style="margin:10px 4px">Tuần này chưa có lịch MWG của NV nên chưa phân công được.</p>';
       if (D.admin) h += '<div class="a3-row" style="gap:8px;margin-top:14px">' + (!D.frozen && D.hasLich ? '<button class="a3-btn sec" data-pc="re" style="flex:1">🔀 Phân công lại</button>' : '') + '</div>' +
-        '<p class="a3-mu" style="margin:8px 4px 0">Phân công tự cập nhật khi lịch MWG đổi; ngày đã qua giữ nguyên. Ngày có ≥ 2 người làm đúp: bấm vào ngày để chọn tay.</p>' +
+        '<p class="a3-mu" style="margin:8px 4px 0">Phân công đã khoá: lịch MWG đổi vẫn giữ người. Riêng 2 bạn đổi ca cho nhau thì phần Leader tự đổi theo. Muốn đổi tay thì bấm vào ngày để chọn tay.</p>' +
         '<button class="a3-btn sec" data-pc="team" style="margin-top:10px">Xem Leader đã gửi Cuối ca chưa</button>';
       s.body.innerHTML = h;
     };
@@ -1995,7 +1995,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       if (t === 'd') { open = open === +b.dataset.i ? -1 : +b.dataset.i; return draw(); }
       if (t === 'pick') { try { D = Object.assign(D, await J('/api/pc/pick', { week, iso: b.dataset.iso, n: b.dataset.n })); open = -1; draw(); toast('Đã chọn ' + b.dataset.n); } catch (er) { toast(er.message, 'err'); } return; }
       if (t === 'team') return modOpen('CCA');
-      if (t === 're') { try { D = Object.assign(D, await J('/api/pc/reshuffle', { week })); draw(); toast('Đã phân công lại'); } catch (er) { toast(er.message, 'err'); } }
+      if (t === 're') { if (!confirm('Phân công lại sẽ đổi người từ hôm nay tới hết tuần này, cả Leader hình ảnh. Tiếp tục?')) return; try { D = Object.assign(D, await J('/api/pc/reshuffle', { week })); draw(); toast('Đã phân công lại'); } catch (er) { toast(er.message, 'err'); } }
     });
     load('');
   }

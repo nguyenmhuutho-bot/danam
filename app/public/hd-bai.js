@@ -503,7 +503,7 @@
     mq('q_pc', 'Phân công'),
     { o: ['[data-pc=d]^', '[data-pc=d]'], t: 'BCNB - MXH', d: 'Mỗi ngày 1 người làm đúp. Người này là Leader ngày.', cho: '[data-pc=d]', b: H => { if (!H.$q('[data-pc=pick]')) H.bam('[data-pc=d][data-i="5"]'); } },
     { o: ['.sh.on [data-pc=pick]^', '.sh.on [data-pc=pick]'], t: 'Đổi người', d: 'Chạm 1 ngày rồi chọn người khác. Chỉ hiện người làm đúp hôm đó.', cho: '[data-pc=pick]' },
-    { o: '[data-pc=re]', t: 'Phân công lại', d: 'Dùng khi lịch làm việc vừa đổi nhiều. Ngày đã qua giữ nguyên.' }), { di: 'q_pc', mt: 'Phân công', tk: 'bcnb mxh 8nttt leader' });
+    { o: '[data-pc=re]', t: 'Phân công lại', d: 'Phân công đã khoá, lịch đổi cũng không tự đổi người. Chỉ bấm khi muốn chia lại từ hôm nay tới hết tuần.' }), { di: 'q_pc', mt: 'Phân công', tk: 'bcnb mxh 8nttt leader' });
   T('qnt', 'Theo dõi tin đã gửi', 'Nhân viên nhận chưa, đọc lúc nào', q7, ql, 'msg', 'green', B(
     mq('q_nt', 'Theo dõi tin'),
     { o: '.sh.on [data-seg=nv]', t: 'Theo nhân viên', d: 'Hôm nay mỗi bạn đọc mấy tin. Bạn chưa bật thông báo, bạn chưa đọc nằm trên cùng, có nút Nhắc.', cho: '.sh.on [data-seg=nv]' },

@@ -506,7 +506,7 @@ export function b4Routes(H) {
     const wk = addDays_(d, 1 - isoDow_(d)), pc = (await kvGet(env, 'pc:' + wk)) || {};
     const mx = pc.mxh && pc.mxh[d], works = !r || r.c === 'W';
     const dk = (await dkDay(env, d).catch(() => [])).filter(x => x.people.some(p => p.n === n)).map(x => x.name + ' (hạn ' + x.dl + ')');
-    return { d, ca, mxh: !!(mx && mx.n === n), img: works && (pc.img || []).indexOf(n) >= 0, dk };
+    return { d, ca, mxh: !!(mx && mx.n === n), img: works && ((pc.img || []).indexOf(n) >= 0 || Object.values((pc.thay || {})[d] || {}).indexOf(n) >= 0), dk };
   }
 
   /* ---------- routes ---------- */
