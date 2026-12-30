@@ -32,11 +32,12 @@ export const KHU = [
 const IDS = KHU.map(k => k.id), tenKhu = id => (KHU.find(k => k.id === id) || {}).ten || id;
 /** Nhóm hàng → khu. Xét từ trên xuống, dòng khớp đầu tiên thắng (nên thứ tự có ý nghĩa) */
 const LUAT = [
+  ['-', /^khuyến mãi/], ['l3', /quạt sạc|quạt treo|đèn sạc|đèn bàn|đèn pin|chăm sóc sức khỏe|vệ sinh nhà cửa|ổ cắm|vợt muỗi/],
   ['vk', /quạt điều h(òa|oà)|máy làm mát|quạt cây|quạt đứng|quạt hơi nước/], ['l3', /máy sấy tóc/], ['mg', /máy giặt|máy sấy(?! thực phẩm)|tủ chăm sóc quần áo/],
-  ['tl', /tủ lạnh|tủ đông|tủ mát|tủ ướp|tủ rượu/], ['mln', /lọc nước|cây nước|cây nóng lạnh|lõi lọc/], ['ml', /máy lạnh|điều h(òa|oà)|nước nóng|bình nóng lạnh/],
+  ['tl', /tủ lạnh|tủ đông|tủ mát|tủ ướp|tủ rượu/], ['mln', /lọc nước|nước nóng lạnh|cây nước|cây nóng lạnh|lõi lọc/], ['ml', /máy lạnh|điều h(òa|oà)|nước nóng|bình nóng lạnh/],
   ['tv', /tivi|ti vi|loa thanh|loa kéo|karaoke|amply|dàn âm thanh/], ['l5', /lò vi sóng|lò nướng/],
   ['pk', /phụ kiện|ốp lưng|ốp điện|bao da|dây cáp|cáp sạc|sạc|tai nghe|thẻ nhớ|miếng dán|chuột|bàn phím|usb|camera|giá đỡ|gậy chụp|balo|túi/],
-  ['dh', /đồng hồ|vòng đeo|smartwatch/], ['tp', /điện thoại|smartphone|máy tính bảng|tablet|ipad|iphone/], ['lap', /laptop|macbook|máy in|màn hình|máy tính/], ['loa', /loa/],
+  ['dh', /đồng hồ|vòng đeo|smartwatch|smartband/], ['tp', /điện thoại|smartphone|máy tính bảng|tablet|ipad|iphone/], ['lap', /laptop|macbook|máy in|màn hình|máy tính/], ['loa', /loa/],
   ['l1', /nồi cơm|nồi chiên|hút mùi|lẩu|nồi áp suất|nồi điện/], ['l2', /bếp|máy xay|máy ép|vắt cam|bình thu[ỷy]|bình th[ủu]y|siêu tốc|bình đun|pha cà phê|làm sữa|đánh trứng/],
   ['l3', /quạt|đèn|sưởi|lọc không khí|hút bụi|robot|bàn ủi|bàn là|hút ẩm/], ['l4', /chảo|nồi|dao|thớt|hộp|bình giữ nhiệt|bình nước|chén|dụng cụ|vỉ nướng|đồ dùng/]
 ];

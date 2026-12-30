@@ -162,8 +162,8 @@
   }
   const soV = v => typeof v === 'number' ? v : +String(v == null ? '' : v).replace(/[.,](?=\d{3}\b)/g, '').replace(',', '.') || 0;
   function loc(R, h, tt) {
-    const co = new Map(), c = h.c; let bo = 0;
-    R.slice(h.i + 1).forEach(r => { const g = k => c[k] == null ? '' : chuan(r[c[k]]), ten = g('ten'), ma = g('ma') || ten; if (!ten || /^tổng/i.test(ten)) return; if (c.sl != null && soV(r[c.sl]) <= 0 || c.tt != null && tt && !tt.has(g('tt'))) { bo++; return; } const o = co.get(ma); if (o) o[3] += soV(r[c.sl]); else co.set(ma, [ma, ten, g('nhom'), c.sl == null ? 1 : soV(r[c.sl])]); });
+    const co = new Map(), c = h.c, st = h.h.findIndex(t => /^mã siêu thị$/i.test(t)); let bo = 0;
+    R.slice(h.i + 1).forEach(r => { const g = k => c[k] == null ? '' : chuan(r[c[k]]), ten = g('ten'), ma = g('ma') || ten; if (!ten || /^tổng/i.test(ten)) return; if (st >= 0 && chuan(r[st]) !== '1896') { bo++; return; } if (c.sl != null && soV(r[c.sl]) <= 0 || c.tt != null && tt && !tt.has(g('tt'))) { bo++; return; } const o = co.get(ma); if (o) o[3] += soV(r[c.sl]); else co.set(ma, [ma, ten, g('nhom'), c.sl == null ? 1 : soV(r[c.sl])]); });
     return { sp: [...co.values()], bo };
   }
   async function docBang(f) {
@@ -178,7 +178,7 @@
   function napSheet(after) {
     const s = A().sheet({ title: 'Nạp file tồn trưng bày' }); let R = null, h = null, tt = null, ten = '', loi = '';
     const dsTt = () => { if (h.c.tt == null) return []; const m = new Map(); R.slice(h.i + 1).forEach(r => { const v = chuan(r[h.c.tt]); if (chuan(r[h.c.ten])) m.set(v, (m.get(v) || 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1]).slice(0, 20); };
-    const chonTt = () => { const L = dsTt(), tb = L.filter(x => /trưng bày|trung bay|display/i.test(x[0])); tt = new Set((tb.length ? tb : L).map(x => x[0])); };
+    const chonTt = () => { const L = dsTt(), tb = L.filter(x => /trưng bày|trung bay|display/i.test(x[0]) && !/bỏ mẫu/i.test(x[0])) ; tt = new Set((tb.length ? tb : L).map(x => x[0])); };
     const draw = () => {
       const y = s.body.scrollTop, nut = '<button type="button" class="a3-btn ' + (R ? 'sec' : '') + '" data-x="chon">' + ic('plus') + (R ? 'Chọn file khác' : 'Chọn file Excel hoặc CSV') + '</button>';
       if (!R) { s.body.innerHTML = '<p class="kk-sm">File tồn xuất từ ERP. Cần có tên sản phẩm, nên có thêm mã, nhóm hàng, số lượng, trạng thái. Mỗi mã tính 1 giá phải thay, không tính theo số lượng.</p>' + (loi ? '<p class="kk-sm" style="color:var(--a-red);font-weight:700">' + esc(loi) + '</p>' : '') + nut; return; }

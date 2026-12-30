@@ -26,6 +26,7 @@ const sp = () => db.prepare('SELECT * FROM tg_sp ORDER BY stt').all(), tai = () 
 
 /* xếp khu theo tên nhóm */
 la('nhóm → khu', ['Tivi', 'Tủ lạnh', 'Máy giặt', 'Máy sấy tóc', 'Quạt điều hòa', 'Máy lạnh', 'Máy nước nóng', 'Máy lọc nước', 'Nồi cơm điện', 'Bếp từ', 'Máy lọc không khí', 'Lò vi sóng', 'Chảo chống dính', 'Ốp lưng điện thoại', 'Điện thoại', 'Đồng hồ thông minh', 'Laptop', 'Loa bluetooth', 'Loa kéo', 'Quạt đứng', 'Hàng lạ'].map(x => khuCua(x, '', {})), ['tv', 'tl', 'mg', 'l3', 'vk', 'ml', 'ml', 'mln', 'l1', 'l2', 'l3', 'l5', 'l4', 'pk', 'tp', 'dh', 'lap', 'loa', 'tv', 'vk', '']);
+la('nhóm hàng thật của 1896', ['Máy nước nóng lạnh', 'Smartband', 'Đèn bàn/Đèn Sạc/Đèn bắt muỗi', 'Quạt sạc điện/Năng lượng mặt trời', 'Chăm sóc sức khỏe/làm đẹp', 'Khuyến mãi Điện Tử', 'Sạc/ Adapter', 'Bình thủy điện'].map(x => khuCua(x, 'Máy ép tóc', {})), ['mln', 'dh', 'l3', 'l3', 'l3', '-', 'pk', 'l2']);
 la('quản lý xếp tay thắng', khuCua('Hàng lạ', 'Tivi X', { 'hàng lạ': '-' }), '-'); la('không có nhóm thì theo tên', khuCua('', 'Tủ lạnh Aqua 200L', {}), 'tl');
 
 /* cron chiều 30/12: tự soạn đợt 31/12, chưa báo nhân viên */
