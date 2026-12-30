@@ -47,12 +47,13 @@ export function nhanSuRoutes(H) {
   /** Việc còn dở của 1 người: ds = chuyển được cho bạn khác, luu = chỉ báo để quản lý tự xử lý */
   async function conDo(env, n, K) {
     const nay = nowInfo_().date, r = await env.DB.prepare("SELECT (SELECT COUNT(*) FROM cn_don WHERE nv=?1 AND st IN ('mo','bill')) cn, (SELECT COALESCE(SUM(no),0) FROM cn_don WHERE nv=?1 AND st='mo' AND het=0) cnt," +
-      "(SELECT COUNT(*) FROM kk_chia c JOIN kk_ky k ON k.id=c.ky WHERE k.dong=0 AND c.nv=?1 AND c.xong=0) kk, (SELECT COUNT(*) FROM snv WHERE nv=?1 AND st='mo') snv," +
+      "(SELECT COUNT(*) FROM kk_chia c JOIN kk_ky k ON k.id=c.ky WHERE k.dong=0 AND c.nv=?1 AND c.xong=0) kk, (SELECT COUNT(*) FROM tg_sp c JOIN tg_dot k ON k.id=c.dot WHERE k.dong=0 AND c.nv=?1 AND c.xong=0) tg, (SELECT COUNT(*) FROM snv WHERE nv=?1 AND st='mo') snv," +
       "(SELECT COUNT(*) FROM qst_gd WHERE nv=?1 AND st IN ('cho','duyet','chi','ung','hd','no','nop')) qst, (SELECT COALESCE(SUM(tien),0) FROM qst_gd WHERE nv=?1 AND st IN ('ung','hd','no')) qstt," +
       "(SELECT COUNT(*) FROM chat_conv WHERE assignee=?1 AND wait_since>0) chat").bind(n).first();
     const tr = await trDo(env, n), ds = [], luu = [], q = K.cvql_tien, tien = q && new Date(q.at + 7 * 36e5).toISOString().slice(0, 10) === nay ? (q.holders || []).filter(h => h.app === n).reduce((a, h) => a + (+h.amt || 0), 0) : 0;
     if (r.cn) ds.push({ k: 'cn', t: 'Công nợ', n: r.cn, u: 'đơn', tien: r.cnt });
     if (r.kk) ds.push({ k: 'kk', t: 'Kiểm kê', n: r.kk, u: 'nhóm chưa xong' });
+    if (r.tg) ds.push({ k: 'tg', t: 'Thay giá', n: r.tg, u: 'phần chưa xong' });
     if (r.snv) ds.push({ k: 'snv', t: 'Sổ nhắc việc', n: r.snv, u: 'việc' });
     if (tr.n) ds.push({ k: 'tr', t: 'Tờ rơi', n: tr.n, u: 'việc', s: [tr.tuyen && tr.tuyen + ' tuyến', tr.diem && tr.diem + ' điểm phát', tr.rs && tr.rs + ' roadshow', tr.goi && tr.goi + ' khách chưa gọi'].filter(Boolean).join(', ') });
     if (tien) luu.push({ k: 'tien', t: 'Đang giữ tiền của siêu thị', tien, s: 'Thu lại trước khi bạn nghỉ' });
@@ -127,10 +128,11 @@ export function nhanSuRoutes(H) {
       const mm = await maOf(env), ls = (cot, tu, x) => cot + "=CASE WHEN COALESCE(" + cot + ",'')='' THEN '' ELSE " + cot + "||char(10) END||?", cau = x => gioY() + ' ' + by + ' chuyển từ ' + n + ' (đã nghỉ) sang ' + x, Q = [];
       // 1. chuyển việc dở
       for (const x of C.ds) {
-        const d = den[x.k]; (nhan[d] = nhan[d] || []).push(x.k === 'tr' ? x.s : x.n + ' ' + (x.k === 'cn' ? 'đơn công nợ' : x.k === 'kk' ? 'nhóm kiểm kê' : 'việc trong Sổ nhắc việc'));
+        const d = den[x.k]; (nhan[d] = nhan[d] || []).push(x.k === 'tr' ? x.s : x.n + ' ' + (x.k === 'cn' ? 'đơn công nợ' : x.k === 'kk' ? 'nhóm kiểm kê' : x.k === 'tg' ? 'phần thay giá' : 'việc trong Sổ nhắc việc'));
         if (x.k === 'cn') Q.push(D.prepare("UPDATE cn_don SET nv=?,nvt=?,gan=1," + ls('ls') + " WHERE nv=? AND st IN ('mo','bill')").bind(d, (mm[d] ? mm[d] + ' - ' : '') + d, cau(d), n));
         if (x.k === 'snv') Q.push(D.prepare("UPDATE snv SET nv=?,nhac=''," + ls('ls') + " WHERE nv=? AND st='mo'").bind(d, cau(d), n));
         if (x.k === 'kk') Q.push(D.prepare("UPDATE kk_chia SET nv=?,bao=?," + ls('ls') + " WHERE nv=? AND xong=0 AND ky IN (SELECT id FROM kk_ky WHERE dong=0)").bind(d, d, cau(d), n), D.prepare('UPDATE kk_ky SET sua=? WHERE dong=0').bind(now()));
+        if (x.k === 'tg') Q.push(D.prepare('UPDATE tg_sp SET nv=? WHERE nv=? AND xong=0 AND dot IN (SELECT id FROM tg_dot WHERE dong=0)').bind(d, n));
         if (x.k === 'tr') await trChuyen(env, n, d);
       }
       // 2. cất cấu hình rồi bỏ khỏi danh sách

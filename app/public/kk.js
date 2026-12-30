@@ -334,5 +334,5 @@
   }
   const open = () => (window.ME || {}).level >= 2 ? qlSheet() : mineSheet();
   document.addEventListener('click', e => { if (e.target.closest('[data-kk-open]')) open(); });
-  window.KK = { open, row };
+  window.KK = { open, row, css };
 })();

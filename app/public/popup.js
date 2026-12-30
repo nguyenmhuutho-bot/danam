@@ -446,5 +446,5 @@
       });
     }
   }
-  window.POP5 = { open, con, _t: { tien, tuBang, tuChu, docFile, xep, anhTo, anh1, trangBit, pdf, dung, dungAnh, datIn, napFont, VANG } };
+  window.POP5 = { open, con, _t: { tien, tuBang, tuChu, docFile, docXlsx, xep, anhTo, anh1, trangBit, pdf, dung, dungAnh, datIn, napFont, VANG } };
 })();

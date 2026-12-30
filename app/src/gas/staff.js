@@ -193,7 +193,7 @@ export async function getState(G) {
 
 export async function uploadImage(G, name, task, dataUrl) {
   const cfg = await getConfig_(G);
-  checkName_(cfg, name); checkSelf_(G, name); if (['dk', 'gn'].indexOf(task) < 0) checkPhotoTask_(task);
+  checkName_(cfg, name); checkSelf_(G, name); if (['dk', 'gn', 'tg'].indexOf(task) < 0) checkPhotoTask_(task);
   const m = /^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/.exec(String(dataUrl || ''));
   if (!m) fail('File không phải ảnh hợp lệ.');
   const bin = atob(m[2]);

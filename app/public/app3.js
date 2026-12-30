@@ -1094,7 +1094,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     J('/api/cvql/quy').then(r => draw(r.tien)).catch(e => { s2.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; });
   }
   /** 4.31.1: trang lưu trên máy có thể là bản cũ chưa có file của màn mới → tự nạp rồi mở (VPP5, SNV, POP5, CNO, BGO dùng chung kiểu + ô ảnh, ô tiền của QST) */
-  const MOD = { KK: '/kk.js', QST: '/quyst.js', VPP5: '/vpp.js', SNV: '/nhacviec.js', CNO: '/congno.js', JCB: '/jobcard.js', LNB: '/line.js', POP5: '/popup.js', BGO: '/baogia.js', PBH: '/baohanh.js', CCA: '/chotca.js', CKT: '/camket.js', XCA: '/xepca.js', KHT: '/kehoach.js', VTB: '/vtb.js', DNM: '/danam.js', TIM5: '/tim.js', NTH: '/theodoi.js', NSU: '/nhansu.js', PHEP5: '/phep.js' }, modP = {};
+  const MOD = { KK: '/kk.js', TGI: '/thaygia.js', QST: '/quyst.js', VPP5: '/vpp.js', SNV: '/nhacviec.js', CNO: '/congno.js', JCB: '/jobcard.js', LNB: '/line.js', POP5: '/popup.js', BGO: '/baogia.js', PBH: '/baohanh.js', CCA: '/chotca.js', CKT: '/camket.js', XCA: '/xepca.js', KHT: '/kehoach.js', VTB: '/vtb.js', DNM: '/danam.js', TIM5: '/tim.js', NTH: '/theodoi.js', NSU: '/nhansu.js', PHEP5: '/phep.js' }, modP = {};
   const modOk = k => !!window[k] && (k !== 'QST' || !!QST.anhBox) && (k !== 'BGO' || !!BGO.css);   // quyst.js bản cũ chưa cho dùng chung ô ảnh → nạp lại
   const modLoad = k => modOk(k) ? Promise.resolve() : modP[k] = modP[k] || new Promise((ok, no) => { const s = document.createElement('script'); s.src = MOD[k] + '?t=' + Date.now(); const loi = () => { delete modP[k]; s.remove(); no(new Error('Mạng yếu, chưa tải được. Thử lại nhé.')); }; s.onload = () => modOk(k) ? ok() : loi(); s.onerror = loi; document.head.appendChild(s); });
   function modOpen(k, id) {
@@ -1111,7 +1111,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     u = String(u || '');
     if (window.B4 && B4.open(u)) return true;
     if (window.CHAT && CHAT.open(u)) return true;
-    const M = [[/#calv/, () => caSheet(lvl() >= 2)], [/#quy/, quySheet], [/#cvqlcf/, cvqlCfgSheet], [/#cvql/, cvqlSheet], [/#gopy/, gopy], [/#pwreq/, pwqSheet], [/#vp/, vpSheet], [/#bh/, pgSales], [/#kk/, () => modOpen('KK')], [/#qst/, () => modOpen('QST', hashId(u))], [/#vpp/, () => modOpen('VPP5', hashId(u))], [/#snv/, () => modOpen('SNV', hashId(u))], [/#vtb/, () => modOpen('VTB', hashId(u))], [/#cn\b/, () => modOpen('CNO', hashId(u))], [/#jobcard/, () => modOpen('JCB', hashId(u))], [/#bg\b/, () => modOpen('BGO', hashId(u))], [/#pbh\b/, () => modOpen('PBH', hashId(u))], [/#chotca/, () => modOpen('CCA', hashId(u))], [/#camket/, () => modOpen('CKT', hashId(u))], [/#tr=/, () => hashId(u) === 'mk' && lvl() < 2 ? trOpen('mk', 'nv') : trSheet()], [/#trienkhai/, () => modOpen('DNM', hashId(u))], [/#pcm/, () => modOpen('CCA')], [/#xepca/, () => modOpen('XCA')], [/#phep/, () => modOpen('PHEP5')], [/#popup/, () => modOpen('POP5')], [/#share=(sang|chieu)/, () => goShare(hashId(u))], [/#baishare/, () => { if (lvl() >= 1) shareSheet(); }], [/#kehoach/, () => modOpen('KHT', hashId(u))], [/#lichcf/, lichCfgSheet], [/#lich/, lichSheet], [/#line/, () => modOpen('LNB', /#line=hoc/.test(u) ? 'hoc' : '')]];
+    const M = [[/#calv/, () => caSheet(lvl() >= 2)], [/#quy/, quySheet], [/#cvqlcf/, cvqlCfgSheet], [/#cvql/, cvqlSheet], [/#gopy/, gopy], [/#pwreq/, pwqSheet], [/#vp/, vpSheet], [/#bh/, pgSales], [/#kk/, () => modOpen('KK')], [/#thaygia/, () => modOpen('TGI')], [/#qst/, () => modOpen('QST', hashId(u))], [/#vpp/, () => modOpen('VPP5', hashId(u))], [/#snv/, () => modOpen('SNV', hashId(u))], [/#vtb/, () => modOpen('VTB', hashId(u))], [/#cn\b/, () => modOpen('CNO', hashId(u))], [/#jobcard/, () => modOpen('JCB', hashId(u))], [/#bg\b/, () => modOpen('BGO', hashId(u))], [/#pbh\b/, () => modOpen('PBH', hashId(u))], [/#chotca/, () => modOpen('CCA', hashId(u))], [/#camket/, () => modOpen('CKT', hashId(u))], [/#tr=/, () => hashId(u) === 'mk' && lvl() < 2 ? trOpen('mk', 'nv') : trSheet()], [/#trienkhai/, () => modOpen('DNM', hashId(u))], [/#pcm/, () => modOpen('CCA')], [/#xepca/, () => modOpen('XCA')], [/#phep/, () => modOpen('PHEP5')], [/#popup/, () => modOpen('POP5')], [/#share=(sang|chieu)/, () => goShare(hashId(u))], [/#baishare/, () => { if (lvl() >= 1) shareSheet(); }], [/#kehoach/, () => modOpen('KHT', hashId(u))], [/#lichcf/, lichCfgSheet], [/#lich/, lichSheet], [/#line/, () => modOpen('LNB', /#line=hoc/.test(u) ? 'hoc' : '')]];
     for (const [re, f] of M) if (re.test(u)) { if (re.source === '#quy' || re.source === '#cvql' || re.source === '#cvqlcf' || re.source === '#lichcf' || re.source === '#line' || re.source === '#xepca' || re.source === '#vtb' || re.source === '#kehoach' || re.source === '#trienkhai') { if (lvl() < 2) return false; } f(); return true; }
     return false;
   }
@@ -1249,6 +1249,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
         T('q_cca', 'Cuối ca', 'lock', 'ink', B(ccaN())),
         T('q_jc', 'Jobcard', 'jc', 'orange', B(jcN())),
         T('q_kk', 'Kiểm kê', 'clip', 'teal'),
+        T('q_tg', 'Thay giá', 'bill', 'violet', B(((window.B4 && B4.tg && B4.tg()) || []).filter(k => !k.mo || k.han < Date.now()).length)),
         T('q_vpp', 'Đặt VPP', 'box', 'indigo'),
         T('vs', 'Vệ sinh', 'vs', 'teal', B(teamLate(['vesinh']))),
         T('dkq', 'Việc định kỳ', 'check', 'violet')]],
@@ -1335,7 +1336,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   /** 4.73: bật / tắt từng ô menu của NV và PG (kv mn_an). Dòng: [khoá, tên, icon, màu, PG có không]; thêm ô thì thêm cả MN_AN trong src/overview.js */
   async function mnAnSheet() {
     const G = [['Bán hàng', [['q_bg', 'Báo giá', 'tr', 'green'], ['q_pbh', 'Bảo hành khách', 'qt', 'teal'], ['q_pop', 'In popup giá', 'print', 'amber', 1], ['q_pmh', 'Phiếu mua hàng', 'cart', 'pink', 1], ['q_snv', 'Sổ nhắc việc', 'clock', 'violet']]],
-      ['Siêu thị', [['tr', 'Tờ rơi', 'map', 'green', 1], ['q_kk', 'Kiểm kê', 'clip', 'teal', 1], ['q_qst', 'Quỹ ST', 'cash', 'green', 1], ['q_jc', 'Jobcard', 'jc', 'orange'], ['q_vpp', 'Đặt VPP', 'box', 'indigo'], ['ca', 'Lịch làm việc', 'ca', 'violet', 1]]]];
+      ['Siêu thị', [['tr', 'Tờ rơi', 'map', 'green', 1], ['q_kk', 'Kiểm kê', 'clip', 'teal', 1], ['q_tg', 'Thay giá', 'bill', 'violet', 1], ['q_qst', 'Quỹ ST', 'cash', 'green', 1], ['q_jc', 'Jobcard', 'jc', 'orange'], ['q_vpp', 'Đặt VPP', 'box', 'indigo'], ['ca', 'Lịch làm việc', 'ca', 'violet', 1]]]];
     const s = sheet({ title: 'Menu của NV và PG', html: '<div class="sk" style="height:320px"></div>' });
     let D; try { D = await J('/api/menuan'); } catch (e) { s.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; return; }
     const o = (v, r) => '<span class="mna-o">' + (v === 'nv' || r[4] ? '<input type="checkbox" class="a3-sw" data-an="' + v + '" data-k="' + r[0] + '"' + (D[v].indexOf(r[0]) < 0 ? ' checked' : '') + ' aria-label="' + esc(r[1]) + ', ' + v.toUpperCase() + ' thấy">' : '<small>Không có</small>') + '</span>';
@@ -1388,6 +1389,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       ['Siêu thị', 'g4', [
         T('tr', 'Tờ rơi', 'map', 'green'),
         T('q_kk', 'Kiểm kê', 'clip', 'teal', { badge: ((window.B4 && B4.kk && B4.kk()) || []).reduce((a, k) => a + k.mt - k.mx, 0) || '' }),
+        T('q_tg', 'Thay giá', 'bill', 'violet', { badge: ((window.B4 && B4.tg && B4.tg()) || []).reduce((a, k) => a + k.mk, 0) || '' }),
         T('q_qst', 'Quỹ ST', 'cash', 'green', { badge: qstN() || '' })].concat(pg ? [] : [T('q_jc', 'Jobcard', 'jc', 'orange', { badge: jcN() || '' }), T('q_vpp', 'Đặt VPP', 'box', 'indigo')])]
     ];
     if (L >= 1) sec.push(['Leader', 'g4', [
@@ -1682,6 +1684,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     if (k === 'q_kh') return modOpen('KHT');
     if (k === 'q_vtb') return modOpen('VTB');
     if (k === 'q_kk') return modOpen('KK');
+    if (k === 'q_tg') return modOpen('TGI');
     if (k === 'q_qst') return modOpen('QST');
     if (k === 'q_vpp') return modOpen('VPP5');
     if (k === 'q_snv') return modOpen('SNV');
@@ -2365,7 +2368,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     const hot = !x.ok && ((x.urgent && !x.closed && Date.now() - x.at < 864e5) || ((x.kind === 'err' || x.kind === 'nghi') && Date.now() - x.at < 864e5));
     const chung = x.sender || x.kind === 'msg' || x.kind === 'tb' || x.kind === 'dangbai';
     return hot ? 'khan' : x.loi ? 'xl' : x.kind === 'cvql' || x.kind === 'quy' || x.kind === 'cn' ? 'tien'
-      : ['chat', 'vp', 'gn', 'bc', 'lich', 'kk', 'qst', 'snv', 'bg', 'pbh', 'bot', 'cca', 'jc', 'ck', 'vtb', 'kh', 'err', 'cham', 'tr'].indexOf(x.kind) >= 0 || /#(pwreq|vp|gn|gopy|lich|chat)/.test(x.url || '') ? 'xl' : chung ? 'chung' : 'bc';
+      : ['chat', 'vp', 'gn', 'bc', 'lich', 'kk', 'tg', 'qst', 'snv', 'bg', 'pbh', 'bot', 'cca', 'jc', 'ck', 'vtb', 'kh', 'err', 'cham', 'tr'].indexOf(x.kind) >= 0 || /#(pwreq|vp|gn|gopy|lich|chat)/.test(x.url || '') ? 'xl' : chung ? 'chung' : 'bc';
   }
   /** 4.64: quản lý xem 1 thẻ cho các tin cùng khoá (gk do máy chủ gắn, src/gomtin.js). Tin khẩn còn mở đứng trước, không thì tin mới nhất; tin cũ hơn nằm trong x.old */
   const conHot = x => !!x.urgent && !x.closed && !x.ok;
@@ -2390,7 +2393,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     summary: ['chart', '#7C3AED', '#EEE8FD'], bc4: ['chart', '#7C3AED', '#EEE8FD'], tt: ['chart', '#7C3AED', '#EEE8FD'], watch: ['chart', '#7C3AED', '#EEE8FD'], bc: ['clip', '#4F46E5', '#E8E7FD'],
     rem: ['clock', '#D97706', '#FEF1D6'], nhac: ['clock', '#D97706', '#FEF1D6'], vp: ['alert', '#EA580C', '#FFEDD5'], gn: ['alert', '#EA580C', '#FFEDD5'],
     cham: ['clock', '#D97706', '#FEF1D6'], cvql: ['box', '#EA580C', '#FFEDD5'], quy: ['cash', '#16A34A', '#DCFCE7'], err: ['alert', '#E11D48', '#FFE4E6'], lich: ['ca', '#7C3AED', '#EEE8FD'],
-    nghi: ['bed', '#475569', '#E2E8F0'], pgs: ['cart', '#DB2777', '#FCE4EF'], dk: ['clip', '#0E9F8E', '#DDF7F2'], kk: ['clip', '#0E9F8E', '#DDF7F2'], qst: ['cash', '#16A34A', '#DCFCE7'], snv: ['clock', '#D97706', '#FEF1D6'], ck: ['trophy', '#D97706', '#FEF1D6'], cn: ['bill', '#DC2626', '#FEE2E2'], bg: ['bill', '#16A34A', '#DCFCE7'], pbh: ['qt', '#0E7490', '#CFFAFE'], bot: ['clip', '#16A34A', '#DCFCE7'], vtb: ['send', '#1F6FEB', '#E8F0FE'], kh: ['clip', '#0B1B3F', '#E6EAF2'], cca: ['lock', '#0B1B3F', '#E6EAF2'], jc: ['jc', '#EA580C', '#FFEDD5'] };
+    nghi: ['bed', '#475569', '#E2E8F0'], pgs: ['cart', '#DB2777', '#FCE4EF'], dk: ['clip', '#0E9F8E', '#DDF7F2'], kk: ['clip', '#0E9F8E', '#DDF7F2'], tg: ['bill', '#7C3AED', '#EDE9FE'], qst: ['cash', '#16A34A', '#DCFCE7'], snv: ['clock', '#D97706', '#FEF1D6'], ck: ['trophy', '#D97706', '#FEF1D6'], cn: ['bill', '#DC2626', '#FEE2E2'], bg: ['bill', '#16A34A', '#DCFCE7'], pbh: ['qt', '#0E7490', '#CFFAFE'], bot: ['clip', '#16A34A', '#DCFCE7'], vtb: ['send', '#1F6FEB', '#E8F0FE'], kh: ['clip', '#0B1B3F', '#E6EAF2'], cca: ['lock', '#0B1B3F', '#E6EAF2'], jc: ['jc', '#EA580C', '#FFEDD5'] };
   const kcOf = x => conHot(x) ? ['alert', '#E11D48', '#FFE4E6'] : KIC[x.kind] || (x.due ? ['clip', '#EA580C', '#FFEDD5'] : x.sender ? ['mega', '#0B1B3F', '#E6EAF2'] : ['tb', '#1F6FEB', '#E8F0FE']);
   /** Công nợ: mỗi đơn 1 dòng "Huy · 6.900.000đ · …688575", đơn hết nợ ghi rõ tình trạng */
   const cnlHtml = x => '<div class="nt-cn">' + x.cnl.slice(0, 6).map(v => '<div class="' + (v.mo ? '' : 'x') + '"><b>' + esc(v.nv || 'Chưa rõ NV') + '</b><b class="s">' + Number(v.no || 0).toLocaleString('vi-VN') + 'đ</b><small>' + esc(v.mo ? 'đơn …' + v.ma.slice(-6) : v.t) + '</small></div>').join('') + (x.cnl.length > 6 ? '<small>và ' + (x.cnl.length - 6) + ' đơn nữa</small>' : '') + '</div>';
@@ -2440,13 +2443,13 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   }
   /** Khoá thôi nhắc của 1 việc (cột lap của tin đã nhắc trong ngày), chưa nhắc lần nào thì không có */
   function lapViec(k) {
-    const t = vnDate(), m = /^(dk|cca|kk|sn|bg)(.+)$/.exec(k), p = TK.indexOf(k) >= 0 ? 'cv:' + k + ':' + t : k === 'pgd' ? 'pgs:' + t : k === 'jc' ? 'jc:' + t : k === 'phep' || k === 'pbh' ? k + ':' : /^tr(0|1|g)$/.test(k) ? 'tr:' + t : m ? ({ sn: 'snv' }[m[1]] || m[1]) + ':' + m[2] : '';
+    const t = vnDate(), m = /^(dk|cca|kk|sn|bg|tg)(.+)$/.exec(k), p = TK.indexOf(k) >= 0 ? 'cv:' + k + ':' + t : k === 'pgd' ? 'pgs:' + t : k === 'jc' ? 'jc:' + t : k === 'phep' || k === 'pbh' ? k + ':' : /^tr(0|1|g)$/.test(k) ? 'tr:' + t : m ? ({ sn: 'snv' }[m[1]] || m[1]) + ':' + m[2] : '';
     if (!p) return ''; const L = IN.items.flatMap(x => String(x.lap || '').split('|'));
     return L.find(l => l === p || l.indexOf(p.replace(/:?$/, ':')) === 0) || '';
   }
   const VK = { tiktok: 'tiktok', pgd: 'pgs', nt: 'bot', ckn: 'ck', kem: 'ck', sn: 'snv', qs: 'qst', phep: 'lich', tr: 'tr', td: 'tr', rs: 'rs' };
   function vkOf(k) {
-    const g = TK.indexOf(k) >= 0 ? k : ['ckn', 'kem', 'pgd', 'phep', 'pbh', 'cca', 'nt', 'sn', 'qs', 'tr', 'td', 'rs', 'dk', 'cn', 'jc', 'ck', 'gn', 'kk', 'bg'].find(p => k.indexOf(p) === 0) || '';
+    const g = TK.indexOf(k) >= 0 ? k : ['ckn', 'kem', 'pgd', 'phep', 'pbh', 'cca', 'nt', 'sn', 'qs', 'tr', 'td', 'rs', 'dk', 'cn', 'jc', 'ck', 'gn', 'kk', 'bg', 'tg'].find(p => k.indexOf(p) === 0) || '';
     return g === 'tiktok' ? ['ttb', '#0B1B3F', '#E6EAF2'] : g === 'vesinh' ? ['cam', '#0E9F8E', '#DDF7F2'] : g === 'rs' || g === 'tr' || g === 'td' ? [g === 'rs' ? 'rs' : 'tr', '#1F6FEB', '#E8F0FE'] : KIC[VK[g] || g] || ['clip', '#1F6FEB', '#E8F0FE'];
   }
   /** Chữ nút ngắn từ chữ nút lớn của trang Hôm nay */
@@ -3064,6 +3067,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     if (/#(qst|vpp|snv|line|chotca|jobcard|camket|xepca|phep|popup|vtb|kehoach|trienkhai|share=|baishare|tr=|cn\b|bg\b|pbh\b)/.test(location.hash)) { const u = location.hash; history.replaceState(null, '', '/'); setTimeout(() => openHash(u), 400); }
     try { const c = +localStorage.getItem('pbhCam'); if (c) { localStorage.removeItem('pbhCam'); if (Date.now() - c < 6e5 && location.hash.length < 2) setTimeout(() => modOpen('PBH', 'lai'), 600); } } catch (e) {}   // đang chụp phiếu bảo hành thì app bị tải lại
     if (/#kk/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(() => modOpen('KK'), 400); }
+    if (/#thaygia/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(() => modOpen('TGI'), 400); }
     if (/#bh/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pgSales, 400); }
     if (/#cvql/.test(location.hash)) { const f = /#cvqlcf/.test(location.hash) ? cvqlCfgSheet : cvqlSheet; history.replaceState(null, '', '/'); setTimeout(f, 400); }
     if (/#quy/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(quySheet, 400); }
