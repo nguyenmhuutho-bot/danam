@@ -920,7 +920,6 @@ let db=null, assets=null, dl=null, sample=null;
 let STATE = { info:null, luyKe:null, nv:{}, realtime:null, thiDua:null, thiDuaNV:{}, nguon:null, bcn:null, slotAnh:null, phien:{}, ctnv:null, lichPG:null };
 let nvSel=null;
 const $=s=>document.querySelector(s);
-const NV_ORDER = ["61030","11248","260724","113118","273017","273497","256410","182285"];
 let zoomNow = null;
 
 const n1 = v => (v==null||isNaN(v)) ? '–' : (Math.round(v*10)/10).toLocaleString('vi-VN');
@@ -928,8 +927,6 @@ const n0 = v => (v==null||isNaN(v)) ? '–' : Math.round(v).toLocaleString('vi-V
 /* DT & Target: bỏ số lẻ phía sau (1.308,8 -> 1.308) */
 const nInt = v => (v==null||isNaN(v)) ? '–' : Math.trunc(v).toLocaleString('vi-VN');
 const clsHT = p => p==null ? 'na' : p>=100 ? 'ok' : p>=80 ? 'mid' : 'low';   // % dự kiến doanh thu: cùng mức với thẻ Doanh số, Event (4.33.0)
-/* biểu tượng đi kèm màu trạng thái: ✓ đạt · ! gần đạt/cần chú ý · ✕ chưa đạt */
-const icHT = p => p==null ? '' : p>=100 ? '✓' : p>=70 ? '!' : '✕';
 /* thứ hạng: huy chương cho top 3 */
 const rk = h => h==null ? '<span class="rk">–</span>' : `<span class="rk ${h<=3?'r'+h:''}">${h}</span>`;
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1078,28 +1075,6 @@ function khoiNVDuKien(v, ma){
     <div class="kt"><span class="ico p">${ICO.target}</span><span class="kb"><span class="l">Cần mỗi ngày</span><span class="v">${can==null?'–':n1(can)} <small>tr/ngày</small></span><span class="n">Còn thiếu ${nInt(thieu)} tr</span></span></div>
   </div>`;
 }
-function khoiDoanhThuST_cu(){
-  const L = STATE.luyKe || {};
-  const q = L.quyThoiGian||{};
-  const pctTarget = L.pctHTTarget;
-  const pctHT = (L.dtqdLuyKe!=null && L.targetThang) ? Math.round(L.dtqdLuyKe/L.targetThang*1000)/10 : null;
-  const wHT = pctHT!=null ? Math.max(0,Math.min(100,pctHT)) : 0;
-  const canNgay = (L.targetThang && q.tong) ? L.targetThang/q.tong : null;
-  return `<div class="sh"><h2>Tổng quan siêu thị</h2><small>${esc(L.capNhat||'')}</small></div>
-  <div class="hero" id="k1">
-    <div class="hl">${ICO.chart}Dự kiến hoàn thành tháng</div>
-    <div class="hr2"><div class="hv">${pctTarget!=null?n1(pctTarget)+'%':'–'}</div></div>
-    <div class="hbl"><span>Hoàn thành hiện tại</span><b>${pctHT!=null?n1(pctHT)+'%':'–'}</b></div>
-    <div class="hbar"><div style="width:${wHT}%"></div></div>
-    <div class="hfoot"><span>Dự kiến: ${nInt(L.duKienThang)} tr</span><span>Target: ${nInt(L.targetThang)} tr</span></div>
-  </div>
-  <div class="kgrid">
-    <div class="kt"><span class="ico b">${ICO.chart}</span><div class="kb"><div class="l">DTQĐ lũy kế</div><div class="v">${nInt(L.dtqdLuyKe)} <small>tr</small></div><div class="n bl">${pctHT!=null?n1(pctHT)+'% target':''}</div></div></div>
-    <div class="kt"><span class="ico g">${ICO.cal}</span><div class="kb"><div class="l">Quỹ thời gian</div><div class="v">${q.ngay||'–'}/${q.tong||'–'} <small>ngày</small></div><div class="n">Còn ${L.ngayConLai||'–'} ngày · ${q.pct||'–'}%</div><div class="mini"><div style="width:${q.pct||0}%"></div></div></div></div>
-    <div class="kt"><span class="ico y">${ICO.cup}</span><div class="kb"><div class="l">Môn dự kiến về đích</div><div class="v">${L.monDat} / ${L.monTong}</div><div class="n">${L.monCanDich} gần đạt · ${L.monChuaDat} chưa đạt</div></div></div>
-    <div class="kt"><span class="ico p">${ICO.target}</span><div class="kb"><div class="l">Cần đạt mỗi ngày</div><div class="v">${n1(canNgay)} <small>tr/ngày</small></div><div class="n">Target ST ÷ ${q.tong||'–'} ngày</div></div></div>
-  </div>`;
-}
 
 /* ---------- Tab Lũy Kế ST ---------- */
 /* xếp theo thứ hạng 1 → n (hạng trống xuống cuối), cùng hạng thì DT cao hơn lên trước */
@@ -1184,21 +1159,6 @@ function anhPhan(spec, alt){
     return `${n>1?`<div class="phan-h"><span>Ảnh ${i+1}/${n}</span>${cpBtn(`data-copyspec="${esc(p)}"`)}</div>`:''}<img class="shot" src="${u||PIX}" alt="${esc(alt)}${n>1?' '+(i+1)+'/'+n:''}" data-gen="${esc(p)}" ${u?`data-zoom="${u}" data-ready="1"`:''}>`;
   }).join('');
 }
-function khoiAnh(url, ten, tenFile, urlXem, gen){
-  if(gen && genCan(gen)) return genBlock(gen, 'grey', ten, 'ảnh báo cáo', tenFile, 'anhBox');
-  if(!url) return `<div class="empty-box">Chưa có ảnh ${esc(ten)}.</div>`;
-  const xem = urlXem || url;
-  return `<div class="sect" id="anhBox">
-    <div class="sect-h grey">${esc(ten)}<span class="sh-r"><small>ảnh báo cáo</small>${cpBtn(`data-copy="${url}" data-msg="msgAnh"`)}</span></div>
-    <div class="sect-b">
-      <div class="acts">
-        <button type="button" class="linebtn" data-line="${url}" data-fn="${esc(tenFile)}.png">💬 Gửi Line</button>
-      </div>
-      <div class="msg" id="msgAnh"></div>
-      <img class="shot" src="${xem}" alt="${esc(ten)}" data-zoom="${url}" loading="lazy" decoding="async">
-    </div>
-  </div>`;
-}
 function viewST(){
   return khoiDoanhThuST() + khoiNV() + khoiBang();
 }
@@ -1262,18 +1222,6 @@ function khoiBang(){
     : `<div class="chips">${chips}</div><div class="tcard"><div class="tblwrap"><table class="tbl"><thead><tr>${head.map((h,i)=>`<th class="${i===0?'l':i===4?'c':''}">${h}</th>`).join('')}</tr></thead><tbody>${body||'<tr><td colspan="5" class="c" style="color:var(--mut)">Không có môn nào ở mục này.</td></tr>'}</tbody></table></div>${foot}</div>`;
   return `<div class="sh" id="bang"><h2>${esc(tieuDe)}</h2>${cpBtn(`data-copyspec="${esc(spec)}" ${rows.length?'':'disabled'}`)}</div>
   ${strip}<div class="msg" id="msgLuu"></div>${bang}`;
-}
-function viewST_cu(){
-  const L = STATE.luyKe || {};
-  const nvBox = '';
-  let anh;
-  if(nvSel && STATE.nv[nvSel]){
-    const v = STATE.nv[nvSel];
-    anh = khoiAnh(v.anhLK, 'Lũy kế ' + v.ten, 'LKNV ' + v.ten + ' ' + (L.denHetNgay||'').replace('/','-'), v.anhXem, 'nv:'+nvSel);
-  }else{
-    anh = khoiAnh(L.anhTongHop, 'Tổng hợp lũy kế siêu thị', 'Luy ke ST ' + (L.denHetNgay||'').replace('/','-'), L.anhXem, 'st');
-  }
-  return khoiDoanhThuST() + nvBox + `<div id="nvd" style="margin-top:14px">${anh}</div>`;
 }
 
 /* ---------- Tab DT Realtime ---------- */
@@ -1494,10 +1442,6 @@ function wireTarget(){
   });
 }
 
-function viewStub(title){
-  return `<div class="sect"><div class="sect-h grey">${title}</div>
-  <div class="sect-b"><div class="empty-box">Chưa có dữ liệu cho mục này.</div></div></div>`;
-}
 let mcpNS = null;   /* Google Drive (gửi bot) — app cấp qua dash-shim.js */
 /* ===== NV (không phải ADMIN): tổng quan siêu thị + hạng của mình + số của mình ===== */
 function viewToi(){
@@ -1651,20 +1595,6 @@ async function luuAnhBang(spec, btn){
     if(!ok){ zoomNow = {url, name:fn}; $('#zimg').src = url; $('#zhint').textContent = 'Nhấn giữ ảnh để lưu / chia sẻ sang app khác'; $('#zoom').classList.add('on'); bao(''); }
   }catch(e){ bao('Không dựng được ảnh báo cáo — thử tải lại trang.'); }
   btn.disabled = false;
-}
-function showAnh_cu(){
-  if(curTab!=='st'){ show(); return; }
-  const box = document.getElementById('nvd');
-  const L = STATE.luyKe || {};
-  if(!box){ show(); return; }
-  if(nvSel && STATE.nv[nvSel]){
-    const v = STATE.nv[nvSel];
-    box.innerHTML = khoiAnh(v.anhLK, 'Lũy kế ' + v.ten, 'LKNV ' + v.ten + ' ' + (L.denHetNgay||'').replace('/','-'), v.anhXem, 'nv:'+nvSel);
-  }else{
-    box.innerHTML = khoiAnh(L.anhTongHop, 'Tổng hợp lũy kế siêu thị', 'Luy ke ST ' + (L.denHetNgay||'').replace('/','-'), L.anhXem, 'st');
-  }
-  document.querySelectorAll('.nvrow').forEach(b=>b.classList.toggle('on', b.dataset.nv===nvSel));
-  hydrateImgs();
 }
 function renderAll(){
   renderHeader();
@@ -2649,35 +2579,6 @@ async function tuBotChay(){
 document.addEventListener('click', e=>{ if(e.target.closest('[data-botlai]')){ e.preventDefault(); TUBOT.hong = 0; tuBotHen(50); } });
 
 /* ---------- Upload + bot đọc ảnh ---------- */
-const EXTRACT_PROMPT = `Bạn đang xem ảnh chụp màn hình từ app nội bộ ĐMXwork (Điện Máy Xanh), màn "Doanh thu hợp nhất" của một siêu thị.
-Xác định loại ảnh rồi đọc đúng số liệu. Trả lời DUY NHẤT một JSON hợp lệ, không markdown. Số viết dạng số thuần (1181.9), không đơn vị, không dấu phẩy ngăn cách nghìn, giữ nguyên dấu âm. Không thấy thì để null. Không bịa số.
-"loai_anh" là một trong:
-- "st_tong_quan": màn có các thẻ KPI (DT quy đổi, DT dự kiến, % HT target DT, TT vs TB 3 tháng, SSG lũy kế, TLPVTC lũy kế, Tỷ trọng trả chậm, % HT LNQĐ, Tỷ lệ E bill) và thanh "Quỹ thời gian: x/y ngày".
-- "st_nganh_hang": bảng "Ngành hàng BI / Nhóm hàng BI" (cột số lượng, doanh thu QĐ, % tỉ trọng, TB 3 tháng) có dòng Tổng.
-- "st_nhan_vien": bảng theo nhân viên (mỗi dòng có tên và "id: 123456", cột số lượng, doanh thu QĐ, % tỉ trọng).
-- "st_thi_dua": bảng "Chương trình" có các cột THỰC HIỆN, TARGET, % HT, % HT DỰ KIẾN (và 3 số đạt / cận đích / chưa đạt phía trên).
-- "st_thi_dua_ngay": bảng "Chương trình" có các cột THỰC HIỆN, TARGET NGÀY, % HT NGÀY.
-- "nhan_vien": báo cáo cá nhân một nhân viên (vòng tròn điểm x/27, Hạng x/8, các khối Doanh thu, Năng suất, Hiệu quả khai thác, Thi đua, Đơn giá).
-- "khac": ảnh khác.
-JSON theo khuôn:
-{
- "loai_anh": string,
- "gio_cap_nhat": "HH:MM"|null,        // giờ ghi ở "Cập nhật lúc" (hoặc giờ hiển thị trên ảnh)
- "ngay_cap_nhat": "DD/MM/YYYY"|null,  // ngày ghi ở "Cập nhật lúc"
- "tong_quan": {"dt_qd":number,"dt_du_kien":number,"pct_ht_target":number,"target":number,"tt_vs_tb3t":number,"tb3t":number,"ssg":number,"cung_ky":number,"tlpvtc":number,"so_bill":number,"so_khach":number,"ty_trong_tra_cham":number,"dt_tra_gop":number,"pct_ht_lnqd":number,"lnqd_dat":number,"lnqd_target":number,"e_bill":number,"quy_ngay":number,"quy_tong":number,"quy_pct":number}|null,
- "nganh_hang": [{"ten":string,"sl":number,"dt":number,"tt":number,"tb3t":number|null}]|null,   // ten bỏ số thứ tự đầu dòng như "3 - "
- "nganh_tong": {"sl":number,"dt":number,"tb3t":number|null}|null,
- "nhan_vien_ds": [{"ma":string,"ten":string,"sl":number,"dt":number,"tt":number}]|null,
- "thi_dua": [{"ten":string,"loai":"DT"|"SL","sao":boolean,"thuc_hien":number,"target":number,"pct_ht":number,"pct_dk":number}]|null,  // sao = true nếu có biểu tượng ngôi sao cạnh tên
- "thi_dua_ngay": [{"ten":string,"loai":"DT"|"SL","thuc_hien":number,"target_ngay":number,"pct_ht":number|null}]|null,
- "thi_dua_dem": {"dat":number,"can_dich":number,"chua_dat":number}|null,
- "nhan_vien": {"ma":string,"ten":string,"hang":number,"hang_tong":number,"diem":number,"diem_max":number,"hoan_thanh_pct":number,"dt_tr":number,"pct_target":number,"bill":number,"ban_kem":number,
-   "hieu_qua":[{"ten":string,"pct":number}],
-   "thi_dua":[{"ten":string,"pct":number}],
-   "thi_dua_dem":{"dat":number,"gan_dat":number,"can_co_gang":number,"chua_co_so":number},
-   "chua_co_so":[string]}|null
-}
-Chỉ điền trường tương ứng với loại ảnh, các trường còn lại để null. Đọc ĐỦ mọi dòng nhìn thấy trong bảng, đúng thứ tự trên ảnh.`;
 
 /* giờ thực tế theo múi giờ Việt Nam (UTC+7) */
 function gioVN(){
@@ -2697,7 +2598,6 @@ function gioVN(){
              ngay: `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}` };
   }
 }
-function buoiTheoGio(h){ return h<10 ? 'luyKe' : (h<20 ? 'realtime' : 'cuoiNgay'); }
 const TEN_BUOI = {luyKe:'Lũy kế', realtime:'Realtime', cuoiNgay:'Cuối ngày'};
 /* dòng nhắc dưới ô upload: bây giờ mấy giờ → ảnh vào mục nào */
 function veNhacGio(){
@@ -3472,27 +3372,6 @@ function vePhien(){
     const canXem = window.DOC5 && S && !dangChay ? DOC5.dai(S) : '';
     c.querySelector('[data-k="err"]').innerHTML = canXem + (!(loi.length || gianDoan) ? '' :
       `<details class="ux-err"><summary><span>${loi.length ? (anhLoi>1||loi.length===anhLoi ? `${anhLoi} ảnh lỗi` : `${loi.length} lỗi`) : 'Chưa xong'}</span>${loi.length?'<u>Xem</u>':''}<button type="button" class="ux-re" data-pick="${kind}">Tải lại</button></summary>${loi.map(l=>`<div class="lerr"><b>${esc(l.anh)}</b> · ${esc(l.bang)}<br><span>${esc(l.loi)}</span></div>`).join('')}</details>`);
-  });
-}
-function vePhien_cu(){
-  ['st','rt'].forEach(kind=>{
-    const c = cardOf(kind); if(!c) return;
-    const S = phienCuoi(kind), busy = PIPE.busy[kind];
-    const pick = c.querySelector('[data-pick]'); if(pick) pick.disabled = busy;
-    const prog = c.querySelector('[data-k="prog"]');
-    if(!S){ prog.innerHTML = ''; }
-    else if(busy || S.trangThai==='dang_xu_ly'){
-      const frac = ((S.buoc-1) + (S.tien && S.tien.m ? S.tien.n/S.tien.m : 0)) / 7 * 100;
-      prog.innerHTML = `<div class="pg-t"><span class="pg-ic">⏳</span><b>${esc(BUOC[S.buoc-1])}…</b>${S.tien&&S.tien.m>1?`<span>${S.tien.n}/${S.tien.m} ảnh</span>`:''}</div><div class="pg-bar"><i style="width:${Math.min(100,frac)}%"></i></div>`;
-    }else if(S.trangThai==='hoan_thanh'){
-      prog.innerHTML = `<div class="pg-t ok"><span class="pg-ic">✔</span><b>Hoàn thành</b><span>${S.xong?esc(gioDai(S.xong)):''}</span></div>`;
-    }else{
-      prog.innerHTML = `<div class="pg-t bad"><span class="pg-ic">✕</span><b>Không đọc được số liệu</b></div>`;
-    }
-    const loi = (S && S.loi) || [], luuY = (S && S.issues) || [];
-    c.querySelector('[data-k="err"]').innerHTML =
-      (loi.length ? `<div class="lbox"><b>LỖI (${loi.length})</b>${loi.map(l=>`<div class="lerr"><i>${esc(l.anh)}</i> · ${esc(l.bang)}<br><span>${esc(l.loi)}</span></div>`).join('')}</div>` : '') +
-      (luuY.length && (!busy) ? `<details class="luuy"><summary>⚠ ${luuY.length} lưu ý khi đọc số (đã tự động đưa vào báo cáo)</summary>${luuY.map(i=>`<div class="lerr"><i>${esc(i.anh)}</i> · ${esc(i.bang)}${i.nhan?' · '+esc(i.nhan):''} · ${esc(String(i.truong))}<br><span>${esc(i.moTa)}</span></div>`).join('')}</details>` : '');
   });
 }
 function veLichSu(){}

@@ -3034,7 +3034,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       const v = (await (await fetch('/api/boot', { cache: 'no-store' })).json()).version, old = localStorage.getItem('appv');
       if (!v || old === v) return;
       if (old && dangLam()) return;   // đang mở bảng hoặc còn popup chưa in: chưa ghi số bản, lần mở app / quay lại sau sẽ tải lại
-      if (old && window.caches) for (const k of await caches.keys()) await caches.delete(k);
+      if (old && window.caches) for (const k of await caches.keys()) if (!k.startsWith('doc-chu')) await caches.delete(k);   // doc-chu-*: bộ đọc chữ ~3 MB, giữ lại
       localStorage.setItem('appv', v); if (old) location.reload();
     } catch (e) {}
   }

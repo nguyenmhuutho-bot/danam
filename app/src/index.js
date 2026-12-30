@@ -52,7 +52,7 @@ import { pbhRoutes } from './baohanh.js';
 import { popupRoutes } from './popup.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.117.1';
+const VERSION = '4.118.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -368,15 +368,15 @@ const routes = {
     const ip = req.headers.get('CF-Connecting-IP') || '?';
     await guard(env, ip);
     const name = await resolveName(env, b.name, true);
-    let ok = false, role = 'staff';
+    let ok = false, role = 'staff', chung = 0;
     if (name === ADMIN_NAME) { ok = await hashOk(await kvGet(env, 'admin_pw'), b.pw); role = 'admin'; }
     else {
       ok = await staffPwOk(await acct(env, name), b.pw);
-      if (!ok) ok = await hashOk(await kvGet(env, 'master_pw'), b.pw);   // mật khẩu chung (ADMIN bật để test)
+      if (!ok) { ok = await hashOk(await kvGet(env, 'master_pw'), b.pw); chung = ok ? 1 : 0; }   // mật khẩu chung (ADMIN bật để test)
     }
     const left = await guard(env, ip, ok);
     if (!ok) fail(401, left ? 'Sai mật khẩu · còn ' + left + ' lần thử' : 'Sai quá nhiều lần, thử lại sau 15 phút.');
-    return { token: await newSession(env, role, name, ua), name: role === 'admin' ? ADMIN_SHOW : name };
+    return { token: await newSession(env, role, name, ua), chung, name: role === 'admin' ? ADMIN_SHOW : name };
   },
 
   /* ----- đã đăng nhập ----- */

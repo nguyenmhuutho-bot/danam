@@ -1,7 +1,7 @@
 // Thử mục CV Vùng với Google giả (không mạng, không đụng sheet thật): node app/tools/thu-cvv.mjs
 import { cvvRoutes, timDong, mocOf, khoang, docViec, docCum, csv, cot, viecOf } from '../src/cvvung.js';
 let ok = 0, sai = 0; const la = (t, a, b) => { const x = JSON.stringify(a), y = JSON.stringify(b); if (x === y) ok++; else { sai++; console.log('SAI ' + t + '\n  ra   ' + x + '\n  cần  ' + y); } };
-const T0 = Date.parse('2026-12-30T10:00:00Z'), g = t => t ? new Date(t + 7 * 36e5).toISOString().slice(0, 16) : 0; Date.now = () => T0;
+const T0 = Date.parse('2026-12-30T10:00:00Z'), g = t => t ? new Date(t + 7 * 36e5).toISOString().slice(0, 16) : 0; const D0 = Date; globalThis.Date = class extends D0 { constructor(...a) { super(...(a.length ? a : [Date.now()])); } }; Date.now = () => T0;   // new Date() cũng theo giờ giả
 la('hạn', ['22h ngày 30/12', 'Trước 10h ngày 31/12 NỘP: Trước 14h ngày 31/12', 'TRƯỚC 23H NGÀY 02/01', '16h30 28/12', 'không ghi'].map(s => mocOf(s, T0).map(m => g(m.t))), [['2026-12-30T22:00'], ['2026-12-31T10:00', '2026-12-31T14:00'], ['2027-01-02T23:00'], ['2026-12-28T16:30'], []]);
 la('khoảng ngày', ['18-27/12', '27/1-3/2', '2026-01-06', '30/13', 'x'].map(s => (khoang(s, T0) || []).map(x => g(x).slice(0, 10))), [['2026-12-18', '2026-12-27'], ['2027-01-27', '2027-02-03'], ['2027-01-06'].concat('2027-01-06'), [], []]);
 la('tên cột', [0, 25, 26, 28].map(cot), ['A', 'Z', 'AA', 'AC']); la('csv', csv('a,"b,""c""\nd"\r\n1,2'), [['a', 'b,"c"\nd'], ['1', '2']]);

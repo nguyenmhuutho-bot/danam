@@ -17,6 +17,7 @@ self.addEventListener('fetch', e => {
   const key = u.origin === location.origin && (u.pathname === '/' || u.pathname === '/index.html') ? '/' : r;
   e.respondWith((async () => {
     const c = await caches.open(C), hit = await c.match(key), cu = hit && key === '/' ? hit.clone() : null;   // chép TRƯỚC khi trả về: trả rồi thì hit đã bị đọc, clone lỗi, trang cũ kẹt mãi
+    if (hit && u.searchParams.has('v') && Date.now() - Date.parse(hit.headers.get('date')) < 864e5) return hit;   // tệp có ?v=: dùng bản trên máy, 1 ngày mới hỏi lại 1 lần (đổi VERSION thì verCheck xoá hết)
     const net = (font ? fetch(r) : fetch(r.url, { cache: 'no-cache' })).then(async res => {
       if (res && (res.ok || res.type === 'opaque')) {
         if (cu) {

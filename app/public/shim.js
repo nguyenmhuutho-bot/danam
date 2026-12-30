@@ -67,7 +67,7 @@
         badge(m.unread);
         if (old && JSON.stringify(old.an || null) !== JSON.stringify(me.an) && window.APP3) APP3.renderCv();
         if (window.__meChanged) window.__meChanged(me);
-        if (m.defaultPw && !sessionStorage.getItem('pwLater')) firstPw();
+        if (m.defaultPw && !LS.get('chung58') && !sessionStorage.getItem('pwLater')) firstPw();   // chung58: ADMIN vào thử bằng mật khẩu chung · pwLater: chỉ máy thử (tools/) đặt
       });
     }).catch(() => {});
     document.addEventListener('DOMContentLoaded', () => {
@@ -110,10 +110,10 @@ html[data-theme=dark] #pw58 .bx{background:#15171C;color:#F5F6FA;box-shadow:0 0 
 </style><div class="bx"><h3>🔑 Đặt mật khẩu mới</h3><p>Bạn đang dùng mật khẩu mặc định. Đặt mật khẩu riêng để người khác không vào được tài khoản của bạn.</p>
 <input type="password" id="pw58a" placeholder="Mật khẩu mới (ít nhất 6 ký tự)" autocomplete="new-password">
 <input type="password" id="pw58b" placeholder="Nhập lại mật khẩu mới" autocomplete="new-password">
-<div class="err" id="pw58e"></div><div class="row"><button class="later" id="pw58l">Để sau</button><button class="ok" id="pw58s">Lưu</button></div></div>`;
+<div class="err" id="pw58e"></div><div class="row"><button class="later" id="pw58l">Đăng xuất</button><button class="ok" id="pw58s">Lưu</button></div></div>`;
       document.body.appendChild(w);
       const $ = id => w.querySelector('#' + id);
-      $('pw58l').onclick = () => { sessionStorage.setItem('pwLater', '1'); w.remove(); };
+      $('pw58l').onclick = logout;
       $('pw58s').onclick = async () => {
         const a = $('pw58a').value, b = $('pw58b').value;
         if (a.length < 6) { $('pw58e').textContent = '⚠️ Mật khẩu ít nhất 6 ký tự.'; return; }
@@ -402,7 +402,7 @@ html[data-theme=dark] .u062-bg::before{background-image:radial-gradient(rgba(255
           const msg = j.error || 'Lỗi ' + r.status;
           return r.status === 400 && !/mật khẩu/i.test(msg) ? bad(nmF, nm, nmErr, msg) : bad(pwF, pw, err, msg);
         }
-        LS.set('tok', j.token); LS.set('lastName58', j.name); LS.del('pwreq58');
+        LS.set('tok', j.token); LS.set('lastName58', j.name); LS.del('pwreq58'); if (j.chung) LS.set('chung58', '1'); else LS.del('chung58');
         const m = await (await fetch('/api/me', { headers: { Authorization: 'Bearer ' + j.token } })).json();
         LS.set('me58', JSON.stringify(meOf(m)));
         if (m.role === 'staff' && !m.ql) LS.set('dd_me', m.name); else LS.del('dd_me');
