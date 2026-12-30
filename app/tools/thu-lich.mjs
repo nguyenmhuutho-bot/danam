@@ -44,20 +44,23 @@ m.doc(H - 1e3, 1); await m.LM._cron(m.env); la('không đổi thì im', m.tin.le
 m.G['2Chi'] = T; const thay = TEN.filter(n => !TEN.slice(0, 7).includes(n) && !img.includes(n) && n !== 'Nam')[0]; m.G['2' + thay] = F; m.G['3Nam'] = S;
 const cuThay = m.ca(2, thay); m.doc(H - 500, 2); await m.LM._cron(m.env);
 la('đã ghi lịch mới', [m.ca(2, 'Chi'), m.ca(2, thay), m.ca(3, 'Nam')], [T, F, S]);
-la('Leader đổi theo, không trùng', lead(await m.pc()), ['An', 'Bình', thay, 'Dũng', 'Em', 'Giang', 'Hà']);
+const rk = await m.pc(); la('đổi ca vẫn giữ Leader (khoá)', [lead(rk), rk.img, rk.days[2].lech], [TEN.slice(0, 7), img, 'nay ca 456']);
 la('báo từng bạn', m.tin.filter(x => x.staff).map(x => x.staff[0] + '|' + x.body).sort(), ['Chi|T4 03/03: 123456 đổi thành 456', thay + '|T4 03/03: ' + cuThay.replace(/,/g, '') + ' đổi thành 123456', 'Nam|T5 04/03: OFF đổi thành 123'].sort());
-la('quản lý 1 tin có Leader', [m.tin.filter(x => x.admin).length, /Leader ngày T4 03\/03: Chi đổi thành /.test(m.tin.find(x => x.admin).body)], [1, true]);
+la('quản lý 1 tin có Leader', [m.tin.filter(x => x.admin).length, /Leader ngày T4 03\/03 vẫn là Chi \(nay ca 456\)/.test(m.tin.find(x => x.admin).body)], [1, true]);
 m.tin.length = 0; await m.LM._cron(m.env); la('không báo lại', m.tin.length, 0);
 // bạn đang trực hôm nay bị đổi ca: báo ngay cả 2 bạn
 m.G['1Bình'] = ''; m.G['1' + thay] = F; m.G['1' + img[0]] = F; m.doc(H - 400, 3); await m.LM._cron(m.env);
-const lay = lead(await m.pc()); la('7 bạn khác nhau, bạn Hình ảnh lên trực thì đổi bạn Hình ảnh', [new Set(lay).size, (await m.pc()).img.some(n => lay.includes(n))], [7, false]); la('báo Leader hôm nay', m.tin.filter(x => /Leader/.test(x.title)).map(x => x.staff[0]).sort(), ['Bình', lay[1]].sort());
+const lay = lead(await m.pc()); la('khoá cả hôm nay và Hình ảnh', [lay, (await m.pc()).img], [TEN.slice(0, 7), img]); la('không báo nhân viên đổi Leader', m.tin.filter(x => /Leader/.test(x.title)).length, 0);
+la('báo quản lý bạn trực nay OFF, không nhắc lại Chi', [/vẫn là Bình \(nay OFF\)/, /vẫn là Chi/].map(x => x.test(m.tin.find(t => t.admin).body)), [true, false]);
+la('OFF thì hôm đó không bị tính báo cáo', (await m.PC._duties(m.env, ngay(1))).some(x => x.n === 'Bình'), false);
+const ct = await m.PC['POST /api/pc/pick'](m.env, { week: T2, iso: ngay(1), n: img[0] }); la('chọn tay bạn Hình ảnh: chỉ đổi đúng ngày đó, Hình ảnh có bạn thay', [lead(ct), ct.img.length, ct.img.includes(img[0]), ct.img.includes(img[1])], [['An', img[0], ...TEN.slice(2, 7)], 2, false, true]);
 // quá nửa mất ca / trống hết / cũ hơn: giữ lịch cũ
 m.tin.length = 0; const D = m.doc(H - 300, 4); D[ngay(4)] = D[ngay(4)].slice(0, 3); D[ngay(5)] = []; m.docX(D, H - 300, 5); await m.LM._cron(m.env);
 la('giữ lịch cũ', [m.ca(4, 'Em'), m.ca(5, 'Giang')], [F, F]); la('báo thiếu 1 lần', m.tin.map(x => x.title), ['Lịch MWG thiếu nhiều người']);
 m.docX(D, H - 200, 6); await m.LM._cron(m.env); la('không báo thiếu lại', m.tin.length, 1);
 m.db.prepare('UPDATE llv_mwg SET at=?').run(H); m.G['6Hà'] = ''; m.doc(H - 100, 7); await m.LM._cron(m.env); la('lịch app mới hơn thì giữ', m.ca(6, 'Hà'), F);
 m.docX({ [ngay(3)]: [{ u: '100', name: 'x', ca: [1] }] }, H + 1, 8); m.db.prepare("UPDATE cvql_kho SET v=json_set(v,'$.store','777')").run(); await m.LM._cron(m.env); la('siêu thị khác thì bỏ', m.ca(3, 'An') !== '1', true);
-// ADMIN chọn tay trùng bạn ngày sau: ngày sau tự tìm bạn khác
-const k = may(); k.G['5An'] = F; k.G['3Giang'] = F; k.luu(H); await k.pc(); const p = await k.PC['POST /api/pc/pick'](k.env, { week: T2, iso: ngay(3), n: 'Giang' }); la('chọn tay', [p.days[3].mxh.n, p.days[3].manual, p.days[5].mxh.n, p.warnings.some(x => /trực Leader ngày/.test(x))], ['Giang', true, 'An', true]);
+// ADMIN chọn tay trùng bạn ngày sau: ngày sau vẫn khoá, có cảnh báo trùng
+const k = may(); k.G['5An'] = F; k.G['3Giang'] = F; k.luu(H); await k.pc(); const p = await k.PC['POST /api/pc/pick'](k.env, { week: T2, iso: ngay(3), n: 'Giang' }); la('chọn tay', [p.days[3].mxh.n, p.days[3].manual, p.days[5].mxh.n, p.warnings.some(x => /trực Leader ngày/.test(x))], ['Giang', true, 'Giang', true]);
 const re = await k.PC['POST /api/pc/reshuffle'](k.env, { week: T2 }); la('phân công lại giữ ngày qua + tay', [re.days[0].mxh.n, re.days[3].mxh.n], ['An', 'Giang']);
 console.log(sai ? 'SAI ' + sai + '/' + tong : 'Đạt cả ' + tong); process.exit(sai ? 1 : 0);
