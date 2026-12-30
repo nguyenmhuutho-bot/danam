@@ -1,4 +1,4 @@
-/* Thay giá (4.114.0): việc chung cả siêu thị. Quản lý mở đợt, chọn bạn bận, app chia theo số mã trưng bày hoặc theo khu · Nhân viên tick từng mã, chụp ảnh báo xong từng khu.
+/* Thay giá (4.114.0): việc chung cả siêu thị. Quản lý mở đợt, chọn bạn bận, app chia mỗi bạn trọn 1 khu · Nhân viên thay xong khu nào chụp ảnh báo khu đó, không tick từng mã.
    Máy chủ app/src/thaygia.js (/api/tg*). Dùng chung kiểu kk- của kk.js; lớp riêng bắt đầu bằng tg6-. */
 (function () {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -19,9 +19,8 @@
   const err = (el, e) => { el.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; };
 
   /* ---------- số liệu ---------- */
-  const lam = c => c.xong || c.tick;   // mã đã thay (chưa cần báo xong)
-  /** "24 mã" · "cả khu" · "24 mã, 2 khu" */
-  const so = L => { const m = L.filter(c => !c.ca).length, k = L.length - m; return [m ? m + ' mã' : '', k ? (m ? k + ' khu khác' : k > 1 ? k + ' khu' : 'cả khu') : ''].filter(Boolean).join(', ') || 'không có phần'; };
+  const lam = c => c.xong, moTa = id => { const t = tenK(id), i = t.indexOf(': '); return i < 0 ? '' : t[i + 2].toUpperCase() + t.slice(i + 3); };
+  const so = L => { const m = L.reduce((a, c) => a + (c.ten ? c.kl : 0), 0); return m ? m + ' mã' : ''; };   // khu không đếm được mã thì trống
   const theo = (L, f) => { const o = []; L.forEach(c => { const g = o.find(x => x.k === c[f]) || (o.push({ k: c[f], L: [] }), o[o.length - 1]); g.L.push(c); }); return o; };
   function hero(k, L, nhan) {
     const x = L.filter(lam).length, t = L.length, het = t && L.every(c => c.xong), tre = now() > k.han;
@@ -33,23 +32,20 @@
   function cuaHtml() {
     const d = D.d, K = d.dot.map(k => [k, k.sp.filter(c => c.nv === d.me)]).filter(x => x[1].length && x[0].mo);
     if (!K.length) return '<div class="a3-empty">' + ic('clip') + 'Hiện chưa có phần thay giá nào của bạn.</div>';
-    return K.map(([k, L]) => hero(k, L, L.some(c => !c.ca) ? 'mã đã thay' : 'khu đã xong') + (L.some(c => !c.xong) ? '<button type="button" class="a3-btn sec" data-tg="pop" style="margin-bottom:4px">' + ic('print') + 'In popup giá</button>' : '') + theo(L, 'khu').sort((a, b) => a.L.every(c => c.xong) - b.L.every(c => c.xong)).map(g => {
-      const con = g.L.filter(c => !c.xong), ma = con.filter(c => !c.ca), sot = ma.filter(c => !c.tick).length, id = ' data-d="' + k.id + '" data-k="' + g.k + '"', an = k.anh.filter(a => a.khu === g.k && a.nv === d.me).pop();
-      if (!con.length) return '<div class="kk-h"><h3>' + esc(ngan(g.k)) + '</h3><span class="kk-p g">Xong ' + (an ? luc(an.at) : '') + '</span></div>' + (an ? anhHtml(an.files) : '');
-      return '<div class="kk-h"><h3>' + esc(ngan(g.k)) + '</h3><span class="kk-p">' + (ma.length ? (ma.length - sot) + '/' + ma.length + ' mã' : 'Cả khu') + '</span></div>' + (ma.length ? '<div class="kk-c">' + ma.map(c => '<button type="button" class="kk-g' + (c.tick ? ' kk-on' : '') + '" data-tg="tick"' + id + ' data-ma="' + esc(c.ma) + '" aria-pressed="' + !!c.tick + '"><span class="kk-ck">' + ic('check') + '</span><span class="kk-t"><b>' + esc(c.ten) + '</b><small>' + esc(c.ma) + '</small></span></button>').join('') + '</div>' : '') +
-        '<button type="button" class="a3-btn" data-tg="bao"' + id + (sot ? ' disabled' : '') + '>' + (sot ? 'Còn ' + sot + ' mã chưa thay' : ic('cam') + 'Chụp ảnh, báo xong') + '</button>';
+    return K.map(([k, L]) => hero(k, L, 'khu đã xong') + (L.some(c => !c.xong) ? '<button type="button" class="a3-btn sec" data-tg="pop" style="margin-bottom:4px">' + ic('print') + 'In popup giá</button>' : '') + theo(L, 'khu').sort((a, b) => a.L.every(c => c.xong) - b.L.every(c => c.xong)).map(g => {
+      const het = g.L.every(c => c.xong), an = k.anh.filter(a => a.khu === g.k && a.nv === d.me).pop(), mt = [moTa(g.k), so(g.L)].filter(Boolean);
+      return '<div class="kk-c"><div class="kk-g"><span class="kk-t"><b>' + esc(ngan(g.k)) + '</b>' + mt.map(x => '<small>' + esc(x) + '</small>').join('') + '</span>' + (het ? '<span class="kk-p g">Xong ' + (an ? luc(an.at) : '') + '</span>' : '') + '</div></div>' + (het ? an ? anhHtml(an.files) : '' : '<button type="button" class="a3-btn" data-tg="bao" data-d="' + k.id + '" data-k="' + g.k + '" style="margin-bottom:14px">' + ic('cam') + 'Chụp ảnh, báo xong</button>');
     }).join('')).join('');
   }
   function cuaSheet(after) {
     css(); const s = A().sheet({ title: 'Thay giá', html: '<div class="sk" style="height:160px"></div>', onClose: () => { clearInterval(tm); fresh(); if (typeof after === 'function') after(); } });
-    const draw = () => { const y = s.body.scrollTop; s.body.innerHTML = cuaHtml(); s.body.scrollTop = y; }, get = () => load().then(draw); let cho = 0;
+    const draw = () => { const y = s.body.scrollTop; s.body.innerHTML = cuaHtml(); s.body.scrollTop = y; }, get = () => load().then(draw); 
     s.body.addEventListener('click', async e => {
       const b = e.target.closest('[data-tg]'); if (!b) return; const a = b.dataset.tg; if (a === 'pop') return A().mod('POP5');
       const k = D.d.dot.find(x => x.id === b.dataset.d); if (!k) return;
-      if (a === 'tick') { const c = k.sp.find(x => x.ma === b.dataset.ma), cu = c.tick; c.tick = cu ? 0 : now(); draw(); cho++; try { await J('/api/tg/tick', { dot: k.id, ma: [c.ma], on: !cu }); } catch (er) { c.tick = cu; draw(); toast(er.message, 'err'); } finally { cho--; } return; }
       if (a === 'bao') return baoSheet(k, b.dataset.k, get);
     });
-    get().catch(e => err(s.body, e)); const tm = setInterval(() => { if (!document.hidden && !cho) load().then(() => { if (!cho) draw(); }).catch(() => {}); }, 60000); return s;
+    get().catch(e => err(s.body, e)); const tm = setInterval(() => { if (!document.hidden) get().catch(() => {}); }, 60000); return s;
   }
   function baoSheet(k, khu, after) {
     const s = A().sheet({ title: 'Báo xong ' + ngan(khu), full: false }), tick = new Set(), F = []; let up = 0;
@@ -71,28 +67,27 @@
   }
 
   /* ================= Quản lý ================= */
-  const MUC = [[1, 'Làm đủ', 'Phần bằng nhau'], [0.5, 'Bận một phần', 'Nhận nửa phần'], [0, 'Off thay giá', 'Không nhận']];
+  const MUC = [[1, 'Làm đủ', 'Giữ trọn khu'], [0.5, 'Bận một phần', 'Nhận khu nhẹ'], [0, 'Off thay giá', 'Không nhận']];
   function tonHtml(k) {
     const T = D.d.ton, la = T ? (T.dem[''] || 0) : 0;
-    return '<div class="kk-c"><div class="kk-g"><span class="kk-t"><b>' + (T ? 'Hàng trưng bày: ' + T.n + ' mã' : 'Chưa có file tồn') + '</b><small>' + (T ? 'Nạp ' + luc(T.at) + ' · ' + esc(T.by) : 'Đang chia theo khu, mỗi khu tính như nhau. Nạp file thì chia theo số mã.') + '</small></span><button type="button" class="kk-lk" data-tg="nap">' + (T ? 'Nạp lại' : 'Nạp file') + '</button></div>' +
+    return '<div class="kk-c"><div class="kk-g"><span class="kk-t"><b>' + (T ? 'Hàng trưng bày: ' + T.n + ' mã' : 'Chưa có file tồn') + '</b><small>' + (T ? 'Nạp ' + luc(T.at) + ' · ' + esc(T.by) : 'Đang chia theo khu, mỗi khu tính như nhau. Nạp file thì app biết khu nào nhiều mã.') + '</small></span><button type="button" class="kk-lk" data-tg="nap">' + (T ? 'Nạp lại' : 'Nạp file') + '</button></div>' +
       (T ? '<button type="button" class="kk-g" data-tg="map"><span class="kk-t"><b' + (la ? ' style="color:var(--a-red)"' : '') + '>' + (la ? la + ' mã chưa rõ khu, chưa được chia' : 'Nhóm hàng thuộc khu nào') + '</b><small>' + (la ? 'Bấm vào chọn khu cho từng nhóm hàng' : T.nhom.length + ' nhóm hàng, bấm để xem hoặc sửa') + '</small></span>' + ic('chev') + '</button>' : '') + '</div>';
   }
-  const nang = L => L.reduce((a, c) => a + c.kl, 0);   // khối lượng: mã tính 1, cả khu tính 20
   const phanCua = (k, n) => k.sp.filter(c => c.nv === n);
   function nguoiHtml(k) {
     const T = Object.keys(k.lich), co = T.filter(n => k.ng[n] || phanCua(k, n).length), ko = T.filter(n => co.indexOf(n) < 0);
     const dong = (n, mo) => { const L = phanCua(k, n), l = k.lich[n], het = L.length && L.every(c => c.xong), w = k.ng[n];
       return '<button type="button" class="kk-g' + (mo ? ' tg6-mo' : '') + '" data-tg="ng" data-n="' + esc(n) + '"><span class="kk-t"><b>' + esc(n) + '</b><small>' + (mo ? ('Off thay giá' + (l.c === 'OFF' ? ' · lịch OFF' : l.c === 'ST' ? ' · làm siêu thị khác' : '')) : (l.c ? '<b style="display:inline;color:var(--a-red);font-size:12.5px">' + (l.c === 'OFF' ? 'Lịch OFF' : 'Làm ST khác') + '</b> · ' : l.ca ? l.ca[0].toUpperCase() + l.ca.slice(1) + ' · ' : '') + esc(theo(L, 'khu').map(g => ngan(g.k)).join(', ') || 'Chưa có phần')) + '</small></span>' +
-        (w === 0.5 ? '<span class="kk-p y">Nửa phần</span>' : '') + (mo ? '<span class="kk-p">Thêm vào</span>' : het ? '<span class="kk-p g">Xong</span>' : '<span class="kk-v" style="flex:0 0 auto">' + (k.mo ? nang(L.filter(lam)) + '/' : '') + nang(L) + '</span>') + '</button>'; };
-    return '<div class="kk-h"><h3>Bạn làm · ' + co.length + '</h3></div><p class="kk-sm">Tất cả các bạn đều có phần. Bạn nào off thay giá hoặc bận thì chạm tên để chọn, phần của bạn đó tự chia sang các bạn còn lại.</p><div class="kk-c">' + co.map(n => dong(n)).join('') + '</div>' + (ko.length ? '<div class="kk-h"><h3>Không nhận phần · ' + ko.length + '</h3></div><div class="kk-c">' + ko.map(n => dong(n, 1)).join('') + '</div>' : '');
+        (w === 0.5 ? '<span class="kk-p y">Bận một phần</span>' : '') + (mo ? '<span class="kk-p">Thêm vào</span>' : het ? '<span class="kk-p g">Xong</span>' : '<span class="kk-v" style="flex:0 0 auto">' + (k.mo ? L.filter(lam).length + '/' + L.length + ' khu' : so(L)) + '</span>') + '</button>'; };
+    return '<div class="kk-h"><h3>Bạn làm · ' + co.length + '</h3></div><p class="kk-sm">Mỗi khu 1 bạn giữ trọn, không cắt khu. Bạn nào off thay giá hoặc bận thì chạm tên để chọn, phần của bạn đó tự chia sang các bạn còn lại.</p><div class="kk-c">' + co.map(n => dong(n)).join('') + '</div>' + (ko.length ? '<div class="kk-h"><h3>Không nhận phần · ' + ko.length + '</h3></div><div class="kk-c">' + ko.map(n => dong(n, 1)).join('') + '</div>' : '');
   }
-  const khuHtml = k => '<div class="kk-h"><h3>Theo khu</h3></div><div class="kk-c">' + theo(k.sp, 'khu').sort((a, b) => D.d.khu.findIndex(x => x.id === a.k) - D.d.khu.findIndex(x => x.id === b.k)).map(g => { const x = g.L.filter(lam).length, het = g.L.every(c => c.xong), an = k.anh.filter(a => a.khu === g.k).reduce((a, y) => a + y.files.length, 0);
-    return '<button type="button" class="kk-g" data-tg="khu" data-k="' + g.k + '"><span class="kk-t"><b>' + esc(ngan(g.k)) + '</b><small>' + esc([...new Set(g.L.map(c => c.nv || 'Chưa có người'))].join(', ')) + (an ? ' · ' + an + ' ảnh' : '') + '</small></span>' + (het ? '<span class="kk-p g">Xong</span>' : '<span class="kk-v" style="flex:0 0 auto">' + (g.L[0].ca ? 'Cả khu' : k.mo ? x + '/' + g.L.length : g.L.length + ' mã') + '</span>') + '</button>'; }).join('') + '</div>';
+  const khuHtml = k => '<div class="kk-h"><h3>Theo khu</h3></div><div class="kk-c">' + theo(k.sp, 'khu').sort((a, b) => D.d.khu.findIndex(x => x.id === a.k) - D.d.khu.findIndex(x => x.id === b.k)).map(g => { const het = g.L.every(c => c.xong), an = k.anh.filter(a => a.khu === g.k).reduce((a, y) => a + y.files.length, 0);
+    return '<button type="button" class="kk-g" data-tg="khu" data-k="' + g.k + '"><span class="kk-t"><b>' + esc(ngan(g.k)) + '</b><small>' + esc([...new Set(g.L.map(c => c.nv || 'Chưa có người'))].join(', ')) + (an ? ' · ' + an + ' ảnh' : '') + '</small></span>' + (het ? '<span class="kk-p g">Xong</span>' : '<span class="kk-v" style="flex:0 0 auto">' + so(g.L) + '</span>') + '</button>'; }).join('') + '</div>';
   function qlHtml() {
     const d = D.d, k = d.dot[0], cu = d.cu.length ? '<div class="kk-h"><h3>Đợt trước</h3></div><div class="kk-c">' + d.cu.map(x => '<button type="button" class="kk-g" data-tg="cu" data-d="' + x.id + '"><span class="kk-t"><b>' + dm(x.ngay) + '/' + x.ngay.slice(0, 4) + '</b></span>' + (x.x < x.t ? '<span class="kk-p r">Còn ' + (x.t - x.x) + ' phần</span>' : x.tre ? '<span class="kk-p y">Có phần trễ</span>' : '<span class="kk-p g">Đúng hạn</span>') + '</button>').join('') + '</div>' : '';
     if (!k) return '<div class="a3-empty">' + ic('clip') + 'Chưa có đợt thay giá nào. Cuối tháng app tự soạn sẵn, giữa tháng thì mở tay.</div><button type="button" class="a3-btn" data-tg="tao" style="margin-bottom:12px">' + ic('plus') + 'Mở đợt thay giá</button>' + tonHtml() + cu;
     const n = Object.keys(k.lich).filter(x => phanCua(k, x).length).length, con = Object.keys(k.lich).filter(x => phanCua(k, x).some(c => !c.xong)).length;
-    return hero(k, k.sp, k.sp.some(c => !c.ca) ? 'mã và khu' : 'khu') + tonHtml(k) + (d.me && phanCua(k, d.me).length ? '<button type="button" class="a3-btn" data-tg="cua" style="margin-bottom:12px">Phần của bạn</button>' : '') +
+    return hero(k, k.sp, 'khu đã xong') + tonHtml(k) + (d.me && phanCua(k, d.me).length ? '<button type="button" class="a3-btn" data-tg="cua" style="margin-bottom:12px">Phần của bạn</button>' : '') +
       '<div class="kk-2">' + (k.mo && con ? '<button type="button" class="a3-btn sec" data-tg="nhac">' + ic('bellR') + 'Nhắc ' + con + ' bạn</button><button type="button" class="a3-btn sec" data-tg="lai">Chia lại</button>' : '') + '<button type="button" class="a3-btn sec" data-tg="sua">' + ic('gear') + 'Sửa đợt</button></div>' + nguoiHtml(k) + khuHtml(k) + cu +
       (k.mo ? con ? '' : '<button type="button" class="a3-btn" data-tg="dong">' + ic('check') + 'Đóng đợt</button>' : '<div class="kk-bar"><button type="button" class="a3-btn" data-tg="giao">' + ic('send') + 'Giao việc cho ' + n + ' bạn</button></div>');
   }
@@ -106,7 +101,7 @@
       if (!k) return;
       if (a === 'cua') return cuaSheet(() => get().catch(() => {})); if (a === 'ng') return nguoiSheet(k, b.dataset.n, get); if (a === 'khu') return khuSheet(k, b.dataset.k, get); if (a === 'sua') return suaSheet(k, get);
       if (a === 'nhac') return run(b, async () => { const r = await J('/api/tg/nhac', { dot: k.id }); toast('Đã nhắc ' + r.n + ' bạn, tin tới trong 5 phút'); });
-      if (a === 'lai') { if (await window.ask({ icon: '🔄', t: 'Chia lại phần chưa làm?', d: 'Mã đã tick và khu đã xong giữ nguyên. Bạn nào có phần mới thì app báo.', ok: 'Chia lại' })) run(b, async () => { const r = await J('/api/tg/lai', { dot: k.id }); await get(); toast('Đã chia lại ' + r.n + ' phần'); }); return; }
+      if (a === 'lai') { if (await window.ask({ icon: '🔄', t: 'Chia lại phần chưa làm?', d: 'Khu đã xong giữ nguyên. Bạn nào có phần mới thì app báo.', ok: 'Chia lại' })) run(b, async () => { const r = await J('/api/tg/lai', { dot: k.id }); await get(); toast('Đã chia lại ' + r.n + ' phần'); }); return; }
       if (a === 'dong') return run(b, async () => { await J('/api/tg/dot', { dot: k.id, dong: 1 }); await get(); toast('Đã đóng đợt'); });
       if (a === 'giao') { const la = D.d.ton && D.d.ton.dem[''], C = Object.keys(k.lich).filter(n => phanCua(k, n).length); if (await window.ask({ icon: '🏷', t: 'Giao thay giá ' + dm(k.ngay) + ' cho ' + C.length + ' bạn?', d: 'Xong trước ' + luc(k.han) + '.' + (la ? ' Còn ' + la + ' mã chưa rõ khu, chưa chia cho ai.' : '') + ' Mỗi bạn nhận 1 tin trong 5 phút.', ok: 'Giao việc' })) run(b, async () => { const r = await J('/api/tg/giao', { dot: k.id }); await get(); toast('Đã giao cho ' + r.n + ' bạn'); }); }
     });
@@ -116,24 +111,24 @@
   function nguoiSheet(k, n, after) {
     const s = A().sheet({ title: n, full: false }), draw = () => {
       const L = phanCua(k, n), w = k.ng[n] || 0, G = theo(L, 'khu');
-      s.body.innerHTML = '<div class="tg6-ld">' + MUC.map(m => '<button type="button" data-w="' + m[0] + '" class="' + (w === m[0] ? 'on' : '') + '" aria-pressed="' + (w === m[0]) + '">' + m[1] + '<small>' + m[2] + '</small></button>').join('') + '</div>' + (G.length ? '<div class="kk-h"><h3>Phần đang giữ · ' + esc(so(L)) + '</h3></div><div class="kk-c">' + G.map(g => { const con = g.L.filter(c => !c.xong);
-        return '<div class="kk-g"><span class="kk-t"><b>' + esc(ngan(g.k)) + '</b><small>' + esc(so(g.L)) + (k.mo && !g.L[0].ca ? ', đã thay ' + g.L.filter(lam).length : '') + '</small></span>' + (con.length ? '<select class="kk-sel" data-k="' + g.k + '" aria-label="Chuyển ' + esc(ngan(g.k)) + ' cho"><option value="">Chuyển cho</option>' + Object.keys(k.lich).filter(x => x !== n).map(x => '<option value="' + esc(x) + '">' + esc(x + (k.lich[x].c ? ' · ' + k.lich[x].c : '')) + '</option>').join('') + '</select>' : '<span class="kk-p g">Xong</span>') + '</div>'; }).join('') + '</div>' : '') + (k.mo && L.some(c => !c.xong) ? '<button type="button" class="a3-btn sec" data-nh="1">' + ic('bellR') + 'Nhắc ' + esc(n) + '</button>' : ''); };
+      s.body.innerHTML = '<div class="tg6-ld">' + MUC.map(m => '<button type="button" data-w="' + m[0] + '" class="' + (w === m[0] ? 'on' : '') + '" aria-pressed="' + (w === m[0]) + '">' + m[1] + '<small>' + m[2] + '</small></button>').join('') + '</div>' + (G.length ? '<div class="kk-h"><h3>Khu đang giữ</h3></div><div class="kk-c">' + G.map(g => { const con = g.L.filter(c => !c.xong);
+        return '<div class="kk-g"><span class="kk-t"><b>' + esc(ngan(g.k)) + '</b><small>' + esc([moTa(g.k), so(g.L)].filter(Boolean).join(' · ')) + '</small></span>' + (con.length ? '<select class="kk-sel" data-k="' + g.k + '" aria-label="Chuyển ' + esc(ngan(g.k)) + ' cho"><option value="">Chuyển cho</option>' + Object.keys(k.lich).filter(x => x !== n).map(x => '<option value="' + esc(x) + '">' + esc(x + (k.lich[x].c ? ' · ' + k.lich[x].c : '')) + '</option>').join('') + '</select>' : '<span class="kk-p g">Xong</span>') + '</div>'; }).join('') + '</div>' : '') + (k.mo && L.some(c => !c.xong) ? '<button type="button" class="a3-btn sec" data-nh="1">' + ic('bellR') + 'Nhắc ' + esc(n) + '</button>' : ''); };
     const lai = async () => { await after(); k = D.d.dot.find(x => x.id === k.id) || k; draw(); }; draw();
     s.body.addEventListener('click', async e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.nh) return run(b, async () => { await J('/api/tg/nhac', { dot: k.id, nv: n }); toast('Đã nhắc ' + n + ', tin tới trong 5 phút'); });
       if (b.dataset.w == null) return; const w = +b.dataset.w; if (w === (k.ng[n] || 0)) return;
       if (k.mo && !w && !(await window.ask({ icon: '🙋', t: n + ' off thay giá?', d: 'Phần chưa xong của ' + n + ' chia sang các bạn còn lại, app báo từng bạn.', ok: 'Chia lại' }))) return;
-      run(b, async () => { const r = await J('/api/tg/ng', { dot: k.id, n, w }); await lai(); toast(r.lai ? 'Đã đổi. Bấm Chia lại hoặc chuyển tay để giao thêm phần cho ' + n : w ? 'Đã đổi, chia lại xong' : 'Đã chia phần của ' + n + ' cho bạn khác'); });
+      run(b, async () => { const r = await J('/api/tg/ng', { dot: k.id, n, w }); await lai(); toast(r.lai ? 'Đã đổi. Bấm Chia lại hoặc chuyển tay để giao thêm phần cho ' + n : !r.n ? 'Đã đổi. Bạn này giữ 1 khu, muốn đổi thì bấm Chuyển cho' : w ? 'Đã đổi, chia lại xong' : 'Đã chia phần của ' + n + ' cho bạn khác'); });
     });
     s.body.addEventListener('change', e => { const t = e.target; if (!t.dataset.k || !t.value) return; run(t, async () => { const r = await J('/api/tg/doi', { dot: k.id, khu: t.dataset.k, tu: n, den: t.value }); toast('Đã chuyển ' + r.n + ' phần cho ' + t.value); await lai(); }); });
   }
-  /** 1 khu: ai làm, ảnh, mã nào chưa thay. after trống = chỉ xem (đợt cũ) */
+  /** 1 khu: ai làm, ảnh. after trống = chỉ xem (đợt cũ) */
   function khuSheet(k, khu, after) {
     const s = A().sheet({ title: ngan(khu) }), draw = () => { const G = theo(k.sp.filter(c => c.khu === khu), 'nv');
-      s.body.innerHTML = G.map(g => { const A1 = k.anh.filter(a => a.khu === khu && a.nv === g.k), an = A1[A1.length - 1], het = g.L.every(c => c.xong), ma = g.L.filter(c => !c.ca);
-        return '<div class="kk-h"><h3>' + esc(g.k || 'Chưa có người') + '</h3><span class="kk-p ' + (het ? 'g' : '') + '">' + (het ? 'Xong ' + luc(Math.max(...g.L.map(c => c.xong))) : ma.length ? ma.filter(lam).length + '/' + ma.length + ' mã' : 'Chưa xong') + '</span></div>' + (an ? anhHtml(an.files) : '') + (het && after ? '<button type="button" class="a3-btn sec" data-mo="' + esc(g.k) + '" style="margin-bottom:12px">Ảnh chưa đạt, làm lại</button>' : '') +
-          (ma.length ? '<div class="kk-c">' + ma.map(c => '<div class="kk-g' + (lam(c) ? ' kk-ok' : '') + '"><span class="kk-ck">' + ic('check') + '</span><span class="kk-t"><b>' + esc(c.ten) + '</b><small>' + esc(c.ma) + '</small></span></div>').join('') + '</div>' : ''); }).join(''); }; draw();
+      s.body.innerHTML = '<p class="kk-sm">' + esc([moTa(khu), so(k.sp.filter(c => c.khu === khu))].filter(Boolean).join(' · ')) + '</p>' + G.map(g => { const A1 = k.anh.filter(a => a.khu === khu && a.nv === g.k), an = A1[A1.length - 1], het = g.L.every(c => c.xong);
+        return '<div class="kk-h"><h3>' + esc(g.k || 'Chưa có người') + '</h3><span class="kk-p ' + (het ? 'g' : '') + '">' + (het ? 'Xong ' + luc(Math.max(...g.L.map(c => c.xong))) : 'Chưa xong') + '</span></div>' + (an ? anhHtml(an.files) : '') + (het && after ? '<button type="button" class="a3-btn sec" data-mo="' + esc(g.k) + '" style="margin-bottom:12px">Ảnh chưa đạt, làm lại</button>' : '') +
+''; }).join(''); }; draw();
     s.body.addEventListener('click', e => { const b = e.target.closest('[data-mo]'); if (!b) return; const x = A().sheet({ title: 'Làm lại ' + ngan(khu), full: false, html: '<div class="a3c"><label class="a3-lb" for="tgLy" style="margin-top:0">Chưa đạt chỗ nào?</label><input class="a3-in" id="tgLy" maxlength="200" placeholder="VD: thiếu giấy nền ở đầu line"><button type="button" class="a3-btn" data-gui="1" style="margin-top:12px">Báo ' + esc(b.dataset.mo) + ' làm lại</button></div>' });
       x.body.addEventListener('click', ev => { const g = ev.target.closest('[data-gui]'); if (g) run(g, async () => { await J('/api/tg/mo', { dot: k.id, khu, nv: b.dataset.mo, ly: x.body.querySelector('#tgLy').value }); x.close(); await after(); k = D.d.dot.find(y => y.id === k.id) || k; draw(); toast('Đã báo ' + b.dataset.mo); }); }); });
   }

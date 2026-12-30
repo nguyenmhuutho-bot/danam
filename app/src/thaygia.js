@@ -52,39 +52,21 @@ export function khuCua(nhom, ten, map) {
 }
 
 /**
- * Chia phần. R = mọi dòng của đợt, free = dòng cần chia, w = {tên: 1 | 0.5} (bạn bận không có trong w), uu = {khu: [tên quen khu]}.
- * Trả {ma: tên}. Ai quen khu nào nhận khu đó trước, tới khi đủ phần; còn lại cắt khối liền nhau cho người đang thiếu nhiều nhất. Không ai trống việc nếu còn chia được.
+ * Chia phần: 1 khu trọn cho 1 bạn, KHÔNG cắt khu để chia đều (anh chốt 30/12). R = mọi dòng của đợt, free = dòng cần chia, w = {tên: 1 | 0.5} (bạn off không có trong w), uu = {khu: [tên quen khu]}.
+ * Trả {ma: tên}. Thứ tự: khu đang làm dở giữ người cũ > mỗi bạn 1 khu mình quen > bạn chưa có khu nhận khu nặng nhất còn lại (bạn bận một phần nhận khu nhẹ nhất) > khu dư cho bạn đang nhẹ nhất. Số bạn nhiều hơn số khu thì có bạn trống, quản lý tự chuyển.
  */
 export function chia(R, free, w, uu) {
   const ten = Object.keys(w).filter(n => w[n] > 0), fr = new Set(free), out = {}; if (!ten.length || !free.length) return out;
-  const nang = {}; ten.forEach(n => { nang[n] = 0; }); let tong = 0;
-  R.forEach(c => { if (fr.has(c)) tong += c.kl; else if (c.nv in nang) { nang[c.nv] += c.kl; tong += c.kl; } });
-  const sw = ten.reduce((a, n) => a + w[n], 0), dich = {}; ten.forEach(n => { dich[n] = tong * w[n] / sw; });
-  const con = n => dich[n] - nang[n], cho = (n, c) => { out[c.ma] = n; nang[n] += c.kl; };
-  const nhieu = L => L.reduce((a, n) => con(n) > con(a) + 1e-9 ? n : a);
-  const lay = (n, L, m) => { let s = 0; while (L.length && s + L[0].kl <= m + 1e-9) { s += L[0].kl; cho(n, L.shift()); } };   // lấy từ đầu khối tới khi đủ m
-  const khoi = []; free.slice().sort((a, b) => IDS.indexOf(a.khu) - IDS.indexOf(b.khu) || a.stt - b.stt).forEach(c => { const g = khoi.find(x => x.k === c.khu) || (khoi.push({ k: c.khu, L: [] }), khoi[khoi.length - 1]); g.L.push(c); });
-  // 1. người quen khu
-  khoi.forEach(g => {
-    const q = (uu[g.k] || []).filter(n => n in nang);
-    q.forEach((n, i) => {
-      if (!g.L.length) return; const s = g.L.reduce((a, c) => a + c.kl, 0);
-      if (g.L[0].ca) { const m = nhieu(q); if (con(m) >= g.L[0].kl / 2) cho(m, g.L.shift()); return; }
-      lay(n, g.L, Math.min(con(n) + 0.5, Math.ceil(s / (q.length - i)))); if (g.L.length && g.L.length <= 3 && con(n) > 0) lay(n, g.L, Infinity);
-    });
-  });
-  // 2. phần còn lại, khối nặng trước
-  const s = g => g.L.reduce((a, c) => a + c.kl, 0);
-  khoi.filter(g => g.L.length).sort((a, b) => s(b) - s(a)).forEach(g => {
-    while (g.L.length) { const n = nhieu(ten); if (g.L[0].ca || g.L.length <= 3) { lay(n, g.L, Infinity); continue; } const truoc = g.L.length; lay(n, g.L, con(n) + 0.5); if (g.L.length === truoc) cho(n, g.L.shift()); if (g.L.length && g.L.length <= 3) lay(n, g.L, Infinity); }
-  });
-  // 3. bạn nào còn trống thì nhận bớt của bạn đang nhiều việc nhất
-  for (const n of ten) {
-    if (nang[n]) continue;
-    const cua = m => free.filter(c => out[c.ma] === m), d = ten.filter(m => m !== n && cua(m).length > 1).sort((a, b) => nang[b] / w[b] - nang[a] / w[a])[0]; if (!d) continue;
-    const L = cua(d), nua = Math.max(1, Math.floor(L.length / 2)); L.slice(-nua).forEach(c => { nang[d] -= c.kl; cho(n, c); });
-  }
-  return out;
+  const nang = {}, giu = {}; ten.forEach(n => { nang[n] = 0; }); R.forEach(c => { if (!fr.has(c) && c.nv in nang) { nang[c.nv] += c.kl; giu[c.khu] = c.nv; } });
+  let khoi = []; free.slice().sort((a, b) => IDS.indexOf(a.khu) - IDS.indexOf(b.khu) || a.stt - b.stt).forEach(c => { const g = khoi.find(x => x.k === c.khu) || (khoi.push({ k: c.khu, L: [], s: 0 }), khoi[khoi.length - 1]); g.L.push(c); g.s += c.kl; });
+  khoi.sort((a, b) => b.s - a.s);
+  const cho = (n, g) => { g.n = n; nang[n] += g.s; }, chua = () => khoi.filter(g => !g.n), quen = g => (uu[g.k] || []).filter(n => n in nang), nhe = L => L.reduce((a, n) => nang[n] / w[n] < nang[a] / w[a] ? n : a);
+  khoi.forEach(g => { if (giu[g.k]) cho(giu[g.k], g); });
+  chua().forEach(g => { const n = quen(g).find(x => !nang[x]); if (n) cho(n, g); });
+  ten.filter(n => !nang[n]).sort((a, b) => w[b] - w[a]).forEach(n => { const L = chua(); if (L.length) cho(n, w[n] < 1 ? L[L.length - 1] : L[0]); });
+  const tb = (Object.values(nang).reduce((a, b) => a + b, 0) + chua().reduce((a, g) => a + g.s, 0)) / ten.length;
+  chua().forEach(g => { const q = quen(g).filter(n => nang[n] + g.s <= tb * w[n]); cho(q.length ? nhe(q) : nhe(ten), g); });
+  khoi.forEach(g => g.L.forEach(c => { out[c.ma] = g.n; })); return out;
 }
 
 export function tgRoutes(H) {
@@ -112,7 +94,7 @@ export function tgRoutes(H) {
     const T = await kvGet(env, 'tg_ton'), map = (await kvGet(env, 'tg_map')) || {}, theo = {}; (T ? T.sp : []).forEach(x => { const k = khuCua(x[2], x[1], map); (theo[k] = theo[k] || []).push(x); });
     const L = []; KHU.filter(k => khu.indexOf(k.id) >= 0).forEach(k => {
       const sp = k.ca ? [] : theo[k.id] || [];
-      if (sp.length) sp.forEach(x => L.push({ ma: x[0], khu: k.id, ten: x[1], kl: 1, ca: 0 })); else L.push({ ma: 'khu:' + k.id, khu: k.id, ten: k.ten, kl: T ? W_CA : 1, ca: 1 });
+      L.push({ ma: 'khu:' + k.id, khu: k.id, ten: sp.length ? sp.length + ' mã' : '', kl: sp.length || (T ? W_CA : 1), ca: 1 });   // 1 khu = 1 dòng, không liệt kê từng sản phẩm (anh chốt 30/12)
     });
     return L.map((x, i) => Object.assign(x, { stt: i + 1, nv: '', tick: 0, xong: 0 }));
   }
@@ -131,7 +113,7 @@ export function tgRoutes(H) {
     await bao(env, k, Object.keys(them).map(n => ({ n, title: 'Thay giá: bạn được thêm phần', body: tomTat(them[n]) + '. Hạn ' + gio(k.han) + '.' })), { moi: 1 });
   }
   /** "Tivi, loa thanh (24 mã), Các ụ đầu line" */
-  const tomTat = L => { const o = {}; L.forEach(c => { o[c.khu] = o[c.khu] || { n: 0, ca: 0 }; if (c.ca) o[c.khu].ca = 1; else o[c.khu].n++; }); return Object.keys(o).map(k => tenKhu(k) + (o[k].n ? ' (' + o[k].n + ' mã)' : '')).join('; '); };
+  const tomTat = L => L.map(c => tenKhu(c.khu) + (c.ten ? ' (' + c.ten + ')' : '')).join('; ');
   /** Ai đang tham gia (bỏ bạn đã nghỉ việc) */
   async function wOf(env, k) { const w = js(k.ng, {}), D = await doi(env), o = {}; Object.keys(w).forEach(n => { if (D.indexOf(n) >= 0) o[n] = w[n]; }); return o; }
   /** Chia free của đợt k rồi ghi, báo người được thêm */
@@ -164,8 +146,7 @@ export function tgRoutes(H) {
   const conLai = R => { const o = {}; R.forEach(c => { if (c.nv && !c.xong) (o[c.nv] = o[c.nv] || []).push(c); }); return o; };
   async function nhac(env, k, who, dau, tu) {
     const C = conLai(await rows(env, k.id)), L = Object.keys(C).filter(n => !who || who.indexOf(n) >= 0);
-    const chua = n => { const l = C[n].filter(c => c.ca || !c.tick); return l.length ? l : C[n]; };
-    await bao(env, k, L.map(n => ({ n, title: dau, body: 'Còn: ' + tomTat(chua(n)) + '. Hạn ' + gio(k.han) + '. Thay xong chụp ảnh báo trong app.' })), { tu, moi: !tu });
+    await bao(env, k, L.map(n => ({ n, title: dau, body: 'Còn: ' + tomTat(C[n]) + '. Hạn ' + gio(k.han) + '. Thay xong chụp ảnh báo trong app.' })), { tu, moi: !tu });
     return L;
   }
 
@@ -219,20 +200,13 @@ export function tgRoutes(H) {
       return out;
     },
     'GET /api/tg/dot': async (env, req, url) => { await session(env, req, 2); const k = await dotOf(env, url.searchParams.get('id')); return Object.assign(view(k, await rows(env, k.id), await all(env, 'SELECT * FROM tg_anh WHERE dot=? ORDER BY at', k.id)), { lich: {} }); },
-    /** NV: tick từng mã đã thay */
-    'POST /api/tg/tick': async (env, req) => {
-      const s = await session(env, req), b = await body(req), n = me(s), k = await dotOf(env, b.dot, true); if (!n || !k.mo) fail(400, 'Đợt này chưa giao cho bạn.');
-      const ma = [].concat(b.ma || []).map(String).slice(0, 500); await env.DB.prepare('UPDATE tg_sp SET tick=? WHERE dot=? AND nv=? AND xong=0 AND ca=0 AND ma IN (SELECT value FROM json_each(?))').bind(b.on ? now() : 0, k.id, n, JSON.stringify(ma)).run();
-      return { ok: true };
-    },
-    /** NV: báo xong phần của mình ở 1 khu: đủ tick, 3 ý xác nhận, ảnh */
+    /** NV: báo xong 1 khu: 3 ý xác nhận + ảnh */
     'POST /api/tg/xong': async (env, req) => {
       const s = await session(env, req), b = await body(req), n = me(s), k = await dotOf(env, b.dot, true); if (!n || !k.mo) fail(400, 'Đợt này chưa giao cho bạn.');
       const L = (await rows(env, k.id)).filter(c => c.nv === n && c.khu === String(b.khu) && !c.xong); if (!L.length) fail(400, 'Khu này không còn phần nào của bạn, tải lại trang.');
-      const sot = L.filter(c => !c.ca && !c.tick).length; if (sot) fail(400, 'Còn ' + sot + ' mã chưa thay.');
       if ((b.tc | 0) < TC) fail(400, 'Phải tick đủ ' + TC + ' ý xác nhận.');
       const files = [...new Set((Array.isArray(b.files) ? b.files : []).map(String).filter(f => /^[\w-]{10,}$/.test(f)))].slice(0, 10); if (!files.length) fail(400, 'Chụp ít nhất 1 ảnh khu đã thay giá.');
-      const at = now(), D = env.DB; await D.batch([D.prepare('UPDATE tg_sp SET xong=? WHERE dot=? AND nv=? AND khu=? AND xong=0 AND (ca=1 OR tick>0)').bind(at, k.id, n, L[0].khu), D.prepare('INSERT INTO tg_anh(dot,khu,nv,at,files) VALUES(?,?,?,?,?)').bind(k.id, L[0].khu, n, at, JSON.stringify(files))]);
+      const at = now(), D = env.DB; await D.batch([D.prepare('UPDATE tg_sp SET xong=? WHERE dot=? AND nv=? AND khu=? AND xong=0').bind(at, k.id, n, L[0].khu), D.prepare('INSERT INTO tg_anh(dot,khu,nv,at,files) VALUES(?,?,?,?,?)').bind(k.id, L[0].khu, n, at, JSON.stringify(files))]);
       const r = await one(env, 'SELECT COUNT(*) c, SUM(nv=?) m FROM tg_sp WHERE dot=? AND xong=0', n, k.id);
       if (!r.c) await toQL(env, { kind: 'tg', title: 'Thay giá ' + dm(k.ngay) + ' đã xong cả siêu thị', body: 'Bạn báo xong cuối: ' + n + '. Mở xem ảnh từng khu.', url: lamLuc });
       return { tre: at > k.han, con: r.m || 0 };
@@ -268,11 +242,11 @@ export function tgRoutes(H) {
       if (!k.mo) return { n: await chiaLai(env, k, R, con) };
       // đã giao: chỉ đụng phần CHƯA làm của bạn này, các bạn khác giữ nguyên phần đang có
       if (!w) return { n: await chiaLai(env, k, R, cua) };
-      if (w < cu) { const L = cua.filter(c => !c.tick), bot = L.slice(Math.ceil(L.length / 2)); return { n: bot.length ? await giaoKhac(env, k, R, bot, n) : 0 }; }
+      if (w < cu) { const bot = cua.slice(Math.ceil(cua.length / 2)); return { n: bot.length ? await giaoKhac(env, k, R, bot, n) : 0 }; }
       return { n: 0, lai: cu < w };
     },
-    /** Chia lại mọi phần chưa ai tick */
-    'POST /api/tg/lai': async (env, req) => { await session(env, req, 2); const b = await body(req), k = await dotOf(env, b.dot, true), R = await rows(env, k.id), f = R.filter(c => !c.xong && (!c.tick || !k.mo)); if (!f.length) fail(400, 'Không còn phần nào chưa làm.'); return { n: await chiaLai(env, k, R, f) }; },
+    /** Chia lại mọi khu chưa xong */
+    'POST /api/tg/lai': async (env, req) => { await session(env, req, 2); const b = await body(req), k = await dotOf(env, b.dot, true), R = await rows(env, k.id), f = R.filter(c => !c.xong); if (!f.length) fail(400, 'Không còn phần nào chưa làm.'); return { n: await chiaLai(env, k, R, f) }; },
     /** Chuyển phần chưa xong của `tu` ở 1 khu sang `den` */
     'POST /api/tg/doi': async (env, req) => {
       await session(env, req, 2); const b = await body(req), k = await dotOf(env, b.dot, true), tu = String(b.tu || ''), den = String(b.den || ''), R = await rows(env, k.id), L = R.filter(c => c.nv === tu && c.khu === String(b.khu) && !c.xong);
