@@ -14,7 +14,7 @@ export const KHU = [
   { id: 'mg', ten: 'Máy giặt 2 tầng: máy giặt, máy sấy, máy rửa chén', vs: /^MÁY GIẶT/i },
   { id: 'ml', ten: 'ML/MNN', vs: /^ML\/MNN/i },
   { id: 'mln', ten: 'MLN, Bục RO', vs: /^(MLN|BỤC RO)/i },
-  { id: 'vk', ten: 'Vách kính: quạt điều hoà, quạt đứng', vs: /VÁCH KÍNH/i },
+  { id: 'vk', ten: 'Vách kính: quạt điều hoà, quạt đứng, loa karaoke', vs: /VÁCH KÍNH/i },
   { id: 'l1', ten: 'Gia dụng 1: nồi cơm, nồi lẩu, áp suất, nồi chiên, bếp nướng, bếp điện đôi, hút mùi', vs: /^GIA DỤNG 1/i },
   { id: 'l2', ten: 'Gia dụng 2: bếp gas, bếp điện đơn, máy xay, máy ép, pha cà phê, bình siêu tốc, bình thuỷ điện', vs: /^GIA DỤNG 2/i },
   { id: 'l3', ten: 'Gia dụng 3: quạt, sưởi, đèn, lọc không khí, hút ẩm, hút bụi, bàn ủi, sấy tóc', vs: /^GIA DỤNG 3/i },
@@ -36,7 +36,7 @@ const LUAT = [
   ['l3', /quạt sạc|quạt treo|đèn sạc|đèn bàn|đèn pin|ổ cắm|vợt muỗi/],
   ['vk', /quạt điều h(òa|oà)|máy làm mát|quạt cây|quạt đứng|quạt hơi nước/], ['l3', /máy sấy tóc/], ['mg', /máy giặt|rửa chén|rửa bát|máy sấy(?! thực phẩm)|tủ chăm sóc quần áo/],
   ['tl', /tủ lạnh|tủ đông|tủ mát|tủ ướp|tủ rượu/], ['mln', /lọc nước|nước nóng lạnh|cây nước|cây nóng lạnh|lõi lọc/], ['ml', /máy lạnh|điều h(òa|oà)|nước nóng|bình nóng lạnh/],
-  ['tv', /tivi|ti vi|loa thanh|dàn máy|amply|dàn âm thanh/], ['l5', /lò vi sóng|lò nướng|loa kéo|karaoke/],
+  ['tv', /tivi|ti vi|loa thanh|dàn máy|amply|dàn âm thanh/], ['l5', /lò vi sóng|lò nướng|loa kéo/], ['vk', /karaoke/],
   ['pk', /phụ kiện|ốp lưng|ốp điện|bao da|dây cáp|cáp sạc|sạc|tai nghe|thẻ nhớ|miếng dán|chuột|bàn phím|usb|camera|giá đỡ|gậy chụp|balo|túi/],
   ['dh', /đồng hồ|vòng đeo|smartwatch|smartband/], ['tp', /điện thoại|smartphone|máy tính bảng|tablet|ipad|iphone/], ['lap', /laptop|macbook|máy in|màn hình|máy tính/], ['loa', /loa/],
   ['l1', /nồi cơm|nồi chiên|hút mùi|lẩu|áp suất|nồi điện|bếp nướng|bếp điện âm|bếp (điện |từ |điện từ )?đôi/], ['l2', /bếp|máy xay|máy ép|vắt cam|bình thu[ỷy]|bình th[ủu]y|siêu tốc|bình đun|pha cà phê|làm sữa|đánh trứng/],
@@ -47,6 +47,7 @@ const thap = s => chuan(s).toLowerCase();
 /** Khu của 1 sản phẩm: theo quản lý đã xếp nhóm hàng > theo tên nhóm hàng > theo tên sản phẩm. '' = chưa rõ, '-' = không cần thay giá */
 export function khuCua(nhom, ten, map) {
   const k = thap(nhom); if (k && map && map[k]) return map[k];
+  if (/karaoke/.test(k) && /loa kéo/.test(thap(ten))) return 'l5';   // cùng nhóm hàng: loa kéo ở Vách 2, loa karaoke ở Vách kính
   for (const s of [k, thap(ten)]) if (s) { const r = LUAT.find(x => x[1].test(s)); if (r) return r[0]; }
   return '';
 }
