@@ -44,6 +44,11 @@ dat('2026-12-24T21:35'); await hoi('báo cáo cuối ngày', 'chưa có số cu�
 /* từng bạn */
 await hoi('luỹ kế An', '[THẺ] LŨY KẾ THÁNG 12: An', '@tag'); await hoi('An vi phạm mấy lần rồi', /VI PHẠM · THÁNG 12/); await hoi('báo cáo An', 'LŨY KẾ THÁNG 12', 'VI PHẠM', 'HÔM NAY'); await hoi('An hôm nay sao rồi', 'HÔM NAY'); await hoi('còn vi phạm thì sao', 'VI PHẠM'); await hoi('luỹ kế Phúc', 'Phúc');
 await hoi('jobcard', /JOBCARD/); await hoi('ai chưa đăng ký phép', /phép|PHÉP/); await hoi('ai đang được kèm', /KÈM CẶP/); await hoi('menu', '[THẺ] Menu của bot');
+/* ai chưa nắm: thẻ + tag từng thông báo */
+for (const [id, n, t, c] of [[2, 2, 'Khuyến mãi Noel', ['Umau0', 'Umau1', 'Umau2', 'Umau3']], [90, 3, 'Thay giá tối 31/12', ['Umau2', 'Umau3']]]) db.prepare("INSERT OR REPLACE INTO line_tb(id,day,n,hm,chat,by,byid,text,need,due,kind,del,at) VALUES(?,'2026-12-24',?,'09:00','Cmau2','Anh','Uql',?,?,'2026-12-24 22:00','all','',1)").run(id, n, t, JSON.stringify(c));
+db.prepare('DELETE FROM line_dn WHERE tb=2').run(); db.prepare("INSERT INTO line_dn(tb,uid,day,hm,st) VALUES(2,'Umau0','2026-12-24','10:00','ok')").run();
+await hoi('ai chưa nắm', '[THẺ]', /Thông báo 2: @tag @tag @tag (chưa|không) nắm\nThông báo 3: @tag @tag (chưa|không) nắm$/); await hoi('thông báo 3', '[THẺ]', /Thông báo 3: @tag @tag (chưa|không) nắm$/);
+db.prepare("INSERT INTO line_dn(tb,uid,day,hm,st) VALUES(90,'Umau2','2026-12-24','10:00','ok'),(90,'Umau3','2026-12-24','10:00','ok')").run(); await hoi('thông báo 3', /^(?![\s\S]*Thông báo 3:)/);
 /* dạy riêng */
 await hoi('nhớ nhé, báo cáo thì gửi thẻ', /nhớ/); await hoi('báo cáo cuối ngày', /^(?![\s\S]*HÌNH)[\s\S]*THẺ/); ok('người khác không bị ảnh hưởng', await noi('báo cáo cuối ngày', 'Utc'), 'HÌNH cn24');
 await hoi('em nhớ gì về anh', 'gửi thẻ'); await hoi('nhớ nhé, báo cáo thì gửi hình', /nhớ/); await hoi('nhớ nhé, báo cáo cuối ngày thì gửi kèm ngành hàng', /nhớ/); await hoi('báo cáo cuối ngày', 'HÌNH cn24', /THẺ|ngành/i);

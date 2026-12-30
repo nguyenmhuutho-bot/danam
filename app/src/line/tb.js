@@ -92,12 +92,18 @@ function statusCard(X, t, S) {
   return the({ t: 'THÔNG BÁO #' + t.n, big: S.total ? (du ? 'Đủ ' + done + ' bạn' : done + '/' + S.total + ' đã nắm') : 'Chưa có ai nắm', sub: 'Hạn ' + dueOf(t) + ' · ' + t.by + ' đăng ' + t.hm, xanh: du, mood: !S.total ? '' : du ? 'tim' : S.past ? 'gian' : 'lo', note: short(t.text, 160), rows, trong: CHUA_AI }, X);
 }
 const list = async (env, w, ...a) => (await all(env, "SELECT * FROM line_tb WHERE del='' AND " + w + ' ORDER BY day,n', ...a)).map(tbRow);
+/** Thẻ + tag luôn bạn chưa nắm ngay dưới, mỗi thông báo 1 dòng: "Thông báo 1: @A @B chưa nắm" */
+function traTag(X, the1, L, SS) {
+  const map = {}, ten = u => { let t = X.who(u); while (map[t] && map[t] !== u) t += ' '; map[t] = u; return nm(t); };   // tag theo uid: bạn chưa ghép tên vẫn tag được, trùng tên không tag nhầm
+  const D = L.map((t, i) => SS[i].no.length ? 'Thông báo ' + t.n + ': ' + SS[i].no.map(ten).join(' ') + (SS[i].past ? ' không nắm' : ' chưa nắm') : '').filter(Boolean);
+  return D.length && !X.kotag && !X.rieng ? X.tag(D.join('\n'), [the1], map) : X.reply([the1]);
+}
 /** thông báo 1 · thông báo 2 hôm qua */
 export async function one(X, n, rest) {
   const d = findDay(rest || '', X.now.date), date = d ? d.date : X.now.date;
   const t = (await list(X.env, 'day=? AND chat=? AND n=?', date, X.chat, n))[0];
   if (!t) return d || (await list(X.env, 'day=? AND chat=?', date, X.chat)).length ? X.say('🔎 Không có thông báo #' + n + ' ngày ' + dm(date) + '.') : X.say('Hôm nay nhóm này chưa có thông báo nào.');
-  return X.reply([statusCard(X, t, (await status(X, [t]))[0])]);
+  const SS = await status(X, [t]); return traTag(X, statusCard(X, t, SS[0]), [t], SS);
 }
 /** args: '' hôm nay · 3/12 · thang [11] */
 export async function danam(X, args) {
@@ -106,7 +112,7 @@ export async function danam(X, args) {
   if (!L.length) return X.say('Ngày ' + dm(date) + ' nhóm này chưa có thông báo nào.');
   const SS = await status(X, L), dn = S => S.ok.length + S.late.length, thieu = SS.filter(S => S.no.length), nguoiChua = new Set(thieu.flatMap(S => S.no)).size, coAi = SS.some(S => S.total), du = coAi && !thieu.length;
   const rows = L.map((t, i) => { const S = SS[i], d1 = dn(S); return { n: short(t.text.split('\n')[0], 40), i: String(t.n), v: S.total ? d1 + '/' + S.total : '', c: !S.total ? 'm' : d1 === S.total ? 'x' : S.past ? 'd' : 'v', p: S.total ? d1 * 100 / S.total : null, s: S.no.length ? (S.past ? 'Không nắm: ' : 'Chưa: ') + S.no.map(X.who).join(', ') : S.total ? 'Mọi người đã nắm' : 'Chưa có ai nắm · hạn ' + dueOf(t) }; });
-  return X.reply([the({ t: 'THÔNG BÁO ' + dm(date), big: thieu.length ? nguoiChua + ' bạn chưa nắm' : du ? 'Đã nắm hết' : L.length + ' thông báo', sub: X.chatName() + ' · lúc ' + X.now.hm, xanh: du, mood: thieu.some(S => S.past) ? 'gian' : thieu.length ? 'lo' : du ? 'tim' : '', note: coAi ? '' : CHUA_AI, rows, dv: 'thông báo', more: L.length > 14 ? '' : 'Xem từng bạn: tag bot ghi "thông báo ' + L[0].n + '"' }, X)]);
+  return traTag(X, the({ t: 'THÔNG BÁO ' + dm(date), big: thieu.length ? nguoiChua + ' bạn chưa nắm' : du ? 'Đã nắm hết' : L.length + ' thông báo', sub: X.chatName() + ' · lúc ' + X.now.hm, xanh: du, mood: thieu.some(S => S.past) ? 'gian' : thieu.length ? 'lo' : du ? 'tim' : '', note: coAi ? '' : CHUA_AI, rows, dv: 'thông báo', more: L.length > 14 ? '' : 'Xem từng bạn: tag bot ghi "thông báo ' + L[0].n + '"' }, X), L, SS);
 }
 async function monthCard(X, ym) {
   const L = await list(X.env, 'due>=? AND due<=? AND chat=?', ym + '-01', ym + '-31 99', X.chat), SS = await status(X, L), P = {};

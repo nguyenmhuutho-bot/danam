@@ -29,8 +29,8 @@ export function gan1(X) {
   X.quyen = X.staff.indexOf(X.me.staff) < 0 ? X.me.staff && X.qlTen.indexOf(X.me.staff) >= 0 ? X.me.staff : '' : '';
   X.goi = (k, o) => X.H.goi(X.env, k, o); X.rieng = X.chat === X.uid;
   X.mem = async () => X._mem || (X._mem = new Set(((await X.env.DB.prepare('SELECT uid FROM line_mem WHERE chat=? AND inn=1').bind(X.chat).all()).results || []).map(r => r.uid)));
-  X.tag = async (t, truoc) => {
-    const map = X.kotag || X.rieng ? {} : X.map, T = []; let cur = String(t), n = 0;
+  X.tag = async (t, truoc, rieng) => {
+    const map = X.kotag || X.rieng ? {} : rieng || X.map, T = []; let cur = String(t), n = 0;
     // LINE tối đa 20 tag / tin: tên thứ 21 trở đi sang tin sau
     const P = cur.split(/(\u0001[^\u0001\u0002]*\u0002)/); cur = ''; P.forEach(p => { if (p[0] === '\u0001' && ++n > TAG_MAX) { T.push(cur); cur = ''; n = 1; } cur += p; }); T.push(cur);
     const mem = Object.keys(map).length && t.indexOf('\u0001') >= 0 ? await X.mem() : null; return X.reply((truoc || []).concat(T.slice(0, 3).map((x, i) => { const dau = !i && !(truoc || []).length; return textMsg((X.test && !X.chiXem && dau ? '[Thử] ' : '') + (dau && X.noiQL ? lePhep(x, X.a, X.staff, X.loi, 1) : x), map, mem); })));
