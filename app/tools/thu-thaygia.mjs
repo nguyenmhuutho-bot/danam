@@ -25,8 +25,8 @@ const nv = n => { AI = { role: 'staff', name: n, level: 0 }; }, ad = () => { AI 
 const sp = () => db.prepare('SELECT * FROM tg_sp ORDER BY stt').all(), tai = () => { const o = {}; sp().forEach(c => { o[c.nv] = (o[c.nv] || 0) + c.kl; }); return o; };
 
 /* xếp khu theo tên nhóm */
-la('nhóm → khu', ['Tivi', 'Tủ lạnh', 'Máy giặt', 'Máy sấy tóc', 'Quạt điều hòa', 'Máy lạnh', 'Máy nước nóng', 'Máy lọc nước', 'Nồi cơm điện', 'Bếp từ', 'Máy lọc không khí', 'Lò vi sóng', 'Chảo chống dính', 'Ốp lưng điện thoại', 'Điện thoại', 'Đồng hồ thông minh', 'Laptop', 'Loa bluetooth', 'Loa kéo', 'Quạt đứng', 'Hàng lạ'].map(x => khuCua(x, '', {})), ['tv', 'tl', 'mg', 'l3', 'vk', 'ml', 'ml', 'mln', 'l1', 'l2', 'l3', 'l5', 'l4', 'pk', 'tp', 'dh', 'lap', 'loa', 'tv', 'vk', '']);
-la('nhóm hàng thật của 1896', ['Máy nước nóng lạnh', 'Smartband', 'Đèn bàn/Đèn Sạc/Đèn bắt muỗi', 'Quạt sạc điện/Năng lượng mặt trời', 'Chăm sóc sức khỏe/làm đẹp', 'Khuyến mãi Điện Tử', 'Sạc/ Adapter', 'Bình thủy điện'].map(x => khuCua(x, 'Máy ép tóc', {})), ['mln', 'dh', 'l3', 'l3', 'l3', '-', 'pk', 'l2']);
+la('nhóm → khu', ['Tivi', 'Tủ lạnh', 'Máy giặt', 'Máy sấy tóc', 'Quạt điều hòa', 'Máy lạnh', 'Máy nước nóng', 'Máy lọc nước', 'Nồi cơm điện', 'Bếp từ', 'Máy lọc không khí', 'Lò vi sóng', 'Chảo chống dính', 'Ốp lưng điện thoại', 'Điện thoại', 'Đồng hồ thông minh', 'Laptop', 'Loa bluetooth', 'Loa kéo', 'Quạt đứng', 'Hàng lạ'].map(x => khuCua(x, '', {})), ['tv', 'tl', 'mg', 'l3', 'vk', 'ml', 'ml', 'mln', 'l1', 'l2', 'l3', 'l5', 'l4', 'pk', 'tp', 'dh', 'lap', 'loa', 'l5', 'vk', '']);
+la('nhóm hàng thật của 1896', ['Máy nước nóng lạnh', 'Smartband', 'Đèn bàn/Đèn Sạc/Đèn bắt muỗi', 'Quạt sạc điện/Năng lượng mặt trời', 'Chăm sóc sức khỏe/làm đẹp', 'Khuyến mãi Điện Tử', 'Sạc/ Adapter', 'Bình thủy điện', 'Bếp điện âm', 'Bếp gas đôi', 'Bếp điện đơn', 'Áp suất/lẩu/chiên/nướng', 'Loa Karaoke', 'Nồi', 'Xay ép/Khác'].map(x => khuCua(x, 'Máy ép tóc', {})), ['mln', 'dh', 'l3', 'l3', 'l3', '-', 'pk', 'l2', 'l1', 'l2', 'l2', 'l1', 'l5', 'l4', 'l2']);
 la('quản lý xếp tay thắng', khuCua('Hàng lạ', 'Tivi X', { 'hàng lạ': '-' }), '-'); la('không có nhóm thì theo tên', khuCua('', 'Tủ lạnh Aqua 200L', {}), 'tl');
 
 /* cron chiều 30/12: tự soạn đợt 31/12, chưa báo nhân viên */
@@ -36,7 +36,7 @@ la('báo QL 1 lần', [QL.length, QL[0][0]], [1, 'ql']); la('nhân viên chưa c
 await R._cron(env); la('không soạn 2 lần', db.prepare('SELECT COUNT(*) n FROM tg_dot').get().n, 1);
 la('chưa có file: đủ 19 khu', sp().length, KHU.length); la('bạn OFF và quản lý không có phần', [tai()['Phúc'], tai()['Sếp'], tai()['']], [undefined, undefined, undefined]);
 la('9 bạn đi làm đều có phần', Object.keys(tai()).length, 9); la('chia đều 2-3 khu', Object.values(tai()).every(n => n >= 2 && n <= 3), true);
-la('quen khu nhận khu', ['tv', 'tl', 'mln', 'loa', 'l1', 'l4', 'dh'].map(x => sp().find(c => c.khu === x).nv), ['An', 'Bình', 'Mai', 'Chi', 'Dũng', 'Giang', 'Khoa']);
+la('quen khu nhận khu', ['tv', 'tl', 'mln', 'loa', 'l1', 'l5', 'dh'].map(x => sp().find(c => c.khu === x).nv), ['An', 'Bình', 'Mai', 'Chi', 'Dũng', 'Giang', 'Khoa']);
 nv('An'); la('nhân viên chưa thấy nháp', [(await goi('GET /api/tg')).dot.length, await R._mini(env, AI)], [0, null]); await hu('NV không giao được', () => goi('POST /api/tg/giao', { dot: k.id }), /quyền/); ad();
 
 /* bạn bận */
@@ -51,7 +51,7 @@ const t = await goi('POST /api/tg/ton', { sp: F, f: 'ton.xlsx' }); la('truy vấ
 let L = tai(), tong = Object.values(L).reduce((a, b) => a + b, 0); la('tải đều ±15%', Object.values(L).every(x => Math.abs(x - tong / 9) <= tong / 9 * .15 + 10), true); if (sai) console.log(L);
 la('60 tivi chia người, An vẫn có', sp().some(c => c.khu === 'tv' && c.nv === 'An'), true);
 la('nhóm chưa rõ', (await goi('GET /api/tg')).ton.dem[''], 15);
-await goi('POST /api/tg/map', { map: { 'Kỳ lạ': 'l5' } }); la('xếp tay vào Line 5', sp().filter(c => c.khu === 'l5').length, 15);
+await goi('POST /api/tg/map', { map: { 'Kỳ lạ': 'l5' } }); la('xếp tay vào Vách 2', sp().filter(c => c.khu === 'l5').length, 15);
 await goi('POST /api/tg/ng', { dot: k.id, n: 'Lan', w: .5 }); L = tai(); la('bận một phần: khoảng nửa phần', L.Lan < L.Minh * .75, true);
 
 /* giao */
