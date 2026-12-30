@@ -9,9 +9,9 @@ const MAX_SP = 4000;
 const TC = 3;           // 3 ý phải tick khi báo xong (chữ ở public/thaygia.js)
 /** Khu thay giá theo sheet THAY GIÁ. vs = tên khu trên sơ đồ vệ sinh (để biết ai quen khu nào), ca = khu luôn tính cả khu */
 export const KHU = [
-  { id: 'tv', ten: 'Tivi/Audio', vs: /^TIVI/i },
+  { id: 'tv', ten: 'Tivi/Audio: tivi, loa thanh, dàn máy', vs: /^TIVI/i },
   { id: 'tl', ten: 'Tủ lạnh 1, 2', vs: /^TỦ LẠNH/i },
-  { id: 'mg', ten: 'Máy giặt 2 tầng', vs: /^MÁY GIẶT/i },
+  { id: 'mg', ten: 'Máy giặt 2 tầng: máy giặt, máy sấy, máy rửa chén', vs: /^MÁY GIẶT/i },
   { id: 'ml', ten: 'ML/MNN', vs: /^ML\/MNN/i },
   { id: 'mln', ten: 'MLN, Bục RO', vs: /^(MLN|BỤC RO)/i },
   { id: 'vk', ten: 'Vách kính: quạt điều hoà, quạt đứng', vs: /VÁCH KÍNH/i },
@@ -19,23 +19,24 @@ export const KHU = [
   { id: 'l2', ten: 'Gia dụng 2: bếp gas, bếp điện đơn, máy xay, máy ép, pha cà phê, bình siêu tốc, bình thuỷ điện', vs: /^GIA DỤNG 2/i },
   { id: 'l3', ten: 'Gia dụng 3: quạt, sưởi, đèn, lọc không khí, hút ẩm, hút bụi, bàn ủi, sấy tóc', vs: /^GIA DỤNG 3/i },
   { id: 'l5', ten: 'Gia dụng vách 2: lò vi sóng, lò nướng, loa kéo', vs: /^GIA DỤNG VÁCH 2/i },
-  { id: 'l4', ten: 'Gia dụng vách 3: chảo, nồi, bộ nồi, bình giữ nhiệt, dụng cụ nhà bếp', vs: /^GIA DỤNG VÁCH 3/i },
+  { id: 'l4', ten: 'Gia dụng vách 3: chảo, nồi, bộ nồi, bình giữ nhiệt, dụng cụ nhà bếp, bộ lau nhà', vs: /^GIA DỤNG VÁCH 3/i },
   { id: 'tp', ten: 'Tủ phone', vs: /^TỦ PHONE/i },
   { id: 'btn', ten: 'BTN: bàn trải nghiệm', vs: /^BTN/i, ca: 1 },
   { id: 'pk', ten: 'Phụ kiện 1, 2', vs: /^PHỤ KIỆN/i },
   { id: 'dh', ten: 'Đồng hồ 1, 2', vs: /^ĐỒNG HỒ/i },
   { id: 'loa', ten: 'Loa', vs: /^LOA$/i },
-  { id: 'lap', ten: 'PK/Laptop/ĐSD 2 mặt', vs: /LAPTOP/i },
+  { id: 'lap', ten: 'PK/Laptop/ĐSD 2 mặt: laptop, gia dụng ĐSD và bỏ mẫu, cạo râu, cân, loa bluetooth, loa vi tính', vs: /LAPTOP/i },
   { id: 'dl', ten: 'Đầu line', vs: /^ĐẦU LINE/i, ca: 1 },
   { id: 'ps', ten: 'Trần nhà, sàn nhà: NO POSM, QR, banner, POSM ô kính', vs: /^TRẦN NHÀ/i, ca: 1 }
 ];
 const IDS = KHU.map(k => k.id), tenKhu = id => (KHU.find(k => k.id === id) || {}).ten || id;
 /** Nhóm hàng → khu. Xét từ trên xuống, dòng khớp đầu tiên thắng (nên thứ tự có ý nghĩa) */
 const LUAT = [
-  ['-', /^khuyến mãi/], ['l3', /quạt sạc|quạt treo|đèn sạc|đèn bàn|đèn pin|chăm sóc sức khỏe|vệ sinh nhà cửa|ổ cắm|vợt muỗi/],
-  ['vk', /quạt điều h(òa|oà)|máy làm mát|quạt cây|quạt đứng|quạt hơi nước/], ['l3', /máy sấy tóc/], ['mg', /máy giặt|máy sấy(?! thực phẩm)|tủ chăm sóc quần áo/],
+  ['-', /^khuyến mãi/], ['lap', /^gia dụng (đsd|bỏ mẫu)|chăm sóc sức khỏe|cạo râu|cân điện tử|cân sức khỏe|loa di động|loa bluetooth|loa vi tính/], ['l4', /vệ sinh nhà cửa|lau nhà/],
+  ['l3', /quạt sạc|quạt treo|đèn sạc|đèn bàn|đèn pin|ổ cắm|vợt muỗi/],
+  ['vk', /quạt điều h(òa|oà)|máy làm mát|quạt cây|quạt đứng|quạt hơi nước/], ['l3', /máy sấy tóc/], ['mg', /máy giặt|rửa chén|rửa bát|máy sấy(?! thực phẩm)|tủ chăm sóc quần áo/],
   ['tl', /tủ lạnh|tủ đông|tủ mát|tủ ướp|tủ rượu/], ['mln', /lọc nước|nước nóng lạnh|cây nước|cây nóng lạnh|lõi lọc/], ['ml', /máy lạnh|điều h(òa|oà)|nước nóng|bình nóng lạnh/],
-  ['tv', /tivi|ti vi|loa thanh|amply|dàn âm thanh/], ['l5', /lò vi sóng|lò nướng|loa kéo|karaoke/],
+  ['tv', /tivi|ti vi|loa thanh|dàn máy|amply|dàn âm thanh/], ['l5', /lò vi sóng|lò nướng|loa kéo|karaoke/],
   ['pk', /phụ kiện|ốp lưng|ốp điện|bao da|dây cáp|cáp sạc|sạc|tai nghe|thẻ nhớ|miếng dán|chuột|bàn phím|usb|camera|giá đỡ|gậy chụp|balo|túi/],
   ['dh', /đồng hồ|vòng đeo|smartwatch|smartband/], ['tp', /điện thoại|smartphone|máy tính bảng|tablet|ipad|iphone/], ['lap', /laptop|macbook|máy in|màn hình|máy tính/], ['loa', /loa/],
   ['l1', /nồi cơm|nồi chiên|hút mùi|lẩu|áp suất|nồi điện|bếp nướng|bếp điện âm|bếp (điện |từ |điện từ )?đôi/], ['l2', /bếp|máy xay|máy ép|vắt cam|bình thu[ỷy]|bình th[ủu]y|siêu tốc|bình đun|pha cà phê|làm sữa|đánh trứng/],
