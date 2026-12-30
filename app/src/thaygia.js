@@ -25,8 +25,7 @@ export const KHU = [
   { id: 'pk', ten: 'Phụ kiện 1, 2', vs: /^PHỤ KIỆN/i },
   { id: 'dh', ten: 'Đồng hồ 1, 2', vs: /^ĐỒNG HỒ/i },
   { id: 'lap', ten: 'PK/Laptop/ĐSD 2 mặt: laptop, gia dụng ĐSD và bỏ mẫu, cạo râu, cân, loa bluetooth, loa vi tính', vs: /LAPTOP/i },
-  { id: 'dl', ten: 'Đầu line', vs: /^ĐẦU LINE/i, ca: 1 },
-  { id: 'ps', ten: 'Trần nhà, sàn nhà: NO POSM, QR, banner, POSM ô kính', vs: /^TRẦN NHÀ/i, ca: 1 }
+  { id: 'dl', ten: 'Đầu line', vs: /^ĐẦU LINE/i, ca: 1 }
 ];
 const IDS = KHU.map(k => k.id), tenKhu = id => (KHU.find(k => k.id === id) || {}).ten || id;
 /** Nhóm hàng → khu. Xét từ trên xuống, dòng khớp đầu tiên thắng (nên thứ tự có ý nghĩa) */
