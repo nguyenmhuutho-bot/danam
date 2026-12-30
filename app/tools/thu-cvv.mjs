@@ -20,7 +20,8 @@ const W = {
 };
 let GHI = [], LEN = [], khoaGhi = 0; const so = c => c.split('').reduce((a, x) => a * 26 + x.charCodeAt(0) - 64, 0) - 1, FILES = { [F5]: [['muc1', 'Phướn', 1], ['muc2', 'MXH', 1], ['muc3', 'Rạp', 1]], muc1: [['a1', 'x.jpg']], muc2: [['ngay', '30/12', 1]], ngay: [], thumucanh_chung_000001: [['k1', '205 - khác', 1], ['k2', '1896_mình', 1]] };
 globalThis.fetch = async (u, o = {}) => {
-  u = decodeURIComponent(String(u)); const J = x => new Response(JSON.stringify(x)), id = [S1, S2, S3, X4, F5, S6].find(x => u.includes('/' + x)), w = W[id];
+  u = decodeURIComponent(String(u)); const fm = /[?&]fields=([^&]*)/.exec(u); if (fm && fm[1].split('(').length !== fm[1].split(')').length) return new Response('Invalid field selection', { status: 400 });   // 30/12: thừa 1 ngoặc, Google từ chối cả bảng
+  const J = x => new Response(JSON.stringify(x)), id = [S1, S2, S3, X4, F5, S6].find(x => u.includes('/' + x)), w = W[id];
   if (u.includes('/upload/drive')) { LEN.push(/"parents":\["([^"]+)/.exec(new TextDecoder().decode(o.body))[1]); return J({ id: 'moi' }); }
   if (u.includes('/drive/v3/files?')) { const L = [...u.matchAll(/'([^']+)' in parents/g)].flatMap(m => (FILES[m[1]] || []).map(x => ({ id: x[0], name: x[1], mimeType: x[2] ? 'application/vnd.google-apps.folder' : 'image/jpeg', parents: [m[1]], webViewLink: 'https://d/' + x[0] }))), n = /name='([^']+)'/.exec(u); return J({ files: n ? L.filter(x => x.name === n[1]) : L }); }
   if (u.includes('/drive/v3/files/')) return J({ name: id === F5 ? '1896 - TẾT' : 'tên', mimeType: id === X4 ? 'xlsx' : 'application/vnd.google-apps.spreadsheet', modifiedTime: 'm' + (w ? w.mt : 1), capabilities: { canEdit: true, canAddChildren: true } });

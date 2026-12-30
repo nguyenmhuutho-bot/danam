@@ -126,7 +126,7 @@ export function cvvRoutes(H) {
   /** Chi tiết các dòng của mình: chữ, công thức, ô chọn, ô bị khoá với tài khoản của app */
   async function chiTiet(G, id, t, D) {
     const rs = [...new Set(D.flatMap(d => [d.h, d.r]))].sort((a, b) => a - b), q = rs.map(r => 'ranges=' + encodeURIComponent(ten(t.title) + '!A' + (r + 1) + ':AC' + (r + 1))).join('&');
-    const j = await gj(G, SH + id + '?' + q + '&fields=' + encodeURIComponent('sheets(protectedRanges(range,requestingUserCanEdit,warningOnly),data(startRow,rowData(values(formattedValue,userEnteredValue,hyperlink,dataValidation(condition(type,values(userEnteredValue))))))))')), s = (j.sheets || [])[0] || {}, O = {};
+    const j = await gj(G, SH + id + '?' + q + '&fields=' + encodeURIComponent('sheets(protectedRanges(range,requestingUserCanEdit,warningOnly),data(startRow,rowData(values(formattedValue,userEnteredValue,hyperlink,dataValidation(condition(type,values(userEnteredValue)))))))')), s = (j.sheets || [])[0] || {}, O = {};
     (s.data || []).forEach(d => { O[d.startRow || 0] = (((d.rowData || [])[0] || {}).values) || []; });
     const kh = (s.protectedRanges || []).filter(p => !p.requestingUserCanEdit && !p.warningOnly).map(p => p.range || {}), biKhoa = (r, c) => kh.some(p => r >= (p.startRowIndex || 0) && r < (p.endRowIndex == null ? 1e9 : p.endRowIndex) && c >= (p.startColumnIndex || 0) && c < (p.endColumnIndex == null ? 1e9 : p.endColumnIndex));
     return D.map(d => {
@@ -153,12 +153,13 @@ export function cvvRoutes(H) {
     }
     return o;
   }
-  const lietKe = async (G, ids) => ids.length ? (await gj(G, DR + '?pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true&fields=' + encodeURIComponent('files(id,name,mimeType,parents,webViewLink,modifiedTime)') + '&q=' + encodeURIComponent('trashed=false and (' + ids.map(i => "'" + i + "' in parents").join(' or ') + ')'))).files || [] : [];
+  /** Hỏi từng thư mục 1: hỏi gộp nhiều thư mục bằng "or" thì Google trả thiếu file (30/12: Standee có ảnh mà đếm 0) */
+  const lietKe = async (G, ids) => { const R = []; for (let i = 0; i < ids.length; i += 5) R.push(...await Promise.all(ids.slice(i, i + 5).map(async id => (await gj(G, DR + '?pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true&fields=' + encodeURIComponent('files(id,name,mimeType,parents,webViewLink,modifiedTime)') + '&q=' + encodeURIComponent("trashed=false and '" + id + "' in parents"))).files || []))); return R.flat(); };
   /** Thư mục: mỗi mục con có mấy file (đếm thêm 2 tầng trong) */
   async function docFolder(G, id, m) {
-    const A = (await lietKe(G, [id])).sort((a, b) => a.name.localeCompare(b.name, 'vi', { numeric: true })), con = A.filter(x => x.mimeType === FD).slice(0, 30), B = await lietKe(G, con.map(x => x.id)), chau = B.filter(x => x.mimeType === FD).slice(0, 40), E = await lietKe(G, chau.map(x => x.id));
+    const A = (await lietKe(G, [id])).sort((a, b) => a.name.localeCompare(b.name, 'vi', { numeric: true })), con = A.filter(x => x.mimeType === FD).slice(0, 14), B = await lietKe(G, con.map(x => x.id)), chau = B.filter(x => x.mimeType === FD).slice(0, 14), E = await lietKe(G, chau.map(x => x.id));
     const cua = f => (f.parents || [])[0];
-    return { F: { n: mot(m.name, 120), minh: m.name.indexOf(MA) >= 0 ? 1 : 0, ds: con.map(x => { const b = B.filter(f => cua(f) === x.id), n = b.filter(f => f.mimeType === FD), e = n.flatMap(k => E.filter(f => cua(f) === k.id && f.mimeType !== FD)); return { id: x.id, n: mot(x.name, 120), u: x.webViewLink, so: b.length - n.length + e.length, ngay: n.some(k => /^\d{1,2}[\/.\-]\d{1,2}/.test(k.name)) ? 1 : 0, f: b.filter(f => f.mimeType !== FD).concat(e).slice(0, 12).map(f => ({ n: mot(f.name, 80), u: f.webViewLink })) }; }), f: A.filter(x => x.mimeType !== FD).slice(0, 30).map(f => ({ n: mot(f.name, 80), u: f.webViewLink })) } };
+    return { goi: 1 + con.length + chau.length, F: { n: mot(m.name, 120), minh: m.name.indexOf(MA) >= 0 ? 1 : 0, ds: con.map(x => { const b = B.filter(f => cua(f) === x.id), n = b.filter(f => f.mimeType === FD), e = n.flatMap(k => E.filter(f => cua(f) === k.id && f.mimeType !== FD)); return { id: x.id, n: mot(x.name, 120), u: x.webViewLink, so: b.length - n.length + e.length, ngay: n.some(k => /^\d{1,2}[\/.\-]\d{1,2}/.test(k.name)) ? 1 : 0, f: b.filter(f => f.mimeType !== FD).concat(e).slice(0, 12).map(f => ({ n: mot(f.name, 80), u: f.webViewLink })) }; }), f: A.filter(x => x.mimeType !== FD).slice(0, 30).map(f => ({ n: mot(f.name, 80), u: f.webViewLink })) } };
   }
   const meta = (G, id) => gj(G, DR + '/' + id + '?supportsAllDrives=true&fields=name,mimeType,modifiedTime,capabilities(canEdit,canAddChildren)');
   /** Đọc link nào có thay đổi. ep = khoá link phải đọc lại. Mỗi lượt có mức gọi Google tối đa nên trả con = số link để lượt sau */
@@ -167,10 +168,10 @@ export function cvvRoutes(H) {
     const L = cfg.lk.slice().sort((a, b) => ((C.L[a.id] || {}).xem || 0) - ((C.L[b.id] || {}).xem || 0));
     Object.keys(C.L).forEach(k => { if (!cfg.lk.some(l => l.id === k)) delete C.L[k]; });
     for (const l of L) {
-      const x = C.L[l.id] || {}, s = idS(l.u), f = idF(l.u); if (goi > 26) { con++; continue; }
+      const x = C.L[l.id] || {}, s = idS(l.u), f = idF(l.u); if (goi > (f ? 16 : 26)) { con++; continue; }
       try {
         const m = await meta(G, s || f); goi++; x.sua = (m.capabilities || {})[s ? 'canEdit' : 'canAddChildren'] ? 1 : 0; x.ten = mot(m.name, 120); x.xem = t0;
-        if (f || ep === l.id || x.mt !== m.modifiedTime || x.v !== 1) { const r = f ? await docFolder(G, f, m) : await docSheet(G, s); goi += f ? 3 : 3 + (r.T || []).length; ['T', 'V', 'R', 'F'].forEach(k => delete x[k]); Object.assign(x, r, { mt: m.modifiedTime, at: t0, v: 1 }); }
+        if (f || ep === l.id || x.mt !== m.modifiedTime || x.v !== 2) { const r = f ? await docFolder(G, f, m) : await docSheet(G, s); goi += f ? r.goi : 3 + (r.T || []).length; delete r.goi; ['T', 'V', 'R', 'F'].forEach(k => delete x[k]); Object.assign(x, r, { mt: m.modifiedTime, at: t0, v: 2 }); }
         delete x.err;
       } catch (e) { x.err = loi(e); x.xem = t0; goi += 2; }
       C.L[l.id] = x;
