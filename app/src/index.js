@@ -18,6 +18,7 @@ import { phepRoutes } from './phep.js';
 import { vtbRoutes } from './vtb.js';
 import { cvvRoutes } from './cvvung.js';
 import { ttVungRoutes } from './ttvung.js';
+import { demTin } from './demtin.js';
 import { nhanSuRoutes } from './nhansu.js';
 import { pcRoutes } from './phancong.js';
 import { lichMwg } from './lichmwg.js';
@@ -214,12 +215,7 @@ function visibleSql(s) {
 /** Tin đã bấm xem (theo người, không theo máy): kv 'seen:<tên>' = [id,...] */
 const whoOf = s => s.role === 'admin' ? '@admin' : s.name;
 async function seenOf(env, s) { return (await kvGet(env, 'seen:' + whoOf(s))) || []; }
-async function unreadOf(env, s) {
-  const v = visibleSql(s);
-  const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM notifs WHERE id>? AND at>? AND ' + v.where + ' AND im IS NULL AND id NOT IN (SELECT nid FROM nstat WHERE who=? AND seen IS NOT NULL)')
-    .bind(s.read_id, now() - 30 * DAY, ...v.args, whoOf(s)).first();
-  return r ? r.n : 0;
-}
+async function unreadOf(env, s) { return (await demTin(env.DB, visibleSql(s), whoOf(s), s.read_id)).n; }
 
 /**
  * Gửi thông báo: lưu lịch sử + đẩy tới các máy được nhận.
@@ -450,6 +446,7 @@ const routes = {
   /** Tin chưa xem (chuông đầu trang) */
   'GET /api/unread': async (env, req) => {
     const s = await session(env, req), v = visibleSql(s);
+    if (!(await demTin(env.DB, v, whoOf(s), s.read_id)).m) return { items: [] };   // không có tin nào chưa xem thì khỏi dò bảng tin
     const rows = (await env.DB.prepare('SELECT id,at,kind,title,body,url FROM notifs WHERE id>? AND ' + v.where +
       ' AND at>? AND id NOT IN (SELECT nid FROM nstat WHERE who=? AND seen IS NOT NULL) ORDER BY id DESC LIMIT 50').bind(s.read_id, ...v.args, now() - 30 * DAY, whoOf(s)).all()).results || [];
     return { items: rows };
