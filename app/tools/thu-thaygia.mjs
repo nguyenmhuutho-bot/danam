@@ -36,7 +36,7 @@ la('báo QL 1 lần', [QL.length, QL[0][0]], [1, 'ql']); la('nhân viên chưa c
 await R._cron(env); la('không soạn 2 lần', db.prepare('SELECT COUNT(*) n FROM tg_dot').get().n, 1);
 la('chưa có file: đủ 19 khu', sp().length, KHU.length); la('bạn OFF và quản lý không có phần', [tai()['Phúc'], tai()['Sếp'], tai()['']], [undefined, undefined, undefined]);
 la('9 bạn đi làm đều có phần', Object.keys(tai()).length, 9); la('chia đều 2-3 khu', Object.values(tai()).every(n => n >= 2 && n <= 3), true);
-la('quen khu nhận khu', ['tv', 'tl', 'mln', 'loa', 'l1', 'l5', 'dh'].map(x => sp().find(c => c.khu === x).nv), ['An', 'Bình', 'Mai', 'Chi', 'Dũng', 'Giang', 'Khoa']);
+la('quen khu nhận khu', ['tv', 'tl', 'mln', 'vk', 'l1', 'l5', 'dh'].map(x => sp().find(c => c.khu === x).nv), ['An', 'Bình', 'Mai', 'Chi', 'Dũng', 'Giang', 'Khoa']);
 nv('An'); la('nhân viên chưa thấy nháp', [(await goi('GET /api/tg')).dot.length, await R._mini(env, AI)], [0, null]); await hu('NV không giao được', () => goi('POST /api/tg/giao', { dot: k.id }), /quyền/); ad();
 
 /* bạn bận */
