@@ -44,6 +44,7 @@ Các dòng ghi theo số bản và ngày. **Hai dòng trái nhau thì bản mớ
 | Thay giá | `thu-thaygia.mjs` |
 | Livestream PG | `thu-live.mjs` |
 | Kèm cặp / Jobcard / thôi nhắc | `thu-kem.mjs` / `thu-jobcard.mjs` / `thu-lap.mjs` |
+| Roadshow độc lập | `thu-rsd.mjs` |
 | CV Vùng / ảnh truyền thông gửi Vùng | `thu-cvv.mjs` / `thu-ttvung.mjs` |
 | Giao diện có trong hướng dẫn "?" | `app/tools/hd/kiem.sh`, xem `giao-dien.md` |
 

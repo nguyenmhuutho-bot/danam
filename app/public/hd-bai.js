@@ -130,6 +130,10 @@
 
   /* ================= Siêu thị ================= */
   const TR = 'iframe[src*="/toroi"]';
+  T('rsd', 'Chạy roadshow độc lập', 'Xem ngày chạy, gửi 2 ảnh', g4, ['nv', 'pg'], 'mega', 'orange', B(
+    mo('rsd', 'Roadshow'),
+    { o: '#dlTom', kh: TR, t: 'Đợt đang chạy', d: 'Mỗi buổi gửi 1 ảnh trước khi chạy và 1 ảnh Strava là xong.', cho: '#dlTom' },
+    { o: '#dlToi', kh: TR, t: 'Buổi của bạn', d: 'Ngày, giờ, khu chạy và các bạn đi cùng. Bấm vào buổi để xem vùng chạy và gửi ảnh.', cho: '#dlToi' }), { mt: 'Roadshow độc lập', tk: 'roadshow doc lap strava anh truoc khi chay' });
   T('tr', 'Phát tờ rơi, roadshow', 'Xem tuyến, chụp ảnh, ghi khách', g4, ['nv', 'pg'], 'map', 'green', B(
     mo('tr', 'Tờ rơi'),
     { o: '#nvSo', kh: TR, t: 'Số tháng này của bạn', d: 'Số tờ đã phát, số lần roadshow và phát chợ. Quản lý dựa vào đây để chia đều cho mọi người.', cho: '#nvSo' },
@@ -362,6 +366,12 @@
     { o: '#rsNgay', kh: TR, t: 'Ngày và giờ', d: 'Đổi ngày giờ thì app xem lại ai đang ngoài ca.', cho: '#rsNgay' },
     { o: '#rsTo', kh: TR, t: 'Số tờ phát chợ', d: 'App chia đều cho các bạn được chọn, sửa từng bạn được.' },
     { o: '#nh_ngoai', kh: TR, t: 'Ai đi', d: 'App chọn sẵn bạn ngoài ca và đi ít nhất. Bạn OFF nằm cuối, vẫn chọn được. Xong bấm Giao.', cho: '#nh_ngoai' }), { di: 'tr', mt: 'Tờ rơi', tk: 'vung chay ban kinh cho' });
+  T('qrsd', 'Xếp roadshow độc lập', 'App chia đều lượt theo lịch ca', g3, ql, 'mega', 'orange', B(
+    mq('rsd', 'Roadshow'),
+    { o: '#dlTom', kh: TR, t: 'Đợt đang chạy', d: 'Số ngày đã xong, số bạn mỗi ngày và giờ chạy. App ưu tiên buổi chiều, chiều thiếu người thì chuyển sang sáng.', cho: '#dlTom' },
+    { o: '#dlNgay .r^', kh: TR, t: 'Từng ngày', d: 'Ai chạy, khu nào, gửi ảnh tới đâu. Bấm vào để đổi giờ, đổi người, xoá ngày đó.', cho: '#dlNgay .r' },
+    { o: '#dlTab [data-v=ban]', kh: TR, t: 'Theo bạn', d: 'Xem mỗi bạn chạy mấy lượt, ngày nào.', b: 1 },
+    { o: '#dlBan', kh: TR, t: 'Chia đều', d: 'App chọn bạn ít lượt trước, không chọn bạn OFF hoặc làm siêu thị khác. Đổi ca, báo nghỉ thì app tự thay và báo các bạn.', cho: '#dlBan' }), { di: 'rsd', mt: 'Roadshow độc lập', tk: 'roadshow doc lap dot chia luot strava' });
   T('qgh', 'Gán đơn giao', 'Đơn tới giờ mà chưa có người giao', q5, ql, 'send', 'orange', B(
     mq('q_gh', 'Giao hàng'),
     { o: '[data-cq=o]^', t: 'Chọn đơn', d: 'Chạm từng đơn, hoặc bấm Chọn hết.', cho: '[data-cq=o]', b: 1 },

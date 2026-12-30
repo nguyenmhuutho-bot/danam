@@ -118,6 +118,7 @@ async function api(U) {
   await P(A, '/api/nsend', { title: 'Họp nhanh 8 giờ sáng mai', body: 'Mọi người có mặt đủ giúp nhé.', to: 'all' }); await P(A, '/api/nsend', { title: 'Chụp lại kệ trưng bày tivi', body: 'Gửi ảnh trước 20:00.', to: ['An', 'Bình'], due: '20:00', need_img: true });
   await P(A, '/api/gn', { name: 'An', loi: 'Tác phong', muc: 'nhac', note: 'Chưa đeo bảng tên', due: N(1) + ' 12:00', img: 1 });
   await P(A, '/api/ev/cfg', { name: 'Noel giá sốc', from: N(-4), to: N(7), tg: 3000, mt: 3300, wk: 140, td: 120, see: true });
+  await P(A, '/api/tr', { fn: 'appRsdTao', args: ['', { a: N(1), b: N(6), n: 3, chieu: '15:30', sang: '09:00', khu: [{ w: 'Khuê Mỹ', x: -60, y: -120, r: 500, lat: 16.033963, lon: 108.244325, roofs: 900 }, { w: 'Mỹ An', x: -306, y: 1251, r: 500, lat: 16.0464, lon: 108.242, roofs: 1100 }] }] });
   console.log('Đã nạp dữ liệu giả');
 }
 const [c, u] = process.argv.slice(2); c === 'api' ? await api(u) : sql();

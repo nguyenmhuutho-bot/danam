@@ -92,7 +92,7 @@ html[data-theme=dark] .vi5-cta{background:#F5C330;color:#0B1B3F}html[data-theme=
       Object.keys(t.sap).forEach(x => add({ k: 'tr' + x, t: n(t.sap[x]), s: 'Tuyến của bạn', ms: luc(x), ca: true, a, l: 'Mở tờ rơi' }));
       t.diem.forEach((x, i) => add({ k: 'td' + i, t: 'Phát tờ tại ' + x.n, s: 'Điểm phát tờ rơi', ms: luc(x.d, x.t), ca: !x.t, bd: !!x.t, a, l: 'Mở tờ rơi' }));
     }
-    (d.rs || []).forEach((x, i) => add({ k: 'rs' + i + x.date, t: 'Roadshow', s: 'Xem vùng chạy, gửi ảnh', ms: luc(x.date, x.time), ca: !x.time, bd: !!x.time, xong: x.done ? 'xong' : '', a: 'data-b4="rs"', l: 'Mở roadshow' }));
+    (d.rs || []).forEach((x, i) => add({ k: 'rs' + i + x.date, t: 'Roadshow', s: x.dl ? 'Ảnh trước khi chạy, ảnh Strava' : 'Xem vùng chạy, gửi ảnh', ms: luc(x.date, x.time), ca: !x.time, bd: !!x.time, xong: x.done ? 'xong' : '', a: 'data-b4="' + (x.dl ? 'rsd' : 'rs') + '"', l: 'Mở roadshow' }));
     const N = x => ngay(x.ms) <= nay || x.tre, D = L.filter(x => !x.xong), f = (a, b) => sx(a) - sx(b), sx = x => x.ca && ngay(x.ms) === nay ? luc(nay, '20:00') : x.ms;   // việc với khách, tờ rơi (cả ngày) xếp trước việc cuối ca
     const o = { tre: D.filter(x => x.tre).sort(f), nay: D.filter(x => !x.tre && N(x)).sort(f), sap: D.filter(x => !N(x) && x.ms < now + 7 * NGAY).sort(f), xong: L.filter(x => x.xong).sort((a, b) => String(b.xong).localeCompare(String(a.xong))), off, mo: !!(S5 && S5.mo), tai: !(window.B4 && B4.data && B4.data()) };
     o.d = o.xong.length; o.n = o.d + o.tre.length + o.nay.length; o.dau = o.tre[0] || o.nay.find(x => !x.cho) || o.nay[0] || null; return o;

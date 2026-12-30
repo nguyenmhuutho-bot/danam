@@ -7,6 +7,7 @@ import * as google from './google.js';
 import { addDays_ } from './gas/core.js';
 import { rosterRange, rosterDay } from './roster.js';
 import { appNameOf } from './lich.js';
+import { xepRsd } from './rsd.js';
 
 const COLS = ['settings', 'staff', 'campaigns', 'track', 'roadshow', 'assign', 'wedit', 'log', 'photos'];   // analysis, extra, mpoi, survey: dữ liệu cũ nằm yên trong tr_doc, trang không dùng nữa (4.99.0)
 const ADMIN_COLS = ['settings', 'staff', 'campaigns', 'wedit', 'assign'];
@@ -457,7 +458,29 @@ const F = {
   },
 
   /* ---------- lịch làm việc ---------- */
-  async appLich(T) { T.needAdmin(); return lichApp(T); }
+  async appLich(T) { T.needAdmin(); return lichApp(T); },
+  /* ---------- roadshow độc lập (rsd.js) ---------- */
+  async appRsdTao(T, token, D) {
+    T.needAdmin(); D = D || {}; const ng = /^20\d\d-\d\d-\d\d$/, g = /^\d\d:\d\d$/;
+    if (!ng.test(D.a) || !ng.test(D.b) || D.b < D.a || D.b < today() || Date.parse(D.b) - Date.parse(D.a) > 61 * DAY) err('invalid_argument', 'Chọn lại ngày bắt đầu và kết thúc (tối đa 2 tháng).');
+    if (!g.test(D.chieu) || !g.test(D.sang) || !(+D.n >= 1 && +D.n <= 15)) err('invalid_argument', 'Thiếu giờ chạy hoặc số bạn.');
+    const khu = (D.khu || []).slice(0, 40).map(k => ({ w: String(k.w).slice(0, 40), x: +k.x || 0, y: +k.y || 0, r: +k.r || 500, lat: +k.lat, lon: +k.lon, roofs: +k.roofs || 0 })); if (!khu.length) err('invalid_argument', 'Chọn ít nhất 1 khu.');
+    const S = (await T.get('settings', 'rsdl')) || {}; S.dot = S.dot || {};
+    if (Object.values(S.dot).some(x => x && x.a <= D.b && x.b >= D.a)) err('invalid_argument', 'Trùng ngày với đợt đang có. Xoá đợt cũ hoặc chọn ngày khác.');
+    const id = 'dl' + now().toString(36); S.dot[id] = { a: D.a, b: D.b, n: +D.n, chieu: D.chieu, sang: D.sang, khu, at: now() };
+    await T.put('settings', 'rsdl', await T.nextVer(), S);
+    return { id, so: await xepRsd(T, await tenTr(T.env), nowInfo_(), id) };
+  },
+  async appRsdXep(T, token, id) { T.needAdmin(); return { so: await xepRsd(T, await tenTr(T.env), nowInfo_(), id) }; },
+  /** Xoá đợt: bỏ các buổi chưa xong từ hôm nay, buổi đã chạy thì giữ */
+  async appRsdXoa(T, token, id) {
+    T.needAdmin(); const S = await T.get('settings', 'rsdl'), D = S && S.dot && S.dot[id]; if (!D) return { ok: true };
+    const L = (await T.readCol('roadshow')).filter(x => x.dl === id && x.status !== 'xong' && x.date >= today()), ver = await T.nextVer();
+    const m = await tenTr(T.env), ns = [...new Set([].concat(...L.map(x => x.staffIds || [])).map(i => m.app[i]).filter(Boolean))];
+    delete S.dot[id]; await T.put('settings', 'rsdl', ver, S); if (L.length) await T.db.batch(L.map(x => T.db.prepare("UPDATE tr_doc SET ver=?, d=NULL WHERE col='roadshow' AND id=?").bind(ver, x.id))); await T.quenViec();
+    if (ns.length && T.notify) await T.notify(T.env, { kind: 'tr', title: 'Đã huỷ lịch roadshow ' + dm(D.a) + ' – ' + dm(D.b), body: 'Các buổi chưa chạy đã bỏ.', url: '/#tr=rsd', staff: ns, admin: false }).catch(() => {});
+    return { ok: true, so: L.length };
+  }
 };
 
 /* ================== VIỆC TỪNG NGƯỜI + THÔNG BÁO APP (loại tin 'tr') ================== */
@@ -652,4 +675,6 @@ export async function toroiCron(env, notify) {
   const once = async (k, fn) => { if ((await T.prop(k)) === day) return; await T.setProp(k, day); try { await fn(); } catch (e) { console.warn(k + ': ' + e.message); } };
   if (hh >= 1 && hh <= 5) await once('PH_CLEAN_LAST', () => cleanPhotos(T));
   if (notify) { try { await nhacCa(env, notify, ni); } catch (e) { console.warn('tr nhac: ' + e.message); } try { await baoHan(env, notify, ni); } catch (e) { console.warn('tr han: ' + e.message); } }
+  // Roadshow độc lập: 8:00–22:00, 30 phút xem lại lịch ca 1 lần, có ngày mới đủ lịch thì xếp, ai đổi ca / OFF / báo nghỉ thì thay
+  if (notify && ni.min >= 480 && ni.min < 1325 && ni.min % 30 < 5) { try { T.notify = notify; if (await T.get('settings', 'rsdl')) await xepRsd(T, await tenTr(env), ni); } catch (e) { console.warn('rsd: ' + e.message); } }
 }
