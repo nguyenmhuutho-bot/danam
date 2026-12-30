@@ -170,14 +170,14 @@ export function tgRoutes(H) {
   /** Cron 5 phút: chiều trước ngày cuối tháng soạn sẵn đợt nháp · chưa giao thì nhắc QL · nhắc trước hạn 2 giờ · quá hạn báo */
   const dichNgay = t => { const mai = addDays_(t.date, 1), cuoi = d => addDays_(d, 1).slice(8) === '01'; return t.min >= 1020 && cuoi(mai) ? mai : cuoi(t.date) ? t.date : ''; };
   /** Hỏi trước khi chạy cron thật (1 câu D1): phần lớn các ngày không có gì */
-  const can = async env => { const t = nowInfo_(); return t.min >= 420 && t.min < 1350 && (!!dichNgay(t) || !!(await one(env, 'SELECT 1 x FROM tg_dot WHERE dong=0 AND mo>0'))); };
+  const can = async env => { const t = nowInfo_(); return t.min >= 420 && t.min < 1435 && (!!dichNgay(t) || !!(await one(env, 'SELECT 1 x FROM tg_dot WHERE dong=0 AND mo>0'))); };
   async function cron(env) {
-    const t = nowInfo_(), dich = dichNgay(t); if (t.min < 420 || t.min >= 1350) return;
+    const t = nowInfo_(), dich = dichNgay(t); if (t.min < 420 || t.min >= 1435) return;
     if (dich) {
       const tu = (await kvGet(env, 'tg_tu')) || {};
       if (tu.ngay !== dich) {
         await kvSet(env, 'tg_tu', { ngay: dich, at: now() });
-        if (!(await one(env, 'SELECT 1 x FROM tg_dot WHERE ngay=? AND dong=0', dich))) { await taoDot(env, dich, hanOf(dich, '21:30'), IDS, '', 'App'); await toQL(env, { kind: 'tg', title: 'Thay giá cuối tháng ' + dm(dich) + ': app đã chia sẵn', body: 'Mở xem bạn nào bận thì chọn, rồi bấm Giao việc. Nhân viên chưa thấy gì tới khi được giao.', url: lamLuc }); }
+        if (!(await one(env, 'SELECT 1 x FROM tg_dot WHERE ngay=? AND dong=0', dich))) { await taoDot(env, dich, hanOf(dich, '23:00'), IDS, '', 'App'); await toQL(env, { kind: 'tg', title: 'Thay giá cuối tháng ' + dm(dich) + ': app đã chia sẵn', body: 'Mở xem bạn nào bận thì chọn, rồi bấm Giao việc. Nhân viên chưa thấy gì tới khi được giao.', url: lamLuc }); }
       } else if (!tu.nh && dich === t.date && t.min >= 480) {
         await kvSet(env, 'tg_tu', Object.assign(tu, { nh: 1 }));
         if (await one(env, 'SELECT 1 x FROM tg_dot WHERE ngay=? AND dong=0 AND mo=0', dich)) await toQL(env, { kind: 'tg', title: 'Thay giá hôm nay chưa giao việc', body: 'App đã chia sẵn, mở xem lại rồi bấm Giao việc.', url: lamLuc });
