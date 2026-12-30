@@ -34,8 +34,9 @@ la('cần chạy', await R._can(env), true); SO = 0; await R._cron(env); la('tru
 let k = db.prepare('SELECT * FROM tg_dot').get(); la('đợt nháp', [k.ngay, k.mo, k.han], ['2026-12-31', 0, Date.parse('2026-12-31T23:00:00+07:00')]);
 la('báo QL 1 lần', [QL.length, QL[0][0]], [1, 'ql']); la('nhân viên chưa có tin', db.prepare('SELECT COUNT(*) n FROM ngom').get().n, 0);
 await R._cron(env); la('không soạn 2 lần', db.prepare('SELECT COUNT(*) n FROM tg_dot').get().n, 1);
-la('chưa có file: đủ 19 khu', sp().length, KHU.length); la('bạn OFF và quản lý không có phần', [tai()['Phúc'], tai()['Sếp'], tai()['']], [undefined, undefined, undefined]);
-la('9 bạn đi làm đều có phần', Object.keys(tai()).length, 9); la('chia đều 2-3 khu', Object.values(tai()).every(n => n >= 2 && n <= 3), true);
+la('chưa có file: đủ khu', sp().length, KHU.length); la('bạn OFF vẫn có phần, quản lý thì không', [tai()['Phúc'] > 0, tai()['Sếp'], tai()['']], [true, undefined, undefined]); la('cả 10 bạn', Object.keys(tai()).length, 10);
+await goi('POST /api/tg/ng', { dot: k.id, n: 'Phúc', w: 0 }); la('quản lý chọn Phúc off thay giá', tai()['Phúc'], undefined);
+la('9 bạn còn lại đều có phần', Object.keys(tai()).length, 9); la('chia đều 2-3 khu', Object.values(tai()).every(n => n >= 2 && n <= 3), true);
 la('quen khu nhận khu', ['tv', 'tl', 'mln', 'vk', 'l1', 'l5', 'dh'].map(x => sp().find(c => c.khu === x).nv), ['An', 'Bình', 'Mai', 'Chi', 'Dũng', 'Giang', 'Khoa']);
 nv('An'); la('nhân viên chưa thấy nháp', [(await goi('GET /api/tg')).dot.length, await R._mini(env, AI)], [0, null]); await hu('NV không giao được', () => goi('POST /api/tg/giao', { dot: k.id }), /quyền/); ad();
 

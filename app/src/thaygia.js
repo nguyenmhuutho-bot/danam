@@ -141,7 +141,7 @@ export function tgRoutes(H) {
   }
   /** Tạo đợt nháp + chia luôn */
   async function taoDot(env, ngay, han, khu, ghi, by) {
-    const D = await lich(env, ngay), w = {}; Object.keys(D).forEach(n => { if (!D[n].c) w[n] = 1; });
+    const w = {}; (await doi(env)).forEach(n => { w[n] = 1; });   // anh chốt 30/12: mọi bạn đều có phần, kể cả OFF theo lịch; ai nghỉ thay giá thì quản lý chọn
     const L = await dungSp(env, khu), M = chia(L, L, w, await quen(env)), id = 'G' + now().toString(36).toUpperCase(); L.forEach(c => { c.nv = M[c.ma] || ''; });
     await env.DB.batch([ghiSp(env, id, L), env.DB.prepare('INSERT INTO tg_dot(id,ngay,han,ghi,tao,by_,ng,khu) VALUES(?,?,?,?,?,?,?,?)').bind(id, ngay, han, ghi, now(), by, JSON.stringify(w), JSON.stringify(khu))]);
     return id;

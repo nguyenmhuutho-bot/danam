@@ -71,7 +71,7 @@
   }
 
   /* ================= Quản lý ================= */
-  const MUC = [[1, 'Làm đủ', 'Phần bằng nhau'], [0.5, 'Bận một phần', 'Nhận nửa phần'], [0, 'Bận hẳn', 'Không nhận']];
+  const MUC = [[1, 'Làm đủ', 'Phần bằng nhau'], [0.5, 'Bận một phần', 'Nhận nửa phần'], [0, 'Off thay giá', 'Không nhận']];
   function tonHtml(k) {
     const T = D.d.ton, la = T ? (T.dem[''] || 0) : 0;
     return '<div class="kk-c"><div class="kk-g"><span class="kk-t"><b>' + (T ? 'Hàng trưng bày: ' + T.n + ' mã' : 'Chưa có file tồn') + '</b><small>' + (T ? 'Nạp ' + luc(T.at) + ' · ' + esc(T.by) : 'Đang chia theo khu, mỗi khu tính như nhau. Nạp file thì chia theo số mã.') + '</small></span><button type="button" class="kk-lk" data-tg="nap">' + (T ? 'Nạp lại' : 'Nạp file') + '</button></div>' +
@@ -82,9 +82,9 @@
   function nguoiHtml(k) {
     const T = Object.keys(k.lich), co = T.filter(n => k.ng[n] || phanCua(k, n).length), ko = T.filter(n => co.indexOf(n) < 0);
     const dong = (n, mo) => { const L = phanCua(k, n), l = k.lich[n], het = L.length && L.every(c => c.xong), w = k.ng[n];
-      return '<button type="button" class="kk-g' + (mo ? ' tg6-mo' : '') + '" data-tg="ng" data-n="' + esc(n) + '"><span class="kk-t"><b>' + esc(n) + '</b><small>' + (mo ? (l.c === 'OFF' ? 'OFF' : l.c === 'ST' ? 'Làm siêu thị khác' : 'Bận, không nhận phần') : (l.c ? '<b style="display:inline;color:var(--a-red);font-size:12.5px">' + (l.c === 'OFF' ? 'OFF' : 'Làm ST khác') + '</b> · ' : l.ca ? l.ca[0].toUpperCase() + l.ca.slice(1) + ' · ' : '') + esc(theo(L, 'khu').map(g => ngan(g.k)).join(', ') || 'Chưa có phần')) + '</small></span>' +
+      return '<button type="button" class="kk-g' + (mo ? ' tg6-mo' : '') + '" data-tg="ng" data-n="' + esc(n) + '"><span class="kk-t"><b>' + esc(n) + '</b><small>' + (mo ? ('Off thay giá' + (l.c === 'OFF' ? ' · lịch OFF' : l.c === 'ST' ? ' · làm siêu thị khác' : '')) : (l.c ? '<b style="display:inline;color:var(--a-red);font-size:12.5px">' + (l.c === 'OFF' ? 'Lịch OFF' : 'Làm ST khác') + '</b> · ' : l.ca ? l.ca[0].toUpperCase() + l.ca.slice(1) + ' · ' : '') + esc(theo(L, 'khu').map(g => ngan(g.k)).join(', ') || 'Chưa có phần')) + '</small></span>' +
         (w === 0.5 ? '<span class="kk-p y">Nửa phần</span>' : '') + (mo ? '<span class="kk-p">Thêm vào</span>' : het ? '<span class="kk-p g">Xong</span>' : '<span class="kk-v" style="flex:0 0 auto">' + (k.mo ? nang(L.filter(lam)) + '/' : '') + nang(L) + '</span>') + '</button>'; };
-    return '<div class="kk-h"><h3>Bạn làm · ' + co.length + '</h3></div><p class="kk-sm">Bạn nào bận thì chạm tên để chọn. Phần của bạn đó tự chia sang các bạn còn lại.</p><div class="kk-c">' + co.map(n => dong(n)).join('') + '</div>' + (ko.length ? '<div class="kk-h"><h3>Không nhận phần · ' + ko.length + '</h3></div><div class="kk-c">' + ko.map(n => dong(n, 1)).join('') + '</div>' : '');
+    return '<div class="kk-h"><h3>Bạn làm · ' + co.length + '</h3></div><p class="kk-sm">Tất cả các bạn đều có phần. Bạn nào off thay giá hoặc bận thì chạm tên để chọn, phần của bạn đó tự chia sang các bạn còn lại.</p><div class="kk-c">' + co.map(n => dong(n)).join('') + '</div>' + (ko.length ? '<div class="kk-h"><h3>Không nhận phần · ' + ko.length + '</h3></div><div class="kk-c">' + ko.map(n => dong(n, 1)).join('') + '</div>' : '');
   }
   const khuHtml = k => '<div class="kk-h"><h3>Theo khu</h3></div><div class="kk-c">' + theo(k.sp, 'khu').sort((a, b) => D.d.khu.findIndex(x => x.id === a.k) - D.d.khu.findIndex(x => x.id === b.k)).map(g => { const x = g.L.filter(lam).length, het = g.L.every(c => c.xong), an = k.anh.filter(a => a.khu === g.k).reduce((a, y) => a + y.files.length, 0);
     return '<button type="button" class="kk-g" data-tg="khu" data-k="' + g.k + '"><span class="kk-t"><b>' + esc(ngan(g.k)) + '</b><small>' + esc([...new Set(g.L.map(c => c.nv || 'Chưa có người'))].join(', ')) + (an ? ' · ' + an + ' ảnh' : '') + '</small></span>' + (het ? '<span class="kk-p g">Xong</span>' : '<span class="kk-v" style="flex:0 0 auto">' + (g.L[0].ca ? 'Cả khu' : k.mo ? x + '/' + g.L.length : g.L.length + ' mã') + '</span>') + '</button>'; }).join('') + '</div>';
@@ -123,7 +123,7 @@
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.nh) return run(b, async () => { await J('/api/tg/nhac', { dot: k.id, nv: n }); toast('Đã nhắc ' + n + ', tin tới trong 5 phút'); });
       if (b.dataset.w == null) return; const w = +b.dataset.w; if (w === (k.ng[n] || 0)) return;
-      if (k.mo && !w && !(await window.ask({ icon: '🙋', t: n + ' bận hẳn?', d: 'Phần chưa xong của ' + n + ' chia sang các bạn còn lại, app báo từng bạn.', ok: 'Chia lại' }))) return;
+      if (k.mo && !w && !(await window.ask({ icon: '🙋', t: n + ' off thay giá?', d: 'Phần chưa xong của ' + n + ' chia sang các bạn còn lại, app báo từng bạn.', ok: 'Chia lại' }))) return;
       run(b, async () => { const r = await J('/api/tg/ng', { dot: k.id, n, w }); await lai(); toast(r.lai ? 'Đã đổi. Bấm Chia lại hoặc chuyển tay để giao thêm phần cho ' + n : w ? 'Đã đổi, chia lại xong' : 'Đã chia phần của ' + n + ' cho bạn khác'); });
     });
     s.body.addEventListener('change', e => { const t = e.target; if (!t.dataset.k || !t.value) return; run(t, async () => { const r = await J('/api/tg/doi', { dot: k.id, khu: t.dataset.k, tu: n, den: t.value }); toast('Đã chuyển ' + r.n + ' phần cho ' + t.value); await lai(); }); });
