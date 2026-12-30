@@ -30,7 +30,7 @@ la('quản lý xếp tay thắng', khuCua('Hàng lạ', 'Tivi X', { 'hàng lạ'
 
 /* cron chiều 30/12: tự soạn đợt 31/12, chưa báo nhân viên */
 la('cần chạy', await R._can(env), true); SO = 0; await R._cron(env); la('truy vấn cron < 40', SO < 40, true);
-let k = db.prepare('SELECT * FROM tg_dot').get(); la('đợt nháp', [k.ngay, k.mo, k.han], ['2026-12-31', 0, Date.parse('2026-12-31T21:30:00+07:00')]);
+let k = db.prepare('SELECT * FROM tg_dot').get(); la('đợt nháp', [k.ngay, k.mo, k.han], ['2026-12-31', 0, Date.parse('2026-12-31T23:00:00+07:00')]);
 la('báo QL 1 lần', [QL.length, QL[0][0]], [1, 'ql']); la('nhân viên chưa có tin', db.prepare('SELECT COUNT(*) n FROM ngom').get().n, 0);
 await R._cron(env); la('không soạn 2 lần', db.prepare('SELECT COUNT(*) n FROM tg_dot').get().n, 1);
 la('chưa có file: đủ 19 khu', sp().length, KHU.length); la('bạn OFF và quản lý không có phần', [tai()['Phúc'], tai()['Sếp'], tai()['']], [undefined, undefined, undefined]);
@@ -70,8 +70,8 @@ await goi('POST /api/tg/ton', { sp: F.slice(0, 200) }); la('nạp lại không m
 
 /* sáng hôm sau, trước hạn, quá hạn */
 GIO = Date.parse('2026-12-31T07:10:00+07:00'); db.exec('DELETE FROM ngom'); await R._cron(env); la('tin đầu ca', db.prepare('SELECT DISTINCT k FROM ngom').all().map(x => x.k), ['dau']);
-GIO = Date.parse('2026-12-31T19:45:00+07:00'); db.exec('DELETE FROM ngom'); db.prepare('INSERT INTO nlap VALUES(?,?,1)').run('tg:' + k.id, 'An'); await R._cron(env); await R._cron(env); const nh = db.prepare('SELECT who FROM ngom').all().map(x => x.who); la('nhắc 1 lần, bỏ bạn thôi nhắc', [nh.length === new Set(nh).size, nh.includes('An')], [true, false]);
-GIO = Date.parse('2026-12-31T21:35:00+07:00'); QL.length = 0; await R._cron(env); await R._cron(env); la('quá hạn báo QL 1 lần', QL.map(x => x[0]), ['ql']); la('QL thấy ở Hôm nay', (await R._mini(env, AI))[0].cn > 0, true);
+GIO = Date.parse('2026-12-31T21:15:00+07:00'); db.exec('DELETE FROM ngom'); db.prepare('INSERT INTO nlap VALUES(?,?,1)').run('tg:' + k.id, 'An'); await R._cron(env); await R._cron(env); const nh = db.prepare('SELECT who FROM ngom').all().map(x => x.who); la('nhắc 1 lần, bỏ bạn thôi nhắc', [nh.length === new Set(nh).size, nh.includes('An')], [true, false]);
+GIO = Date.parse('2026-12-31T23:05:00+07:00'); QL.length = 0; await R._cron(env); await R._cron(env); la('quá hạn báo QL 1 lần', QL.map(x => x[0]), ['ql']); la('QL thấy ở Hôm nay', (await R._mini(env, AI))[0].cn > 0, true);
 db.exec('UPDATE tg_sp SET xong=1'); await R._cron(env); la('xong hết, qua hạn thì tự đóng', db.prepare('SELECT dong FROM tg_dot').get().dong, 1);
 
 /* chia: ngẫu nhiên nhiều cỡ, không sót, không trống người */
