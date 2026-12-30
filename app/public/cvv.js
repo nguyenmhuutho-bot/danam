@@ -49,7 +49,7 @@
   /** Đọc lại tới khi hết link chờ (mỗi lượt máy chủ chỉ đọc được vài link) */
   function doc(l) {
     if (dang) return dang;
-    return dang = (async () => { for (let i = 0; i < 4; i++) { D = await H.J('/api/vtb/cv/doc', { l: i ? '' : l || '' }); ve(); if (!D.con) break; } })().finally(() => { dang = null; });
+    return dang = (async () => { for (let i = 0; i < 6; i++) { D = await H.J('/api/vtb/cv/doc', { l: i ? '' : l || '' }); ve(); if (!D.con) break; } })().finally(() => { dang = null; });
   }
   const g_ = (r, re) => { const o = r.o.find(x => re.test(fold(x.h))); return o ? o.v : ''; };
   function tenDong(t, r) { const uu = r.o.find(x => fold(x.h) === 'uu tien'); return uu ? 'Vị trí ' + uu.v + ': ' + (g_(r, /^ten duong/) || 'chưa điền') : t.uv ? g_(r, /ung vien/) : g_(r, /^ngay event/) ? 'Event ' + g_(r, /^ngay event/) : t.ten; }

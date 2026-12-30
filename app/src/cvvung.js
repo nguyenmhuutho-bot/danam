@@ -217,11 +217,11 @@ export function cvvRoutes(H) {
     if (doi) { Object.keys(N).forEach(k => { if (t0 - N[k] > 40 * NGAY) delete N[k]; }); await kvSet(env, 'cvv_nhac', N); }
     return loiDoc;
   }
-  const chay = async env => { const r = await doc(env); await bao(env, r.C, r.cfg); return { con: r.C.con }; };
+  const chay = async (env, cuoi) => { const r = await doc(env); if (!r.C.con || cuoi) await bao(env, r.C, r.cfg); return { con: r.C.con }; };   // đọc xong hết mới báo, khỏi báo nhầm việc chưa rà file
   async function cron(env) {   // 15 phút/lần, lượt gọi riêng (binding TU) để khỏi dùng chung giới hạn với việc khác của cron
     const t = nowInfo_(); if (t.min < 420 || t.min >= 1320 || t.min % 15 < 5 || t.min % 15 >= 10 || !(await cfgOf(env)).lk.length) return;
-    const k = env.TU ? ((await kvGet(env, 'line_sec')) || {}).k : ''; if (!k) return chay(env);
-    const r = await env.TU.fetch(new Request('https://trong/api/vtb/cv/trong', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Trong': k }, body: '{}' })); if (!r.ok) throw new Error('cvv trong ' + r.status + ' ' + (await r.text()).slice(0, 150));
+    const k = env.TU ? ((await kvGet(env, 'line_sec')) || {}).k : ''; if (!k) return chay(env, true);
+    for (let i = 0; i < 5; i++) { const r = await env.TU.fetch(new Request('https://trong/api/vtb/cv/trong', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Trong': k }, body: JSON.stringify({ cuoi: i === 4 }) })); if (!r.ok) throw new Error('cvv trong ' + r.status + ' ' + (await r.text()).slice(0, 150)); if (!(await r.json()).con) break; }
   }
   async function xem(env, s) {
     const [cfg, C, G, LS, tt] = await Promise.all([cfgOf(env), layC(env), kvGet(env, 'cvv_dong'), kvGet(env, 'cvv_ls'), H.tt ? H.tt(env) : null]);
@@ -241,7 +241,7 @@ export function cvvRoutes(H) {
     /** Số đỏ ở ô Menu: việc quá hạn hoặc tới hạn trong 24 giờ */
     _dem: async env => { const [cfg, C, G] = await Promise.all([cfgOf(env), layC(env), kvGet(env, 'cvv_dong')]), t0 = now(); return viecOf(C, cfg, G || {}, t0).filter(v => v.st === 'can' && v.loai !== 'c' && v.han && v.han - t0 < NGAY).length; },
     'GET /api/vtb/cv': async (env, req) => xem(env, await session(env, req, 2)),
-    'POST /api/vtb/cv/trong': async (env, req) => { const k = ((await kvGet(env, 'line_sec')) || {}).k; if (!k || req.headers.get('X-Trong') !== k) fail(403, 'Sai mã.'); return chay(env); },
+    'POST /api/vtb/cv/trong': async (env, req) => { const k = ((await kvGet(env, 'line_sec')) || {}).k; if (!k || req.headers.get('X-Trong') !== k) fail(403, 'Sai mã.'); return chay(env, (await body(req)).cuoi); },
     'POST /api/vtb/cv/doc': async (env, req) => { const s = await session(env, req, 2), b = await body(req); const r = await doc(env, String(b.l || '')); if (!r.C.con) await bao(env, r.C, r.cfg); return xem(env, s); },
     /** Ghi các ô của 1 dòng: {l, gid, r, o: [{c, cu, v}]}. Đọc lại dòng thật trước khi ghi: lệch dòng, đổi cột hoặc người khác vừa sửa thì dừng */
     'POST /api/vtb/cv/ghi': async (env, req) => {
