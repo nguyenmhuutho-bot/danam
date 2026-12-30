@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { tgRoutes, chia, khuCua, KHU } from '../src/thaygia.js';
 
 let ok = 0, sai = 0; const la = (t, a, b) => { const x = JSON.stringify(a), y = JSON.stringify(b); if (x === y) ok++; else { sai++; console.log('SAI ' + t + '\n  ra   ' + x + '\n  cần  ' + y); } };
-const db = new DatabaseSync(':memory:'); db.exec(readFileSync(new URL('../migrations/0045_thaygia.sql', import.meta.url), 'utf8')); db.exec(readFileSync(new URL('../migrations/0040_nlap.sql', import.meta.url), 'utf8').replace(/ALTER TABLE[^;]+;/g, ''));
+const db = new DatabaseSync(':memory:'); db.exec(readFileSync(new URL('../migrations/0046_thaygia.sql', import.meta.url), 'utf8')); db.exec(readFileSync(new URL('../migrations/0040_nlap.sql', import.meta.url), 'utf8').replace(/ALTER TABLE[^;]+;/g, ''));
 db.exec('CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT); CREATE TABLE props(k TEXT PRIMARY KEY, v TEXT); CREATE TABLE llv_mwg(day TEXT,user TEXT,name TEXT,cas TEXT); CREATE TABLE llv_pg(name TEXT,day TEXT,kind TEXT); CREATE TABLE ngom(id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, d TEXT, k TEXT, who TEXT, t TEXT, h TEXT, title TEXT, body TEXT, url TEXT, kind TEXT, lap TEXT)');
 let SO = 0; const pre = (sql, a = []) => ({ bind: (...b) => pre(sql, b), all: async () => (SO++, { results: db.prepare(sql).all(...a) }), first: async () => (SO++, db.prepare(sql).get(...a) || null), run: async () => (SO++, { meta: { changes: Number(db.prepare(sql).run(...a).changes) } }) });
 const env = { DB: { prepare: s => pre(s), batch: async l => { for (const x of l) await x.run(); } } };

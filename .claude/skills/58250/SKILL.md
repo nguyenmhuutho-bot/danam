@@ -17,7 +17,7 @@ Mở tệp khớp với việc đang làm (việc dính nhiều phần thì mở
 | Trang Hôm nay, menu, thanh dưới, ô tìm, hướng dẫn "?", cài app, copy hình | `giao-dien.md` |
 | Thông báo, nhắc việc, gom tin, theo dõi tin | `thong-bao.md` |
 | Lịch, ca, OFF, xếp ca, phân công, quyền, đăng nhập, vi phạm, cam kết, kèm cặp, thêm/nghỉ NV | `nhan-su.md` |
-| Share, bài gấp, TikTok, vệ sinh, cuối ca, việc định kỳ, miễn việc | `viec-hang-ngay.md` |
+| Share, bài gấp, TikTok, vệ sinh, thay giá, cuối ca, việc định kỳ, miễn việc | `viec-hang-ngay.md` |
 | Kiểm kê, Quỹ ST, VPP, Sổ nhắc việc, popup giá, công nợ, báo giá, bảo hành, VTB, Kế hoạch, Jobcard | `cong-cu.md` |
 | Tờ rơi, roadshow | `to-roi.md` |
 | Bán hàng PG | `ban-hang-pg.md` |
@@ -41,6 +41,7 @@ Các dòng ghi theo số bản và ngày. **Hai dòng trái nhau thì bản mớ
 | Script CVQL | `node app/tools/thu-cvql.cjs <tệp script>` |
 | Phép | `thu-phep.mjs`, `thu-mwgphep.cjs` |
 | Lịch từ MWG, luật Leader ngày | `thu-lich.mjs` |
+| Thay giá | `thu-thaygia.mjs` |
 | Kèm cặp / Jobcard / thôi nhắc | `thu-kem.mjs` / `thu-jobcard.mjs` / `thu-lap.mjs` |
 | CV Vùng / ảnh truyền thông gửi Vùng | `thu-cvv.mjs` / `thu-ttvung.mjs` |
 | Giao diện có trong hướng dẫn "?" | `app/tools/hd/kiem.sh`, xem `giao-dien.md` |

@@ -1,4 +1,4 @@
-/* Thay giá (4.113.0): việc chung cả siêu thị. Quản lý mở đợt, chọn bạn bận, app chia theo số mã trưng bày hoặc theo khu · Nhân viên tick từng mã, chụp ảnh báo xong từng khu.
+/* Thay giá (4.114.0): việc chung cả siêu thị. Quản lý mở đợt, chọn bạn bận, app chia theo số mã trưng bày hoặc theo khu · Nhân viên tick từng mã, chụp ảnh báo xong từng khu.
    Máy chủ app/src/thaygia.js (/api/tg*). Dùng chung kiểu kk- của kk.js; lớp riêng bắt đầu bằng tg6-. */
 (function () {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
