@@ -1,4 +1,4 @@
-// Ảnh truyền thông gửi Vùng (4.112.0, 30/12, anh yêu cầu): bài Fanpage mới → chụp màn hình, 21:00 gom ảnh Share sáng, chiều của các bạn (anh chốt 30/12: không lấy TikTok); tất cả vào thư mục ngày "dd/MM" trên Drive của Vùng.
+// Ảnh truyền thông gửi Vùng (4.112.0, 30/12, anh yêu cầu): bài Fanpage mới → chụp màn hình, 18:00 gom ảnh Share sáng, chiều của các bạn (anh chốt 30/12: không lấy TikTok); tất cả vào thư mục ngày "dd/MM" trên Drive của Vùng.
 // kv ttv_cfg {f: mã thư mục, tu: chỉ lấy bài đăng từ lúc này} (link thư mục chỉ nằm trong D1) · kv ttv {bai: {id: {at, st: 0 chờ | 1 ảnh chụp | 2 ảnh gốc của bài, n lần hỏng}}, d ngày, da số ảnh đã gửi, tong, loi, bao}
 // Chụp bằng Worker chup58250 (binding CHUP, app/chup). Trùng ảnh: nhìn TÊN file trong thư mục ngày, nên chạy lại bao nhiêu lần cũng không gửi 2 lần.
 import * as google from './google.js';
@@ -29,7 +29,7 @@ export function ttVungRoutes(H) {
     if (!anh && ++b.n >= 3 && x.full_picture) { const r = await fetch(x.full_picture); if (r.ok) { anh = new Uint8Array(await r.arrayBuffer()); mime = r.headers.get('content-type').split(';')[0]; st = 2; } }
     if (anh) {
       const G = new Ctx(env), f = await thuMuc(G, cfg.f, g.slice(0, 10)), ten = 'Fanpage ' + g.slice(11, 16).replace(':', 'h') + ' - ' + x.id.slice(-6);
-      if (![...await daCo(G, f)].some(n => n.startsWith(ten))) await google.upload(G, f, ten + (mime === 'image/png' ? '.png' : '.jpg'), mime, anh, false); b.st = st; delete b.loi;
+      if (![...await daCo(G, f)].some(n => n.startsWith(ten))) b.f = await google.upload(G, f, ten + (mime === 'image/png' ? '.png' : '.jpg'), mime, anh, false); b.st = st; delete b.loi;
     } else if (b.n >= 6) b.st = 3;   // không có ảnh nào để gửi: thôi, đừng chặn bài sau
     Object.keys(V.bai).forEach(k => { if (now() - V.bai[k].at > 5 * 864e5) delete V.bai[k]; }); V.loiB = b.loi || ''; await kvSet(env, 'ttv', V); return { con: L.length - 1, loi: b.loi };
   }
@@ -51,17 +51,17 @@ export function ttVungRoutes(H) {
     await kvSet(env, 'ttv', V); return { con: T.length - da, tien: Q.length && !loi, loi };
   }
   return {
-    _xem: async env => { const [c, V] = await Promise.all([kvGet(env, 'ttv_cfg'), cho(env)]); if (!c || !c.f) return null; const d = nowInfo_().date, B = Object.values(V.bai).filter(b => vn(b.at).slice(0, 10) === d); return { u: 'https://drive.google.com/drive/folders/' + c.f, bai: B.filter(b => b.st === 1 || b.st === 2).length, cho: B.filter(b => !b.st).length, da: V.d === d ? V.da : 0, tong: V.d === d ? V.tong : 0, loi: V.loiB || (V.d === d ? V.loi : '') || '' }; },
+    _xem: async env => { const [c, V] = await Promise.all([kvGet(env, 'ttv_cfg'), cho(env)]); if (!c || !c.f) return null; const d = nowInfo_().date, A = await env.DB.prepare("SELECT c FROM rows WHERE sheet='Log' AND d=? ORDER BY id").bind(d).all(), B = Object.values(V.bai).filter(b => vn(b.at).slice(0, 10) === d); return { h: B.filter(b => b.f).map(b => b.f).concat(gomAnh((A.results || []).map(r => JSON.parse(r.c))).map(x => x.id)), u: 'https://drive.google.com/drive/folders/' + c.f, bai: B.filter(b => b.st === 1 || b.st === 2).length, cho: B.filter(b => !b.st).length, da: V.d === d ? V.da : 0, tong: V.d === d ? V.tong : 0, loi: V.loiB || (V.d === d ? V.loi : '') || '' }; },
     _bai: bai, _gom: gom,
     'POST /api/ttv/trong': async (env, req) => { const k = ((await kvGet(env, 'line_sec')) || {}).k; if (!k || req.headers.get('X-Trong') !== k) fail(403, 'Sai mã.'); return new URL(req.url).searchParams.get('v') === 'gom' ? gom(env) : bai(env); },
-    /** 5 phút/lần: 1 bài Fanpage mới. 21:00–22:59: gom ảnh các bạn, còn thiếu hoặc nộp trễ thì lượt sau gửi tiếp. Lỗi cả buổi thì 22:55 báo quản lý */
+    /** 5 phút/lần: 1 bài Fanpage mới. 18:00–21:59 (anh đổi từ 21:00, 30/12): gom ảnh các bạn, còn thiếu hoặc nộp trễ thì lượt sau gửi tiếp. 21:55 còn thiếu thì báo quản lý */
     _cron: async env => {
       const t = nowInfo_(), k = ((await kvGet(env, 'line_sec')) || {}).k; if (!k || !env.TU || !((await kvGet(env, 'ttv_cfg')) || {}).f) return;
       const goi = async v => { const r = await env.TU.fetch(new Request('https://trong/api/ttv/trong?v=' + v, { method: 'POST', headers: { 'X-Trong': k } })); if (!r.ok) throw new Error('ttv ' + v + ' ' + r.status + ' ' + (await r.text()).slice(0, 150)); return r.json(); };
       try { await goi('bai'); } catch (e) { console.error('ttv', e); }
-      if (t.min < 1260 || t.min >= 1380) return;
+      if (t.min < 1080 || t.min >= 1320) return;
       let r = {}, loi = ''; try { for (let i = 0; i < 5; i++) { r = await goi('gom'); if (!r.con || !r.tien) break; } } catch (e) { loi = String(e.message || e); console.error('ttv', e); }
-      if (t.min >= 1375 && (loi || r.con)) await toQL(env, { kind: 'vtb', title: 'Chưa gửi đủ ảnh truyền thông cho Vùng', body: (r.con ? 'Còn ' + r.con + ' ảnh. ' : '') + 'Mở thư mục ngày kiểm tra và gửi tay phần thiếu.', url: '/#vtb=cv' });
+      if (t.min >= 1315 && (loi || r.con)) await toQL(env, { kind: 'vtb', title: 'Chưa gửi đủ ảnh truyền thông cho Vùng', body: (r.con ? 'Còn ' + r.con + ' ảnh. ' : '') + 'Mở thư mục ngày kiểm tra và gửi tay phần thiếu.', url: '/#vtb=cv' });
     }
   };
 }

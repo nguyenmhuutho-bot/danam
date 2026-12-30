@@ -12,9 +12,11 @@
 .cv-ft{display:flex;gap:10px;margin-top:14px}.cv-ft .a3-btn{flex:1;padding:0 8px}.cv-ft .a3-btn .ic{width:18px;height:18px}
 .cv-b{margin:0 0 10px;padding:11px 14px;border-radius:14px;background:var(--a-bsoft);color:var(--a-ink);font-size:14px;line-height:1.5}.cv-b.r{background:var(--a-rsoft);color:var(--a-red)}
 .qs-t small.cv-2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.qs-g .qs-p{flex:none}
+.cv-h{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.cv-h button{padding:0;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--a-bg)}.cv-h img{width:100%;height:100%;object-fit:cover;display:block}
 .cv-seg{display:flex!important;overflow-x:auto;scrollbar-width:none}.cv-seg::-webkit-scrollbar{display:none}.cv-seg button{flex:1 0 auto!important;padding:0 11px!important;white-space:nowrap}
 </style>`;
   const css = () => { if (!document.getElementById('cvcss')) document.head.insertAdjacentHTML('beforeend', CSS); };
+  let hinhHet = false;
   const e_ = s => H.esc(s), vn = t => new Date(t + 7 * 36e5).toISOString(), gio = t => { const s = vn(t); return s.slice(11, 16) + ' ' + s.slice(8, 10) + '/' + s.slice(5, 7); }, dm = t => { const s = vn(t); return s.slice(8, 10) + '/' + s.slice(5, 7); };
   const hanP = v => { if (!v.han) return ['', '']; const c = v.han - Date.now(); if (v.loai === 'c') return [dm(v.han), c < 864e5 ? 'y' : '']; return c <= 0 ? ['Quá hạn', 'r'] : c < 36e5 ? ['Còn ' + Math.ceil(c / 6e4) + ' phút', 'r'] : c < 864e5 ? ['Còn ' + Math.floor(c / 36e5) + ' giờ', 'y'] : [gio(v.han), '']; };
   const hang = (a, id, t, s, p, cls) => '<button type="button" class="qs-g" data-cv="' + a + '" data-id="' + e_(id) + '"><span class="qs-t"><b>' + e_(t) + '</b>' + (s ? '<small class="cv-2">' + e_(s) + '</small>' : '') + '</span>' + (p ? '<span class="qs-p ' + (cls || '') + '">' + e_(p) + '</span>' : '') + H.ic('chev') + '</button>';
@@ -34,8 +36,10 @@
     return H.h3('Cần làm' + (can.length ? ' · ' + can.length : ''), '<button type="button" data-cv="doc">' + H.ic('moi') + 'Đọc lại</button>') +
       (!D.cum && cum.length ? '<div class="cv-b">Siêu thị mình chạy roadshow theo cụm nào? Chọn 1 lần, app nhắc đúng ngày chạy.<div class="a3-chips" style="margin-top:8px">' + cumChon(cum) + '</div></div>' : '') +
       (can.length ? box(can.map(viecR)) : '<div class="qs-c"><div class="a3-empty">' + (D.at ? 'Không còn việc nào' : 'Chưa đọc các bảng, bấm Đọc lại') + '</div></div>') +
-      (xa.length ? H.h3('Sắp tới') + box(xa.map(viecR)) : '') + g('xong', 'Đã xong', xong, moXong) + g('khong', 'Không áp dụng cho mình', khong, moKhong) +
-      (D.tt ? H.h3('Ảnh truyền thông hôm nay') + '<div class="qs-c"><button type="button" class="qs-g" data-cv="mo" data-u="' + e_(D.tt.u) + '"><span class="qs-t"><b>' + (D.tt.bai ? D.tt.bai + ' bài Fanpage' : 'Chưa có bài Fanpage mới') + '</b><small>' + e_(D.tt.tong ? 'Ảnh share của các bạn: đã gửi ' + D.tt.da + '/' + D.tt.tong : 'Ảnh share của các bạn: tự gửi lúc 21:00') + (D.tt.loi ? '<br><span style="color:var(--a-red,#DC2645)">Lượt vừa rồi lỗi, app đang thử lại</span>' : '') + '</small></span>' + H.ic('ngoai') + '</button></div>' : '') +
+      (xa.length ? H.h3('Sắp tới') + box(xa.map(viecR)) : '') + g('xong', 'Đã xong', xong, moXong) + g('khong', 'Không có 1896, không áp dụng', khong, moKhong) +
+      (D.tt ? H.h3('Hình truyền thông' + ((D.tt.h || []).length ? ' · ' + (D.tt.h || []).length : ''), '<button type="button" data-cv="mo" data-u="' + e_(D.tt.u) + '">' + H.ic('ngoai') + 'Thư mục</button>') + '<div class="qs-c" style="padding:12px 14px">' +
+        ((D.tt.h || []).length ? '<div class="cv-h">' + (hinhHet ? D.tt.h || [] : (D.tt.h || []).slice(0, 12)).map((id, i) => '<button type="button" data-cv="hinh" data-i="' + i + '" aria-label="Hình ' + (i + 1) + '"><img loading="lazy" alt="" src="' + e_(thumb(id, 200)) + '"></button>').join('') + '</div>' + ((D.tt.h || []).length > 12 && !hinhHet ? '<button type="button" class="a3-btn sec" style="width:100%;margin-top:10px" data-cv="hinhhet">Xem hết ' + (D.tt.h || []).length + ' hình</button>' : '') : '') +
+        '<p style="margin:' + ((D.tt.h || []).length ? '10px' : '0') + ' 0 0;font-size:13px;color:var(--a-mut)">' + (D.tt.loi ? '<span style="color:var(--a-red,#DC2645)">Lượt vừa rồi lỗi, app đang thử lại.</span>' : D.tt.tong ? 'Đã gửi Vùng ' + D.tt.da + '/' + D.tt.tong + ' hình share.' : 'Tự gửi Vùng lúc 18:00.') + '</p></div>' : '') +
       H.h3('Link của Vùng', '<button type="button" data-cv="sua">' + H.ic('sua') + 'Sửa link</button>') + box(D.lk.map(l => hang('link', l.id, l.n, linkS(l)))) +
       (D.ls.length ? H.h3('App vừa ghi') + '<div class="qs-c" style="padding:4px 16px">' + D.ls.slice(0, 5).map(x => '<div class="qs-kv"><span>' + e_(x.t + ', ' + x.h) + '<br>' + e_(x.by + ' ' + gio(x.at)) + '</span><b>' + e_(x.v || 'Xoá trống') + '</b></div>').join('') + '</div>' : '') +
       (D.at ? '<p class="cv-l"><span>Đọc lúc ' + gio(D.at) + '. App tự đọc 15 phút 1 lần từ 07:00 đến 22:00.</span></p>' : '');
@@ -87,8 +91,8 @@
     if (v.loai === 'c') h = '<div class="qs-c" style="padding:4px 16px">' + kv('Ngày chạy', dm(v.han)) + kv('Thứ tự', v.s) + '</div><div class="cv-ft">' + moNut(urlOf(v.l), 'Mở sheet') + '</div>' + dongNut(v);
     else {
       const x = ((D.L[v.l] || {}).V || []).find(y => y.k === v.vk) || {}, K = x.fid && D.D[x.fid];
-      h = '<p class="vt-x" style="margin:0 4px 10px;font-weight:700;color:var(--a-ink)">' + e_(v.t) + '</p><div class="qs-c" style="padding:4px 16px">' + [['Hạn', x.han], ['Phụ trách', x.lead], ['Tỉnh', x.tinh], ['Vùng ghi', x.tt], ['Ghi chú', x.gc]].filter(y => y[1]).map(y => kv(y[0], y[1])).join('') + '</div>' + (x.ct ? H.h3('Nội dung') + '<div class="qs-c cv-nd">' + e_(x.ct) + '</div>' : '') +
-        (K ? K.err ? '<div class="cv-b r" style="margin-top:12px">File kèm: ' + e_(K.err) + '</div>' : !K.n ? '<div class="cv-b" style="margin-top:12px">Không thấy mã 1896 trong ' + (K.dau ? 'trang đầu của file kèm. File có nhiều trang thì mở xem lại.' : 'file kèm.') + '</div>' : K.T ? dongHtml(x.fid, K.T) : H.h3('Dòng của mình trong file · ' + K.n) + K.L.map(r => '<div class="qs-c" style="padding:4px 16px">' + r.map(y => kv(y[0], y[1])).join('') + '</div>').join('') : '') +
+      h = '<p class="vt-x" style="margin:0 4px 10px;font-weight:700;color:var(--a-ink)">' + e_(v.t) + '</p><div class="qs-c" style="padding:4px 16px">' + [['File kèm', K ? K.err ? 'Chưa đọc được' : K.n ? 'Có 1896, ' + K.n + ' dòng' : K.dau ? 'Chưa thấy 1896, còn trang chưa rà' : 'Không có 1896' : x.kem ? 'Mở xem' : ''], ['Hạn', x.han], ['Phụ trách', x.lead], ['Tỉnh', x.tinh], ['Vùng ghi', x.tt], ['Ghi chú', x.gc]].filter(y => y[1]).map(y => kv(y[0], y[1])).join('') + '</div>' + (x.ct ? H.h3('Nội dung') + '<div class="qs-c cv-nd">' + e_(x.ct) + '</div>' : '') +
+        (K && !K.err && K.n ? K.T ? dongHtml(x.fid, K.T) : H.h3('Dòng của mình trong file · ' + K.n) + K.L.map(r => '<div class="qs-c" style="padding:4px 16px">' + r.map(y => kv(y[0], y[1])).join('') + '</div>').join('') : '') +
         '<div class="cv-ft">' + (x.kem && x.kem.u ? moNut(x.kem.u, 'Mở file kèm') : '') + moNut(urlOf(v.l), 'Mở sheet Vùng') + '</div>' + dongNut(v);
     }
     const s = H.sheet(v.loai === 'c' ? v.t : 'Việc Vùng giao', h);
@@ -127,6 +131,7 @@
   }
   function click(b) {
     const a = b.dataset.cv, id = b.dataset.id;
+    if (a === 'mo') return H.moLink(b.dataset.u); if (a === 'hinh') return APP3.viewer('Hình truyền thông', '', D.tt.h || [], +b.dataset.i); if (a === 'hinhhet') { hinhHet = true; return ve(); }
     if (a === 'viec') viec(id); else if (a === 'link') link(id); else if (a === 'sua') suaLink(); else if (a === 'cum') chonCum(b);
     else if (a === 'xong') { moXong = !moXong; ve(); } else if (a === 'khong') { moKhong = !moKhong; ve(); }
     else if (a === 'doc') H.run(b, async () => { H.toast('Đang đọc các bảng của Vùng'); await doc(); H.toast('Đã đọc xong'); });

@@ -101,8 +101,8 @@ export function viecOf(C, cfg, G, t0) {
     if (x.T) dong(x.T, lk.id);
     (x.V || []).forEach(v => {
       const kem = v.fid ? (C.D || {})[v.fid] : null, h = mocOf(v.han, t0)[0], k = 'v:' + lk.id + ':' + v.k, dien = kem && kem.T ? kem.T.flatMap(t => t.R).flatMap(r => r.o).filter(o => o.s && o.v && !/ghi chu/.test(fold(o.h))).length : 0;
-      const st = !hopTinh(v.tinh) || kem && kem.kq === 'khong' ? 'khong' : daXong(v.tt) || dien ? 'xong' : 'can';
-      R.push({ k, l: lk.id, loai: 'v', t: v.ten, s: [v.loai, v.lead].filter(Boolean).join(' · '), han: h ? h.t : 0, st, vk: v.k, ly: !hopTinh(v.tinh) ? 'Chỉ ' + v.tinh : kem && kem.kq === 'khong' ? 'File không có siêu thị mình' : dien ? 'Đã điền ' + dien + ' ô' : daXong(v.tt) ? 'Vùng ghi Xong' : kem && kem.kq === 'co' ? 'File có ' + kem.n + ' dòng của mình' : '' });
+      const kq = kem && kem.kq, ngoai = kq !== 'co' && !hopTinh(v.tinh), st = kq === 'khong' && !kem.dau || ngoai ? 'khong' : daXong(v.tt) || dien ? 'xong' : 'can';   // có mã trong file thì vẫn là việc của mình dù Vùng ghi tỉnh khác
+      R.push({ k, l: lk.id, loai: 'v', t: v.ten, s: [v.loai, v.lead].filter(Boolean).join(' · '), han: h ? h.t : 0, st, vk: v.k, ly: kq === 'khong' ? kem.dau ? 'Chưa thấy ' + MA + ', file còn trang chưa rà' : 'Không có ' + MA : ngoai ? 'Chỉ ' + v.tinh : dien ? 'Đã điền ' + dien + ' ô' : daXong(v.tt) ? 'Vùng ghi Xong' : kq === 'co' ? 'Có ' + MA + ': ' + kem.n + ' dòng' : v.kem ? 'Chưa rà được file kèm' : '' });
     });
     if (x.F && x.F.minh) x.F.ds.forEach(f => R.push({ k: 'f:' + lk.id + ':' + f.id, l: lk.id, loai: 'f', fid: f.id, t: f.n, s: x.F.n, han: 0, st: f.so ? 'xong' : 'can', ly: f.so ? f.so + ' file' : '' }));
     (x.R || []).forEach(t => t.ds.forEach(c => {
@@ -147,7 +147,7 @@ export function cvvRoutes(H) {
     const v = ((await gj(G, SH + id + '/values:batchGet?' + P.map(p => 'ranges=' + encodeURIComponent(ten(p.title) + '!A1:P3000')).join('&'))).valueRanges || []).map(x => x.values || []);
     for (let i = 0; i < P.length; i++) {
       const p = P[i];
-      if (docViec(v[i])) { const k = await gj(G, SH + id + '?ranges=' + encodeURIComponent(ten(p.title) + '!A1:P400') + '&fields=' + encodeURIComponent('sheets(data(rowData(values(hyperlink))))')); o.V = docViec(v[i], ((((k.sheets || [])[0] || {}).data || [])[0] || {}).rowData ? k.sheets[0].data[0].rowData.map(r => (r.values || []).map(y => y.hyperlink || '')) : []).slice(-80); o.V.forEach(x => { if (x.kem) x.fid = idS(x.kem.u); }); continue; }
+      if (docViec(v[i])) { const k = await gj(G, SH + id + '?ranges=' + encodeURIComponent(ten(p.title) + '!A1:P400') + '&fields=' + encodeURIComponent('sheets(data(rowData(values(hyperlink,chipRuns(chip(richLinkProperties(uri)))))))')); o.V = docViec(v[i], ((((k.sheets || [])[0] || {}).data || [])[0] || {}).rowData ? k.sheets[0].data[0].rowData.map(r => (r.values || []).map(y => y.hyperlink || (y.chipRuns || []).map(q => ((q.chip || {}).richLinkProperties || {}).uri).find(Boolean) || '')) : []).slice(-80); o.V.forEach(x => { if (x.kem) x.fid = idS(x.kem.u) || (/\/file\/d\/([\w-]{20,})/.exec(x.kem.u) || [])[1] || ''; }); continue; }
       const c = docCum(v[i], now()); if (c) { if (c.length) (o.R = o.R || []).push({ ten: mot(p.title, 60), ds: c }); continue; }
       const D = timDong(v[i]).slice(0, 40); if (D.length) o.T.push({ gid: p.sheetId, ten: mot(p.title, 80), title: p.title, R: await chiTiet(G, id, p, D), uv: (v[i][D[0].h] || []).some(h => /ung vien/.test(fold(h))) ? 1 : 0 });
     }
@@ -171,12 +171,12 @@ export function cvvRoutes(H) {
       const x = C.L[l.id] || {}, s = idS(l.u), f = idF(l.u); if (goi > (f ? 16 : 26)) { con++; continue; }
       try {
         const m = await meta(G, s || f); goi++; x.sua = (m.capabilities || {})[s ? 'canEdit' : 'canAddChildren'] ? 1 : 0; x.ten = mot(m.name, 120); x.xem = t0;
-        if (f || ep === l.id || x.mt !== m.modifiedTime || x.v !== 2) { const r = f ? await docFolder(G, f, m) : await docSheet(G, s); goi += f ? r.goi : 3 + (r.T || []).length; delete r.goi; ['T', 'V', 'R', 'F'].forEach(k => delete x[k]); Object.assign(x, r, { mt: m.modifiedTime, at: t0, v: 2 }); }
+        if (f || ep === l.id || x.mt !== m.modifiedTime || x.v !== 3) { const r = f ? await docFolder(G, f, m) : await docSheet(G, s); goi += f ? r.goi : 3 + (r.T || []).length; delete r.goi; ['T', 'V', 'R', 'F'].forEach(k => delete x[k]); Object.assign(x, r, { mt: m.modifiedTime, at: t0, v: 3 }); }
         delete x.err;
       } catch (e) { x.err = loi(e); x.xem = t0; goi += 2; }
       C.L[l.id] = x;
     }
-    const fids = [...new Set(Object.values(C.L).flatMap(x => (x.V || []).filter(v => v.fid && hopTinh(v.tinh)).map(v => v.fid)))]; Object.keys(C.D).forEach(k => { if (fids.indexOf(k) < 0) delete C.D[k]; });
+    const fids = [...new Set(Object.values(C.L).flatMap(x => (x.V || []).filter(v => v.fid).map(v => v.fid)))]; Object.keys(C.D).forEach(k => { if (fids.indexOf(k) < 0) delete C.D[k]; });
     for (const id of fids) {
       const x = C.D[id] || {}, xong = Object.values(C.L).flatMap(y => y.V || []).filter(v => v.fid === id).every(v => daXong(v.tt)); if (x.xem && (xong || t0 - x.xem < 10 * 60e3 && ep !== id)) continue; if (goi > 30) { con++; continue; }
       try {
@@ -184,9 +184,14 @@ export function cvvRoutes(H) {
         if (x.mt !== m.modifiedTime || ep === id) {
           delete x.T; delete x.L;
           if (m.mimeType === GS) { const r = await docSheet(G, id); goi += 2 + r.T.length; x.T = r.T; x.n = r.T.reduce((a, t) => a + t.R.length, 0); }
-          else {   // file Excel để nguyên trên Drive: đọc trang đầu
-            const r = await google.gfetch(G, 'https://docs.google.com/spreadsheets/d/' + id + '/export?format=csv'); goi++; const s = await r.text(); if (s.length > 4e6 || /^\s*<!doctype/i.test(s)) throw new Error('File kèm quá lớn, mở link để xem');
-            const V = csv(s), D = timDong(V); x.n = D.length; x.dau = 1; x.L = D.slice(0, 30).map(d => (V[d.h] || []).map((h, c) => [mot(h, 60), mot(V[d.r][c], 200)]).filter(y => y[0] && y[1]));
+          else {   // file Excel để nguyên trên Drive: rà từng trang (danh sách trang lấy ở htmlview)
+            const U = 'https://docs.google.com/spreadsheets/d/' + id; let P = []; try { goi++; P = [...(await (await google.gfetch(G, U + '/htmlview')).text()).matchAll(/items\.push\(\{name: "((?:[^"\\]|\\.)*)"[^}]*?gid=(\d+)/g)].map(q => ({ ten: q[1], gid: q[2] })); } catch (e) {}
+            x.dau = P.length ? P.length > 6 ? 1 : 0 : 1; if (!P.length) P = [{ ten: '', gid: '' }]; x.n = 0; x.L = [];
+            for (const q of P.slice(0, 6)) {
+              const r = await google.gfetch(G, U + '/export?format=csv' + (q.gid ? '&gid=' + q.gid : '')); goi++; const s = await r.text(); if (s.length > 4e6 || /^\s*<!doctype/i.test(s)) throw new Error('File kèm quá lớn, mở link để xem');
+              const V = csv(s); let D = timDong(V); if (!D.length) D = V.map((w, k) => k && w.some(c => new RegExp('^0*' + MA + '(\\s*-|$)').test(String(c).trim())) ? { r: k, h: 0 } : null).filter(Boolean);
+              x.n += D.length; D.slice(0, 30 - x.L.length).forEach(d => x.L.push((V[d.h] || []).map((h, c) => [mot(h, 60), mot(V[d.r][c], 200)]).filter(y => y[0] && y[1])));
+            }
           }
           x.kq = x.n ? 'co' : 'khong'; x.mt = m.modifiedTime;
         }
