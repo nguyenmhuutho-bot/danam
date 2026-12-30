@@ -26,6 +26,7 @@ export const KINDS = {
   dk:      { name: 'Việc định kỳ',                     icon: '🗓', staff: true },
   gn:      { name: 'Ghi nhận nhắc nhở / vi phạm',      icon: '⚠️', staff: true },
   kk:      { name: 'Kiểm kê (chia nhóm, nhắc hạn)',     icon: '📦', staff: true },
+  lv:      { name: 'Livestream PG (lịch live, nộp kết quả)', icon: '🎥', staff: true },
   tg:      { name: 'Thay giá (chia phần, nhắc hạn)',    icon: '🏷', staff: true },
   qst:     { name: 'Quỹ ST, đặt VPP',                   icon: '💵', staff: true },
   cn:      { name: 'Công nợ đơn hàng (nộp bill)',       icon: '💰', staff: true },

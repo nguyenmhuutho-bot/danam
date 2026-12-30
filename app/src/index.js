@@ -34,6 +34,7 @@ import { eventRoutes } from './event.js';
 import { tuanRoutes } from './tuan.js';
 import { kkRoutes } from './kiemke.js';
 import { tgRoutes } from './thaygia.js';
+import { lvRoutes } from './live.js';
 import { qstRoutes } from './quyst.js';
 import { vppRoutes } from './vpp.js';
 import { snvRoutes } from './nhacviec.js';
@@ -51,7 +52,7 @@ import { pbhRoutes } from './baohanh.js';
 import { popupRoutes } from './popup.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.114.0';
+const VERSION = '4.115.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -650,8 +651,9 @@ const CK = ckRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQ
 const KH = khRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQL: (...a) => B4._toQL(...a), gemini: (...a) => DASH._gemini(...a) });
 const TT = ttRoutes({ session, kvGet, fail });
 const TG = tgRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQL: (...a) => B4._toQL(...a) });
-[QST, VPP, SNV, CN, JC, TT, TG, BG, PBH, CCA, CK, KH].forEach(M => Object.keys(M).forEach(k => { if (k[0] !== '_') routes[k] = M[k]; }));
-const B4 = b4Routes({ session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP, SNV, CN, BG, PBH, CCA, CK, KH, PHEP, JC, TG });
+const LV = lvRoutes({ session, body, kvGet, kvSet, notify, fail, toQL: (...a) => B4._toQL(...a) });
+[QST, VPP, SNV, CN, JC, TT, TG, LV, BG, PBH, CCA, CK, KH].forEach(M => Object.keys(M).forEach(k => { if (k[0] !== '_') routes[k] = M[k]; }));
+const B4 = b4Routes({ session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP, SNV, CN, BG, PBH, CCA, CK, KH, PHEP, JC, TG, LV });
 const VTB = vtbRoutes({ session, body, kvGet, kvSet, fail, ADMIN_SHOW, toQL: (...a) => B4._toQL(...a), kpi: (...a) => B4._kpi(...a) });
 Object.keys(VTB).forEach(k => { if (k[0] !== '_') routes[k] = VTB[k]; });
 const TTV = ttVungRoutes({ session, kvGet, kvSet, fail, toQL: (...a) => B4._toQL(...a) }); Object.keys(TTV).forEach(k => { if (k[0] !== '_') routes[k] = TTV[k]; });
@@ -679,6 +681,12 @@ async function tgCron(env) {
   const r = await env.TU.fetch(new Request('https://trong/api/tg/trong', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Trong': k }, body: '{}' })); if (!r.ok) throw new Error('tg trong ' + r.status + ' ' + (await r.text()).slice(0, 150));
 }
 routes['POST /api/tg/trong'] = async (env, req) => { const k = ((await kvGet(env, 'line_sec')) || {}).k; if (!k || req.headers.get('X-Trong') !== k) fail(403, 'Sai mã.'); await TG._cron(env); return { ok: true }; };
+/* Livestream PG: cron chạy ở lượt gọi riêng, cùng lý do */
+async function lvCron(env) {
+  const k = env.TU ? ((await kvGet(env, 'line_sec')) || {}).k : ''; if (!k) return LV._cron(env);
+  const r = await env.TU.fetch(new Request('https://trong/api/lv/trong', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Trong': k }, body: '{}' })); if (!r.ok) throw new Error('lv trong ' + r.status + ' ' + (await r.text()).slice(0, 150));
+}
+routes['POST /api/lv/trong'] = async (env, req) => { const k = ((await kvGet(env, 'line_sec')) || {}).k; if (!k || req.headers.get('X-Trong') !== k) fail(403, 'Sai mã.'); await LV._cron(env); return { ok: true }; };
 const NTHEO = theoDoiRoutes({ session, body, kvGet, kvSet, staffNames, fail, pushTo });
 Object.keys(NTHEO).forEach(k => { if (k[0] !== '_') routes[k] = NTHEO[k]; });
 Object.assign(routes, timRoutes({ session, kvGet, staffNames, fail, ADMIN_SHOW, CHAT, B4, PC }));
@@ -744,6 +752,7 @@ export default {
       try { await TUAN._cron(env); } catch (e) { console.error('tuan', e); }
       try { await KK._cron(env); } catch (e) { console.error('kk', e); }
       try { if (await TG._can(env)) await tgCron(env); } catch (e) { console.error('tg', e); }
+      try { if (await LV._can(env)) await lvCron(env); } catch (e) { console.error('lv', e); }
       try { await QST._cron(env); } catch (e) { console.error('qst', e); }
       try { await SNV._cron(env); } catch (e) { console.error('snv', e); }
       try { await CN._cron(env); } catch (e) { console.error('cn', e); }

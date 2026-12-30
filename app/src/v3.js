@@ -209,7 +209,7 @@ export function v3Routes(H) {
     },
     /** NV vuốt 1 việc trong Cần làm: thôi nhắc việc đó {lap, undo?:1} */
     'POST /api/nlap': async (env, req) => {
-      const s = await session(env, req), b = await body(req), l = String(b.lap || ''); if (s.role === 'admin' || l.indexOf('|') >= 0 || !/^(cv|dk|cca|kk|snv|bg|pbh|jc|pgs|tr|phep):.{1,80}$/.test(l)) fail(400, 'Không rõ việc.');
+      const s = await session(env, req), b = await body(req), l = String(b.lap || ''); if (s.role === 'admin' || l.indexOf('|') >= 0 || !/^(cv|dk|cca|kk|tg|lv|snv|bg|pbh|jc|pgs|tr|phep):.{1,80}$/.test(l)) fail(400, 'Không rõ việc.');
       await lapGhi(env.DB, l, s.name, b.undo); return { ok: true };
     },
     /** {id, seen?:1, done?:1, undo?:1, img?:dataURL} */
