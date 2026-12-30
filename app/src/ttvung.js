@@ -1,5 +1,6 @@
 // Ảnh truyền thông gửi Vùng (4.112.0, 30/12, anh yêu cầu): bài Fanpage mới → chụp màn hình, 18:00 gom ảnh Share sáng, chiều của các bạn (anh chốt 30/12: không lấy TikTok); tất cả vào thư mục ngày "dd/MM" trên Drive của Vùng.
 // kv ttv_cfg {f: mã thư mục, tu: chỉ lấy bài đăng từ lúc này} (link thư mục chỉ nằm trong D1) · kv ttv {bai: {id: {at, st: 0 chờ | 1 ảnh chụp | 2 ảnh gốc của bài, n lần hỏng}}, d ngày, da số ảnh đã gửi, tong, loi, bao}
+// Roadshow (anh yêu cầu 30/12): ảnh roadshow, Strava ở Tờ rơi › Roadshow từ ngày rsTu → thư mục rs/dd/MM. kv ttv_cfg thêm {rs, rsTu 'yyyy-MM-dd'} · kv ttv_rs {da: {mã ảnh: lúc gửi}, loi}
 // Chụp bằng Worker chup58250 (binding CHUP, app/chup). Trùng ảnh: nhìn TÊN file trong thư mục ngày, nên chạy lại bao nhiêu lần cũng không gửi 2 lần.
 import * as google from './google.js';
 import { Ctx, nowInfo_ } from './gas/core.js';
@@ -50,15 +51,31 @@ export function ttVungRoutes(H) {
     const xong = da >= T.length; if (V.bao !== d && xong) { V.bao = d; const nb = Object.values(V.bai).filter(b => (b.st === 1 || b.st === 2) && vn(b.at).slice(0, 10) === d).length; await toQL(env, { kind: 'vtb', title: 'Đã gửi ảnh truyền thông ' + tm(d) + ' cho Vùng', body: T.length + ' ảnh share của các bạn' + (nb ? ', ' + nb + ' bài Fanpage' : '') + '.', url: '/#vtb=cv' }); }
     await kvSet(env, 'ttv', V); return { con: T.length - da, tien: Q.length && !loi, loi };
   }
+  /** Ảnh roadshow ở Tờ rơi, theo ngày chạy. Tên file có đuôi mã ảnh nên chạy lại không trùng */
+  async function rs(env) {
+    const cfg = await kvGet(env, 'ttv_cfg'), nay = nowInfo_().date; if (!cfg || !cfg.rs) return { con: 0 };
+    const tu = [cfg.rsTu || '9999', vn(now() - 5 * 864e5).slice(0, 10)].sort()[1], RS = (await env.DB.prepare("SELECT id, json_extract(d,'$.date') ng, json_extract(d,'$.areas[0]') kh FROM tr_doc WHERE col='roadshow' AND d IS NOT NULL AND json_extract(d,'$.date')>=? AND json_extract(d,'$.date')<=?").bind(tu, nay).all()).results || []; if (!RS.length) return { con: 0 };
+    const V = (await kvGet(env, 'ttv_rs')) || { da: {} }, P = (await env.DB.prepare("SELECT id, json_extract(d,'$.rsId') r, json_extract(d,'$.kind') k FROM tr_doc WHERE ver>=? AND +col='photos' AND d IS NOT NULL AND json_extract(d,'$.src')='rs' AND json_extract(d,'$.gone') IS NULL AND json_extract(d,'$.rsId') IN (SELECT value FROM json_each(?))").bind(Date.parse(tu + 'T00:00:00Z') - 864e5, JSON.stringify(RS.map(x => x.id))).all()).results || [];
+    const L = P.filter(p => !V.da[p.id]), Q = L.slice(0, LO); if (!Q.length) return { con: 0 };
+    const G = new Ctx(env), T = {}; let loi = '', gui = 0;
+    for (const d of [...new Set(Q.map(p => RS.find(x => x.id === p.r).ng))]) { const f = await thuMuc(G, cfg.rs, d); T[d] = { f, co: await daCo(G, f) }; }
+    for (let i = 0; i < Q.length; i += 5) await Promise.all(Q.slice(i, i + 5).map(async p => {
+      const x = RS.find(y => y.id === p.r), t = T[x.ng], ten = (p.k === 'strava' ? 'Strava' : 'Roadshow') + ' - ' + (x.kh || '').replace(/[\\/:*?"<>|]+/g, ' ') + ' - ' + p.id.slice(-5) + '.jpg';
+      try { if (!t.co.has(ten)) await google.gfetch(G, DRIVE + '/files/' + p.id + '/copy?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: ten, parents: [t.f] }) }); V.da[p.id] = now(); gui++; } catch (e) { loi = String(e.message || e).slice(0, 180); }
+    }));
+    Object.keys(V.da).forEach(k => { if (now() - V.da[k] > 15 * 864e5) delete V.da[k]; }); V.loi = loi; await kvSet(env, 'ttv_rs', V); return { con: L.length - gui, tien: !loi, loi };
+  }
   return {
+    _rs: rs,
     _xem: async env => { const [c, V] = await Promise.all([kvGet(env, 'ttv_cfg'), cho(env)]); if (!c || !c.f) return null; const d = nowInfo_().date, A = await env.DB.prepare("SELECT c FROM rows WHERE sheet='Log' AND d=? ORDER BY id").bind(d).all(), B = Object.values(V.bai).filter(b => vn(b.at).slice(0, 10) === d); return { h: B.filter(b => b.f).map(b => b.f).concat(gomAnh((A.results || []).map(r => JSON.parse(r.c))).map(x => x.id)), u: 'https://drive.google.com/drive/folders/' + c.f, bai: B.filter(b => b.st === 1 || b.st === 2).length, cho: B.filter(b => !b.st).length, da: V.d === d ? V.da : 0, tong: V.d === d ? V.tong : 0, loi: V.loiB || (V.d === d ? V.loi : '') || '' }; },
     _bai: bai, _gom: gom,
-    'POST /api/ttv/trong': async (env, req) => { const k = ((await kvGet(env, 'line_sec')) || {}).k; if (!k || req.headers.get('X-Trong') !== k) fail(403, 'Sai mã.'); return new URL(req.url).searchParams.get('v') === 'gom' ? gom(env) : bai(env); },
+    'POST /api/ttv/trong': async (env, req) => { const k = ((await kvGet(env, 'line_sec')) || {}).k; if (!k || req.headers.get('X-Trong') !== k) fail(403, 'Sai mã.'); const v = new URL(req.url).searchParams.get('v'); return v === 'gom' ? gom(env) : v === 'rs' ? rs(env) : bai(env); },
     /** 5 phút/lần: 1 bài Fanpage mới. 18:00–21:59 (anh đổi từ 21:00, 30/12): gom ảnh các bạn, còn thiếu hoặc nộp trễ thì lượt sau gửi tiếp. 21:55 còn thiếu thì báo quản lý */
     _cron: async env => {
       const t = nowInfo_(), k = ((await kvGet(env, 'line_sec')) || {}).k; if (!k || !env.TU || !((await kvGet(env, 'ttv_cfg')) || {}).f) return;
       const goi = async v => { const r = await env.TU.fetch(new Request('https://trong/api/ttv/trong?v=' + v, { method: 'POST', headers: { 'X-Trong': k } })); if (!r.ok) throw new Error('ttv ' + v + ' ' + r.status + ' ' + (await r.text()).slice(0, 150)); return r.json(); };
       try { await goi('bai'); } catch (e) { console.error('ttv', e); }
+      if (t.min >= 420 && t.min % 15 < 5) try { for (let i = 0; i < 4; i++) { const r = await goi('rs'); if (!r.con || !r.tien) break; } } catch (e) { console.error('ttv', e); }   // roadshow: 15 phút/lần
       if (t.min < 1080 || t.min >= 1320) return;
       let r = {}, loi = ''; try { for (let i = 0; i < 5; i++) { r = await goi('gom'); if (!r.con || !r.tien) break; } } catch (e) { loi = String(e.message || e); console.error('ttv', e); }
       if (t.min >= 1315 && (loi || r.con)) await toQL(env, { kind: 'vtb', title: 'Chưa gửi đủ ảnh truyền thông cho Vùng', body: (r.con ? 'Còn ' + r.con + ' ảnh. ' : '') + 'Mở thư mục ngày kiểm tra và gửi tay phần thiếu.', url: '/#vtb=cv' });
