@@ -6,10 +6,10 @@ import { nowInfo_ } from './gas/core.js';
 const TOI_DA = 80;   // ảnh/ngày cả siêu thị: bot tin nhắn khách dùng chung lượt miễn phí
 // Mã nhóm khớp DS trong public/pophinh.js, thêm nhóm thì thêm cả 2 nơi
 const NHOM = 'tivi = Tivi, quatdh = Quạt điều hoà, maylanh = Máy lạnh, tudong = Tủ đông, tumat = Tủ mát, sbs = Tủ lạnh 2 cánh lớn, tulanh = Tủ lạnh, giattren = Máy giặt cửa trên, maygiat = Máy giặt cửa trước, maysay = Máy sấy quần áo, ruachen = Máy rửa chén, nuocnong = Máy nước nóng, locnuoc = Máy lọc nước, lockk = Máy lọc không khí, quat = Quạt, robot = Robot hút bụi, hutbui = Máy hút bụi, apsuat = Nồi áp suất, noichien = Nồi chiên, noicom = Nồi cơm điện, bepga = Bếp ga, hutmui = Máy hút mùi, bep = Bếp điện, bếp từ, loviso = Lò vi sóng, lonuong = Lò nướng, ep = Máy ép, xay = Máy xay, caphe = Máy pha cà phê, binhthuy = Bình thuỷ điện, sieutoc = Bình đun siêu tốc, binhgn = Bình giữ nhiệt, banui = Bàn ủi, saytoc = Máy sấy tóc, camngoai = Camera ngoài trời, camera = Camera trong nhà, tainghe = Tai nghe, loa = Loa, sacdp = Pin sạc dự phòng, dongho = Đồng hồ, tablet = Máy tính bảng, laptop = Laptop, mayin = Máy in, dienthoai = Điện thoại, chao = Chảo, noi = Nồi, bộ nồi, den = Đèn', MA = new Set(NHOM.split(', ').map(x => x.split(' = ')[0]).filter(x => /^[a-z]+$/.test(x)));
-const CAU = 'Đây là ảnh bảng giá, tờ khuyến mãi hoặc màn hình có sản phẩm điện máy. Liệt kê từng sản phẩm có giá, theo thứ tự trên xuống. Trả JSON {"sp":[{"ten":"","goc":0,"giam":0,"o":[],"qua":"","nhom":""}]}.\n' +
+const CAU = 'Đây là ảnh bảng giá, tờ khuyến mãi hoặc màn hình có sản phẩm điện máy. Liệt kê từng sản phẩm có giá, theo thứ tự trên xuống. Trả JSON {"sp":[{"ten":"","goc":0,"giam":0,"o":[],"nhom":""}]}.\n' +
   '- ten: tên sản phẩm đúng như trong ảnh, giữ nguyên mã máy (chữ và số), bỏ mã hàng nội bộ và số thứ tự.\n- goc: giá chưa giảm / giá niêm yết / giá bị gạch, số nguyên đồng.\n- giam: giá sau giảm / giá khuyến mãi / giá bán cuối cùng, số nguyên đồng. Ảnh chỉ có 1 giá thì ghi vào giam, goc = 0. Bảng chia nhiều ô giá thì giam = giá in to của ô "Giá giao + lắp đặt" (ô có lắp đặt nhưng KHÔNG kèm dịch vụ bảo hành).\n' +
   '- o: CHỈ dùng khi bảng chia giá của cùng 1 sản phẩm thành 2-3 ô / cột theo cách mua, ví dụ "Giá chỉ giao hàng", "Giá giao + lắp đặt", "Giá giao + lắp đặt + dịch vụ bảo hành bảo dưỡng". Khi đó chép ĐỦ mọi ô theo thứ tự trái sang phải: {"cot":"tên ô đúng như trong ảnh","goc":giá bị gạch nằm trong chính ô đó hoặc 0,"gia":giá in to của ô đó}. Không gộp thành nhiều sản phẩm. Không lấy tiền ở các dòng bên dưới (phí giao hàng + lắp đặt, từng dịch vụ, trả chậm). Bảng thường thì o = [].\n' +
-  '- qua: quà tặng hoặc ghi chú ngắn của riêng sản phẩm đó, không có thì để trống.\n- nhom: mã nhóm hàng của sản phẩm, chọn đúng 1 mã trong danh sách: ' + NHOM + '. Tên chỉ có mã máy thì xét mã máy, hãng và chữ khác trong ảnh; không chắc hoặc không có nhóm hợp thì để trống.\nBảng ghi giá theo nghìn hoặc triệu thì đổi ra đồng (12.490 trong cột "nghìn đồng" = 12490000). Số nào mờ, bị che hoặc không chắc thì ghi 0, TUYỆT ĐỐI không đoán. Không lấy số tiền góp mỗi tháng, số tiền giảm, số lượng tồn làm giá. Không có sản phẩm nào thì sp = [].';
+  '- Bỏ qua quà tặng, khuyến mãi, trả chậm, công lắp đặt.\n- nhom: mã nhóm hàng của sản phẩm, chọn đúng 1 mã trong danh sách: ' + NHOM + '. Tên chỉ có mã máy thì xét mã máy, hãng và chữ khác trong ảnh; không chắc hoặc không có nhóm hợp thì để trống.\nBảng ghi giá theo nghìn hoặc triệu thì đổi ra đồng (12.490 trong cột "nghìn đồng" = 12490000). Số nào mờ, bị che hoặc không chắc thì ghi 0, TUYỆT ĐỐI không đoán. Không lấy số tiền góp mỗi tháng, số tiền giảm, số lượng tồn làm giá. Không có sản phẩm nào thì sp = [].';
 const tien = v => { const n = typeof v === 'number' ? v : +String(v == null ? '' : v).replace(/\D/g, ''); return n >= 1000 && n < 1e9 ? Math.round(n) : 0; };
 const chu = (s, n) => String(s == null ? '' : s).normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, n);
 
@@ -29,9 +29,9 @@ export function sachSp(r) {
   const L = Array.isArray(r) ? r : (r && Array.isArray(r.sp) ? r.sp : []);
   return L.slice(0, 60).map(x => {
     const ten = chu(x && x.ten, 120), a = tien(x && x.goc), b = tien(x && x.giam), O = chonO(x && x.o), nh = MA.has(x && x.nhom) ? { nh: x.nhom } : {}; if (!ten) return null;
-    if (O && O.moi != null) return { ten, cu: O.cu || (O.moi && a > O.moi ? a : 0), moi: O.moi, gc: chu(x.qua, 80), o: O.o, ...nh };
+    if (O && O.moi != null) return { ten, cu: O.cu || (O.moi && a > O.moi ? a : 0), moi: O.moi, gc: '', o: O.o, ...nh };
     if (!(a || b)) return null;
-    return { ten, cu: a && b && a !== b ? Math.max(a, b) : 0, moi: a && b ? Math.min(a, b) : a || b, gc: chu(x.qua, 80), ...(O ? { o: O.o } : {}), ...nh };
+    return { ten, cu: a && b && a !== b ? Math.max(a, b) : 0, moi: a && b ? Math.min(a, b) : a || b, gc: '', ...(O ? { o: O.o } : {}), ...nh };
   }).filter(Boolean);
 }
 
