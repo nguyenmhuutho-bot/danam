@@ -74,27 +74,26 @@
   const hinhO = (p, o) => !window.POPH || o.hinh === 0 || p.h === '-' ? '' : p.h || POPH.nhan(p.ten);
   /** Vẽ 1 popup vào khung W × H (đơn vị riêng, ngang W = 200, dọc W = 140). t = hệ số chữ nhỏ (khổ càng bé chữ phụ càng phải to) */
   function ve(c, p, o, W, H, t) {
-    const I = '#000', G = o.giay, d = H > W, g = tinh(p), D = o.dang, hi = hinhO(p, o); let X = d ? 6 : 7, BW = W - 2 * X; const ten = String(p.ten || 'Tên sản phẩm').toUpperCase();
+    const I = '#000', G = o.giay, d = H > W, g = tinh(p), D = o.dang, X = d ? 6 : 7, BW = W - 2 * X, ten = String(p.ten || 'Tên sản phẩm').toUpperCase();
     c.fillStyle = I; c.fillRect(0, 0, W, H); const hd = d ? 38 : t > 1.4 ? 27 : t > 1.2 ? 29 : 32, ft = d ? 9.4 * t + 4.6 : 6.4 * t + 3.6, v = 1.9; c.fillStyle = G; c.fillRect(v, hd, W - 2 * v, H - hd - ft);
     // băng tiêu đề
     const td = String(o.td || '').toUpperCase().trim() || ' ';
-    if (d) { const r = dong(c, td, BW - 2, 19, 2, 't'); if (r.L.length > 1) { const h = hd / 2 - 3; r.L.forEach((l, i) => khung(c, l, X, 3 + i * h, BW, h - .6, 't', G, { sx: 1.05 })); } else khung(c, td, X, 5, BW, hd - 10, 't', G, { sx: 1.05, sy: 1.25 }); }
-    else khung(c, td, X, 3.8, BW, hd - 7.4, 't', G, { sx: 1.08, sy: 1.22 });
+    // hình nhóm hàng đứng bên trái tiêu đề
+    const hi = hinhO(p, o), hz = hi ? hd - (d ? 7 : 5.4) : 0, TX = X + (hz ? hz + 4 : 0), TW = BW - (TX - X); if (hz) POPH.ve(c, hi, X, (hd - hz) / 2 + .4, hz, G, I);
+    if (d) { const r = dong(c, td, TW - 2, 19, 2, 't'); if (r.L.length > 1) { const h = hd / 2 - 3; r.L.forEach((l, i) => khung(c, l, TX, 3 + i * h, TW, h - .6, 't', G, { sx: 1.05 })); } else khung(c, td, TX, 5, TW, hd - 10, 't', G, { sx: 1.05, sy: 1.25 }); }
+    else khung(c, td, TX, 3.8, TW, hd - 7.4, 't', G, { sx: 1.08, sy: 1.22 });
     // chân: tên siêu thị + thời gian
     const tg = o.tg ? 'Áp dụng ' + o.tg : 'Ngày in ' + (o.ngay || homNay()), y = H - ft;
     if (d) { khung(c, ST, X, y + 1.8, BW, ft * .44, 'b', G, { max: 6.4 * t }); khung(c, tg, X, y + ft * .54, BW, ft * .34, 'b', G, { max: 5 * t }); }
     else { const w = BW * .59, k = khung(c, ST, X, y + 1.2, w, ft - 3, 'b', G, { al: 'l', max: 6 * t }).z; khung(c, tg, X + w + 4, y + 1.2, BW - w - 4, ft - 3, 'b', G, { al: 'r', max: k * .9 }); }
     // thân: xếp các khối từ trên xuống, khối giá lấy hết chỗ còn lại
     const B = [], them = (h, f) => B.push({ h, f }), lon = (f, tl) => B.push({ co: tl || 1, f });
-    const gc = String(p.gc || '').trim() || String(o.gc || '').trim(), hz = !hi ? 0 : d ? (D === 'tc' ? 30 : 42) : D === 'gach' ? 40 : 27, canhTen = hz && (!d || D === 'tc'), N = dong(c, ten, BW - (canhTen ? hz + 5 : 0), d ? 11.6 : 9.4 + 1.2 * t, d ? 3 : 2, 'b');
+    const gc = String(p.gc || '').trim() || String(o.gc || '').trim(), N = dong(c, ten, BW, d ? 11.6 : 9.4 + 1.2 * t, d ? 3 : 2, 'b');
     them(khoiH(N), yy => khoi(c, N, X, yy, BW, 'b', I));
     const hang = (h, trai, phai) => them(h, yy => { const w1 = trai ? trai(0, 0, h, 1) : 0, gap = trai && phai ? h * .75 : 0, w2 = phai ? phai(0, 0, h, 1) : 0, k = Math.min(1, BW / (w1 + gap + w2 + h * .5)); let x = X + (BW - (w1 + gap + w2) * k) / 2; const y1 = yy + h * (1 - k) / 2; if (trai) { trai(x, y1, h * k); x += (w1 + gap) * k; } if (phai) phai(x, y1, h * k); });
-    // gộp các khối từ vị trí n thành 1 khối, hình nhóm hàng đứng bên trái
-    const kemHinh = n => { if (!hz) return; const K = B.splice(n), kh = d ? 4.6 : 3, hK = K.reduce((a, b) => a + b.h, 0) + kh * (K.length - 1), h = Math.max(hz, hK); them(h, yy => { POPH.ve(c, hi, X, yy + (h - hz) / 2, hz, I, G); const x0 = X, w0 = BW; X += hz + 5; BW -= hz + 5; let y1 = yy + (h - hK) / 2; K.forEach(b => { b.f(y1); y1 += b.h + kh; }); X = x0; BW = w0; }); };
-    if (canhTen && D !== 'gach') kemHinh(0);
     const cu = (x, yy, h, do_) => giaCu(c, g.cu, x, yy, h, I, G, do_), pill = s => (x, yy, h, do_) => { const H1 = h * 1.22, w = doc(c, s, 'n').w / (doc(c, s, 'n').a + doc(c, s, 'n').d) * H1 * .66 + H1 * .5; if (!do_) vien(c, s, x, yy - (H1 - h) / 2, w, H1, I, G); return w; };
     const con = (h, nh) => them(h, yy => { const s1 = nh || 'GIÁ CÒN', s2 = dot(g.moi) + 'đ', m1 = doc(c, s1, 'b'), m2 = doc(c, s2, 'n'), z1 = h * .62 / m1.a, z2 = h / m2.a, w = m1.w * z1 + h * .4 + m2.w * z2, k = Math.min(1, BW / w); let x = X + (BW - w * k) / 2; chu(c, s1, x, yy + h, z1 * k, 'b', I); x += (m1.w * z1 + h * .4) * k; chu(c, s2, x, yy + h, z2 * k, 'n', I); });
-    if (D === 'pt') { if (d) { them(19, yy => khung(c, 'GIẢM', X, yy, BW, 19, 't', I, { sx: 1.05 })); kemHinh(1); } lon((x, yy, w, h, q) => { if (!d) { if (!q) khung(c, 'GIẢM', x, yy, w * .37, h, 't', I); x += w * .4; w *= .6; } const s = g.pt + '%', m = doc(c, s, 'n'), z = Math.min(w / m.w, h / (m.a + m.d)), ky = Math.min(1.1, h / ((m.a + m.d) * z)), kx = Math.min(1.12, w / (m.w * z)); if (q) return { h: (m.a + m.d) * z * ky }; khung(c, s, x, yy, w, h, 'n', I, { sx: kx, sy: ky }); }); con(d ? 13 : 10.5 + t); }
+    if (D === 'pt') { if (d) them(19, yy => khung(c, 'GIẢM', X, yy, BW, 19, 't', I, { sx: 1.05 })); lon((x, yy, w, h, q) => { if (!d) { if (!q) khung(c, 'GIẢM', x, yy, w * .37, h, 't', I); x += w * .4; w *= .6; } const s = g.pt + '%', m = doc(c, s, 'n'), z = Math.min(w / m.w, h / (m.a + m.d)), ky = Math.min(1.1, h / ((m.a + m.d) * z)), kx = Math.min(1.12, w / (m.w * z)); if (q) return { h: (m.a + m.d) * z * ky }; khung(c, s, x, yy, w, h, 'n', I, { sx: kx, sy: ky }); }); con(d ? 13 : 10.5 + t); }
     else if (D === 'tc') {
       // 2 ô: trả trước · góp mỗi tháng (ngang: cạnh nhau, dọc: chồng nhau)
       const o2 = (x, yy, w, h, lb, so) => { const nh = d ? 12 : 10.5; c.strokeStyle = I; c.lineWidth = 1.6; c.strokeRect(x + .8, yy + .8, w - 1.6, h - 1.6); c.fillStyle = I; c.fillRect(x, yy, w, nh); khung(c, lb, x + 3, yy + 1.7, w - 6, nh - 3.6, 'b', G); gia(c, so, x + 4, yy + nh + 2.6, w - 8, h - nh - 5.6, I, 0, 1.12, 1.4); };
@@ -102,7 +101,7 @@
       lon((x, yy, w, h, q) => { if (q) return { h: Math.min(h, d ? 84 : 46) }; if (d) { const k = (h - 4) / 2; o2(x, yy, w, k, l1, p.tr); o2(x, yy + k + 4, w, k, l2, thang(p)); } else { const k = w * .4; o2(x, yy, k - 2, h, l1, p.tr); o2(x + k + 2, yy, w - k - 2, h, l2, thang(p)); } });
       con(d ? 13 : 11 + t, 'GIÁ BÁN');
     } else {
-      if (g.tk && d) { hang(14, cu); them(21, yy => vien(c, 'GIẢM ' + g.pt + '%', X + BW * .14, yy, BW * .72, 21, I, G)); } else if (g.tk) hang(10.6 + t * 1.2, cu, pill('-' + g.pt + '%')); else them(d ? 15 : 12, yy => khung(c, 'GIÁ CHỈ', X, yy, BW, d ? 15 : 12, 't', I)); kemHinh(d ? 1 : 0);
+      if (g.tk && d) { hang(14, cu); them(21, yy => vien(c, 'GIẢM ' + g.pt + '%', X + BW * .14, yy, BW * .72, 21, I, G)); } else if (g.tk) hang(10.6 + t * 1.2, cu, pill('-' + g.pt + '%')); else them(d ? 15 : 12, yy => khung(c, 'GIÁ CHỈ', X, yy, BW, d ? 15 : 12, 't', I));
       lon((x, yy, w, h, q) => gia(c, g.moi, x, yy, w, h, I, q, 1.12, d ? 1.35 : 1.12));
     }
     if (gc && D !== 'tc') { const r = dong(c, gc.toUpperCase(), BW, d ? 9 : 6 + 1.6 * t, d ? 2 : 1, 'b'); them(khoiH(r), yy => khoi(c, r, X, yy, BW, 'b', I)); }
@@ -150,15 +149,15 @@
   function nguoiChay(c, x, y, r, nen, muc) { c.save(); c.translate(x, y); c.scale(r / 145, r / 145); c.fillStyle = nen; c.beginPath(); c.arc(0, 0, 145, 0, 7); c.fill(); c.fillStyle = muc; c.beginPath(); c.arc(24, -66, 21, 0, 7); c.fill(); [[84, -46], [47, -22], [14, -20], [-18, -21], [-53, 6], [6, 14], [34, 41], [-33, 43], [-69, 75], [49, 76]].forEach(([a, b]) => da(c, [[a - 6, b - 15], [a + 15, b - 15], [a + 6, b + 15], [a - 15, b + 15]], muc)); c.restore(); }
   /** Vẽ 1 popup EVENT, khung ngang W = 200 */
   function veEv(c, p, o, W, H, t) {
-    const I = '#000', G = o.giay, g = tinh(p), D = o.evDang, X = 6, hd = 25, ft = 5.4 * t + 3, day = H - ft, mo = o.kieu !== 'tia', cu = D === 'gach' && g.tk, no = cu && g.pt, hi = hinhO(p, o), hz = !hi ? 0 : cu ? 25 : 17, X2 = X + (hz ? hz + 4 : 0), w = W - X - X2 - (no ? 46 : 0), ten = String(p.ten || 'Tên sản phẩm').toUpperCase();
+    const I = '#000', G = o.giay, g = tinh(p), D = o.evDang, X = 6, hd = 25, ft = 5.4 * t + 3, day = H - ft, mo = o.kieu !== 'tia', cu = D === 'gach' && g.tk, no = cu && g.pt, w = W - 2 * X - (no ? 46 : 0), ten = String(p.ten || 'Tên sản phẩm').toUpperCase();
     c.fillStyle = G; c.fillRect(0, 0, W, H);
     // tên sản phẩm: 1 dòng, dài quá thì 2 dòng nhỏ hơn
-    const z = 8.4 + 1.3 * t; let N = dong(c, ten, w, z, 1, 'b'); if (N.z < z * .66) N = dong(c, ten, w, z * .66, 2, 'b'); const yT = hd + 3.4, hc = 8.6 + 1.6 * t; let y = yT + khoiH(N) + 2; const yC = y; if (cu) y += hc + 2.6; const yH = hd + 2.6; y = Math.max(y, hz && yH + hz + 1.6);
+    const z = 8.4 + 1.3 * t; let N = dong(c, ten, w, z, 1, 'b'); if (N.z < z * .66) N = dong(c, ten, w, z * .66, 2, 'b'); const yT = hd + 3.4, hc = 8.6 + 1.6 * t; let y = yT + khoiH(N) + 2; const yC = y; if (cu) y += hc + 2.6;
     if (mo) da(c, [[0, y + 3], [W, y - 3], [W, H], [0, H]], I);
     else { c.save(); c.beginPath(); c.rect(0, y - 1, W, day - y + 1.2); c.clip(); const cy = (y + day) / 2 + 2, n = 44; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + .03, b = a + Math.PI / n; da(c, [[W / 2, cy], [W / 2 + 300 * Math.cos(a), cy + 300 * Math.sin(a)], [W / 2 + 300 * Math.cos(b), cy + 300 * Math.sin(b)]], I); } c.restore(); da(c, [[0, 0], [W, 0], [W, hd - 3], [0, hd + 1.5]], I); c.fillStyle = I; c.fillRect(0, day, W, ft); }
     // tên event chữ nghiêng
-    const m = mo ? I : G, yE = mo ? 4.4 : 3.6; nguoiChay(c, X + 9.5, hd / 2 + (mo ? 1 : 0), 10, m, mo ? G : I); c.save(); c.transform(1, 0, -.21, 1, .21 * hd / 2, 0); khung(c, String(o.evTd || '').toUpperCase().trim() || ' ', X + 24, yE, W - 2 * X - 20 - (no ? 50 : 0) - (no ? 0 : 6), hd - (mo ? 6.4 : 7.4), 't', m, { al: 'l', sx: 1.1, sy: 1.5 }); c.restore();
-    if (hz) POPH.ve(c, hi, X, yH, hz, I, G); khoi(c, N, X2, yT - .6, w, 'b', I, 'l'); if (cu) giaCu(c, g.cu, X2, yC + hc * .1, hc * .8, I, G, 0, 1);
+    const m = mo ? I : G, yE = mo ? 4.4 : 3.6; const hi = hinhO(p, o), hx = hi ? 24 : 0; nguoiChay(c, X + 9.5, hd / 2 + (mo ? 1 : 0), 10, m, mo ? G : I); if (hi) POPH.ve(c, hi, X + 23, hd / 2 - 10.5 + (mo ? 1 : 0), 21, m, mo ? G : I); c.save(); c.transform(1, 0, -.21, 1, .21 * hd / 2, 0); khung(c, String(o.evTd || '').toUpperCase().trim() || ' ', X + 24 + hx, yE, W - 2 * X - 20 - hx - (no ? 50 : 0) - (no ? 0 : 6), hd - (mo ? 6.4 : 7.4), 't', m, { al: 'l', sx: 1.1, sy: 1.5 }); c.restore();
+    khoi(c, N, X, yT - .6, w, 'b', I, 'l'); if (cu) giaCu(c, g.cu, X, yC + hc * .1, hc * .8, I, G, 0, 1);
     const w1 = (W - 2 * X) * .56, zc = khung(c, ST, X, day + 1.4, w1, ft - 3.4, 'b', G, { al: 'l', max: 5.6 * t }).z; khung(c, o.tg ? 'Áp dụng ' + o.tg : 'Ngày in ' + (o.ngay || homNay()), X + w1 + 3, day + 1.4, W - 2 * X - w1 - 3, ft - 3.4, 'b', G, { al: 'r', max: zc * .95 });
     const S = D === 'pt' ? xepSo('-' + g.pt + '%', '', 1, 1) : xepSo(...tachGia(g.moi), 1.09, .93);
     if (mo) so3D(c, S, 2.5, y + 2.5, W - 5, day - y - 3.6, I, G, { dx: 4.2, dy: 4.8, vien: 1.1, bien: 0, day: .75 }); else so3D(c, S, 3, y + 1, W - 5, day - y - 2.4, I, G, { dx: 4, dy: 4.8, vien: 1.5, bien: 1.5, day: 1.7 });
