@@ -18,6 +18,7 @@ import { phepRoutes } from './phep.js';
 import { vtbRoutes } from './vtb.js';
 import { cvvRoutes } from './cvvung.js';
 import { ttVungRoutes } from './ttvung.js';
+import { bctRoutes } from './bctet.js';
 import { demTin } from './demtin.js';
 import { nhanSuRoutes } from './nhansu.js';
 import { pcRoutes } from './phancong.js';
@@ -657,7 +658,8 @@ const B4 = b4Routes({ session, body, notify, fail, kvGet, kvSet, staffNames, PC,
 const VTB = vtbRoutes({ session, body, kvGet, kvSet, fail, ADMIN_SHOW, toQL: (...a) => B4._toQL(...a), kpi: (...a) => B4._kpi(...a) });
 Object.keys(VTB).forEach(k => { if (k[0] !== '_') routes[k] = VTB[k]; });
 const TTV = ttVungRoutes({ session, kvGet, kvSet, fail, toQL: (...a) => B4._toQL(...a) }); Object.keys(TTV).forEach(k => { if (k[0] !== '_') routes[k] = TTV[k]; });
-const CVV = cvvRoutes({ tt: TTV._xem, session, body, kvGet, kvSet, fail, ADMIN_SHOW, toQL: (...a) => B4._toQL(...a), nvs: VTB._nvs, toi: VTB._toi });
+const BCT = bctRoutes({ session, body, kvGet, kvSet, fail, ADMIN_SHOW, toQL: (...a) => B4._toQL(...a) }); Object.keys(BCT).forEach(k => { if (k[0] !== '_') routes[k] = BCT[k]; });
+const CVV = cvvRoutes({ tt: TTV._xem, bct: BCT._info, session, body, kvGet, kvSet, fail, ADMIN_SHOW, toQL: (...a) => B4._toQL(...a), nvs: VTB._nvs, toi: VTB._toi });
 Object.keys(CVV).forEach(k => { if (k[0] !== '_') routes[k] = CVV[k]; });
 Object.keys(B4).forEach(k => { if (k[0] !== '_') routes[k] = B4[k]; });
 const DASH = dashRoutes({ session, body, kvGet, kvSet, staffNames, fail });
@@ -766,6 +768,7 @@ export default {
       try { await KH._cron(env); } catch (e) { console.error('kh', e); }
       try { await VTB._cron(env); } catch (e) { console.error('vtb', e); }
       try { await CVV._cron(env); } catch (e) { console.error('cvv', e); }
+      try { await BCT._cron(env); } catch (e) { console.error('bct', e); }
       try { await TTV._cron(env); } catch (e) { console.error('ttv', e); }
       try { await LINE._cron(env); } catch (e) { console.error('linecron', e); }
       try { await gomCron(env); } catch (e) { console.error('gom', e); }   // luôn để cuối: gom tin các mục trên vừa cất

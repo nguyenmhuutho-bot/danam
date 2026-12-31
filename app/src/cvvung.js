@@ -232,8 +232,8 @@ export function cvvRoutes(H) {
     for (let i = 0; i < 5; i++) { const r = await env.TU.fetch(new Request('https://trong/api/vtb/cv/trong', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Trong': k }, body: JSON.stringify({ cuoi: i === 4 }) })); if (!r.ok) throw new Error('cvv trong ' + r.status + ' ' + (await r.text()).slice(0, 150)); if (!(await r.json()).con) break; }
   }
   async function xem(env, s) {
-    const [cfg, C, G, LS, tt] = await Promise.all([cfgOf(env), layC(env), kvGet(env, 'cvv_dong'), kvGet(env, 'cvv_ls'), H.tt ? H.tt(env) : null]);
-    return { tt, at: C.at, con: C.con || 0, cum: cfg.cum, lk: cfg.lk, viec: viecOf(C, cfg, G || {}, now()), L: C.L, D: C.D, ls: (LS || []).slice(0, 15), ma: s ? (await toi(env, s, await nvs(env))).ma : '' };
+    const [cfg, C, G, LS, tt, bct] = await Promise.all([cfgOf(env), layC(env), kvGet(env, 'cvv_dong'), kvGet(env, 'cvv_ls'), H.tt ? H.tt(env) : null, H.bct ? H.bct(env) : null]);
+    return { tt, bct, at: C.at, con: C.con || 0, cum: cfg.cum, lk: cfg.lk, viec: viecOf(C, cfg, G || {}, now()), L: C.L, D: C.D, ls: (LS || []).slice(0, 15), ma: s ? (await toi(env, s, await nvs(env))).ma : '' };
   }
 
   /* ---------- ghi ---------- */
@@ -271,16 +271,16 @@ export function cvvRoutes(H) {
     /** Ảnh đang có, theo ngày: ?f=<thư mục con> hoặc ?l&gid&r&c = ô có link thư mục (thư mục chung cả vùng: chỉ lấy phần có mã siêu thị mình) */
     'GET /api/vtb/cv/muc': async (env, req, url) => {
       await session(env, req, 2); const q = url.searchParams, G = new Ctx(env), C = await layC(env);
-      if (q.get('f')) { if (!Object.values(C.L).some(x => x.F && x.F.ds.some(y => y.id === q.get('f')))) fail(404, 'Không thấy thư mục này nữa, bấm Đọc lại.'); return theoNgay(G, [q.get('f')]); }
+      if (q.get('f')) { if (!Object.values(C.L).some(x => x.F && x.F.ds.some(y => y.id === q.get('f')))) fail(404, 'Không thấy thư mục này nữa, bấm Đọc lại.'); const r = await theoNgay(G, [q.get('f')]), d = q.get('d'); if (d) { r.ng = r.ng.filter(x => x.d === d); r.k = []; r.so = r.ng.reduce((s, x) => s + x.a.length, 0); } return r; }   // d = chỉ 1 ngày
       const N = noi(C, await cfgOf(env), q.get('l')), tb = ((N.x || {}).T || []).find(x => x.gid === +q.get('gid')), d = tb && tb.R.find(x => x.r === +q.get('r')), o = d && d.o.find(x => x.c === +q.get('c')), fd = idF((o || {}).u); if (!fd) fail(404, 'Ô này không có thư mục ảnh.');
       const K = (await lietKe(G, [fd])).filter(x => x.mimeType === FD && x.name.indexOf(MA) >= 0).slice(0, 20); return theoNgay(G, K.map(x => x.id));
     },
-    /** Đưa 1 ảnh lên: ?f=<thư mục con của thư mục mình> hoặc ?l&gid&r&c = ô có link thư mục */
+    /** Đưa 1 ảnh lên: ?f=<thư mục con của thư mục mình>[&d=ngày → thư mục con dd/MM] hoặc ?l&gid&r&c = ô có link thư mục */
     'POST /api/vtb/cv/anh': async (env, req, url) => {
       const s = await session(env, req, 2), q = url.searchParams, b = await body(req), m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(b.img || '')); if (!m) fail(400, 'File không phải ảnh hợp lệ.');
       const bin = atob(m[2]); if (bin.length > 8 * 1024 * 1024) fail(400, 'Ảnh quá lớn.'); const by = Uint8Array.from(bin, c => c.charCodeAt(0));
-      const G = new Ctx(env), cfg = await cfgOf(env), C = await layC(env), t = nowInfo_(), dm = t.date.slice(8, 10) + '.' + t.date.slice(5, 7); let fd = '', w = '';
-      if (q.get('f')) { const F = Object.values(C.L).map(x => x.F).find(F => F && F.minh && F.ds.some(y => y.id === q.get('f'))), y = F && F.ds.find(z => z.id === q.get('f')); if (!y) fail(404, 'Không thấy thư mục này nữa, bấm Đọc lại.'); fd = y.id; w = y.n; if (y.ngay) fd = await google.findOrCreateFolder(G, fd, t.date.slice(8, 10) + '/' + t.date.slice(5, 7)).catch(loiGhi); }
+      const G = new Ctx(env), cfg = await cfgOf(env), C = await layC(env), t = nowInfo_(), nd = /^\d{4}-\d\d-\d\d$/.test(q.get('d') || '') ? q.get('d') : '', d0 = nd || t.date, dm = d0.slice(8, 10) + '.' + d0.slice(5, 7); let fd = '', w = '';
+      if (q.get('f')) { const F = Object.values(C.L).map(x => x.F).find(F => F && F.minh && F.ds.some(y => y.id === q.get('f'))), y = F && F.ds.find(z => z.id === q.get('f')); if (!y) fail(404, 'Không thấy thư mục này nữa, bấm Đọc lại.'); fd = y.id; w = y.n; if (y.ngay || nd) fd = await google.findOrCreateFolder(G, fd, d0.slice(8, 10) + '/' + d0.slice(5, 7)).catch(loiGhi); }
       else {
         const N = noi(C, cfg, q.get('l')), tb = ((N.x || {}).T || []).find(x => x.gid === +q.get('gid')), d = tb && tb.R.find(x => x.r === +q.get('r')), o = d && d.o.find(x => x.c === +q.get('c')); fd = idF((o || {}).u); if (!fd) fail(404, 'Ô này không có thư mục ảnh.'); w = tb.ten;
         const K = (await lietKe(G, [fd]).catch(loiGhi)).filter(x => x.mimeType === FD && x.name.indexOf(MA) >= 0), k = K.find(x => x.name.indexOf(dm) === 0) || (K.length === 1 ? K[0] : null); if (k) fd = k.id;
