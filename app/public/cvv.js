@@ -16,6 +16,8 @@
 .cv-ngay{padding:0;overflow:hidden}.cv-ngay+.cv-ngay{margin-top:10px}.cv-ngay>.qs-g>img,.cv-tep>img{flex:none;width:52px;height:52px;border-radius:12px;object-fit:cover;background:var(--a-bg)}.cv-ngay>.qs-g .ic{transition:transform .2s}.cv-ngay.on>.qs-g .ic{transform:rotate(90deg)}
 .cv-hn{padding:2px 14px 14px}.cv-hn h4{margin:12px 0 8px;font-size:13.5px;font-weight:700;color:var(--a-ink)}.cv-hn .cv-h{grid-template-columns:repeat(3,1fr)}.cv-hn .cv-h button{aspect-ratio:auto;border-radius:0;background:none;overflow:visible;min-width:0}.cv-hn .cv-h img{aspect-ratio:1;height:auto;border-radius:12px;background:var(--a-bg)}.cv-hn .cv-h small{display:block;margin-top:4px;font-size:12px;line-height:1.3;color:var(--a-mut);text-align:center;overflow-wrap:anywhere}
 .cv-seg{display:flex!important;overflow-x:auto;scrollbar-width:none}.cv-seg::-webkit-scrollbar{display:none}.cv-seg button{flex:1 0 auto!important;padding:0 11px!important;white-space:nowrap}
+.cv-ng{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:2px 2px 4px}.cv-ng::-webkit-scrollbar{display:none}.cv-ng .a3-chip,.cv-bc .a3-chip{flex:none;min-height:44px}
+.cv-r{display:flex;align-items:center;gap:12px;padding:10px 14px}.cv-r+.cv-r{border-top:1px solid var(--a-line)}.cv-r>label{flex:1;min-width:0;font-size:15px;font-weight:700;line-height:1.35;color:var(--a-ink)}.cv-r>label small{display:block;font-size:12.5px;font-weight:500;color:var(--a-mut)}.cv-r>label small.r{color:var(--a-red)}.cv-r input.a3-in{flex:none;width:96px;min-width:0;box-sizing:border-box;text-align:right;font-weight:800;font-size:17px}.cv-r input[data-tien].a3-in{width:138px}.cv-r select.a3-in{flex:none;width:160px;min-width:0;box-sizing:border-box;font-size:16px;font-weight:700}
 </style>`;
   const css = () => { if (!document.getElementById('cvcss')) document.head.insertAdjacentHTML('beforeend', CSS); };
   let hinhHet = false;
@@ -139,13 +141,47 @@
     if (F.minh) bx = anh(s.body.querySelector('[data-anh]'), 'f=' + encodeURIComponent(fid), nap);
     s.body.addEventListener('click', e => { const b = e.target.closest('[data-cv]'); if (!b) return; if (b.dataset.cv === 'mo') H.moLink(b.dataset.u); else if (b.dataset.cv === 'dong') H.run(b, async () => { await dongV(v); s.close(); }); });
   }
+  /* ---------- Báo cáo ngày Truyền thông Tết: 17:00 app tự ghi lên sheet Vùng (máy chủ bctet.js) ---------- */
+  function baoCao(host, l) {
+    let X = null, d = '', fid = '', luot = 0; const nay = vn(Date.now()).slice(0, 10), c = D.bct, N = [], F = (((D.L[l] || {}).F || {}).ds || []), so = s => s.trim() === '' ? '' : +s.replace(/\D/g, '');
+    for (let t = Date.parse(c.a); t <= Date.parse(c.b); t += 864e5) N.push(new Date(t).toISOString().slice(0, 10));
+    const dn = x => x.slice(8) + '/' + x.slice(5, 7), phi = F.find(f => /co phi/.test(fold(f.n))); d = nay < c.a ? c.a : nay > c.b ? c.b : nay; fid = (phi || F[0] || {}).id || '';
+    host.innerHTML = H.h3('Báo cáo ngày') + '<div class="cv-ng">' + N.map(x => '<button type="button" class="a3-chip" data-bd="' + x + '">' + (x === nay ? 'Hôm nay ' : '') + dn(x) + '</button>').join('') + '</div><div data-bt style="margin-top:10px"></div>' + (F.length ? '<div data-bh></div>' : '');
+    const bt = host.querySelector('[data-bt]'), bh = host.querySelector('[data-bh]');
+    const phu = o => { const g = []; if (o.st === 'sua') g.push('Đã sửa, chờ 17:00'); else if (o.app !== undefined && o.st === 'md') g.push(d > X.nay ? 'Lấy số báo cáo lúc 17:00' : 'Đã báo cáo ' + o.app); else if (o.app !== undefined && o.app !== o.v) g.push('App đếm được ' + o.app + (o.tu ? ', sẽ tự tăng' : '')); if (o.ct) g.push('Chỉ tiêu ' + o.ct); return g.length ? '<small' + (o.ct && o.v !== '' && o.v < o.ct ? ' class="r"' : '') + '>' + e_(g.join(' · ')) + '</small>' : ''; };
+    const o1 = o => '<div class="cv-r"><label for="bc_' + o.k + '">' + e_(o.ten) + phu(o) + '</label>' + (o.k === 'std' || o.k === 'ph' ? '<select class="a3-in" id="bc_' + o.k + '">' + ['Hoàn Tất', 'Chưa Hoàn Tất'].map(v => '<option' + (v === o.v ? ' selected' : '') + '>' + v + '</option>').join('') + '</select>' : '<input class="a3-in" id="bc_' + o.k + '"' + (o.k === 'phi' ? ' data-tien' : '') + ' inputmode="numeric" autocomplete="off" value="' + e_(String(o.v).replace(/\B(?=(\d{3})+$)/g, '.')) + '">') + '</div>';
+    const veB = () => {
+      const trong = X.o.filter(o => o.cu === '').length;
+      bt.innerHTML = (X.loi && !X.at ? '<div class="cv-b r">' + e_(X.loi) + '</div>' : '') + '<div class="cv-b">' + (X.cho ? trong ? '17:00 ngày ' + dn(d) + ' app tự ghi ' + (trong < X.o.length ? trong + ' ô còn trống' : 'các số này') + ' lên sheet.' : 'Sheet đã điền đủ.' : trong ? 'Sheet còn ' + trong + ' ô trống. Bấm Lưu để ghi.' : 'Trên sheet: ' + e_(X.tt || 'đã điền') + '.') + '</div><div class="qs-c">' + X.o.map(o1).join('') + '</div><div class="cv-ft">' + moNut(X.u, 'Mở sheet') + '<button type="button" class="a3-btn" data-bl>Lưu</button></div>';
+    };
+    const veH = () => {
+      if (!bh) return; const q = 'f=' + encodeURIComponent(fid) + '&d=' + d;
+      bh.innerHTML = H.h3('Up hình ngày ' + dn(d)) + '<div class="cv-ng cv-bc">' + F.slice().sort((a, b) => (b === phi) - (a === phi)).map(f => '<button type="button" class="a3-chip' + (f.id === fid ? ' on' : '') + '" data-bf="' + e_(f.id) + '">' + e_(f.n.replace(/^\d+\s*-\s*/, '')) + '</button>').join('') + '</div><div data-ba style="margin-top:10px"></div><p class="vt-x" style="margin-top:8px">Chọn xong là lên Drive của Vùng, thư mục ' + dn(d) + '.</p><div data-bx></div>';
+      anh(bh.querySelector('[data-ba]'), q, hinhNgay(bh.querySelector('[data-bx]'), q, 'Đang có'));
+    };
+    const nap = async () => {
+      const k = ++luot; host.querySelectorAll('[data-bd]').forEach(b => { const on = b.dataset.bd === d; b.classList.toggle('on', on); if (on) b.parentNode.scrollLeft = b.offsetLeft - b.parentNode.offsetLeft - (b.parentNode.clientWidth - b.offsetWidth) / 2; });
+      bt.innerHTML = '<div class="sk" style="height:300px;border-radius:18px"></div>'; veH();
+      try { const r = await H.J('/api/bct?d=' + d); if (k !== luot) return; X = r; veB(); } catch (e) { if (k === luot) bt.innerHTML = '<div class="cv-b r">' + e_(e.message) + '</div>'; }
+    };
+    host.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.bd) { d = b.dataset.bd; nap(); } else if (b.dataset.bf) { const x = b.parentNode.scrollLeft; fid = b.dataset.bf; veH(); bh.querySelector('.cv-ng').scrollLeft = x; }
+      else if (b.dataset.bl !== undefined) H.run(b, async () => {
+        const dg = d, o = X.o.map(x => { const i = bt.querySelector('#bc_' + x.k); return { k: x.k, cu: x.cu, v: i.tagName === 'SELECT' ? i.value : so(i.value), g: x.v }; }).filter(x => x.v !== x.g || (!X.cho && x.cu === '')).map(({ k, cu, v }) => ({ k, cu, v })); if (!o.length) throw new Error('Chưa sửa ô nào.');
+        const r = await H.J('/api/bct', { d: dg, o }), t = r.da ? 'Đã ghi lên sheet Vùng' : 'Đã lưu, 17:00 app ghi lên sheet'; if (d === dg) { X = r; veB(); } H.toast(t);
+      });
+    });
+    requestAnimationFrame(nap);
+  }
   /* ---------- 1 link ---------- */
   function link(l) {
     const k = D.lk.find(x => x.id === l), x = D.L[l] || {}; if (!k) return; const V = D.viec.filter(v => v.l === l && v.loai === 'v'), uv = (x.T || []).some(t => t.uv);
-    const s = H.sheet(k.n, (x.err ? '<div class="cv-b r">' + e_(x.err) + '</div>' : '') + (x.F ? H.h3(e_(x.F.n)) + box(x.F.ds.map(f => hang('muc', f.id, f.n, '', f.so ? f.so + ' file' : 'Trống', f.so ? 'g' : x.F.minh ? 'y' : ''))) + (x.F.f.length ? box(x.F.f.map(f => '<button type="button" class="qs-g" data-cv="mo" data-u="' + e_(f.u) + '"><span class="qs-t"><b>' + e_(f.n) + '</b></span>' + H.ic('ngoai') + '</button>')) : '') : '') +
+    const bc = D.bct && D.bct.l === l, s = H.sheet(k.n, (bc ? '<div data-bc></div>' : '') + (x.err ? '<div class="cv-b r">' + e_(x.err) + '</div>' : '') + (x.F ? H.h3(e_(x.F.n)) + box(x.F.ds.map(f => hang('muc', f.id, f.n, '', f.so ? f.so + ' file' : 'Trống', f.so ? 'g' : x.F.minh ? 'y' : ''))) + (x.F.f.length ? box(x.F.f.map(f => '<button type="button" class="qs-g" data-cv="mo" data-u="' + e_(f.u) + '"><span class="qs-t"><b>' + e_(f.n) + '</b></span>' + H.ic('ngoai') + '</button>')) : '') : '') +
       (V.length ? H.h3('Việc hằng ngày') + box(V.map(viecR)) : '') + dongHtml(l, x.T || []) + (uv ? '<div class="cv-ft"><button type="button" class="a3-btn" data-cv="uv">Thêm ứng viên</button></div>' : '') +
       ((x.R || []).length ? H.h3('Cụm của mình') + '<div class="a3-chips">' + cumChon(x.R.flatMap(t => t.ds.map(c => c.cum))) + '</div>' + x.R.map(t => H.h3(e_(t.ten)) + '<div class="qs-c" style="padding:4px 16px">' + t.ds.map(c => kv('Cụm ' + c.cum + (c.nd ? ', ' + c.nd : ''), c.lan.map(dm).join(', '))).join('') + '</div>').join('') : '') +
       '<div class="cv-ft">' + moNut(k.u, x.F ? 'Mở thư mục' : 'Mở sheet') + '</div>');
+    if (bc) baoCao(s.body.querySelector('[data-bc]'), l);
     s.body.addEventListener('click', e => { const b = e.target.closest('[data-cv]'); if (!b) return; const a = b.dataset.cv, id = b.dataset.id; if (a === 'mo') H.moLink(b.dataset.u); else if (a === 'dong') dong(id); else if (a === 'viec') viec(id); else if (a === 'muc') muc(l, id); else if (a === 'uv') themUv(l); else if (a === 'cum') chonCum(b, () => { s.close(); }); });
   }
   const chonCum = (b, f) => H.run(b, async () => { D = await H.J('/api/vtb/cv/cfg', { cum: b.dataset.id }); ve(); H.toast('Đã chọn cụm ' + b.dataset.id); if (f) f(); });

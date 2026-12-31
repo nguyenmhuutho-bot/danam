@@ -1,0 +1,28 @@
+// Thử Báo cáo ngày Truyền thông Tết với Google giả (không đụng sheet thật): node app/tools/thu-bctet.mjs
+import { bctRoutes, timO } from '../src/bctet.js';
+let ok = 0, sai = 0; const la = (t, a, b) => { const x = JSON.stringify(a), y = JSON.stringify(b); if (x === y) ok++; else { sai++; console.log('SAI ' + t + '\n  ra   ' + x + '\n  cần  ' + y); } };
+let T0 = 0; const D0 = Date; globalThis.Date = class extends D0 { constructor(...a) { a.length ? super(...a) : super(T0); } static now() { return T0; } }; const luc = s => { T0 = D0.parse(s + ':00+07:00'); };
+const H = ['', 'Ngày', 'Kênh', 'Mã siêu thị', 'Tên siêu thị', 'Standee', 'Phướn', 'Roadshow độc lập\n(lần/ngày)', 'MXH\n(bài/ngày)', 'Livestream\n(lần/ngày)', 'SL tờ rơi\n(tờ/ngày)', 'Folder', 'Ghi chú', 'Tình trạng báo cáo', 'Chỉ tiêu Roadshow', 'Chỉ tiêu MXH', 'Chỉ tiêu Live', 'Roadshow đạt', 'MXH đạt', 'Livestream đạt', 'Kết quả ngày', 'Khóa tra cứu', 'MXH có phí (đồng)', 'Folder MXH có phí'];
+const dg = (n, ma, v = []) => ['', n, 'ĐMM', ma, 'x', v[0] || '', v[1] || '', v[2] || '', v[3] || '', v[4] || '', v[5] || '', 'F', '', 'tt', '4', '4', '2', '', '', '', '', '', v[6] || '', 'Mở'];
+let V, GHI = [], quyen = 1; const moi = () => { V = [[], ['', 'Báo cáo'], H.slice(), dg('01/01/2027', '205'), dg('01/01/2027', '1896'), dg('02/01/2027', '1896'), dg('31/12/2026', '1896', ['Hoàn Tất', 'Hoàn Tất', '4', '5', '4', '0', '1.500.000 đ'])]; GHI = []; };
+globalThis.fetch = async (u, o = {}) => {
+  u = decodeURIComponent(String(u)); const J = x => new Response(JSON.stringify(x)); if (u.includes('/drive/v3/files/')) return J({ capabilities: { canEdit: !!quyen } });
+  if (u.includes('values:batchUpdate')) { if (!quyen) return new Response('no', { status: 403 }); JSON.parse(o.body).data.forEach(x => { const m = /^'Đà Nẵng'!([A-Z])(\d+)$/.exec(x.range); GHI.push(m[1] + m[2] + '=' + x.values[0][0]); V[m[2] - 1][m[1].charCodeAt(0) - 65] = String(x.values[0][0]); }); return J({}); }
+  return J({ values: V });
+};
+const KV = { google_at: { t: 't', exp: 9e15 }, bct_cfg: { l: 'tet', s: 'SHEET', trang: 'Đà Nẵng', a: '2026-12-30', b: '2027-01-15' } }, BAO = []; let RS = [], LV = 0;
+const p = q => ({ q, bind: (...a) => Object.assign(p(q), { first: async () => KV[a[0]] ? { v: JSON.stringify(KV[a[0]]) } : null }) }), env = { DB: { prepare: p, batch: async L => L.map(x => ({ results: /tr_doc/.test(x.q) ? RS.map(d => ({ d: JSON.stringify(d) })) : [{ n: LV }] })) } };
+const X = bctRoutes({ session: async () => ({ role: 'admin' }), body: async r => r, kvGet: async (e, k) => KV[k] ? JSON.parse(JSON.stringify(KV[k])) : null, kvSet: async (e, k, v) => { KV[k] = JSON.parse(JSON.stringify(v)); }, fail: (c, m) => { throw new Error(m); }, toQL: async (e, n) => BAO.push(n.title + ' | ' + n.body), ADMIN_SHOW: 'QL' });
+const xem = d => X['GET /api/bct'](env, {}, new URL('https://x/?d=' + d)), luu = (d, o) => X['POST /api/bct'](env, { d, o }), hu = async (t, f, re) => { try { await f(); la(t, 'không lỗi', 'lỗi'); } catch (e) { la(t, re.test(e.message) || e.message, true); } };
+moi(); la('đúng dòng, đúng ngày', [timO(V, '2027-01-01').r, timO(V, '2026-12-31').v, timO(V, '2027-01-09')], [4, { std: 'Hoàn Tất', ph: 'Hoàn Tất', rs: 4, mxh: 5, lv: 4, tr: 0, phi: 1500000 }, null]);
+RS = [{ dl: 1, staffIds: ['a', 'b', 'c', 'd'], xb: { a: 1, b: 1, c: 1, z: 1 } }]; LV = 1; luc('2027-01-01T16:55'); await X._cron(env); la('trước 17:00 không ghi', GHI, []);
+await luu('2027-01-01', [{ k: 'mxh', cu: '', v: 7 }]); la('sửa trước giờ thì cất lại', [GHI, KV.bct.N['2027-01-01'].sua], [[], { mxh: 7 }]); la('xem', (await xem('2027-01-01')).o.map(o => o.v + ':' + o.st), ['Hoàn Tất:md', 'Hoàn Tất:md', '3:md', '7:sua', '1:md', '0:md', '1500000:md']);
+luc('2027-01-01T17:00'); await X._cron(env); la('17:00 ghi đủ', GHI, ['F5=Hoàn Tất', 'G5=Hoàn Tất', 'H5=3', 'I5=7', 'J5=1', 'K5=0', 'W5=1500000']); la('báo', BAO, ['Đã báo cáo Truyền thông Tết 01/01, chưa đạt chỉ tiêu | Roadshow độc lập 3 · MXH 7 · Livestream 1 · Tờ rơi 0 · MXH có phí 1.500.000đ\nChưa đạt: Roadshow độc lập 3/4, Livestream 1/2. Có báo cáo thêm thì app tự tăng số.']);
+GHI = []; luc('2027-01-01T17:05'); await X._cron(env); la('không có gì mới thì thôi', GHI, []); RS[0].xb.d = 1; LV = 2; await X._cron(env); la('báo thêm thì tăng', [GHI, BAO.length], [['H5=4', 'J5=2'], 1]);
+GHI = []; V[4][9] = '6'; LV = 3; await X._cron(env); la('có người sửa thì không đè', [GHI, KV.bct.N['2027-01-01'].ghi], [[], { rs: 4 }]);
+await luu('2027-01-01', [{ k: 'rs', cu: 4, v: 5 }, { k: 'phi', cu: 1500000, v: 2000000 }]); la('sau 17:00 ghi luôn', [GHI, KV.bct.N['2027-01-01'].ghi], [['H5=5', 'W5=2000000'], {}]);
+await hu('sheet vừa đổi', () => luu('2027-01-01', [{ k: 'tr', cu: 3, v: 9 }]), /vừa đổi/); await hu('số bậy', () => luu('2027-01-01', [{ k: 'tr', cu: 0, v: '' }]), /nhập số/); await hu('ngoài đợt', () => xem('2027-01-16'), /đợt/);
+moi(); KV.bct = { N: {} }; BAO.length = 0; luc('2026-12-31T20:00'); await X._cron(env); la('đã điền tay đủ: không ghi, không báo', [GHI, BAO, KV.bct.N['2026-12-31'].ghi], [[], [], {}]);
+quyen = 0; luc('2027-01-02T17:00'); await X._cron(env); la('lỗi lần đầu chưa báo', BAO.length, 0); luc('2027-01-02T17:10'); await X._cron(env); await X._cron(env); la('còn lỗi thì báo 1 lần', [BAO.length, !!KV.bct.N['2027-01-02'].at], [1, false]); quyen = 1; await X._cron(env); la('mở quyền thì tự ghi', GHI.length, 7);
+moi(); GHI = []; luc('2027-01-16T17:00'); await X._cron(env); la('hết đợt thì thôi', GHI, []); moi(); V[2][7] = 'Khác'; la('đổi tên cột', timO(V, '2027-01-01'), null);
+console.log(sai ? sai + ' SAI, ' + ok + ' đạt' : 'Đạt cả ' + ok); process.exit(sai ? 1 : 0);
