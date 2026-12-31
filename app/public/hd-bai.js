@@ -281,7 +281,7 @@
     { o: '.tb4 [data-a3=gtb]', t: 'Bấm Giao việc', d: 'Bấm nút này để bắt đầu.', b: 1 },
     { o: '.sh.on [data-a3g=tbx]', t: 'Chọn Tạo thông báo', d: 'Dùng khi chỉ cần mọi người biết.', b: 1 },
     { o: ['#tbTitle', '#tbBody'], t: 'Tiêu đề và nội dung', d: 'Tin hay dùng thì bấm Lưu làm mẫu, lần sau chọn lại ở Mẫu tin.', cho: '#tbTitle', f: H => { H.dien('#tbTitle', 'Họp đầu ca 8:00'); H.dien('#tbBody', 'Mọi người có mặt đủ giúp nhé.'); } },
-    { o: ['.sh.on [data-to=all]', '.sh.on [data-to=toi]', '.sh.on [data-to=pick]'], t: 'Gửi tới ai', d: 'Bên dưới có tên từng người sẽ nhận.' },
+    { o: ['.sh.on [data-to=all]', '.sh.on [data-to=toi]', '.sh.on [data-to=pick]'], t: 'Gửi tới ai', d: 'Bấm Ngày mai hoặc Chọn ngày để gửi theo lịch làm ngày đó. Bên dưới có tên từng người sẽ nhận.' },
     { o: '#tbUrg', t: 'Tin khẩn', d: 'Hiện khung đỏ giữa màn hình, nhắc lại 15 phút 1 lần tới khi nhân viên hoàn tất.' },
     { o: '#tbXn', t: 'Cần xác nhận', d: 'Bật cho tin quan trọng. Nhân viên phải bấm Đã nắm, chưa bấm thì app nhắc lại.' },
     { o: '#tbAt', t: 'Hẹn giờ', d: 'Để trống là gửi ngay.' },

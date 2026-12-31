@@ -81,8 +81,10 @@
     <div class="row" style="margin-top:8px"><button class="b sec" id="tbImg" type="button">🖼 Kèm ảnh</button><button class="b sec" id="tbTplSave" type="button">💾 Lưu làm mẫu</button></div>
     <img id="tbImgPv" alt="" class="hide" style="width:100%;max-height:180px;object-fit:cover;border-radius:12px;margin-top:8px">
     <label class="f">Gửi tới</label>
-    <div class="chips" id="tbTo" style="flex-wrap:wrap"><button class="chip on" data-to="all">Tất cả</button><button class="chip" data-to="now">Đang trong ca</button><button class="chip" data-to="sang">Ca sáng</button><button class="chip" data-to="toi">Ca tối</button><button class="chip" data-to="nv">Nhóm NV</button><button class="chip" data-to="pg">Nhóm PG</button><button class="chip" data-to="pick">Chọn người</button></div>
-    <div class="chips" id="tbToCa" style="flex-wrap:wrap;margin-top:6px"><span class="mu" style="align-self:center;font-size:12.5px">Theo ca hôm nay:</span><button class="chip" data-to="ca1">Ca 1</button><button class="chip" data-to="ca2">Ca 2</button><button class="chip" data-to="ca3">Ca 3</button><button class="chip" data-to="ca4">Ca 4</button><button class="chip" data-to="ca5">Ca 5</button><button class="chip" data-to="ca6">Ca 6</button></div>
+    <div class="chips" id="tbTo" style="flex-wrap:wrap"><button class="chip on" data-to="all">Tất cả</button><button class="chip" data-to="now">Đang trong ca</button><button class="chip" data-to="nv">Nhóm NV</button><button class="chip" data-to="pg">Nhóm PG</button><button class="chip" data-to="pick">Chọn người</button></div>
+    <label class="f">Hoặc theo lịch làm ngày</label>
+    <div class="chips" id="tbNgay" style="flex-wrap:wrap"><button class="chip on" data-d="0">Hôm nay</button><button class="chip" data-d="1">Ngày mai</button><label class="chip" style="position:relative;overflow:hidden"><span id="tbNgayT">Chọn ngày</span><input type="date" id="tbNgayI" aria-label="Chọn ngày" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px"></label></div>
+    <div class="chips" id="tbToCa" style="flex-wrap:wrap;margin-top:6px"><button class="chip" data-to="lam">Có ca</button><button class="chip" data-to="sang">Ca sáng</button><button class="chip" data-to="toi">Ca tối</button><button class="chip" data-to="ca1">Ca 1</button><button class="chip" data-to="ca2">Ca 2</button><button class="chip" data-to="ca3">Ca 3</button><button class="chip" data-to="ca4">Ca 4</button><button class="chip" data-to="ca5">Ca 5</button><button class="chip" data-to="ca6">Ca 6</button></div>
     <div class="mu" id="tbToWho" style="font-size:12.5px;margin-top:6px"></div>
     <div id="tbPick" class="hide grid" style="margin-bottom:10px"></div>
     <div class="st" style="border:0;margin-top:6px"><div style="flex:1"><b>🚨 Tin khẩn</b><div class="mu">Hiện khung đỏ giữa màn hình, nhắc lại mỗi 15 phút đến khi NV hoàn tất (gửi cả LINE/Telegram nếu bật)</div></div><input type="checkbox" class="sw" id="tbUrg"></div>
@@ -418,23 +420,37 @@ ${loi ? '<p class="ye" role="alert"></p>' : ''}<button type="button" class="ok">
     $('tbMore').onclick = () => busy($('tbMore'), () => loadFeed(false));
     $('tbMsSave').onclick = () => save($('tbMsSave'), async () => { await api('/api/admin/master', { pw: $('tbMsPw').value }); $('tbMsPw').value = ''; toast('Đã bật mật khẩu chung'); loadAdmin(true); });
     $('tbMsOff').onclick = async () => { if (!(await confirmAsk('Tắt mật khẩu chung?'))) return; try { await api('/api/admin/master', { off: true }); toast('Đã tắt mật khẩu chung'); loadAdmin(true); } catch (e) { toast(e.message, 'err'); } };
-    let NG = null;
+    let NG = null, NGAY = '';   // NGAY: ngày lấy lịch cho nhóm theo ca, trống = hôm nay
+    const theoCa = g => typeof g === 'string' && /^(lam|sang|toi|ca\d)$/.test(g);
+    const vnNay = n => new Date(Date.now() + (7 + n * 24) * 3600000).toISOString().slice(0, 10);
+    const tenNgay = () => { const d = NGAY || vnNay(0); return d === vnNay(0) ? 'hôm nay' : d === vnNay(1) ? 'ngày mai' : ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][new Date(d + 'T00:00Z').getUTCDay()] + ' ' + d.slice(8) + '/' + d.slice(5, 7); };
+    const chonNhom = g => { SEND_TO = g; document.querySelectorAll('#tbTo .chip, #tbToCa .chip').forEach(c => c.classList.toggle('on', c.dataset.to === g)); $('tbPick').classList.toggle('hide', g !== 'pick'); };
+    const chonNgay = d => {
+      NGAY = d === vnNay(0) ? '' : d; const k = !NGAY ? '0' : NGAY === vnNay(1) ? '1' : '';
+      $('tbNgay').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', (c.dataset.d || '') === k));
+      $('tbNgayT').textContent = k ? 'Chọn ngày' : tenNgay();
+      if (!theoCa(SEND_TO)) chonNhom('lam');
+      NG = null; whoLine(); loadNG();
+    };
     const whoLine = () => {
       const g = NG && NG.groups[SEND_TO];
-      $('tbToWho').textContent = SEND_TO === 'pick' ? '' : !g ? '' : g.length ? g.length + ' người: ' + g.join(', ') : 'Không có ai trong nhóm này lúc này (chỉ ADMIN nhận).';
+      $('tbToWho').textContent = SEND_TO === 'pick' ? '' : !g ? '' : g.length ? g.length + ' người' + (theoCa(SEND_TO) ? ' ' + tenNgay() : '') + ': ' + g.join(', ') : theoCa(SEND_TO) && !NG.hasLich ? 'Chưa có lịch làm ' + tenNgay() + ', chưa biết ai có ca.' : 'Không có ai trong nhóm này (chỉ ADMIN nhận).';
     };
     const loadNG = async () => {
-      try { NG = await api('/api/ngroups'); } catch (e) { return; }
+      const d = NGAY; let r; try { r = await api('/api/ngroups' + (d ? '?d=' + d : '')); } catch (e) { return; }
+      if (d !== NGAY) return;   // vừa đổi sang ngày khác
+      NG = r;
       document.querySelectorAll('#tbTo .chip, #tbToCa .chip').forEach(c => { const g = NG.groups[c.dataset.to]; if (g) c.dataset.n = g.length; c.textContent = c.textContent.replace(/ · \d+$/, '') + (g ? ' · ' + g.length : ''); });
       whoLine();
     };
     loadNG();
     const pickTo = e => {
-      const b = e.target.closest('.chip'); if (!b) return; SEND_TO = b.dataset.to;
-      document.querySelectorAll('#tbTo .chip, #tbToCa .chip').forEach(c => c.classList.toggle('on', c === b));
-      $('tbPick').classList.toggle('hide', SEND_TO !== 'pick'); renderPick(); whoLine(); loadNG();
+      const b = e.target.closest('.chip'); if (!b) return; chonNhom(b.dataset.to); renderPick(); whoLine(); loadNG();
     };
     $('tbTo').onclick = pickTo; $('tbToCa').onclick = pickTo;
+    $('tbNgay').onclick = e => { const b = e.target.closest('[data-d]'); if (b) chonNgay(vnNay(+b.dataset.d)); };
+    $('tbNgayI').onclick = e => { e.target.min = vnNay(0); try { e.target.showPicker(); } catch (x) {} };
+    $('tbNgayI').onchange = e => { if (e.target.value) chonNgay(e.target.value); };
     let TB_IMG = '', TPL = [];
     const loadTpl = async () => { try { TPL = (await api('/api/tpl')).items; $('tbTpl').innerHTML = '<option value="">Mẫu tin…</option>' + TPL.map((t, i) => `<option value="${i}">${esc(t.title || t.body.slice(0, 30))}</option>`).join(''); } catch (e) {} };
     const loadSched = async () => {
@@ -463,12 +479,14 @@ ${loi ? '<p class="ye" role="alert"></p>' : ''}<button type="button" class="ok">
       const title = $('tbTitle').value.trim(), body = $('tbBody').value.trim(), urgent = $('tbUrg').checked;
       let to = SEND_TO;
       if (to === 'pick') { to = [...$('tbPick').querySelectorAll('input:checked')].map(i => i.value); if (!to.length) return toast('Chọn ít nhất 1 nhân viên.', 'err'); }
+      const day = theoCa(to) ? NGAY || vnNay(0) : '';
+      if (day && NG && !NG.hasLich) return toast('Chưa có lịch làm ' + tenNgay() + '.', 'err');
       const at = $('tbAt').value ? new Date($('tbAt').value).getTime() : 0;
-      const WHO = { all: 'tất cả', now: 'người đang trong ca', sang: 'ca sáng hôm nay', toi: 'ca tối hôm nay', nv: 'nhóm NV', pg: 'nhóm PG' };
-      const who = Array.isArray(to) ? to.length + ' người' : WHO[to] || ('Ca ' + to.slice(2) + ' hôm nay');
+      const WHO = { all: 'tất cả', now: 'người đang trong ca', lam: 'người có ca ' + tenNgay(), sang: 'ca sáng ' + tenNgay(), toi: 'ca tối ' + tenNgay(), nv: 'nhóm NV', pg: 'nhóm PG' };
+      const who = Array.isArray(to) ? to.length + ' người' : WHO[to] || ('Ca ' + to.slice(2) + ' ' + tenNgay());
       if (!(await confirmAsk((urgent ? '🚨 Gửi TIN KHẨN' : 'Gửi thông báo') + ' tới ' + who + (at ? ' lúc ' + $('tbAt').value.replace('T', ' ') : '') + '?'))) return;
       save($('tbGo'), async () => {
-        const r = await api('/api/nsend', { title, body, to, urgent, xn: $('tbXn').checked ? 1 : 0, img: TB_IMG, at });
+        const r = await api('/api/nsend', { title, body, to, day, urgent, xn: $('tbXn').checked ? 1 : 0, img: TB_IMG, at });
         $('tbTitle').value = $('tbBody').value = ''; $('tbAt').value = ''; TB_IMG = ''; $('tbImgPv').classList.add('hide'); $('tbImg').textContent = '🖼 Kèm ảnh';
         $('tbXn').checked = false; if ($('tbUrg').checked) { $('tbUrg').checked = false; $('tbUrg').onchange({ target: $('tbUrg') }); }
         if (r.scheduled) { toast('Đã hẹn giờ gửi'); loadSched(); } else toast('Đã gửi tới ' + r.sent + ' máy' + (r.failed ? ' · ' + r.failed + ' máy lỗi' : ''));

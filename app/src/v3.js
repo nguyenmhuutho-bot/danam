@@ -54,16 +54,18 @@ export function v3Routes(H) {
     return o;
   }
   /** Nhóm người nhận: all · now (đang trong ca lúc gửi) · sang/toi · ca1..ca6 (theo ca hôm nay) · nv · pg */
-  const GROUPS = ['all', 'now', 'sang', 'toi', 'ca1', 'ca2', 'ca3', 'ca4', 'ca5', 'ca6', 'nv', 'pg'];
-  async function groupNames(env, g) {
+  const GROUPS = ['all', 'now', 'sang', 'toi', 'ca1', 'ca2', 'ca3', 'ca4', 'ca5', 'ca6', 'nv', 'pg', 'lam'];
+  /** Nhóm nhận theo lịch ngày d (trống hoặc sai = hôm nay); 'now' luôn tính theo hôm nay */
+  const dOk = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : '';
+  async function groupNames(env, g, d) {
     const t = nowInfo_(), cfg = await getConfig_(G0(env));
     const pg = new Set(Object.keys((await kvGet(env, 'pg_cfg')) || {}));
-    return pickGroup(g, await rosterDay(env, t.date), cfg.staff, pg, t.min);
+    return pickGroup(g, await rosterDay(env, g !== 'now' && dOk(d) || t.date), cfg.staff, pg, t.min);
   }
   /** Gửi 1 tin theo yêu cầu soạn (dùng cả khi hẹn giờ tới) */
   async function sendNow(env, p) {
     let to = p.to === 'chieu' ? 'toi' : p.to;
-    if (typeof to === 'string' && GROUPS.includes(to) && to !== 'all') to = await groupNames(env, to);
+    if (typeof to === 'string' && GROUPS.includes(to) && to !== 'all') to = await groupNames(env, to, p.day);
     const staff = to === 'admin' ? false : to === 'all' || to === true ? true : Array.isArray(to) ? to : true;
     const r = await notify(env, {
       kind: p.kind || 'msg', title: p.title || (p.urgent ? 'Tin khẩn' : 'Thông báo'), body: p.body, staff, admin: true, force: true,
@@ -259,21 +261,21 @@ export function v3Routes(H) {
       const r = await pushTo(env, await devicesOf(env, left, false), { id, kind: n.kind, title: 'Nhắc lại: ' + n.title, body: n.body || '', url: '/#tb', urgent: n.urgent, sender: n.sender, due: n.due });
       return Object.assign({ people: left.length }, r);
     },
-    /** Số người từng nhóm nhận (theo lịch hôm nay, lúc này) cho ô "Gửi tới" */
+    /** Người từng nhóm nhận cho ô "Gửi tới"; ?d=YYYY-MM-DD: theo lịch ngày đó, không có = hôm nay */
     'GET /api/ngroups': async (env, req) => {
       await session(env, req, 1);
       const t = nowInfo_(), cfg = await getConfig_(G0(env));
       const pg = new Set(Object.keys((await kvGet(env, 'pg_cfg')) || {}));
-      const day = await rosterDay(env, t.date), out = {};
-      GROUPS.forEach(g => { out[g] = pickGroup(g, day, cfg.staff, pg, t.min); });
-      return { groups: out, hasLich: Object.keys(day).length > 0, hm: t.hm };
+      const d = dOk(new URL(req.url).searchParams.get('d')) || t.date, R = await rosterRange(env, t.date < d ? t.date : d, d > t.date ? d : t.date), day = R[d] || {}, out = {};
+      GROUPS.forEach(g => { out[g] = pickGroup(g, g === 'now' ? R[t.date] || {} : day, cfg.staff, pg, t.min); });
+      return { groups: out, hasLich: Object.keys(day).length > 0, hm: t.hm, day: d, today: t.date };
     },
-    /** Soạn tin: {title, body, to:'all'|'now'|'sang'|'toi'|'ca1'..|'nv'|'pg'|[tên], urgent, img(dataURL), at(ms hẹn giờ), due('HH:MM'), need_img, xn: 1 = nhân viên phải bấm Đã nắm} */
+    /** Soạn tin: {title, body, to:'all'|'now'|'sang'|'toi'|'ca1'..|'nv'|'pg'|'lam'|[tên], day: ngày lấy lịch cho nhóm theo ca (trống = ngày gửi), urgent, img(dataURL), at(ms hẹn giờ), due('HH:MM'), need_img, xn: 1 = nhân viên phải bấm Đã nắm} */
     'POST /api/nsend': async (env, req) => {
       const s = await session(env, req, 1), b = await body(req);
       const p = {
         title: clip(b.title, 200), body: clip(b.body, 3000), to: Array.isArray(b.to) ? b.to.map(String).slice(0, 200) : GROUPS.includes(b.to) ? b.to : b.to === 'chieu' ? 'toi' : 'all',
-        urgent: !!b.urgent && s.level >= 2, due: /^\d{1,2}:\d{2}$/.test(b.due || '') ? b.due : '', need_img: !!b.need_img, xn: !!b.xn,
+        urgent: !!b.urgent && s.level >= 2, due: /^\d{1,2}:\d{2}$/.test(b.due || '') ? b.due : '', need_img: !!b.need_img, xn: !!b.xn, day: dOk(b.day),
         kind: b.due ? 'tb' : 'msg', sender: s.role === 'admin' ? '@admin' : s.name
       };
       if (!p.title && !p.body) fail(400, 'Nhập tiêu đề hoặc nội dung.');

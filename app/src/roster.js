@@ -82,7 +82,7 @@ export function inShiftNow(day, min) {
   return Object.keys(day).filter(n => day[n].c === 'W' && day[n].ranges.some(r => min >= r[0] && min < r[1]));
 }
 /**
- * Người nhận theo nhóm: 'all' · 'now' · 'sang' · 'toi' · 'ca1'..'ca6' · 'nv' · 'pg'.
+ * Người nhận theo nhóm: 'all' · 'now' · 'sang' · 'toi' · 'ca1'..'ca6' · 'nv' · 'pg' · 'lam' (có đi làm ngày đó).
  * staff = mọi tên NV+PG; trả về mảng tên (rỗng nếu không ai).
  */
 export function pickGroup(g, day, staff, pgSet, min) {
@@ -91,6 +91,7 @@ export function pickGroup(g, day, staff, pgSet, min) {
   if (g === 'nv') return staff.filter(n => !pgSet.has(n));
   if (g === 'pg') return staff.filter(n => pgSet.has(n));
   if (g === 'now') return inShiftNow(day, min).filter(n => staff.indexOf(n) >= 0);
+  if (g === 'lam') return staff.filter(work);
   if (g === 'sang') return staff.filter(n => work(n) && day[n].am);
   if (g === 'toi') return staff.filter(n => work(n) && day[n].pm);
   const m = /^ca([1-6])$/.exec(g);
