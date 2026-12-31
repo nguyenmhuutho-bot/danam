@@ -1,9 +1,12 @@
 // 📣 ROADSHOW ĐỘC LẬP (anh chốt 30/12/2026): 1 đợt nhiều ngày, mỗi ngày n bạn, chia đều lượt, app tự xếp khi có lịch ca.
 // Đợt: tr_doc settings/rsdl {dot: {id: {a, b, n, chieu, sang, khu: [{w, x, y, r, lat, lon, roofs}], bo: {ngày: 1}, at}}}
-// Buổi: tr_doc roadshow/<id>-<ngày> {dl: id, date, time, staffIds, n, giu: [quản lý tự thêm], bo: [quản lý bỏ ra], gioTay, thieu}
+// Buổi: tr_doc roadshow/<id>-<ngày> {dl: id, xb: {mã bạn: lúc xong}, date, time, staffIds, n, giu: [quản lý tự thêm], bo: [quản lý bỏ ra], gioTay, thieu}
 // Ai chạy được: NV đi làm và NGOÀI ca lúc chạy; PG đi làm thì chạy được cả trong giờ làm. Không chọn: OFF, ST khác, báo nghỉ, bạn đang tắt ở Người phát.
 import { rosterRange } from './roster.js';
 
+/** Mỗi bạn chạy riêng (anh chốt 31/12): xb {mã bạn: lúc xong}. Ngày của roadshow độc lập chỉ xong khi MỌI bạn xong, không dựa vào status. */
+export const xongBan = (x, i) => x.dl ? !!(x.xb && x.xb[i]) : x.status === 'xong';
+export const xongBuoi = x => x.dl ? (x.staffIds || []).length > 0 && x.staffIds.every(i => xongBan(x, i)) : x.status === 'xong';
 const PHUT = 60;                                   // 1 buổi 60 phút
 const min = t => { const p = String(t || '').split(':'); return +p[0] * 60 + (+p[1] || 0); };
 const cong = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
@@ -36,12 +39,12 @@ export function xepDot(D, { nguoi, R, nghi, cu, nay, phut }) {
     .map(i => ({ i, l: dem[i], s: st(i, d, g), k: ke(i, d), c: con(i, d) })).sort((a, b) => a.l - b.l || a.k - b.k || a.s - b.s || a.c - b.c || ten[a.i].localeCompare(ten[b.i], 'vi')).slice(0, Math.max(0, n)).map(x => x.i);
   const soKhu = {}, cuoi = {}; NG.forEach(d => { const x = cu[d]; if (x && x.vung) { soKhu[x.vung.w + x.vung.x] = (soKhu[x.vung.w + x.vung.x] || 0) + 1; cuoi[x.vung.w] = d; } });
   for (const d of NG) {
-    const x = cu[d]; if (d < nay || (D.bo || {})[d] || x && x.status === 'xong' || !duLich(R, d, nay)) continue;
+    const x = cu[d]; if (d < nay || (D.bo || {})[d] || x && xongBuoi(x) || !duLich(R, d, nay)) continue;
     const bo = x && x.bo || [], giu = x && x.giu || [], n = x && x.n || D.n;
     let g = x ? x.time : D.chieu;
     if (d === nay && phut > min(g) - 60) { if (x || phut > min(g) - 30) continue; }   // sát giờ thì để yên
     if (!x) { const c = chon(d, D.chieu, [], [], 99).length, s = chon(d, D.sang, [], [], 99).length; if (c < n && s > c && !(d === nay && phut > min(D.sang) - 60)) g = D.sang; }
-    const co0 = x ? x.staffIds || [] : [], co = co0.filter(i => giu.includes(i) || st(i, d, g) !== 0);   // chưa thấy lịch (null) thì giữ, tránh thay nhầm lúc lịch đang nạp lại
+    const co0 = x ? x.staffIds || [] : [], co = co0.filter(i => giu.includes(i) || x.xb && x.xb[i] || st(i, d, g) !== 0);   // chưa thấy lịch (null) thì giữ, tránh thay nhầm lúc lịch đang nạp lại
     co0.forEach(i => { if (!co.includes(i)) bot(i, d); });
     const L = chon(d, g, co, bo, n - co.length); L.forEach(i => them(i, d));
     const S = co.concat(L), hut = Math.max(0, n - S.length); if (hut) thieu.push({ date: d, co: S.length, can: n });

@@ -8,6 +8,7 @@ import { rosterRange } from './roster.js';
 import { appNameOf } from './lich.js';
 import * as google from './google.js';
 import { tuNgay } from './mwgds.js';
+import { xongBan, xongBuoi } from './rsd.js';
 
 const DRV = 'https://www.googleapis.com/drive/v3/files/', UPD = 'https://www.googleapis.com/upload/drive/v3/files/';
 const PHAN = { ch: 'Cơ hội', tn: 'Tài nguyên', pc: 'Phần cứng' }, DOK = ['share', 'tiktok', 'fb', 'toroi', 'loa', 'khach', 'ds', 'tay'];
@@ -98,8 +99,8 @@ export function khRoutes(H) {
     if (a <= den) { const R = await rosterRange(env, a, den).catch(() => ({})); for (let d = a; d <= den; d = addDays_(d, 1)) o(d).shc = 2 * P.S.filter(n => !((R[d] || {})[n] || {}).c || R[d][n].c !== 'OFF').filter(n => !nghi[d + n]).length; }
     const TR = await all(env, "SELECT json_extract(d,'$.items') i FROM tr_doc WHERE col='track' AND d IS NOT NULL");
     TR.forEach(r => { let t = {}; Object.values(js(r.i, {})).forEach(v => { if (!v || v.st !== 'da' || !trong(v.date)) return; const q = +v.qty || 0, n = P.tr[v.staffId]; o(v.date).toroi += q; nv(n, 'toroi', q); if (n) t[n] = 1; }); Object.keys(t).forEach(n => nv(n, 'tuyen', 1)); });
-    const RS = (await all(env, "SELECT id,json_extract(d,'$.date') date,json_extract(d,'$.time') time,json_extract(d,'$.status') st,json_extract(d,'$.staffIds') s,json_extract(d,'$.areas') ar FROM tr_doc WHERE col='roadshow' AND d IS NOT NULL")).filter(r => trong(r.date || '')).map(r => ({ d: r.date, t: r.time || '', x: r.st === 'xong', n: js(r.s, []).map(i => P.tr[i]).filter(Boolean), ar: js(r.ar, []) }));
-    RS.forEach(r => { if (!r.x) return; o(r.d).loa++; r.n.forEach(n => nv(n, 'loa', 1)); });
+    const RS = (await all(env, "SELECT id,json_extract(d,'$.date') date,json_extract(d,'$.time') time,json_extract(d,'$.status') st,json_extract(d,'$.staffIds') s,json_extract(d,'$.areas') ar,json_extract(d,'$.dl') dl,json_extract(d,'$.xb') xb FROM tr_doc WHERE col='roadshow' AND d IS NOT NULL")).filter(r => trong(r.date || '')).map(r => { r.x = { dl: r.dl, status: r.st, staffIds: js(r.s, []), xb: js(r.xb, {}) }; return r; }).map(r => ({ d: r.date, t: r.time || '', x: xongBuoi(r.x), n: r.x.staffIds.map(i => P.tr[i]).filter(Boolean), nx: r.x.staffIds.filter(i => xongBan(r.x, i)).map(i => P.tr[i]).filter(Boolean), ar: js(r.ar, []) }));
+    RS.forEach(r => { if (r.x) o(r.d).loa++; r.nx.forEach(n => nv(n, 'loa', 1)); });
     (await all(env, "SELECT json_extract(d,'$.at') at,json_extract(d,'$.staffId') s FROM tr_doc WHERE col='lead' AND d IS NOT NULL")).forEach(r => { if (!(+r.at >= ms(a) && +r.at < ms(addDays_(b, 1)))) return; o(ngayMs(r.at)).khach++; nv(P.tr[r.s], 'khach', 1); });
     const FB = (await kvGet(env, 'kh_fb')) || {}; Object.keys(FB).forEach(d => { if (trong(d)) o(d).fb = FB[d].length; });
     (await all(env, 'SELECT k,v FROM kv WHERE k>=? AND k<=?', 'wk:' + a, 'wk:' + b)).forEach(r => { const v = js(r.v, {}); if (v.st != null) o(r.k.slice(3)).ds = +v.st; });

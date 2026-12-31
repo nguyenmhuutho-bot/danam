@@ -1,5 +1,5 @@
 // Thử xếp roadshow độc lập (không mạng, không D1): node app/tools/thu-rsd.mjs
-import { xepDot, chayDuoc, cacNgay } from '../src/rsd.js';
+import { xepDot, chayDuoc, cacNgay, xongBan, xongBuoi } from '../src/rsd.js';
 let ok = 0, sai = 0; const la = (t, a, b) => { const x = JSON.stringify(a), y = JSON.stringify(b); if (x === y) ok++; else { sai++; console.log('SAI ' + t + '\n  ra   ' + x + '\n  cần  ' + y); } };
 const NV = i => ({ id: 'n' + i, ten: 'NV' + i }), PG = i => ({ id: 'p' + i, ten: 'PG' + i }), nguoi = [...Array(11)].map((_, i) => NV(i)).concat([...Array(6)].map((_, i) => PG(i)));
 const S = { c: 'W', ranges: [[450, 900]] }, C = { c: 'W', ranges: [[900, 1320]] }, OFF = { c: 'OFF', ranges: [] }, P = { c: 'W', pg: true, ranges: [[480, 960]] }, ST = { c: 'ST', pg: true, ranges: [] }, PO = { c: 'OFF', pg: true, ranges: [] };
@@ -17,4 +17,6 @@ const chiNV = Object.fromEntries(NG.map(d => [d, Object.fromEntries(Object.entri
 const it = { '2026-12-31': { NV0: S, NV1: S, NV2: C, NV3: C, NV4: C, NV5: C, PG0: PO } }, o3 = xepDot({ ...D, b: '2026-12-31' }, { ...goc, R: it }); la('chiều thiếu thì chuyển sáng', [o3.ghi[0].x.time, o3.ghi[0].x.staffIds.length, o3.ghi[0].x.sangVi], ['09:00', 4, 1]);
 const o4 = xepDot({ ...D, b: '2026-12-31' }, { ...goc, R: { '2026-12-31': { NV0: S, NV1: S, PG0: PO } } }); la('cả 2 buổi đều thiếu thì báo', [o4.ghi[0].x.time, o4.thieu], ['15:30', [{ date: '2026-12-31', co: 2, can: 4 }]]);
 la('ngày đã xoá không tạo lại', xepDot({ ...D, bo: { [NG[0]]: 1 } }, goc).ghi[0].date, NG[1]); la('hôm nay sát giờ để yên', xepDot(D, { ...goc, R: R2, cu, nay: d2, phut: 900 }).ghi, []); la('xong rồi thì để yên', xepDot(D, { ...goc, R: R2, cu: { ...cu, [d2]: { ...cu[d2], status: 'xong' } } }).ghi, []);
+const B = { dl: 'd', status: 'xong', staffIds: ['a', 'b'], xb: { a: 1 } }; la('1 bạn xong thì ngày chưa xong', [xongBan(B, 'a'), xongBan(B, 'b'), xongBuoi(B), xongBuoi({ ...B, xb: { a: 1, b: 2 } }), xongBuoi({ dl: 'd', staffIds: [] })], [true, false, false, true, false]); la('roadshow thường theo status', [xongBuoi({ status: 'xong' }), xongBan({ status: 'len' }, 'a')], [true, false]);
+la('bạn đã chạy xong thì không bị thay', xepDot(D, { ...goc, R: R2, cu: { ...cu, [d2]: { ...cu[d2], dl: 'd', xb: { [ai]: 1 } } } }).ghi, []);
 console.log(sai ? 'CÓ ' + sai + ' SAI, ' + ok + ' đạt' : 'Đạt cả ' + ok); process.exit(sai ? 1 : 0);

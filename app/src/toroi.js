@@ -7,7 +7,7 @@ import * as google from './google.js';
 import { addDays_ } from './gas/core.js';
 import { rosterRange, rosterDay } from './roster.js';
 import { appNameOf } from './lich.js';
-import { xepRsd } from './rsd.js';
+import { xepRsd, xongBan } from './rsd.js';
 
 const COLS = ['settings', 'staff', 'campaigns', 'track', 'roadshow', 'assign', 'wedit', 'log', 'photos'];   // analysis, extra, mpoi, survey: dữ liệu cũ nằm yên trong tr_doc, trang không dùng nữa (4.99.0)
 const ADMIN_COLS = ['settings', 'staff', 'campaigns', 'wedit', 'assign'];
@@ -472,10 +472,10 @@ const F = {
     return { id, so: await xepRsd(T, await tenTr(T.env), nowInfo_(), id) };
   },
   async appRsdXep(T, token, id) { T.needAdmin(); return { so: await xepRsd(T, await tenTr(T.env), nowInfo_(), id) }; },
-  /** Xoá đợt: bỏ các buổi chưa xong từ hôm nay, buổi đã chạy thì giữ */
+  /** Xoá đợt: bỏ các buổi chưa ai chạy từ hôm nay, buổi đã có bạn xong thì giữ */
   async appRsdXoa(T, token, id) {
     T.needAdmin(); const S = await T.get('settings', 'rsdl'), D = S && S.dot && S.dot[id]; if (!D) return { ok: true };
-    const L = (await T.readCol('roadshow')).filter(x => x.dl === id && x.status !== 'xong' && x.date >= today()), ver = await T.nextVer();
+    const L = (await T.readCol('roadshow')).filter(x => x.dl === id && !(x.staffIds || []).some(i => xongBan(x, i)) && x.date >= today()), ver = await T.nextVer();
     const m = await tenTr(T.env), ns = [...new Set([].concat(...L.map(x => x.staffIds || [])).map(i => m.app[i]).filter(Boolean))];
     delete S.dot[id]; await T.put('settings', 'rsdl', ver, S); if (L.length) await T.db.batch(L.map(x => T.db.prepare("UPDATE tr_doc SET ver=?, d=NULL WHERE col='roadshow' AND id=?").bind(ver, x.id))); await T.quenViec();
     if (ns.length && T.notify) await T.notify(T.env, { kind: 'tr', title: 'Đã huỷ lịch roadshow ' + dm(D.a) + ' – ' + dm(D.b), body: 'Các buổi chưa chạy đã bỏ.', url: '/#tr=rsd', staff: ns, admin: false }).catch(() => {});
@@ -599,7 +599,7 @@ async function viecTr(T, id) {
     Object.keys(x.plan || {}).forEach(r => { const p = x.plan[r] || {}; if (p.staff === id && Object.keys(p.items || {}).length && !routeDone(p, tr[x.id + '__' + r] || {})) o.tuyen.push([x, r]); });
     Object.keys(x.spots || {}).forEach(k => { const p = x.spots[k] || {}, y = tr[x.id + '__spot-' + k] || {}; if ((p.staffIds || []).indexOf(id) >= 0 && p.date >= day && !(y.items && y.items.p && y.items.p.st === 'da')) o.diem.push([x, k]); });
   });
-  (await T.readCol('roadshow')).forEach(x => { if (x.status !== 'xong' && x.date >= day && (x.staffIds || []).indexOf(id) >= 0) o.rs.push(x); });
+  (await T.readCol('roadshow')).forEach(x => { if (!xongBan(x, id) && x.date >= day && (x.staffIds || []).indexOf(id) >= 0) o.rs.push(x); });
   o.goi = ((await T.env.DB.prepare("SELECT id,d FROM tr_doc WHERE col='lead' AND d IS NOT NULL AND ver>=? AND json_extract(d,'$.staffId')=?").bind(now() - 30 * DAY, id).all()).results || []).map(r => { try { return Object.assign(JSON.parse(r.d), { id: r.id }); } catch (e) { return null; } }).filter(x => x && hanGoi(x));
   return o;
 }
