@@ -72,22 +72,25 @@ export function ttVungRoutes(H) {
     const P = (await env.DB.prepare("SELECT id, json_extract(d,'$.rsId') r, json_extract(d,'$.kind') k FROM tr_doc WHERE ver>=? AND +col='photos' AND d IS NOT NULL AND json_extract(d,'$.src')='rs' AND json_extract(d,'$.gone') IS NULL AND json_extract(d,'$.rsId') IN (SELECT value FROM json_each(?))").bind(Date.parse(tu + 'T00:00:00Z') - 864e5, JSON.stringify(RS.map(x => x.id))).all()).results || [];
     return chep(env, cfg.rs, 'ttv_rs', P.map(p => { const x = RS.find(y => y.id === p.r); return { id: p.id, d: x.ng, ten: (p.k === 'strava' ? 'Strava' : 'Roadshow') + ' - ' + sach(x.kh) + ' - ' + p.id.slice(-5) + '.jpg' }; }));
   }
-  /** Hình báo cáo livestream của PG, theo ngày live */
-  async function live(env) {
+  /** Hình báo cáo livestream của PG, theo ngày live. dem = 1: chỉ đếm hình chưa gửi, không gọi Drive */
+  async function live(env, dem) {
     const cfg = await kvGet(env, 'ttv_cfg'), nay = nowInfo_().date; if (!cfg || !cfg.lv) return { con: 0 };
-    const tu = [cfg.lvTu || '9999', vn(now() - 5 * 864e5).slice(0, 10)].sort()[1], R = (await env.DB.prepare('SELECT day, gio, nv, files FROM lv WHERE day>=? AND day<=? AND at>0 ORDER BY day, s').bind(tu, nay).all()).results || [];
-    return chep(env, cfg.lv, 'ttv_lv', R.flatMap(r => { let f = []; try { f = JSON.parse(r.files) || []; } catch (e) {} return f.map((id, i) => ({ id, d: r.day, ten: 'Livestream ' + r.gio.replace(':', 'h') + ' - ' + sach(r.nv) + ' - ' + (i ? 'tổng kết' : 'đang live') + ' - ' + id.slice(-5) + '.jpg' })); }));
+    const tu = [cfg.lvTu || '9999', vn(now() - 5 * 864e5).slice(0, 10)].sort()[1], R = (await env.DB.prepare('SELECT day, gio, nv, files FROM lv WHERE day>=? AND day<=? AND at>0 ORDER BY day, s').bind(tu, nay).all()).results || []; if (!R.length) return { con: 0 };
+    const A = R.flatMap(r => { let f = []; try { f = JSON.parse(r.files) || []; } catch (e) {} return f.map((id, i) => ({ id, d: r.day, ten: 'Livestream ' + tm(r.day).replace('/', '-') + ' ' + r.gio.replace(':', 'h') + ' - ' + sach(r.nv) + ' - ' + (i ? 'tổng kết' : 'đang live') + ' - ' + id.slice(-5) + '.jpg' })); });
+    if (dem) { const da = ((await kvGet(env, 'ttv_lv')) || {}).da || {}; return { con: A.filter(p => !da[p.id]).length }; }
+    return chep(env, cfg.lv, 'ttv_lv', A);
   }
   return {
     _rs: rs, _live: live,
     _xem: async env => { const [c, V] = await Promise.all([kvGet(env, 'ttv_cfg'), cho(env)]); if (!c || !c.f) return null; const d = nowInfo_().date, A = await env.DB.prepare("SELECT c FROM rows WHERE sheet='Log' AND d=? ORDER BY id").bind(d).all(), B = Object.values(V.bai).filter(b => vn(b.at).slice(0, 10) === d); return { h: B.filter(b => b.f).map(b => b.f).concat(gomAnh((A.results || []).map(r => JSON.parse(r.c))).map(x => x.id)), u: 'https://drive.google.com/drive/folders/' + c.f, bai: B.filter(b => b.st === 1 || b.st === 2).length, cho: B.filter(b => !b.st).length, da: V.d === d ? V.da : 0, tong: V.d === d ? V.tong : 0, loi: V.loiB || (V.d === d ? V.loi : '') || '' }; },
     _bai: bai, _gom: gom,
     'POST /api/ttv/trong': async (env, req) => { const k = ((await kvGet(env, 'line_sec')) || {}).k; if (!k || req.headers.get('X-Trong') !== k) fail(403, 'Sai mã.'); const v = new URL(req.url).searchParams.get('v'); return v === 'gom' ? gom(env) : v === 'cu' ? gom(env, 1) : v === 'rs' ? rs(env) : v === 'lv' ? live(env) : bai(env); },
-    /** Anh chốt 30/12: CHỈ đưa hình lên Drive của Vùng trong giờ 18 (18:00–18:59), cả Fanpage, share, roadshow, livestream. Có sau 18:00 thì 18:00 hôm sau gửi, vẫn vào thư mục đúng ngày. 18:55 còn thiếu thì báo quản lý */
+    /** Anh chốt 30/12: CHỈ đưa hình lên Drive của Vùng trong giờ 18 (18:00–18:59), cả Fanpage, share, roadshow. Riêng livestream (anh chốt 31/12) PG báo cáo xong là gửi ngay ở lượt cron 5 phút kế tiếp, cả ngày. Có sau 18:00 thì 18:00 hôm sau gửi, vẫn vào thư mục đúng ngày. 18:55 còn thiếu thì báo quản lý */
     _cron: async env => {
-      const t = nowInfo_(); if (t.min < 1080 || t.min >= 1140) return; const k = ((await kvGet(env, 'line_sec')) || {}).k; if (!k || !env.TU || !((await kvGet(env, 'ttv_cfg')) || {}).f) return;
+      const t = nowInfo_(), g18 = t.min >= 1080 && t.min < 1140; if (!g18 && !(await live(env, 1)).con) return; const k = ((await kvGet(env, 'line_sec')) || {}).k; if (!k || !env.TU || !((await kvGet(env, 'ttv_cfg')) || {}).f) return;
       const goi = async v => { const r = await env.TU.fetch(new Request('https://trong/api/ttv/trong?v=' + v, { method: 'POST', headers: { 'X-Trong': k } })); if (!r.ok) throw new Error('ttv ' + v + ' ' + r.status + ' ' + (await r.text()).slice(0, 150)); return r.json(); };
       const het = async v => { let r = {}; for (let i = 0; i < 5; i++) { r = await goi(v); if (!r.con || !r.tien) break; } return r; };
+      if (!g18) { await het('lv'); return; }
       let r = {}, loi = ''; try { r = await het('gom'); } catch (e) { loi = String(e.message || e); console.error('ttv', e); }
       for (const v of ['cu', 'rs', 'lv']) try { const x = await het(v); if (v !== 'cu') r.con = (r.con || 0) + (x.con || 0); } catch (e) { loi = loi || String(e.message || e); console.error('ttv', e); }
       try { const b = await goi('bai'); if (b.con) { await new Promise(x => setTimeout(x, 11e3)); await goi('bai'); } } catch (e) { console.error('ttv', e); }   // 2 bài/lượt 5 phút (10 giây mới được chụp 1 lần)
