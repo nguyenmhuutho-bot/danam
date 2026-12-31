@@ -154,7 +154,15 @@ export function cvvRoutes(H) {
     return o;
   }
   /** Hỏi từng thư mục 1: hỏi gộp nhiều thư mục bằng "or" thì Google trả thiếu file (30/12: Standee có ảnh mà đếm 0) */
-  const lietKe = async (G, ids) => { const R = []; for (let i = 0; i < ids.length; i += 5) R.push(...await Promise.all(ids.slice(i, i + 5).map(async id => (await gj(G, DR + '?pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true&fields=' + encodeURIComponent('files(id,name,mimeType,parents,webViewLink,modifiedTime)') + '&q=' + encodeURIComponent("trashed=false and '" + id + "' in parents"))).files || []))); return R.flat(); };
+  const lietKe = async (G, ids) => { const R = []; for (let i = 0; i < ids.length; i += 5) R.push(...await Promise.all(ids.slice(i, i + 5).map(async id => (await gj(G, DR + '?pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true&fields=' + encodeURIComponent('files(id,name,mimeType,parents,webViewLink,modifiedTime,createdTime)') + '&q=' + encodeURIComponent("trashed=false and '" + id + "' in parents"))).files || []))); return R.flat(); };
+  /** File trong các thư mục, gom theo ngày: thư mục con tên "31/12" thì lấy ngày đó, còn lại lấy ngày gửi. ng = ảnh theo ngày (mới trước), k = file khác */
+  async function theoNgay(G, ids) {
+    const A = await lietKe(G, ids), T = A.filter(x => x.mimeType === FD).sort((a, b) => b.name.localeCompare(a.name, 'vi', { numeric: true })).slice(0, 40), B = await lietKe(G, T.map(x => x.id)), N = {}, k = [];
+    const td = {}; T.forEach(x => { const m = /^\s*(\d{1,2})[\/.\-](\d{1,2})(?!\d)/.exec(x.name), t = m && ngayGan(m[1], m[2], now()); if (t) td[x.id] = new Date(t + 7 * GIO).toISOString().slice(0, 10); });
+    A.concat(B).filter(x => x.mimeType !== FD).forEach(x => { if (!/^image\//.test(x.mimeType)) return k.push({ id: x.id, n: mot(x.name, 80), u: x.webViewLink }); const d = td[(x.parents || [])[0]] || new Date(Date.parse(x.createdTime) + 7 * GIO).toISOString().slice(0, 10); (N[d] = N[d] || []).push([x.id, mot(x.name, 80)]); });
+    const ng = Object.keys(N).sort().reverse().map(d => ({ d, a: N[d].sort((x, y) => x[1].localeCompare(y[1], 'vi', { numeric: true })) }));
+    return { so: ng.reduce((s, x) => s + x.a.length, k.length), ng, k };
+  }
   /** Thư mục: mỗi mục con có mấy file (đếm thêm 2 tầng trong) */
   async function docFolder(G, id, m) {
     const A = (await lietKe(G, [id])).sort((a, b) => a.name.localeCompare(b.name, 'vi', { numeric: true })), con = A.filter(x => x.mimeType === FD).slice(0, 14), B = await lietKe(G, con.map(x => x.id)), chau = B.filter(x => x.mimeType === FD).slice(0, 14), E = await lietKe(G, chau.map(x => x.id));
@@ -259,6 +267,13 @@ export function cvvRoutes(H) {
       await gj(G, SH + N.id + '/values:batchUpdate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ valueInputOption: 'USER_ENTERED', data: O.map(x => ({ range: ten(t.title) + '!' + cot(x.c) + (d.r + 1), values: [[guiO(x.v)]] })) }) }).catch(loiGhi);
       const sau = (await chiTiet(G, N.id, t, [T[0]]))[0]; Object.assign(d, sau); await kvSet(env, 'cvv', C); await luuLs(env, O.map(x => ({ at: now(), by: tenNg(s), t: t.ten, h: mot(x.h, 60), cu: x.cu.slice(0, 60), v: x.v.slice(0, 60) })));
       return xem(env, s);
+    },
+    /** Ảnh đang có, theo ngày: ?f=<thư mục con> hoặc ?l&gid&r&c = ô có link thư mục (thư mục chung cả vùng: chỉ lấy phần có mã siêu thị mình) */
+    'GET /api/vtb/cv/muc': async (env, req, url) => {
+      await session(env, req, 2); const q = url.searchParams, G = new Ctx(env), C = await layC(env);
+      if (q.get('f')) { if (!Object.values(C.L).some(x => x.F && x.F.ds.some(y => y.id === q.get('f')))) fail(404, 'Không thấy thư mục này nữa, bấm Đọc lại.'); return theoNgay(G, [q.get('f')]); }
+      const N = noi(C, await cfgOf(env), q.get('l')), tb = ((N.x || {}).T || []).find(x => x.gid === +q.get('gid')), d = tb && tb.R.find(x => x.r === +q.get('r')), o = d && d.o.find(x => x.c === +q.get('c')), fd = idF((o || {}).u); if (!fd) fail(404, 'Ô này không có thư mục ảnh.');
+      const K = (await lietKe(G, [fd])).filter(x => x.mimeType === FD && x.name.indexOf(MA) >= 0).slice(0, 20); return theoNgay(G, K.map(x => x.id));
     },
     /** Đưa 1 ảnh lên: ?f=<thư mục con của thư mục mình> hoặc ?l&gid&r&c = ô có link thư mục */
     'POST /api/vtb/cv/anh': async (env, req, url) => {

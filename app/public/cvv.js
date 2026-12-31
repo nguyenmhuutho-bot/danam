@@ -13,6 +13,8 @@
 .cv-b{margin:0 0 10px;padding:11px 14px;border-radius:14px;background:var(--a-bsoft);color:var(--a-ink);font-size:14px;line-height:1.5}.cv-b.r{background:var(--a-rsoft);color:var(--a-red)}
 .qs-t small.cv-2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.qs-g .qs-p{flex:none}
 .cv-h{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.cv-h button{padding:0;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--a-bg)}.cv-h img{width:100%;height:100%;object-fit:cover;display:block}
+.cv-ngay{padding:0;overflow:hidden}.cv-ngay+.cv-ngay{margin-top:10px}.cv-ngay>.qs-g>img,.cv-tep>img{flex:none;width:52px;height:52px;border-radius:12px;object-fit:cover;background:var(--a-bg)}.cv-ngay>.qs-g .ic{transition:transform .2s}.cv-ngay.on>.qs-g .ic{transform:rotate(90deg)}
+.cv-hn{padding:2px 14px 14px}.cv-hn h4{margin:12px 0 8px;font-size:13.5px;font-weight:700;color:var(--a-ink)}.cv-hn .cv-h{grid-template-columns:repeat(3,1fr)}.cv-hn .cv-h button{aspect-ratio:auto;border-radius:0;background:none;overflow:visible;min-width:0}.cv-hn .cv-h img{aspect-ratio:1;height:auto;border-radius:12px;background:var(--a-bg)}.cv-hn .cv-h small{display:block;margin-top:4px;font-size:12px;line-height:1.3;color:var(--a-mut);text-align:center;overflow-wrap:anywhere}
 .cv-seg{display:flex!important;overflow-x:auto;scrollbar-width:none}.cv-seg::-webkit-scrollbar{display:none}.cv-seg button{flex:1 0 auto!important;padding:0 11px!important;white-space:nowrap}
 </style>`;
   const css = () => { if (!document.getElementById('cvcss')) document.head.insertAdjacentHTML('beforeend', CSS); };
@@ -65,9 +67,9 @@
     const S = d.o.filter(o => o.s), X = d.o.filter(o => !o.s && o.v && !/^(stt|tinh|vung|mst|ma st|ma sieu thi|kenh|boss|cum|ten st|ten sieu thi)/.test(fold(o.h))), A = d.o.filter(o => /\/folders\//.test(o.u || '')), V = {};
     const s = H.sheet(tenDong(t, d), (N.sua ? '' : '<div class="cv-b r">Vùng chưa mở quyền sửa bảng này cho tài khoản Google của app. Bấm Mở sheet để điền.</div>') +
       (S.length ? '<div class="qs-c">' + S.map(o => '<div class="cv-o" data-c="' + o.c + '"><label' + (o.l ? '' : ' for="cv_' + o.c + '"') + '>' + e_(o.h) + (o.can && !o.v ? '<i>chưa điền</i>' : '') + '</label>' + (o.l ? '<div class="a3-chips">' + o.l.map(x => '<button type="button" class="a3-chip' + (x === o.v ? ' on' : '') + '" data-cv="chon" data-v="' + e_(x) + '">' + e_(x) + '</button>').join('') + '</div>' : o.v.length > 60 ? '<textarea class="a3-ta" id="cv_' + o.c + '" rows="3">' + e_(o.v) + '</textarea>' : '<input class="a3-in" id="cv_' + o.c + '" autocomplete="off" value="' + e_(o.v) + '"' + (/^user cap nhat/.test(fold(o.h)) ? ' placeholder="Để trống thì app điền mã của bạn"' : '') + '>') + '</div>').join('') + '</div>' : '<div class="cv-b">Dòng này do Vùng điền, siêu thị chỉ xem.</div>') +
-      A.map(o => H.h3('Ảnh báo cáo') + '<div data-anh="' + o.c + '"></div>').join('') + (X.length ? H.h3('Vùng đã ghi') + '<div class="qs-c" style="padding:4px 16px">' + X.map(o => kv(o.h, o.v, o.u || (/^https:\/\/\S+$/.test(o.v) ? o.v : ''))).join('') + '</div>' : '') +
+      A.map(o => H.h3('Ảnh báo cáo') + '<div data-anh="' + o.c + '"></div><div data-hinh="' + o.c + '"></div>').join('') + (X.length ? H.h3('Vùng đã ghi') + '<div class="qs-c" style="padding:4px 16px">' + X.map(o => kv(o.h, o.v, o.u || (/^https:\/\/\S+$/.test(o.v) ? o.v : ''))).join('') + '</div>' : '') +
       '<div class="cv-ft">' + moNut(urlOf(l).replace(/\/edit.*$/, '/edit#gid=' + gid), 'Mở sheet') + (S.length ? '<button type="button" class="a3-btn" data-cv="luu">Lưu lên sheet</button>' : '') + '</div>' + (v ? dongNut(v) : ''));
-    A.forEach(o => anh(s.body.querySelector('[data-anh="' + o.c + '"]'), 'l=' + encodeURIComponent(l) + '&gid=' + gid + '&r=' + r + '&c=' + o.c));
+    A.forEach(o => { const q = 'l=' + encodeURIComponent(l) + '&gid=' + gid + '&r=' + r + '&c=' + o.c; anh(s.body.querySelector('[data-anh="' + o.c + '"]'), q, hinhNgay(s.body.querySelector('[data-hinh="' + o.c + '"]'), q, 'Ảnh siêu thị mình đã gửi', 1)); });
     s.body.addEventListener('click', e => {
       const b = e.target.closest('[data-cv]'); if (!b) return; const a = b.dataset.cv;
       if (a === 'mo') return H.moLink(b.dataset.u);
@@ -79,7 +81,12 @@
       });
     });
   }
-  function anh(host, q) { const b = window.QST.anhBox(host, 10, '/api/vtb/cv/anh?' + q); return b; }
+  /** nap = gọi khi có thêm ảnh tải lên xong, để phần Đang có hiện ngay */
+  function anh(host, q, nap) {
+    const b = window.QST.anhBox(host, 10, '/api/vtb/cv/anh?' + q); let n = 0;
+    new MutationObserver(() => { const xong = host.querySelectorAll('[data-i]:not(.qs-up):not(.qs-er)').length; if (xong > n && !host.querySelector('.qs-up')) nap(); if (!host.querySelector('.qs-up') || xong < n) n = xong; }).observe(host, { childList: true });
+    return b;
+  }
   const dongNut = v => v.st === 'can' ? '<div class="cv-ft" style="margin-top:10px"><button type="button" class="a3-btn sec" data-cv="dong">' + H.ic('check') + 'Đã xử lý, thôi nhắc</button></div>' : v.dg ? '<div class="cv-ft" style="margin-top:10px"><button type="button" class="a3-btn sec" data-cv="dong">Mở lại việc này</button></div>' : '';
   const dongV = async v => { D = await H.J('/api/vtb/cv/dong', { k: v.k, mo: v.dg ? 1 : 0 }); ve(); H.toast(v.dg ? 'Đã mở lại' : 'Đã đóng, app thôi nhắc'); };
 
@@ -98,11 +105,38 @@
     const s = H.sheet(v.loai === 'c' ? v.t : 'Việc Vùng giao', h);
     s.body.addEventListener('click', e => { const b = e.target.closest('[data-cv]'); if (!b) return; const a = b.dataset.cv; if (a === 'mo') H.moLink(b.dataset.u); else if (a === 'dong') { if (b.dataset.id) dong(b.dataset.id); else H.run(b, async () => { await dongV(v); s.close(); }); } });
   }
+  /** Tên file → [loại, chú thích]: "Share chiều - Vinh 1.jpg" → [Share chiều, Vinh 1]; bỏ mã ảnh ở cuối, tên máy tự đặt thì không chú thích */
+  function tenHinh(n) {
+    const P = n.replace(/\.\w{2,5}$/, '').split(' - '); if (P.length < 2) return ['Ảnh khác', '']; if (/^([\w-]{5}|\d{6})$/.test(P[P.length - 1])) P.pop();
+    const m = /^(\D+?)\s+(\d.*)$/.exec(P[0]), g = m && (m[2].match(/\d{1,2}h\d{2}/) || [m[2]])[0]; return [m ? m[1] : P[0], [g].concat(P.slice(1)).filter(Boolean).join(', ')];
+  }
+  /** Ảnh đang có trong thư mục, gom theo ngày, bấm ngày thì mở hình thu nhỏ. Dùng chung cho mọi mục có ảnh của CV QL. tieu = tiêu đề phần (h3), an = trống thì không hiện gì */
+  function hinhNgay(host, q, tieu, an) {
+    let X = null, mo = null; const nay = vn(Date.now()).slice(0, 10), qua = vn(Date.now() - 864e5).slice(0, 10), ngay = d => (d === nay ? 'Hôm nay, ' : d === qua ? 'Hôm qua, ' : '') + d.slice(8) + '/' + d.slice(5, 7);
+    const loai = a => { const M = new Map(); a.forEach((x, i) => { const [k, c] = tenHinh(x[1]); if (!M.has(k)) M.set(k, []); M.get(k).push([x[0], c, i]); }); return [...M].sort((x, y) => (x[0] === 'Ảnh khác') - (y[0] === 'Ảnh khác')); };
+    const veN = () => {
+      if (an && !X.so) { host.innerHTML = ''; return; }
+      host.innerHTML = H.h3(tieu + (X.so ? ' · ' + X.so : '')) + (X.so ? '' : '<div class="qs-c"><div class="a3-empty">Chưa có ảnh nào</div></div>') + X.ng.map(n => {
+        const L = loai(n.a), on = mo.has(n.d);
+        return '<div class="qs-c cv-ngay' + (on ? ' on' : '') + '"><button type="button" class="qs-g" data-ng="' + n.d + '" aria-expanded="' + on + '"><img loading="lazy" alt="" src="' + e_(thumb(n.a[0][0], 200)) + '"><span class="qs-t"><b>' + ngay(n.d) + '</b><small class="cv-2">' + (L.length > 1 ? L.map(l => e_(l[0]) + ' ' + l[1].length).join(', ') : L[0][0] === 'Ảnh khác' ? n.a.length + ' ảnh' : e_(L[0][0])) + '</small></span><span class="qs-p g">' + n.a.length + '</span>' + H.ic('chev') + '</button>' +
+          (on ? '<div class="cv-hn">' + L.map(l => (L.length > 1 ? '<h4>' + e_(l[0]) + ' · ' + l[1].length + '</h4>' : '') + '<div class="cv-h">' + l[1].map(x => '<button type="button" data-hd="' + n.d + '" data-i="' + x[2] + '" aria-label="' + e_(l[0] + ' ' + x[1]) + '"><img loading="lazy" alt="" src="' + e_(thumb(x[0], 300)) + '">' + (x[1] ? '<small>' + e_(x[1]) + '</small>' : '') + '</button>').join('') + '</div>').join('') + '</div>' : '') + '</div>';
+      }).join('') + (X.k.length ? (X.ng.length ? H.h3('File khác') : '') + '<div class="qs-c">' + X.k.map(x => '<button type="button" class="qs-g cv-tep" data-cv="mo" data-u="' + e_(x.u) + '"><img loading="lazy" alt="" src="' + e_(thumb(x.id, 200)) + '"><span class="qs-t"><b>' + e_(x.n) + '</b></span>' + H.ic('ngoai') + '</button>').join('') + '</div>' : '');
+    };
+    const nap = async () => { try { X = await H.J('/api/vtb/cv/muc?' + q); if (!mo) mo = new Set(X.ng.length === 1 ? [X.ng[0].d] : []); veN(); } catch (e) { if (!X) host.innerHTML = H.h3(tieu) + '<div class="qs-c"><div class="a3-empty">' + e_(e.message) + '</div></div>'; } };
+    host.innerHTML = an ? '' : H.h3(tieu) + '<div class="sk" style="height:76px;border-radius:18px"></div>'; nap();
+    host.addEventListener('click', e => {
+      const g = e.target.closest('[data-ng]'), h = e.target.closest('[data-hd]');
+      if (g) { const d = g.dataset.ng; if (!mo.delete(d)) mo.add(d); veN(); const b = host.querySelector('[data-ng="' + d + '"]'); if (b) b.focus({ preventScroll: true }); }
+      else if (h) { const n = X.ng.find(x => x.d === h.dataset.hd); APP3.viewer(ngay(n.d), n.a.length + ' ảnh', n.a.map(x => x[0]), +h.dataset.i); }
+    });
+    return nap;
+  }
   /** Thư mục con: gửi ảnh thẳng lên Drive của Vùng */
   function muc(l, fid, v) {
     const F = (D.L[l] || {}).F, f = F && F.ds.find(x => x.id === fid); if (!f) return H.toast('Thư mục vừa đổi, bấm Đọc lại', 'err'); let bx = null;
-    const s = H.sheet(f.n, (F.minh ? H.h3('Gửi ảnh vào thư mục này') + '<div data-anh></div><p class="vt-x" style="margin-top:8px">Ảnh chọn xong là nằm ngay trên Drive của Vùng.</p>' + (f.ngay ? '<p class="vt-x" style="margin-top:8px">App tự đưa vào thư mục con của ngày hôm nay.</p>' : '') : '') + H.h3('Đang có' + (f.so ? ' · ' + f.so : '')) + (f.f.length ? '<div class="qs-c">' + f.f.map(x => '<button type="button" class="qs-g" data-cv="mo" data-u="' + e_(x.u) + '"><span class="qs-t"><b>' + e_(x.n) + '</b></span>' + H.ic('ngoai') + '</button>').join('') + '</div>' : '<div class="qs-c"><div class="a3-empty">Chưa có file nào</div></div>') + '<div class="cv-ft">' + moNut(f.u, 'Mở thư mục') + '</div>' + (v ? dongNut(v) : ''), () => { if (bx && bx.n()) doc(l).catch(() => {}); });
-    if (F.minh) bx = anh(s.body.querySelector('[data-anh]'), 'f=' + encodeURIComponent(fid));
+    const s = H.sheet(f.n, (F.minh ? H.h3('Gửi ảnh vào thư mục này') + '<div data-anh></div><p class="vt-x" style="margin-top:8px">Ảnh chọn xong là nằm ngay trên Drive của Vùng.</p>' + (f.ngay ? '<p class="vt-x" style="margin-top:8px">App tự đưa vào thư mục con của ngày hôm nay.</p>' : '') : '') + '<div data-hinh></div>' + '<div class="cv-ft">' + moNut(f.u, 'Mở thư mục') + '</div>' + (v ? dongNut(v) : ''), () => { if (bx && bx.n()) doc(l).catch(() => {}); });
+    const nap = hinhNgay(s.body.querySelector('[data-hinh]'), 'f=' + encodeURIComponent(fid), 'Đang có');
+    if (F.minh) bx = anh(s.body.querySelector('[data-anh]'), 'f=' + encodeURIComponent(fid), nap);
     s.body.addEventListener('click', e => { const b = e.target.closest('[data-cv]'); if (!b) return; if (b.dataset.cv === 'mo') H.moLink(b.dataset.u); else if (b.dataset.cv === 'dong') H.run(b, async () => { await dongV(v); s.close(); }); });
   }
   /* ---------- 1 link ---------- */
