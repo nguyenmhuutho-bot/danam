@@ -346,10 +346,11 @@
     { o: '[data-sn=loc][data-nv]^', t: 'Xem theo nhân viên', d: 'Bấm vào để xem từng việc. Nhân viên tự ghi, app tự nhắc họ.' }), { di: 'q_snv', mt: 'Sổ nhắc việc' });
   T('qbh', 'Xem bán hàng của PG', 'Doanh thu, xếp hạng, ngày chưa nhập', g3, ql, 'cart', 'orange', B(
     mq('bh', 'Bán hàng PG'),
-    { o: ['[data-k=ngay]', '[data-k="7ngay"]'], kh: PG, t: 'Chọn thời gian', d: 'Hôm nay, 7 ngày hoặc cả tháng.', cho: '[data-k=ngay]' },
-    { o: 'h2@@Xếp hạng PG', kh: PG, t: 'Xếp hạng PG', d: 'Bấm tên PG để xem từng đơn. Nút copy bên phải để lấy ảnh gửi nhóm.' },
+    { o: ['[data-k=ngay]', '[data-k="7ngay"]'], kh: PG, t: 'Chọn thời gian', d: 'Hôm nay, 7 ngày, tháng này. Bấm Khác để xem tháng trước hoặc tự chọn ngày.', cho: '[data-k=ngay]' },
+    { o: 'h2@@Xếp hạng PG', kh: PG, t: 'Xếp hạng PG', d: 'Xếp theo doanh thu hoặc theo % chỉ tiêu. Nút copy bên phải để lấy ảnh gửi nhóm.' },
+    { o: 'h2@@Từng PG', kh: PG, t: 'Từng PG', d: 'Thanh màu là tiến độ so với chỉ tiêu. Bấm tên PG để xem từng đơn.' },
     { o: 'h2@@Lịch theo dõi', kh: PG, t: 'Lịch theo dõi', d: 'Ô nhấp nháy đỏ là PG có ca hôm nay mà chưa nhập đơn.' },
-    { o: '#gear', kh: PG, t: 'Quản lý', d: 'Đặt chỉ tiêu PG, sửa nhóm hàng, sửa hoặc xoá đơn nhập sai.' }), { di: 'bh', mt: 'Bán hàng PG' });
+    { o: '#gear', kh: PG, t: 'Quản lý', d: 'Nhập target cả nhóm để app tự chia cho từng PG, sửa nhóm hàng, sửa hoặc xoá đơn nhập sai.' }), { di: 'bh', mt: 'Bán hàng PG' });
   T('qtt', 'Theo dõi truyền thông', 'Ai đã share, ai chưa gửi TikTok', g3, ql, 'share', 'blue', B(
     mq('tt', 'Truyền thông'),
     { o: '[data-a3=nhac1]^', t: 'Nhắc từng người', d: 'Danh sách chia theo Share sáng, Share chiều, TikTok.', cho: '[data-a3=nhac1]' },

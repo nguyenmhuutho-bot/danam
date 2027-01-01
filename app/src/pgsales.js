@@ -19,6 +19,16 @@ const vn = ms => new Date(ms + 7 * 3600e3).toISOString();   // giờ VN dạng I
 const gioDm = ms => { const s = vn(ms); return s.slice(11, 16) + ' ' + s.slice(8, 10) + '/' + s.slice(5, 7); };
 const ngayDs = (tu, den) => { const a = []; for (let d = tu; d <= den && a.length < 400; d = addDays_(d, 1)) a.push(d); return a; };
 const soNgay = (tu, den) => Math.round((Date.parse(den) - Date.parse(tu)) / 864e5) + 1;
+const soNgayT = m => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate();
+/** Chia target nhóm (triệu) cho từng PG: bạn đặt riêng giữ số riêng, phần còn lại theo tỷ lệ bán tháng trước (ít nhất bằng 1% cả nhóm, để bạn mới vẫn có target).
+   Làm tròn triệu, cộng lại đúng bằng target nhóm. Trang có bản y hệt: chia() trong public/pgs-moi.js */
+export function chiaCT(tong, rieng, pgs, ty) {
+  const o = {}, tu = pgs.filter(n => rieng[n] == null), T = pgs.reduce((a, n) => a + (ty[n] || 0), 0), W = n => Math.max(ty[n] || 0, T / 100, 1);
+  pgs.forEach(n => { if (rieng[n] != null) o[n] = rieng[n]; });
+  const con = Math.max(0, tong - Object.values(o).reduce((a, b) => a + b, 0)), sw = tu.reduce((a, n) => a + W(n), 0), le = tu.map(n => { const v = con * W(n) / sw; o[n] = Math.floor(v); return [n, v - o[n]]; }).sort((a, b) => b[1] - a[1]);
+  let d = Math.round(con - tu.reduce((a, n) => a + o[n], 0)); for (let i = 0; i < le.length && d > 0; i++, d--) o[le[i][0]]++;
+  return o;
+}
 class E extends Error {}
 const fail = m => { throw new E(m); };
 
@@ -35,6 +45,21 @@ export function pgsRoute(H) {
     const k = key(n); if (!k) return '';
     const al = { huy: 'Huy (118)', huye: 'Huy (497)' };
     return names.find(x => key(x) === k) || names.find(x => key(x).startsWith(k + ' (')) || (al[k] && names.indexOf(al[k]) >= 0 ? al[k] : '') || String(n).trim();
+  }
+  /* ---------- chỉ tiêu (4.133.0) ----------
+     kv pgs_tg = { '2027-01': { tong, rieng: {tên: triệu} } }; tháng chưa nhập dùng bản gần nhất trước đó. Trước bản đầu tiên thì theo kv pgs_ct cũ.
+     Chỉ tiêu ngày = chỉ tiêu tháng ÷ số ngày trong tháng */
+  const banThang = async (env, m) => { const o = {}; ((await env.DB.prepare('SELECT pg, SUM(gia) g FROM pg_don WHERE day>=? AND day<=? GROUP BY pg').bind(m + '-01', m + '-31').all()).results || []).forEach(r => { o[r.pg] = r.g || 0; }); return o; };
+  const thangTruoc = m => addDays_(m + '-01', -1).slice(0, 7);
+  const planCua = (tg, m) => { const k = Object.keys(tg || {}).filter(x => x <= m).sort().pop(); return k ? Object.assign({ tu: k }, tg[k]) : null; };
+  async function ctThang(env, P, m, ty) {
+    P.tg = P.tg || (await kvGet(env, 'pgs_tg')) || {}; const pl = planCua(P.tg, m), o = {};
+    if (!pl) { P.pgs.forEach(n => { const c = P.ct[n] || {}; o[n] = so(c.thang) || so(c.ngay) * soNgayT(m); }); return o; }
+    const c = chiaCT(pl.tong, pl.rieng || {}, P.pgs, ty || await banThang(env, thangTruoc(m))); P.pgs.forEach(n => { o[n] = c[n] * 1e6; }); return o;
+  }
+  async function ctXem(env, P) {
+    const m = nowInfo_().date.slice(0, 7), ty = await banThang(env, thangTruoc(m)), ct = await ctThang(env, P, m, ty), pl = planCua(P.tg, m);
+    return { thang: m, n: soNgayT(m), pgs: P.pgs, ty, ct, tong: pl ? pl.tong : null, rieng: pl ? pl.rieng || {} : {} };
   }
   async function nhom(env) { const n = await kvGet(env, 'pgs_nhom'); return Array.isArray(n) && n.length ? n : NHOM_MD; }
 
@@ -95,7 +120,13 @@ export function pgsRoute(H) {
       const k = key(r[7]);
       if (k) { const s = sp[k] = sp[k] || { ten: String(r[7]).trim(), nhom: r[6], sl: 0, dt: 0, chinh: 0 }; s.sl++; s.dt += gia; if (r[5] === 'Chính') s.chinh++; }
     });
-    const ctOf = t => { const c = P.ct[t] || {}; return ky === 'thang' ? so(c.thang) : so(c.ngay) * sn; };
+    const ctPg = {}; P.pgs.forEach(n => { ctPg[n] = 0; });
+    for (let m = tu.slice(0, 7); m <= den.slice(0, 7); m = addDays_(m + '-' + soNgayT(m), 1).slice(0, 7)) {   // xem nguyên tháng thì lấy trọn target tháng, còn lại tính theo số ngày
+      const c = await ctThang(env, P, m), a = tu > m + '-01' ? tu : m + '-01', z = m + '-' + soNgayT(m), b = den < z ? den : z, tl = ky === 'thang' ? 1 : soNgay(a, b) / soNgayT(m);
+      P.pgs.forEach(n => { ctPg[n] += c[n] * tl; });
+    }
+    P.pgs.forEach(n => { ctPg[n] = ky === 'thang' ? ctPg[n] : Math.round(ctPg[n] / 1e5) * 1e5; });
+    const ctOf = t => ctPg[t] || 0;
     const bang = Object.values(map).map(m => {
       const don = gopDon(m.rows), ct = ctOf(m.pg);
       return { pg: m.pg, soDon: don.length, chinh: m.chinh, them: m.them, slThem: m.slThem, tong: m.tong, chiTieu: ct, phanTram: ct ? Math.round(m.tong / ct * 100) : null,
@@ -113,7 +144,7 @@ export function pgsRoute(H) {
       const co = {}; rows.forEach(r => { if (r[1] === hn) co[r[3]] = 1; });
       pgs.forEach(n => { if (co[n]) return; const c = caOf(L, hn, n); if (c.tt === 'off') nghiHomNay.push({ pg: n, ca: c.ca || 'Không xếp lịch' }); else baoDong.push({ pg: n, ca: c.ca }); });
     }
-    return { tu, den, soNgay: sn, bang, tongAll, nhomTong, chuaCo, tongCT, topSP: Object.values(sp).sort((a, b) => b.sl - a.sl || b.dt - a.dt).slice(0, 60),
+    return { tu, den, soNgay: sn, ctPg: me ? { [me]: ctOf(me) } : ctPg, bang, tongAll, nhomTong, chuaCo, tongCT, topSP: Object.values(sp).sort((a, b) => b.sl - a.sl || b.dt - a.dt).slice(0, 60),
       soDon: Object.keys(donAll).length, slThem: slThemAll,
       kyTruoc: { tu: truocTu, den: truocDen, tong: truoc.tong, soDon: Object.keys(truoc.don).length, slThem: truoc.them }, baoDong, nghiHomNay, homNay: hn };
   }
@@ -121,7 +152,7 @@ export function pgsRoute(H) {
   /** Đã bán từ đầu tháng + target tháng của 1 PG */
   async function thangCua(env, P, pg) {
     const hn = nowInfo_().date, r = await env.DB.prepare('SELECT COALESCE(SUM(gia),0) g FROM pg_don WHERE day>=? AND day<=? AND pg=?').bind(hn.slice(0, 8) + '01', hn, pg).first();
-    return { ct: so((P.ct[pg] || {}).thang), tong: (r && r.g) || 0, d: +hn.slice(8), n: new Date(Date.UTC(+hn.slice(0, 4), +hn.slice(5, 7), 0)).getUTCDate() };
+    return { ct: (await ctThang(env, P, hn.slice(0, 7)))[pg] || 0, tong: (r && r.g) || 0, d: +hn.slice(8), n: new Date(Date.UTC(+hn.slice(0, 4), +hn.slice(5, 7), 0)).getUTCDate() };
   }
 
   /* ---------- các hàm trang gọi ---------- */
@@ -129,7 +160,7 @@ export function pgsRoute(H) {
     async appLayDanhSach(env, s, P) {
       const me = s.level >= 2 ? '' : s.name, ct = {};
       const pgs = me ? (P.pgs.indexOf(me) >= 0 ? [me] : []) : P.pgs;
-      pgs.forEach(n => { ct[n] = so((P.ct[n] || {}).ngay); });
+      const hn = nowInfo_().date, cm = await ctThang(env, P, hn.slice(0, 7)); pgs.forEach(n => { ct[n] = Math.round(cm[n] / soNgayT(hn) / 1e5) * 1e5; });
       return { tatCa: P.names, ct, pg: pgs, nv: P.nvs, nhom: await nhom(env), homNay: nowInfo_().date, phutXoa: PHUT_XOA, ver: VER, me, admin: s.level >= 2, thang: me && pgs.length ? await thangCua(env, P, me) : null,
         coDon: s.level >= 2 ? !!(await env.DB.prepare('SELECT 1 FROM pg_don LIMIT 1').first()) : true };
     },
@@ -170,11 +201,15 @@ export function pgsRoute(H) {
     },
     /* ---- quản lý (ADMIN app, không còn PIN) ---- */
     async appAdminDangNhap(env, s, P) { adm(s); return { nv: nvList(P), nhom: await nhom(env) }; },
-    async appAdminLuuNV(env, s, P, pin, list) {
-      adm(s); const ct = {};
-      (list || []).forEach(n => { if (n && n.vaiTro === 'PG' && P.pgs.indexOf(n.ten) >= 0) ct[n.ten] = { ngay: so(n.ctNgay), thang: so(n.ctThang) }; });
-      await kvSet(env, 'pgs_ct', Object.assign({}, P.ct, ct));
-      return { nv: nvList(Object.assign({}, P, { ct: Object.assign({}, P.ct, ct) })) };
+    async appAdminLuuNV() { fail('Đóng hẳn app rồi mở lại để dùng màn Chỉ tiêu mới.'); },   // bản trang cũ còn trong máy
+    async appCtXem(env, s, P) { adm(s); return ctXem(env, P); },
+    async appCtLuu(env, s, P, d) {
+      adm(s); d = d || {}; const tong = Math.round(so(d.tong)), rieng = {}; if (!(tong > 0) || tong > 1e6) fail('Nhập target cả nhóm, tính bằng triệu');
+      P.pgs.forEach(n => { const v = (d.rieng || {})[n]; if (v != null && v !== '') rieng[n] = Math.round(so(v)); });
+      const rs = Object.values(rieng).reduce((a, b) => a + b, 0), con = P.pgs.length - Object.keys(rieng).length;
+      if (con ? rs > tong : rs !== tong) fail(con ? 'Các số đặt riêng đã vượt target cả nhóm' : 'Các số đặt riêng cộng lại phải bằng target cả nhóm');
+      const m = nowInfo_().date.slice(0, 7), tg = (await kvGet(env, 'pgs_tg')) || {}; tg[m] = { tong, rieng, at: now() }; await kvSet(env, 'pgs_tg', tg); P.tg = tg;
+      return ctXem(env, P);
     },
     async appAdminLuuNhom(env, s, P, pin, list) {
       adm(s);

@@ -70,7 +70,8 @@
       '.toast:not(.show){visibility:hidden}#gear{padding:0;display:flex;align-items:center;justify-content:center}#gear svg{display:block;margin:0;transform:none}.dates label{min-width:0}.dates .inp{min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none}' +
       (info.admin ? '#tabNhap,#dock{display:none!important}' : '#gear{display:none!important}'));
     document.head.appendChild(st);
-    list.push({ src: '/pgs-anh.js?v=4.117.0' });   // ảnh gửi LINE theo giao diện app
+    list.push({ src: '/pgs-anh.js?v=4.133.0' });   // ảnh gửi LINE theo giao diện app
+    if (info.admin) list.push({ src: '/pgs-moi.js?v=4.133.0' });   // quản lý: thống kê theo tiến độ, bảng xếp hạng, màn Chỉ tiêu
     (function run(i) {
       if (i >= list.length) { after(info); return; }
       var s = list[i], e = document.createElement('script');
@@ -83,7 +84,7 @@
   function patch(code, info) {
     code = code.split("String(t).replace(/^(PG|NV)\\s+/i, '')").join("String(t).replace(/\\s*\\([^)]*\\)\\s*$/, '').replace(/^(PG|NV)\\s+/i, '')");
     code = code.replace("const daChon = localStorage.getItem('pgDMX');", "const daChon = d.me || '';")
-      .replace("if (!S.pg) setTimeout(() => moSheet('sheetPG'), 300);", info.admin ? "setTimeout(() => chuyenTab('tk'), 50);" : '')
+      .replace("if (!S.pg) setTimeout(() => moSheet('sheetPG'), 300);", info.admin ? "setTimeout(() => { window.PGS_CHO = 1; if (window.PGS_MO) PGS_MO(); }, 50);" : '')
       .replace('const pct = Math.round(tong / ct * 100);', 'const pct = tong < ct ? Math.min(99, Math.round(tong / ct * 100)) : Math.round(tong / ct * 100);')   // chưa đủ thì không ghi 100%
       .replace('    veCT(ds);\n', '    veCT(ds); window.ctThang(true);\n');
     return code;
@@ -110,9 +111,6 @@
       if (info.admin) {
         var g = document.getElementById('gear'); if (g) g.setAttribute('onclick', "chuyenTab(S.tab === 'ad' ? 'tk' : 'ad')");
         var m = document.getElementById('adMain'); if (m) m.classList.remove('hidden');
-        var hint = document.createElement('div'); hint.className = 'hint';
-        hint.textContent = 'PG và NV bán hàng lấy theo danh sách tài khoản của app (đánh dấu PG ở Menu › Cài đặt › Lịch làm việc). Ở đây chỉ sửa chỉ tiêu.';
-        var nv = document.getElementById('adNV'); if (nv) nv.insertBefore(hint, nv.firstChild);
       }
     } catch (e) {}
   }
