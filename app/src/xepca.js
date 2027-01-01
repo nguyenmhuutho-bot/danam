@@ -10,6 +10,7 @@ const DEF = { q: [6, 8], cungMin: [3, 4], off: 1, moc: 100, cung: [] };   // q, 
 const key = s => String(s || '').normalize('NFC').toLowerCase().trim();
 const cuoi = i => i >= 4 ? 1 : 0;
 export const gioCa = c => [...String(c || '')].reduce((a, x) => a + CA[x - 1].h, 0);
+const dup = c => gioCa(c) >= 12, THU = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];   // đúp = 123456, 12345, 2345; ca gãy không tính
 const co = (c, x) => c.indexOf(x) >= 0, ls = c => !c ? '' : co(c, '1') && co(c, '2') && co(c, '3') && co(c, '4') && co(c, '5') && co(c, '6') ? 'F' : !/[56]/.test(c) ? 'S' : !/[1]/.test(c) && co(c, '6') ? 'T' : 'F';
 function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -32,18 +33,20 @@ export function xepAI(P, cf, seed, vong) {
     fr.forEach((k, x) => { g[k][i] = x < f ? F : x < f + s ? S : T; tu[k][i] = true; }); day.push(fr);
     P.forEach((p, k) => { if (!g[k][i]) return; lam[k]++; if (cuoi(i)) lamC[k]++; if (g[k][i] === F) { tF++; if (cuoi(i)) tFc++; } });
   }
-  const sum = a => a.reduce((x, y) => x + y, 0) || 1, sl = sum(lam), sc = sum(lamC);
-  const muc = P.map((p, k) => tF * lam[k] / sl - Math.max(-1.5, Math.min(1.5, (p.du || 0) / 14.5))), mucC = P.map((p, k) => tFc * lamC[k] / sc);
+  const sum = a => a.reduce((x, y) => x + y, 0) || 1, sc = sum(lamC);
+  // 4.135.0: chia đều số ca đúp + tổng giờ NGAY trong tuần (bạn OFF được bù tối đa 1 ngày); 4 tuần trước (du) chỉ đủ nặng để chọn ai ít hơn 1 ca đúp
+  const ngayLam = lam.map(x => Math.max(6, x)), tbF = tF / n, tbU = (sum(ngayLam) + tF) / n, be = P.map(p => Math.max(-0.3, Math.min(0.3, (p.du || 0) / 48)));
+  const mucC = P.map((p, k) => tFc * lamC[k] / sc);
   const nguoi = k => {
     let c = 0, nF = 0, nFc = 0, nS = 0, nT = 0, a = P[k].truoc2 || '', b = P[k].truoc || '';
     for (let i = 0; i < 7; i++) {
       const x = ls(g[k][i]);
-      if (x === 'F') { nF++; if (cuoi(i)) nFc++; if (b === 'F') c += a === 'F' ? 60 : 12; }
+      if (x === 'F') { nF++; if (cuoi(i)) nFc++; if (b === 'F') c += 400; }
       else if (x === 'S') { nS++; if (b === 'S') c += 5; else if (b === 'F' && a === 'S') c += 1; }
       else if (x === 'T') { nT++; if (b === 'T') c += 5; else if (b === 'F' && a === 'T') c += 1; }
       a = b; b = x;
     }
-    return c + 6 * (nF - muc[k]) ** 2 + 3 * (nFc - mucC[k]) ** 2 + 0.6 * (nS - nT) ** 2;
+    return c + 12 * (nF - tbF + be[k]) ** 2 + 12 * (ngayLam[k] + nF - tbU + be[k]) ** 2 + 3 * (nFc - mucC[k]) ** 2 + 0.6 * (nS - nT) ** 2;
   };
   const ngay = i => {
     let c1 = 0, c2 = 0, m1 = 0, m2 = 0, nam = 0, nu = 0; const gt = [0, 0];   // gt: nữ, nam buổi 123 nhiều hơn buổi 456 mấy bạn
@@ -140,7 +143,7 @@ export function xcRoutes(H) {
       P.forEach(p => { if (g[p.u] && p.off[i] && g[p.u][i]) L.push(p.ten + ' đăng ký OFF nhưng đang có ca'); });
       L.forEach(t => loi.push({ i, t })); return o;
     });
-    AI.forEach(p => { let r = ls(p.cuoiTr) === 'F' ? (p.truoc2 === 'F' ? 2 : 1) : 0; g[p.u].forEach((c, i) => { r = ls(c) === 'F' && gioCa(c) > 14 ? r + 1 : 0; if (r === 3) loi.push({ i, t: p.ten + ' full 3 ngày liền' }); }); });
+    AI.forEach(p => g[p.u].forEach((c, i) => { if (dup(c) && dup(i ? g[p.u][i - 1] : p.cuoiTr)) loi.push({ i, t: p.ten + ' đúp 2 ngày liền (' + (i ? THU[i - 1] : 'CN tuần trước') + ', ' + THU[i] + ')' }); }));
     return { ng, loi: loi.sort((a, b) => a.i - b.i) };
   }
 
@@ -149,7 +152,8 @@ export function xcRoutes(H) {
     if (!X.P.some(p => p.g === 'ai')) fail(400, 'Chưa có danh sách nhân viên. Gửi lịch MWG lên app trước đã.');
     const tay = giu && cu.tay || {}; X.P.forEach(p => { p.fix = X.D.map((d, i) => (tay[p.u] || []).indexOf(i) >= 0 && cu.g && cu.g[p.u] ? cu.g[p.u][i] : null); });
     const n = (cu.n || 0) + 1, N = g => X.P.filter(p => p.g === g), ql = N('ql'), td = N('td');
-    const g = Object.assign(xepAI(N('ai'), X.cf, +w.replace(/-/g, '') + n * 7919), td.length ? xepXoay(td) : {}, ql.length ? xepXoay(ql, 1, ql[0].cuoiTr === '2456' ? 1 : 0) : {});
+    const khac = Object.assign({}, td.length ? xepXoay(td) : {}, ql.length ? xepXoay(ql, 1, ql[0].cuoiTr === '2456' ? 1 : 0) : {});
+    let g, it = 1e9; for (let v = 0; v < 3 && it; v++) { const t = Object.assign(xepAI(N('ai'), X.cf, +w.replace(/-/g, '') + n * 7919 + v * 104729), khac), l = kiem(X, t).loi.length; if (l < it) { it = l; g = t; } }   // còn chỗ sai luật thì xếp lại, tối đa 3 lần (giới hạn CPU)
     const o = { at: Date.now(), by, n, g, tay }; await kvSet(env, 'xc:' + w, o); return { X, o };
   }
 
