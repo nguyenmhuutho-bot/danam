@@ -1206,7 +1206,7 @@ function khoiBang(){
     trong = 'Chưa có số liệu thi đua của nhân viên này — tải ảnh báo cáo cá nhân (ĐMXwork) ở tab Chi tiết NV.';
     const cc = (tdNV(nv.ma)||{}).chuaCoSo || [];
     if(cc.length) foot += `<div class="tfoot">Chưa có số liệu (${cc.length}): ${cc.map(esc).join(' · ')}</div>`;
-    foot += `<div class="tfoot">Target NV = target ST ÷ ${nvDem()} NV · DK = % dự kiến tháng · Gần đạt = DK 70–100%</div>`;
+    foot += `<div class="tfoot">Target NV = target ST chia đều, trừ bạn đặt riêng · DK = % dự kiến tháng · Gần đạt = DK 70–100%</div>`;
   }else{
     lo = 80; spec = 'st'; tieuDe = 'Thi đua siêu thị';
     rows = stRows().map(r=>({ten:r.ten, loai:r.loai, sao:r.sao, a:r.lk, b:r.tg, ht:r.ht, dk:r.dk}));
@@ -1310,10 +1310,14 @@ function conLai(v){
 }
 /* Nháp chỉnh sửa tab Target NV — chỉ ghi vào dữ liệu khi bấm LƯU */
 const TG_NHAP = {};                       // { ma: {targetDT, targetTD, hien} }
-const tgGiaTri = (v,f) => (TG_NHAP[v.ma] && f in TG_NHAP[v.ma]) ? TG_NHAP[v.ma][f] : v[f];
+const tgGoc = (v,f) => f==='targetDT' && thangLK()!==thangNay() ? dtRieng(v, thangNay()) : v[f];   // target riêng đang lưu của tháng này
+const tgGiaTri = (v,f) => (TG_NHAP[v.ma] && f in TG_NHAP[v.ma]) ? TG_NHAP[v.ma][f] : tgGoc(v,f);
+/* Phần mỗi bạn để trống được chia, tính cả số đang gõ chưa lưu: {nv, vuot} hoặc null khi chưa có target ST */
+function tgChiaNhap(){ const L = STATE.luyKe||{}, T = tgTayCua({ngay:gioVN().ngay}), so = T ? T.so : L.targetThang; return so>0 ? chiaDeu(so, nvTatCa().filter(v=>tgGiaTri(v,'hien')!==false), v=>tgGiaTri(v,'targetDT')) : null; }
+const tgChuChia = C => !C ? 'chưa có target siêu thị' : C.vuot ? '<b class="chua">các bạn đặt riêng cộng lại đã vượt target siêu thị</b>' : `chia đều phần còn lại, mỗi bạn <b>${nInt(C.nv)} tr</b>`;
 const tgSoSua = () => Object.keys(TG_NHAP).filter(ma=>{
   const v = STATE.nv[ma], d = TG_NHAP[ma]; if(!v) return false;
-  return Object.keys(d).some(f => (f==='hien' ? (v.hien!==false)!==(d.hien!==false) : (v[f]??null)!==(d[f]??null)));
+  return Object.keys(d).some(f => (f==='hien' ? (v.hien!==false)!==(d.hien!==false) : (tgGoc(v,f)??null)!==(d[f]??null)));
 }).length;
 let ST_NHAP = null;                       // số đang gõ ở ô Target siêu thị, chưa lưu
 function khoiTgST(){
@@ -1334,7 +1338,7 @@ async function luuTgST(btn){
   if(so==null || so<100 || so>100000){ bao('Nhập target theo triệu, từ 100 đến 100.000. VD 7232.'); return; }
   btn.disabled = true; bao('Đang lưu…');
   try{
-    const L = STATE.luyKe, p = { tgTay:{thang:th, so, luc:new Date().toISOString()} };
+    const L = STATE.luyKe, p = { tgTay:goiTay({so}) };
     if(thangLK()===th){ p.targetThang = so; if(L.duKienThang!=null) p.pctHTTarget = Math.round(L.duKienThang/so*1000)/10; }
     await luuDoc('meta/luyKeST','luyKe',p);
     if(p.targetThang) await tinhLai();
@@ -1346,7 +1350,7 @@ function viewTarget(){
   const all = nvTatCa();
   if(!all.length) return khoiTgST() + `<div class="empty-box">Chưa đọc được nhân viên nào từ ảnh.</div>`;
   const hien = all.filter(v=>tgGiaTri(v,'hien')!==false);
-  const TN = tgTayCua({ngay:gioVN().ngay}), dfDT = TN ? Math.trunc(TN.nv) : L.targetMoiNV ? Math.trunc(L.targetMoiNV) : '960';
+  const CD = tgChiaNhap(), dfDT = CD ? Math.trunc(CD.nv) : '';
   const luu = STATE.tgLuu && STATE.tgLuu.luuLuc, soSua = tgSoSua();
 
   /* mỗi NV 1 dòng gọn: [tick + tên/mã/DT lũy kế] [Target DT] [Target TĐ] [✕] */
@@ -1363,7 +1367,7 @@ function viewTarget(){
 
   return khoiTgST() + `<div class="sect">
     <div class="sect-h blue">TARGET NHÂN VIÊN<small>${hien.length}/${all.length} đang hiện</small></div>
-    <div class="tg-note">Trống = mặc định <b>${dfDT} tr</b> · <b>110%</b> · tick = hiện ở Lũy Kế ST · TĐ (%) dùng tính target từng môn ở Chi Tiết NV</div>
+    <div class="tg-note">DT trống = <span id="tgChia">${tgChuChia(CD)}</span> · TĐ trống = <b>110%</b> · tick = hiện ở Lũy Kế ST · TĐ (%) dùng tính target từng môn ở Chi Tiết NV</div>
     <div class="tg-hd"><span>Nhân viên</span><span>DT (tr)</span><span>TĐ (%)</span><span></span></div>
     <div class="tg-list">${rows}</div>
     <div class="tg-save">
@@ -1383,7 +1387,9 @@ function viewTarget(){
 }
 /* cập nhật dòng trạng thái + nút Lưu mà không vẽ lại cả bảng (giữ ô đang nhập) */
 function veTgSave(){
-  const soSua = tgSoSua(), luu = STATE.tgLuu && STATE.tgLuu.luuLuc;
+  const soSua = tgSoSua(), luu = STATE.tgLuu && STATE.tgLuu.luuLuc, C = tgChiaNhap(), ch = document.getElementById('tgChia');
+  if(ch) ch.innerHTML = tgChuChia(C);
+  document.querySelectorAll('input.cell[data-f="targetDT"]').forEach(i=>{ i.placeholder = C ? Math.trunc(C.nv) : ''; });
   const st = document.getElementById('tgSt'), b = document.getElementById('tgLuu');
   if(st) st.innerHTML = `${soSua?`<b class="chua">● ${soSua} NV chưa lưu</b>`:''}<span>Lưu gần nhất: <b>${luu?esc(gioDai(luu)):'chưa có'}</b></span>`;
   if(b) b.disabled = !soSua;
@@ -1398,7 +1404,9 @@ async function luuTg(btn){
   if(!ds.length){ bao('Không có thay đổi để lưu.'); return; }
   btn.disabled = true; bao('Đang lưu…');
   try{
-    for(const ma of ds) await ghiNV(ma, {...TG_NHAP[ma]});
+    const rieng = {}, tach = thangLK()!==thangNay();   // chưa có ảnh tháng này: target riêng để ở tgTay.rieng, không đụng số tháng trước
+    for(const ma of ds){ const d = {...TG_NHAP[ma]}; if(tach && 'targetDT' in d){ rieng[ma] = d.targetDT; delete d.targetDT; } if(Object.keys(d).length) await ghiNV(ma, d); }
+    await chiaLai(rieng);
     const luc = new Date().toISOString();
     const rec = {luuLuc: luc, soNV: ds.length};
     if(db) await db.doc('meta/targetNV').set(rec);
@@ -1448,7 +1456,7 @@ function wireTarget(){
     b.addEventListener('click', async ()=>{
       const ma=b.dataset.xoa, v=STATE.nv[ma];
       if(!confirm(`Xoá nhân viên ${v?v.ten:ma} khỏi danh sách?`)) return;
-      try{ await db.collection('nhanVien').doc(ma).delete(); delete STATE.nv[ma]; renderAll(); }
+      try{ await db.collection('nhanVien').doc(ma).delete(); delete STATE.nv[ma]; await chiaLai(); renderAll(); }
       catch(e){ bao('tgMsg','Không xoá được — chỉ ADMIN được sửa.'); }
     });
   });
@@ -1464,7 +1472,7 @@ function wireTarget(){
     if(STATE.nv[ma]){ bao('addMsg','Mã nhân viên này đã có.'); return; }
     try{
       await db.collection('nhanVien').doc(ma).set({ten, hien:true, themTay:true});
-      STATE.nv[ma]={ma, ten, hien:true, themTay:true};
+      STATE.nv[ma]={ma, ten, hien:true, themTay:true}; await chiaLai();
       bao('addMsg', `Đã thêm ${ten}.`); renderAll();
     }catch(e){ bao('addMsg','Không thêm được — chỉ ADMIN được sửa.'); }
   });
@@ -1734,9 +1742,26 @@ function thangLK(){
 /* Target ST nhập tay (L.tgTay = {thang, so}): dùng cho số TRONG NGÀY của tháng chưa có ảnh lũy kế; có ảnh tháng đó thì theo ảnh. Máy chủ: tgThang trong line/xem.js */
 const thangNay = () => isoNgay(gioVN().ngay).slice(0,7);
 const soNgayCua = th => new Date(Date.UTC(+th.slice(0,4), +th.slice(5,7), 0)).getUTCDate();
-function tgTayCua(D){ const T = (STATE.luyKe||{}).tgTay, th = isoNgay(D && D.ngay).slice(0,7); return T && T.so>0 && T.thang===th && thangLK()!==th ? {so:T.so, tong:soNgayCua(th), nv:T.so/(nvHien().length||8)} : null; }
+function tgTayCua(D){ const L = STATE.luyKe||{}, T = L.tgTay, th = isoNgay(D && D.ngay).slice(0,7), so = T && (T.so || (T.rieng && L.targetThang)); return so>0 && T.thang===th && thangLK()!==th ? {so, tong:soNgayCua(th), nv:chiaDeu(so, nvHien(), v=>dtRieng(v,th)).nv} : null; }
+/* Target riêng của 1 bạn trong tháng th: số đặt cho tháng chưa có ảnh (tgTay.rieng) trước, không có thì targetDT */
+function dtRieng(v, th){ const T = (STATE.luyKe||{}).tgTay; return T && T.thang===th && T.rieng && v.ma in T.rieng ? T.rieng[v.ma] : v.targetDT; }
+/* 4.123.0: bạn nào đặt riêng thì lấy số đó, phần còn lại của target ST chia đều cho các bạn để trống */
+function chiaDeu(so, ds, lay){ const co = ds.map(lay).filter(x=>x!=null), con = ds.length-co.length, du = so-co.reduce((a,x)=>a+x,0); return { nv: con ? Math.max(0,du)/con : so/(ds.length||8), vuot: du<0 }; }
+/* Gói tgTay mới của tháng này; nv = phần chia đều để sẵn cho máy chủ (bot LINE) */
+function goiTay(p){
+  const L = STATE.luyKe||{}, th = thangNay(), cu = L.tgTay && L.tgTay.thang===th ? L.tgTay : {}, T = {...cu, ...p, thang:th, luc:new Date().toISOString()}, so = T.so || L.targetThang, r = T.rieng||{};
+  if(so>0) T.nv = Math.round(chiaDeu(so, nvHien(), v=>v.ma in r ? r[v.ma] : v.targetDT).nv*10)/10;
+  return T;
+}
+/* Đổi target riêng / thêm / bớt người: chia lại */
+async function chiaLai(rieng){
+  if(!STATE.luyKe) return;
+  if(thangLK()===thangNay()){ await tinhLai(); return; }
+  const T = STATE.luyKe.tgTay, cu = T && T.thang===thangNay() ? T : null, r = {...((cu && cu.rieng)||{}), ...(rieng||{})};
+  if(cu || Object.keys(r).length) await luuDoc('meta/luyKeST','luyKe',{ tgTay:goiTay(Object.keys(r).length ? {rieng:r} : {}) });
+}
 function tgNgayST(D){ const T = tgTayCua(D), L = STATE.luyKe||{}; return T ? T.so/T.tong : L.targetThang!=null ? L.targetThang/thoiGian().tong : null; }
-function tgNgayNV(v, D){ const T = tgTayCua(D), t = T && v.targetDT==null ? T.nv : targetCua(v), n = T ? T.tong : thoiGian().tong; return t && n ? t/n : null; }
+function tgNgayNV(v, D){ const T = tgTayCua(D), t = T ? (dtRieng(v, isoNgay(D.ngay).slice(0,7)) ?? T.nv) : targetCua(v), n = T ? T.tong : thoiGian().tong; return t && n ? t/n : null; }
 const isoNgay = s => { const k = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(s||'')); return k ? `${k[3]}-${k[2]}-${k[1]}` : ''; };
 function lkThem(ten, D){
   const m = /^(\d{1,2})\/(\d{1,2})/.exec(String((STATE.luyKe||{}).denHetNgay||'')), den = isoNgay(D && D.ngay);
@@ -2700,8 +2725,8 @@ async function tinhLai(){
     if(L.targetThang!=null){
       const soNV = nvHien().length || 8;
       patch.soNV = soNV;
-      patch.targetMoiNV = Math.round(L.targetThang/soNV*10)/10;
-      vet('Target mỗi NV','target tháng ÷ số NV',{targetThang:L.targetThang,soNV},patch.targetMoiNV);
+      patch.targetMoiNV = Math.round(chiaDeu(L.targetThang, nvHien(), v=>v.targetDT).nv*10)/10;
+      vet('Target mỗi NV','(target tháng − target đặt riêng) ÷ số NV để trống',{targetThang:L.targetThang,soNV},patch.targetMoiNV);
       if(L.dtqdLuyKe!=null && patch.ngayConLai>0){ patch.canMoiNgay = Math.round(Math.max(0,L.targetThang-L.dtqdLuyKe)/patch.ngayConLai*10)/10; vet('Cần mỗi ngày còn lại','(target tháng − DT lũy kế) ÷ ngày còn lại',{targetThang:L.targetThang,dtqdLuyKe:L.dtqdLuyKe,ngayConLai:patch.ngayConLai},patch.canMoiNgay); }
     }
     for(const v of Object.values(STATE.nv)){
@@ -2768,6 +2793,10 @@ async function xuLy(data, up, gnow, buoi){
       patch.quyThoiGian = { ngay:num(t.quy_ngay), tong:num(t.quy_tong), pct: num(t.quy_pct) ?? Math.round(num(t.quy_ngay)/num(t.quy_tong)*100) };
       const th = thangAnh(ngayAnh, num(t.quy_ngay)), T = (STATE.luyKe||{}).tgTay;
       patch.denHetNgay = pad2(num(t.quy_ngay))+'/'+th.slice(5);
+      if(T && T.thang===th && T.rieng){   // tháng này có ảnh rồi: target riêng đã đặt trước chuyển về từng bạn
+        for(const ma of Object.keys(T.rieng)) if(STATE.nv[ma]) await luuNV(ma,{targetDT:T.rieng[ma]});
+        patch.tgTay = {...T}; delete patch.tgTay.rieng;
+      }
       if(patch.targetThang==null && T && T.thang===th && T.so>0){ patch.targetThang = T.so; if(patch.pctHTTarget==null && patch.duKienThang!=null) patch.pctHTTarget = Math.round(patch.duKienThang/T.so*1000)/10; }   // ảnh không có target: dùng số nhập tay
     }
     await luuDoc('meta/luyKeST','luyKe',patch);

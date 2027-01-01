@@ -52,8 +52,11 @@ export function hieuSo(s, N, P, now) {
 /** Target tháng dùng cho số TRONG NGÀY day: {st, nv (mỗi bạn), tong (số ngày của tháng), tay}. Tháng đó chưa có ảnh lũy kế thì lấy target ST nhập tay (L.tgTay, 4.121.0). Giống tgTayCua trong dash.html */
 export function tgThang(L, day) {
   const T = L.tgTay, th = day.slice(0, 7), n = new Date(Date.UTC(+th.slice(0, 4), +th.slice(5, 7), 0)).getUTCDate();
-  if (T && T.so > 0 && T.thang === th && ngayLK(L).slice(0, 7) !== th) return { st: +T.so, nv: T.so / (+L.soNV || 8), tong: n, tay: true };
-  return { st: L.targetThang ? +L.targetThang : null, nv: L.targetMoiNV != null ? +L.targetMoiNV : null, tong: +(L.quyThoiGian || {}).tong || n, tay: false };
+  const so = T && +(T.so || (T.rieng && L.targetThang) || 0);
+  // nv = phần chia đều cho bạn để trống; cua(mã, v) = target tháng của 1 bạn (đặt riêng thì lấy số riêng)
+  const ra = o => Object.assign(o, { cua: (m, v) => { const r = o.tay && T.rieng && m in T.rieng ? T.rieng[m] : v && v.targetDT; return r != null ? +r : o.nv; } });
+  if (so > 0 && T.thang === th && ngayLK(L).slice(0, 7) !== th) return ra({ st: so, nv: T.nv != null ? +T.nv : so / (+L.soNV || 8), tong: n, tay: true });
+  return ra({ st: L.targetThang ? +L.targetThang : null, nv: L.targetMoiNV != null ? +L.targetMoiNV : null, tong: +(L.quyThoiGian || {}).tong || n, tay: false });
 }
 const docs = async (env, P) => { const o = {}; ((await env.DB.prepare('SELECT path,d FROM dash_doc WHERE del=0 AND (path IN (' + P.map(() => '?').join(',') + ") OR (path>='nhanVien/' AND path<'nhanVien0'))").bind(...P).all()).results || []).forEach(r => { try { o[r.path] = JSON.parse(r.d); } catch (e) {} }); return o; };
 const pic = (X, n) => ({ n, pic: X.pic[n] || '' });
@@ -62,7 +65,7 @@ async function nen(X, them) {
   Object.keys(D).filter(p => p.startsWith('nhanVien/')).forEach(p => { const v = D[p], m = p.slice(9); if (v.hien === false) an[m] = 1; else N[m] = v; });
   const t = X.now.date, tong = +(L.quyThoiGian || {}).tong || new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7), 0)).getUTCDate(), ngay = +(L.quyThoiGian || {}).ngay || 0;
   return { D, L, B: D['meta/baoCaoNgay'] || {}, M, N, an: m => an[m] || !N[m] && Object.keys(N).length > 0,   // không phải nhân viên đang hiện trong Số liệu (quản lý, trưởng ca, đã ẩn)
-    tong, ngay, ten: (m, x) => M[m] || String((x || N[m] || {}).ten || m).trim().split(/\s+/).pop(), tg: m => N[m] && N[m].targetDT != null ? +N[m].targetDT : null };
+    tong, ngay, ten: (m, x) => M[m] || String((x || N[m] || {}).ten || m).trim().split(/\s+/).pop(), tg: m => !N[m] ? null : N[m].targetDT != null ? +N[m].targetDT : L.targetMoiNV != null ? +L.targetMoiNV : null };
 }
 /** Số 1 ngày: {st, nv: {mã: dt}, ng: {ngành: {dt, sl, tb}}, gio, xong} hoặc null */
 async function ngaySo(X, E, d) {
@@ -96,7 +99,7 @@ export const PT = {
     // hôm nay: bạn OFF không tính là thiếu, bạn chưa tới giờ vào ca ghi riêng (giống thẻ doanh số hôm nay)
     const cua = (m, dt) => { const w = ros[E.M[m]], c = w && w.c === 'W' ? caNow(w.ranges, X.now.min) : null; return w && w.c !== 'W' ? dt ? {} : { nghi: 1 } : c && c.in === 0 && /^vào ca/.test(c.t) && X.now.min < Math.min(...w.ranges.map(v => v[0])) ? { chua: c.t } : {}; };
     const G = tgThang(E.L, t), m1 = (dt, lk, tg, n = E.tong) => ({ dt, tgN: tg / n, nay: S ? Math.max(0, tg / n - dt) : null, thang: lk == null ? null : tg - lk, moi: lk == null || !(con > 0) ? null : Math.max(0, tg - lk) / con });
-    Object.keys(E.N).forEach(m => { const v = E.N[m], tg = E.tg(m); if (!tg || o.ten && o.ten.indexOf(E.M[m]) < 0) return; ds.push(Object.assign({ n: E.ten(m), app: E.M[m] || '' }, cua(m, S ? S.nv[m] || 0 : 0), m1(S ? S.nv[m] || 0 : 0, v.dt != null ? +v.dt : null, tg))); });
+    Object.keys(E.N).forEach(m => { const v = E.N[m], tay = !thang && G.tay, tg = tay ? G.cua(m, v) : E.tg(m); if (!tg || o.ten && o.ten.indexOf(E.M[m]) < 0) return; ds.push(Object.assign({ n: E.ten(m), app: E.M[m] || '' }, cua(m, S ? S.nv[m] || 0 : 0), m1(S ? S.nv[m] || 0 : 0, !tay && v.dt != null ? +v.dt : null, tg, tay ? G.tong : E.tong))); });
     const den = 'Lũy kế đến hết ' + (E.L.denHetNgay || 'hôm qua') + ', còn ' + con + ' ngày', cu = S ? canh(X, S) : 'Hôm nay chưa có ảnh Realtime.';
     if (!thang && !S) return CHUANAY; const O = (r, dd) => [[r.nay == null ? '–' : r.nay ? r0(r.nay) + ' tr' : 'Đủ', 'Hôm nay còn thiếu', r.nay == null ? 'm' : r.nay ? 'd' : 'x'], [r.thang == null ? '–' : r.thang > 0 ? r0(r.thang) + ' tr' : 'Vượt ' + r0(-r.thang) + ' tr', r.thang > 0 ? 'Tháng còn thiếu' : 'Target tháng', r.thang == null ? 'm' : r.thang > 0 ? 'd' : 'x'], [r.moi == null ? '–' : r.moi ? so1(r.moi) + ' tr' : 'Đã đủ', 'Cần mỗi ngày', r.moi == null ? 'm' : r.moi > r.tgN * 1.2 ? 'd' : r.moi ? 'v' : 'x'], [r0(r.tgN) + ' tr', 'Target mỗi ngày', 'n']];
     if (o.ten && o.ten.length) {
