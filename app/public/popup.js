@@ -300,7 +300,7 @@
     '.pop5-st{display:flex;align-items:center;background:var(--a-bsoft);border-radius:14px}.pop5-st button{width:44px;height:46px;font-weight:800;font-size:20px;color:var(--a-ink)}.pop5-st b{min-width:24px;text-align:center;font-size:16px}.pop5-w{display:flex;align-items:center;gap:8px;margin-top:8px;padding:6px 6px 6px 12px;min-height:40px;border-radius:12px;background:#FEF3C7;color:#78350F;font-size:13px;font-weight:700;line-height:1.35}.pop5-w span{flex:1}.pop5-w button{min-height:40px;padding:0 12px;border-radius:10px;background:#78350F;color:#fff;font-weight:800;font-size:13px}.pop5-w.r{background:var(--a-rsoft);color:var(--a-red)}html[data-theme=dark] .pop5-w:not(.r){background:rgba(245,183,10,.18);color:#FCD34D}' +
     '.pop5-pv{background:#0B1B3F;border-radius:20px;padding:12px;margin-bottom:12px;color:#fff}html[data-theme=dark] .pop5-pv{background:#1B2233}.pop5-pv canvas{display:block;width:100%;height:auto;border-radius:3px;cursor:zoom-in}.pop5-pv .h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;font-size:13px;font-weight:700;min-height:28px}.pop5-pv .h div{display:flex;gap:6px}.pop5-pv .h button{width:44px;height:44px;margin:-6px 0;border-radius:14px;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center}.pop5-pv .h button:disabled{opacity:.3}.pop5-pv .h .ic{width:20px;height:20px}.pop5-pv .h button:first-child .ic{transform:rotate(180deg)}.pop5-pv p{margin:10px 2px 0;font-size:12.5px;line-height:1.45;opacity:.85}' +
     '.pop5-m{display:flex;align-items:center;min-height:60px}.pop5-m+.pop5-m{border-top:1px solid var(--a-line)}.pop5-m .w{flex:0 0 40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--a-bsoft);color:var(--a-ink)}.pop5-m .w .ic{width:21px;height:21px}.pop5-m .c{flex:1;min-width:0}.pop5-m b{display:block;font-size:15px;font-weight:800;overflow-wrap:anywhere}.pop5-m small{display:block;font-size:12.5px;line-height:1.35;color:var(--a-mut);margin-top:1px}' +
-    '.pop5-m>div{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:8px 4px 8px 14px;color:var(--a-ink)}.pop5-m .a3-btn.sm{flex:none;width:auto;min-width:64px;margin:0 12px 0 0}.pop5-m .a3-btn.sm+.a3-btn.sm{margin-left:-4px}.pop5-m small strong{color:var(--a-ink);font-size:14.5px;user-select:all;-webkit-user-select:all}.pop5-ol{margin:0;padding:0 0 0 20px;font-size:15px;line-height:1.5}.pop5-ol li+li{margin-top:8px}.pop5-hu{margin:4px 0 10px;font-size:13.5px;line-height:1.5;color:var(--a-mut)}' +
+    '.pop5-m>div{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:8px 4px 8px 14px;color:var(--a-ink)}.pop5-m .a3-btn.sm{flex:none;width:auto;min-width:64px;margin:0 12px 0 0}.pop5-m .a3-btn.sm+.a3-btn.sm{margin-left:-4px}.pop5-m small strong{color:var(--a-ink);font-size:14.5px;user-select:all;-webkit-user-select:all}.pop5-ol{margin:0;padding:0 0 0 20px;font-size:15px;line-height:1.5}.pop5-ol li+li{margin-top:8px}.pop5-ol.c{padding-left:22px;font-size:14.5px}.pop5-ol.c li+li{margin-top:6px}.pop5-bu{padding:14px}.pop5-bu+.pop5-bu{border-top:1px solid var(--a-line)}.pop5-bu>b{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:15.5px;font-weight:800}.pop5-bu>b i{flex:none;width:28px;height:28px;border-radius:14px;background:#0B1B3F;color:#fff;font:800 14px/28px "Be Vietnam Pro",sans-serif;text-align:center}html[data-theme=dark] .pop5-bu>b i{background:#F5C330;color:#0B1B3F}.pop5-bu .a3-btn{margin:0;text-decoration:none}.pop5-ip{display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:6px 6px 6px 14px;border-radius:14px;background:var(--a-bsoft)}.pop5-ip strong{flex:1;min-width:0;font-size:18px;font-weight:800;color:var(--a-ink);user-select:all;-webkit-user-select:all}.pop5-ip .a3-btn.sm{flex:none;width:auto;min-width:64px}.pop5-bu img{display:block;width:calc(100% + 22px);max-width:none;height:auto;margin:8px 0 14px -22px;border-radius:12px;box-shadow:0 0 0 1px var(--a-line)}.pop5-hu{margin:4px 0 10px;font-size:13.5px;line-height:1.5;color:var(--a-mut)}' +
     '.pop5-ft{display:flex;gap:8px;position:sticky;bottom:calc(-30px - env(safe-area-inset-bottom));padding:14px 0 calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--a-bg) 24%);z-index:2}.pop5-ft .a3-btn:first-child{flex:1}.pop5-ft .a3-btn+.a3-btn,html[data-theme] .pop5-ft .a3-btn+.a3-btn{flex:0 0 84px;padding:0 6px;background:var(--a-card);color:var(--a-ink);box-shadow:inset 0 0 0 1.5px var(--a-line)}.pop5-ft [hidden]{display:none}</style>';
   const css = () => { if (window.QST) QST.css(); if (!document.getElementById('pop5css')) document.head.insertAdjacentHTML('beforeend', CSS); };
   const tong = () => S.ds.reduce((a, p) => a + p.n, 0);
@@ -325,7 +325,33 @@
     const s = A().sheet({ title: 'Mật khẩu Wi‑Fi Demo', full: false, html: '<div class="a3c"><label class="pop5-lb" for="pwM">Mật khẩu mới</label><input class="a3-in" id="pwM" maxlength="63" autocapitalize="off" autocomplete="off" spellcheck="false" value="' + esc(WF ? WF.mk : '') + '"></div><button type="button" class="a3-btn">Lưu</button>' });
     s.body.querySelector('button').onclick = async e => { const b = e.currentTarget; b.disabled = true; try { WF = await J('/api/popup/wifi', { mk: s.body.querySelector('#pwM').value }); toast('Đã lưu'); s.close(); xong(); } catch (er) { toast(er.message, 'err'); b.disabled = false; } };
   }
+  /* Không thấy máy in? Wi‑Fi siêu thị chặn dò máy in nên máy mới không thấy; đi đường app iPrint&Scan của Brother, nhập IP tay. Hướng dẫn theo iPhone / Android */
+  const laAnd = () => /Android/i.test(navigator.userAgent), TAI = { ip: 'https://apps.apple.com/vn/app/id382775642', an: 'https://play.google.com/store/apps/details?id=com.brother.mfc.brprint' };
+  const HD_IN = { ip: { ten: 'iPhone', kho: 'App Store', quyen: 'Mở iPrint&Scan, máy hỏi quyền mạng nội bộ thì chọn <b>Cho phép</b>.' }, an: { ten: 'Android', kho: 'Google Play', quyen: 'Mở iPrint&Scan, máy hỏi quyền thì chọn <b>Cho phép</b>.' } };
+  /** Ảnh anh Thọ chụp trên iPhone 01/01, số IP trong ảnh đã che vì repo công khai: [chữ, tệp, tả ảnh, cao] (rộng 900) */
+  const BUOC_IP = [['Chạm thanh xanh dưới cùng.', 'in-hd1.webp', 'Thanh xanh ghi tên máy in ở cuối màn iPrint&Scan', 342], ['Chạm <b>Cài thủ công</b> ở góc trên bên phải.', 'in-hd2.webp', 'Nút Cài thủ công ở góc trên bên phải', 232], ['Chạm giữ ô Địa chỉ IP, chọn <b>Dán</b>, rồi chạm <b>Kết nối</b>.', 'in-hd3.webp', 'Ô Địa chỉ IP và nút Kết nối', 457]];
+  function khongThay(giay, moTep) {
+    let m = laAnd() ? 'an' : 'ip'; const s = A().sheet({ title: 'Không thấy máy in?', html: '' });
+    const buoc = (n, t, h) => '<div class="pop5-bu"><b><i>' + n + '</i>' + t + '</b>' + h + '</div>', ol = L => '<ol class="pop5-ol c">' + L.map(x => '<li>' + x + '</li>').join('') + '</ol>';
+    const ve = () => { const H = HD_IN[m], K = HD_IN[m === 'ip' ? 'an' : 'ip'], ip = WF && WF.ip;
+      s.body.innerHTML = '<p class="pop5-hu" style="margin-top:0">In qua app iPrint&Scan của Brother, miễn phí. Máy vẫn phải nối Wi‑Fi <b>' + tenWf() + '</b>.</p>' +
+        '<div class="qs-h"><h3>Làm 1 lần · ' + H.ten + '</h3></div><div class="qs-c">' +
+        buoc(1, 'Tải app iPrint&Scan', '<a class="a3-btn sec" href="' + TAI[m] + '" target="_blank" rel="noopener">Mở ' + H.kho + '</a>') +
+        buoc(2, 'Thêm máy in bằng IP', '<div class="pop5-ip"><strong>' + (ip ? esc(ip) : 'Chưa có IP') + '</strong>' + (ip ? '<button type="button" class="a3-btn sm" data-kt="chep">Chép</button>' : '') + (ql() ? '<button type="button" class="a3-btn sec sm" data-kt="sua">Sửa</button>' : '') + '</div>' + (m === 'an' ? '<p class="pop5-hu">Hình chụp trên iPhone, máy Android có thể hơi khác.</p>' : '') + ol([H.quyen].concat(BUOC_IP.map(x => x[0] + '<img src="/' + x[1] + '" alt="' + x[2] + '" width="900" height="' + x[3] + '">')))) + '</div>' +
+        '<div class="qs-h"><h3>Mỗi lần in</h3></div><div class="qs-c">' + buoc(3, 'Gửi popup sang iPrint&Scan', ol(['Bấm nút <b>Mở file PDF</b> bên dưới.', 'Trong bảng chia sẻ, chọn <b>iPrint&Scan</b>.', 'Chọn khổ giấy <b>' + giay.toUpperCase() + '</b>, rồi bấm <b>In</b>.'])) + '</div>' +
+        '<button type="button" class="a3-btn" data-kt="tep" style="margin-top:14px"><span>Mở file PDF</span></button><button type="button" class="qs-lk" data-kt="doi" style="display:block;margin:10px auto 0">Xem hướng dẫn cho ' + K.ten + '</button>'; };
+    ve(); napWf().then(ve, () => {});
+    s.body.addEventListener('click', async e => { const b = e.target.closest('[data-kt]'); if (!b || b.disabled) return; const k = b.dataset.kt;
+      if (k === 'tep') return moTep(b); if (k === 'doi') { m = m === 'ip' ? 'an' : 'ip'; ve(); s.body.scrollTop = 0; return; } if (k === 'sua') return suaIp(ve);
+      try { await navigator.clipboard.writeText(WF.ip); toast('Đã chép IP máy in'); } catch (er) { toast('Chưa chép được, IP là ' + WF.ip); } });
+  }
+  function suaIp(xong) {
+    const s = A().sheet({ title: 'IP máy in Brother', full: false, html: '<div class="a3c"><label class="pop5-lb" for="piM">Địa chỉ IP</label><input class="a3-in" id="piM" maxlength="15" inputmode="decimal" autocomplete="off" value="' + esc(WF && WF.ip || '') + '"></div><button type="button" class="a3-btn">Lưu</button>' });
+    s.body.querySelector('button').onclick = async e => { const b = e.currentTarget; b.disabled = true; try { WF = await J('/api/popup/wifi', { ip: s.body.querySelector('#piM').value.replace(/,/g, '.') }); toast('Đã lưu'); s.close(); xong(); } catch (er) { toast(er.message, 'err'); b.disabled = false; } };
+  }
   /* Bảng in của điện thoại: đặt ảnh từng tờ vào trang, lúc in thì giấu hết phần còn lại. Ảnh theo bề rộng nên máy có tự thêm lề vẫn đủ 1 ảnh / 1 tờ */
+  /* iPhone chỉ cho window.print() 1 lần mỗi lần mở app, lần sau bấm không có gì hiện (anh báo 01/01): từ lần 2 mở file PDF qua bảng chia sẻ rồi chọn In */
+  let DA_IN = false; const hetIn = () => DA_IN && phone() && !laAnd();
   let KHUNG = null; const donIn = k => { if (!k) return; k.querySelectorAll('img').forEach(i => URL.revokeObjectURL(i.src)); k.remove(); if (KHUNG === k) KHUNG = null; };
   async function datIn(T, giay) {
     donIn(KHUNG); const g = document.createElement('div'); g.id = 'pop5in';
@@ -433,12 +459,15 @@
     /** Điện thoại: bắt nối đúng Wi‑Fi rồi mới mở bảng in. Dựng sẵn các tờ trong lúc người dùng đi nối; bấm nút là gọi bảng in ngay, chờ lâu thì iPhone chặn */
     function bangIn(L, t) {
       const l0 = JSON.stringify(S.ds), o = Object.assign({}, S.o), W = tenWf(); let san = 0, moc = null, tat = false, daMo = false, tepDang = false; tam(1);
-      const g = A().sheet({ title: 'Nối Wi‑Fi rồi in', full: false, html: '<div class="pop5-w r" data-g4 hidden style="margin:0 0 12px"><span>Máy đang dùng 4G / 5G, chưa in được</span></div><div class="qs-c" data-wl></div><div class="a3c"><ol class="pop5-ol"><li>Vào Cài đặt › Wi‑Fi, chọn <b>' + W + '</b>.</li><li>Quay lại đây, bấm nút bên dưới.</li><li>Chọn máy in <b>Brother</b>, khổ giấy <b>' + o.giayIn.toUpperCase() + '</b>, rồi bấm In.</li></ol></div><button type="button" class="a3-btn" data-wf="in" disabled>' + ic('print') + '<span>Đang dựng bản in</span></button><p class="pop5-hu" style="margin-top:12px">Không thấy máy in: tắt 4G / 5G, nối lại Wi‑Fi rồi bấm lại. Bảng in không hiện hoặc in bị lệch: dùng file PDF.</p><button type="button" class="a3-btn sec" data-wf="tep"><span>Mở file PDF, chọn In</span></button>',
+      const g = A().sheet({ title: 'Nối Wi‑Fi rồi in', full: false, html: '<div class="pop5-w r" data-g4 hidden style="margin:0 0 12px"><span>Máy đang dùng 4G / 5G, chưa in được</span></div><div class="qs-c" data-wl></div><div class="a3c"><ol class="pop5-ol"><li>Vào Cài đặt › Wi‑Fi, chọn <b>' + W + '</b>.</li><li>Quay lại đây, bấm nút bên dưới.</li><li data-b3>Chọn máy in <b>Brother</b>, khổ giấy <b>' + o.giayIn.toUpperCase() + '</b>, rồi bấm In.</li></ol></div><button type="button" class="a3-btn" data-wf="in" disabled>' + ic('print') + '<span>Đang dựng bản in</span></button><p class="pop5-hu" style="margin-top:12px">Bảng in không hiện hoặc in bị lệch: dùng file PDF.</p><button type="button" class="a3-btn sec" data-wf="kt" style="margin-bottom:10px">Không thấy máy in?</button><button type="button" class="a3-btn sec" data-wf="tep"><span>Mở file PDF, chọn In</span></button>',
         onClose: () => { tat = true; tam(); if (mang && mang.removeEventListener) mang.removeEventListener('change', ve4g); setTimeout(() => donIn(moc), 60000); } });
       const w = x => g.body.querySelector(x), nut = w('[data-wf=in]'), chu = m => { nut.querySelector('span').textContent = m; }, veW = () => { w('[data-wl]').innerHTML = wfHtml(); };
       const ve4g = () => { const c = dung4g(); w('[data-g4]').hidden = !c; nut.disabled = !san || c; }; if (mang && mang.addEventListener) mang.addEventListener('change', ve4g);
       veW(); napWf().then(veW, () => {}); ve4g();
-      (async () => {
+      /* Lần 2 trên iPhone: dựng sẵn file PDF để bấm là mở bảng chia sẻ ngay */
+      const sangTep = async chuN => { nut.disabled = true; w('[data-b3]').innerHTML = 'Kéo xuống chọn <b>In</b>, chọn máy in <b>Brother</b>, khổ giấy <b>' + o.giayIn.toUpperCase() + '</b>.'; w('.pop5-hu').textContent = 'iPhone chỉ mở thẳng bảng in được lần đầu, từ lần sau đi bằng file PDF.'; w('[data-wf=tep]').hidden = true; chu('Đang dựng bản in');
+        try { if (!FILE) FILE = await tepPdf(L, (i, k) => { if (!tat) chu('Đang dựng tờ ' + i + '/' + k); }); } catch (e) { if (!tat) toast(e.message || 'Chưa dựng được file PDF', 'err'); } if (tat) return; san = 1; chu(chuN); ve4g(); };
+      if (hetIn()) sangTep('Đã nối ' + W + ', mở bản in'); else (async () => {
         try {
           if (t > 10) throw 0; const T = await dungAnh(L, o, (i, k) => { if (!tat) chu('Đang dựng tờ ' + i + '/' + k); }); if (!T) throw 0; if (tat) return;
           moc = await datIn(T, o.giayIn); if (tat) return donIn(moc); san = 1; chu('Đã nối ' + W + ', mở bảng in'); ve4g();
@@ -446,10 +475,14 @@
       })();
       g.body.addEventListener('click', async e => {
         const b = e.target.closest('[data-wf]'); if (!b || b.disabled) return; const k = b.dataset.wf; if (k === 'chep') return chepWf(); if (k === 'sua') return suaWf(() => { veW(); may(); });
-        if (k === 'in') { if (KHUNG !== moc) return; DAIN = l0; try { window.print(); } catch (er) { toast('Máy không mở được bảng in, dùng nút Mở file PDF nhé', 'err'); } if (!daMo) { daMo = true; chu('Mở lại bảng in'); } return; }
+        if (k === 'in' && hetIn()) return moTep(b);
+        if (k === 'in') { if (KHUNG !== moc) return; DAIN = l0; try { window.print(); DA_IN = true; } catch (er) { toast('Máy không mở được bảng in, dùng nút Mở file PDF nhé', 'err'); } if (hetIn()) return sangTep('Mở lại bản in'); if (!daMo) { daMo = true; chu('Mở lại bảng in'); } return; }
+        if (k === 'kt') return khongThay(o.giayIn, moTep); if (k === 'tep') return moTep(b);
+      });
+      async function moTep(b) {
         if (tepDang) return; tepDang = true; b.disabled = true; const sp = b.querySelector('span'), cu = sp.textContent;
         try { if (!FILE) FILE = await tepPdf(L, (i, n) => { sp.textContent = 'Đang dựng tờ ' + i + '/' + n; }); if (await guiFile(FILE)) DAIN = l0; } catch (er) { toast(er.message || 'Chưa dựng được file PDF', 'err'); } tepDang = false; b.disabled = false; sp.textContent = cu;
-      });
+      }
     }
   }
   window.POP5 = { open, con, _t: { tien, tuBang, tuChu, docFile, docXlsx, xep, anhTo, anh1, trangBit, pdf, dung, dungAnh, datIn, napFont, VANG } };

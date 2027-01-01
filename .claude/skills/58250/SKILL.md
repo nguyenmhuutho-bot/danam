@@ -18,7 +18,7 @@ Mở tệp khớp với việc đang làm (việc dính nhiều phần thì mở
 | Thông báo, nhắc việc, gom tin, theo dõi tin | `thong-bao.md` |
 | Lịch, ca, OFF, xếp ca, phân công, quyền, đăng nhập, vi phạm, cam kết, kèm cặp, thêm/nghỉ NV | `nhan-su.md` |
 | Share, bài gấp, TikTok, livestream PG, vệ sinh, thay giá, cuối ca, việc định kỳ, miễn việc | `viec-hang-ngay.md` |
-| Kiểm kê, Quỹ ST, VPP, Sổ nhắc việc, popup giá, công nợ, báo giá, bảo hành, VTB, Kế hoạch, Jobcard, Phiếu mua hàng, Quy trình | `cong-cu.md` |
+| Kiểm kê, Quỹ ST, VPP, Sổ nhắc việc, popup giá, công nợ, báo giá, bảo hành, VTB, Kế hoạch, Jobcard, Phiếu mua hàng, Quy trình, Nhà mới (combo) | `cong-cu.md` |
 | Tờ rơi, roadshow | `to-roi.md` |
 | Bán hàng PG | `ban-hang-pg.md` |
 | GAS: Đăng bài Fanpage, Phiếu mua hàng cũ, kiểm kê cũ | `gas-cu.md` |
@@ -45,6 +45,7 @@ Các dòng ghi theo số bản và ngày. **Hai dòng trái nhau thì bản mớ
 | Livestream PG | `thu-live.mjs` |
 | Phiếu mua hàng | `thu-pmh.mjs`, `thu-mwgmail.cjs` |
 | Quy trình, tiện ích đọc link công ty | `thu-quytrinh.mjs` |
+| Nhà mới (combo) | `thu-nhamoi.mjs` |
 | Kèm cặp / Jobcard / thôi nhắc | `thu-kem.mjs` / `thu-jobcard.mjs` / `thu-lap.mjs` |
 | Roadshow độc lập | `thu-rsd.mjs` |
 | CV Vùng / ảnh truyền thông gửi Vùng | `thu-cvv.mjs` / `thu-ttvung.mjs` |

@@ -86,6 +86,7 @@
 
   /* ================= Màn chính ================= */
   const moi = d => d.gui ? Date.now() - d.gui < 14 * NGAY : d.ngay >= ngay(Date.now() - 10 * NGAY);
+  const thieu = d => !d.co || d.cu;   // chưa có tóm tắt của bản mới nhất thì chưa gửi NV được, vì NV không mở được bản gốc
   const choXem = () => D.ql ? D.ds.filter(d => d.st === 'cho' || d.doi || d.mat === 1) : [];
   const dong = (d, sm) => '<button type="button" class="qt5-r" data-m="' + esc(d.id) + '"><span><b>' + esc(d.ten) + '</b><small>' + (sm || (d.trang ? d.trang + ' trang, ' : '') + 'cập nhật ' + dm(d.ngay)) + '</small></span>' + (d.st === 'cho' ? '<em class="qt5-k">Chưa gửi NV</em>' : d.ql ? '<em class="qt5-k">Chỉ quản lý</em>' : moi(d) ? '<em class="qt5-n">Mới</em>' : '') + ic('chev') + '</button>';
   const the = (x, t) => '<button type="button" class="qt5-a' + (t ? ' top' : '') + '" ' + (x.h ? 'data-tl="' + x.h.id + '"' : 'data-m="' + esc(x.d.id) + '"') + '><i>' + esc(x.q) + '</i><p>' + dam(x.a) + '</p><small>' + (x.h ? 'Quản lý trả lời ngày ' + dm(ngay(x.h.tl_at)) : esc(x.d.ten) + (x.p ? ', trang ' + x.p : '')) + ic('chev') + '</small></button>';
@@ -103,8 +104,8 @@
   }
   function mainHtml(nh) {
     const ql = D.ql, cho = choXem(), ch = ql ? D.hoi.filter(h => !h.tl) : [], can = ql ? [] : D.ds.filter(d => d.gui && !d.nam && Date.now() - d.gui < 30 * NGAY), M = D.ds.filter(d => moi(d) && d.st !== 'cho' && can.indexOf(d) < 0).sort((a, b) => b.gui - a.gui || (b.ngay > a.ngay ? 1 : -1)).slice(0, 6), S = D.st || {};
-    const duyet = d => '<div class="qt5-d"><b>' + esc(d.ten) + '</b><p>' + (d.mat === 1 ? 'Không còn trên link công ty.' : d.st === 'cho' ? 'Mới có trên link công ty, bản ngày ' + dm(d.ngay) + '.' : 'Bản gốc vừa sửa ngày ' + dm(d.ngay) + '. NV đang xem bản trước.') + '</p><div>' +
-      (d.mat === 1 ? '<button type="button" data-x="giu" data-id="' + esc(d.id) + '">Giữ lại</button><button type="button" class="c" data-x="go" data-id="' + esc(d.id) + '">Gỡ khỏi app</button>' : '<button type="button" data-m="' + esc(d.id) + '">Xem trước</button><button type="button" class="c" data-x="gui" data-id="' + esc(d.id) + '">Gửi cho NV</button>') + '</div></div>';
+    const duyet = d => '<div class="qt5-d"><b>' + esc(d.ten) + '</b><p>' + (d.mat === 1 ? 'Không còn trên link công ty.' : d.st === 'cho' ? 'Mới có trên link công ty, bản ngày ' + dm(d.ngay) + '.' : 'Bản gốc vừa sửa ngày ' + dm(d.ngay) + '. NV đang xem bản trước.') + (d.mat !== 1 && thieu(d) ? ' Nhờ Claude viết tóm tắt rồi mới gửi NV được.' : '') + '</p><div>' +
+      (d.mat === 1 ? '<button type="button" data-x="giu" data-id="' + esc(d.id) + '">Giữ lại</button><button type="button" class="c" data-x="go" data-id="' + esc(d.id) + '">Gỡ khỏi app</button>' : '<button type="button" data-m="' + esc(d.id) + '">Xem trước</button>' + (thieu(d) ? '' : '<button type="button" class="c" data-x="gui" data-id="' + esc(d.id) + '">Gửi cho NV</button>')) + '</div></div>';
     return (!nh ? (cho.length ? H3('Chờ duyệt', cho.length > 1 ? cho.length + ' mục' : '') + cho.map(duyet).join('') : '') +
         (ch.length ? H3('NV hỏi, chờ trả lời') + L(ch.map(h => '<button type="button" class="qt5-r" data-tl="' + h.id + '"><span><b>' + esc(h.q) + '</b><small>' + esc(short(h.nv) || 'Quản lý') + ', ' + dmG(h.at) + '</small></span>' + ic('chev') + '</button>').join('')) : '') +
         (can.length ? H3('Cần đọc', can.length + ' quy trình') + L(can.map(d => dong(d, 'Đọc xong bấm Đã nắm')).join('')) : '') +
@@ -112,7 +113,7 @@
         (M.length ? H3('Mới cập nhật') + L(M.map(d => dong(d, ql && d.gui ? 'NV đã nắm ' + d.nam + '/' + D.nv : '')).join('')) : '') : '') +
       H3('Xem theo nhóm') + '<div class="qt5-g">' + NHOM.map(g => '<button type="button" data-n="' + g + '" class="' + (nh === g ? 'on' : '') + '">' + g + '<small>' + D.ds.filter(d => d.nhom === g).length + ' quy trình</small></button>').join('') + '</div>' +
       (nh ? H3(nh) + L(D.ds.filter(d => d.nhom === nh).sort((a, b) => b.ngay > a.ngay ? 1 : -1).map(d => dong(d)).join('') || '<div class="qt5-0">Chưa có quy trình nào.</div>') : '') +
-      (ql ? '<p class="qt5-m" style="margin-top:22px">' + (S.dang ? 'Đang đọc link công ty…' : S.loi ? '<b>Lần đọc link gần nhất bị lỗi.</b> ' + esc(S.loi) : S.ok ? 'Đọc link công ty lúc ' + dmG(S.ok) + '.' : 'Chưa đọc link công ty lần nào.') + ' App tự đọc 4 giờ 1 lần khi máy ở siêu thị mở Chrome.</p><button type="button" class="qt5-mo" data-x="doc">' + ic('clock') + 'Đọc lại link ngay</button>' : '');
+      (ql ? '<p class="qt5-m" style="margin-top:22px">' + (S.dang ? 'Đang đọc link công ty…' : S.loi ? '<b>Lần đọc link gần nhất bị lỗi.</b> ' + esc(S.loi) : S.ok ? 'Đọc link công ty lúc ' + dmG(S.ok) + '.' : 'Chưa đọc link công ty lần nào.') + ' App tự đọc mỗi thứ 2, khi máy ở siêu thị mở Chrome.</p><button type="button" class="qt5-mo" data-x="doc">' + ic('clock') + 'Đọc lại link ngay</button>' : '');
   }
   async function open(id) {
     css(); id = id === '1' || id === 'hoi' ? '' : String(id || ''); const q0 = id.indexOf('tim:') === 0 ? id.slice(4) : ''; if (q0) id = '';
@@ -149,16 +150,16 @@
     const s = A().sheet({ title: 'Quy trình', html: '<div class="sk" style="height:240px"></div>' }), day = () => KHO.find(d => d.id === id);
     const ve = () => {
       const d = day(), t = d && d.t; if (!d) { s.body.innerHTML = '<div class="qt5-0">Quy trình này đã được gỡ khỏi app.</div>'; return; }
-      const H = HOI.filter(x => x.d === d), nut = D.ql ? d.st === 'cho' || d.doi ? '<button type="button" class="a3-btn" data-x="gui">Gửi cho NV</button>' : '' : d.gui ? '<button type="button" class="a3-btn' + (d.nam ? ' sec' : '') + '" data-x="nam"' + (d.nam ? ' disabled' : '') + '>' + (d.nam ? ic('check') : '') + 'Đã nắm</button>' : '';
+      const H = HOI.filter(x => x.d === d), nut = D.ql ? (d.st === 'cho' || d.doi) && !thieu(d) ? '<button type="button" class="a3-btn" data-x="gui">Gửi cho NV</button>' : '' : d.gui ? '<button type="button" class="a3-btn' + (d.nam ? ' sec' : '') + '" data-x="nam"' + (d.nam ? ' disabled' : '') + '>' + (d.nam ? ic('check') : '') + 'Đã nắm</button>' : '';
       s.body.innerHTML = '<h1 class="qt5-t">' + esc(d.ten) + '</h1>' + (t ? '<p class="qt5-m"><b>' + esc(t.h) + '</b><br>' + esc(t.a) + '</p>' : '<p class="qt5-m">' + (d.trang ? d.trang + ' trang, ' : '') + 'cập nhật ' + dm(d.ngay) + '</p>') +
-        (d.cu ? '<div class="qt5-y"><p>' + (t ? 'Bản gốc vừa sửa ngày ' + dm(d.ngay) + '. Tóm tắt dưới đây theo bản trước, xem bản gốc cho chắc.' : 'Bản gốc vừa sửa ngày ' + dm(d.ngay) + '.') + '</p></div>' : '') +
+        (d.cu ? '<div class="qt5-y"><p>' + (t ? 'Bản gốc vừa sửa ngày ' + dm(d.ngay) + '. Tóm tắt dưới đây theo bản trước' + (D.ql ? ', xem bản gốc cho chắc.' : ', hỏi quản lý cho chắc.') : 'Bản gốc vừa sửa ngày ' + dm(d.ngay) + '.') + '</p></div>' : '') +
         (D.ql && d.gui ? '<div class="qt5-y" style="background:var(--a-bsoft);color:var(--a-ink)"><p><b>NV đã nắm ' + d.nam + '/' + D.nv + '</b>' + (d.chua.length ? '. Chưa nắm: ' + esc(d.chua.map(short).join(', ')) : '') + '</p></div>' : '') +
         (t ? (t.b && t.b.length ? H3('Cách làm') + L('<ol class="qt5-o">' + t.b.map(x => '<li><span>' + esc(x) + '</span></li>').join('') + '</ol>') : '') + (t.l && t.l.length ? H3('Cần nhớ') + '<div class="qt5-y" style="margin:0">' + t.l.map(x => '<p>' + esc(x) + '</p>').join('') + '</div>' : '')
-          : san() ? '<div class="qt5-0"><b>Chưa có tóm tắt</b>Bấm Xem bản gốc để đọc.' + (D.ql ? ' Muốn có tóm tắt thì nhờ Claude viết, app đã lấy sẵn tệp.' : '') + '</div>' : '<div class="sk" style="height:180px;margin-top:22px"></div>') +
+          : san() ? '<div class="qt5-0"><b>Chưa có tóm tắt</b>' + (D.ql ? 'Bấm Xem bản gốc để đọc. Nhờ Claude viết tóm tắt thì mới gửi NV được, app đã lấy sẵn tệp.' : 'Cần gì thì hỏi quản lý.') + '</div>' : '<div class="sk" style="height:180px;margin-top:22px"></div>') +
         ((t && t.q && t.q.length) || H.length ? H3('Câu hay hỏi') + L(((t && t.q) || []).map(x => '<details><summary>' + esc(x[0]) + '</summary><div class="qt5-tl">' + dam(x[1]) + (x[2] ? '<small>Trang ' + x[2] + '</small>' : '') + '</div></details>').join('') + H.map(x => '<details><summary>' + esc(x.q) + '</summary><div class="qt5-tl">' + dam(x.a) + '<small>Quản lý trả lời</small></div></details>').join('')) : '') +
         (d.sc ? '<p class="qt5-m" style="margin-top:14px">Bản gốc là bản scan, chữ do máy đọc nên đoạn trích khi tìm có thể sai chính tả.</p>' : '') +
         (D.ql && !d.ql && (d.st === 'cho' || d.doi) ? '<p style="margin:16px 0 0;text-align:center"><button type="button" class="qs-lk" data-x="rieng">Chỉ để quản lý xem</button></p>' : '') +
-        '<div class="qt5-f"><button type="button" class="a3-btn sec" data-x="goc">Xem bản gốc</button>' + nut + '</div>';
+        (D.ql || nut ? '<div class="qt5-f">' + (D.ql ? '<button type="button" class="a3-btn sec" data-x="goc">Xem bản gốc</button>' : '') + nut + '</div>' : '');
     };
     s.body.addEventListener('click', e => {
       const b = e.target.closest('[data-x]'); if (!b) return; const a = b.dataset.x, d = day(); if (!d) return;
