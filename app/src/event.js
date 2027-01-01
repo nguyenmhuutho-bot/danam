@@ -105,8 +105,9 @@ export function eventRoutes(H) {
   async function thiDua(env, c, B, R) {
     if (!Array.isArray(R.ct) || !R.ct.length) return [];
     const T = (await docOf(env, 'meta/thiDuaLuyKe')) || {}, L = (await docOf(env, 'meta/luyKeST')) || {}, den = dmy2iso(R.ngay), tong = (L.quyThoiGian || {}).tong || 30, hs = (c.td || TD_DEF) / 100;
-    const st = {}; (T.rows || []).forEach(r => { st[chuan(r[0])] = { ten: r[0], loai: r[1], lk: num(r[3]), tg: num(r[4]) }; });
+    const st = {};
     const m = /^(\d{1,2})\/(\d{1,2})/.exec(String(L.denHetNgay || '')), cungThang = m && +m[2] === +den.slice(5, 7);
+    if (cungThang) (T.rows || []).forEach(r => { st[chuan(r[0])] = { ten: r[0], loai: r[1], lk: num(r[3]), tg: num(r[4]) }; });   // lũy kế tháng cũ: môn và target đã đổi, không ghép
     const tu = cungThang ? den.slice(0, 8) + m[1].padStart(2, '0') : '', so = {};   // so[ngày][môn] = số bán các ngày sau lũy kế
     if (tu) {
       const rs = (await env.DB.prepare('SELECT k,v FROM kv WHERE k>? AND k<=?').bind('wk:' + tu, 'wk:' + den).all()).results || [];
