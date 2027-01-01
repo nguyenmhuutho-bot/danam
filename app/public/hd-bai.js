@@ -100,11 +100,13 @@
     { o: '#ppV', t: 'Xem bản in thử', d: 'Đúng như tờ giấy sẽ ra. Nền vàng chỉ là màu giấy.' },
     { o: '#ppM', t: 'Nối Wi‑Fi trước khi in', d: 'In từ điện thoại thì PG nối Wi‑Fi Demo, nhân viên nối MWG hoặc Demo. Dùng 4G, 5G thì không thấy máy in.' },
     { o: '.pop5-ft', t: 'In', d: 'Bỏ giấy vàng vào máy in rồi bấm In, nối đúng Wi‑Fi, chọn máy in Brother.' }), { mt: 'In popup giá', tk: 'bang gia giay vang event' });
-  T('q_pmh', 'Lấy phiếu mua hàng', 'Nhận mã giảm giá cho đơn', g3, ['nv', 'pg', 'ql'], 'cart', 'pink', B(
-    v => Object.assign(mo('q_pmh', 'Phiếu mua hàng', 'App mở trang Phiếu mua hàng.')(v), { b: 0 }),
-    { t: 'Nhập mã nhân viên', d: 'Gõ mã nhân viên, tên của bạn tự hiện ra.' },
-    { t: 'Nhập mã đơn, chọn loại phiếu', d: 'Dán mã đơn 01896SO và 11 số phía sau, rồi chọn loại phiếu khách cần.' },
-    { t: 'Lấy mã', d: 'App đưa mã kèm QR. Mỗi đơn lấy 1 phiếu cho mỗi loại. Khách không dùng thì bấm Hoàn trả và nhập lại đúng mã đơn.' }), { mo: 0, tk: 'pmh voucher ma giam gia' });
+  T('q_pmh', 'Lấy phiếu mua hàng', 'Nhận mã coupon giờ vàng cho đơn', g3, ['nv', 'pg', 'ql'], 'cart', 'pink', B(
+    mo('q_pmh', 'Phiếu mua hàng'),
+    v => v === 'ql' ? [{ o: '[data-pm=mail]', t: 'Nạp mã từ mail', d: 'Copy cả mail coupon trên portal rồi dán vào đây. App lọc mã, bỏ mã trùng và mã quá hạn.' }, { o: '[data-pm=tk]', t: 'Thống kê', d: 'Xem bạn nào lấy nhiều mã giờ vàng, bạn nào chưa lấy mã nào.' }] : [],
+    { o: '[data-pm=hd]', t: 'Xem hướng dẫn trước', d: 'Cách nhập coupon và cách xử lý khi APPOS báo lỗi, chép từ mail.' },
+    { o: '[data-pm=lay]^', t: 'Chọn sản phẩm', d: 'Có giá bán và số mã còn lại. Mã dùng chung cả đợt, 06:00 thứ 2 là hết.', b: 1 },
+    { o: '#pmDon', t: 'Nhập mã đơn', d: 'Dán mã đơn 01896SO và 11 số phía sau, rồi bấm Lấy mã. Mỗi đơn lấy 1 mã cho mỗi loại.' },
+    { o: '[data-pm=ok]', t: 'Lấy mã', d: 'App hiện mã kèm QR. Mã đã lấy nằm ở cuối màn: khách không dùng thì bấm Hoàn trả, APPOS ghi mã đã sử dụng thì bấm Báo đã dùng để đổi mã khác.' }), { tk: 'pmh coupon voucher ma giam gia gio vang' });
   T('q_snv', 'Sổ nhắc việc', 'Ghi việc hứa với khách, app nhắc', g3, ['nv'], 'clock', 'violet', B(
     mo('q_snv', 'Sổ nhắc việc'),
     { o: '[data-sn=tao]', t: 'Tạo nhắc việc', d: 'Hứa gì với khách thì ghi vào đây để không quên.', b: 1 },

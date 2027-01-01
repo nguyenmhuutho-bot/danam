@@ -1,6 +1,6 @@
 // Số đỏ thông báo nhớ sẵn (4.113.0, 30/12, anh duyệt để giảm lượt đọc D1): bảng ndem + trigger ở migrations/0045.
 // Trigger tự xoá số cũ khi có tin mới, tin bị xoá, người đó xem tin, nên chỗ nào ghi notifs / nstat cũng KHÔNG phải làm gì thêm. Thử: node app/tools/thu-demtin.mjs
-export const SONG = 10 * 60e3, HAN = 7 * 864e5;   // 4.122: chỉ đếm tin 7 ngày, bằng đúng phần hộp thư mở sẵn
+export const SONG = 10 * 60e3, HAN = 7 * 864e5;   // 4.122.1: chỉ đếm tin 7 ngày, bằng đúng phần hộp thư mở sẵn
 /** Mã tin ngay trước mốc giờ (?): dò tin từ mã này trở lên, không quét cả bảng */
 export const MOC = '(SELECT id FROM notifs WHERE at<=? ORDER BY at DESC LIMIT 1)';
 /** v = {where, args} (visibleSql) → {n: số đỏ, m: tin chưa xem kể cả tin chỉ nằm trong app, at: lúc đếm = số bản của hộp thư, còn nguyên là chưa có gì đổi} */

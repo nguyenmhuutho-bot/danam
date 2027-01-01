@@ -18,10 +18,10 @@ Mở tệp khớp với việc đang làm (việc dính nhiều phần thì mở
 | Thông báo, nhắc việc, gom tin, theo dõi tin | `thong-bao.md` |
 | Lịch, ca, OFF, xếp ca, phân công, quyền, đăng nhập, vi phạm, cam kết, kèm cặp, thêm/nghỉ NV | `nhan-su.md` |
 | Share, bài gấp, TikTok, livestream PG, vệ sinh, thay giá, cuối ca, việc định kỳ, miễn việc | `viec-hang-ngay.md` |
-| Kiểm kê, Quỹ ST, VPP, Sổ nhắc việc, popup giá, công nợ, báo giá, bảo hành, VTB, Kế hoạch, Jobcard | `cong-cu.md` |
+| Kiểm kê, Quỹ ST, VPP, Sổ nhắc việc, popup giá, công nợ, báo giá, bảo hành, VTB, Kế hoạch, Jobcard, Phiếu mua hàng | `cong-cu.md` |
 | Tờ rơi, roadshow | `to-roi.md` |
 | Bán hàng PG | `ban-hang-pg.md` |
-| GAS: Đăng bài Fanpage, Phiếu mua hàng, kiểm kê cũ | `gas-cu.md` |
+| GAS: Đăng bài Fanpage, Phiếu mua hàng cũ, kiểm kê cũ | `gas-cu.md` |
 
 Các dòng ghi theo số bản và ngày. **Hai dòng trái nhau thì bản mới hơn đúng**, bất kể dòng nào nằm trước. Chữ "bên trên", "bên dưới", "mục 4.x" có thể chỉ sang tệp khác: dùng grep. Ghi chú có thể cũ hơn mã, nên xem lại mã trước khi sửa.
 
@@ -43,6 +43,7 @@ Các dòng ghi theo số bản và ngày. **Hai dòng trái nhau thì bản mớ
 | Lịch từ MWG, luật Leader ngày | `thu-lich.mjs` |
 | Thay giá | `thu-thaygia.mjs` |
 | Livestream PG | `thu-live.mjs` |
+| Phiếu mua hàng | `thu-pmh.mjs` |
 | Kèm cặp / Jobcard / thôi nhắc | `thu-kem.mjs` / `thu-jobcard.mjs` / `thu-lap.mjs` |
 | Roadshow độc lập | `thu-rsd.mjs` |
 | CV Vùng / ảnh truyền thông gửi Vùng | `thu-cvv.mjs` / `thu-ttvung.mjs` |
