@@ -60,7 +60,7 @@ export function tgThang(L, day) {
   if (so > 0 && T.thang === th && ngayLK(L).slice(0, 7) !== th) return ra({ st: so, nv: T.nv != null ? +T.nv : so / (+L.soNV || 8), tong: n, tay: true });
   return ra({ st: L.targetThang ? +L.targetThang : null, nv: L.targetMoiNV != null ? +L.targetMoiNV : null, tong: +(L.quyThoiGian || {}).tong || n, tay: false });
 }
-/** Target NGÀY dồn phần còn thiếu (4.135.0): (target tháng − đã bán đến hết hôm trước) ÷ số ngày còn lại tính cả ngày đó, không thấp hơn mức gốc = target tháng ÷ số ngày.
+/** Target NGÀY dồn phần còn thiếu (4.136.0): (target tháng − đã bán đến hết hôm trước) ÷ số ngày còn lại tính cả ngày đó, không thấp hơn mức gốc = target tháng ÷ số ngày.
  *  Trả {st: {tg, goc}, nv(mã, v): {tg, goc}}; không có target thì null. Giống donTg trong dash.html, sửa thì sửa cả hai. */
 export async function tgDon(env, L, B, day) {
   const G = tgThang(L, day), th = day.slice(0, 7), dL = ngayLK(L), W = {}, C = B && B.cuoiNgay;

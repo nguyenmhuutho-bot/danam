@@ -1769,7 +1769,7 @@ async function chiaLai(rieng, riengTD){
   const rt = {...((cu && cu.riengTD)||{}), ...(riengTD||{})}, p = {}; if(Object.keys(r).length) p.rieng = r; if(Object.keys(rt).length) p.riengTD = rt;
   if(cu || Object.keys(p).length) await luuDoc('meta/luyKeST','luyKe',{ tgTay:goiTay(p) });
 }
-/* Target NGÀY dồn phần còn thiếu (4.135.0): (target tháng − đã bán đến hết hôm trước) ÷ số ngày còn lại tính cả ngày đó, không thấp hơn mức gốc = target tháng ÷ số ngày.
+/* Target NGÀY dồn phần còn thiếu (4.136.0): (target tháng − đã bán đến hết hôm trước) ÷ số ngày còn lại tính cả ngày đó, không thấp hơn mức gốc = target tháng ÷ số ngày.
    Đã bán = lũy kế ± sổ từng ngày (CTBAN + bản Cuối ngày). goc=1: lấy mức gốc. Máy chủ: tgDon trong line/pt.js, sửa thì sửa cả hai. */
 let CTBAN = {}, CTSAN = false;
 const ngayTruoc = d => new Date(Date.parse(d)-864e5).toISOString().slice(0,10), ngaySau = d => new Date(Date.parse(d)+864e5).toISOString().slice(0,10);
