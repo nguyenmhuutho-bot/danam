@@ -48,6 +48,7 @@ Các dòng ghi theo số bản và ngày. **Hai dòng trái nhau thì bản mớ
 | Roadshow độc lập | `thu-rsd.mjs` |
 | CV Vùng / ảnh truyền thông gửi Vùng | `thu-cvv.mjs` / `thu-ttvung.mjs` |
 | Báo cáo ngày Truyền thông Tết | `thu-bctet.mjs` |
+| Hộp thư, số đỏ thông báo | `thu-hopthu.mjs`, `thu-demtin.mjs` |
 | Giao diện có trong hướng dẫn "?" | `app/tools/hd/kiem.sh`, xem `giao-dien.md` |
 
 ## Bot LINE hiểu sai hoặc cần thêm câu
