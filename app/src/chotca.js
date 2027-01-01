@@ -1,7 +1,7 @@
 // Cuối ca (app 4.52.0, anh duyệt 24/12; trước là "Chốt ca"): 4 bảng việc cuối ngày, ai tới lượt chỉ thấy bảng của mình.
 //  kho, tn = Kho, Thu ngân: ai có tên trong tổ và có Ca 6 (21–22h) thì chịu trách nhiệm, cả tổ làm chung 1 bảng.
 //  ld, ha  = Leader ngày (người trực BCNB - MXH), Leader hình ảnh (2 bạn 8NTTT đi làm hôm đó, chung 1 bảng): lấy từ Phân công, thay màn nộp ảnh Leader cũ.
-//            Nộp được cả ngày, Leader hình ảnh: hạn chót chung (22:30). Leader ngày: 30 phút sau khi hết ca, muộn nhất bằng hạn chót chung.
+//            Nộp được cả ngày, hạn = hạn chót chung (22:30), không tính theo ca.
 // Bảng D1 (migration 0026): cca_viec, cca_bang, cca_anh. Cài đặt + danh sách việc: kv cca_cfg (quản lý sửa trong app). Đã nhắc: kv cca_sent.
 // Việc "Chưa" tự chuyển sang hôm sau tới khi xong (trừ việc có nt = chỉ tính trong ngày). Kho, Thu ngân trễ KHÔNG ghi vi phạm; Leader trễ thì b4.js ghi lúc 23:00.
 // Ảnh: chụp ngay bằng máy ảnh (public/chotca.js), chặn ảnh đã nộp, ảnh mờ / tối, máy đọc nội dung (Gemini, bật tắt ở cfg.ai), quản lý xem lại.
@@ -69,7 +69,6 @@ const vn = ms => new Date(ms + 7 * 3600e3).toISOString();
 const hm = ms => vn(ms).slice(11, 16);
 const dm = d => d.slice(8, 10) + '/' + d.slice(5, 7);
 const short = n => String(n || '').replace(/\s*\(.*\)$/, '');
-const gp = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 const cach = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 const isDay = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && !isNaN(Date.parse(d + 'T00:00:00Z'));
 const js = (s, v) => { try { return JSON.parse(s) || v; } catch { return v; } };
@@ -133,13 +132,8 @@ export function ccaRoutes(H) {
     let L = []; try { L = await duties(env, d); } catch (e) { console.warn('cca lead', e && e.message); }
     const o = {}; Object.keys(LDR).forEach(b => { o[b] = L.filter(x => x.k === LDR[b]).map(x => x.n); }); return o;
   }
-  /** Giờ của 1 bảng: Kho, Thu ngân theo cài đặt · Leader gửi được cả ngày. Hình ảnh: hạn chót chung, không theo ca (phải chờ ảnh vệ sinh của team) · Leader ngày: hết ca + 30 phút, nhắc trước hạn 1 giờ */
-  function gioOf(cfg, b, ng, day) {
-    if (!LDR[b]) return { mo: cfg.mo, nhac: cfg.nhac, han: cfg.han };
-    if (b === 'ha') return { mo: '', nhac: cfg.nhac, han: cfg.han };
-    const E = ng.map(n => day[n] && day[n].c === 'W' && day[n].ranges.length ? Math.max(...day[n].ranges.map(r => r[1])) + 30 : 1440), h = Math.min(toMin_(cfg.han), E.length ? Math.max(...E) : 1440);
-    return { mo: '', nhac: gp(Math.max(0, h - 60)), han: gp(h) };
-  }
+  /** Giờ của 1 bảng theo cài đặt, cả 4 bảng chung hạn chót, không tính theo ca · Leader gửi được cả ngày */
+  const gioOf = (cfg, b) => ({ mo: LDR[b] ? '' : cfg.mo, nhac: cfg.nhac, han: cfg.han });
   /** Ai trong tổ Kho / Thu ngân chịu trách nhiệm hôm đó: người của tổ có Ca 6; không ai có Ca 6 thì người về trễ nhất; chưa có lịch thì cả tổ */
   function truc(cfg, bp, day, nghi) {
     const L = (cfg.nguoi[bp] || []).filter(n => !(nghi && nghi[n])), co = L.filter(n => day[n]); if (!co.length) return L;
@@ -153,7 +147,7 @@ export function ccaRoutes(H) {
 
   /** Lịch + nghỉ + Leader của 1 ngày, rồi từng bảng: co = hôm đó có bảng này, ng = ai chịu trách nhiệm, g = giờ */
   const nen = async (env, d) => { const [day, nghi, lead] = await Promise.all([lich1(env, d), nghiOf(env, d), leadOf(env, d)]); return { day, nghi, lead }; };
-  const ca1 = (cfg, N, b) => { const ng = LDR[b] ? N.lead[b] : truc(cfg, b, N.day, N.nghi); return { co: !!(LDR[b] ? ng : cfg.nguoi[b]).length, ng, g: gioOf(cfg, b, ng, N.day) }; };
+  const ca1 = (cfg, N, b) => { const ng = LDR[b] ? N.lead[b] : truc(cfg, b, N.day, N.nghi); return { co: !!(LDR[b] ? ng : cfg.nguoi[b]).length, ng, g: gioOf(cfg, b) }; };
   const cua = (cfg, lead, me) => me ? BPS.filter(b => (LDR[b] ? lead[b] : cfg.nguoi[b]).indexOf(me) >= 0) : [];
 
   /** bps = bảng của tôi hôm nay (tổ của tôi, hoặc tôi là Leader) */
@@ -251,10 +245,9 @@ export function ccaRoutes(H) {
   /** Cho Phân công (phancong.js): 2 bảng Leader ngày d. du = [{k, n}] → {mxh: {han, x, n, gui, tre}, img: …} */
   async function leader(env, d, du) {
     const cfg = await cfgOf(env), L = ngayLam(), o = {}; if (d < cfg.tu) return o;
-    const day = await lich1(env, d);
     for (const b of Object.keys(LDR)) {
       const ng = du.filter(x => x.k === LDR[b]).map(x => x.n); if (!ng.length) continue;
-      const x = await dem(env, cfg, b, d), han = gioOf(cfg, b, ng, day).han;
+      const x = await dem(env, cfg, b, d), han = gioOf(cfg, b).han;
       o[LDR[b]] = { bp: b, han, x: x.x, n: x.n, chua: x.chua.length, gui: x.gui, tre: x.gui ? !!x.gui.tre : d < L.d || d === L.d && L.min >= toMin_(han) };
     }
     return o;
