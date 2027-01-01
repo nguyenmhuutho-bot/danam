@@ -41,6 +41,7 @@ import { vppRoutes } from './vpp.js';
 import { snvRoutes } from './nhacviec.js';
 import { cnRoutes } from './congno.js';
 import { jcRoutes } from './jobcard.js';
+import { pmhRoutes } from './pmh.js';
 import { ttRoutes } from './tiktok.js';
 import { ccaRoutes } from './chotca.js';
 import { ckRoutes } from './camket.js';
@@ -53,7 +54,7 @@ import { pbhRoutes } from './baohanh.js';
 import { popupRoutes } from './popup.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.121.0';
+const VERSION = '4.122.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -651,9 +652,10 @@ const CCA = ccaRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, t
 const CK = ckRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQL: (...a) => B4._toQL(...a), addVp: (...a) => B4._addVp(...a), chotLai: env => TUAN._chotLai(env) });
 const KH = khRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQL: (...a) => B4._toQL(...a), gemini: (...a) => DASH._gemini(...a) });
 const TT = ttRoutes({ session, kvGet, fail });
+const PMH = pmhRoutes({ session, body, kvGet, kvSet, fail, staffNames, ADMIN_SHOW, toQL: (...a) => B4._toQL(...a) });
 const TG = tgRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, toQL: (...a) => B4._toQL(...a) });
 const LV = lvRoutes({ session, body, kvGet, kvSet, notify, fail, toQL: (...a) => B4._toQL(...a) });
-[QST, VPP, SNV, CN, JC, TT, TG, LV, BG, PBH, CCA, CK, KH].forEach(M => Object.keys(M).forEach(k => { if (k[0] !== '_') routes[k] = M[k]; }));
+[QST, VPP, SNV, CN, JC, PMH, TT, TG, LV, BG, PBH, CCA, CK, KH].forEach(M => Object.keys(M).forEach(k => { if (k[0] !== '_') routes[k] = M[k]; }));
 const B4 = b4Routes({ session, body, notify, fail, kvGet, kvSet, staffNames, PC, PGS, EV, KK, QST, VPP, SNV, CN, BG, PBH, CCA, CK, KH, PHEP, JC, TG, LV });
 const VTB = vtbRoutes({ session, body, kvGet, kvSet, fail, ADMIN_SHOW, toQL: (...a) => B4._toQL(...a), kpi: (...a) => B4._kpi(...a) });
 Object.keys(VTB).forEach(k => { if (k[0] !== '_') routes[k] = VTB[k]; });
@@ -759,6 +761,7 @@ export default {
       try { await SNV._cron(env); } catch (e) { console.error('snv', e); }
       try { await CN._cron(env); } catch (e) { console.error('cn', e); }
       try { await JC._cron(env); } catch (e) { console.error('jc', e); }
+      try { await PMH._cron(env); } catch (e) { console.error('pmh', e); }
       try { await NTHEO._cron(env); } catch (e) { console.error('xacnhan', e); }
       try { await TT._cron(env); } catch (e) { console.error('tt', e); }
       try { await BG._cron(env); } catch (e) { console.error('bg', e); }

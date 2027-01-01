@@ -33,13 +33,13 @@ export function overviewRoutes(H) {
       const vp = vps ? vps.length : null, vpd = vps ? vps.filter(v => v.date === t.date).length : null;
       return { date: t.date, pw, kn, gy, hreq, pg, tr, vp, vpd, don, tien, vtb };
     },
-    /** 4.12: link GAS Kiểm kê + Phiếu mua hàng + Hợp đồng mua bán (hd, 4.58) (không commit link /exec; ADMIN dán ở Menu › Cài đặt) */
-    'GET /api/links': async (env, req) => { await session(env, req); return (await kvGet(env, 'gas_links')) || {}; },
+    /** 4.12: link GAS Kiểm kê + Hợp đồng mua bán (hd, 4.58) (không commit link /exec; ADMIN dán ở Menu › Cài đặt) */
+    'GET /api/links': async (env, req) => { await session(env, req); const { pmh, ...o } = (await kvGet(env, 'gas_links')) || {}; return o; },   // pmh: trang cũ đã bỏ (4.122)
     'POST /api/links': async (env, req) => {
       await session(env, req, 2);
       const b = await req.json().catch(() => ({})), o = {};
       const cu = (await kvGet(env, 'gas_links')) || {};
-      for (const k of ['kk', 'pmh', 'hd']) { if (!(k in b)) { if (cu[k]) o[k] = cu[k]; continue; } const u = String(b[k] || '').trim(); if (u && !/^https:\/\/script\.google\.com\/[\w\/.-]+(\?[\w=&.-]*)?$/.test(u)) fail(400, 'Link phải là link GAS dạng https://script.google.com/…/exec'); if (u) o[k] = u; }
+      for (const k of ['kk', 'hd']) { if (!(k in b)) { if (cu[k]) o[k] = cu[k]; continue; } const u = String(b[k] || '').trim(); if (u && !/^https:\/\/script\.google\.com\/[\w\/.-]+(\?[\w=&.-]*)?$/.test(u)) fail(400, 'Link phải là link GAS dạng https://script.google.com/…/exec'); if (u) o[k] = u; }
       await kvSet(env, 'gas_links', o); return o;
     },
     /** 4.73: tắt bớt ô menu của NV / PG. kv mn_an = {nv: [khoá ô đang tắt], pg: [...]}; máy đọc qua /api/me › an. Chỉ ẩn ô, không khoá quyền. */

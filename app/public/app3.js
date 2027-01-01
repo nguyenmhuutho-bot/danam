@@ -1095,11 +1095,11 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     J('/api/cvql/quy').then(r => draw(r.tien)).catch(e => { s2.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; });
   }
   /** 4.31.1: trang lưu trên máy có thể là bản cũ chưa có file của màn mới → tự nạp rồi mở (VPP5, SNV, POP5, CNO, BGO dùng chung kiểu + ô ảnh, ô tiền của QST) */
-  const MOD = { KK: '/kk.js', TGI: '/thaygia.js', LVS: '/live.js', QST: '/quyst.js', VPP5: '/vpp.js', SNV: '/nhacviec.js', CNO: '/congno.js', JCB: '/jobcard.js', LNB: '/line.js', POP5: '/popup.js', BGO: '/baogia.js', PBH: '/baohanh.js', CCA: '/chotca.js', CKT: '/camket.js', XCA: '/xepca.js', KHT: '/kehoach.js', VTB: '/vtb.js', DNM: '/danam.js', TIM5: '/tim.js', NTH: '/theodoi.js', NSU: '/nhansu.js', PHEP5: '/phep.js' }, modP = {};
+  const MOD = { KK: '/kk.js', TGI: '/thaygia.js', LVS: '/live.js', QST: '/quyst.js', VPP5: '/vpp.js', SNV: '/nhacviec.js', CNO: '/congno.js', JCB: '/jobcard.js', PMH5: '/pmh.js', LNB: '/line.js', POP5: '/popup.js', BGO: '/baogia.js', PBH: '/baohanh.js', CCA: '/chotca.js', CKT: '/camket.js', XCA: '/xepca.js', KHT: '/kehoach.js', VTB: '/vtb.js', DNM: '/danam.js', TIM5: '/tim.js', NTH: '/theodoi.js', NSU: '/nhansu.js', PHEP5: '/phep.js' }, modP = {};
   const modOk = k => !!window[k] && (k !== 'QST' || !!QST.anhBox) && (k !== 'BGO' || !!BGO.css);   // quyst.js bản cũ chưa cho dùng chung ô ảnh → nạp lại
   const modLoad = k => modOk(k) ? Promise.resolve() : modP[k] = modP[k] || new Promise((ok, no) => { const s = document.createElement('script'); s.src = MOD[k] + '?t=' + Date.now(); const loi = () => { delete modP[k]; s.remove(); no(new Error('Mạng yếu, chưa tải được. Thử lại nhé.')); }; s.onload = () => modOk(k) ? ok() : loi(); s.onerror = loi; document.head.appendChild(s); });
   function modOpen(k, id) {
-    const q = k === 'VPP5' || k === 'SNV' || k === 'POP5' || k === 'CNO' || k === 'JCB' || k === 'BGO' || k === 'PBH' || k === 'CCA' || k === 'CKT' || k === 'XCA' || k === 'VTB' || k === 'KHT' || k === 'PHEP5', g = k === 'PBH';   // PBH dùng thêm kiểu của BGO
+    const q = k === 'VPP5' || k === 'SNV' || k === 'POP5' || k === 'CNO' || k === 'JCB' || k === 'PMH5' || k === 'BGO' || k === 'PBH' || k === 'CCA' || k === 'CKT' || k === 'XCA' || k === 'VTB' || k === 'KHT' || k === 'PHEP5', g = k === 'PBH';   // PBH dùng thêm kiểu của BGO
     if (modOk(k) && (!q || modOk('QST')) && (!g || modOk('BGO'))) return window[k].open(id);
     (q ? modLoad('QST') : Promise.resolve()).then(() => g ? modLoad('BGO') : 0).then(() => modLoad(k)).then(() => window[k].open(id)).catch(e => toast(e.message, 'err'));
   }
@@ -1112,7 +1112,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     u = String(u || '');
     if (window.B4 && B4.open(u)) return true;
     if (window.CHAT && CHAT.open(u)) return true;
-    const M = [[/#calv/, () => caSheet(lvl() >= 2)], [/#quy/, quySheet], [/#cvqlcf/, cvqlCfgSheet], [/#cvql/, cvqlSheet], [/#gopy/, gopy], [/#pwreq/, pwqSheet], [/#vp/, vpSheet], [/#bh/, pgSales], [/#kk/, () => modOpen('KK')], [/#thaygia/, () => modOpen('TGI')], [/#live/, () => modOpen('LVS')], [/#qst/, () => modOpen('QST', hashId(u))], [/#vpp/, () => modOpen('VPP5', hashId(u))], [/#snv/, () => modOpen('SNV', hashId(u))], [/#vtb/, () => modOpen('VTB', hashId(u))], [/#cn\b/, () => modOpen('CNO', hashId(u))], [/#jobcard/, () => modOpen('JCB', hashId(u))], [/#bg\b/, () => modOpen('BGO', hashId(u))], [/#pbh\b/, () => modOpen('PBH', hashId(u))], [/#chotca/, () => modOpen('CCA', hashId(u))], [/#camket/, () => modOpen('CKT', hashId(u))], [/#tr=/, () => hashId(u) === 'rsd' ? rsdSheet() : hashId(u) === 'mk' && lvl() < 2 ? trOpen('mk', 'nv') : trSheet()], [/#trienkhai/, () => modOpen('DNM', hashId(u))], [/#pcm/, () => modOpen('CCA')], [/#xepca/, () => modOpen('XCA')], [/#phep/, () => modOpen('PHEP5')], [/#popup/, () => modOpen('POP5')], [/#share=(sang|chieu)/, () => goShare(hashId(u))], [/#baishare/, () => { if (lvl() >= 1) shareSheet(); }], [/#kehoach/, () => modOpen('KHT', hashId(u))], [/#lichcf/, lichCfgSheet], [/#lich/, lichSheet], [/#line/, () => modOpen('LNB', /#line=hoc/.test(u) ? 'hoc' : '')]];
+    const M = [[/#calv/, () => caSheet(lvl() >= 2)], [/#quy/, quySheet], [/#cvqlcf/, cvqlCfgSheet], [/#cvql/, cvqlSheet], [/#gopy/, gopy], [/#pwreq/, pwqSheet], [/#vp/, vpSheet], [/#bh/, pgSales], [/#kk/, () => modOpen('KK')], [/#thaygia/, () => modOpen('TGI')], [/#live/, () => modOpen('LVS')], [/#qst/, () => modOpen('QST', hashId(u))], [/#vpp/, () => modOpen('VPP5', hashId(u))], [/#snv/, () => modOpen('SNV', hashId(u))], [/#vtb/, () => modOpen('VTB', hashId(u))], [/#cn\b/, () => modOpen('CNO', hashId(u))], [/#jobcard/, () => modOpen('JCB', hashId(u))], [/#pmh/, () => modOpen('PMH5')], [/#bg\b/, () => modOpen('BGO', hashId(u))], [/#pbh\b/, () => modOpen('PBH', hashId(u))], [/#chotca/, () => modOpen('CCA', hashId(u))], [/#camket/, () => modOpen('CKT', hashId(u))], [/#tr=/, () => hashId(u) === 'rsd' ? rsdSheet() : hashId(u) === 'mk' && lvl() < 2 ? trOpen('mk', 'nv') : trSheet()], [/#trienkhai/, () => modOpen('DNM', hashId(u))], [/#pcm/, () => modOpen('CCA')], [/#xepca/, () => modOpen('XCA')], [/#phep/, () => modOpen('PHEP5')], [/#popup/, () => modOpen('POP5')], [/#share=(sang|chieu)/, () => goShare(hashId(u))], [/#baishare/, () => { if (lvl() >= 1) shareSheet(); }], [/#kehoach/, () => modOpen('KHT', hashId(u))], [/#lichcf/, lichCfgSheet], [/#lich/, lichSheet], [/#line/, () => modOpen('LNB', /#line=hoc/.test(u) ? 'hoc' : '')]];
     for (const [re, f] of M) if (re.test(u)) { if (re.source === '#quy' || re.source === '#cvql' || re.source === '#cvqlcf' || re.source === '#lichcf' || re.source === '#line' || re.source === '#xepca' || re.source === '#vtb' || re.source === '#kehoach' || re.source === '#trienkhai') { if (lvl() < 2) return false; } f(); return true; }
     return false;
   }
@@ -1637,22 +1637,15 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   /* ---------- 4.12: Công việc quản lý ---------- */
   const LNK = { d: null };
   async function links(force) { if (!LNK.d || force) { try { LNK.d = await J('/api/links'); } catch (e) { LNK.d = LNK.d || {}; } } return LNK.d; }
-  async function gasOpen(k) {
-    const u = (await links())[k];
-    if (u) return window.open(u, '_blank', 'noopener');
-    if (lvl() >= 2) { toast('Chưa có link ' + (k === 'kk' ? 'Kiểm kê' : 'Phiếu mua hàng') + ', dán link ở đây'); return linkSheet(); }
-    toast('Chưa có link, báo Quản lý dán ở Menu › Cài đặt', 'err');
-  }
   async function linkSheet() {
     const d = await links(true);
     const s2 = sheet({ title: 'Link trang ngoài app', full: false, html: '<p class="a3-mu" style="margin:0 4px 10px">Dán link /exec của GAS (Triển khai › Quản lý triển khai). Link chỉ lưu trong app, không đưa lên GitHub.</p>' +
       '<label class="a3-lb">Kiểm kê cũ (GAS, chỉ để xem kỳ cũ)</label><input class="a3-in" id="lkKk" value="' + esc(d.kk || '') + '" placeholder="https://script.google.com/macros/s/…/exec">' +
-      '<label class="a3-lb">Phiếu mua hàng</label><input class="a3-in" id="lkPm" value="' + esc(d.pmh || '') + '" placeholder="https://script.google.com/macros/s/…/exec">' +
       '<label class="a3-lb">Hợp đồng mua bán (nút trong Báo giá)</label><input class="a3-in" id="lkHd" value="' + esc(d.hd || '') + '" placeholder="https://script.google.com/macros/s/…/exec">' +
       '<button class="a3-btn" data-lk="1" style="margin-top:12px">Lưu link</button>' });
     s2.body.addEventListener('click', async e => {
       if (!e.target.closest('[data-lk]')) return;
-      try { LNK.d = await J('/api/links', { kk: s2.body.querySelector('#lkKk').value, pmh: s2.body.querySelector('#lkPm').value, hd: s2.body.querySelector('#lkHd').value }); toast('Đã lưu link'); s2.close(); } catch (er) { toast(er.message, 'err'); }
+      try { LNK.d = await J('/api/links', { kk: s2.body.querySelector('#lkKk').value, hd: s2.body.querySelector('#lkHd').value }); toast('Đã lưu link'); s2.close(); } catch (er) { toast(er.message, 'err'); }
     });
   }
   /** Gemini (đọc ảnh Dashboard + AI tin nhắn): 1 key chung, cài ở Menu › Cài đặt */
@@ -1699,7 +1692,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     if (k === 'q_bg') return modOpen('BGO');
     if (k === 'q_pbh') return modOpen('PBH');
     if (k === 'q_pop') return modOpen('POP5');
-    if (k === 'q_pmh') return gasOpen('pmh');
+    if (k === 'q_pmh') return modOpen('PMH5');
     if (k === 'q_gh') return cvqlSheet();
     if (k === 'q_quy') return quySheet();
     if (k === 'q_pc') return pcSheet();
@@ -2800,7 +2793,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     b.hidden = lvl() >= 2;
   }
   /** 4.55: nút ? đầu trang = hướng dẫn chỉ từng bước ngay trên màn hình (hd.js, chỉ tải khi bấm). Sửa hd.js / hd-bai.js / hd-mau.json thì tăng HD_V. */
-  const HD_V = '4.120.0';
+  const HD_V = '4.122.0';
   function navHd() {
     const th = $('thB'); if (!th || $('hdTop')) return;
     const b = document.createElement('button'); b.type = 'button'; b.id = 'hdTop'; b.className = 'th-b'; b.dataset.a3 = 'hd'; b.setAttribute('aria-label', 'Hướng dẫn sử dụng'); b.setAttribute('aria-haspopup', 'dialog');
@@ -3071,7 +3064,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     headerShrink(); if (window.UXFX) UXFX.ptr(() => !SHEETS.length && !document.querySelector('.fd,.pv,.urg,.co'), () => Promise.all([window.loadState ? window.loadState(true) : 0, loadInbox(), gyBadge(), window.B4 && B4.load ? B4.load() : 0]).then(() => { STK = null; AV = null; renderCv(); })); else ptr(); offline();
     renderCv(); loadInbox(); gyBadge(); pwqLoad(); vpCount(); pcmLoad(); ovLoad();
     if (/#pwreq/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(pwqSheet, 400); }
-    if (/#(qst|vpp|snv|line|chotca|jobcard|camket|xepca|phep|popup|vtb|kehoach|trienkhai|share=|baishare|tr=|cn\b|bg\b|pbh\b)/.test(location.hash)) { const u = location.hash; history.replaceState(null, '', '/'); setTimeout(() => openHash(u), 400); }
+    if (/#(qst|vpp|snv|line|chotca|jobcard|pmh|camket|xepca|phep|popup|vtb|kehoach|trienkhai|share=|baishare|tr=|cn\b|bg\b|pbh\b)/.test(location.hash)) { const u = location.hash; history.replaceState(null, '', '/'); setTimeout(() => openHash(u), 400); }
     try { const c = +localStorage.getItem('pbhCam'); if (c) { localStorage.removeItem('pbhCam'); if (Date.now() - c < 6e5 && location.hash.length < 2) setTimeout(() => modOpen('PBH', 'lai'), 600); } } catch (e) {}   // đang chụp phiếu bảo hành thì app bị tải lại
     if (/#kk/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(() => modOpen('KK'), 400); }
     if (/#live/.test(location.hash)) { history.replaceState(null, '', '/'); setTimeout(() => modOpen('LVS'), 400); }

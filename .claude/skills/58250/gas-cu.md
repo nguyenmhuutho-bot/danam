@@ -20,6 +20,8 @@ Luồng: rss.app (trang nguồn) → GAS lấy bài mỗi 30 phút → Gemini vi
 
 ## Dự án: Phiếu mua hàng (thư mục `phieu/`), làm 18/12
 
+- **01/01/2027 (4.122.0): ĐÃ THAY bằng màn trong app, xem `cong-cu.md`.** Mã, lịch sử cũ không chuyển, app không còn mở trang này. Giữ thư mục để tham khảo.
+
 - GAS gắn vào sheet "1896 EVENT" (tìm theo tên nếu không gắn), cùng mô hình Loader: anh dán `phieu/gas/Loader.gs` + `appsscript.json` 1 lần (copy qua `copy.html?b=phieu`). Tăng `APP_VER` mỗi lần sửa; nút "🔄 Cập nhật code" ở cuối trang.
 - MỌI tab (Trang tính1, DGD, …): cột A anh dán "Ngày dd/MM/yyyy : Mã Phiếu mua hàng N - dùng cho <Loại>: <MÃ>" (loại = sau "dùng cho", mã = sau dấu ":" cuối). GAS ghi B Trạng thái "Đã lấy" | C Mã NV | D Tên NV | E Giờ lấy | F lịch sử hoàn | G Mã đơn hàng (bắt buộc, đúng 01896SO + 11 số = 18 ký tự, kiểm cả ở trang lẫn máy chủ) | H Báo đã dùng.
 - Báo phiếu đã dùng (hộp cuối trang, `appBaoDung`): nhập mã phiếu + đúng mã đơn → B = "Đã dùng (báo)", H ghi ai báo + ghi chú, tô đỏ dòng, mã bị khoá vĩnh viễn; cấp ngay 1 mã mới cùng loại cho đơn đó (hôm nay hết thì hỏi lấy ngày khác).
