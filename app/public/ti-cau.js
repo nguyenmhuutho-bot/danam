@@ -40,6 +40,6 @@
       if (vung !== 'local') return;
       for (const k in c) if (k.startsWith('g:')) bao('doi', { k: k.slice(2), v: c[k].newValue });
     });
-    bao('chay', { st, vai: r.vai || 'xem', ten: r.ten });
+    bao('chay', { st, vai: r.vai || 'xem', ten: r.ten, id: r.id });
   }
 })();

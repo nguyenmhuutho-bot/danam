@@ -5,9 +5,9 @@
 import { QUY_E, quyHet } from './b4.js';
 const SONG = 150000;
 const TRE = 15, GIAO = 20;   // vào ca 15 phút mới báo + mở sẵn cửa sổ đăng nhập, phút 20 mới giao máy (máy của ca trước làm tiếp tới lúc đó)
-export const VO_VER = '1.2.6';     // = version trong public/ti-manifest.json; sửa phần vỏ thì tăng cả 2
+export const VO_VER = '1.2.7';     // = version trong public/ti-manifest.json; sửa phần vỏ thì tăng cả 2
 import { rosterCodes, caNow } from './roster.js';
-export const LICH_VER = '1.13';    // = @version script lịch trong lich.js; sửa script lịch thì tăng cả 2
+export const LICH_VER = '1.14';    // = @version script lịch trong lich.js; sửa script lịch thì tăng cả 2
 const CHU = { 'chu400.ttf': 'bvn400.ttf', 'chu700.ttf': 'bvn700.ttf', 'chu800.ttf': 'bvn800.ttf' };   // font dùng chung với báo giá
 const VO = ['manifest.json', 'nen.js', 'cau.js', 'bang.html', 'bang.js', 'capnhat.html', 'capnhat.js', 'chu400.ttf', 'chu700.ttf', 'chu800.ttf', 'icon16.png', 'icon32.png', 'icon48.png', 'icon128.png'];
 
@@ -33,7 +33,7 @@ export function zip(tep) {
   return new Blob([...ra, ...muc, so([0x06054b50, 4], [0, 4], [tep.length, 2], [tep.length, 2], [cd, 4], [vt, 4], [0, 2])]);
 }
 
-export function mayChay({ kvGet, kvSet, notify, fail, nowInfo_, phepCo = async () => false }) {
+export function mayChay({ kvGet, kvSet, notify, fail, nowInfo_, phepCo = async () => false, mail = null }) {
   const now = () => Date.now(), clip = (s, n) => String(s == null ? '' : s).slice(0, n);
   const chuOf = async env => { const r = await env.DB.prepare("SELECT v FROM kv WHERE k='cvql_chu'").first(); return { raw: r ? r.v : null, d: r ? JSON.parse(r.v) : { id: '', at: 0 } }; };
   const datChu = async (env, raw, d) => {
@@ -153,11 +153,12 @@ export function mayChay({ kvGet, kvSet, notify, fail, nowInfo_, phepCo = async (
     async nhip(env, b) {
       if (b.hoi) return { ok: true, may: await this.dangLam(env) };
       if (b.kham) { const s = JSON.stringify(b.kham); if (s.length < 6000) await kvSet(env, 'cvql_kham', [{ at: now(), ...b.kham }, ...((await kvGet(env, 'cvql_kham')) || [])].slice(0, 6)); return { ok: true }; }
+      if (b.mail) { if (mail) await mail.bao(env, clip(b.tu, 20), { st: 'dn' }); return { ok: true }; }   // tab portal bị đưa về trang đăng nhập
       if (b.chinh) return this.chinh(env, { chinh: b.chinh });
       if (b.giao !== undefined) return this.giao(env, clip(b.giao, 20), clip(b.tu, 20));
       const id = clip(b.id, 20); if (!/^[0-9a-f-]{6,20}$/.test(id)) fail(400, 'Thiếu mã máy.');
       const t = now(), ds = (await kvGet(env, 'cvql_may')) || {}, cu = ds[id] || {};
-      const x = ds[id] = { ten: clip(b.ten, 40), at: t, mo: b.mo ? 1 : 0, dn: b.dn ? cu.dn || t : 0, bn: cu.bn || {}, pb: clip(b.pb, 12), sn: b.sn === undefined ? undefined : b.sn ? 1 : 0, t: clip(b.t, 80), ban: b.ban ? 1 : 0, dk: String(b.dk || '').replace(/[^ock]/g, '') };
+      const x = ds[id] = { ten: clip(b.ten, 40), at: t, mo: b.mo ? 1 : 0, dn: b.dn ? cu.dn || t : 0, bn: cu.bn || {}, pb: clip(b.pb, 12), sn: b.sn === undefined ? undefined : b.sn ? 1 : 0, t: clip(b.t, 80), ban: b.ban ? 1 : 0, ml: b.ml ? 1 : 0, dk: String(b.dk || '').replace(/[^ock]/g, '') };
       for (const k of Object.keys(ds)) if (t - ds[k].at > 30 * 864e5) delete ds[k];
       const C = await caMay(env), G = await giaoOf(env), gd = G ? G.den : '';
       await baoDn(env, id, x, ds, C, [...new Set(String(b.nho || '').replace(/[^ock]/g, ''))], G);
@@ -181,7 +182,7 @@ export function mayChay({ kvGet, kvSet, notify, fail, nowInfo_, phepCo = async (
       const rev = +b.rev || 0, rs = san ? (await env.DB.prepare('SELECT k,v,rev,m FROM cvql_kho WHERE rev > ? ORDER BY rev LIMIT 500').bind(rev ? rev - 3000 : 0).all()).results || [] : [], kho = {};
       rs.forEach(r => { if (!rev || r.m !== id) kho[r.k] = JSON.parse(r.v); });
       const ver = (await kvGet(env, 'cvql_ver')) || '', xc = await kvGet(env, 'xc_lenh'), c2 = await chuOf(env), cm = c2.d.id && ds[c2.d.id];
-      return { ok: true, lam, sap: !lam && x.mo && ((C[id] || {}).sap && !(G && G.tu === id) || gd === id) ? 1 : 0, giao: G ? { den: G.den, het: G.het } : null, san, rev: rs.length ? rs[rs.length - 1].rev : rev, kho, ver, ma: ver + '-' + LICH_VER, vo: VO_VER, nap: nap ? nap.at : 0, tl: await dongTG(env).catch(() => null), xc: lam && xc && (xc.st === 'cho' || xc.st === 'chay') ? 1 : 0, ph: lam && await phepCo(env).catch(() => false) ? 1 : 0,
+      return { ok: true, lam, sap: !lam && x.mo && ((C[id] || {}).sap && !(G && G.tu === id) || gd === id) ? 1 : 0, giao: G ? { den: G.den, het: G.het } : null, san, rev: rs.length ? rs[rs.length - 1].rev : rev, kho, ver, ma: ver + '-' + LICH_VER, vo: VO_VER, nap: nap ? nap.at : 0, tl: await dongTG(env).catch(() => null), xc: lam && xc && (xc.st === 'cho' || xc.st === 'chay') ? 1 : 0, ph: lam && await phepCo(env).catch(() => false) ? 1 : 0, ml: mail && san && b.ml && x.mo && await mail.giao(env, id, x.ten).catch(() => 0) ? 1 : 0,
         chu: cm ? { id: c2.d.id, ten: cm.ten, cach: t - c2.d.at, t: cm.t } : null, may: await xem(env, C) };
     },
     /** Script Tampermonkey gửi cài đặt cũ lên cho tiện ích: nhận 1 lần, thay cho cài đặt mặc định đang có (bản bị thay lưu ở kv cvql_kho_cu). Muốn nhận lại thì xoá kv cvql_nap */

@@ -31,20 +31,23 @@
     css(); if (song()) return J('/api/pmh').then(nhan).catch(e => toast(e.message, 'err'));
     const s = MAIN = A().sheet({ title: 'Phiếu mua hàng', html: '<div class="sk" style="height:160px"></div>', onClose: () => { if (MAIN === s) MAIN = null; } });
     s.draw = () => { const y = s.body.scrollTop; s.body.innerHTML = html(D); s.body.scrollTop = y; };
-    s.body.addEventListener('click', e => { const b = e.target.closest('[data-pm]'); if (!b) return; const a = b.dataset.pm; if (a === 'lay') return laySheet(D.loai[+b.dataset.i]); if (a === 'ma') return maSheet(D.ds.find(x => x.id === +b.dataset.i)); if (a === 'hd') return hdSheet(); if (a === 'mail') return mailSheet(); if (a === 'tk') return tkSheet(); });
-    try { D = await J('/api/pmh'); s.draw(); } catch (e) { s.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; }
+    s.body.addEventListener('click', e => { const b = e.target.closest('[data-pm]'); if (!b) return; const a = b.dataset.pm; if (a === 'lay') return laySheet(D.loai[+b.dataset.i]); if (a === 'ma') return maSheet(D.ds.find(x => x.id === +b.dataset.i)); if (a === 'hd') return hdSheet(); if (a === 'mail') return mailSheet(); if (a === 'tk') return tkSheet(); if (a === 'do') return Q().run(b, async () => { nhan((await J('/api/pmh/do', {})).man); theoDoi(); }); });
+    try { D = await J('/api/pmh'); s.draw(); theoDoi(); } catch (e) { s.body.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; }
   }
-  const qlNut = () => D.ql ? '<div class="qs-2"><button type="button" class="a3-btn' + (D.loai.length ? ' sec' : '') + '" data-pm="mail">' + ic('clip') + 'Dán mail</button><button type="button" class="a3-btn sec" data-pm="tk">' + ic('chart') + 'Thống kê</button></div>' : '';
+  /** Đang dò mail thì hỏi lại app mỗi 5 giây cho tới khi xong */
+  let HEN = 0; const dangDo = () => D && D.do && D.do.st === 'mo'; function theoDoi() { clearTimeout(HEN); if (!dangDo() || !song()) return; HEN = setTimeout(async () => { if (!song()) return; try { if (!document.hidden) { const m = await J('/api/pmh'); if (JSON.stringify([m.do, m.loai, m.ds]) !== JSON.stringify([D.do, D.loai, D.ds])) nhan(m); } } catch (e) { } theoDoi(); }, 5000); }
+  const chuDo = () => dangDo() ? 'Đang dò mail' + (D.do.may ? ' trên ' + D.do.may : ', chờ máy tính nhận') + '…' : D.do ? 'Dò mail lúc ' + luc(D.do.at) + ': ' + D.do.chu : 'Sáng thứ 6 máy tính tự dò mail 1 lần.';
+  const qlNut = () => D.ql ? '<div class="qs-2"><button type="button" class="a3-btn' + (D.loai.length ? ' sec' : '') + '" data-pm="do"' + (dangDo() ? ' disabled' : '') + '>' + ic('tim') + (dangDo() ? 'Đang dò…' : 'Dò mail') + '</button><button type="button" class="a3-btn sec" data-pm="mail">' + ic('clip') + 'Dán mail</button></div><button type="button" class="a3-btn sec" data-pm="tk">' + ic('chart') + 'Thống kê</button><p class="qs-sm" role="status" style="margin:10px 4px">' + esc(chuDo()) + '</p>' : '';
   const dong = x => '<button type="button" class="qs-g" data-pm="ma" data-i="' + x.id + '"><span class="qs-t"><b>' + esc(x.loai) + '</b><small>' + esc((x.own ? '' : short(x.nv) + ' · ') + luc(x.at) + ' · đơn ' + '…' + x.don.slice(x.xem ? -6 : -3)) + '</small></span><span class="qs-r"><b style="font-size:13.5px">' + esc(x.ma) + '</b>' + (x.st === 'dung' ? '<span class="qs-p r">Báo đã dùng</span>' : '') + '</span></button>';
   function html(d) {
-    if (!d.loai.length) return '<div class="a3-empty">' + ic('cart') + '<b>Chưa có PMH tuần này</b><br>' + (d.ql ? 'Copy cả mail coupon trên portal rồi bấm Dán mail.' : 'Quản lý nạp mã xong là hiện ở đây.') + '</div>' + qlNut();
+    if (!d.loai.length) return '<div class="a3-empty">' + ic('cart') + '<b>Chưa có PMH tuần này</b><br>' + (d.ql ? 'Bấm Dò mail để máy tính đọc mail trên portal, hoặc copy mail rồi bấm Dán mail.' : 'Quản lý nạp mã xong là hiện ở đây.') + '</div>' + qlNut();
     const con = d.loai.reduce((t, x) => t + x.con, 0), tong = d.loai.reduce((t, x) => t + x.tong, 0), nay = vn(d.now).slice(0, 10), cho = d.tu > nay, toi = d.ds.filter(x => x.own), kia = d.ds.filter(x => !x.own);
     return '<div class="qs-k"><small>Coupon giờ vàng · ' + (d.tu === d.den ? dm(d.tu) : dm(d.tu) + ' đến ' + dm(d.den)) + '</small><div class="pm5-c">Còn ' + con + '/' + tong + ' mã</div><small>' + (cho ? 'Bắt đầu lấy mã từ ' + dm(d.tu) : 'Dùng chung cả đợt, hết lúc ' + luc(d.het)) + '</small></div>' + qlNut() +
       (d.hd ? '<button type="button" class="a3-btn sec" data-pm="hd" style="margin-bottom:4px">' + ic('qt') + 'Hướng dẫn và lỗi APPOS</button>' : '') +
       H3('Chọn sản phẩm') + box(d.loai.map((x, i) => '<button type="button" class="qs-g" data-pm="lay" data-i="' + i + '"' + (x.con && !cho ? '' : ' disabled') + '><span class="qs-t"><b>' + esc(x.loai) + '</b>' + (x.gia ? '<small>Giá bán ' + tien(x.gia) + '</small>' : '') + '</span><span class="qs-p ' + (!x.con ? 'r' : x.con <= 3 ? 'y' : 'g') + '">' + (x.con ? 'Còn ' + x.con : 'Hết mã') + '</span></button>')) +
       (toi.length ? H3('Mã bạn đã lấy') + box(toi.map(dong)) : '') + (kia.length ? H3('Mã người khác đã lấy') + box(kia.map(dong)) : '');
   }
-  const hdSheet = () => sheet('Hướng dẫn và lỗi APPOS', '<div class="qs-c pm5-hd">' + esc(D.hd) + '</div>');
+  const hdSheet = () => sheet('Hướng dẫn và lỗi APPOS', '<div class="qs-c pm5-hd">' + esc(D.hd).replace(/https:\/\/[^\s<]+/g, u => '<a href="' + u + '" target="_blank" rel="noopener" style="color:var(--a-ink);text-decoration:underline">' + u + '</a>') + '</div>');
 
   /* ---------- lấy mã ---------- */
   function laySheet(x) {
@@ -62,7 +65,7 @@
     s.body.addEventListener('click', e => { const b = e.target.closest('[data-pm]'); if (!b) return; const a = b.dataset.pm; if (a === 'copy') return chep(x.ma, 'Đã copy mã'); xuLy(x, a, f => dongRoi(s, f)); });
   }
   function xuLy(x, a, xong) {
-    const H = a === 'hoan', s = sheet(H ? 'Hoàn trả mã' : 'Báo mã đã dùng', '<p class="qs-sm">' + (H ? 'Khách không dùng thì trả mã lại kho cho bạn khác. Nhập đúng mã đơn đã dùng khi lấy mã.' : 'Chỉ báo khi APPOS ghi mã đã được sử dụng. Mã cũ bị khoá, app đưa ngay mã khác cùng loại cho đơn này.') + '</p>' + donO() +
+    const H = a === 'hoan', s = sheet(H ? 'Hoàn trả mã' : 'Báo mã đã dùng', '<p class="qs-sm">' + (H ? 'Khách không dùng thì trả mã lại kho cho bạn khác. Nhập đúng mã đơn đã dùng khi lấy mã.' : 'Báo khi APPOS ghi mã đã sử dụng, hoặc bấm Thử lại khoảng 10 lần vẫn không thêm được. Mã cũ bị khoá, app đưa ngay mã khác cùng loại cho đơn này.') + '</p>' + donO() +
       (H ? '' : '<label class="a3-lb" for="pmGhi">APPOS báo gì (không bắt buộc)</label><input class="a3-in" id="pmGhi" maxlength="200">') + '<button type="button" class="a3-btn" data-pm="ok" style="margin-top:16px">' + (H ? 'Hoàn trả' : 'Khoá mã này, lấy mã khác') + '</button>');
     s.body.addEventListener('click', e => {
       const b = e.target.closest('[data-pm]'); if (!b) return; if (b.dataset.pm === 'dan') return dan(s);

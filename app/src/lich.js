@@ -3,6 +3,7 @@
 import { TU_CHAY } from './mwgtu.js';
 import { MENU } from './mwgmenu.js';
 import { PHEP } from './mwgphep.js';
+import { MAIL } from './mwgmail.js';
 import { nowInfo_, addDays_, Ctx, isoDow_ } from './gas/core.js';
 import * as google from './google.js';
 import { lopCa } from './roster.js';
@@ -232,12 +233,13 @@ export function lichRoutes(H) {
     return `// ==UserScript==
 // @name         Gửi lịch MWG lên app 58250
 // @namespace    dmx58250
-// @version      1.13
+// @version      1.14
 // @description  Trang Quản lý phân ca: điền lịch đã duyệt trong app 58250, chọn ca Kho, Thu ngân, gửi bảng ca lên app; tự chạy khi bấm Cập nhật lên MWG trong app. Trang Đăng ký phép hộ: quét số phép, gửi đơn đã duyệt.
 // @updateURL    ${origin}/api/lich/s/${k}/mwg.user.js
 // @downloadURL  ${origin}/api/lich/s/${k}/mwg.user.js
 // @match        https://office.thegioididong.com/quan-ly-phan-ca*
 // @match        https://newinsite.thegioididong.com/office/dang-ky-phep-ho*
+// @match        https://portal.thegioididong.com/*
 // @grant        GM_xmlhttpRequest
 // @grant        window.focus
 // @connect      ${new URL(origin).host}
@@ -246,7 +248,7 @@ export function lichRoutes(H) {
   'use strict';
   if (typeof K58 === 'undefined' && document.documentElement.hasAttribute('data-k58')) return;   // đã có tiện ích Chrome 58250 làm thay
   const API = ${JSON.stringify(origin + '/api/lich/import')}, KEY = ${JSON.stringify(k)};
-${PHEP}  const iso = s => { const m = /(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/.exec(s || ''); return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : ''; };
+${PHEP}${MAIL}  const iso = s => { const m = /(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/.exec(s || ''); return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : ''; };
   function read() {
     const people = []; let dept = '';
     document.querySelectorAll('tbody tr').forEach(tr => {

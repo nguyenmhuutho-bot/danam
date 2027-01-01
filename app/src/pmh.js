@@ -2,6 +2,8 @@
 // Nguồn mã: mail portal "MÃ COUPON ÁP DỤNG CHO ...", quản lý dán cả mail. Mã CHỈ nằm trong D1 (bảng pmh, migration 0048), không đưa vào repo.
 // Cả đợt dùng chung, cấp mã ngày cũ nhất trước; 06:00 thứ 2 là ẩn hết. Mỗi đơn 1 mã mỗi loại (chỉ mục pmh_don chặn cả khi 2 máy bấm cùng lúc).
 // kv: pmh_hd {t, at, by} hướng dẫn + lỗi APPOS chép từ mail · pmh_nhac ngày đã báo quản lý thiếu mã.
+// Dò mail: tiện ích Chrome mở portal đọc (src/mwgmail.js). Thứ 6 từ 07:30 dò ĐÚNG 1 lượt, không có thì báo quản lý, quản lý bấm Dò mail để dò lại; không tự lặp.
+// kv pmh_do {ngay, at, by, st: mo|xong, dang: mã máy, may: {mã máy: {ten, at, kq}}, moi, n, loi, kq: co|khong}: máy này không thấy thì máy khác đang mở thử tiếp, hết máy thì chốt.
 import { nowInfo_, isoDow_ } from './gas/core.js';
 
 export const DON_RE = /^01896SO\d{11}$/;
@@ -32,14 +34,18 @@ export function docMail(text) {
     hd += '\n' + (g.slice(m[0].length).trim() ? g.slice(m[0].length).trim() + '\n' : '') + L.slice(k).join('\n');
     if (!co.has(m[6])) { co.add(m[6]); ma.push({ ngay, stt: +m[4] || 0, loai: clean(m[5], 120), ma: m[6] }); }
   });
-  hd = hd.split('\n').map(x => x.replace(/ +/g, ' ').trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 6000);
+  // mail thật: chỉ giữ từ "LƯU Ý QUAN TRỌNG" tới trước danh sách mã (bỏ lời chào, bảng mã hàng, danh sách người nhận)
+  const sx = /DÀNH CHO SIÊU THỊ\s*:?\s*\(([\d,;\s]+)\)/i.exec(t), khac = !!sx && !sx[1].split(/\D+/).includes('1896');
+  const d0 = hd.search(/\*{0,3}\s*LƯU Ý QUAN TRỌNG/i), h1 = d0 >= 0 ? hd.slice(d0) : hd, d1 = h1.search(/^\s*(lstUser|PMH NÀY DÀNH CHO)/im), hx = d1 > 0 ? h1.slice(0, d1) : h1;
+  const toan = hd; hd = hx;
+  const gon = s => s.split('\n').map(x => x.replace(/ +/g, ' ').trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim(); hd = gon(hd).slice(0, 6000);
   // giá bán: dòng (hoặc dòng liền sau) có tên sản phẩm và đúng 1 số tiền; thấy nhiều số khác nhau thì để trống cho quản lý nhập
-  const H = hd.split('\n').filter(Boolean), gia = {}, tien = s => [...s.matchAll(/(?<![\d.,])(\d{1,3}(?:[.,]\d{3})+)(?![\d.,]*\d)/g)].map(x => +x[1].replace(/\D/g, '')).filter(x => x >= 1000);
+  const H = gon(toan).split('\n').filter(Boolean), gia = {}, tien = s => [...s.matchAll(/(?<![\d.,])(\d{1,3}(?:[.,]\d{3})+)(?![\d.,]*\d)/g)].map(x => +x[1].replace(/\D/g, '')).filter(x => x >= 1000);
   for (const loai of new Set(ma.map(x => x.loai))) {
     const s = new Set(), k = kd(loai); H.forEach((d, i) => { if (!kd(d).includes(k)) return; const a = tien(d); (a.length ? a : tien(H[i + 1] || '')).forEach(x => s.add(x)); });
     gia[loai] = s.size === 1 ? [...s][0] : 0;
   }
-  return { ma, loi, hd, gia };
+  return { ma, loi, hd, gia, khac };
 }
 
 export function pmhRoutes(H) {
@@ -55,7 +61,8 @@ export function pmhRoutes(H) {
       all(env, "SELECT loai, MAX(gia) gia, COUNT(*) tong, SUM(st='') con, MIN(ngay) tu, MAX(ngay) den FROM pmh WHERE het=? GROUP BY loai ORDER BY loai", het),
       all(env, "SELECT * FROM pmh WHERE het=? AND st!='' ORDER BY nv=? DESC, at DESC LIMIT 150", het, me), kvGet(env, 'pmh_hd')]);
     const tu = L.map(x => x.tu).sort()[0] || '', den = L.map(x => x.den).sort().pop() || '';
-    return { now: now(), het, tu, den, ql, me, loai: L.map(x => ({ loai: x.loai, gia: x.gia, tong: x.tong, con: x.con })), ds: D.map(r => hien(r, me, ql)), hd: L.length && hd ? hd.t : '' };
+    const d = ql ? await kvGet(env, 'pmh_do') : null;
+    return { now: now(), het, tu, den, ql, me, do: d ? { st: d.st, at: d.at, may: d.dang ? (d.may[d.dang] || {}).ten : '', chu: d.st === 'xong' ? ketQua(d) : '' } : null, loai: L.map(x => ({ loai: x.loai, gia: x.gia, tong: x.tong, con: x.con })), ds: D.map(r => hien(r, me, ql)), hd: L.length && hd ? hd.t : '' };
   }
   /** Cấp 1 mã: 1 câu lệnh duy nhất nên 2 máy bấm cùng lúc không ra trùng mã */
   async function cap(env, me, loai, don) {
@@ -71,6 +78,50 @@ export function pmhRoutes(H) {
     const don = kiemDon(b.don), r = await one(env, 'SELECT * FROM pmh WHERE id=?', +b.id || 0);
     if (!r || r.het <= now()) fail(404, 'Mã này không còn trong đợt tuần này.'); if (r.st !== 'lay') fail(400, r.st === 'dung' ? 'Mã này đã được báo đã dùng trước đó.' : 'Mã này đã hoàn trả rồi.');
     if (r.don !== don) fail(400, 'Mã đơn không khớp với đơn đã dùng khi lấy mã này.'); return r;
+  }
+  /** Ghi mã đọc từ mail. gia = {loại: số}, hd trống thì giữ hướng dẫn cũ */
+  async function napMa(env, D, G, hd, by) {
+    if (D.khac) fail(400, 'Mail này dành cho siêu thị khác.');
+    const n = now(), gia = l => { const v = Math.round(+G[l] || 0); return v >= 1000 && v < 1e9 ? v : 0; };
+    const con = D.ma.map(x => Object.assign(x, { het: hetCua(x.ngay) })).filter(x => x.het > n); if (!con.length) fail(400, D.ma.length ? 'Các mã trong mail đều đã quá hạn.' : 'Không thấy dòng mã coupon nào trong nội dung mail.');
+    const k = await chay(env, "INSERT OR IGNORE INTO pmh(ma,loai,ngay,stt,het) SELECT json_extract(value,'$.ma'),json_extract(value,'$.loai'),json_extract(value,'$.ngay'),json_extract(value,'$.stt'),json_extract(value,'$.het') FROM json_each(?)", JSON.stringify(con));
+    const g = [...new Set(con.map(x => x.loai))].map(l => ({ l, g: gia(l) })).filter(x => x.g), hs = JSON.stringify([...new Set(con.map(x => x.het))]);
+    if (g.length) await chay(env, "UPDATE pmh SET gia=(SELECT json_extract(value,'$.g') FROM json_each(?1) WHERE json_extract(value,'$.l')=pmh.loai) WHERE het IN (SELECT value FROM json_each(?2)) AND loai IN (SELECT json_extract(value,'$.l') FROM json_each(?1))", JSON.stringify(g), hs);
+    hd = String(hd || '').normalize('NFC').trim().slice(0, 6000); if (hd) await kvSet(env, 'pmh_hd', { t: hd, at: n, by });
+    return { moi: k.meta.changes, trung: con.length - k.meta.changes };
+  }
+
+  /* ---------- dò mail bằng tiện ích ---------- */
+  const KQ = { dn: 'chưa vào được portal, cần đăng nhập', khong: 'không thấy mail coupon', loi: 'đọc mail bị lỗi', treo: 'không thấy trả lời' }, TREO = 300000;
+  function ketQua(d) {
+    if (d.kq === 'co') return (d.moi ? 'Nạp ' + d.moi + ' mã mới từ ' + d.n + ' mail' : 'Mail không có mã mới') + (d.loi ? '. Chú ý: ' + d.loi : '');
+    const L = Object.values(d.may).map(x => (x.ten || 'Máy') + ' ' + (KQ[x.kq] || KQ.treo) + (x.loi ? ' (' + x.loi + ')' : '')); return L.length ? L.join(', ') : 'Chưa có máy nào mở tiện ích bản mới';
+  }
+  async function chot(env, d) {
+    d.st = 'xong'; d.dang = ''; d.xong = now(); await kvSet(env, 'pmh_do', d);
+    if (d.kq === 'co') { if (d.moi || d.by || d.loi) await toQL(env, { title: d.moi ? 'Đã nạp ' + d.moi + ' mã PMH' : 'Mail không có mã PMH mới', body: ketQua(d), url: '/#pmh' }); }
+    else await toQL(env, { title: 'Chưa dò được mail PMH', body: ketQua(d) + '. Xử lý xong thì bấm Dò mail trong Phiếu mua hàng.', url: '/#pmh' });
+  }
+  /** Máy hỏi có phải dò mail không. Mỗi lúc 1 máy, mỗi máy 1 lần trong 1 lượt */
+  async function giao(env, id, ten) {
+    const t = nowInfo_(); let d = await kvGet(env, 'pmh_do');
+    if (isoDow_(t.date) === 5 && t.min >= 450 && (!d || d.ngay !== t.date)) d = { ngay: t.date, at: now(), by: '', st: 'mo', dang: '', may: {} };
+    if (!d || d.st !== 'mo') return 0; const m = d.dang && d.may[d.dang];
+    if (m && now() - m.at < TREO) return d.dang === id ? 1 : 0;
+    if (m) { m.kq = 'treo'; m.at = now(); d.dang = ''; }
+    const moi = !d.may[id]; if (moi) { d.dang = id; d.may[id] = { ten: clean(ten, 40), at: now(), kq: '' }; }
+    if (moi || m) await kvSet(env, 'pmh_do', d); return moi ? 1 : 0;
+  }
+  /** Máy báo về: {st: co|khong|dn|loi, ds: [{td, text}], hong: [tiêu đề], loi} */
+  async function bao(env, id, b) {
+    const d = await kvGet(env, 'pmh_do'); if (!d || d.st !== 'mo' || d.dang !== id) return;
+    const m = d.may[id]; m.at = now(); d.dang = ''; let n = 0, moi = 0; const loi = (Array.isArray(b.hong) ? b.hong : []).slice(0, 9).map(x => 'chưa mở được mail "' + clean(x, 90) + '"');
+    for (const x of (Array.isArray(b.ds) ? b.ds : []).slice(0, 30)) {
+      const D = docMail(String(x.text || '').slice(0, 200000)); if (D.loi.length) loi.push(D.loi.length + ' dòng không đọc được mã trong "' + clean(x.td, 90) + '"');
+      try { moi += (await napMa(env, D, D.gia, D.hd, 'Máy dò mail')).moi; n++; } catch (e) { if (!e.status) throw e; loi.push('"' + clean(x.td, 90) + '": ' + e.message); }
+    }
+    if (n) { m.kq = 'co'; return chot(env, Object.assign(d, { kq: 'co', moi, n, loi: loi.join('; ') })); }
+    m.kq = b.st === 'dn' || b.st === 'khong' ? b.st : 'loi'; m.loi = clean(b.loi || loi.join('; '), 300); await kvSet(env, 'pmh_do', d);
   }
   async function khoang(k) {
     const het = hetSau(now()), t = nowInfo_().date, d1 = m => { const x = new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1 + m, 1)); return Date.parse(x.toISOString().slice(0, 10) + 'T00:00:00+07:00'); };
@@ -97,20 +148,27 @@ export function pmhRoutes(H) {
     },
     /** Quản lý dán mail: {text} → xem trước, chưa ghi gì */
     'POST /api/pmh/doc': async (env, req) => {
-      await session(env, req, 2); const D = docMail((await body(req)).text), n = now(), con = D.ma.filter(x => hetCua(x.ngay) > n);
+      await session(env, req, 2); const D = docMail((await body(req)).text), n = now(); if (D.khac) fail(400, 'Mail này dành cho siêu thị khác.'); const con = D.ma.filter(x => hetCua(x.ngay) > n);
       const co = new Set((await all(env, 'SELECT ma FROM pmh WHERE ma IN (SELECT value FROM json_each(?))', JSON.stringify(con.map(x => x.ma)))).map(x => x.ma)), L = {};
       con.forEach(x => { const o = L[x.loai] = L[x.loai] || { loai: x.loai, n: 0, moi: 0, gia: D.gia[x.loai] || 0, ngay: [] }; o.n++; if (!co.has(x.ma)) o.moi++; if (o.ngay.indexOf(x.ngay) < 0) o.ngay.push(x.ngay); });
       const hc = con.length ? null : await kvGet(env, 'pmh_hd'); return { ds: Object.values(L).map(o => Object.assign(o, { ngay: o.ngay.sort() })), moi: con.length - co.size, trung: co.size, cu: D.ma.length - con.length, loi: D.loi.slice(0, 10), nLoi: D.loi.length, hd: D.hd || (hc && hc.t) || '' };
     },
     /** {text, gia: {loai: số}, hd} */
     'POST /api/pmh/nap': async (env, req) => {
-      const s = await session(env, req, 2), b = await body(req), D = docMail(b.text), n = now(), G = b.gia && typeof b.gia === 'object' ? b.gia : {}, gia = l => { const v = Math.round(+G[l] || 0); return v >= 1000 && v < 1e9 ? v : 0; };
-      const con = D.ma.map(x => Object.assign(x, { het: hetCua(x.ngay) })).filter(x => x.het > n); if (!con.length) fail(400, D.ma.length ? 'Các mã trong mail đều đã quá hạn.' : 'Không thấy dòng mã coupon nào trong nội dung vừa dán.');
-      const k = await chay(env, "INSERT OR IGNORE INTO pmh(ma,loai,ngay,stt,het) SELECT json_extract(value,'$.ma'),json_extract(value,'$.loai'),json_extract(value,'$.ngay'),json_extract(value,'$.stt'),json_extract(value,'$.het') FROM json_each(?)", JSON.stringify(con));
-      const g = [...new Set(con.map(x => x.loai))].map(l => ({ l, g: gia(l) })).filter(x => x.g), hs = JSON.stringify([...new Set(con.map(x => x.het))]);
-      if (g.length) await chay(env, "UPDATE pmh SET gia=(SELECT json_extract(value,'$.g') FROM json_each(?1) WHERE json_extract(value,'$.l')=pmh.loai) WHERE het IN (SELECT value FROM json_each(?2)) AND loai IN (SELECT json_extract(value,'$.l') FROM json_each(?1))", JSON.stringify(g), hs);
-      await kvSet(env, 'pmh_hd', { t: String(b.hd || '').normalize('NFC').trim().slice(0, 6000), at: n, by: ten(s) });
-      return { moi: k.meta.changes, trung: con.length - k.meta.changes, man: await man(env, s) };
+      const s = await session(env, req, 2), b = await body(req), r = await napMa(env, docMail(b.text), b.gia && typeof b.gia === 'object' ? b.gia : {}, b.hd, ten(s));
+      return Object.assign(r, { man: await man(env, s) });
+    },
+    /** Quản lý bấm Dò mail: mở 1 lượt mới, máy đang mở tiện ích nhận trong 30 giây */
+    'POST /api/pmh/do': async (env, req) => {
+      const s = await session(env, req, 2), d = await kvGet(env, 'pmh_do'), M = Object.values((await kvGet(env, 'cvql_may')) || {}).filter(x => x.mo && now() - x.at < 150000);
+      if (!M.some(x => x.ml)) fail(409, M.length ? 'Tiện ích trên máy tính chưa phải bản mới. Bấm biểu tượng 58250 trên Chrome rồi bấm Cập nhật.' : 'Chưa có máy nào đang mở Chrome có tiện ích 58250.');
+      if (!d || d.st !== 'mo') await kvSet(env, 'pmh_do', { ngay: nowInfo_().date, at: now(), by: ten(s), st: 'mo', dang: '', may: {} });
+      return { man: await man(env, s) };
+    },
+    /** Script trên portal báo về (mã X-Lich-Key) */
+    'POST /api/pmh/may': async (env, req) => {
+      const k = req.headers.get('X-Lich-Key') || ''; if (!k || k !== (await kvGet(env, 'lich_key'))) fail(403, 'Mã không đúng.');
+      const b = await body(req); await bao(env, clean(b.id, 20), b); return { ok: true };
     },
     /** Thống kê ai tận dụng giờ vàng: ?k= tuan · truoc · thang · thangt. Mã hoàn trả không tính, mã bị báo đã dùng đếm riêng. */
     'GET /api/pmh/tk': async (env, req, url) => {
@@ -123,11 +181,14 @@ export function pmhRoutes(H) {
       const ds = Object.values(M).sort((x, y) => y.n - x.n || y.tien - x.tien || x.hoan - y.hoan || (x.nv < y.nv ? -1 : 1));
       return { a, z, ds, loai: L, tong: L.reduce((t, x) => t + x.tong, 0), dung: ds.reduce((t, x) => t + x.n, 0), khong: S.filter(n => !(M[n] && M[n].n)) };
     },
-    /** Thứ 6 từ 09:00 mà tuần này chưa có mã nào thì báo quản lý 1 lần */
+    _giao: giao, _bao: bao,
+    /** Chốt lượt dò khi không còn máy nào thử tiếp. Thứ 6 từ 09:00 mà chưa có mã, cũng chưa máy nào dò thì báo quản lý 1 lần */
     _cron: async env => {
+      const d = await kvGet(env, 'pmh_do');
+      if (d && d.st === 'mo') { const m = d.dang && d.may[d.dang]; if (m && now() - m.at < TREO) return; if (m) { m.kq = 'treo'; d.dang = ''; } if (now() - Math.max(d.at, ...Object.values(d.may).filter(x => x !== m).map(x => x.at)) > 90000) await chot(env, d); return; }
       const t = nowInfo_(); if (isoDow_(t.date) !== 5 || +vn(now()).slice(11, 13) < 9 || await kvGet(env, 'pmh_nhac') === t.date) return;
-      await kvSet(env, 'pmh_nhac', t.date); if (await one(env, 'SELECT 1 x FROM pmh WHERE het=? LIMIT 1', hetSau(now()))) return;
-      await toQL(env, { title: 'Chưa có PMH tuần này', body: 'App chưa có mã coupon giờ vàng. Mở mail portal "MÃ COUPON ÁP DỤNG CHO ...", copy cả mail rồi bấm Dán mail trong Phiếu mua hàng.', url: '/#pmh' });
+      await kvSet(env, 'pmh_nhac', t.date); if (d && d.ngay === t.date) return; if (await one(env, 'SELECT 1 x FROM pmh WHERE het=? LIMIT 1', hetSau(now()))) return;
+      await toQL(env, { title: 'Chưa có PMH tuần này', body: 'Chưa máy nào dò được mail. Mở Chrome có tiện ích 58250 và đăng nhập portal, máy sẽ tự dò. Gấp thì copy mail rồi bấm Dán mail.', url: '/#pmh' });
     }
   };
 }

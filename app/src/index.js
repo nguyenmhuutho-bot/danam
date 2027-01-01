@@ -54,7 +54,7 @@ import { pbhRoutes } from './baohanh.js';
 import { popupRoutes } from './popup.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.125.0';
+const VERSION = '4.126.0';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -631,7 +631,7 @@ const LMWG = lichMwg({ kvGet, kvSet, notify, staffNames, PC });
 Object.keys(PC).forEach(k => { if (k[0] !== '_') routes[k] = PC[k]; });
 const PGS = pgsRoute({ session, kvGet, kvSet, staffNames, notify });
 Object.assign(routes, overviewRoutes({ session, kvGet, kvSet, fail, PGS, vtbDem: async env => (await VTB._dem(env)) + (await CVV._dem(env)) }));
-const CVQL = cvqlRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, lichKey: env => LICH._key(env), phepCo: env => PHEP._co(env) });
+const CVQL = cvqlRoutes({ session, body, kvGet, kvSet, notify, staffNames, fail, lichKey: env => LICH._key(env), phepCo: env => PHEP._co(env), mail: { giao: (...a) => PMH._giao(...a), bao: (...a) => PMH._bao(...a) } });
 Object.assign(routes, CVQL);
 const V3 = v3Routes({ weekView: LICH._weekView, session, body, kvGet, kvSet, notify, pushTo, staffNames, whoOf, visibleSql, fail, clip, unreadOf, resolveName, ADMIN_NAME });
 Object.keys(V3).forEach(k => { if (k[0] !== '_') routes[k] = V3[k]; });

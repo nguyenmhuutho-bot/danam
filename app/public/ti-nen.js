@@ -45,11 +45,11 @@ function boc(ds) {
       GM_openInTab: url => gui({ t: 'mo', url }),
       GM_xmlhttpRequest: o => { const i = ++so; cho[i] = o; gui({ t: 'xhr', i, o: { method: o.method, url: o.url, headers: o.headers, data: o.data, timeout: o.timeout } }); },
       unsafeWindow: window,
-      K58: { may: d.vai === 'may', viec, phep: d.vai === 'phep', ten: d.ten, goi: () => gui({ t: 'goi' }), lam: ds => gui({ t: 'lam', ds }) },
+      K58: { may: d.vai === 'may', viec, phep: d.vai === 'phep', mail: d.vai === 'mail' ? d.id : '', ten: d.ten, goi: () => gui({ t: 'goi' }), lam: ds => gui({ t: 'lam', ds }) },
     };
     const o = location.href;
     const lam = () => ds.forEach(x => {
-      if (x.ten === 'lich' ? d.vai === 'may' || viec : d.vai === 'lich' || d.vai === 'phep') return;
+      if (x.ten === 'lich' ? d.vai === 'may' || viec : d.vai === 'lich' || d.vai === 'phep' || d.vai === 'mail') return;
       if (!x.khop.some(r => new RegExp(r).test(o))) return;
       try { x.f(G); } catch (e) { console.error('[58250]', e); }
     });
@@ -136,6 +136,13 @@ const chay = (lich, moi, phep) => lanLuot(async () => {
   if (!phep) await dongTab('tabP'); else if (((await lay('dnh', {})).c || {}).s === 1 && !(await mayTab('tabP'))) await moTab('tabP', DKP);
 });
 const ngung = () => lanLuot(async () => { const w = await cuaSo(); if (w) await chrome.windows.remove(w.id).catch(() => 0); await P.remove(['cua', ...TAB, 'tabT', 'tabL', 'tabP', 'az']); });
+/** Dò mail coupon trên portal: cửa sổ thu nhỏ riêng, không dính cửa sổ của máy nên máy đang chờ cũng dò được. App hết cần thì đóng */
+const PT = 'https://portal.thegioididong.com/mail-da-nhan';
+async function moMail(co) {
+  const t = await mayTab('tabMail'); if (!co) { if (t) await dongTab('tabMail'); return; }
+  if (!t) { const w = await chrome.windows.create({ url: PT, state: 'minimized', focused: false }), x = (await chrome.tabs.query({ windowId: w.id }))[0]; await P.set({ tabMail: x.id, navMail: Date.now() }); await chrome.tabs.update(x.id, { autoDiscardable: false }).catch(() => 0); return thuNho(w.id); }
+  if (Date.now() - (await layP('navMail', 0)) > 25000 && !(t.url || '').startsWith('https://portal.')) { await app({ mail: 1 }); await dongTab('tabMail'); }   // bị đưa về trang đăng nhập (địa chỉ ngoài quyền của tiện ích thì url trống)
+}
 /** Máy cần làm việc gì thì cho đúng tab của việc đó vào trang, các việc chạy cùng lúc */
 const lamViec = ds => lanLuot(async () => {
   const a = await layP('az', null), d = await lay('dnh', {});
@@ -176,7 +183,7 @@ async function motNhip() {
   let r;
   try {
     const x = await fetch(c.goc + '/api/cvql/may', { method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'application/json', 'X-Cvql-Key': c.ma },
-      body: JSON.stringify({ id: m.id, ten: m.ten, mo: m.mo && quyen ? 1 : 0, dn: dn ? 1 : 0, ban: ban ? 1 : 0, sn: sn ? 1 : 0, dk: az && Date.now() - az.at < 300000 ? '' : Object.entries(await lay('dnh', {})).filter(x => !x[1].s && x[0] !== 'l').map(x => x[0]).join(''), nho: await layP('nho', ''), pb: PB, t: tt.lam ? nm.t || viec : '', day, rev, moiHet: m.moiHet ? 1 : 0 }) });
+      body: JSON.stringify({ id: m.id, ten: m.ten, mo: m.mo && quyen ? 1 : 0, dn: dn ? 1 : 0, ban: ban ? 1 : 0, sn: sn ? 1 : 0, ml: 1, dk: az && Date.now() - az.at < 300000 ? '' : Object.entries(await lay('dnh', {})).filter(x => !x[1].s && x[0] !== 'l').map(x => x[0]).join(''), nho: await layP('nho', ''), pb: PB, t: tt.lam ? nm.t || viec : '', day, rev, moiHet: m.moiHet ? 1 : 0 }) });
     r = await x.json(); if (!x.ok) throw new Error(r.error || 'HTTP ' + x.status);
   } catch (e) {
     // Mất mạng: sau 100 giây tự ngưng, vì app sẽ cho máy khác thay ở giây 150
@@ -200,6 +207,7 @@ async function motNhip() {
   let moi = napLai; const code = await lay('code');
   if (quyen && r.ma && (!code || code.ver !== r.ma) && !ban) { try { await napMa(r.ma); moi = (await dangKy()) || moi; } catch (e) { if (!code) throw e; if ((await layP('dk', '')) !== code.ver) await dangKy(); } }
   else if (quyen && code && (await layP('dk', '')) !== code.ver) await dangKy();
+  if (quyen) await moMail(!!r.ml).catch(() => 0);
   const sau = { ...tt, loi: '', ok: Date.now(), at: Date.now(), lam: !!r.lam, sap: !!r.sap, san: !!r.san, quyen, nap: r.nap || 0, tl: r.tl || null, chu: r.chu || null, giao: r.giao || null, may: r.may || [], voMoi: r.vo && r.vo !== PB ? r.vo : '' };
   await P.set({ tt: sau });
   if (r.lam && r.san && quyen) {
@@ -245,13 +253,13 @@ async function goiMang(o) {
   catch (e) { return e.name === 'TimeoutError' ? { het: 1 } : { loi: 1 }; }
 }
 /** Tab này là tab nào của máy: '' = tab của người dùng */
-async function laTab(s) { if (!s || !s.tab) return ''; const d = await P.get([...TAB, 'tabT', 'tabL', 'tabP']); return Object.keys(d).find(k => d[k] === s.tab.id) || ''; }
+async function laTab(s) { if (!s || !s.tab) return ''; const d = await P.get([...TAB, 'tabT', 'tabL', 'tabP', 'tabMail']); return Object.keys(d).find(k => d[k] === s.tab.id) || ''; }
 async function trang(m, s) {
   const tt = await layP('tt', {}), k = await laTab(s), v = Object.keys(VIEC).find(x => VIEC[x][0] === k);
   if (k === 'tab') {
     if (/^authkey\./.test(m.host)) { await P.set({ auth: Date.now() }); setTimeout(ktDn, 25000); } else await P.remove('auth');
   }
-  return { san: !!tt.san || (await lay('rev', 0)) > 0, vai: k === 'tab' ? (tt.lam ? 'may' : 'xem') : k === 'tabL' ? 'lich' : k === 'tabP' ? 'phep' : v ? 'viec:' + v : 'xem', ten: (await may()).ten };
+  return { san: !!tt.san || (await lay('rev', 0)) > 0, vai: k === 'tab' ? (tt.lam ? 'may' : 'xem') : k === 'tabL' ? 'lich' : k === 'tabP' ? 'phep' : k === 'tabMail' ? 'mail' : v ? 'viec:' + v : 'xem', ten: (await may()).ten, id: (await may()).id };
 }
 /** Kết quả khám trang Điều phối */
 async function kham(m) {
