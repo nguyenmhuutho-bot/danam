@@ -211,6 +211,7 @@ button.nvrow:active{background:var(--blue-soft)}
 .empty-box{padding:18px 14px;text-align:center;color:var(--mut);background:var(--surface);border:1px dashed var(--line);border-radius:16px;font-size:13.5px;line-height:1.5}
 /* Tab Target NV — danh sách gọn cho điện thoại */
 .tg-note{font-size:12px;color:var(--mut);padding:8px 12px 2px;line-height:1.4}
+.tg-stf{display:flex;align-items:center;gap:8px;padding:12px 12px 0}.tg-stf input{flex:1;min-width:0;font:inherit;font-size:18px;font-weight:800;color:var(--ink);background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-height:44px}.tg-stf span{color:var(--mut);font-weight:700}.tg-stn{padding-bottom:10px}#tgStMsg:not(:empty){margin-top:0;padding-bottom:12px}
 .tg-hd,.tg-row{display:grid;grid-template-columns:minmax(0,1fr) 66px 54px 34px;gap:6px;align-items:center;padding:0 10px}
 .tg-hd{font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;padding-top:6px;padding-bottom:4px;border-bottom:1px solid var(--line)}
 .tg-hd span:nth-child(2),.tg-hd span:nth-child(3){text-align:center}
@@ -1314,12 +1315,38 @@ const tgSoSua = () => Object.keys(TG_NHAP).filter(ma=>{
   const v = STATE.nv[ma], d = TG_NHAP[ma]; if(!v) return false;
   return Object.keys(d).some(f => (f==='hien' ? (v.hien!==false)!==(d.hien!==false) : (v[f]??null)!==(d[f]??null)));
 }).length;
+let ST_NHAP = null;                       // số đang gõ ở ô Target siêu thị, chưa lưu
+function khoiTgST(){
+  const L = STATE.luyKe||{}, th = thangNay(), coAnh = thangLK()===th, T = L.tgTay && L.tgTay.thang===th ? L.tgTay.so : null;
+  const so = coAnh ? L.targetThang : T, ten = 'tháng '+(+th.slice(5));
+  const chu = coAnh ? 'Đang dùng cho '+ten+'. Tải ảnh Lũy kế ST mới thì app lấy theo ảnh.'
+    : T ? 'Đang dùng số nhập tay cho '+ten+'. Có ảnh Lũy kế ST '+ten+' thì app lấy theo ảnh.'
+    : 'Chưa có target '+ten+'. Nhập ở đây hoặc tải ảnh Lũy kế ST.';
+  return `<div class="sect"><div class="sect-h blue">TARGET SIÊU THỊ<small>Tháng ${th.slice(5)}/${th.slice(0,4)}</small></div>
+    <form class="tg-stf" id="tgStF"><input id="tgStSo" type="text" inputmode="decimal" autocomplete="off" aria-label="Target siêu thị ${ten} (triệu)" placeholder="VD 7232" value="${esc(ST_NHAP!=null ? ST_NHAP : so!=null ? String(so).replace('.',',') : '')}"><span>tr</span><button type="submit" class="tg-luu">LƯU</button></form>
+    <div class="tg-note tg-stn">${chu}</div><div class="msg tg-msg" id="tgStMsg" role="status"></div></div>`;
+}
+/* "7.232" và "7232" đều là 7232 triệu; dấu phẩy là số lẻ */
+const docTrieu = s => { s = String(s||'').replace(/\s|tr$/gi,''); if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g,''); s = s.replace(',','.'); return /^\d+(\.\d+)?$/.test(s) ? +s : null; };
+async function luuTgST(btn){
+  const bao = t => { const el = document.getElementById('tgStMsg'); if(el) el.textContent = t; }, so = docTrieu($('#tgStSo').value), th = thangNay();
+  if(!STATE.luyKe){ bao('Dữ liệu chưa tải xong, thử lại sau giây lát.'); return; }
+  if(so==null || so<100 || so>100000){ bao('Nhập target theo triệu, từ 100 đến 100.000. VD 7232.'); return; }
+  btn.disabled = true; bao('Đang lưu…');
+  try{
+    const L = STATE.luyKe, p = { tgTay:{thang:th, so, luc:new Date().toISOString()} };
+    if(thangLK()===th){ p.targetThang = so; if(L.duKienThang!=null) p.pctHTTarget = Math.round(L.duKienThang/so*1000)/10; }
+    await luuDoc('meta/luyKeST','luyKe',p);
+    if(p.targetThang) await tinhLai();
+    ST_NHAP = null; const a = document.activeElement; if(a && a.blur) a.blur(); show(); bao('Đã lưu target tháng '+(+th.slice(5))+': '+n1(so)+' tr.');
+  }catch(e){ btn.disabled = false; bao('Không lưu được, chỉ ADMIN được sửa.'); }
+}
 function viewTarget(){
   const L = STATE.luyKe || {};
   const all = nvTatCa();
-  if(!all.length) return `<div class="empty-box">Chưa đọc được nhân viên nào từ ảnh.</div>`;
+  if(!all.length) return khoiTgST() + `<div class="empty-box">Chưa đọc được nhân viên nào từ ảnh.</div>`;
   const hien = all.filter(v=>tgGiaTri(v,'hien')!==false);
-  const dfDT = L.targetMoiNV ? Math.trunc(L.targetMoiNV) : '960';
+  const TN = tgTayCua({ngay:gioVN().ngay}), dfDT = TN ? Math.trunc(TN.nv) : L.targetMoiNV ? Math.trunc(L.targetMoiNV) : '960';
   const luu = STATE.tgLuu && STATE.tgLuu.luuLuc, soSua = tgSoSua();
 
   /* mỗi NV 1 dòng gọn: [tick + tên/mã/DT lũy kế] [Target DT] [Target TĐ] [✕] */
@@ -1334,7 +1361,7 @@ function viewTarget(){
     <button type="button" class="xoa" data-xoa="${esc(v.ma)}" title="Xoá nhân viên">✕</button>
   </div>`; }).join('');
 
-  return `<div class="sect">
+  return khoiTgST() + `<div class="sect">
     <div class="sect-h blue">TARGET NHÂN VIÊN<small>${hien.length}/${all.length} đang hiện</small></div>
     <div class="tg-note">Trống = mặc định <b>${dfDT} tr</b> · <b>110%</b> · tick = hiện ở Lũy Kế ST · TĐ (%) dùng tính target từng môn ở Chi Tiết NV</div>
     <div class="tg-hd"><span>Nhân viên</span><span>DT (tr)</span><span>TĐ (%)</span><span></span></div>
@@ -1390,6 +1417,7 @@ async function luuTg(btn){
   }
 }
 function wireTarget(){
+  const fS = $('#tgStF'); if(fS){ fS.onsubmit = e=>{ e.preventDefault(); luuTgST(fS.querySelector('button')); }; $('#tgStSo').oninput = e=>{ ST_NHAP = e.target.value; }; }
   const bao = (id, txt) => { const el=document.getElementById(id); if(el) el.textContent = txt; };
   const nhap = (ma,f,val) => { (TG_NHAP[ma] = TG_NHAP[ma] || {})[f] = val; veTgSave(); };
 
@@ -1697,6 +1725,18 @@ function timMon(rows, ten){
 /* VỀ SỐ (4.18.0) = lũy kế THẬT ≥ target tháng (không dựa vào target ngày = 0 hay % dự kiến).
    Ảnh ngày (D): cộng thêm số bán các ngày sau "đến hết ngày" của lũy kế: sổ ngày máy chủ (CTNGAY, /api/tuan/ct) + bản Cuối ngày + chính bản D. */
 let CTNGAY = {};
+/* Ngày cuối + tháng của số lũy kế. Ảnh chốt tháng trước up đầu tháng này: "ngày 31/31" mà ngày ảnh là 01 → thuộc tháng trước. */
+function thangAnh(ngayAnh, quyNgay){ const [d,m,y] = ngayAnh.split('/').map(Number), t = quyNgay>d ? new Date(Date.UTC(y,m-2,1)) : new Date(Date.UTC(y,m-1,1)); return t.toISOString().slice(0,7); }
+function thangLK(){
+  const L = STATE.luyKe||{}, m = /^\d{1,2}\/(\d{1,2})/.exec(String(L.denHetNgay||'')), u = /\d{1,2}\/(\d{1,2})\/(\d{4})/.exec(String(L.ngayDL||L.capNhat||''));
+  return m && u ? `${+m[1]>+u[1] ? +u[2]-1 : u[2]}-${m[1].padStart(2,'0')}` : '';
+}
+/* Target ST nhập tay (L.tgTay = {thang, so}): dùng cho số TRONG NGÀY của tháng chưa có ảnh lũy kế; có ảnh tháng đó thì theo ảnh. Máy chủ: tgThang trong line/xem.js */
+const thangNay = () => isoNgay(gioVN().ngay).slice(0,7);
+const soNgayCua = th => new Date(Date.UTC(+th.slice(0,4), +th.slice(5,7), 0)).getUTCDate();
+function tgTayCua(D){ const T = (STATE.luyKe||{}).tgTay, th = isoNgay(D && D.ngay).slice(0,7); return T && T.so>0 && T.thang===th && thangLK()!==th ? {so:T.so, tong:soNgayCua(th), nv:T.so/(nvHien().length||8)} : null; }
+function tgNgayST(D){ const T = tgTayCua(D), L = STATE.luyKe||{}; return T ? T.so/T.tong : L.targetThang!=null ? L.targetThang/thoiGian().tong : null; }
+function tgNgayNV(v, D){ const T = tgTayCua(D), t = T && v.targetDT==null ? T.nv : targetCua(v), n = T ? T.tong : thoiGian().tong; return t && n ? t/n : null; }
 const isoNgay = s => { const k = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(s||'')); return k ? `${k[3]}-${k[2]}-${k[1]}` : ''; };
 function lkThem(ten, D){
   const m = /^(\d{1,2})\/(\d{1,2})/.exec(String((STATE.luyKe||{}).denHetNgay||'')), den = isoNgay(D && D.ngay);
@@ -1901,8 +1941,8 @@ let rtCot = null;
 const cotRT = () => { const a = (Array.isArray(rtCot)?rtCot:[]); const ds = RT_COT.map(c=>c.k).filter(k=>a.includes(k)); return ds.length ? ds : RT_COT_MAC; };
 const rtCotTen = (k,cuoi,ngan) => { const c = RT_COT.find(x=>x.k===k)||{}; if(k==='dt') return ngan ? 'DT' : (cuoi?'DT cả ngày':'DT hiện tại')+' (tr)'; return ngan ? c.ng : c.th; };
 const dkNgay = (ht, qt, cuoi) => cuoi ? ht : (ht!=null && qt && qt.qua>0 ? ht*100/qt.pct : null);
-function rtNvSo(v, dt, qt, cuoi){
-  const tg = thoiGian(), t = v ? targetCua(v) : null, tn = (t && tg.tong) ? t/tg.tong : null, d = dt||0;
+function rtNvSo(v, dt, qt, cuoi, D){
+  const tg = thoiGian(), t = v ? targetCua(v) : null, tn = v ? tgNgayNV(v,D) : null, d = dt||0;
   const dkDT = v ? (v.dtDuKien!=null ? v.dtDuKien : (v.dt!=null ? v.dt*tg.he : null)) : null;
   const ht = tn ? d/tn*100 : null;
   return { dt:d, tg:tn, ht, thieu: tn ? Math.max(0,tn-d) : null, lk: v ? v.dt : null, dkDT, dk: (t && dkDT!=null) ? dkDT/t*100 : null, dkn: dkNgay(ht, qt, cuoi) };
@@ -1953,16 +1993,14 @@ function rptRTP(kind){
   const nvMap = new Map(); nvHien().forEach(v=>nvMap.set(v.ma,v));
   const dsNV = (D.nv||[]).filter(x=>nvMap.has(String(x.ma))).map(x=>({...x, v:nvMap.get(String(x.ma))})).sort((a,b)=>(b.dt||0)-(a.dt||0));
   const tongDT = D.tongDT!=null ? D.tongDT : ((D.nv||[]).reduce((s,x)=>s+(x.dt||0),0));
-  const tgNgayST = L.targetThang!=null ? L.targetThang/tg.tong : null;
-  const tgNgayNV = v => { const t=targetCua(v); return t ? t/tg.tong : null; };
-  const sumTgNV = dsNV.reduce((s,x)=>s+(tgNgayNV(x.v)||0),0);
+  const sumTgNV = dsNV.reduce((s,x)=>s+(tgNgayNV(x.v,D)||0),0);
   const ct = (D.ct||[]).map(c=>{ const s = timMon(st,c.ten); return {...c, ten:s?s.ten:c.ten, loai:c.loai||(s?s.loai:''), sao:s?s.sao:!!c.sao, dkT:s?s.dk:null, tgT:s?s.tg:null, vs:veSo(s,D)}; });
   const nganh = [...(D.nganh||[])].sort((a,b)=>(b.dt||0)-(a.dt||0));
   const tg1 = tenGon(dsNV), nganh0 = nganh.filter(x=>!(x.dt>0)&&!(x.sl>0)), nganh1 = nganh.filter(x=>x.dt>0||x.sl>0);
   const qtN = cuoi ? null : quyGioNgay(D.gio), COT = cotRT();
-  const nvHtml = dsNV.map((x,i)=>{ const o = rtNvSo(x.v, x.dt, qtN, cuoi);
+  const nvHtml = dsNV.map((x,i)=>{ const o = rtNvSo(x.v, x.dt, qtN, cuoi, D);
     return `<tr class="${i%2?'alt':''}"><td class="l idx" style="font-weight:500">${i+1}</td><td class="l">${esc(tg1(x.v))}</td>${COT.map(k=>`<td>${rtCellHtml(k,o)}</td>`).join('')}</tr>`; }).join('');
-  const tgST = sumTgNV||tgNgayST, pST = tgST ? tongDT/tgST*100 : null;
+  const tgST = sumTgNV||tgNgayST(D), pST = tgST ? tongDT/tgST*100 : null;
   const ngHtml = nganh1.map((x,i)=>`<tr class="${i%2?'alt':''}"><td class="l idx">${i+1}</td><td class="l">${esc(x.ten)}</td><td>${RF(x.sl,0)}</td><td>${RF(x.dt,1)}</td><td>${x.tt!=null?RF(x.tt,1)+'%':'–'}</td></tr>`).join('') + (nganh0.length ? `<tr><td class="l ng0" colspan="5">Chưa có số: ${nganh0.map(x=>esc(x.ten)).join(' · ')}</td></tr>` : '');
   const dayTg = c => c.targetNgay>0 ? c.targetNgay : (c.tgT>0 && tg.tong ? c.tgT/tg.tong : null);   // ĐMXwork làm tròn về 0: tính lại target tháng ÷ số ngày
   const tongSo = rtTongSo(dsNV, tongDT, tgST, qtN, cuoi);
@@ -2361,9 +2399,9 @@ function botNvRows(spec){
   if(s==='rt' || s==='cn'){
     const D = bcnDoc(s==='rt'?'realtime':'cuoiNgay'); if(!D) return [];
     const nvMap = new Map(); nvHien().forEach(v=>nvMap.set(String(v.ma),v));
-    return (D.nv||[]).filter(x=>nvMap.has(String(x.ma))).map(x=>{ const v = nvMap.get(String(x.ma)), t = targetCua(v), tn = (t && tg.tong) ? t/tg.tong : null, dt = x.dt||0, dk = dkCua(v);
+    return (D.nv||[]).filter(x=>nvMap.has(String(x.ma))).map(x=>{ const v = nvMap.get(String(x.ma)), t = targetCua(v), tn = tgNgayNV(v,D), dt = x.dt||0, dk = dkCua(v);
       return {ma:String(x.ma), ten:v.ten, dt:r1(dt), tg:r1(tn), pct: tn ? r1(dt/tn*100) : null, thieu: tn ? r1(Math.max(0,tn-dt)) : null,
-        lk:r1(v.dt), dk: (t && dk!=null) ? r1(dk/t*100) : null, dkn: r1(rtNvSo(v, dt, s==='rt'?quyGioNgay(D.gio):null, s==='cn').dkn)}; });
+        lk:r1(v.dt), dk: (t && dk!=null) ? r1(dk/t*100) : null, dkn: r1(rtNvSo(v, dt, s==='rt'?quyGioNgay(D.gio):null, s==='cn', D).dkn)}; });
   }
   if(s.startsWith('ct')){
     const C = STATE.ctnv; if(!C) return [];
@@ -2386,8 +2424,8 @@ function botMons(spec){
 function botTag(spec){
   const s = genBase(spec); if(s!=='rt' && s!=='cn') return [];
   const D = bcnDoc(s==='rt'?'realtime':'cuoiNgay'); if(!D) return [];
-  const tg = thoiGian(), nvMap = new Map(); nvHien().forEach(v=>nvMap.set(String(v.ma),v));
-  return (D.nv||[]).filter(x=>nvMap.has(String(x.ma))).map(x=>{ const v = nvMap.get(String(x.ma)), t = targetCua(v), tn = (t && tg.tong) ? t/tg.tong : null;
+  const nvMap = new Map(); nvHien().forEach(v=>nvMap.set(String(v.ma),v));
+  return (D.nv||[]).filter(x=>nvMap.has(String(x.ma))).map(x=>{ const v = nvMap.get(String(x.ma)), tn = tgNgayNV(v,D);
       return {ma:String(x.ma), name:v.ten, dt:x.dt||0, tg:tn, pct: tn ? (x.dt||0)/tn*100 : null}; })
     .filter(x=>x.tg && x.pct<100).sort((a,b)=>a.pct-b.pct)
     .map(x=>({ma:x.ma, name:x.name, dt:Math.round(x.dt*10)/10, tg:Math.round(x.tg*10)/10, pct:Math.round(x.pct)}));
@@ -2434,8 +2472,7 @@ function botCards(spec){
     const cuoi = s==='cn', st = stRows(), nvMap = new Map(); nvHien().forEach(v=>nvMap.set(String(v.ma),v));
     const dsNV = (D.nv||[]).filter(x=>nvMap.has(String(x.ma))).map(x=>({...x, v:nvMap.get(String(x.ma))})).sort((a,b)=>(b.dt||0)-(a.dt||0));
     const tongDT = D.tongDT!=null ? D.tongDT : (D.nv||[]).reduce((a,x)=>a+(x.dt||0),0);
-    const tgN = v => { const t = targetCua(v); return t ? t/tg.tong : null; };
-    const tgST = dsNV.reduce((a,x)=>a+(tgN(x.v)||0),0) || (L.targetThang!=null ? L.targetThang/tg.tong : null);
+    const tgST = dsNV.reduce((a,x)=>a+(tgNgayNV(x.v,D)||0),0) || tgNgayST(D);
     const pD = tgST ? tongDT/tgST*100 : null;
     const ct = (D.ct||[]).map(c=>{ const m = timMon(st,c.ten); return {...c, ten:m?m.ten:c.ten, dkT:m?m.dk:null, vs:veSo(m,D)}; });
     const nh = c => c.vs || (c.pctHT!=null && c.pctHT>=100) ? 'g' : (c.pctHT!=null && c.pctHT>=80) ? 'y' : 'r';
@@ -2448,9 +2485,9 @@ function botCards(spec){
         dong(cuoi?'DT cả ngày':'DT hiện tại', RF(tongDT,1)+' tr'), dong('Target ngày', RF(tgST,1)+' tr'), dong('% HT ngày', pc0(pD), mauP(pD,80)),
         ...(tgST && tongDT<tgST ? [dong('Còn thiếu', RF(tgST-tongDT,1)+' tr', MAU.r)] : []),
         ...(qt ? [dong('Quỹ giờ còn lại', fmtPhut(qt.con))] : []),
-        ...tomTatNgay(dsNV, tgN, ct, nh, D)]},
+        ...tomTatNgay(dsNV, v=>tgNgayNV(v,D), ct, nh, D)]},
       {id:'nv', title:'👥 DOANH THU NHÂN VIÊN', sub, color:mau, rows:[rtCardHead(cuoi),
-        ...dsNV.slice(0,12).map((x,i)=>rtCardRow(`${i+1}. ${x.v.ten}`, rtNvSo(x.v, x.dt, qt, cuoi)))]},
+        ...dsNV.slice(0,12).map((x,i)=>rtCardRow(`${i+1}. ${x.v.ten}`, rtNvSo(x.v, x.dt, qt, cuoi, D)))]},
       {id:'td', title:'🏆 THI ĐUA TRONG NGÀY · '+ct.length+' MÔN', sub, color:'#0B1B3F', rows:[...theDemMon(ct.filter(c=>nh(c)==='g').length, ct.filter(c=>nh(c)==='y').length, khong.length ? ct.filter(c=>nh(c)==='r').length : 0, 'Gần đạt (80–100%)','Không đạt (< 80%)'),
         ...(khong.length?[{sep:true},{note:'Môn chưa đạt:'}, ...khong.map(c=>dong(ganTen(c.ten), c.pctHT==null?'–':pc0(c.pctHT), MAU.r))]:[])]},
       {id:'nganh', title:'🛒 NGÀNH HÀNG', sub, color:'#0B1B3F', rows:[dauBang('Ngành hàng','DT (tr)','Tỉ trọng'),
@@ -2729,8 +2766,9 @@ async function xuLy(data, up, gnow, buoi){
     for(const k of Object.keys(patch)) if(patch[k]===null) delete patch[k];
     if(num(t.quy_ngay)!=null && num(t.quy_tong)!=null){
       patch.quyThoiGian = { ngay:num(t.quy_ngay), tong:num(t.quy_tong), pct: num(t.quy_pct) ?? Math.round(num(t.quy_ngay)/num(t.quy_tong)*100) };
-      const mm = ngayAnh.slice(3,5);
-      patch.denHetNgay = pad2(num(t.quy_ngay))+'/'+mm;
+      const th = thangAnh(ngayAnh, num(t.quy_ngay)), T = (STATE.luyKe||{}).tgTay;
+      patch.denHetNgay = pad2(num(t.quy_ngay))+'/'+th.slice(5);
+      if(patch.targetThang==null && T && T.thang===th && T.so>0){ patch.targetThang = T.so; if(patch.pctHTTarget==null && patch.duKienThang!=null) patch.pctHTTarget = Math.round(patch.duKienThang/T.so*1000)/10; }   // ảnh không có target: dùng số nhập tay
     }
     await luuDoc('meta/luyKeST','luyKe',patch);
     await tinhLai();

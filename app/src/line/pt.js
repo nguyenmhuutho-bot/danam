@@ -3,6 +3,7 @@
 import { addDays_, isoDow_ } from '../gas/core.js';
 import { maMap } from '../dash.js';
 import { rosterDay, caNow } from '../roster.js';
+import { ngayLK } from '../camket.js';
 import { fold, dm, findDay } from './core.js';
 import { clsP, moodP } from './the.js';
 
@@ -48,6 +49,12 @@ export function hieuSo(s, N, P, now) {
 }
 
 /* ---------- số liệu ---------- */
+/** Target tháng dùng cho số TRONG NGÀY day: {st, nv (mỗi bạn), tong (số ngày của tháng), tay}. Tháng đó chưa có ảnh lũy kế thì lấy target ST nhập tay (L.tgTay, 4.121.0). Giống tgTayCua trong dash.html */
+export function tgThang(L, day) {
+  const T = L.tgTay, th = day.slice(0, 7), n = new Date(Date.UTC(+th.slice(0, 4), +th.slice(5, 7), 0)).getUTCDate();
+  if (T && T.so > 0 && T.thang === th && ngayLK(L).slice(0, 7) !== th) return { st: +T.so, nv: T.so / (+L.soNV || 8), tong: n, tay: true };
+  return { st: L.targetThang ? +L.targetThang : null, nv: L.targetMoiNV != null ? +L.targetMoiNV : null, tong: +(L.quyThoiGian || {}).tong || n, tay: false };
+}
 const docs = async (env, P) => { const o = {}; ((await env.DB.prepare('SELECT path,d FROM dash_doc WHERE del=0 AND (path IN (' + P.map(() => '?').join(',') + ") OR (path>='nhanVien/' AND path<'nhanVien0'))").bind(...P).all()).results || []).forEach(r => { try { o[r.path] = JSON.parse(r.d); } catch (e) {} }); return o; };
 const pic = (X, n) => ({ n, pic: X.pic[n] || '' });
 async function nen(X, them) {
@@ -88,7 +95,7 @@ export const PT = {
     const E = await nen(X), t = X.now.date, S = await ngaySo(X, E, t), thang = o.ky === 'thang', con = E.L.ngayConLai != null ? +E.L.ngayConLai : E.tong - E.ngay, ds = [], ros = thang ? {} : await rosterDay(X.env, t);
     // hôm nay: bạn OFF không tính là thiếu, bạn chưa tới giờ vào ca ghi riêng (giống thẻ doanh số hôm nay)
     const cua = (m, dt) => { const w = ros[E.M[m]], c = w && w.c === 'W' ? caNow(w.ranges, X.now.min) : null; return w && w.c !== 'W' ? dt ? {} : { nghi: 1 } : c && c.in === 0 && /^vào ca/.test(c.t) && X.now.min < Math.min(...w.ranges.map(v => v[0])) ? { chua: c.t } : {}; };
-    const m1 = (dt, lk, tg) => ({ dt, tgN: tg / E.tong, nay: S ? Math.max(0, tg / E.tong - dt) : null, thang: lk == null ? null : tg - lk, moi: lk == null || !(con > 0) ? null : Math.max(0, tg - lk) / con });
+    const G = tgThang(E.L, t), m1 = (dt, lk, tg, n = E.tong) => ({ dt, tgN: tg / n, nay: S ? Math.max(0, tg / n - dt) : null, thang: lk == null ? null : tg - lk, moi: lk == null || !(con > 0) ? null : Math.max(0, tg - lk) / con });
     Object.keys(E.N).forEach(m => { const v = E.N[m], tg = E.tg(m); if (!tg || o.ten && o.ten.indexOf(E.M[m]) < 0) return; ds.push(Object.assign({ n: E.ten(m), app: E.M[m] || '' }, cua(m, S ? S.nv[m] || 0 : 0), m1(S ? S.nv[m] || 0 : 0, v.dt != null ? +v.dt : null, tg))); });
     const den = 'Lũy kế đến hết ' + (E.L.denHetNgay || 'hôm qua') + ', còn ' + con + ' ngày', cu = S ? canh(X, S) : 'Hôm nay chưa có ảnh Realtime.';
     if (!thang && !S) return CHUANAY; const O = (r, dd) => [[r.nay == null ? '–' : r.nay ? r0(r.nay) + ' tr' : 'Đủ', 'Hôm nay còn thiếu', r.nay == null ? 'm' : r.nay ? 'd' : 'x'], [r.thang == null ? '–' : r.thang > 0 ? r0(r.thang) + ' tr' : 'Vượt ' + r0(-r.thang) + ' tr', r.thang > 0 ? 'Tháng còn thiếu' : 'Target tháng', r.thang == null ? 'm' : r.thang > 0 ? 'd' : 'x'], [r.moi == null ? '–' : r.moi ? so1(r.moi) + ' tr' : 'Đã đủ', 'Cần mỗi ngày', r.moi == null ? 'm' : r.moi > r.tgN * 1.2 ? 'd' : r.moi ? 'v' : 'x'], [r0(r.tgN) + ' tr', 'Target mỗi ngày', 'n']];
@@ -97,13 +104,13 @@ export const PT = {
       if (ds.length === 1 && !thang && ds[0].nghi) return { t: ds[0].n + ' hôm nay nghỉ, không tính target ngày. Hỏi "' + ds[0].n + ' cần bán bao nhiêu mỗi ngày" để xem cả tháng.' };
       if (ds.length === 1) { const r = ds[0], v = thang ? r.moi : r.nay; return { the: { t: 'CÒN THIẾU · ' + r.n.toUpperCase(), big: v == null ? '–' : v ? so1(v) + ' tr' + (thang ? '/ngày' : '') : 'Đã đủ', sub: thang ? den : r0(r.dt) + ' / ' + r0(r.tgN) + ' tr hôm nay · ' + gioTxt(X, S), xanh: v === 0, canh: thang ? '' : cu, o: O(r), note: thang ? '' : den + '.' }, ai: r.app ? [r.app] : [], cau: v ? (thang ? 'Mỗi ngày cần bán ' + so1(v) + ' tr để đủ target tháng.' : 'Hôm nay còn thiếu ' + r0(v) + ' tr.') : 'Đủ target rồi, giữ nhịp nhé.', nd: 'số còn thiếu' + (thang ? ' tháng này' : ' hôm nay') }; }
     }
-    const st = E.L.targetThang ? m1(S ? S.st : 0, E.L.dtqdLuyKe, +E.L.targetThang) : null, k = thang ? 'moi' : 'nay', L = ds.filter(x => x[k] && !x.nghi && !x.chua).sort((a, b) => b[k] - a[k]), du = ds.filter(x => x[k] === 0).length, cho = ds.filter(x => x.chua), big = st && !o.ten ? st[k] : null;
+    const st = !thang && G.tay ? m1(S.st, null, G.st, G.tong) : E.L.targetThang ? m1(S ? S.st : 0, E.L.dtqdLuyKe, +E.L.targetThang) : null, k = thang ? 'moi' : 'nay', L = ds.filter(x => x[k] && !x.nghi && !x.chua).sort((a, b) => b[k] - a[k]), du = ds.filter(x => x[k] === 0).length, cho = ds.filter(x => x.chua), big = st && !o.ten ? st[k] : null;
     return { the: { t: 'CÒN THIẾU · ' + (thang ? 'THÁNG NÀY' : 'HÔM NAY'), big: big == null ? L.length + ' bạn' : big ? r0(big) + ' tr' + (thang ? '/ngày' : '') : thang ? 'Đã về đích' : 'Đủ target', sub: thang ? den : (st ? r0(S.st) + ' / ' + r0(st.tgN) + ' tr · ' : '') + gioTxt(X, S), xanh: big === 0, canh: thang ? '' : cu, o: st && !o.ten ? O(st) : null, note: [L.length && du ? du + ' bạn đã đủ target.' : '', cho.length ? 'Chưa vào ca: ' + cho.map(x => x.n).join(', ') + '.' : ''].filter(Boolean).join(' '),
       rows: L.map(x => Object.assign(pic(X, x.app || x.n), { v: thang ? so1(x.moi) + ' tr/ngày' : 'thiếu ' + r0(x.nay), c: thang ? x.moi > x.tgN * 1.2 ? 'd' : 'v' : clsP(pc(x.dt, x.tgN)), s: thang ? 'thiếu ' + r0(x.thang) + ' tr' : r0(x.dt) + '/' + r0(x.tgN) + ' tr' })), trong: 'Tất cả đã đủ target.' },
       ai: L.map(x => x.app).filter(Boolean), cau: thang ? 'Số cần bán mỗi ngày để đủ target tháng ở thẻ trên.' : 'Số còn thiếu hôm nay ở thẻ trên, cố lên nhé.', nd: 'số còn thiếu' + (thang ? ' tháng này' : ' hôm nay'), loi: Object.fromEntries(L.filter(x => x.app).map(x => [x.app, thang ? 'cần ' + so1(x.moi) + ' tr/ngày' : 'thiếu ' + r0(x.nay) + ' tr'])) };
   },
   async toinay(X) {
-    const E = await nen(X), S = await ngaySo(X, E, X.now.date); if (!S) return CHUANAY; const tg = E.L.targetThang ? E.L.targetThang / E.tong : null, qua = S.xong ? DONG - MO : Math.min(DONG - MO, Math.max(0, (phut(S.gio) || 0) - MO)), con = DONG - MO - qua;
+    const E = await nen(X), S = await ngaySo(X, E, X.now.date); if (!S) return CHUANAY; const G = tgThang(E.L, X.now.date), tg = G.st ? G.st / G.tong : null, qua = S.xong ? DONG - MO : Math.min(DONG - MO, Math.max(0, (phut(S.gio) || 0) - MO)), con = DONG - MO - qua;
     if (qua < 60) return { t: 'Ảnh Realtime lúc ' + (S.gio || '?') + ' còn sớm quá, chưa ước được. Sau 08:30 up ảnh mới rồi hỏi lại.' };
     const dk = S.st / qua * (DONG - MO), p = pc(dk, tg), thieu = tg ? Math.max(0, tg - S.st) : 0;
     return { the: { t: 'DỰ KIẾN TỐI NAY', big: r0(dk) + ' tr', sub: (S.xong ? 'Đã chốt cuối ngày' : 'Theo tốc độ bán đến ' + S.gio) + (p == null ? '' : '\nĐạt ' + p + '% target ngày'), mood: moodP(p), canh: canh(X, S), o: [[r0(S.st) + ' tr', S.xong ? 'Đã bán' : 'Đã bán lúc ' + S.gio, 'n'], [tg ? r0(tg) + ' tr' : '–', 'Target ngày', 'n'], [thieu ? r0(thieu) + ' tr' : 'Đủ', 'Còn thiếu', thieu ? 'd' : 'x'], [thieu && con ? so1(thieu / (con / 60)) + ' tr' : '–', 'Cần mỗi giờ tới 22h', thieu && con ? 'v' : 'm']], note: S.xong ? '' : 'Ước chia đều theo giờ mở cửa 7h30–22h. Tối thường đông hơn nên số thật có thể khác.' }, ai: [] };

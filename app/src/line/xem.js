@@ -10,7 +10,7 @@ import { dm, short, period, dueTxt, mondayOf, norm } from './core.js';
 import { vpLive } from './vp.js';
 import { clsP } from './the.js';
 import { tr, f1 } from './so.js';
-import { PT, cuGio } from './pt.js';
+import { PT, cuGio, tgThang } from './pt.js';
 
 const r0 = v => Math.round(+v || 0).toLocaleString('de-DE'), all = async (env, sql, ...a) => (await env.DB.prepare(sql).bind(...a).all()).results || [];
 /** % chưa đủ thì không ghi 100% */
@@ -40,7 +40,7 @@ export async function soNV(X, d) {
     if (!ds.length) return { none: 'Tháng này chưa có số nhân viên trong Số liệu.' };
     return { thang: 1, t: 'THÁNG NÀY', gio: 'Dự kiến tháng, số đến hết ' + (L.denHetNgay || 'hôm qua'), st: { dt: L.dtqdLuyKe, tg: L.targetThang, p: L.pctHTTarget != null ? Math.floor(+L.pctHTTarget) : pc(L.duKienThang, L.targetThang) }, ds };
   }
-  const day = d === 'qua' ? addDays_(now.date, -1) : d === 'nay' ? now.date : d, nay = day === now.date; let nv = null, gio = '', st = null;
+  const day = d === 'qua' ? addDays_(now.date, -1) : d === 'nay' ? now.date : d, nay = day === now.date, G = tgThang(L, day), tgD = v => (v && v.targetDT != null ? +v.targetDT : G.nv); let nv = null, gio = '', st = null;
   const C = B.cuoiNgay, R = B.realtime, A = C && dmy(C.ngay) === day ? C : nay && R && dmy(R.ngay) === day ? R : null;
   if (A) { nv = Object.fromEntries((A.nv || []).map(x => [String(x.ma), x])); st = A.tongDT; gio = A === C ? 'Số cuối ngày' : 'Số lúc ' + (A.gio || '?'); }
   else if (!nay) { const W = await X.H.kvGet(env, 'wk:' + day); if (W && W.nv && Object.keys(W.nv).length) { nv = W.nv; st = W.st; gio = 'Số cuối ngày'; } }
@@ -49,11 +49,11 @@ export async function soNV(X, d) {
   new Set(Object.keys(nv).concat(Object.keys(N))).forEach(m => {
     if (N[m] === undefined && Object.keys(N).length) return;   // chỉ nhân viên đang hiện trong Số liệu, không có quản lý, trưởng ca
     const x = nv[m], n = ten(m, x || N[m]), r = ros[M[m]], dt = +((x || {}).dt) || 0, lam = r && r.c === 'W'; if (!dt && !lam) return;
-    const tg = tgM(N[m]), c = nay && r ? caNow(r.ranges, now.min) : null, chua = nay && c && c.in === 0 && /^vào ca/.test(c.t) && now.min < Math.min(...r.ranges.map(v => v[0]));   // chưa tới ca đầu tiên, kể cả đã có đơn (ca gãy nghỉ giữa giờ thì không tính)
+    const tg = tgD(N[m]), tong = G.tong, c = nay && r ? caNow(r.ranges, now.min) : null, chua = nay && c && c.in === 0 && /^vào ca/.test(c.t) && now.min < Math.min(...r.ranges.map(v => v[0]));   // chưa tới ca đầu tiên, kể cả đã có đơn (ca gãy nghỉ giữa giờ thì không tính)
     const dkp = lam && !chua ? dkNgay(dt, tg == null ? 0 : tg / tong, r.ranges, toMin_(A && A.gio || '') || 0, !nay || A === C) : null;
     ds.push({ n, ma: m, app: M[m] || '', dt, tg: tg == null ? null : tg / tong, p: tg == null ? null : pc(dt, tg / tong), chua: chua ? c.t : '', off: !lam && !!r, dkp, am: !!(r && r.am), pm: !!(r && r.pm) });
   });
-  const tgST = L.targetThang ? L.targetThang / tong : null;
+  const tgST = G.st ? G.st / G.tong : null;
   return { t: nay ? 'HÔM NAY' : d === 'qua' ? 'HÔM QUA ' + dm(day) : 'NGÀY ' + dm(day), gio, st: { dt: st, tg: tgST, p: pc(st, tgST) }, ds, day, uoc: nay && A !== C, cu: A && A !== C ? cuGio(A.gio, now) : '' };
 }
 const hut = x => x.tg == null ? '' : (x.dk != null ? x.dk : x.dt) >= x.tg ? 'vượt ' + r0((x.dk != null ? x.dk : x.dt) - x.tg) + ' tr' : 'thiếu ' + r0(x.tg - (x.dk != null ? x.dk : x.dt)) + ' tr';
