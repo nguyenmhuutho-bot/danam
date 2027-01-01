@@ -231,7 +231,7 @@ html[data-theme=dark] .a3-empty .ic{color:#48484A}
 /* danh sách người */
 .pl{display:flex;flex-direction:column;gap:8px}
 .pr{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 12px;border-radius:18px;background:var(--a-card);box-shadow:var(--a-sh);color:var(--a-ink);text-align:left;width:100%;opacity:0;animation:a3-in .45s var(--a-spring) forwards;animation-delay:calc(var(--i,0) * 30ms)}
-.pr .av{width:44px;height:44px;border-radius:50%;flex:none;background:var(--a-bsoft) center/cover no-repeat;display:grid;place-items:center;color:var(--a-blue);font-weight:800;font-size:16px}
+.pr .av,.bn-r .av{width:44px;height:44px;border-radius:50%;flex:none;background:var(--a-bsoft) center/cover no-repeat;display:grid;place-items:center;color:var(--a-blue);font-weight:800;font-size:16px}
 .pr .nm{flex:1;min-width:0}
 .pr .nm b{display:block;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pr .nm small{display:block;font-size:12.5px;color:var(--a-mut);margin-top:1px}
@@ -1164,16 +1164,25 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   const ovN = (a, b) => a + '/' + b;
   /** Việc đang chờ ADMIN: chỉ hiện mục có số; hết thì 1 dòng "đã xử lý hết" */
   function ovTodo() {
-    const d = OV.d || {}, st = S.state, out = [];
-    const nghi = st ? st.staff.filter(n => (st.records[n] || {}).nghi && !(st.records[n].nghi || {}).lich) : [];
+    const d = OV.d || {}, out = [];
     if (d.don && !window.B4) out.push(T('cvql', 'Đơn giao chưa gán NV', 'send', 'orange', { v: d.don }));
     if (d.pw) out.push(T('ov_pw', 'Yêu cầu đặt lại mật khẩu', 'key', 'amber', { v: d.pw }));
     if (d.kn) out.push(T('vp', 'Khiếu nại vi phạm chờ duyệt', 'alert', 'red', { v: d.kn }));
     if (d.hreq) out.push(T('lichcf', 'PG xin đổi giờ ca', 'clock', 'violet', { v: d.hreq }));
-    if (nghi.length) out.push(T('ov_nghi', 'Báo nghỉ đột xuất hôm nay', 'user', 'orange', { v: nghi.length, sub: nghi.join(', ') }));
     if (d.gy) out.push(T('ov_gy', 'Góp ý mới', 'msg', 'indigo', { v: d.gy }));
     if (!out.length) out.push(T('ov_ok', OV.d ? 'Không có việc nào cần xử lý' : 'Đang tải…', 'check', 'green', { calm: 1 }));
     return out;
+  }
+  /** 4.124: báo nghỉ đột xuất không cần duyệt nên nằm ở thẻ "Để biết" (b4.js), không tính vào việc cần xử lý. Bấm Đã xem thì ẩn trên máy đó; ai báo thêm (hoặc báo lại) thì hiện lại */
+  const bnL = () => { const st = S.state; return st ? st.staff.map(n => Object.assign({ n }, (st.records[n] || {}).nghi)).filter(x => x.time && !x.lich).map(x => Object.assign(x, { k: st.date + '|' + x.n + '|' + x.time })) : []; };
+  const bnMoi = () => { const da = (LS.get('bnXem') || '').split('\n'); return bnL().filter(x => da.indexOf(x.k) < 0); };
+  function bnSheet() {
+    const L = bnL(), s = sheet({ title: 'Báo nghỉ hôm nay', html: '<div class="sk" style="height:90px"></div>' });
+    loadAv().then(() => {
+      s.body.innerHTML = L.length ? L.map(x => '<div class="a3c a3-row bn-r" style="align-items:flex-start;margin-bottom:10px">' + avHtml(x.n) + '<div class="f1"><b>' + esc(x.n) + '</b><div class="a3-mu">Báo lúc ' + esc(x.time) + '</div><div style="margin-top:6px;line-height:1.45;overflow-wrap:anywhere">' + esc(x.why ? 'Lý do: ' + x.why : 'Không ghi lý do') + '</div></div></div>').join('') +
+        '<p class="a3-mu" style="margin:4px 4px 14px">Các bạn này đã được miễn việc hôm nay, không cần duyệt.</p><button type="button" class="a3-btn" id="bnOk">Đã xem</button>' : '<div class="a3-empty">Hôm nay không có ai báo nghỉ đột xuất.</div>';
+      const b = s.body.querySelector('#bnOk'); if (b) b.onclick = () => { LS.set('bnXem', L.map(x => x.k).join('\n')); s.close(); renderCv(); };
+    });
   }
   /** 4.12: số người trễ hạn của các việc (cls late) */
   function teamLate(keys) { const p = {}; keys.forEach(k => teamTask(k).list.forEach(x => { if (x.s.cls === 'late') p[x.n] = 1; })); return Object.keys(p).length; }
@@ -1569,6 +1578,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     if (k === 'cvqlcf') return cvqlCfgSheet();
     if (k === 'ov_pw') return pwqSheet();
     if (k === 'ov_nghi') return sumSheet();
+    if (k === 'ov_bn') return bnSheet();
     if (k === 'ov_gy') return gopy();
     if (k === 'cfg') return groupSheet('Cài đặt & quản trị', [
       T('qnv', 'Nhân viên & mật khẩu', 'users', 'sky', { badge: PWQ.n || '', go: () => tileGo('qnv') }),
@@ -2806,7 +2816,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     b.hidden = lvl() >= 2;
   }
   /** 4.55: nút ? đầu trang = hướng dẫn chỉ từng bước ngay trên màn hình (hd.js, chỉ tải khi bấm). Sửa hd.js / hd-bai.js / hd-mau.json thì tăng HD_V. */
-  const HD_V = '4.122.0';
+  const HD_V = '4.124.0';
   function navHd() {
     const th = $('thB'); if (!th || $('hdTop')) return;
     const b = document.createElement('button'); b.type = 'button'; b.id = 'hdTop'; b.className = 'th-b'; b.dataset.a3 = 'hd'; b.setAttribute('aria-label', 'Hướng dẫn sử dụng'); b.setAttribute('aria-haspopup', 'dialog');
@@ -3051,7 +3061,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   /* ---------------- API cho index.html ---------------- */
   window.APP3 = { ngay: t => innerWidth < 1024 ? ngGon(t || '') : t,
     screen, sheet, anhCopy, lamMoi, ov: () => ovLoad().then(() => { if (S.main === 'mn') drawMn(); }), gopy, ting, mod: modOpen, qtSheet, sysSet, share: () => shareSheet(),
-    J, ic, T, rowHtml, tileGo, lvl, fns: fnList, hit: mnHit, hash: openHash, my: k => myTask(k), pcm: () => pcmTasks(), inbox: () => IN.items, openNt: x => islOpen(x), renderCv: () => renderCv(), giao: giaoSheet, team: teamTask, tname: k => TNAME[k], staff: () => (hasS() && S.state && S.state.staff) || [], leads: () => tileGo('kh'), ovTodo: () => ovTodo().filter(t => t.k !== 'ov_ok'), ovRow: t => ovRow(t),
+    J, ic, T, rowHtml, tileGo, lvl, fns: fnList, hit: mnHit, hash: openHash, my: k => myTask(k), pcm: () => pcmTasks(), inbox: () => IN.items, openNt: x => islOpen(x), renderCv: () => renderCv(), giao: giaoSheet, team: teamTask, tname: k => TNAME[k], staff: () => (hasS() && S.state && S.state.staff) || [], leads: () => tileGo('kh'), ovTodo: () => ovTodo().filter(t => t.k !== 'ov_ok'), baoNghi: bnMoi, ovRow: t => ovRow(t),
     dayStat() { const st = hasS() && S.state; if (!st) return null; let d = 0, n = 0; TK.forEach(k => { const x = teamTask(k); d += x.done; n += x.need; }); const late = {}; (st.alerts.late || []).forEach(l => l.names.forEach(x => { late[x.name] = 1; })); return { d, n, late: Object.keys(late).length, staff: st.staff.length }; }, viewer: (t, s2, ids, i) => viewer(t, s2, ids, i || 0), setMain: t => window.setTab && setTab(t),
     main(tab) {
       if (tab === 'cv') renderCv();

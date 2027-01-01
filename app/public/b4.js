@@ -112,6 +112,11 @@
     if (dem && Date.now() < st) return 'Khách nhắn từ tối qua, chưa tới giờ mở cửa';
     return 'Lâu nhất ' + dur((Date.now() - st) / 60000) + (dem ? ' (từ giờ mở cửa, khách nhắn từ hôm qua)' : '');
   }
+  /** 4.124: thẻ "Để biết" dưới thẻ Cần xử lý ngay: báo nghỉ đột xuất, không cần duyệt, không tính vào số việc */
+  function bietHtml() {
+    const L = A().baoNghi ? A().baoNghi() : []; if (!L.length) return '';
+    return '<div class="b4x sum"><div class="b4xs" style="padding-top:12px">Để biết</div>' + xRow({ i: 'user', c: '#475569', bg: 'var(--a-bsoft)', t: L.length + ' bạn báo nghỉ hôm nay', sub: L.map(x => x.n).join(', '), attr: 'data-a3t="ov_bn"' }, 0) + '<div class="pad"></div></div>';
+  }
   function xlHtml(d) {
     const sai = d.sai || [], sum = late22(), rows = [];
     let i = 0;
@@ -194,8 +199,8 @@
     if (Date.now() - B.t > 120000) { B.t = Date.now(); load(); }
     if (pos === 'top') {   // dòng chỉ lướt vào khi nội dung đổi (không chớp mỗi lần làm mới)
       if (lvl() < 2) return '';
-      const h = xlHtml(d), same = h === B.lx; B.lx = h;
-      return same ? h.replace(/^<div class="b4x/, '<div class="b4x b4same') : h;
+      const h = xlHtml(d) + bietHtml(), same = h === B.lx; B.lx = h;
+      return same ? h.replace(/<div class="b4x(?=[ "])/g, '<div class="b4x b4same') : h;
     }
     if (pos === 'mid') {
       let h = (isQL() && d.dkq ? dkRow(d.dkq) : '') + (d.ev && window.EV ? EV.row(d.ev) : '') + (d.kh && window.KHT ? KHT.row(d.kh) : '') + (d.ck && window.CKT ? CKT.row(d.ck) : '') + (d.kk && window.KK ? KK.row(d.kk) : '') + (isQL() && d.tg && window.TGI ? TGI.row(d.tg) : '') + (isQL() && d.lv && window.LVS ? LVS.row(d.lv) : '') + (d.qst && window.QST && !isQL() ? QST.row(d.qst) : '') + (d.cn && window.CNO ? CNO.row(d.cn) : '') + (d.snv && window.SNV ? SNV.row(d.snv) : '') + (d.bg && window.BGO ? BGO.row(d.bg) : '') + (d.pbh && window.PBH ? PBH.row(d.pbh) : '');

@@ -264,7 +264,7 @@
     { o: '#tbTop', t: 'Chuông thông báo', d: 'Tin khẩn, việc cần làm và báo cáo gửi về đây.' },
     { o: '#hdTop', t: 'Hướng dẫn', d: 'Bấm dấu ? để xem cách làm từng việc. Quản lý xem được cả bản của Nhân viên và PG.' }), { mo: 0 });
   T('qhn', 'Đọc trang Hôm nay', 'Việc sai, tiến độ, việc chờ duyệt', q2, ql, 'home', 'red', B(
-    { o: '#tab-cv .b4x', t: 'Cần xử lý ngay', d: 'Khách chờ, việc sai và việc chờ duyệt gom ở đây. Bấm từng dòng là mở đúng chỗ xử lý.' },
+    { o: '#tab-cv .b4x', t: 'Cần xử lý ngay', d: 'Khách chờ, việc sai và việc chờ duyệt gom ở đây, bấm dòng nào mở đúng chỗ xử lý. Ai báo nghỉ đột xuất thì nằm ở thẻ Để biết ngay dưới.' },
     { o: '#tab-cv .hx', t: 'Cả nhóm hôm nay', d: 'Đã xong bao nhiêu lượt việc. Bấm từng ô số để xem danh sách người. Số đỏ là đang có vấn đề.' },
     { o: '#tab-cv .hx-s@@Trễ việc', t: 'Trễ việc', d: 'Đếm số người đang trễ. Bấm vào để nhắc.' },
     { o: ['#tab-cv .dc.og^', '#tab-cv .dc.og'], t: 'Theo dõi hôm nay', d: 'Xanh là đạt, đỏ là chưa đạt. Bấm vào xem ai chưa làm.' }), { di: 'tab:cv', mt: 'trang Hôm nay' });
