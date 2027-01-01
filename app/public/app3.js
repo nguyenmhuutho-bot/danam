@@ -1173,7 +1173,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     if (!out.length) out.push(T('ov_ok', OV.d ? 'Không có việc nào cần xử lý' : 'Đang tải…', 'check', 'green', { calm: 1 }));
     return out;
   }
-  /** 4.124: báo nghỉ đột xuất không cần duyệt nên nằm ở thẻ "Để biết" (b4.js), không tính vào việc cần xử lý. Bấm Đã xem thì ẩn trên máy đó; ai báo thêm (hoặc báo lại) thì hiện lại */
+  /** 4.125: báo nghỉ đột xuất không cần duyệt nên nằm ở thẻ "Để biết" (b4.js), không tính vào việc cần xử lý. Bấm Đã xem thì ẩn trên máy đó; ai báo thêm (hoặc báo lại) thì hiện lại */
   const bnL = () => { const st = S.state; return st ? st.staff.map(n => Object.assign({ n }, (st.records[n] || {}).nghi)).filter(x => x.time && !x.lich).map(x => Object.assign(x, { k: st.date + '|' + x.n + '|' + x.time })) : []; };
   const bnMoi = () => { const da = (LS.get('bnXem') || '').split('\n'); return bnL().filter(x => da.indexOf(x.k) < 0); };
   function bnSheet() {
@@ -2837,7 +2837,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     b.hidden = lvl() >= 2;
   }
   /** 4.55: nút ? đầu trang = hướng dẫn chỉ từng bước ngay trên màn hình (hd.js, chỉ tải khi bấm). Sửa hd.js / hd-bai.js / hd-mau.json thì tăng HD_V. */
-  const HD_V = '4.124.0';
+  const HD_V = '4.125.0';
   function navHd() {
     const th = $('thB'); if (!th || $('hdTop')) return;
     const b = document.createElement('button'); b.type = 'button'; b.id = 'hdTop'; b.className = 'th-b'; b.dataset.a3 = 'hd'; b.setAttribute('aria-label', 'Hướng dẫn sử dụng'); b.setAttribute('aria-haspopup', 'dialog');

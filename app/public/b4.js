@@ -112,7 +112,7 @@
     if (dem && Date.now() < st) return 'Khách nhắn từ tối qua, chưa tới giờ mở cửa';
     return 'Lâu nhất ' + dur((Date.now() - st) / 60000) + (dem ? ' (từ giờ mở cửa, khách nhắn từ hôm qua)' : '');
   }
-  /** 4.124: thẻ "Để biết" dưới thẻ Cần xử lý ngay: báo nghỉ đột xuất, không cần duyệt, không tính vào số việc */
+  /** 4.125: thẻ "Để biết" dưới thẻ Cần xử lý ngay: báo nghỉ đột xuất, không cần duyệt, không tính vào số việc */
   function bietHtml() {
     const L = A().baoNghi ? A().baoNghi() : []; if (!L.length) return '';
     return '<div class="b4x sum"><div class="b4xs" style="padding-top:12px">Để biết</div>' + xRow({ i: 'user', c: '#475569', bg: 'var(--a-bsoft)', t: L.length + ' bạn báo nghỉ hôm nay', sub: L.map(x => x.n).join(', '), attr: 'data-a3t="ov_bn"' }, 0) + '<div class="pad"></div></div>';
