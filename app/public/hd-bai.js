@@ -241,7 +241,7 @@
   T('ld_giao', 'Giao việc cho nhân viên', 'Có hạn chót, có thể yêu cầu ảnh', gl, ['ld'], 'send', 'indigo', B(
     { o: '#tab-cv ' + mc('gv'), t: 'Mở Giao việc', d: 'Nằm trong nhóm Leader ở trang Hôm nay.', b: 1 },
     { o: ['#gvT', 'label[for=gvT]'], t: 'Việc cần làm', d: 'Ghi ngắn, rõ 1 việc.', f: H => H.dien('#gvT', 'Dọn kệ tivi khu A') },
-    { o: ['[data-to=all]', '[data-to=now]', '[data-to=nv]', '[data-to=pick]'], t: 'Giao cho ai', d: 'Tất cả, người đang trong ca, từng ca, hoặc chọn từng người.' },
+    { o: ['[data-to=all]', '[data-to=now]', '[data-to=nv]', '[data-to=pick]'], t: 'Giao cho ai', d: 'Tất cả, người đang trong ca, từng ca, hoặc chọn từng người. Việc của ngày khác thì đổi Ngày làm ở trên.' },
     { o: '#gvD', t: 'Hạn chót', d: 'Quá giờ này mà chưa xong thì app báo bạn.' },
     { o: '#gvNeed', t: 'Bắt buộc ảnh', d: 'Bật lên nếu cần xem kết quả bằng ảnh.' },
     { o: '#gvGo', t: 'Giao việc', d: 'Bấm là người nhận có thông báo ngay.' }), { di: 'gv', mt: 'Giao việc' });
@@ -275,7 +275,7 @@
     { o: '.tb4 [data-a3=gtb]', t: 'Bấm Giao việc', d: 'Bấm nút này để bắt đầu.', b: 1 },
     { o: '.sh.on [data-a3g=gv]', t: 'Chọn Giao việc', d: 'Dùng khi cần nhân viên báo đã làm xong.', b: 1 },
     { o: ['#gvT', 'label[for=gvT]'], t: 'Việc cần làm', d: 'Ghi ngắn, rõ 1 việc.', f: H => H.dien('#gvT', 'Dọn kệ tivi khu A') },
-    { o: ['[data-to=all]', '[data-to=now]', '[data-to=nv]', '[data-to=pick]'], t: 'Giao cho ai', d: 'Tất cả, người đang trong ca, từng ca, hoặc chọn từng người.' },
+    { o: ['[data-to=all]', '[data-to=now]', '[data-to=nv]', '[data-to=pick]'], t: 'Giao cho ai', d: 'Tất cả, người đang trong ca, từng ca, hoặc chọn từng người. Việc của ngày khác thì đổi Ngày làm ở trên.' },
     { o: '#gvD', t: 'Hạn chót', d: 'Quá giờ này mà chưa xong thì app báo lại cho bạn.' },
     { o: '#gvNeed', t: 'Bắt buộc ảnh', d: 'Bật lên nếu cần xem kết quả bằng ảnh.' },
     { o: '#gvGo', t: 'Giao việc', d: 'Bấm là người nhận có thông báo ngay.' }), { di: 'gv', mt: 'Giao việc' });

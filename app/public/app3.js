@@ -2308,14 +2308,15 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   const G = { to: 'all', pick: [], need: false, urgent: false, img: '', at: '' };
   function giaoSheet(ten) {
     ten = typeof ten === 'string' ? ten : '';   // giao thẳng cho 1 người (từ Hồ sơ nhân viên)
-    G.to = ten ? 'pick' : 'all'; G.pick = []; G.need = false; G.img = '';
+    G.to = ten ? 'pick' : 'all'; G.day = ''; G.pick = []; G.need = false; G.img = '';
     const staff = (S.state && S.state.staff) || [];
     const s = sheet({
       title: 'Giao việc nhanh', html:
         '<div class="a3c"><label class="a3-lb" for="gvT">Việc cần làm</label><input class="a3-in" id="gvT" maxlength="200" placeholder="VD: Dọn kệ tivi khu A">' +
         '<label class="a3-lb" for="gvB">Ghi chú</label><textarea class="a3-ta" id="gvB" maxlength="2000" placeholder="Chi tiết (không bắt buộc)"></textarea>' +
-        '<label class="a3-lb">Giao cho</label><div class="a3-chips" id="gvTo">' + [['all', 'Tất cả'], ['now', 'Đang trong ca'], ['sang', 'Ca sáng'], ['toi', 'Ca tối'], ['nv', 'Nhóm NV'], ['pg', 'Nhóm PG'], ['pick', 'Chọn người']].map((x, i) => '<button class="a3-chip' + (i ? '' : ' on') + '" data-to="' + x[0] + '" data-l="' + x[1] + '">' + x[1] + '</button>').join('') + '</div>' +
-        '<div class="a3-chips" id="gvCa" style="margin-top:6px"><span class="a3-mu" style="align-self:center">Theo ca hôm nay:</span>' + [1, 2, 3, 4, 5, 6].map(c => '<button class="a3-chip" data-to="ca' + c + '" data-l="Ca ' + c + '">Ca ' + c + '</button>').join('') + '</div>' +
+        '<label class="a3-lb">Ngày làm</label><div class="a3-chips" id="gvNgay"><button class="a3-chip on" data-d="0">Hôm nay</button><button class="a3-chip" data-d="1">Ngày mai</button><label class="a3-chip" style="position:relative;overflow:hidden;display:inline-flex;align-items:center"><span id="gvNgayT">Chọn ngày</span><input type="date" id="gvNgayI" aria-label="Chọn ngày" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px"></label></div><div class="a3-mu" id="gvLuc" style="margin-top:6px" hidden></div>' +
+        '<label class="a3-lb">Giao cho</label><div class="a3-chips" id="gvTo">' + [['all', 'Tất cả'], ['now', 'Đang trong ca'], ['lam', 'Có ca'], ['sang', 'Ca sáng'], ['toi', 'Ca tối'], ['nv', 'Nhóm NV'], ['pg', 'Nhóm PG'], ['pick', 'Chọn người']].map((x, i) => '<button class="a3-chip' + (i ? '' : ' on') + '" data-to="' + x[0] + '" data-l="' + x[1] + '">' + x[1] + '</button>').join('') + '</div>' +
+        '<div class="a3-chips" id="gvCa" style="margin-top:6px"><span class="a3-mu" style="align-self:center">Theo ca <span id="gvCaT">hôm nay</span>:</span>' + [1, 2, 3, 4, 5, 6].map(c => '<button class="a3-chip" data-to="ca' + c + '" data-l="Ca ' + c + '">Ca ' + c + '</button>').join('') + '</div>' +
         '<div class="a3-mu" id="gvWho" style="margin-top:6px"></div>' +
         '<div class="a3-chips" id="gvPick" style="margin-top:8px" hidden>' + staff.map(n => '<button class="a3-chip" data-n="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div>' +
         '<label class="a3-lb" for="gvD">Hạn chót (giờ)</label><input class="a3-in" type="time" id="gvD">' +
@@ -2324,18 +2325,38 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     });
     const b = s.body;
     let NG = null;
-    const who = () => { const g = NG && NG.groups[G.to]; b.querySelector('#gvWho').textContent = G.to === 'pick' || !g ? '' : g.length ? g.length + ' người: ' + g.join(', ') : 'Không có ai trong nhóm này lúc này.'; };
+    const who = () => { const g = NG && NG.groups[G.to]; b.querySelector('#gvWho').textContent = G.to === 'pick' || !g ? '' : g.length ? g.length + ' người: ' + g.join(', ') : theoCa() && !NG.hasLich ? 'Chưa có lịch làm ' + tenNgay() + ', chưa biết ai có ca.' : 'Không có ai trong nhóm này.'; };
+    const theoCa = () => /^(lam|sang|toi|ca\d)$/.test(G.to), nay = () => vnDate(), mai = () => vnDate(Date.now() + 864e5);
+    const tenNgay = () => !G.day ? 'hôm nay' : G.day === mai() ? 'ngày mai' : ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][new Date(G.day + 'T00:00Z').getUTCDay()] + ' ' + G.day.slice(8) + '/' + G.day.slice(5, 7);
     if (ten) { b.querySelectorAll('#gvTo .a3-chip').forEach(x => x.classList.toggle('on', x.dataset.to === 'pick')); b.querySelector('#gvPick').hidden = false; b.querySelectorAll('#gvPick [data-n]').forEach(x => x.classList.toggle('on', x.dataset.n === ten)); }
-    J('/api/ngroups').then(r => { NG = r; b.querySelectorAll('#gvTo [data-to], #gvCa [data-to]').forEach(c => { const g = r.groups[c.dataset.to]; if (g) c.textContent = c.dataset.l + ' · ' + g.length; }); who(); }).catch(() => {});
-    const pick = e => { const c = e.target.closest('[data-to]'); if (!c) return; G.to = c.dataset.to; b.querySelectorAll('#gvTo .a3-chip, #gvCa .a3-chip').forEach(x => x.classList.toggle('on', x === c)); b.querySelector('#gvPick').hidden = G.to !== 'pick'; who(); };
+    const tai = () => { const d = G.day; J('/api/ngroups' + (d ? '?d=' + d : '')).then(r => { if (d !== G.day) return; NG = r; b.querySelectorAll('#gvTo [data-to], #gvCa [data-to]').forEach(c => { const g = r.groups[c.dataset.to]; if (g) c.textContent = c.dataset.l + ' · ' + g.length; }); who(); }).catch(() => {}); };
+    tai();
+    const chon = to => { G.to = to; b.querySelectorAll('#gvTo .a3-chip, #gvCa .a3-chip').forEach(x => x.classList.toggle('on', x.dataset.to === to)); b.querySelector('#gvPick').hidden = to !== 'pick'; who(); };
+    const pick = e => { const c = e.target.closest('[data-to]'); if (c) chon(c.dataset.to); };
+    // Hạn chót chỉ có giờ, tính theo ngày tin tới máy → việc ngày khác phải hẹn 07:00 đúng ngày đó mới gửi, gửi ngay là thành trễ hạn
+    const ngay = d => {
+      G.day = d === nay() ? '' : d; const k = !G.day ? '0' : G.day === mai() ? '1' : '';
+      b.querySelectorAll('#gvNgay .a3-chip').forEach(c => c.classList.toggle('on', (c.dataset.d || '') === k));
+      b.querySelector('#gvNgayT').textContent = k ? 'Chọn ngày' : tenNgay(); b.querySelector('#gvCaT').textContent = tenNgay();
+      b.querySelector('#gvTo [data-to=now]').hidden = !!G.day;
+      const l = b.querySelector('#gvLuc'); l.hidden = !G.day; l.textContent = 'Việc tự tới máy nhân viên lúc 07:00 ' + tenNgay() + '. Muốn huỷ: Tạo thông báo, mục Tin đã hẹn giờ.';
+      NG = null; chon(G.day && (G.to === 'all' || G.to === 'now') ? 'lam' : G.to); tai();
+    };
+    b.querySelector('#gvNgay').onclick = e => { const c = e.target.closest('[data-d]'); if (c) ngay(c.dataset.d === '1' ? mai() : nay()); };
+    b.querySelector('#gvNgayI').onclick = e => { e.target.min = nay(); try { e.target.showPicker(); } catch (x) {} };
+    b.querySelector('#gvNgayI').onchange = e => { const d = e.target.value; if (!d) return; if (d < nay()) return toast('Ngày này đã qua', 'err'); ngay(d); };
     b.querySelector('#gvTo').onclick = pick; b.querySelector('#gvCa').onclick = pick;
     b.querySelector('#gvPick').onclick = e => { const c = e.target.closest('[data-n]'); if (!c) return; c.classList.toggle('on'); };
     b.querySelector('#gvGo').onclick = () => {
       const title = b.querySelector('#gvT').value.trim(); if (!title) return toast('Nhập việc cần làm', 'err');
       let to = G.to; if (to === 'pick') { to = [...b.querySelectorAll('#gvPick .on')].map(x => x.dataset.n); if (!to.length) return toast('Chọn ít nhất 1 người', 'err'); }
+      if (theoCa() && NG && !NG.hasLich) return toast('Chưa có lịch làm ' + tenNgay(), 'err');
+      const due = b.querySelector('#gvD').value || '09:00', at = G.day ? Date.parse(G.day + 'T07:00:00+07:00') : 0;
+      if (at && due <= '07:00') return toast('Hạn chót phải sau 07:00', 'err');
+      if (G.day && at < Date.now() + 120000) return toast('Đã tới ngày này, chọn lại Hôm nay', 'err');
       window.ux438(b.querySelector('#gvGo'), async () => {
-        await J('/api/nsend', { title, body: b.querySelector('#gvB').value.trim(), to, due: b.querySelector('#gvD').value || '09:00', need_img: b.querySelector('#gvNeed').checked });
-      }, { busy: 'Đang giao', ok: 'Đã giao' }).then(() => { toast('Đã giao việc'); setTimeout(() => s.close(), 700); loadInbox(); }).catch(e => toast(e.message, 'err'));
+        await J('/api/nsend', { title, day: theoCa() ? G.day || nay() : '', at, body: b.querySelector('#gvB').value.trim(), to, due, need_img: b.querySelector('#gvNeed').checked });
+      }, { busy: 'Đang giao', ok: at ? 'Đã hẹn' : 'Đã giao' }).then(() => { toast(at ? 'Đã hẹn giao việc 07:00 ' + tenNgay() : 'Đã giao việc'); setTimeout(() => s.close(), 700); loadInbox(); }).catch(e => toast(e.message, 'err'));
     };
   }
 
@@ -2806,7 +2827,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     b.hidden = lvl() >= 2;
   }
   /** 4.55: nút ? đầu trang = hướng dẫn chỉ từng bước ngay trên màn hình (hd.js, chỉ tải khi bấm). Sửa hd.js / hd-bai.js / hd-mau.json thì tăng HD_V. */
-  const HD_V = '4.122.0';
+  const HD_V = '4.124.0';
   function navHd() {
     const th = $('thB'); if (!th || $('hdTop')) return;
     const b = document.createElement('button'); b.type = 'button'; b.id = 'hdTop'; b.className = 'th-b'; b.dataset.a3 = 'hd'; b.setAttribute('aria-label', 'Hướng dẫn sử dụng'); b.setAttribute('aria-haspopup', 'dialog');
