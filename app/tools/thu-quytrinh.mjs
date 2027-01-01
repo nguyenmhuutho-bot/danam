@@ -1,7 +1,7 @@
 // Thử mục Quy trình với link công ty giả (không mạng): node app/tools/thu-quytrinh.mjs
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
-import { qtRoutes, docXml, tenGon, nhomOf } from '../src/quytrinh.js';
+import { qtRoutes, docXml, tenGon, nhomOf, thu2 } from '../src/quytrinh.js';
 
 let ok = 0, sai = 0; const la = (t, a, b) => { const x = JSON.stringify(a), y = JSON.stringify(b); if (x === y) ok++; else { sai++; console.log('SAI ' + t + '\n  ra   ' + x + '\n  cần  ' + y); } };
 const db = new DatabaseSync(':memory:'); db.exec(readFileSync(new URL('../migrations/0050_quytrinh.sql', import.meta.url), 'utf8')); db.exec('CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT)');
@@ -55,6 +55,8 @@ await chan('NV không tự gửi được', () => goi(AN, 'POST /api/qt/act', { 
 await chan('NV chưa nắm được bản chưa gửi', () => goi(AN, 'POST /api/qt/nam', { id: moi }), 409);
 
 /* Gửi cho NV, Đã nắm */
+await chan('chưa có tóm tắt thì chưa gửi được', () => goi(QL, 'POST /api/qt/act', { a: 'gui', id: moi }), 409); db.prepare("UPDATE qt SET ct='{}' WHERE id=?").run(moi);
+la('NV không nhận link và mật khẩu', [(await goi(AN, 'GET /api/qt')).link, (await goi(QL, 'GET /api/qt')).link.mk], [null, 'mk']);
 await goi(QL, 'POST /api/qt/act', { a: 'gui', id: moi }); la('chỉ báo NV siêu thị', TIN.map(x => x.staff), [['An', 'Bình']]);
 { const g = env.DB.prepare; let n = 0; env.DB.prepare = s => { n++; if (/FROM qt\b(?!_)/.test(s)) n += 100; return g(s); }; await R._mini(env, AN); await R._mini(env, QL); env.DB.prepare = g; la('trang chủ không dò bảng qt', n < 10, true); }
 la('NV có 1 việc', (await R._mini(env, AN)).n, 1); la('PG không có việc', await R._mini(env, MAI), null);
@@ -65,7 +67,7 @@ la('An hết việc', (await R._mini(env, AN)).n, 0); la('ai chưa nắm', (awai
 TEP['CHÍNH SÁCH/CS01. MỘT.pdf'] = [1111, 'b1', '2027-01-02']; TEP['MỚI/CS02. HAI.pdf'] = TEP['CHÍNH SÁCH/CS02. HAI.pdf']; delete TEP['CHÍNH SÁCH/CS02. HAI.pdf'];
 await ep(); await doc(); la('sửa thì báo, dời thì không', BAO.map(x => x.title), ['Quy trình vừa sửa: Một']);
 la('NV vẫn xem bản cũ', (await goi(AN, 'GET /api/qt')).ds.find(d => d.id === 'cs1').cu, 1);
-await goi(QL, 'POST /api/qt/act', { a: 'gui', id: 'cs1' }); la('tin sửa', TIN.at(-1).title, 'Quy trình vừa sửa: Một');
+await chan('tóm tắt cũ thì chưa gửi được', () => goi(QL, 'POST /api/qt/act', { a: 'gui', id: 'cs1' }), 409); db.exec("UPDATE qt SET cu=0 WHERE id='cs1'"); await goi(QL, 'POST /api/qt/act', { a: 'gui', id: 'cs1' }); la('tin sửa', TIN.at(-1).title, 'Quy trình vừa sửa: Một');
 TEP['MỚI/CS02. HAI (V2).pdf'] = TEP['MỚI/CS02. HAI.pdf']; delete TEP['MỚI/CS02. HAI.pdf']; await ep(); await doc(); la('đổi tên tệp thì vẫn là bản cũ', [BAO.length, bang().length], [0, 3]);
 delete TEP['VẬN HÀNH ĐỔI TRẢ/ĐỔI TRẢ - BA & BỐN.pdf']; await ep(); await doc(); la('bị gỡ trên link', BAO.map(x => x.title), ['Quy trình bị gỡ: Ba & bốn']);
 await goi(QL, 'POST /api/qt/act', { a: 'giu', id: moi }); await ep(); await doc(); la('đã giữ thì thôi báo', [BAO.length, (await R._mini(env, QL)).n], [0, 0]);
@@ -75,7 +77,14 @@ const giu = TEP; TEP = {}; await ep(); await doc(); la('link trống bất thư�
 /* Link lỗi, đổi kiểu địa chỉ */
 KIEU = 1; await ep(); await doc(); la('tự đổi kiểu địa chỉ', [(await kvGet(env, 'qt_st')).loi, (await kvGet(env, 'qt_st')).kieu], ['', 1]);
 MA = 503; await ep(); await doc(); la('link lỗi', /503/.test((await kvGet(env, 'qt_st')).loi), true); la('mới lỗi chưa báo', BAO.length, 0);
-const S = await kvGet(env, 'qt_st'); S.ok = Date.now() - 4 * 864e5; S.ep = 1; await kvSet(env, 'qt_st', S); await doc(); la('lỗi quá 3 ngày báo 1 lần', BAO.length, 1); await ep(); await doc(); la('không báo lại', BAO.length, 0); MA = 207;
+const NG = Date.now, T = x => Date.parse(x + ':00+07:00'), luc = x => { Date.now = () => T(x); };
+la('đầu tuần', ['2027-01-04T00:00', '2027-01-04T08:00', '2027-01-10T23:59', '2027-01-03T23:59'].map(x => thu2(T(x)) === T('2027-01-04T00:00')), [true, true, true, false]);
+const lich = async (o, x) => { const k = qtRoutes({ kvGet, kvSet, toQL: async (e, t) => { BAO.push(t); } }); await kvSet(env, 'qt_st', o); luc(x); return !!(await k._giao(env, 'm')); }, D1 = { at: T('2027-01-01T09:00'), ok: T('2027-01-01T09:01'), dau: T('2027-01-01T09:00') };
+la('đọc rồi thì đợi tới thứ 2', [await lich(D1, '2027-01-02T09:00'), await lich(D1, '2027-01-03T23:00'), await lich(D1, '2027-01-04T07:30')], [false, false, true]);
+la('thứ 2 máy tắt thì thứ 3 làm bù', await lich(D1, '2027-01-05T08:00'), true);
+la('thứ 2 đọc rồi thì cả tuần không đọc nữa', await lich({ ...D1, at: T('2027-01-04T08:00'), ok: T('2027-01-04T08:01') }, '2027-01-10T20:00'), false);
+la('đọc hỏng thì 4 giờ sau thử lại', [await lich({ ...D1, at: T('2027-01-04T08:00'), loi: 'x' }, '2027-01-04T10:00'), await lich({ ...D1, at: T('2027-01-04T08:00'), loi: 'x' }, '2027-01-04T12:01')], [false, true]);
+Date.now = NG; await kvSet(env, 'qt_st', { at: 1, ok: 1, dau: 1, ep: 1, kieu: 1 }); luc('2027-01-04T20:00'); await doc(); la('thứ 2 hỏng chưa báo', BAO.length, 0); luc('2027-01-05T09:00'); await ep(); await doc(); la('qua thứ 3 vẫn hỏng thì báo 1 lần', BAO.length, 1); await ep(); await doc(); la('không báo lại', BAO.length, 0); MA = 207; Date.now = NG;
 await kvSet(env, 'qt_cfg', { token: 'thu', mk: 'sai' }); await ep(); await doc(); la('sai mật khẩu', /401/.test((await kvGet(env, 'qt_st')).loi), true);
 la('kết quả của lượt cũ bị bỏ', await R._nhan(env, { id: 'cu', b: 'd', st: 207, txt: '' }), { ok: true, qt: null });
 
