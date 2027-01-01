@@ -29,5 +29,8 @@ for (const [t, off] of KET) { const go = may(off); for (let n = 0; n < 15; n++) 
 { const go = may([], k => k > 1 && k < 6 ? F : k % 2 ? '1,2,3' : '4,5,6'), d = await go('xep', {}); la('đúp CN thì T2 không đúp', [2, 3, 4, 5].every(k => d.g[ma(k)][0] !== F6), d.g);
   const e = await go('o', { ds: [{ u: ma(2), i: 0, c: F6 }, { u: ma(2), i: 1, c: '12345' }] }), L = e.loi.map(x => x.t); la('sửa tay trùng thì báo', L.includes('Chi đúp 2 ngày liền (CN tuần trước, T2)') && L.includes('Chi đúp 2 ngày liền (T2, T3)'), L);
   const h = await go('xep', { giu: true }); la('xếp lại giữ ô sửa tay', h.g[ma(2)][0] === F6 && h.g[ma(2)][1] === '12345', h.g[ma(2)]); }
+{ const T2 = (d, a) => a.filter(k => d.g[ma(k)][0] === F6); let it = 0;
+  for (let n = 0, go = may([], k => k === 4 || k === 9 ? '2,4,5,6' : k < 3 ? F : '1,2,3'); n < 15; n++) { const d = await go('xep', {}); it += T2(d, [4, 9]).length; la('gãy CN: đủ luật', !d.loi.length, d.loi); } la('gãy CN, đủ người thì T2 không đúp', it === 0, it);
+  const d = await may([[0, 0]], k => k < 9 ? F : k === 9 ? '2,4,5,6' : '1,2,3')('xep', {}); la('1 bạn OFF, cần 2 đúp: thiếu người thì bạn gãy vẫn đúp T2, bạn đúp CN thì không', !T2(d, [0, 1, 2, 3, 4, 5, 6, 7, 8]).length && T2(d, [9]).length === 1, d.g); }
 { const d = await may([[2, 4], [6, 5]])('xep', {}), L = d.loi.filter(x => /đúp 2 ngày liền/.test(x.t)); la('2 ngày cuối tuần liền có OFF: báo đúng 1 chỗ', L.length === 1 && d.loi.length === 1, d.loi); }
 console.log(sai ? 'Sai ' + sai + '/' + tong : 'Đạt cả ' + tong); process.exit(sai ? 1 : 0);

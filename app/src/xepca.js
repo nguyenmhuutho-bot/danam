@@ -11,6 +11,7 @@ const key = s => String(s || '').normalize('NFC').toLowerCase().trim();
 const cuoi = i => i >= 4 ? 1 : 0;
 export const gioCa = c => [...String(c || '')].reduce((a, x) => a + CA[x - 1].h, 0);
 const dup = c => gioCa(c) >= 12, THU = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];   // đúp = 123456, 12345, 2345; ca gãy không tính
+const gay = c => !!c && +c[c.length - 1] - +c[0] + 1 !== c.length;   // gãy = ca bị đứt quãng (2456, 1235)
 const co = (c, x) => c.indexOf(x) >= 0, ls = c => !c ? '' : co(c, '1') && co(c, '2') && co(c, '3') && co(c, '4') && co(c, '5') && co(c, '6') ? 'F' : !/[56]/.test(c) ? 'S' : !/[1]/.test(c) && co(c, '6') ? 'T' : 'F';
 function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -35,13 +36,13 @@ export function xepAI(P, cf, seed, vong) {
   }
   const sum = a => a.reduce((x, y) => x + y, 0) || 1, sc = sum(lamC);
   // 4.135.0: chia đều số ca đúp + tổng giờ NGAY trong tuần (bạn OFF được bù tối đa 1 ngày); 4 tuần trước (du) chỉ đủ nặng để chọn ai ít hơn 1 ca đúp
-  const ngayLam = lam.map(x => Math.max(6, x)), tbF = tF / n, tbU = (sum(ngayLam) + tF) / n, be = P.map(p => Math.max(-0.3, Math.min(0.3, (p.du || 0) / 48)));
+  const ngayLam = lam.map(x => Math.max(6, x)), tbF = tF / n, tbU = (sum(ngayLam) + tF) / n, be = P.map(p => Math.max(-0.1, Math.min(0.1, (p.du || 0) / 150)));
   const mucC = P.map((p, k) => tFc * lamC[k] / sc);
   const nguoi = k => {
     let c = 0, nF = 0, nFc = 0, nS = 0, nT = 0, a = P[k].truoc2 || '', b = P[k].truoc || '';
     for (let i = 0; i < 7; i++) {
       const x = ls(g[k][i]);
-      if (x === 'F') { nF++; if (cuoi(i)) nFc++; if (b === 'F') c += 400; }
+      if (x === 'F') { nF++; if (cuoi(i)) nFc++; if (!i && P[k].gay) c += 60; else if (b === 'F') c += 400; }   // gãy hôm CN: tránh đúp T2, thiếu người thì vẫn được
       else if (x === 'S') { nS++; if (b === 'S') c += 5; else if (b === 'F' && a === 'S') c += 1; }
       else if (x === 'T') { nT++; if (b === 'T') c += 5; else if (b === 'F' && a === 'T') c += 1; }
       a = b; b = x;
@@ -114,7 +115,7 @@ export function xcRoutes(H) {
   async function duLieu(env, w) {
     const cf = await cfg(env), D = days(w), names = await staffNames(env), maNv = await kvGet(env, 'ma_nv'), daNghi = new Set(((await kvGet(env, 'nv_nghi')) || []).map(x => x.ma)), cca = ((await kvGet(env, 'cca_cfg')) || {}).nguoi || {};
     const R = await all(env, 'SELECT day,user,name,dept,cas FROM llv_mwg WHERE day>=? AND day<=? ORDER BY day', addDays_(w, -28), D[6]);
-    const cu = R.filter(r => r.day < w), last = R.length ? R[R.length - 1].day : '', moc = cu.length ? cu[cu.length - 1].day : '', ppl = new Map(), H4 = {}, M = {};
+    const cu = R.filter(r => r.day < w), last = R.length ? R[R.length - 1].day : '', moc = addDays_(w, -1), ppl = new Map(), H4 = {}, M = {};
     R.forEach(r => { const c = String(r.cas || '').replace(/\D/g, ''); (M[r.user] = M[r.user] || {})[r.day] = c; if (r.day === last && nhom(r.dept) && !daNghi.has(String(r.user))) ppl.set(r.user, { u: String(r.user), g: nhom(r.dept), ten: appNameOf(names, r.user, r.name, maNv) || r.name, app: !!appNameOf(names, r.user, r.name, maNv) }); });
     const P = [...ppl.values()], ai = new Set(P.filter(p => p.g === 'ai').map(p => p.u));
     cu.forEach(r => { if (ai.has(String(r.user)) && r.cas) (H4[r.day] = H4[r.day] || []).push([String(r.user), gioCa(String(r.cas).replace(/\D/g, ''))]); });
@@ -123,7 +124,7 @@ export function xcRoutes(H) {
     P.forEach(p => {
       p.cung = p.g === 'ai' && cf.cung.indexOf(p.ten) >= 0; p.nam = (cca.kho || []).indexOf(p.ten) >= 0 ? 1 : (cca.tn || []).indexOf(p.ten) >= 0 ? 0 : null;
       p.off = D.map(d => p.app && busy.some(b => b.name === p.ten && b.day === d && b.st)); p.xin = D.map(d => p.app && busy.some(b => b.name === p.ten && b.day === d && !b.st)); p.du = du[p.u] || 0;
-      const m = M[p.u] || {}; p.truoc = moc ? ls(m[moc] || '') : ''; p.truoc2 = moc ? ls(m[addDays_(moc, -1)] || '') : ''; p.cuoiTr = moc ? m[moc] || '' : ''; p.mwg = D.map(d => m[d] == null ? null : m[d]);
+      const m = M[p.u] || {}; p.cuoiTr = m[moc] || ''; p.truoc = ls(p.cuoiTr); p.truoc2 = ls(m[addDays_(moc, -1)] || ''); p.gay = gay(p.cuoiTr); p.mwg = D.map(d => m[d] == null ? null : m[d]);
     });
     const tt = { ai: 0, td: 1, ql: 2 }; P.sort((a, b) => tt[a.g] - tt[b.g] || (b.cung - a.cung) || a.u.localeCompare(b.u));
     return { cf, D, P };
@@ -153,7 +154,7 @@ export function xcRoutes(H) {
     const tay = giu && cu.tay || {}; X.P.forEach(p => { p.fix = X.D.map((d, i) => (tay[p.u] || []).indexOf(i) >= 0 && cu.g && cu.g[p.u] ? cu.g[p.u][i] : null); });
     const n = (cu.n || 0) + 1, N = g => X.P.filter(p => p.g === g), ql = N('ql'), td = N('td');
     const khac = Object.assign({}, td.length ? xepXoay(td) : {}, ql.length ? xepXoay(ql, 1, ql[0].cuoiTr === '2456' ? 1 : 0) : {});
-    let g, it = 1e9; for (let v = 0; v < 3 && it; v++) { const t = Object.assign(xepAI(N('ai'), X.cf, +w.replace(/-/g, '') + n * 7919 + v * 104729), khac), l = kiem(X, t).loi.length; if (l < it) { it = l; g = t; } }   // còn chỗ sai luật thì xếp lại, tối đa 3 lần (giới hạn CPU)
+    let g, it = 1e9; for (let v = 0; v < 3 && it; v++) { const t = Object.assign(xepAI(N('ai'), X.cf, +w.replace(/-/g, '') + n * 7919 + v * 104729), khac), so = N('ai').map(p => t[p.u]).filter(r => r.filter(c => !c).length < 2).map(r => r.filter(dup).length), l = kiem(X, t).loi.length * 2 + (Math.max(...so) - Math.min(...so) > 1 ? 1 : 0); if (l < it) { it = l; g = t; } }   // còn chỗ sai luật, hoặc số ca đúp lệch nhau từ 2, thì xếp lại, tối đa 3 lần (giới hạn CPU)
     const o = { at: Date.now(), by, n, g, tay }; await kvSet(env, 'xc:' + w, o); return { X, o };
   }
 
