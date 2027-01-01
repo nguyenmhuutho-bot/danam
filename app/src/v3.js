@@ -1,6 +1,7 @@
 // Bản 3.0: Thông báo (Đã xem / Hoàn tất, khẩn, hẹn giờ, mẫu tin, gửi theo ca), Giao việc, Góp ý, Ca làm việc, chuỗi ngày.
 import { lapGhi } from './lap.js';
 import { gomInbox } from './gomtin.js';
+import { demTin, HAN, MOC } from './demtin.js';
 import { Ctx, nowInfo_, addDays_, noAccent, TASK_KEYS, mienViec_ } from './gas/core.js';
 import { getConfig_, chuaMo_ } from './gas/staff.js';
 import { tgSend_, lineSend_ } from './gas/auto.js';
@@ -179,14 +180,20 @@ export function v3Routes(H) {
   }
 
   return {
-    /** Hộp thư: tin 30 ngày + trạng thái của tôi; người gửi / ADMIN có số ✓ / 👁 */
-    'GET /api/inbox': async (env, req) => {
-      const s = await session(env, req), v = visibleSql(s), who = whoOf(s);
-      const items = (await env.DB.prepare('SELECT n.id,n.at,n.kind,n.title,n.body,n.url,n.urgent,n.img,n.sender,n.due,n.need_img,n.closed,n.to_staff,n.lap,n.im,n.xn, st.seen, st.done, st.files FROM notifs n ' +
-        'LEFT JOIN nstat st ON st.nid=n.id AND st.who=? WHERE n.at>? AND ' + v.where.replace(/to_/g, 'n.to_') + ' ORDER BY n.id DESC LIMIT 300')
-        .bind(who, now() - 30 * DAY, ...v.args).all()).results || [];
+    /** Hộp thư: tin 7 ngày + trạng thái của tôi; người gửi / ADMIN có số ✓ / 👁. ?v=<số bản đang có>: chưa có gì đổi thì trả {same:1}, khỏi đọc bảng tin · ?before=<tu>: tin cũ hơn, tới 30 ngày */
+    'GET /api/inbox': async (env, req, url) => {
+      const s = await session(env, req), v = visibleSql(s), who = whoOf(s), t = now(), cu = Number(url.searchParams.get('before')) || 0, tu30 = t - 30 * DAY, tu = cu ? tu30 : t - HAN;
+      const ver = cu ? 0 : (await demTin(env.DB, v, who, s.read_id, t)).at || 0;   // lấy số bản TRƯỚC khi đọc tin: có gì đổi giữa chừng thì lượt sau tải lại
+      if (ver && Number(url.searchParams.get('v')) === ver) return { same: 1 };
+      const m = await env.DB.prepare(MOC.replace('SELECT id', 'SELECT id,at').slice(1, -1)).bind(tu).first(), COT = 'n.id,n.at,n.kind,n.title,n.body,n.url,n.urgent,n.img,n.sender,n.due,n.need_img,n.closed,n.to_staff,n.lap,n.im,n.xn, st.seen, st.done, st.files', thay = v.where.replace(/to_/g, 'n.to_');
+      const items = (await env.DB.prepare('SELECT ' + COT + ' FROM notifs n LEFT JOIN nstat st ON st.nid=n.id AND st.who=? WHERE n.id>? AND n.id<? AND n.at>? AND ' + thay + ' ORDER BY n.id DESC LIMIT 300')
+        .bind(who, (m && m.id) || 0, cu || 9e15, tu, ...v.args).all()).results || [];
+      const day = items.length >= 300, toi = day ? items[299].id : ((m && m.id) || 0) + 1, con = day || (!cu && !!m && m.at > tu30) ? 1 : 0;
+      // việc được giao (có hạn, cần ảnh) chưa xong mà cũ hơn 7 ngày thì vẫn phải hiện
+      if (!cu && s.role === 'staff' && m && m.at > tu30) items.push(...((await env.DB.prepare('SELECT ' + COT + " FROM notifs n INDEXED BY notifs_viec LEFT JOIN nstat st ON st.nid=n.id AND st.who=? WHERE n.closed=0 AND (n.due>'' OR n.need_img=1) AND n.at>? AND n.at<=? AND st.done IS NULL AND " + thay + ' ORDER BY n.id DESC LIMIT 50')
+        .bind(who, tu30, tu, ...v.args).all()).results || []));
       // tin do tôi gửi (Leader) cũng hiện dù không nằm trong danh sách nhận
-      if (s.role === 'staff' && s.level >= 1) {
+      if (!cu && s.role === 'staff' && s.level >= 1) {
         const mine = (await env.DB.prepare('SELECT id,at,kind,title,body,url,urgent,img,sender,due,need_img,closed,to_staff,xn FROM notifs WHERE sender=? AND at>? ORDER BY id DESC LIMIT 100').bind(s.name, now() - 30 * DAY).all()).results || [];
         const have = new Set(items.map(x => x.id));
         mine.forEach(x => { if (!have.has(x.id)) { x.seen = 1; x.mineOnly = 1; items.push(x); } });
@@ -205,7 +212,7 @@ export function v3Routes(H) {
         if (x.files) { try { x.files = JSON.parse(x.files); } catch { x.files = []; } }
       });
       if (s.level >= 2) await gomInbox(env, kvGet, items);
-      return { items, who, level: s.level, readId: s.read_id };
+      return { items, who, level: s.level, readId: s.read_id, v: ver, con, tu: toi };
     },
     /** 4.10.0: đánh dấu đã xem nhiều tin 1 lần {ids:[...]} */
     'POST /api/nseen': async (env, req) => {

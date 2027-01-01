@@ -627,10 +627,6 @@ ${loi ? '<p class="ye" role="alert"></p>' : ''}<button type="button" class="ok">
     try { badgeSet((await api('/api/seen', { id })).unread); } catch (er) { toast(er.message, 'err'); }
   }
   const badgeSet = n => { if (window.__setBadge58) window.__setBadge58(n); };
-  async function refreshBadge() {
-    if (!T.token) return;
-    try { const r = await api('/api/unread'); badgeSet(r.items.length); if (P.kind === 'bell' && !P.hist) { P.items = r.items; drawBell(); } } catch (e) {}
-  }
 
   /* ----- menu tài khoản (bấm logo/ảnh đại diện) ----- */
   async function menu(btn) {
@@ -710,9 +706,9 @@ ${loi ? '<p class="ye" role="alert"></p>' : ''}<button type="button" class="ok">
     }
   }
 
-  /* tin mới đến → cập nhật số trên chuông, lịch sử nếu đang mở */
+  /* tin mới đến → tải lại lịch sử nếu đang mở (số đỏ do hộp thư trong app3.js lo) */
   const isOpen = () => { const h = $('tab-bell'); return h && !h.hidden; };
-  function onNew() { refreshBadge(); if (T.me && T.sub === 'feed' && isOpen()) loadFeed(true); }
+  function onNew() { if (T.me && T.sub === 'feed' && isOpen()) loadFeed(true); }
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.t === 'push') onNew(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { onNew(); yeuCau(); } });
   setInterval(() => { if (!document.hidden) onNew(); }, 60000);

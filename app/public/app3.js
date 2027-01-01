@@ -2340,7 +2340,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   }
 
   /* ---------------- Thông báo ---------------- */
-  const IN = { items: [], seg: '', readId: 0, maxId: 0, loaded: false, shownUrg: {} };
+  const IN = { items: [], seg: '', readId: 0, maxId: 0, loaded: false, shownUrg: {}, v: 0, at: 0, cu: [], con: 0, tu: 0 };
   const AUTO = ['sang', 'chieu', 'vesinh', 'summary', 'rem', 'dangbai', 'tt', 'vp', 'bc', 'cvql', 'err', 'watch', 'test'];
   function autoDone(x) {
     if (x.urgent || x.due) return false;
@@ -2352,16 +2352,29 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   const isDone = x => !!x.done || (x.id <= IN.readId && !x.urgent && !x.due) || autoDone(x) || !!x.mineOnly;
   const isLeaderMine = x => !isAdmin() && x.sender === (ME().name);
   const isMine = x => x.sender && x.sender === (isAdmin() && !ME().ql ? '@admin' : ME().name);
-  async function loadInbox() {
+  /** nhe = lượt tự hỏi mỗi phút / mở lại app: gửi kèm số bản đang có, máy chủ báo chưa đổi thì giữ tin cũ. Quản lý, Leader đang mở tab Thông báo hoặc quá 3 phút thì tải đủ (số ✓ / 👁, "Đã xử lý" không nằm trong số bản) */
+  async function loadInbox(nhe) {
     try {
-      const r = await J('/api/inbox');
+      const r = await J('/api/inbox' + (nhe === 1 && IN.v && !(lvl() >= 1 && (S.main === 'tb' || Date.now() - IN.at > 18e4)) ? '?v=' + IN.v : ''));
       const old = IN.maxId;
-      IN.items = r.items.filter(x => x.kind !== 'chat'); IN.readId = r.readId || 0; IN.loaded = true;
-      IN.maxId = r.items.reduce((m, x) => Math.max(m, x.id), 0);
-      if (old && IN.maxId > old) IN.items.filter(x => x.id > old && !isMine(x)).reverse().forEach(arrive);
+      if (!r.same) {
+        const co = new Set(r.items.map(x => x.id)); if (!IN.cu.length) { IN.con = r.con; IN.tu = r.tu; }
+        IN.items = r.items.concat(IN.cu.filter(x => !co.has(x.id))).filter(x => x.kind !== 'chat').sort((a, b) => b.id - a.id); IN.readId = r.readId || 0; IN.loaded = true; IN.v = r.v; IN.at = Date.now();
+        IN.maxId = r.items.reduce((m, x) => Math.max(m, x.id), 0);
+      }
+      if (!r.same && old && IN.maxId > old) IN.items.filter(x => x.id > old && !isMine(x)).reverse().forEach(arrive);
       badge(); if (S.main === 'tb') drawInbox(); else if (S.main === 'cv' && window.VIEC && lvl() < 2) renderCv();
       checkUrgent();
     } catch (e) { if (S.main === 'tb' && !IN.loaded) $('tab-tb').innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; }
+  }
+  /** Xem tin cũ hơn: mỗi lần thêm 300 tin, tới 30 ngày. Tin cũ coi như đã đọc */
+  const cuNut = () => IN.con ? '<button type="button" class="a3-btn sec sm" data-a3="ncu" style="display:block;margin:14px auto 4px">Xem tin cũ hơn</button>' : '';
+  async function tinCu(a) {
+    a.disabled = true;
+    try {
+      const r = await J('/api/inbox?before=' + IN.tu), co = new Set(IN.items.map(x => x.id)), L = r.items.filter(x => !co.has(x.id) && x.kind !== 'chat'); L.forEach(x => { x.seen = x.seen || x.at; });
+      IN.cu = IN.cu.concat(L); IN.items = IN.items.concat(L).sort((x, y) => y.id - x.id); IN.con = r.con; IN.tu = r.tu; badge(); drawInbox(); if (!L.length && !r.con) toast('Không còn tin cũ hơn');
+    } catch (er) { a.disabled = false; toast(er.message, 'err'); }
   }
   /** Nhóm tin của QL: khan · xl (Cần làm) · bc · tien · chung */
   function qlGrp(x) {
@@ -2479,12 +2492,12 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   const bietL = () => { let mai = 0; return IN.items.filter(x => nvLoai(x) === 'biet' && !(x.title === 'Ngày mai của bạn' && (vnDate(x.at) !== vnDate() || mai++))); };
   function nvBietHtml(L) {
     const d0 = new Date(); d0.setHours(0, 0, 0, 0); const t0 = d0.getTime(); let cur = '', h = '';
-    L.slice(0, 80).forEach((x, i) => {
+    L.slice(0, IN.cu.length ? 400 : 80).forEach((x, i) => {
       const g = x.at >= t0 ? 'Hôm nay' : x.at >= t0 - 864e5 ? 'Hôm qua' : 'Cũ hơn', w = x.sender ? (x.sender === '@admin' ? 'Quản lý' : x.sender) + ' · ' + when(x.at) : '';
       if (g !== cur) { h += (cur ? '</div>' : '') + '<div class="tn6-g">' + g + '</div><div class="tn6">'; cur = g; }
       h += IN.open === x.id ? '<div class="tn6-o">' + ntHtml(x, i) + '</div>' : tn6(kcOf(x), !x.seen && !x.im ? 'm' : '', 'data-a3="nt" data-id="' + x.id + '" role="button" tabindex="0"', x.title, w || String(x.body || '').split('\n')[0] || when(x.at));
     });
-    return h ? h + '</div>' : '<div class="a3-empty">' + ic('tb') + 'Chưa có tin nào.</div>';
+    return (h ? h + '</div>' : '<div class="a3-empty">' + ic('tb') + 'Chưa có tin nào.</div>') + cuNut();
   }
   /** Mở danh sách việc = đã thấy lời nhắc của các việc đó; mở Để biết = đã thấy tin không reo. Tin quản lý gửi thì phải bấm vào mới tính là đã đọc */
   function nvXem(tab) {
@@ -2529,8 +2542,8 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     const list = IT.filter(pick[IN.seg]);
     const sw = IN.sw; IN.sw = 0;
     el.innerHTML = '<div class="a3-seg sl" role="tablist"><span class="pill" aria-hidden="true" style="--x:' + (IN.px || 0) + 'px;--w:' + (IN.pw || 0) + 'px"></span>' + segs.map(s => '<button type="button" role="tab" aria-selected="' + (IN.seg === s[0]) + '" data-a3="seg" data-s="' + s[0] + '" class="' + (IN.seg === s[0] ? 'on' : '') + '">' + s[1] + ((s[0] === 'todo' || s[0] === 'chung') && !A && cnt(s[0]) ? '<em>' + cnt(s[0]) + '</em>' : A && unseen(s[0]) ? (s[0] === 'khan' || s[0] === 'xl' ? '<em>' + unseen(s[0]) + '</em>' : '<i class="dt" role="img" aria-label="Có tin mới"></i>') : '') + '</button>').join('') + '</div>' +
-      (list.length ? '<div class="' + (sw ? 'ntsw' : '') + '" style="--d:' + (IN.dir || 1) + '">' + dayGroups(list.slice(0, 120), A && unseen(IN.seg) ? '<button type="button" class="nt-all" data-a3="nall">' + ic('check') + 'Đã đọc hết</button>' : '') + '</div>' : '<div class="a3-empty">' + ic(IN.seg === 'todo' ? 'check' : 'tb') + (IN.seg === 'todo' ? 'Không còn việc nào cần làm. Tuyệt vời!' : 'Chưa có tin nào.') + '</div>') +
-      '<p class="a3-mu" style="text-align:center;font-size:12.5px">' + (!A && (IN.seg === 'todo' || IN.seg === 'chung') && list.some(canSwipe) ? 'Vuốt tin sang trái để Hoàn tất · ' : '') + 'Giữ tin trong 30 ngày</p>';
+      (list.length ? '<div class="' + (sw ? 'ntsw' : '') + '" style="--d:' + (IN.dir || 1) + '">' + dayGroups(list.slice(0, IN.cu.length ? 900 : 120), A && unseen(IN.seg) ? '<button type="button" class="nt-all" data-a3="nall">' + ic('check') + 'Đã đọc hết</button>' : '') + '</div>' : '<div class="a3-empty">' + ic(IN.seg === 'todo' ? 'check' : 'tb') + (IN.seg === 'todo' ? 'Không còn việc nào cần làm. Tuyệt vời!' : 'Chưa có tin nào.') + '</div>') +
+      '<p class="a3-mu" style="text-align:center;font-size:12.5px">' + (!A && (IN.seg === 'todo' || IN.seg === 'chung') && list.some(canSwipe) ? 'Vuốt tin sang trái để Hoàn tất · ' : '') + 'Giữ tin trong 30 ngày</p>' + cuNut();
     segPill(el);
     if (!A && window.UXFX && (IN.seg === 'todo' || IN.seg === 'chung')) el.querySelectorAll('.nt[data-id]').forEach(row => {
       const x = IN.items.filter(y => y.id === +row.dataset.id)[0];
@@ -2811,7 +2824,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   }
   /** Xoá số liệu đang nhớ rồi tải lại hết (hướng dẫn đổi sang dữ liệu ví dụ) */
   async function lamMoi() {
-    STK = null; AV = null; OV.d = null; PCM.d = null; PWQ.n = 0; VPN.n = 0; IN.items = [];
+    STK = null; AV = null; OV.d = null; PCM.d = null; PWQ.n = 0; VPN.n = 0; IN.items = []; IN.cu = []; IN.v = 0;
     await Promise.all([window.loadState && window.loadState(true), loadInbox(), gyBadge(), pwqLoad(), vpCount(), pcmLoad(), ovLoad(), window.B4 && B4.load && B4.load(), window.CHAT && CHAT.badge && CHAT.badge()].map(x => Promise.resolve(x).catch(() => {})));
     renderCv(); badge();
   }
@@ -2966,6 +2979,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       L.forEach(x => { x.seen = Date.now(); }); badge(); drawInbox();
       J('/api/nseen', { ids: L.map(x => x.id) }).catch(er => toast(er.message, 'err')); return;
     }
+    if (A === 'ncu') return tinCu(a);
     if (A === 'nold') { e.stopPropagation(); IN.more = IN.more === +a.dataset.id ? 0 : +a.dataset.id; return drawInbox(); }
     if (A === 'ngo') { const x = IN.items.find(y => y.id === +a.dataset.id); if (x) { markSeen(x); openHash(x.url); } return; }
     if (A === 'nth') { e.stopPropagation(); return modOpen('NTH', a.dataset.n || undefined); }
@@ -3014,13 +3028,13 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.nt,.tn6-r')) { e.preventDefault(); e.target.click(); } });
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => {
     const d = e.data || {};
-    if (d.t === 'push') loadInbox();
+    if (d.t === 'push') loadInbox(1);
     if (d.t === 'upd') window.__upd58 = 1;   // có bản mới: mở lại app (quay lại từ nền) sẽ tự tải bản mới
     if (d.t === 'open' && !openHash(d.url)) { if (/#pc/.test(d.url)) pcSheet(); else setTab('tb'); }
     if (d.t === 'push') pwqLoad();
   });
   const dangLam = () => SHEETS.length || (window.POP5 && POP5.con && POP5.con());
-  document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (window.__upd58 && !dangLam()) return location.reload(); loadInbox(); gyBadge(); verCheck(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (window.__upd58 && !dangLam()) return location.reload(); loadInbox(1); gyBadge(); verCheck(); });
   /** Máy chủ có bản mới (số phiên bản khác lần trước) → xoá khung app đã lưu trên máy và tải lại ngay, khỏi phải mở lại nhiều lần */
   async function verCheck() {
     try {
@@ -3032,7 +3046,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     } catch (e) {}
   }
   setTimeout(verCheck, 1500);
-  setInterval(() => { if (!document.hidden) { loadInbox(); renderCv(); pwqLoad(); pcmLoad(); ovLoad(); } }, 60000);
+  setInterval(() => { if (!document.hidden) { loadInbox(1); renderCv(); pwqLoad(); pcmLoad(); ovLoad(); } }, 60000);
 
   /* ---------------- API cho index.html ---------------- */
   window.APP3 = { ngay: t => innerWidth < 1024 ? ngGon(t || '') : t,
