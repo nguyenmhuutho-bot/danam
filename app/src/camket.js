@@ -6,7 +6,7 @@
 // Số bán: doanh thu = ảnh Cuối ngày (kv wk:<ngày>, tuan.js) · môn thi đua = lũy kế ảnh cá nhân cuối kỳ trừ lũy kế trước kỳ (bảng ck_luy, hàm chup).
 import { nowInfo_, addDays_, isoDow_ } from './gas/core.js';
 import { rosterRange } from './roster.js';
-import { maMap, khopMon } from './dash.js';
+import { maMap, khopMon, ptd, monTD } from './dash.js';
 import { kemRoutes } from './kem.js';
 
 const DEF = { on: 1, tu: '2027-01-01', dt: 80, mon: 33, them: 25 };
@@ -86,10 +86,10 @@ export function ckRoutes(H) {
         ng: (L.nganhHang || []).map(x => [String(x[0]), so(x[1]), so(x[2])]) }, day);
       for (const p of nv) {
         const v = D[p], T = D['thiDuaNV/' + p.slice(9)], dn = ngayNV(v); if (v.dt == null || !dn || dn.slice(0, 7) !== day.slice(0, 7) || (T && ngayNV(T) !== dn)) continue;
-        const he = soNgayThang(dn) / +dn.slice(8), tg = so(v.targetDT != null ? v.targetDT : L.targetMoiNV), dk = v.dtDuKien != null ? +v.dtDuKien : v.dt * he, o = { ten: v.ten || '', dt: +v.dt, sl: so(v.soLuong), bill: so(v.bill), bk: so(v.banKem), tg, p: tg ? Math.round(dk / tg * 100) : null, m: {}, dat: 0, n: 0 };
+        const he = soNgayThang(dn) / +dn.slice(8), tg = so(v.targetDT != null ? v.targetDT : L.targetMoiNV), dk = v.dtDuKien != null ? +v.dtDuKien : v.dt * he, o = { ten: v.ten || '', dt: +v.dt, sl: so(v.soLuong), bill: so(v.bill), bk: so(v.banKem), tg, p: tg ? Math.round(dk / tg * 100) : null, ptd: ptd(L, v), m: {}, dat: 0, n: 0 };
         if (T && Array.isArray(T.rows)) {
           const mp = new Map(); T.rows.forEach(x => { const t = khop(x[0]); if (t && !mp.has(t) && so(x[1]) != null) mp.set(t, +x[1]); });
-          st.forEach(x => { const sl = x[1] === 'SL', t = String(x[0]), pc = mp.get(t) || 0, tm = so(x[4]) == null ? 0 : sl ? Math.max(1, Math.round(x[4] / n)) : x[4] / n, d = Math.round(pc * he); o.m[t] = [d, sl ? Math.round(pc / 100 * tm) : r2(pc / 100 * tm)]; o.n++; if (d >= 100) o.dat++; });
+          st.forEach(x => { const sl = x[1] === 'SL', t = String(x[0]), pc = mp.get(t) || 0, tm = so(x[4]) == null ? 0 : sl ? Math.max(1, Math.round(x[4] / n)) : x[4] / n, d = Math.round(pc * he * monTD(x, n, o.ptd).he); o.m[t] = [d, sl ? Math.round(pc / 100 * tm) : r2(pc / 100 * tm)]; o.n++; if (d >= 100) o.dat++; });
         }
         put(p.slice(9), o, dn);
       }
@@ -151,7 +151,7 @@ export function ckRoutes(H) {
       const tb = H.length >= 8 ? B.reduce((a, d) => a + (+(W[d][x.ma] || {}).dt || 0), 0) / B.length : (x.dt || 0) / +x.day.slice(8) * 30 / 26, nhip = (x.tg || 0) / 26 * nl;
       const min = Math.max(5, Math.ceil(Math.min(Math.max(tb * nl * (1 + cf.them / 100), nhip / 2), nhip ? nhip * (loai(K.ky) ? 1 : 1.2) : 1e9) / 5) * 5), tr = N.map(d => addDays_(d, -7));
       const mon = ST.d.mon.filter(m => moi || !(m[3] > 0 && m[2] >= m[3])).map(m => {
-        const [t, sl, , tgST] = m, [dk, ban] = (x.m || {})[t] || [0, 0], tg = !tgST ? 0 : sl ? Math.max(1, Math.round(tgST / ST.d.soNV)) : tgST / ST.d.soNV;
+        const [t, sl, , tgST] = m, [dk, ban] = (x.m || {})[t] || [0, 0], tg = monTD([t, sl ? 'SL' : 'DT', 0, 0, tgST], ST.d.soNV, x.ptd || 100).tg;
         let v = Math.max(ban / ST.d.ngay * N.length * (1 + cf.them / 100), tg / nT * N.length / 2); if (!moi && tg > ban) v = Math.min(v, tg - ban);
         return { t, n: tenMon(t), sl, dk, min: tron(v, sl), b: buoc(v, sl), tg, gioi: gioi(y => ((y.m || {})[t] || [0, 0])[1]) };
       }).filter(m => m.tg > 0 && m.dk < 100).sort((a, b) => a.dk - b.dk || b.tg - a.tg).slice(0, 6);

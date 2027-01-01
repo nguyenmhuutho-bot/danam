@@ -1301,8 +1301,10 @@ function pctDuKien(v){
   if(tg && v.dtDuKien!=null) return Math.round(v.dtDuKien/tg*100);
   return v.target!=null ? v.target : null;
 }
-/* % target thi đua của NV (tab Target NV): chuẩn 100%, bạn nào đặt riêng thì phần chênh chia đều cho các bạn để trống (trung bình cả team vẫn 100) */
-function pctTD(v){ const ds = nvHien(); return (v && v.targetTD!=null && v.targetTD>0) ? v.targetTD : Math.round(chiaDeu(100*ds.length, ds, x=>x.targetTD>0 ? x.targetTD : null).nv*10)/10 || 100; }
+/* % target thi đua của NV (tab Target NV): chuẩn 100%, bạn để trống lấy L.tdMac (phần chia đều, tinhLai ghi sẵn vì máy NV và máy chủ không có đủ cả team).
+   Chạy từ số tháng 1/2027; tháng trước đó L.tdMac trống = ai cũng 100 */
+const TD_TU = '2027-01';
+function pctTD(v){ const m = (STATE.luyKe||{}).tdMac; return m==null ? 100 : v && v.targetTD!=null && v.targetTD>0 ? v.targetTD : m; }
 function conLai(v){
   const tg = targetCua(v);
   if(!tg || v.dt==null) return null;
@@ -1310,7 +1312,7 @@ function conLai(v){
 }
 /* Nháp chỉnh sửa tab Target NV — chỉ ghi vào dữ liệu khi bấm LƯU */
 const TG_NHAP = {};                       // { ma: {targetDT, targetTD, hien} }
-const tgGoc = (v,f) => f==='targetDT' && thangLK()!==thangNay() ? dtRieng(v, thangNay()) : v[f];   // target riêng đang lưu của tháng này
+const tgGoc = (v,f) => f!=='hien' && thangLK()!==thangNay() ? dtRieng(v, thangNay(), f) : v[f];   // target riêng đang lưu của tháng này
 const tgGiaTri = (v,f) => (TG_NHAP[v.ma] && f in TG_NHAP[v.ma]) ? TG_NHAP[v.ma][f] : tgGoc(v,f);
 /* Phần mỗi bạn để trống được chia, tính cả số đang gõ chưa lưu: {nv, vuot} hoặc null khi chưa có target ST */
 function tgChiaNhap(){ const L = STATE.luyKe||{}, T = tgTayCua({ngay:gioVN().ngay}), so = T ? T.so : L.targetThang; return so>0 ? chiaDeu(so, nvTatCa().filter(v=>tgGiaTri(v,'hien')!==false), v=>tgGiaTri(v,'targetDT')) : null; }
@@ -1336,11 +1338,11 @@ function khoiTgST(){
 const docTrieu = s => { s = String(s||'').replace(/\s|tr$/gi,''); if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g,''); s = s.replace(',','.'); return /^\d+(\.\d+)?$/.test(s) ? +s : null; };
 async function luuTgST(btn){
   const bao = t => { const el = document.getElementById('tgStMsg'); if(el) el.textContent = t; }, so = docTrieu($('#tgStSo').value), th = thangNay();
-  if(!STATE.luyKe){ bao('Dữ liệu chưa tải xong, thử lại sau giây lát.'); return; }
+  if(!STATE.luyKe && !nvTatCa().length){ bao('Dữ liệu chưa tải xong, thử lại sau giây lát.'); return; }
   if(so==null || so<100 || so>100000){ bao('Nhập target theo triệu, từ 100 đến 100.000. VD 7232.'); return; }
   btn.disabled = true; bao('Đang lưu…');
   try{
-    const L = STATE.luyKe, p = { tgTay:goiTay({so}) };
+    const L = STATE.luyKe||{}, p = { tgTay:goiTay({so}) };
     if(thangLK()===th){ p.targetThang = so; if(L.duKienThang!=null) p.pctHTTarget = Math.round(L.duKienThang/so*1000)/10; }
     await luuDoc('meta/luyKeST','luyKe',p);
     if(p.targetThang) await tinhLai();
@@ -1409,9 +1411,9 @@ async function luuTg(btn){
   if(!ds.length){ bao('Không có thay đổi để lưu.'); return; }
   btn.disabled = true; bao('Đang lưu…');
   try{
-    const rieng = {}, tach = thangLK()!==thangNay();   // chưa có ảnh tháng này: target riêng để ở tgTay.rieng, không đụng số tháng trước
-    for(const ma of ds){ const d = {...TG_NHAP[ma]}; if(tach && 'targetDT' in d){ rieng[ma] = d.targetDT; delete d.targetDT; } if(Object.keys(d).length) await ghiNV(ma, d); }
-    await chiaLai(rieng);
+    const rieng = {}, riengTD = {}, tach = thangLK()!==thangNay();   // chưa có ảnh tháng này: target riêng để ở tgTay.rieng, không đụng số tháng trước
+    for(const ma of ds){ const d = {...TG_NHAP[ma]}; if(tach && 'targetDT' in d){ rieng[ma] = d.targetDT; delete d.targetDT; } if(tach && 'targetTD' in d){ riengTD[ma] = d.targetTD; delete d.targetTD; } if(Object.keys(d).length) await ghiNV(ma, d); }
+    await chiaLai(rieng, riengTD);
     const luc = new Date().toISOString();
     const rec = {luuLuc: luc, soNV: ds.length};
     if(db) await db.doc('meta/targetNV').set(rec);
@@ -1741,7 +1743,7 @@ let CTNGAY = {};
 /* Ngày cuối + tháng của số lũy kế. Ảnh chốt tháng trước up đầu tháng này: "ngày 31/31" mà ngày ảnh là 01 → thuộc tháng trước. */
 function thangAnh(ngayAnh, quyNgay){ const [d,m,y] = ngayAnh.split('/').map(Number), t = quyNgay>d ? new Date(Date.UTC(y,m-2,1)) : new Date(Date.UTC(y,m-1,1)); return t.toISOString().slice(0,7); }
 function thangLK(){
-  const L = STATE.luyKe||{}, m = /^\d{1,2}\/(\d{1,2})/.exec(String(L.denHetNgay||'')), u = /\d{1,2}\/(\d{1,2})\/(\d{4})/.exec(String(L.ngayDL||L.capNhat||''));
+  const L = STATE.luyKe||{}, m = /^\d{1,2}\/(\d{1,2})/.exec(String(L.denHetNgay||'')), u = /\d{1,2}\/(\d{1,2})\/(\d{4})/.exec(String(L.capNhat||L.ngayDL||''));   // capNhat ghi cùng lúc với denHetNgay, ngayDL chỉ đổi khi đọc xong cả bộ ảnh
   return m && u ? `${+m[1]>+u[1] ? +u[2]-1 : u[2]}-${m[1].padStart(2,'0')}` : '';
 }
 /* Target ST nhập tay (L.tgTay = {thang, so}): dùng cho số TRONG NGÀY của tháng chưa có ảnh lũy kế; có ảnh tháng đó thì theo ảnh. Máy chủ: tgThang trong line/xem.js */
@@ -1749,7 +1751,7 @@ const thangNay = () => isoNgay(gioVN().ngay).slice(0,7);
 const soNgayCua = th => new Date(Date.UTC(+th.slice(0,4), +th.slice(5,7), 0)).getUTCDate();
 function tgTayCua(D){ const L = STATE.luyKe||{}, T = L.tgTay, th = isoNgay(D && D.ngay).slice(0,7), so = T && (T.so || (T.rieng && L.targetThang)); return so>0 && T.thang===th && thangLK()!==th ? {so, tong:soNgayCua(th), nv:chiaDeu(so, nvHien(), v=>dtRieng(v,th)).nv} : null; }
 /* Target riêng của 1 bạn trong tháng th: số đặt cho tháng chưa có ảnh (tgTay.rieng) trước, không có thì targetDT */
-function dtRieng(v, th){ const T = (STATE.luyKe||{}).tgTay; return T && T.thang===th && T.rieng && v.ma in T.rieng ? T.rieng[v.ma] : v.targetDT; }
+function dtRieng(v, th, f){ const T = (STATE.luyKe||{}).tgTay, r = T && T.thang===th && (f==='targetTD' ? T.riengTD : T.rieng); return r && v.ma in r ? r[v.ma] : v[f||'targetDT']; }
 /* 4.123.0: bạn nào đặt riêng thì lấy số đó, phần còn lại của target ST chia đều cho các bạn để trống */
 function chiaDeu(so, ds, lay){ const co = ds.map(lay).filter(x=>x!=null), con = ds.length-co.length, du = so-co.reduce((a,x)=>a+x,0); return { nv: con ? Math.max(0,du)/con : so/(ds.length||8), vuot: du<0 }; }
 /* Gói tgTay mới của tháng này; nv = phần chia đều để sẵn cho máy chủ (bot LINE) */
@@ -1759,11 +1761,12 @@ function goiTay(p){
   return T;
 }
 /* Đổi target riêng / thêm / bớt người: chia lại */
-async function chiaLai(rieng){
+async function chiaLai(rieng, riengTD){
   if(!STATE.luyKe) return;
   if(thangLK()===thangNay()){ await tinhLai(); return; }
   const T = STATE.luyKe.tgTay, cu = T && T.thang===thangNay() ? T : null, r = {...((cu && cu.rieng)||{}), ...(rieng||{})};
-  if(cu || Object.keys(r).length) await luuDoc('meta/luyKeST','luyKe',{ tgTay:goiTay(Object.keys(r).length ? {rieng:r} : {}) });
+  const rt = {...((cu && cu.riengTD)||{}), ...(riengTD||{})}, p = {}; if(Object.keys(r).length) p.rieng = r; if(Object.keys(rt).length) p.riengTD = rt;
+  if(cu || Object.keys(p).length) await luuDoc('meta/luyKeST','luyKe',{ tgTay:goiTay(p) });
 }
 function tgNgayST(D){ const T = tgTayCua(D), L = STATE.luyKe||{}; return T ? T.so/T.tong : L.targetThang!=null ? L.targetThang/thoiGian().tong : null; }
 function tgNgayNV(v, D){ const T = tgTayCua(D), t = T ? (dtRieng(v, isoNgay(D.ngay).slice(0,7)) ?? T.nv) : targetCua(v), n = T ? T.tong : thoiGian().tong; return t && n ? t/n : null; }
@@ -1894,13 +1897,14 @@ const rptST = i => { const r = rptSTP(), h = rptGhep(r.tieuDe, r.phan, i); retur
 /* ===== 2. Lũy kế từng nhân viên ===== */
 function canGenNV(ma){ const T = STATE.thiDuaNV && STATE.thiDuaNV[ma]; return !!(STATE.nv[ma] && STATE.nv[ma].dt!=null && T && Array.isArray(T.rows) && T.rows.length && stRows().length); }
 /* các môn thi đua của 1 NV: % trên ảnh cá nhân tính trên target CHIA ĐỀU nên đã bán + target cũng chia đều (tgNV, kqNV, như bảng Chi Tiết NV),
-   không nhân % TĐ riêng: nhân thì Thuỷ, Nhi, Vinh hiện thiếu số đã bán. Dự kiến = % HT × hệ số thời gian */
+   số ĐÃ BÁN không nhân % TĐ riêng (nhân thì Thuỷ, Nhi, Vinh hiện thiếu số đã bán), chỉ target nhân (tgTD). Dự kiến = % HT × hệ số thời gian */
 function monsNV(ma){
   const tg = thoiGian(), T = tdNV(ma), st = stRows(), soNV = nvDem();
   if(!T || !Array.isArray(T.rows)) return [];
-  return T.rows.map(([ten,pct])=>{
-    const s = timMon(st,ten), tgm = s ? tgNV(s,soNV) : null;
-    const ban = s ? kqNV(s,tgm,pct) : null, d = pct*tg.he;
+  const pTD = pctTD(STATE.nv[ma]);
+  return T.rows.map(([ten,goc])=>{
+    const s = timMon(st,ten), tgm = s ? tgTD(s,soNV,pTD) : null, pct = s ? goc*heTD(s,soNV,pTD) : goc;
+    const ban = s ? kqNV(s,tgNV(s,soNV),goc) : null, d = pct*tg.he;
     return { ten: s?s.ten:ten, loai: s?s.loai:'', sao: s?s.sao:false, pct, ban, tgm, dk:d, can: (tgm!=null&&ban!=null&&tg.conLai)?Math.max(0,(tgm-ban)/tg.conLai):null };
   }).sort((a,b)=>b.dk-a.dk);
 }
@@ -1912,7 +1916,7 @@ function rptNVP(ma){
   const canNgay = (t && tg.conLai) ? Math.max(0,(t-v.dt)/tg.conLai) : null;
   const chuaCo = (T&&T.chuaCoSo)||[];
   const mons = monsNV(ma).concat(chuaCo.map(ten=>{   /* môn chưa xuất hiện = 0, vẫn hiện đủ cột */
-    const s = timMon(st,ten), tgm = s ? tgNV(s,soNV) : null;
+    const s = timMon(st,ten), tgm = s ? tgTD(s,soNV,pctTD(v)) : null;
     return { ten: s?s.ten:ten, loai: s?s.loai:'', sao: s?s.sao:false, pct:0, ban:0, tgm, dk:0, can: (tgm!=null&&tg.conLai)?Math.max(0,tgm/tg.conLai):null };
   }));
   const g1 = mons.filter(m=>m.dk>=100), g2 = mons.filter(m=>m.dk>=70&&m.dk<100), g3 = mons.filter(m=>m.dk<70);
@@ -1951,7 +1955,7 @@ function rptNVP(ma){
   const tbN = arr=>arr.length?`<table class="tct t5"><colgroup><col style="width:32px"><col><col style="width:66px"><col style="width:80px"><col style="width:76px"><col style="width:70px"></colgroup><tbody>${arr.map(it=>it.h?ghN(it.h,it.tiep):trN(it)).join('')}</tbody></table>`:'<div></div>';
   const c2 = `<div class="r-card"><div class="r-bar crim"><b>THI ĐUA · CHI TIẾT TỪNG MÔN</b><span>${mons.length} môn · xếp theo % dự kiến giảm dần trong từng nhóm</span></div>
   <div class="ct-in"><div class="ct-2c">${tbN(colN[0])}${tbN(colN[1])}</div></div>
-  <div class="foot">Môn chưa có số liệu tính là 0 · ✓ Về số = đã bán đủ target tháng · Target môn của NV = target môn siêu thị ÷ ${soNV} NV · Dự kiến = lũy kế × ${tg.tong}/${tg.ngay||'–'} · Cần thêm/ngày = phần còn thiếu ÷ ${tg.conLai??'–'} ngày còn lại · SL = môn tính theo số lượng</div></div>`;
+  <div class="foot">Môn chưa có số liệu tính là 0 · ✓ Về số = đã bán đủ target tháng · Target môn của NV = target môn siêu thị ÷ ${soNV} NV${pctTD(v)===100?'':' × '+n1(pctTD(v))+'%'} · Dự kiến = lũy kế × ${tg.tong}/${tg.ngay||'–'} · Cần thêm/ngày = phần còn thiếu ÷ ${tg.conLai??'–'} ngày còn lại · SL = môn tính theo số lượng</div></div>`;
   return {tieuDe, rong:true, phan:[c1 + c2]};
 }
 const rptNV = (ma,i) => { const r = rptNVP(ma), h = rptGhep(r.tieuDe, r.phan, i); return r.rong ? h.replace('<div class="rpt">','<div class="rpt rw">') : h; };   // ảnh cá nhân: 1 ảnh khổ rộng, thi đua chia 2 cột
@@ -2114,6 +2118,10 @@ const fmtKQ = v => (v==null||isNaN(v)) ? '–' : Math.abs(v)>=1000 ? RF(v,0) : R
    nhân với target đã giảm (Thuỷ, Nhi 50%…) thì cộng cả team ra thiếu so với số siêu thị */
 const laSL = m => String(m.loai||'').toUpperCase()==='SL';
 const tgNV = (m, soNV) => m.tg==null || !soNV ? null : laSL(m) ? Math.max(1, Math.round(m.tg/soNV)) : m.tg/soNV;
+/* Target môn của 1 bạn = phần chia đều × % TĐ của bạn đó (4.130.0). % trên ảnh tính theo phần chia đều nên số ĐÃ BÁN vẫn tính bằng tgNV, chỉ % được đổi theo heTD.
+   Máy chủ: monTD trong dash.js, phải giống nhau */
+const tgTD = (m, soNV, p) => m.tg==null || !soNV ? null : laSL(m) ? Math.max(1, Math.round(m.tg/soNV*p/100)) : m.tg/soNV*p/100;
+const heTD = (m, soNV, p) => { const a = tgNV(m,soNV), b = tgTD(m,soNV,p); return a>0 && b>0 ? a/b : 100/p; };
 const kqNV = (m, t, pct) => pct==null || t==null ? null : laSL(m) ? Math.round(pct/100*t) : rd1(pct/100*t);
 /* Bản lưu trước 4.35.0 có "đã bán" sai: tính lại từ % dự kiến */
 function suaCT(C){
@@ -2137,14 +2145,14 @@ function dungCTNV(){
   const nv = nvHien().map(v=>{
     const T = tdNV(v.ma), mp = new Map(), cc = new Set();
     if(T){ (T.rows||[]).forEach(([ten,pct])=>{ if(pct!=null) mp.set(chuanTen(ten), pct); }); (T.chuaCoSo||[]).forEach(x=>cc.add(chuanTen(x))); }
-    const kq = [], tgm = [], dk = [];
+    const kq = [], tgm = [], dk = [], pTD = pctTD(v);
     st.forEach(s=>{
       const k = chuanTen(s.ten), pct = mp.has(k) ? mp.get(k) : (T && cc.has(k) ? 0 : null), t = tgNV(s, soNV);
-      tgm.push(rd1(t)); kq.push(kqNV(s, t, pct)); dk.push(pct!=null ? rd1(pct*tg.he) : null);
+      tgm.push(rd1(tgTD(s, soNV, pTD))); kq.push(kqNV(s, t, pct)); dk.push(pct!=null ? rd1(pct*heTD(s,soNV,pTD)*tg.he) : null);
     });
     const monDat = T ? dk.filter(x=>x!=null && x>=100).length : null;
     const t = targetCua(v), dtDK = v.dtDuKien!=null ? v.dtDuKien : (v.dt!=null ? v.dt*tg.he : null);
-    return { ma:v.ma, ten:v.ten, pTD:pctTD(v), dt:rd1(v.dt), pTg:(t && dtDK!=null) ? Math.round(dtDK/t*1e6)/1e4 : null, ns:v.nangSuat!=null ? v.nangSuat : null, coData:!!T, monDat, kq, tgm, dk };
+    return { ma:v.ma, ten:v.ten, pTD, dt:rd1(v.dt), pTg:(t && dtDK!=null) ? Math.round(dtDK/t*1e6)/1e4 : null, ns:v.nangSuat!=null ? v.nangSuat : null, coData:!!T, monDat, kq, tgm, dk };
   });
   xepCT(nv);
   const dem = { dat:st.filter(r=>r.dk!=null&&r.dk>=100).length, gan:st.filter(r=>r.dk!=null&&r.dk>=80&&r.dk<100).length };
@@ -2229,7 +2237,7 @@ function rptCT3(){
 function rptCT2(){
   const C = STATE.ctnv, M = monThu(C), ten = tenCT(C);
   const the = k => { const m = C.mons[k];
-    return `<div class="tdm-c"><div class="tdm-n ${clsMon(m.dk)}"><i>${M.so[k]}</i>${monTen(m,'b')}<em>${pcMon(m.dk)}</em></div><div class="tdm-s">ST thiếu <b>${m.tg!=null && m.lk!=null ? soG(Math.max(0,m.tg-m.lk)) : '–'}</b> · mỗi người <b>${soG(tgNV(m,C.soNV))}</b> ${laSL(m)?'cái':'tr'}</div>
+    return `<div class="tdm-c"><div class="tdm-n ${clsMon(m.dk)}"><i>${M.so[k]}</i>${monTen(m,'b')}<em>${pcMon(m.dk)}</em></div><div class="tdm-s">ST thiếu <b>${m.tg!=null && m.lk!=null ? soG(Math.max(0,m.tg-m.lk)) : '–'}</b> · ${C.nv.some(x=>x.pTD!==C.nv[0].pTD)?'trung bình':'mỗi người'} <b>${soG(tgNV(m,C.soNV))}</b> ${laSL(m)?'cái':'tr'}</div>
      ${monNV(C,k).map(z=>`<div class="tdm-r${z.p===0?' o':''}"><span>${tenDong(ten(z.x))}</span><span>${soG(z.kq)}</span><u class="${clsMon(z.p)}">${pcMon(z.p)}</u></div>`).join('')}</div>`; };
   /* ô môn đã về số lấp chỗ trống của hàng cuối; nhiều môn quá không vừa chiều cao 1 ô thì xuống hàng riêng để các ô vẫn bằng nhau */
   const trong = (3-M.con.length%3)%3, vua = Math.floor((C.nv.length*25+29)/36), cot = trong && Math.ceil(M.xong.length/trong)<=vua ? trong : 3, hang = Math.ceil(M.xong.length/cot);
@@ -2245,8 +2253,8 @@ function rptCTM(k){
   const canNg = thieu==null || con<=0 ? '–' : laSL(m) ? RT(Math.ceil(thieu/con*10)/10) : soG(thieu/con);
   return `<div class="rpt tdo"><div class="tdo-b"><div class="tdo-t"><b>${esc(monNgan(m))}</b><span>Đến hết ${esc(C.denHetNgay||'–')}${conNgay(C)}</span><em class="${clsMon(m.dk)}">${pcMon(m.dk)}<small>siêu thị dự kiến</small></em></div>
    <div class="tdo-s">${o(soG(m.tg), `Target (${dv})`)}${o(soG(m.lk), 'Đã bán')}${xong ? o('+'+soG(m.lk-m.tg), 'Vượt target')+o(`${ds.filter(z=>z.p>=100).length}/${C.nv.length}`, 'Người đạt') : o(soG(thieu), 'Còn thiếu')+o(canNg, 'Cần mỗi ngày')}</div>
-   <div class="tdo-r hd"><i></i><span>Target mỗi người ${soG(t)} ${dv}</span><span>Đã bán</span><span>${xong?'':'Còn thiếu'}</span><u>Dự kiến</u></div>
-   ${ds.map((z,i)=>{ const trong = xong && z.p===0;
+   <div class="tdo-r hd"><i></i><span>Target ${C.nv.some(x=>x.pTD!==C.nv[0].pTD)?'trung bình':'mỗi người'} ${soG(t)} ${dv}</span><span>Đã bán</span><span>${xong?'':'Còn thiếu'}</span><u>Dự kiến</u></div>
+   ${ds.map((z,i)=>{ const trong = xong && z.p===0, t = (z.x.tgm||[])[k];
      return `<div class="tdo-r${z.p===0 && !xong?' o':''}"><i>${trong?'':i+1}</i><b>${tenDong(ten(z.x))}</b><span>${trong?'':soG(z.kq)}</span><span class="k">${xong?'':z.kq==null || t==null?'–':t-z.kq>=0.05?soG(t-z.kq):'đủ'}</span><u class="${xong && z.p<100?'n':clsMon(z.p)}">${trong?'':pcMon(z.p)}</u></div>`; }).join('')}<div class="tdo-e"></div></div></div>`;
 }
 /* Bảng trượt chọn môn: chọn xong thì dựng ảnh sẵn, bấm Copy là có ngay */
@@ -2736,6 +2744,7 @@ const tuMa = (ma,ten,file) => {
 async function tinhLai(){
   const L = STATE.luyKe||{}, q = L.quyThoiGian||{};
   const patch = {};
+  const dsTD = nvHien(); patch.tdMac = thangLK()>=TD_TU && dsTD.length ? Math.round(chiaDeu(100*dsTD.length, dsTD, v=>v.targetTD>0 ? v.targetTD : null).nv*10)/10 || 100 : null;
   if(q.ngay && q.tong){
     const he = q.tong/q.ngay;
     patch.ngayConLai = q.tong - q.ngay;
@@ -2811,9 +2820,10 @@ async function xuLy(data, up, gnow, buoi){
       patch.quyThoiGian = { ngay:num(t.quy_ngay), tong:num(t.quy_tong), pct: num(t.quy_pct) ?? Math.round(num(t.quy_ngay)/num(t.quy_tong)*100) };
       const th = thangAnh(ngayAnh, num(t.quy_ngay)), T = (STATE.luyKe||{}).tgTay;
       patch.denHetNgay = pad2(num(t.quy_ngay))+'/'+th.slice(5);
-      if(T && T.thang===th && T.rieng){   // tháng này có ảnh rồi: target riêng đã đặt trước chuyển về từng bạn
-        for(const ma of Object.keys(T.rieng)) if(STATE.nv[ma]) await luuNV(ma,{targetDT:T.rieng[ma]});
-        patch.tgTay = {...T}; delete patch.tgTay.rieng;
+      if(T && T.thang===th && (T.rieng || T.riengTD)){   // tháng này có ảnh rồi: target riêng đã đặt trước chuyển về từng bạn
+        const a = T.rieng||{}, b = T.riengTD||{};
+        for(const ma of Object.keys({...a,...b})) if(STATE.nv[ma]) await luuNV(ma, sach({targetDT: ma in a ? a[ma] : STATE.nv[ma].targetDT, targetTD: ma in b ? b[ma] : STATE.nv[ma].targetTD}));
+        patch.tgTay = {...T}; delete patch.tgTay.rieng; delete patch.tgTay.riengTD;
       }
       if(patch.targetThang==null && T && T.thang===th && T.so>0){ patch.targetThang = T.so; if(patch.pctHTTarget==null && patch.duKienThang!=null) patch.pctHTTarget = Math.round(patch.duKienThang/T.so*1000)/10; }   // ảnh không có target: dùng số nhập tay
     }
@@ -3618,7 +3628,7 @@ async function ghiDeDuLieu(S){
       logP(S, `Bổ sung vào bộ dữ liệu ngày ${cu} — giữ nguyên phần đã đọc trước đó`);
       return;
     }
-    S.cheDo = 'moi'; S.ngayCu = cu;
+    S.cheDo = 'moi'; S.ngayCu = cu; const tay = (STATE.luyKe||{}).tgTay;   // target nhập tay phải giữ qua bộ ảnh mới
     await delDoc('meta/luyKeST'); await delDoc('meta/thiDuaLuyKe');
     if(db){
       for(const ma of Object.keys(STATE.thiDuaNV||{})){ try{ await db.collection('thiDuaNV').doc(ma).delete(); }catch(e){} }
@@ -3628,7 +3638,7 @@ async function ghiDeDuLieu(S){
     }
     STATE.luyKe = null; STATE.thiDua = null; STATE.thiDuaNV = {}; nvSel = null;
     Object.keys(STATE.nv).forEach(ma=>{ const v=STATE.nv[ma]; STATE.nv[ma] = sach({ ma, ten:v.ten, hien:v.hien, targetDT:v.targetDT, targetTD:v.targetTD, themTay:v.themTay }); });
-    await luuDoc('meta/luyKeST','luyKe',{ ngayDL:ngayMoi });
+    await luuDoc('meta/luyKeST','luyKe',sach({ ngayDL:ngayMoi, tgTay:tay }));
     logP(S, cu ? `Bộ dữ liệu mới ngày ${ngayMoi} — đã ghi đè dữ liệu ngày ${cu}` : `Bộ dữ liệu mới ngày ${ngayMoi}`);
     return;
   }else{
@@ -3677,7 +3687,7 @@ async function xoaDuLieuCu(kind){
   try{
     const delDoc = async p => { if(db){ try{ await db.doc(p).delete(); }catch(e){} } };
     if(kind==='st'){
-      await delDoc('meta/luyKeST'); await delDoc('meta/thiDuaLuyKe');
+      const tay = (STATE.luyKe||{}).tgTay; await delDoc('meta/luyKeST'); await delDoc('meta/thiDuaLuyKe');
       if(db){
         for(const ma of Object.keys(STATE.thiDuaNV)){ try{ await db.collection('thiDuaNV').doc(ma).delete(); }catch(e){} }
         for(const [ma,v] of Object.entries(STATE.nv)){
@@ -3686,6 +3696,7 @@ async function xoaDuLieuCu(kind){
       }
       STATE.luyKe = null; STATE.thiDua = null; STATE.thiDuaNV = {}; nvSel = null;
       Object.keys(STATE.nv).forEach(ma=>{ const v=STATE.nv[ma]; STATE.nv[ma] = sach({ ma, ten:v.ten, hien:v.hien, targetDT:v.targetDT, targetTD:v.targetTD, themTay:v.themTay }); });
+      if(tay) await luuDoc('meta/luyKeST','luyKe',{ tgTay:tay });
     }else if(kind==='nv'){
       if(db){ for(const ma of Object.keys(STATE.thiDuaNV||{})){ try{ await db.collection('thiDuaNV').doc(ma).delete(); }catch(e){} } }
       await delDoc('meta/chiTietNV');

@@ -52,6 +52,13 @@ function hangCua(docs, ma) {
 /** Tên môn trên ảnh cá nhân → đúng tên môn trong danh sách siêu thị (st), không khớp chắc thì null */
 export const ck = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/tin dung/g, 'td').replace(/\bva\b/g, ' ').replace(/[^a-z0-9]+/g, '');
 export const khopMon = st => t => { const k = ck(t); const e = st.find(x => ck(x) === k); if (e) return e; if (k.length < 4) return null; const ds = st.filter(x => { const m = ck(x); return m.includes(k) || k.includes(m); }); if (ds.length === 1) return ds[0]; const gan = ds.length || k.length < 10 ? [] : st.filter(x => lechChu(ck(x), k) <= Math.floor(k.length * 0.12)); return gan.length === 1 ? gan[0] : null; };
+/** % target thi đua của 1 bạn: đặt riêng (targetTD) hoặc phần chia đều L.tdMac. L.tdMac trống (số trước 01/2027) = 100. Giống pctTD trong dash.html */
+export const ptd = (L, v) => !L || L.tdMac == null ? 100 : v && +v.targetTD > 0 ? +v.targetTD : +L.tdMac;
+/** 1 môn của 1 bạn: r = dòng thi đua ST [tên, loại, sao, lũy kế, target], n = số NV → {chung: target chia đều, tg: target của bạn đó, he: nhân vào % trên ảnh}. Giống tgTD, heTD trong dash.html */
+export function monTD(r, n, p) {
+  const t = r && r[4] != null && r[4] !== '' ? +r[4] : 0, sl = String((r || [])[1] || '').toUpperCase() === 'SL', f = x => !(t > 0) || !n ? 0 : sl ? Math.max(1, Math.round(t / n * x / 100)) : t / n * x / 100, chung = f(100), tg = f(p);
+  return { chung, tg, he: chung > 0 && tg > 0 ? chung / tg : 100 / p };
+}
 /** Số chữ lệch giữa 2 tên (AI đọc "Tủ Hút Âm" thay cho "Hút Âm") */
 function lechChu(a, b) { let d = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const n = [i]; for (let j = 1; j <= b.length; j++) n[j] = Math.min(d[j] + 1, n[j - 1] + 1, d[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); d = n; } return d[b.length]; }
 /* Bảng tổng cả team cho NV (chỉ số tổng): tên, DT, target, % dự kiến, số môn thi đua đạt/gần/báo động.
@@ -60,12 +67,12 @@ function teamCua(docs, nv, tgOf, pDK) {
   const L = docs['meta/luyKeST'] || {}, q = L.quyThoiGian || {}, he = q.ngay ? (q.tong || 30) / q.ngay : 1;
   const stD = docs['meta/thiDuaLuyKe'];
   const st = (stD && Array.isArray(stD.rows) ? stD.rows : []).map(r => String(r[0] || '')).filter(Boolean);
-  const khop = khopMon(st);
+  const khop = khopMon(st), hang = {}, soNV = +L.soNV || nv.length || 1; (stD && Array.isArray(stD.rows) ? stD.rows : []).forEach(r => { hang[String(r[0] || '')] = r; });
   const ls = nv.filter(v => v.dt != null).map(v => {
     const T = docs['thiDuaNV/' + v.ma]; let td = null;
     if (T && Array.isArray(T.rows)) {
-      const mp = new Map();
-      T.rows.forEach(x => { const n = st.length ? khop(x[0]) : String(x[0] || ''); if (n && !mp.has(n) && x[1] != null) mp.set(n, +x[1] * he); });
+      const mp = new Map(), p = ptd(L, v);
+      T.rows.forEach(x => { const n = st.length ? khop(x[0]) : String(x[0] || ''); if (n && !mp.has(n) && x[1] != null) mp.set(n, +x[1] * he * (hang[n] ? monTD(hang[n], soNV, p).he : 1)); });
       if (st.length) st.forEach(x => { if (!mp.has(x)) mp.set(x, 0); });
       const a = [...mp.values()];
       td = { dat: a.filter(x => x >= 100).length, gan: a.filter(x => x >= 70 && x < 100).length, n: a.length };
