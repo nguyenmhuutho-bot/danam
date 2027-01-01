@@ -5,7 +5,7 @@
     Dùng lại cho(), mode(), dien(), viTri(), read(), oCa(), oVt(), mau()… của script. Chuỗi String.raw: viết như JS thường, không dùng dấu huyền và ${ } bên trong. */
 export const TU_CHAY = String.raw`
   /* ---------- 1.4: tự chạy theo lệnh từ app ---------- */
-  const PB = '1.6', SS = 'xc58lenh';
+  const PB = '1.15', SS = 'xc58lenh';
   const TAB = sessionStorage.getItem('xc58tab') || (() => { const t = Math.random().toString(36).slice(2, 12); sessionStorage.setItem('xc58tab', t); return t; })();
   let BAN = false;
   const goi = (method, path, data) => new Promise((ok, no) => GM_xmlhttpRequest({ method, url: API.replace('/lich/import', path), headers: { 'Content-Type': 'application/json', 'X-Lich-Key': KEY }, data: data ? JSON.stringify(data) : undefined, timeout: 30000,
@@ -19,6 +19,16 @@ export const TU_CHAY = String.raw`
   const loiTrang = () => { const e = [...document.querySelectorAll('.ant-message-error, .ant-notification-notice-error, .ant-message-warning, .ant-notification-notice-warning, .swal2-icon-error, .Toastify__toast--error')].find(hien); return e ? (e.closest('.ant-message-notice, .ant-notification-notice, .swal2-popup') || e).textContent.trim().slice(0, 160) : ''; };
   const nutTen = (t, g) => [...(g || document).querySelectorAll('button')].filter(hien).find(b => t.test(b.textContent.trim().normalize('NFC')));
   async function doiCho(f, ms) { const t = Date.now(); for (;;) { const v = f(); if (v) return v; if (Date.now() - t > ms) return null; await cho(150); } }
+
+  /** Trang vừa mở chưa có bảng (và chưa có nút Cập nhật) cho tới khi bấm Xem: tự bấm, ô Siêu thị nạp chậm thì bấm lại, tối đa 3 lần. Trả nút Cập nhật */
+  async function hienBang(noi) {
+    const co = () => !dangTai() && ngayBang().size && nutLuu(), xem = () => { const b = nutTen(/^Xem$/); return b && !b.disabled && !dangTai() ? b : null; };
+    let n = await doiCho(co, 4000); if (n) return n;
+    noi('Đang mở bảng phân ca');
+    if (!await doiCho(xem, 60000)) throw new Error('Trang phân ca chưa mở xong hoặc đã hết phiên đăng nhập. Tải lại trang, đăng nhập rồi bấm lại trên app.');
+    for (let l = 0; l < 3; l++) { const b = await doiCho(xem, 20000); if (b) b.click(); await cho(1500); n = await doiCho(co, 20000); if (n) return n; }
+    throw new Error('Đã bấm Xem 3 lần mà bảng phân ca không hiện. ' + (loiTrang() || 'Kiểm tra ô Siêu thị trên trang phân ca rồi bấm lại trên app.'));
+  }
 
   /** Đưa bảng về tuần bắt đầu từ w (thứ 2): gõ vào ô Từ ngày, không được thì chọn trên lịch, rồi bấm Xem */
   async function moTuan(w, ds) {
@@ -84,7 +94,7 @@ export const TU_CHAY = String.raw`
       const lan = JSON.parse(sessionStorage.getItem(SS) || '{}'); lan.n = lan.id === id ? (lan.n || 0) + 1 : 1; lan.id = id; sessionStorage.setItem(SS, JSON.stringify(lan));
       if (lan.n > 6) throw new Error('Trang phân ca tự tải lại nhiều lần nên máy đã dừng.');
       try { window.focus(); } catch (x) { /* không đưa tab ra trước được thì vẫn chạy nền */ }
-      const n0 = await doiCho(nutLuu, 15000); if (!n0) throw new Error('Không thấy nút Cập nhật. Trang phân ca chưa mở xong hoặc đã hết phiên đăng nhập.');
+      const n0 = await hienBang(t => { nut.textContent = t; });
       if (!n0.disabled || oDoi()) throw new Error('Trên trang phân ca đang có thay đổi chưa lưu. Lưu hoặc tải lại trang rồi bấm lại trên app.');
       await buoc(1, 'Bước 1/4: mở tuần ' + dm(L.w)); await moTuan(L.w, ds);
       await bao('chay', { cu: read().map(p => ({ user: p.user, ca: p.ca })) });   // giữ bảng trước khi sửa để trả lại được

@@ -42,6 +42,7 @@ Các dòng ghi theo số bản và ngày. **Hai dòng trái nhau thì bản mớ
 | Phép | `thu-phep.mjs`, `thu-mwgphep.cjs` |
 | Lịch từ MWG, luật Leader ngày | `thu-lich.mjs` |
 | Xếp ca tự động | `thu-xepca.mjs` |
+| Cập nhật lịch lên MWG (`mwgtu.js`) | `thu-mwgca.cjs` |
 | Thay giá | `thu-thaygia.mjs` |
 | Livestream PG | `thu-live.mjs` |
 | Phiếu mua hàng | `thu-pmh.mjs`, `thu-mwgmail.cjs` |
