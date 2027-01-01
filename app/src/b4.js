@@ -3,7 +3,7 @@
 import { Ctx, nowInfo_, toMin_, addDays_, isoDow_, TASK_KEYS, mienViec_, str } from './gas/core.js';
 import { getConfig_, readPosts_, daysRecs_, computeAlerts_, vpRows_, chuaMo_, treViec_, chotBai_, CHOT_BAI, visiblePosts_ } from './gas/staff.js';
 import { rosterRange, rosterDay } from './roster.js';
-import { maMap } from './dash.js';
+import { maMap, ptd, monTD } from './dash.js';
 import { chatStats } from './chat.js';
 import { trViec, viecHan, tenTr } from './toroi.js';
 import { xongBan, xongBuoi } from './rsd.js';
@@ -246,7 +246,7 @@ export function b4Routes(H) {
         const st = (stR && Array.isArray(stR.rows) ? stR.rows : []).map(r => String(r[0] || '')).filter(Boolean);
         const khop = t => { const k = ck(t); const e = st.find(x => ck(x) === k); if (e) return e; if (k.length < 4) return null; const ds = st.filter(x => { const m = ck(x); return m.includes(k) || k.includes(m); }); return ds.length === 1 ? ds[0] : null; };
         const mp = new Map();
-        T.rows.forEach(x => { const name = st.length ? khop(x[0]) : String(x[0] || ''); if (name && !mp.has(name) && x[1] != null) mp.set(name, +x[1] * he); });
+        T.rows.forEach(x => { const name = st.length ? khop(x[0]) : String(x[0] || ''); if (name && !mp.has(name) && x[1] != null) mp.set(name, +x[1] * he * monTD((stR.rows || []).find(r => String(r[0] || '') === name), +L.soNV || co.length || 1, ptd(L, v)).he); });
         if (st.length) st.forEach(x => { if (!mp.has(x)) mp.set(x, 0); });
         td = tdSum([...mp].map(([t, dk]) => ({ t, dk })), 70);
       }

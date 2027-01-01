@@ -6,7 +6,7 @@
 // tdnv = ảnh chụp thi đua lũy kế từng NV (thiDuaNV, % dự kiến) lúc cron chạy trong ngày đó (NV chỉ có số lũy kế).
 // So sánh theo TRUNG BÌNH MỖI NGÀY có số (tuần cuối tháng ngắn, tuần đang chạy chưa đủ ngày). Mọi người xem được cả team.
 import { nowInfo_, addDays_ } from './gas/core.js';
-import { maMap, maHien, ck } from './dash.js';
+import { maMap, maHien, ck, khopMon, ptd, monTD } from './dash.js';
 
 const r1 = v => v == null ? null : Math.round(v * 10) / 10;
 const num = v => v == null || v === '' || !isFinite(+v) ? null : +v;
@@ -55,9 +55,11 @@ export function tuanRoutes(H) {
     const kk = 'wk:' + t.date, cur = (await kvGet(env, kk)) || {};
     if (cur.tdAt && Date.now() - cur.tdAt < 36e5) return;
     const L = (await docOf(env, 'meta/luyKeST')) || {}, q = L.quyThoiGian || {}, he = q.ngay ? (q.tong || 30) / q.ngay : 1;
-    const rs = (await env.DB.prepare("SELECT path,d FROM dash_doc WHERE del=0 AND path LIKE 'thiDuaNV/%'").all()).results || [];
+    const rs = (await env.DB.prepare("SELECT path,d FROM dash_doc WHERE del=0 AND (path LIKE 'thiDuaNV/%' OR path LIKE 'nhanVien/%' OR path='meta/thiDuaLuyKe')").all()).results || [], G = {};
+    rs.forEach(r => { if (!r.path.startsWith('thiDuaNV/')) try { G[r.path] = JSON.parse(r.d); } catch (e) {} });
+    const sr = (G['meta/thiDuaLuyKe'] || {}).rows || [], khop = khopMon(sr.map(x => String(x[0] || '')).filter(Boolean)), n = +L.soNV || Object.keys(G).filter(p => p.startsWith('nhanVien/') && G[p].hien !== false).length || 1;
     const td = {};
-    rs.forEach(r => { try { const T = JSON.parse(r.d); if (!T || !Array.isArray(T.rows) || !T.rows.length) return; const dk = T.rows.map(x => num(x[1])).filter(v => v != null).map(v => v * he);
+    rs.filter(r => r.path.startsWith('thiDuaNV/')).forEach(r => { try { const p = ptd(L, G['nhanVien/' + r.path.slice(9)]), T = JSON.parse(r.d); if (!T || !Array.isArray(T.rows) || !T.rows.length) return; const dk = T.rows.filter(x => num(x[1]) != null).map(x => { const t = khop(String(x[0] || '')), h = t && sr.find(y => String(y[0]) === t); return num(x[1]) * he * (h ? monTD(h, n, p).he : 1); });
       if (dk.length) td[r.path.slice(9)] = { n: dk.length, dat: dk.filter(v => v >= 100).length, dk: r1(dk.reduce((s, v) => s + v, 0) / dk.length) }; } catch (e) {} });
     if (Object.keys(td).length) await kvSet(env, kk, Object.assign({}, cur, { tdnv: td, tdAt: Date.now() }));
   }

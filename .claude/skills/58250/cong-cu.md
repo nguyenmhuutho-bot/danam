@@ -95,7 +95,7 @@
 - **Viết tóm tắt cho bản mới (anh nhờ Claude):** tệp PDF nằm sẵn ở `qt_tep` (base64, ghép theo `manh`). Tải về, đọc, rồi UPDATE `qt`: `ten`, `tk` (từ khoá NV hay gọi), `trang`, `ct` = `{h hiệu lực, a phạm vi, b[] cách làm, l[] cần nhớ, q[[câu hỏi, trả lời **đậm**, trang]]}`, `chu` = `[[trang, chữ]]`, `cu=0`, `sc=1` nếu là bản scan (đọc chữ bằng tesseract `vie`), `ver` và `at` = giờ hiện tại (không tăng `ver` thì máy NV không tải lại). Xong xoá dòng ở `qt_tep` và xoá kv `qt_dem`.
 - **Giữ hạn mức D1 (anh dặn 01/01):** trang chủ chỉ đọc kv `qt_dem` (tính lại bằng `dem()` mỗi khi có gì đổi), không dò bảng `qt`. Tìm kiếm chạy trên máy; chữ tài liệu lưu ở Cache `doc-chu-qt`, chỉ tải lại khi số bản `v` đổi. Mở lại mục trong 2 phút thì không hỏi máy chủ. Nhịp tiện ích chỉ đọc `qt_st` 5 phút 1 lần.
 
-## Nhà mới, gói combo (4.129.0, 01/01, anh duyệt)
+## Nhà mới, gói combo (4.131.0, 01/01, anh duyệt)
 - Vùng giao tìm nhà đang xây, tới 27/01/2027. Anh chốt: chỉ tiêu mặc định 1 nhà cho mỗi ngày đi làm trong lúc tìm nhà (02 tới 08/01), chỉ chia cho NV (không PG, không quản lý), nhà phải được anh duyệt mới ghi lên file của Vùng. Sửa nhà đã duyệt thì về lại chờ duyệt, file giữ số cũ tới khi duyệt.
 - Tệp: `src/nhamoi.js` (`/api/nm*`), `src/nhamoi-khu.js` (khu gợi ý), `public/nhamoi.js` (`window.NMO`, CSS `nm5-`, link `/#nhamoi[=<mã>|cho]`), migration 0051 (`nm`, `nm_anh`). Thử: `node app/tools/thu-nhamoi.mjs` (file Vùng giả, không gọi mạng).
 - Cấu hình chỉ nằm trong D1: kv `nm_cfg` {s mã file, nhap, th tên 2 trang, tu, a, b, c1, c2, c các mốc ngày, ct chỉ tiêu, ku khu}. Hết ngày `c` thì mục tự ngừng nhắc và mất khỏi trang Hôm nay.
