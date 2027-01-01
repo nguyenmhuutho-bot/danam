@@ -1,7 +1,7 @@
 // Cuối ca (app 4.52.0, anh duyệt 24/12; trước là "Chốt ca"): 4 bảng việc cuối ngày, ai tới lượt chỉ thấy bảng của mình.
 //  kho, tn = Kho, Thu ngân: ai có tên trong tổ và có Ca 6 (21–22h) thì chịu trách nhiệm, cả tổ làm chung 1 bảng.
 //  ld, ha  = Leader ngày (người trực BCNB - MXH), Leader hình ảnh (2 bạn 8NTTT đi làm hôm đó, chung 1 bảng): lấy từ Phân công, thay màn nộp ảnh Leader cũ.
-//            Nộp được cả ngày, hạn = 30 phút sau khi hết ca (bạn về sau cùng), muộn nhất bằng hạn chót chung.
+//            Nộp được cả ngày, Leader hình ảnh: hạn chót chung (22:30). Leader ngày: 30 phút sau khi hết ca, muộn nhất bằng hạn chót chung.
 // Bảng D1 (migration 0026): cca_viec, cca_bang, cca_anh. Cài đặt + danh sách việc: kv cca_cfg (quản lý sửa trong app). Đã nhắc: kv cca_sent.
 // Việc "Chưa" tự chuyển sang hôm sau tới khi xong (trừ việc có nt = chỉ tính trong ngày). Kho, Thu ngân trễ KHÔNG ghi vi phạm; Leader trễ thì b4.js ghi lúc 23:00.
 // Ảnh: chụp ngay bằng máy ảnh (public/chotca.js), chặn ảnh đã nộp, ảnh mờ / tối, máy đọc nội dung (Gemini, bật tắt ở cfg.ai), quản lý xem lại.
@@ -133,9 +133,10 @@ export function ccaRoutes(H) {
     let L = []; try { L = await duties(env, d); } catch (e) { console.warn('cca lead', e && e.message); }
     const o = {}; Object.keys(LDR).forEach(b => { o[b] = L.filter(x => x.k === LDR[b]).map(x => x.n); }); return o;
   }
-  /** Giờ của 1 bảng: Kho, Thu ngân theo cài đặt · Leader gửi được cả ngày, hạn = hết ca của bạn về sau cùng + 30 phút, nhắc trước hạn 1 giờ */
+  /** Giờ của 1 bảng: Kho, Thu ngân theo cài đặt · Leader gửi được cả ngày. Hình ảnh: hạn chót chung, không theo ca (phải chờ ảnh vệ sinh của team) · Leader ngày: hết ca + 30 phút, nhắc trước hạn 1 giờ */
   function gioOf(cfg, b, ng, day) {
     if (!LDR[b]) return { mo: cfg.mo, nhac: cfg.nhac, han: cfg.han };
+    if (b === 'ha') return { mo: '', nhac: cfg.nhac, han: cfg.han };
     const E = ng.map(n => day[n] && day[n].c === 'W' && day[n].ranges.length ? Math.max(...day[n].ranges.map(r => r[1])) + 30 : 1440), h = Math.min(toMin_(cfg.han), E.length ? Math.max(...E) : 1440);
     return { mo: '', nhac: gp(Math.max(0, h - 60)), han: gp(h) };
   }

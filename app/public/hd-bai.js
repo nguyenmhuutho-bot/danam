@@ -251,7 +251,7 @@
     { o: '#ldChip', t: 'Bạn là Leader hôm nay', d: 'Ai tới lượt trực thì có huy hiệu này. Bấm vào để xem nhiệm vụ.' },
     { o: '#tab-cv [data-cca-open]', t: 'Bảng Cuối ca Leader', d: 'Mail BCNB, trả lời khách Facebook Zalo, bài truyền thông. Làm được cả ngày.', b: 1 },
     { o: '[data-cc=st]^', t: 'Làm xong việc nào thì chọn', d: 'Bấm Xong rồi gửi ảnh theo yêu cầu. Chưa làm được thì chọn Chưa và ghi lý do.', cho: '[data-cc=st]' },
-    { o: '[data-cc=gui]', t: 'Gửi báo cáo', d: 'Hạn là 30 phút sau khi hết ca, muộn nhất 22:30.' }), { di: 'q_cca', mt: 'Cuối ca', tk: 'mail bcnb 8nttt truc' });
+    { o: '[data-cc=gui]', t: 'Gửi báo cáo', d: 'Leader hình ảnh: hạn 22:30. Leader ngày: 30 phút sau khi hết ca, muộn nhất 22:30.' }), { di: 'q_cca', mt: 'Cuối ca', tk: 'mail bcnb 8nttt truc' });
   T('ld_nhac', 'Nhắc nhân viên chưa làm', '1 chạm là gửi lời nhắc', gl, ['ld'], 'bellR', 'orange', B(
     { o: '#tab-cv ' + mc('nh'), t: 'Mở Nhắc NV', d: 'Nằm trong nhóm Leader ở trang Hôm nay.', b: 1 },
     { o: '[data-a3=nhac]^', t: 'Bấm Nhắc', d: 'Số bên cạnh là số người chưa làm. Mỗi người chỉ nhận lời nhắc việc của mình.' }), { di: 'nh', mt: 'Nhắc NV' });
