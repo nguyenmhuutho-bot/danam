@@ -1,4 +1,4 @@
--- Nhà mới, gói combo (4.131.0): mỗi nhà đang xây 1 dòng. SĐT đủ chỉ nằm ở đây, file của Vùng chỉ có 4 số cuối.
+-- Nhà mới, gói combo (4.132.0): mỗi nhà đang xây 1 dòng. SĐT đủ chỉ nằm ở đây, file của Vùng chỉ có 4 số cuối.
 -- st: cho = chờ duyệt | ok = đã duyệt | tra = trả lại. len = 1 khi dòng trên file Vùng đã khớp. gui = JSON các ô app ghi lần cuối.
 CREATE TABLE IF NOT EXISTS nm (
   id TEXT PRIMARY KEY, nv TEXT NOT NULL, day TEXT NOT NULL, dc TEXT NOT NULL, ten TEXT NOT NULL DEFAULT '', sdt TEXT NOT NULL,

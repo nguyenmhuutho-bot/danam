@@ -1,4 +1,4 @@
-/* Nhà mới, gói combo (4.131.0): NV báo từng nhà đang xây; quản lý chia chỉ tiêu, duyệt, xem tiến độ. Duyệt xong app ghi lên file của Vùng.
+/* Nhà mới, gói combo (4.132.0): NV báo từng nhà đang xây; quản lý chia chỉ tiêu, duyệt, xem tiến độ. Duyệt xong app ghi lên file của Vùng.
    Máy chủ app/src/nhamoi.js (/api/nm*). Dùng lại CSS qs- + ô ảnh của quyst.js (window.QST); CSS riêng bắt đầu bằng nm5-. Link: /#nhamoi[=<mã>|cho] */
 (function () {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
