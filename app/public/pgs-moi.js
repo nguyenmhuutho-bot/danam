@@ -1,7 +1,7 @@
 /* Bán hàng PG, phần của QUẢN LÝ (4.133.0): thống kê theo tiến độ, bảng xếp hạng kiểu Chi Tiết NV, màn Chỉ tiêu.
    Đè hàm của pg/gas/Index.html (KHÔNG sửa tệp đó). Nạp sau pgs-anh.js ở cuối mount() của pgs.html; sửa tệp này thì tăng ?v= trong pgs.html. */
 (function () {
-  const { tao, phai, giua, M, dau, the, ke, thanh: thanhA, LE, IN } = window.PGSA, el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+  const { tao, phai, giua, M, dau, the, ke, LE, IN } = window.PGSA, el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
   const COPY = document.querySelector('.cam svg').outerHTML, cam = f => `<button class="cam" onclick="${f}()" aria-label="Copy ảnh">${COPY}</button>`;
   const tr = v => { const x = (v || 0) / 1e6; return (x >= 100 ? Math.round(x) : Math.round(x * 10) / 10).toLocaleString('vi-VN'); };
   const ngayT = m => new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate(), san = p => p == null ? '–' : (p < 100 ? Math.min(99, Math.round(p)) : Math.round(p)) + '%';
@@ -21,8 +21,10 @@ body.toi{--brand:#8FB0F5;--brand-2:#5B78B8;--danger:#FF8A96}.toi .seg button.on,
 .m-x{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:12px 0;font-size:15px}.m-x:first-child{border-top:0}.m-x .l1{display:flex;align-items:baseline;gap:8px}.m-x .l1 em{font-style:normal;color:var(--muted);font-size:13px;width:13px}.m-x .l1 b{flex:1;min-width:0}.m-x .l1 span{font-weight:700;white-space:nowrap}.m-x .l1 strong{min-width:50px;text-align:right}
 .m-x .l1 span small,.m-x>small{color:var(--muted);font-size:12.5px;font-weight:500}.m-x>small{display:flex;justify-content:space-between;gap:10px}
 .m-d{padding:0 0 10px}.m-d .don2{margin-top:0}
-#cvTen{display:flex;gap:8px;overflow-x:auto;margin:10px -16px 4px;padding:0 16px 6px;scrollbar-width:none}#cvTen::-webkit-scrollbar{display:none}#cvTen button{flex:none;min-height:38px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:none;font-weight:600;font-size:13.5px}#cvTen button.on{border-color:var(--text);background:var(--brand-soft)}
-#cvSeg button{flex:1;min-height:36px}.cv-t{background:var(--bg);border-radius:14px;padding:11px 13px;margin:6px 0 4px;font-size:13.5px;line-height:1.6}.cv-r{padding:11px 0;border-top:1px solid var(--line)}.cv-r:first-child{border-top:0}.cv-r .l1{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:15px}.cv-r .l1 strong{font-size:18px}.cv-r small{display:block;color:var(--muted);font-size:12.5px;line-height:1.5}.cv-r .bg-v{background:#3D6BD6}
+#cvSeg button{flex:1;min-height:36px}.cv-t{background:var(--bg);border-radius:14px;padding:11px 13px;margin:6px 0 4px;font-size:13.5px;line-height:1.6}.cv-t p{margin:0}
+.cv-w{overflow-x:auto;margin:8px -16px 0;padding:0 16px;-webkit-overflow-scrolling:touch}.cv-b{border-collapse:separate;border-spacing:2px;width:100%;font-size:13.5px}.cv-b td,.cv-b th{padding:0;text-align:center;font-weight:600}.cv-b button{width:100%;min-width:39px;min-height:42px;border:0;background:none;color:inherit;font:inherit;padding:1px;border-radius:9px;letter-spacing:-.2px;line-height:1.15}
+.cv-b thead button{font-size:12.5px;color:var(--muted);font-weight:700}.cv-b tr>:first-child{position:sticky;left:0;background:var(--card);box-shadow:-16px 0 0 var(--card);z-index:1}.cv-b tr>:first-child button{text-align:left;min-width:62px;padding-left:0;font-weight:700}.cv-b button i{display:block;font-style:normal;font-size:9.5px;font-weight:600;letter-spacing:-.3px;color:var(--muted)}.cv-b .k{color:var(--muted);opacity:.7}.cv-b .tg{font-weight:800}.cv-b .tg button,.cv-b tfoot td button{cursor:default}.cv-b tfoot td,.cv-b tfoot th{font-weight:700;font-size:13px;border-top:1.5px solid var(--line)}.cv-b button.on{outline:2px solid var(--text);outline-offset:-2px}
+.cv-b tr.ct td{position:static;box-shadow:none;text-align:left;font-weight:500}.cv-b tr.ct .cv-t{position:sticky;left:0;width:min(calc(100vw - 64px),420px);box-sizing:border-box}
 .ct-r{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.ct-r:first-child{border-top:0}.ct-r .t{flex:1;min-width:0}.ct-r .t b{display:block;font-size:15px}.ct-r .t small{color:var(--muted);font-size:12.5px}
 .ct-o{position:relative;width:112px;flex:none}.ct-o input{width:100%;height:46px;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;text-align:right;padding:0 30px 0 8px;font-size:18px;font-weight:700;outline:none}.ct-o input::placeholder{color:var(--muted);font-weight:600;opacity:1}.ct-o input.co{border-color:var(--text);background:var(--card)}.ct-o input:focus{border-color:var(--accent)}.ct-o u{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:12.5px;text-decoration:none;color:var(--muted)}
 .ct-t .ct-o{width:142px}.ct-t .ct-o input{font-size:22px;height:54px}.ct-e{color:var(--danger);font-weight:600;font-size:13.5px;margin:0 2px 12px}.ct-g{color:var(--muted);font-size:13px;margin:0 2px 14px;line-height:1.5}`));
@@ -38,7 +40,7 @@ body.toi{--brand:#8FB0F5;--brand-2:#5B78B8;--danger:#FF8A96}.toi .seg button.on,
   ['tu', 'den'].forEach(id => $(id).addEventListener('change', khac));
   const theTong = el('div', 'card'), theXH = $('bangTK').closest('.card'), thePG = el('div', 'card', '<div class="sec-title"><h2>Từng PG</h2><span id="pgNote"></span></div><div id="dsPG"></div>');
   theXH.parentNode.insertBefore(theTong, theXH); theXH.after(thePG);
-  const theCV = el('div', 'card', `<div class="sec-title"><h2>% PG - NV</h2>${cam('anhCV')}</div><div class="seg-sm mini" id="cvSeg"><button data-c="pg" class="on">Theo PG</button><button data-c="nv">Theo NV</button></div><div id="cvTen"></div><div id="cvDS"></div>`); theXH.after(theCV);
+  const theCV = el('div', 'card', `<div class="sec-title"><h2>% PG - NV</h2>${cam('anhCV')}</div><div class="seg-sm mini" id="cvSeg"><button data-c="pt" class="on">%</button><button data-c="tien">Tiền</button><button data-c="don">Đơn</button><button data-c="ngay">Mỗi ngày</button></div><div id="cvDS"></div>`); theXH.after(theCV);
   theXH.querySelector('.hint').remove(); $('bangTK').style.display = 'none';
   $('bangTK').before(el('div', 'seg-sm mini', '')); const xs = $('bangTK').previousSibling; xs.id = 'xhSeg'; xs.innerHTML = '<button data-s="dt" class="on">Theo doanh thu</button><button data-s="ct">Theo % chỉ tiêu</button>';
   const anhXH = el('canvas'); anhXH.id = 'xhAnh'; anhXH.setAttribute('role', 'img'); $('bangTK').before(anhXH); S.xh = 'dt';
@@ -127,41 +129,52 @@ body.toi{--brand:#8FB0F5;--brand-2:#5B78B8;--danger:#FF8A96}.toi .seg button.on,
     anhXH.setAttribute('aria-label', 'Bảng xếp hạng PG'); ve(); try { Promise.all([document.fonts.load('800 28px "Big Shoulders"', '0123'), ...[500, 600, 700, 800].map(f => document.fonts.load(f + ' 14px "Be Vietnam Pro"', 'Xếp hạng Đơn 0123'))]).then(ve); } catch (e) {}
   }
 
-  /* ---------- % PG - NV (4.134.0) ---------- */
-  const CV = { che: 'pg', pg: '', nv: '', r: null, lan: 0 }, so1 = v => (Math.round(v * 10) / 10).toLocaleString('vi-VN');
+  /* ---------- % PG - NV (4.134.0; 4.137.0: 1 bảng NV × PG, bấm ô xem chi tiết) ---------- */
+  const CV = { che: 'pt', r: null, lan: 0, mo: '' }, so1 = v => (Math.round(v * 10) / 10).toLocaleString('vi-VN');
+  const tenB = t => esc(t).replace(/ \(([^)]*)\)$/, '<i>$1</i>'), tenA = t => { const m = /^(.*) \(([^)]*)\)$/.exec(t); return m ? [m[1], m[2]] : [t, '']; };   // "Thuý (Toshiba)": 2 dòng cho cột hẹp
+  const CVT = { pt: 'Mỗi cột là 100% doanh thu của PG đó', tien: 'Triệu đồng PG bán cùng từng NV', don: 'Số đơn PG bán cùng từng NV', ngay: 'Triệu đồng trung bình mỗi ngày hai bạn làm chung' };
   function taiCV(tk) {
-    const lan = ++CV.lan; CV.r = null; $('cvTen').innerHTML = ''; $('cvDS').innerHTML = '<div class="skel"></div>';
-    RUN().withSuccessHandler(r => { if (lan !== CV.lan) return; CV.r = r; veCV(); }).withFailureHandler(e => { if (lan === CV.lan) $('cvDS').innerHTML = `<div class="muted">${esc(e.message)}</div>`; }).appCapNV(tk.tu, tk.den);
+    const lan = ++CV.lan; CV.r = null; CV.mo = ''; $('cvDS').innerHTML = '<div class="skel"></div>';
+    RUN().withSuccessHandler(r => { if (lan !== CV.lan) return; r.pgs = Object.keys(tk.ctPg || {}); CV.r = r; veCV(); }).withFailureHandler(e => { if (lan === CV.lan) $('cvDS').innerHTML = `<div class="muted">${esc(e.message)}</div>`; }).appCapNV(tk.tu, tk.den);
   }
-  /** Nội dung đang xem, dùng cho cả trang lẫn ảnh: {ten: tiêu đề, tom: [dòng tóm tắt], ds: [{t, p, d: [dòng nhỏ]}]} */
-  function docCV() {
-    const r = CV.r, pg = CV.che === 'pg', k = pg ? 'pg' : 'nv', kia = pg ? 'nv' : 'pg', T = {}; r.cap.forEach(c => { T[c[k]] = (T[c[k]] || 0) + c.g; });
-    const ten = Object.keys(T).sort((a, b) => T[b] - T[a]).filter(n => T[n] > 0 || r.cap.some(c => c[k] === n && c.don)), chon = pg ? (ten.includes(CV.pg) ? CV.pg : ten[0] || '') : ten.includes(CV.nv) ? CV.nv : '';
-    if (!pg && !chon) {
-      const ds = Object.keys(r.nv).map(n => ({ t: n, p: r.nv[n].g / 1e4 / r.nv[n].dt, d: [`${tr(r.nv[n].g)} tr có PG, trên ${tr(r.nv[n].dt * 1e6)} tr bán được`] })).sort((a, b) => b.p - a.p);
-      return { ten, chon, tt: 'Phần doanh thu của NV có PG đi cùng', tom: r.st ? [`Cả siêu thị: <b>${san(r.st.g / 1e4 / r.st.dt)}</b> doanh thu có PG đi cùng, số đến hết ${dm(r.luy)}.`, 'Gần đúng: PG ghi giá bán, doanh thu NV là số quy đổi.'] : [r.dai ? 'Khoảng xem dài quá 92 ngày nên không tính được phần này.' : 'Chưa có ảnh lũy kế cho những ngày này nên chưa tính được. Chọn từng bạn để xem số PG.'], ds };
-    }
-    const C = r.cap.filter(c => c[k] === chon), tg = C.reduce((a, c) => a + c.g, 0), ds = C.slice().sort((a, b) => b.g - a.g || b.don - a.don || b.ng - a.ng).map(c => ({ t: c[kia], p: tg ? c.g / tg * 100 : 0, khong: !c.don,
-      d: [c.don ? `${tr(c.g)} tr, ${c.don} đơn, trung bình ${tr(c.g / c.don)} tr mỗi đơn` : 'Chưa có đơn nào', c.ng ? `Làm chung ${c.ng} ngày` + (c.dN ? `: ${tr(c.gN / c.ng)} tr và ${so1(c.dN / c.ng)} đơn mỗi ngày` : '') : ''].filter(Boolean) }));
-    const co = C.filter(c => c.don), max = f => co.slice().sort((a, b) => f(b) - f(a) || b.g - a.g)[0], a = max(c => c.g), b = max(c => c.don), h = C.filter(c => c.ng >= 3 && c.dN).sort((x, y) => y.gN / y.ng - x.gN / x.ng)[0], tom = [];
-    if (a) tom.push(`Nhiều tiền nhất: <b>${esc(a[kia])}</b>, ${san(a.g / (tg || 1) * 100)} (${tr(a.g)} tr)`); if (b) tom.push(`Nhiều đơn nhất: <b>${esc(b[kia])}</b>, ${b.don} đơn`);
-    if (h) tom.push(`Hiệu quả nhất mỗi ngày làm chung: <b>${esc(h[kia])}</b>, ${tr(h.gN / h.ng)} tr`);
-    if (!pg && r.nv[chon]) tom.push(`PG đi cùng <b>${san(r.nv[chon].g / 1e4 / r.nv[chon].dt)}</b> doanh thu của ${esc(chon)} (gần đúng, đến hết ${dm(r.nv[chon].den)})`);
-    return { ten, chon, tt: pg ? `${chon} bán cùng ai` : `${chon} bán cùng PG nào`, tom, ds, ghi: r.dai ? '' : r.ngayLich ? `Ngày làm chung: hai bạn có ca trùng từ 1 tiếng, tính trên ${r.ngayLich} ngày đã có lịch PG.` : 'Chưa có lịch PG trong những ngày này nên chưa tính được ngày làm chung.' };
+  /** Bảng đang xem, dùng cho cả trang lẫn ảnh: {pg, nv, o(nv, pg): {c, v, t}, hang(nv), cot(pg), het, max, gop(nv): % doanh thu NV có PG | null} */
+  function bangCV() {
+    const r = CV.r, che = CV.che, O = {}, cong = L => L.reduce((a, c) => { ['g', 'don', 'ng', 'gN', 'dN'].forEach(k => { a[k] += c[k] || 0; }); return a; }, { g: 0, don: 0, ng: 0, gN: 0, dN: 0 });
+    r.cap.forEach(c => { O[c.nv + '|' + c.pg] = c; });
+    const TP = {}, TN = {}; [...new Set(r.pgs.concat(r.cap.map(c => c.pg)))].forEach(p => { TP[p] = cong(r.cap.filter(c => c.pg === p)); }); [...new Set(r.cap.map(c => c.nv))].forEach(n => { TN[n] = cong(r.cap.filter(c => c.nv === n)); });
+    const het = cong(r.cap), xep = T => Object.keys(T).sort((a, b) => T[b].g - T[a].g || T[b].don - T[a].don || a.localeCompare(b, 'vi'));
+    const gia = (c, mau) => { if (!c || !(che === 'ngay' ? c.dN && c.ng : c.don)) return { v: 0, t: '–' }; const v = che === 'pt' ? (mau ? c.g / mau * 100 : 0) : che === 'tien' ? c.g / 1e6 : che === 'don' ? c.don : c.gN / c.ng / 1e6;
+      return { v, t: che === 'pt' ? (v > 0 && v < 1 ? '<1%' : san(v)) : che === 'don' ? String(v) : v > 0 && v < .05 ? '<0,1' : tr(v * 1e6) }; };
+    const pg = xep(TP), nv = xep(TN), o = (n, p) => Object.assign({ c: O[n + '|' + p] }, gia(O[n + '|' + p], TP[p].g)), max = che === 'pt' ? 50 : Math.max(1e-9, ...nv.flatMap(n => pg.map(p => o(n, p).v)));   // %: từ 50% là đậm nhất, PG ít đơn không làm nhạt cả bảng
+    const tien1 = c => c.don ? tr(c.g) : '–';
+    return { pg, nv, o, max, TP, TN, het, hang: n => gia(TN[n], het.g), cot: p => che === 'pt' ? { t: tien1(TP[p]) } : gia(TP[p]), tong: che === 'pt' ? { t: tien1(het) } : gia(het), chan: che === 'pt' ? 'Tiền (tr)' : 'Cả nhóm', co: che === 'pt' && nv.some(n => r.nv[n]), gop: n => r.nv[n] ? san(r.nv[n].g / 1e4 / r.nv[n].dt) : '–', gopST: r.st ? san(r.st.g / 1e4 / r.st.dt) : '–' };
+  }
+  const ghiCV = B => [CVT[CV.che] + '.', B.co ? `NV có PG: phần doanh thu của NV có PG đi cùng, gần đúng, đến hết ${dm(CV.r.luy || CV.r.den)}.` : '', CV.che !== 'ngay' ? '' : CV.r.dai ? 'Khoảng xem dài quá 92 ngày nên không tính được.' : CV.r.ngayLich ? `Làm chung: ca trùng từ 1 tiếng, tính trên ${CV.r.ngayLich} ngày đã có lịch PG.` : 'Chưa có lịch PG trong những ngày này.'].filter(Boolean);
+  /** Chi tiết khi bấm 1 ô (nv|pg), 1 tên NV (nv|) hoặc 1 tên PG (|pg) */
+  function ctCV(B) {
+    const [n, p] = CV.mo.split('|'), r = CV.r, dong = c => [c.don ? `${tr(c.g)} tr, ${c.don} đơn, trung bình ${tr(c.g / c.don)} tr mỗi đơn` : 'Chưa có đơn nào', c.ng ? `Làm chung ${c.ng} ngày` + (c.dN ? `: ${tr(c.gN / c.ng)} tr và ${so1(c.dN / c.ng)} đơn mỗi ngày` : '') : ''];
+    if (n && p) { const c = B.o(n, p).c; return [`<b>${esc(p)} và ${esc(n)}</b>`, ...(c ? dong(c) : ['Chưa có đơn nào']), c && c.don && B.TP[p].g ? `Bằng ${san(c.g / B.TP[p].g * 100)} doanh thu của ${esc(p)}` : ''].filter(Boolean); }
+    const k = n ? 'nv' : 'pg', kia = n ? 'pg' : 'nv', ten = n || p, C = r.cap.filter(c => c[k] === ten), T = (n ? B.TN : B.TP)[ten], co = C.filter(c => c.don), max = f => co.slice().sort((a, b) => f(b) - f(a) || b.g - a.g)[0], a = max(c => c.g), b = max(c => c.don), h = C.filter(c => c.ng >= 3 && c.dN).sort((x, y) => y.gN / y.ng - x.gN / x.ng)[0], v = n && r.nv[n];
+    return [`<b>${esc(ten)}</b>: ${T.don ? `${tr(T.g)} tr, ${T.don} đơn` : 'chưa có đơn nào'}`, a ? `Nhiều tiền nhất: <b>${esc(a[kia])}</b>, ${tr(a.g)} tr` : '', b ? `Nhiều đơn nhất: <b>${esc(b[kia])}</b>, ${b.don} đơn` : '', h ? `Hiệu quả nhất mỗi ngày làm chung: <b>${esc(h[kia])}</b>, ${tr(h.gN / h.ng)} tr` : '', v ? `PG đi cùng <b>${san(v.g / 1e4 / v.dt)}</b> doanh thu của ${esc(n)}: ${tr(v.g)} tr trên ${tr(v.dt * 1e6)} tr, đến hết ${dm(v.den)}` : ''].filter(Boolean);
   }
   function veCV() {
-    if (!CV.r) return; const X = docCV(), pg = CV.che === 'pg';
-    $('cvTen').innerHTML = (pg ? '' : `<button data-t="" class="${X.chon ? '' : 'on'}">Tất cả NV</button>`) + X.ten.map(n => `<button data-t="${esc(n)}" class="${n === X.chon ? 'on' : ''}">${esc(n)}</button>`).join('');
-    $('cvDS').innerHTML = !X.ten.length && !X.ds.length ? '<div class="muted">Chưa có đơn trong kỳ này</div>' : (X.tom.length ? `<div class="cv-t">${X.tom.join('<br>')}</div>` : '') + '<div>' +
-      X.ds.map(x => `<div class="cv-r"><div class="l1"><b>${esc(x.t)}</b><strong${x.khong ? ' class="tx-n"' : ''}>${san(x.p)}</strong></div>${x.khong ? '' : `<div class="m-bar"><div class="bg-v" style="width:${Math.min(100, x.p)}%"></div></div>`}${x.d.map(t => `<small>${t}</small>`).join('')}</div>`).join('') + '</div>' + (X.ghi ? `<div class="m-s" style="margin-top:8px">${X.ghi}</div>` : '');
+    if (!CV.r) return; const B = bangCV(), cu = $('cvDS').querySelector('.cv-w'), x0 = cu ? cu.scrollLeft : 0, nut = (k, t, nen) => `<button data-o="${esc(k)}"${CV.mo === k ? ' class="on"' : ''}${nen ? ` style="background:rgba(61,107,214,${nen.toFixed(2)})"` : ''}>${t}</button>`;
+    if (!B.het.don) { $('cvDS').innerHTML = '<div class="muted">Chưa có đơn trong kỳ này</div>'; return; }
+    const mo = k => CV.mo && k === (CV.mo.split('|')[0] || '') ? `<tr class="ct"><td colspan="${B.pg.length + 2 + (B.co ? 1 : 0)}"><div class="cv-t">${ctCV(B).map(t => `<p>${t}</p>`).join('')}</div></td></tr>` : '';
+    $('cvDS').innerHTML = `<div class="cv-w"><table class="cv-b"><thead><tr><th></th>${B.pg.map(p => `<th>${nut('|' + p, tenB(p))}</th>`).join('')}<th><button tabindex="-1">Tổng</button></th>${B.co ? '<th><button tabindex="-1">NV có<br>PG</button></th>' : ''}</tr></thead><tbody>${mo('')}` +
+      B.nv.map(n => `<tr><th>${nut(n + '|', tenB(n))}</th>${B.pg.map(p => { const o = B.o(n, p); return `<td${o.v ? '' : ' class="k"'}>${nut(n + '|' + p, o.t, o.v ? .07 + .48 * Math.min(1, o.v / B.max) : 0)}</td>`; }).join('')}<td class="tg">${B.hang(n).t}</td>${B.co ? `<td class="k" style="opacity:1">${B.gop(n)}</td>` : ''}</tr>${mo(n)}`).join('') +
+      `</tbody><tfoot><tr><th><button tabindex="-1">${B.chan}</button></th>${B.pg.map(p => `<td>${B.cot(p).t}</td>`).join('')}<td class="tg">${B.tong.t}</td>${B.co ? `<td>${B.gopST}</td>` : ''}</tr></tfoot></table></div><div class="m-s" style="margin-top:8px;line-height:1.5">${ghiCV(B).join('<br>')}<br>Bấm vào ô hoặc tên để xem chi tiết.</div>`;
+    $('cvDS').querySelector('.cv-w').scrollLeft = x0;
   }
-  $('cvSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; CV.che = b.dataset.c; [...$('cvSeg').children].forEach(x => x.classList.toggle('on', x === b)); veCV(); $('cvTen').scrollLeft = 0; });
-  $('cvTen').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const x = $('cvTen').scrollLeft; CV[CV.che] = b.dataset.t; veCV(); $('cvTen').scrollLeft = x; });
-  window.canvasCV = tk => { const X = docCV(), w = 560; return tao(w, x => the(x, w, dau(x, w, '% PG - NV', tk), (x, y) => {
-    const A = LE + IN, R = w - A; F(x, 17, 800); x.fillText(cat(x, X.tt, R - A), A, y + 10); y += 32;
-    X.tom.forEach(t => { F(x, 13.5, 500, M.mo); x.fillText(cat(x, t.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&'), R - A), A, y + 6); y += 21; }); y += 6;
-    X.ds.forEach(r => { ke(x, w, y); y += 12; F(x, 18, 800, r.khong ? M.mo : M.xanh); phai(x, san(r.p), R, y + 10); F(x, 15.5, 700); x.fillText(cat(x, r.t, 340), A, y + 10); y += 26; if (!r.khong) { thanhA(x, A, y, R - A, r.p / 100); y += 14; } r.d.forEach(t => { F(x, 12.5, 500, M.mo); x.fillText(cat(x, t, R - A), A, y + 6); y += 18; }); y += 8; });
-    if (X.ghi) { F(x, 11.5, 500, M.mo); x.fillText(cat(x, X.ghi, R - A), A, y + 8); y += 18; } return y;
+  $('cvSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; CV.che = b.dataset.c; [...$('cvSeg').children].forEach(x => x.classList.toggle('on', x === b)); veCV(); });
+  $('cvDS').addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (!b) return; CV.mo = CV.mo === b.dataset.o ? '' : b.dataset.o; veCV(); });
+  window.canvasCV = tk => { const B = bangCV(), cT = 104, n = B.pg.length + 1 + (B.co ? 1 : 0), w = Math.max(560, (LE + IN) * 2 + cT + n * 64), c = (w - (LE + IN) * 2 - cT) / n; return tao(w, x => the(x, w, dau(x, w, '% PG - NV', tk), (x, y) => {
+    const A = LE + IN, X = i => A + cT + c * i + c / 2, o = (i, t, s, d, m) => { F(x, s, d, m); giua(x, cat(x, t, c - 4), X(i), y); }, iT = B.pg.length;
+    if (!B.het.don) { F(x, 14, 500, M.mo); x.fillText('Chưa có đơn trong kỳ này', A, y + 12); return y + 24; }
+    y += 10; B.pg.forEach((p, i) => { const [a, b] = tenA(p); if (b) y -= 7; o(i, a, 13, 700, M.mo); if (b) { y += 15; o(i, b, 10.5, 600, M.mo); y -= 8; } }); o(iT, 'Tổng', 13, 700, M.mo); if (B.co) o(iT + 1, 'NV có PG', 12, 700, M.mo); y += 32;
+    B.nv.forEach(v => { F(x, 14.5, 700); x.fillText(cat(x, v, cT - 8), A, y); B.pg.forEach((p, i) => { const q = B.o(v, p); if (q.v) oTron(x, X(i) - c / 2 + 1.5, y - 17, c - 3, 34, 8, `rgba(61,107,214,${(.07 + .48 * Math.min(1, q.v / B.max)).toFixed(2)})`); o(i, q.t, 14.5, q.v ? 700 : 500, q.v ? M.xanh : '#8A94A6'); }); o(iT, B.hang(v).t, 15, 800); if (B.co) o(iT + 1, B.gop(v), 14, 600, M.mo); y += 37; });
+    y -= 17; ke(x, w, y); y += 20; F(x, 13.5, 700); x.fillText(B.chan, A, y); B.pg.forEach((p, i) => o(i, B.cot(p).t, 13.5, 700)); o(iT, B.tong.t, 14, 800); if (B.co) o(iT + 1, B.gopST, 14, 700); y += 20;
+    ghiCV(B).forEach(t => { F(x, 11.5, 500, M.mo); x.fillText(cat(x, t, w - A * 2), A, y + 8); y += 17; }); return y;
   })); };
   window.anhCV = () => CV.r ? xuatAnh(canvasCV, tenAnh('pg-nv')) : toast('Chờ tải xong số liệu');
 
