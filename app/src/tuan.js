@@ -145,10 +145,11 @@ export function tuanRoutes(H) {
     },
     /** Số thi đua từng ngày trong tháng (Dashboard cộng vào lũy kế để biết môn đã về số): {d:{'YYYY-MM-DD':{môn: thực hiện}}} */
     'GET /api/tuan/ct': async (env, req) => {
-      await session(env, req);
-      const ym = nowInfo_().date.slice(0, 7), D = await days(env, { from: ym + '-01', to: ym + '-31' }), d = {};
-      Object.keys(D).forEach(k => { const c = D[k].ct; if (!c) return; d[k] = {}; Object.keys(c).forEach(t => { d[k][t] = c[t].th || 0; }); });
-      return { d };
+      const ses = await session(env, req), ym = nowInfo_().date.slice(0, 7), D = await days(env, { from: addDays_(ym + '-01', -1).slice(0, 7) + '-01', to: ym + '-31' }), d = {}, s = {};
+      // s = doanh thu từng ngày (cả tháng trước: sáng ngày 1 còn xem Cuối ngày hôm qua) để dồn target ngày, chỉ ADMIN nhận
+      if (ses.level >= 2) Object.keys(D).forEach(k => { const x = D[k]; if (x.st != null) s[k] = { st: x.st, nv: Object.fromEntries(Object.keys(x.nv || {}).map(m => [m, +x.nv[m].dt || 0])) }; });
+      Object.keys(D).forEach(k => { const c = D[k].ct; if (!c || k.slice(0, 7) !== ym) return; d[k] = {}; Object.keys(c).forEach(t => { d[k][t] = c[t].th || 0; }); });
+      return { d, s };
     }
   };
 }

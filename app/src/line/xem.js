@@ -10,7 +10,7 @@ import { dm, short, period, dueTxt, mondayOf, norm } from './core.js';
 import { vpLive } from './vp.js';
 import { clsP } from './the.js';
 import { tr, f1 } from './so.js';
-import { PT, cuGio, tgThang } from './pt.js';
+import { PT, cuGio, tgDon, gocTxt } from './pt.js';
 
 const r0 = v => Math.round(+v || 0).toLocaleString('de-DE'), all = async (env, sql, ...a) => (await env.DB.prepare(sql).bind(...a).all()).results || [];
 /** % chưa đủ thì không ghi 100% */
@@ -40,7 +40,7 @@ export async function soNV(X, d) {
     if (!ds.length) return { none: 'Tháng này chưa có số nhân viên trong Số liệu.' };
     return { thang: 1, t: 'THÁNG NÀY', gio: 'Dự kiến tháng, số đến hết ' + (L.denHetNgay || 'hôm qua'), st: { dt: L.dtqdLuyKe, tg: L.targetThang, p: L.pctHTTarget != null ? Math.floor(+L.pctHTTarget) : pc(L.duKienThang, L.targetThang) }, ds };
   }
-  const day = d === 'qua' ? addDays_(now.date, -1) : d === 'nay' ? now.date : d, nay = day === now.date, G = tgThang(L, day); let nv = null, gio = '', st = null;
+  const day = d === 'qua' ? addDays_(now.date, -1) : d === 'nay' ? now.date : d, nay = day === now.date, Z = await tgDon(env, L, B, day); let nv = null, gio = '', st = null;
   const C = B.cuoiNgay, R = B.realtime, A = C && dmy(C.ngay) === day ? C : nay && R && dmy(R.ngay) === day ? R : null;
   if (A) { nv = Object.fromEntries((A.nv || []).map(x => [String(x.ma), x])); st = A.tongDT; gio = A === C ? 'Số cuối ngày' : 'Số lúc ' + (A.gio || '?'); }
   else if (!nay) { const W = await X.H.kvGet(env, 'wk:' + day); if (W && W.nv && Object.keys(W.nv).length) { nv = W.nv; st = W.st; gio = 'Số cuối ngày'; } }
@@ -49,15 +49,15 @@ export async function soNV(X, d) {
   new Set(Object.keys(nv).concat(Object.keys(N))).forEach(m => {
     if (N[m] === undefined && Object.keys(N).length) return;   // chỉ nhân viên đang hiện trong Số liệu, không có quản lý, trưởng ca
     const x = nv[m], n = ten(m, x || N[m]), r = ros[M[m]], dt = +((x || {}).dt) || 0, lam = r && r.c === 'W'; if (!dt && !lam) return;
-    const tg = G.cua(m, N[m]), tong = G.tong, c = nay && r ? caNow(r.ranges, now.min) : null, chua = nay && c && c.in === 0 && /^vào ca/.test(c.t) && now.min < Math.min(...r.ranges.map(v => v[0]));   // chưa tới ca đầu tiên, kể cả đã có đơn (ca gãy nghỉ giữa giờ thì không tính)
-    const dkp = lam && !chua ? dkNgay(dt, tg == null ? 0 : tg / tong, r.ranges, toMin_(A && A.gio || '') || 0, !nay || A === C) : null;
-    ds.push({ n, ma: m, app: M[m] || '', dt, tg: tg == null ? null : tg / tong, p: tg == null ? null : pc(dt, tg / tong), chua: chua ? c.t : '', off: !lam && !!r, dkp, am: !!(r && r.am), pm: !!(r && r.pm) });
+    const z = Z.nv(m, N[m]), tg = z ? z.tg : null, c = nay && r ? caNow(r.ranges, now.min) : null, chua = nay && c && c.in === 0 && /^vào ca/.test(c.t) && now.min < Math.min(...r.ranges.map(v => v[0]));   // chưa tới ca đầu tiên, kể cả đã có đơn (ca gãy nghỉ giữa giờ thì không tính)
+    const dkp = lam && !chua ? dkNgay(dt, tg || 0, r.ranges, toMin_(A && A.gio || '') || 0, !nay || A === C) : null;
+    ds.push({ n, ma: m, app: M[m] || '', dt, tg, goc: gocTxt(z), p: tg == null ? null : pc(dt, tg), chua: chua ? c.t : '', off: !lam && !!r, dkp, am: !!(r && r.am), pm: !!(r && r.pm) });
   });
-  const tgST = G.st ? G.st / G.tong : null;
-  return { t: nay ? 'HÔM NAY' : d === 'qua' ? 'HÔM QUA ' + dm(day) : 'NGÀY ' + dm(day), gio, st: { dt: st, tg: tgST, p: pc(st, tgST) }, ds, day, uoc: nay && A !== C, cu: A && A !== C ? cuGio(A.gio, now) : '' };
+  const tgST = Z.st ? Z.st.tg : null;
+  return { t: nay ? 'HÔM NAY' : d === 'qua' ? 'HÔM QUA ' + dm(day) : 'NGÀY ' + dm(day), gio, st: { dt: st, tg: tgST, goc: gocTxt(Z.st), p: pc(st, tgST) }, ds, day, uoc: nay && A !== C, cu: A && A !== C ? cuGio(A.gio, now) : '' };
 }
 const hut = x => x.tg == null ? '' : (x.dk != null ? x.dk : x.dt) >= x.tg ? 'vượt ' + r0((x.dk != null ? x.dk : x.dt) - x.tg) + ' tr' : 'thiếu ' + r0(x.tg - (x.dk != null ? x.dk : x.dt)) + ' tr';
-const dongNV = (X, x, S) => Object.assign(tenPic(X, x.app || x.n), x.chua ? { v: 'chưa vào ca', c: 'm', s: (x.dt ? 'đã bán ' + r0(x.dt) + ' tr · ' : '') + x.chua } : S.dk ? { v: x.p + '%', c: clsP(x.p), p: x.p, s: r0(x.dt) + '/' + r0(x.tg) + ' tr' } : { v: x.p == null ? '–' : x.p + '%', c: clsP(x.p), p: x.p, s: S.thang ? r0(x.dk) + (x.tg == null ? '' : '/' + r0(x.tg)) + ' tr' : r0(x.dt) + (x.tg == null ? ' tr' : '/' + r0(x.tg) + ' tr · ' + (S.uoc && x.dkp != null && x.p < 100 ? 'DK ' + x.dkp + '%' : hut(x).replace(/ tr$/, ''))) });
+const dongNV = (X, x, S) => Object.assign(tenPic(X, x.app || x.n), x.chua ? { v: 'chưa vào ca', c: 'm', s: (x.dt ? 'đã bán ' + r0(x.dt) + ' tr · ' : '') + x.chua } : S.dk ? { v: x.p + '%', c: clsP(x.p), p: x.p, s: r0(x.dt) + '/' + r0(x.tg) + ' tr' + (x.goc || '') } : { v: x.p == null ? '–' : x.p + '%', c: clsP(x.p), p: x.p, s: S.thang ? r0(x.dk) + (x.tg == null ? '' : '/' + r0(x.tg)) + ' tr' : r0(x.dt) + (x.tg == null ? ' tr' : '/' + r0(x.tg) + ' tr' + (x.goc || '') + ' · ' + (S.uoc && x.dkp != null && x.p < 100 ? 'DK ' + x.dkp + '%' : hut(x).replace(/ tr$/, ''))) });
 const seg = L => [L.filter(x => x.p != null && x.p < 80).length, L.filter(x => x.p >= 80 && x.p < 100).length, L.filter(x => x.p >= 100).length];
 
 /** Lọc theo %: {d, op: '<' '>' 'bot' 'top' 'het', so} */
@@ -72,9 +72,9 @@ export async function loc(X, o) {
   const xanh = o.op === '<' && !L.length, low = o.op === 'het' && !rieng ? S.st.p : L.length ? L[0].p : null, bot = o.op === 'bot' || o.op === '<', big = o.op === 'het' && !rieng && S.st.dt != null ? (S.st.p != null ? S.st.p + '%' : r0(S.st.dt) + ' tr') : xanh ? 'Không ai' : L.length === 1 && o.op !== '<' && o.op !== '>' ? L[0].n : L.length + ' bạn';
   const ai = L.filter(x => x.app && (o.op !== 'het' || (S.thang ? x.p : x.dkp) != null && (S.thang ? x.p : x.dkp) < 100)).map(x => x.app);
   return {
-    the: { t: S.t + (S.dk ? ' · DỰ KIẾN ' : ' · ') + nhan, big, sub: (o.op === 'het' && !rieng && S.st.dt != null ? r0(S.st.dt) + (S.st.tg ? ' / ' + r0(S.st.tg) : '') + ' tr · ' : '') + S.gio, xanh: xanh || (xuoi && L.length > 0 && L[0].p >= 100), mood: xanh || (xuoi && L.length && L[0].p >= 100) ? 'tim' : low == null ? '' : low >= 100 ? 'tim' : low >= 80 ? 'lo' : 'gian', seg: seg(co),
+    the: { t: S.t + (S.dk ? ' · DỰ KIẾN ' : ' · ') + nhan, big, sub: (o.op === 'het' && !rieng && S.st.dt != null ? r0(S.st.dt) + (S.st.tg ? ' / ' + r0(S.st.tg) : '') + ' tr' + (S.st.goc || '') + ' · ' : '') + S.gio, xanh: xanh || (xuoi && L.length > 0 && L[0].p >= 100), mood: xanh || (xuoi && L.length && L[0].p >= 100) ? 'tim' : low == null ? '' : low >= 100 ? 'tim' : low >= 80 ? 'lo' : 'gian', seg: seg(co),
       rows: (xanh ? co.slice().reverse().filter(x => x.p >= 100) : L).map((x, i) => Object.assign(dongNV(X, x, S), xuoi || xanh ? { hang: i + 1 } : {})).concat(chua.map(x => dongNV(X, x, S))), trong: 'Chưa có bạn nào.', canh: S.cu || '' },
-    ai, tap: L.map(x => x.app).filter(Boolean), cau: o.op === 'het' ? 'Chưa đạt target' + (S.thang ? ' tháng (theo dự kiến)' : S.uoc ? ' ngày (theo dự kiến)' : ' ngày') + ', cố lên nhé.' : o.op === '<' ? 'Doanh thu ' + S.t.toLowerCase() + (S.dk ? ' dự kiến' : '') + ' dưới ' + o.so + '%.' : xuoi ? 'Làm tốt lắm.' : '', nd: 'doanh thu ' + S.t.toLowerCase() + (o.op === '<' ? ' dưới ' + o.so + '%' : ' còn thấp'), kq: L, loi: Object.fromEntries(L.filter(x => x.app).map(x => [x.app, (S.thang || S.dk ? 'dự kiến ' : '') + x.p + '%, ' + hut(x)])), chu: S.st.dt == null ? '' : (S.thang ? 'Tháng này' : S.t === 'HÔM NAY' ? 'Hôm nay' : S.t[0] + S.t.slice(1).toLowerCase()) + ' bán ' + r0(S.st.dt) + ' tr' + (S.st.p == null ? '' : ', ' + (S.thang ? 'dự kiến ' : 'đạt ') + S.st.p + '%') + ' (target ' + r0(S.st.tg) + ' tr).\n' + S.gio + '.' + (S.cu ? ' ' + S.cu : ''), kind: 'msg', url: '/#db'
+    ai, tap: L.map(x => x.app).filter(Boolean), cau: o.op === 'het' ? 'Chưa đạt target' + (S.thang ? ' tháng (theo dự kiến)' : S.uoc ? ' ngày (theo dự kiến)' : ' ngày') + ', cố lên nhé.' : o.op === '<' ? 'Doanh thu ' + S.t.toLowerCase() + (S.dk ? ' dự kiến' : '') + ' dưới ' + o.so + '%.' : xuoi ? 'Làm tốt lắm.' : '', nd: 'doanh thu ' + S.t.toLowerCase() + (o.op === '<' ? ' dưới ' + o.so + '%' : ' còn thấp'), kq: L, loi: Object.fromEntries(L.filter(x => x.app).map(x => [x.app, (S.thang || S.dk ? 'dự kiến ' : '') + x.p + '%, ' + hut(x)])), chu: S.st.dt == null ? '' : (S.thang ? 'Tháng này' : S.t === 'HÔM NAY' ? 'Hôm nay' : S.t[0] + S.t.slice(1).toLowerCase()) + ' bán ' + r0(S.st.dt) + ' tr' + (S.st.p == null ? '' : ', ' + (S.thang ? 'dự kiến ' : 'đạt ') + S.st.p + '%') + ' (target ' + r0(S.st.tg) + ' tr' + (S.st.goc ? ', gốc ' + S.st.goc.replace(/[^\d.]/g, '') : '') + ').\n' + S.gio + '.' + (S.cu ? ' ' + S.cu : ''), kind: 'msg', url: '/#db'
   };
 }
 /** Tên các môn thi đua đang có (để hiểu câu) */
@@ -99,7 +99,7 @@ export async function mon(X, o) {
 /** Thẻ 1 người: vòng tròn % hôm nay + 4 ô */
 export async function nguoi(X, n) {
   const { env, now } = X, S = await soNV(X, 'nay'), K = await X.H.B4._nv(env, n).catch(() => null), ros = (await rosterDay(env, now.date))[n], x = (S.ds || []).find(y => y.app === n), vp = (await vpLive(X, now.date.slice(0, 7) + '-01')).filter(v => v.staff === n && v.date.slice(0, 7) === now.date.slice(0, 7) && v.type !== 'nhac').length, W = await viecNo(X, n);
-  const ca = X.caTxt(ros), pt = K && K.tg ? pc(K.dk, K.tg) : null, co = x && !x.chua && x.p != null, t = co ? r0(x.dt) + ' / ' + r0(x.tg) + ' tr · ' + hut(x) : S.none ? 'Hôm nay chưa có số' : x && x.chua ? x.chua : ros && ros.c === 'OFF' ? 'Hôm nay nghỉ' : 'Hôm nay chưa có doanh thu';
+  const ca = X.caTxt(ros), pt = K && K.tg ? pc(K.dk, K.tg) : null, co = x && !x.chua && x.p != null, t = co ? r0(x.dt) + ' / ' + r0(x.tg) + ' tr' + (x.goc || '') + ' · ' + hut(x) : S.none ? 'Hôm nay chưa có số' : x && x.chua ? x.chua : ros && ros.c === 'OFF' ? 'Hôm nay nghỉ' : 'Hôm nay chưa có doanh thu';
   return { the: { t: ('HÔM NAY · ' + (ros ? ca : 'chưa có lịch')).toUpperCase(), big: n, sub: t, ring: { p: co ? x.p : 0, c: co ? clsP(x.p) : 'v' }, o: [[pt == null ? '–' : pt + '%', 'Dự kiến tháng', clsP(pt)], [K && K.td ? K.td.dat + '/' + K.td.n : '–', 'Môn thi đua đạt', K && K.td ? (K.td.dat / K.td.n >= 0.5 ? 'x' : K.td.dat / K.td.n >= 0.33 ? 'v' : 'd') : 'm'], [String(vp), 'Lỗi tháng này', vp ? 'd' : 'x'], [String(W.length), 'Việc còn nợ', W.length ? 'v' : 'x']],
     note: W.length ? 'Còn nợ: ' + W.slice(0, 3).join(' · ') + (W.length > 3 ? '…' : '') : '', canh: S.cu || '' }, ai: [n], nd: 'số bán hôm nay', loi: { [n]: co ? 'hôm nay ' + x.p + '%, ' + hut(x) : '' } };
 }

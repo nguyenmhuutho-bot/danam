@@ -355,6 +355,7 @@ button.nvrow:active{background:var(--blue-soft)}
 .rpt.rtn .t2 td{font-size:16px;padding-top:10px;padding-bottom:10px}.rpt.rtn .t2 td.l{font-size:16.5px;white-space:nowrap}.rpt.rtn .t2 td.idx{font-size:13px}
 .rpt.rtn .t2 .rp{font-size:14.5px}.rpt.rtn .t2 td.ng0{font-size:14px;color:#6b7c95;white-space:normal}
 .rpt.rtn .t2 th{font-size:11px}
+.rpt .gocn{display:block;font-size:12px;font-weight:500;color:#6b7c95;line-height:1.2}.rpt.rtn .cx .gocn{font-size:10.5px}
 .rpt.rtn .cx td{font-size:13.5px;padding-left:3px;padding-right:5px}.rpt.rtn .cx td.l{font-size:14.5px}.rpt.rtn .cx th{font-size:9.5px;letter-spacing:0;padding-left:3px;padding-right:5px}.rpt.rtn .cx .rp{min-width:44px;padding:3px 4px;font-size:12px}
 .rpt .g3{border-radius:16px;overflow:hidden;border:1px solid #e3e9f3;background:#fff}.rpt .g3.y{border:2px solid #e08a1e;margin-bottom:16px}
 .rpt .g3h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;color:#fff}.rpt .g3h b{font-size:17px;font-weight:800;white-space:nowrap}.rpt .g3h span{font-size:13px;font-weight:600;text-align:right}
@@ -1768,8 +1769,24 @@ async function chiaLai(rieng, riengTD){
   const rt = {...((cu && cu.riengTD)||{}), ...(riengTD||{})}, p = {}; if(Object.keys(r).length) p.rieng = r; if(Object.keys(rt).length) p.riengTD = rt;
   if(cu || Object.keys(p).length) await luuDoc('meta/luyKeST','luyKe',{ tgTay:goiTay(p) });
 }
-function tgNgayST(D){ const T = tgTayCua(D), L = STATE.luyKe||{}; return T ? T.so/T.tong : L.targetThang!=null ? L.targetThang/thoiGian().tong : null; }
-function tgNgayNV(v, D){ const T = tgTayCua(D), t = T ? (dtRieng(v, isoNgay(D.ngay).slice(0,7)) ?? T.nv) : targetCua(v), n = T ? T.tong : thoiGian().tong; return t && n ? t/n : null; }
+/* Target NGÀY dồn phần còn thiếu (4.135.0): (target tháng − đã bán đến hết hôm trước) ÷ số ngày còn lại tính cả ngày đó, không thấp hơn mức gốc = target tháng ÷ số ngày.
+   Đã bán = lũy kế ± sổ từng ngày (CTBAN + bản Cuối ngày). goc=1: lấy mức gốc. Máy chủ: tgDon trong line/pt.js, sửa thì sửa cả hai. */
+let CTBAN = {}, CTSAN = false;
+const ngayTruoc = d => new Date(Date.parse(d)-864e5).toISOString().slice(0,10), ngaySau = d => new Date(Date.parse(d)+864e5).toISOString().slice(0,10);
+const denLK = () => { const th = thangLK(), m = /^(\d{1,2})\//.exec(String((STATE.luyKe||{}).denHetNgay||'')); return th && m ? th+'-'+m[1].padStart(2,'0') : ''; };
+function denLKNV(v){ const t = v.capNhat ? Date.parse(v.capNhat) : NaN, u = isNaN(t) ? '' : new Date(t+252e5).toISOString().slice(0,10), L = isoNgay(String((STATE.luyKe||{}).capNhat||'').slice(0,10)); return !u || u===L ? denLK() : ngayTruoc(u); }   // số của 1 bạn up khác ngày với ảnh siêu thị
+function donTg(T, tong, D, lay, lk, den){
+  const goc = T/tong, day = isoNgay(D && D.ngay), th = day.slice(0,7); if(!day || (!tgTayCua(D) && thangLK()!==th)) return goc;
+  const B = {...CTBAN}; [D===((STATE.bcn||{}).realtime) ? null : D, (STATE.bcn||{}).cuoiNgay].forEach(x=>{ const d = isoNgay(x && x.ngay); if(d && x.tongDT!=null && !B[d]) B[d] = {st:+x.tongDT, nv:Object.fromEntries((x.nv||[]).map(y=>[String(y.ma), +y.dt||0]))}; });
+  const cong = (a,b) => Object.keys(B).reduce((s,d)=> d>a && d<b ? s+lay(B[d]) : s, 0); let ban;
+  if(lk!=null && den.slice(0,7)===th){
+    if(den<day) ban = lk+cong(den,day); else { ban = lk; for(let d=day; d<=den; d=ngaySau(d)){ if(!B[d]) return goc; ban -= lay(B[d]); } }
+  } else ban = cong(th,day);
+  return Math.max(goc, (T-ban)/Math.max(1, tong-(+day.slice(8))+1));
+}
+function tgNgayST(D, goc){ const T = tgTayCua(D), L = STATE.luyKe||{}, t = T ? T.so : L.targetThang, n = T ? T.tong : thoiGian().tong; return t==null ? null : goc || !(t>0) ? t/n : donTg(t, n, D, x=>x.st, L.dtqdLuyKe, denLK()); }
+function tgNgayNV(v, D, goc){ const T = tgTayCua(D), t = T ? (dtRieng(v, isoNgay(D.ngay).slice(0,7)) ?? T.nv) : targetCua(v), n = T ? T.tong : thoiGian().tong; return !(t && n) ? null : goc ? t/n : donTg(t, n, D, x=>x.nv[v.ma]||0, v.dt, denLKNV(v)); }
+const coDon = (tg, goc) => tg!=null && goc!=null && tg-goc>=0.05;
 /* Môn lũy kế dùng cho số TRONG NGÀY: chỉ khi lũy kế đúng tháng của ảnh đó. Mỗi tháng công ty đổi môn nên danh sách tháng cũ không dùng để đếm, ghép tên hay lấy dự kiến */
 const stCung = D => thangLK()===isoNgay(D && D.ngay).slice(0,7) ? stRows() : [];
 const isoNgay = s => { const k = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(s||'')); return k ? `${k[3]}-${k[2]}-${k[1]}` : ''; };
@@ -1788,7 +1805,7 @@ function veSo(r, D){
   return them!=null && r.lk+them >= r.tg;
 }
 const VSO = '<span class="vso">✓ Về số</span>';
-function napCtNgay(){ if(window.DASH && DASH.api) DASH.api('/api/tuan/ct').then(j=>{ CTNGAY = j.d||{}; renderAll(); }).catch(()=>{}); }
+function napCtNgay(){ if(window.DASH && DASH.api) DASH.api('/api/tuan/ct').then(j=>{ CTNGAY = j.d||{}; CTBAN = j.s||{}; CTSAN = true; renderAll(); }).catch(()=>{ if(!CTSAN) setTimeout(napCtNgay, 20e3); }); }
 /* Thi đua của 1 NV chuẩn theo danh sách môn của siêu thị (meta/thiDuaLuyKe):
    máy đọc ảnh hay tách 1 môn thành nhiều mảnh ("Tủ lạnh, Tủ đông, Tủ mát" → 3 môn) hoặc lẫn dòng rác → NV ra 25 môn.
    Ở đây: dòng có số ghép về đúng tên môn ST (bỏ dòng không khớp), môn ST còn lại = chưa có số (0%). */
@@ -1981,19 +1998,19 @@ function rtNvSo(v, dt, qt, cuoi, D){
   const tg = thoiGian(), t = v ? targetCua(v) : null, tn = v ? tgNgayNV(v,D) : null, d = dt||0;
   const dkDT = v ? (v.dtDuKien!=null ? v.dtDuKien : (v.dt!=null ? v.dt*tg.he : null)) : null;
   const ht = tn ? d/tn*100 : null;
-  return { dt:d, tg:tn, ht, thieu: tn ? Math.max(0,tn-d) : null, lk: v ? v.dt : null, dkDT, dk: (t && dkDT!=null) ? dkDT/t*100 : null, dkn: dkNgay(ht, qt, cuoi) };
+  return { dt:d, tg:tn, goc: v ? tgNgayNV(v,D,1) : null, ht, thieu: tn ? Math.max(0,tn-d) : null, lk: v ? v.dt : null, dkDT, dk: (t && dkDT!=null) ? dkDT/t*100 : null, dkn: dkNgay(ht, qt, cuoi) };
 }
-function rtTongSo(ds, tongDT, tgST, qt, cuoi){
+function rtTongSo(ds, tongDT, tgST, qt, cuoi, gocST){
   const L = STATE.luyKe||{}, tT = ds.reduce((a,x)=>a+(targetCua(x.v)||0),0);
   const dkDT = ds.reduce((a,x)=>a+(rtNvSo(x.v,0,null,cuoi).dkDT||0),0), ht = tgST ? tongDT/tgST*100 : null;
-  return { dt:tongDT, tg:tgST, ht, thieu: tgST ? Math.max(0,tgST-tongDT) : null, lk: ds.length ? ds.reduce((a,x)=>a+(x.v.dt||0),0) : null,
+  return { dt:tongDT, tg:tgST, goc:gocST, ht, thieu: tgST ? Math.max(0,tgST-tongDT) : null, lk: ds.length ? ds.reduce((a,x)=>a+(x.v.dt||0),0) : null,
     dk: tT ? dkDT/tT*100 : (L.pctHTTarget ?? null), dkn: dkNgay(ht, qt, cuoi) };
 }
 const laPct = k => k==='ht' || k==='dk' || k==='dkn';
 function rtCellHtml(k,o){ const v = o[k];
   if(laPct(k)) return rpill(v,80,pctSan(v));
   if(k==='thieu') return v==null ? '–' : (v<=0 ? '<span class="okm">✓</span>' : RF(v,1));
-  return RF(v, k==='lk'?0:1);
+  return RF(v, k==='lk'?0:1) + (k==='tg' && coDon(v,o.goc) ? `<small class="gocn">gốc ${RF(o.goc,1)}</small>` : '');
 }
 function rtCellTxt(k,o){ const v = o[k];
   if(laPct(k)) return {t:pc0(v), c:mauP(v,80)};
@@ -2006,7 +2023,7 @@ function khoiCotRT(){
   const C = cotRT();
   return `<details class="cotrt"${window._cotMo?' open':''}><summary>⚙ Cột bảng nhân viên <span>${C.map(k=>esc(RT_COT.find(c=>c.k===k).ten)).join(' · ')}</span></summary>
    <div class="cotrt-b">${RT_COT.map(c=>`<label class="chk"><input type="checkbox" data-cotrt="${c.k}" ${C.includes(c.k)?'checked':''}>${esc(c.ten)}</label>`).join('')}</div>
-   <div class="note" style="margin:4px 0 8px">Áp dụng cho ảnh báo cáo trong ngày / cuối ngày và thẻ bot #realtime, #cuoingay (đổi cột xong app tự đưa hình mới lên bot). % DK tháng = DT dự kiến tháng ÷ target tháng · % DK cuối ngày = % HT ngày ÷ % quỹ giờ bán hàng đã qua.</div>
+   <div class="note" style="margin:4px 0 8px">Áp dụng cho ảnh báo cáo trong ngày / cuối ngày và thẻ bot #realtime, #cuoingay (đổi cột xong app tự đưa hình mới lên bot). Target ngày = target tháng còn thiếu ÷ số ngày còn lại, không thấp hơn mức gốc · % DK tháng = DT dự kiến tháng ÷ target tháng · % DK cuối ngày = % HT ngày ÷ % quỹ giờ bán hàng đã qua.</div>
    <div class="msg" id="cotMsg"></div></details>`;
 }
 document.addEventListener('toggle', e=>{ if(e.target && e.target.classList && e.target.classList.contains('cotrt')) window._cotMo = e.target.open; }, true);
@@ -2039,7 +2056,7 @@ function rptRTP(kind){
   const tgST = tgNgayST(D)||sumTgNV, pST = tgST ? tongDT/tgST*100 : null;
   const ngHtml = nganh1.map((x,i)=>`<tr class="${i%2?'alt':''}"><td class="l idx">${i+1}</td><td class="l">${esc(x.ten)}</td><td>${RF(x.sl,0)}</td><td>${RF(x.dt,1)}</td><td>${x.tt!=null?RF(x.tt,1)+'%':'–'}</td></tr>`).join('') + (nganh0.length ? `<tr><td class="l ng0" colspan="5">Chưa có số: ${nganh0.map(x=>esc(x.ten)).join(' · ')}</td></tr>` : '');
   const dayTg = c => c.targetNgay>0 ? c.targetNgay : (c.tgT>0 && tg.tong ? c.tgT/tg.tong : null);   // ĐMXwork làm tròn về 0: tính lại target tháng ÷ số ngày
-  const tongSo = rtTongSo(dsNV, tongDT, tgST, qtN, cuoi);
+  const gocST = tgNgayST(D,1), gocChu = coDon(tgST,gocST) ? ` (gốc ${RF(gocST,1)})` : '', tongSo = rtTongSo(dsNV, tongDT, tgST, qtN, cuoi, gocST);
   const kh1 = dsNV.length?`<div class="r-card"><div class="r-bar blue"><b>1. DOANH THU ${cuoi?'CẢ NGÀY':'ĐẾN '+gioH}</b></div>
    <table class="t2${COT.length>5?' cx':''}"><thead><tr><th class="l" style="width:34px">#</th><th class="l" style="width:${COT.length>5?92:112}px">Nhân viên</th>${COT.map(k=>`<th>${rtCotTen(k,cuoi)}</th>`).join('')}</tr></thead><tbody>
    ${nvHtml}<tr class="hi tot"><td class="l idx">–</td><td class="l"><b>TỔNG ST</b></td>${COT.map(k=>`<td><b>${rtCellHtml(k,tongSo)}</b></td>`).join('')}</tr></tbody></table></div>`:'';
@@ -2078,7 +2095,7 @@ function rptRTP(kind){
   if(!cuoi){
     const pD = tgST ? tongDT/tgST*100 : null, cD = rcls(pD,80);
     const dtCard = `<div class="rt-dt ${cD}"><div class="h"><span>DOANH THU HIỆN TẠI</span><em>${pD==null?'–':Math.round(pD)+'%'}</em></div>
-     <div class="v">${RF(tongDT,1)} <small>tr</small><span class="tgt">/ target ngày ${RF(tgST,1)} tr</span></div>
+     <div class="v">${RF(tongDT,1)} <small>tr</small><span class="tgt">/ target ngày ${RF(tgST,1)} tr${gocChu}</span></div>
      <div class="bar"><i style="width:${pD==null?0:Math.min(100,Math.max(0,pD))}%"></i></div>
      <div class="s">% HT ngày ${pD==null?'–':RF(pD,1)+'%'}${tgST&&tongDT<tgST?` · còn thiếu ${RF(tgST-tongDT,1)} tr`:''}</div></div>`;
     const qt = quyGioNgay(D.gio), thieu = (tgST && tongDT<tgST) ? tgST-tongDT : 0;
@@ -2093,7 +2110,7 @@ function rptRTP(kind){
   /* CUỐI NGÀY: gộp 1 ảnh khổ rộng — hàng 1: bảng 1 | bảng 2; hàng 2: thi đua 2 cột */
   const pDc = tgST ? tongDT/tgST*100 : null;
   const dtCardC = `<div class="rt-dt ${rcls(pDc,80)}" style="margin-bottom:16px"><div class="h"><span>DOANH THU CẢ NGÀY</span><em>${pDc==null?'–':Math.round(pDc)+'%'}</em></div>
-     <div class="v">${RF(tongDT,1)} <small>tr</small><span class="tgt">/ target ngày ${RF(tgST,1)} tr</span></div>
+     <div class="v">${RF(tongDT,1)} <small>tr</small><span class="tgt">/ target ngày ${RF(tgST,1)} tr${gocChu}</span></div>
      <div class="bar"><i style="width:${pDc==null?0:Math.min(100,Math.max(0,pDc))}%"></i></div>
      <div class="s">% HT ngày ${pDc==null?'–':RF(pDc,1)+'%'}${tgST&&tongDT<tgST?` · còn thiếu ${RF(tgST-tongDT,1)} tr`:''}</div></div>`;
   return {tieuDe, rong:true, phan:[`${dtCardC}${hang2}${the}`]};
@@ -2533,12 +2550,13 @@ function botCards(spec){
     const qt = !cuoi ? quyGioNgay(D.gio) : null;
     return [
       {id:'tong', title:(cuoi?'🌙 CUỐI NGÀY ':'⏱ REALTIME ')+(cuoi?'':gio+' ')+'· ST '+stMa(), sub, color:mau, rows:[
-        dong(cuoi?'DT cả ngày':'DT hiện tại', RF(tongDT,1)+' tr'), dong('Target ngày', RF(tgST,1)+' tr'), dong('% HT ngày', pc0(pD), mauP(pD,80)),
+        dong(cuoi?'DT cả ngày':'DT hiện tại', RF(tongDT,1)+' tr'), dong('Target ngày', RF(tgST,1)+' tr'), ...(coDon(tgST,tgNgayST(D,1)) ? [dong('Mức gốc', RF(tgNgayST(D,1),1)+' tr')] : []), dong('% HT ngày', pc0(pD), mauP(pD,80)),
         ...(tgST && tongDT<tgST ? [dong('Còn thiếu', RF(tgST-tongDT,1)+' tr', MAU.r)] : []),
         ...(qt ? [dong('Quỹ giờ còn lại', fmtPhut(qt.con))] : []),
         ...tomTatNgay(dsNV, v=>tgNgayNV(v,D), ct, nh, D)]},
       {id:'nv', title:'👥 DOANH THU NHÂN VIÊN', sub, color:mau, rows:[rtCardHead(cuoi),
-        ...dsNV.slice(0,12).map((x,i)=>rtCardRow(`${i+1}. ${x.v.ten}`, rtNvSo(x.v, x.dt, qt, cuoi, D)))]},
+        ...dsNV.slice(0,12).map((x,i)=>rtCardRow(`${i+1}. ${x.v.ten}`, rtNvSo(x.v, x.dt, qt, cuoi, D))),
+        ...(dsNV.some(x=>coDon(tgNgayNV(x.v,D), tgNgayNV(x.v,D,1))) ? [{note:'Target đã cộng phần còn thiếu các ngày trước.'}] : [])]},
       {id:'td', title:'🏆 THI ĐUA TRONG NGÀY · '+ct.length+' MÔN', sub, color:'#0B1B3F', rows:[...theDemMon(ct.filter(c=>nh(c)==='g').length, ct.filter(c=>nh(c)==='y').length, khong.length ? ct.filter(c=>nh(c)==='r').length : 0, 'Gần đạt (80–100%)','Không đạt (< 80%)'),
         ...(khong.length?[{sep:true},{note:'Môn chưa đạt:'}, ...khong.map(c=>dong(ganTen(c.ten), c.pctHT==null?'–':pc0(c.pctHT), MAU.r))]:[])]},
       {id:'nganh', title:'🛒 NGÀNH HÀNG', sub, color:'#0B1B3F', rows:[dauBang('Ngành hàng','DT (tr)','Tỉ trọng'),
@@ -2650,7 +2668,7 @@ async function tuBotChay(){
   TUBOT.chay = true; TUBOT.lai = false; let xong = 0, hong = false;
   try{
     for(const k of TUBOT_KEY){
-      if(!tuBotCo(k)) continue;
+      if(!tuBotCo(k) || (!CTSAN && (k==='rt' || k==='cn'))) continue;   // chưa có sổ từng ngày thì target dồn chưa đúng, napCtNgay xong sẽ gọi lại
       const sig = tuBotSig(k); if(!sig || TUBOT.da[k]===sig || (TUBOT.gui[k]||{}).sig===sig) continue;
       TUBOT.tt[k] = 'dang'; tuBotVe();
       try{
