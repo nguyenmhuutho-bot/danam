@@ -1,0 +1,170 @@
+/* Nhà mới, gói combo (4.128.0): NV báo từng nhà đang xây; quản lý chia chỉ tiêu, duyệt, xem tiến độ. Duyệt xong app ghi lên file của Vùng.
+   Máy chủ app/src/nhamoi.js (/api/nm*). Dùng lại CSS qs- + ô ảnh của quyst.js (window.QST); CSS riêng bắt đầu bằng nm5-. Link: /#nhamoi[=<mã>|cho] */
+(function () {
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const A = () => window.APP3, Q = () => window.QST, J = (p, d) => A().J(p, d), ic = (k, c) => A().ic(k, c), toast = (m, t) => window.toast && window.toast(m, t);
+  const short = n => String(n || '').replace(/\s*\(.*\)$/, ''), dm = d => d ? d.slice(8, 10) + '/' + d.slice(5, 7) : '', dot = v => String(Math.round(+v || 0)).replace(/\B(?=(\d{3})+$)/g, '.');
+  const trieu = v => v >= 1e6 ? (v / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + 'tr' : v ? dot(v) + 'đ' : '0', pt = (a, b) => b ? Math.round(a * 100 / b) + '%' : '0%';
+  const CHOT = 'Đã chốt combo', HEN = 'Hẹn ngày chốt', DANG = ['Đang tư vấn', HEN];
+  const CSS = '<style data-keep id="nm5css">' +
+    '.nm5-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center}.nm5-4.b2{grid-template-columns:repeat(2,minmax(0,1fr))}.nm5-4 b{display:block;font:800 30px/1.1 "Big Shoulders","Be Vietnam Pro",sans-serif;white-space:nowrap}.nm5-4 b i{font-style:normal;font-size:18px;opacity:.8}.nm5-4 span{font-size:12.5px;font-weight:600;opacity:.88}.nm5-4 .y b{color:#F5C330}' +
+    '.nm5-l{gap:6px}.nm5-l .a3-chip{padding:0 12px;min-height:44px;white-space:nowrap}' +
+    '.nm5-s{margin:12px 0 0;padding-top:10px;border-top:1px solid rgba(255,255,255,.16);font-size:13.5px;font-weight:600;line-height:1.5}' +
+    '.nm5-r{display:block;width:100%;padding:12px 14px;text-align:left;color:var(--a-ink)}.nm5-r+.nm5-r{border-top:1px solid var(--a-line)}.nm5-r:active{background:var(--a-bsoft)}.nm5-r b{display:block;font-size:15px;line-height:1.4;overflow-wrap:anywhere}.nm5-r small{display:block;margin-top:2px;font-size:13px;line-height:1.4;color:var(--a-mut)}.nm5-p{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.nm5-p .qs-p{white-space:normal}' +
+    '.nm5-n{margin:0 0 12px;padding:12px 14px;border-radius:16px;background:var(--a-bsoft);color:var(--a-ink);font-size:14px;line-height:1.5}.nm5-n.r{background:var(--a-rsoft);color:var(--a-red)}' +
+    '.nm5-t{width:100%;border-collapse:collapse;font-size:14px;color:var(--a-ink)}.nm5-t th{padding:12px 4px 8px;font-size:12.5px;font-weight:700;color:var(--a-mut);text-align:right}.nm5-t td{padding:11px 4px;border-top:1px solid var(--a-line);text-align:right;font-weight:700;white-space:nowrap}.nm5-t th:first-child,.nm5-t td:first-child{text-align:left;padding-left:14px;white-space:normal}.nm5-t th:last-child,.nm5-t td:last-child{padding-right:14px}.nm5-t .k{color:var(--a-red)}.nm5-t .g{color:var(--a-green)}.nm5-t .m{color:var(--a-mut);font-weight:600}.nm5-t tfoot td{font-weight:800;background:var(--a-bg)}.nm5-t tbody tr{cursor:pointer}' +
+    '.nm5-c{padding:12px 14px}.nm5-c+.nm5-c{border-top:1px solid var(--a-line)}.nm5-c>div{display:flex;align-items:center;gap:10px}.nm5-c b{flex:1;min-width:0;font-size:15px;color:var(--a-ink)}.nm5-c .a3-in{margin:0}.nm5-c input[data-ct]{width:76px;flex:none;text-align:center;font-weight:800}.nm5-c input[data-ku]{margin-top:8px;font-size:16px}' +
+    '.nm5-im{display:block;width:100%;border-radius:16px;overflow:hidden;background:var(--a-line);min-height:120px}.nm5-im img{display:block;width:100%}.nm5-a{display:flex;gap:10px;margin:14px 0 0}.nm5-a .a3-btn{flex:1}.nm5-ph{width:100%;min-height:120px;border-radius:16px;background:var(--a-card);box-shadow:inset 0 0 0 1.5px var(--a-line);color:var(--a-ink);font-weight:700;display:grid;place-items:center;align-content:center;gap:6px;overflow:hidden}.nm5-ph img{width:100%;display:block}.nm5-ph small{font-size:13px;font-weight:600;color:var(--a-mut)}' +
+    '</style>';
+  const css = () => { if (Q()) Q().css(); if (!document.getElementById('nm5css')) document.head.insertAdjacentHTML('beforeend', CSS); };
+  const sheet = (title, html, o) => { css(); return A().sheet(Object.assign({ title, html, full: false }, o || {})); };
+  const err = (el, e) => { el.innerHTML = '<div class="a3-empty">' + esc(e.message) + '</div>'; }, fresh = () => { if (window.B4 && B4.load) B4.load(); };
+  const box = l => '<div class="qs-c">' + l.join('') + '</div>', H3 = (t, r) => '<div class="qs-h"><h3>' + t + '</h3>' + (r || '') + '</div>';
+  const copy = async (t, m) => { try { await navigator.clipboard.writeText(t); toast(m); } catch (e) { prompt('Chép nội dung này', t); } };
+
+  /* ================= dữ liệu ================= */
+  let MAIN = null, D = null, loc = 'dot', seg = 'td';   // loc: dot | yyyy-mm-dd (ngày đi)
+  const load = async () => { D = await J('/api/nm'); }, tinhDuoc = v => v.st !== 'tra' && v.dm !== 'Sai', moi = v => DANG.indexOf(v.kq) >= 0, toiHen = v => moi(v) && v.hen && v.hen <= D.nay && v.st !== 'tra';
+  const thay = v => { const i = D.ds.findIndex(x => x.id === v.id); if (i < 0) D.ds.unshift(v); else D.ds[i] = v; }, reload = () => load().then(() => MAIN && MAIN.draw()).catch(e => toast(e.message, 'err'));
+  const qua = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10), pha = () => D.nay < D.c.a ? 'Bắt đầu tìm nhà từ ' + dm(D.c.a) : D.nay <= D.c.b ? 'Đang tìm nhà, tới hết ' + dm(D.c.b) : D.nay <= D.c.c2 ? 'Đang chốt combo, tới hết ' + dm(D.c.c2) : 'Chốt vét và giao lắp, tới hết ' + dm(D.c.c);
+  async function open(id) {
+    css(); id = id === '1' ? '' : id || '';
+    if (MAIN && MAIN.el.isConnected && MAIN.el.classList.contains('on')) { await reload(); if (id && id !== 'cho') ctSheet(id); return; }
+    const s = A().sheet({ title: 'Nhà mới', html: '<div class="sk" style="height:150px"></div><div class="sk" style="height:220px"></div>', onClose: () => { if (MAIN === s) MAIN = null; fresh(); } });
+    MAIN = s; loc = 'dot'; s.draw = () => { const y = s.body.scrollTop; s.body.innerHTML = D.ql ? qlHtml() : nvHtml(); s.body.scrollTop = y; };
+    s.body.addEventListener('click', click); s.body.addEventListener('change', e => { if (e.target.id === 'nmN' && e.target.value) { loc = e.target.value; s.draw(); } });
+    try { await load(); s.draw(); if (id && id !== 'cho') ctSheet(id); } catch (e) { err(s.body, e); }
+  }
+  const pill = v => v.st === 'tra' ? '<span class="qs-p r">Cần sửa: ' + esc(v.ly) + '</span>' : v.dm === 'Sai' ? '<span class="qs-p r">DM báo sai' + (v.dmg ? ': ' + esc(v.dmg) : '') + '</span>' : v.st === 'cho' ? '<span class="qs-p y">Chờ duyệt</span>' : !v.len ? '<span class="qs-p y">Chưa lên file Vùng</span>' : v.kt && v.kt !== 'Hợp lệ' ? '<span class="qs-p r">' + esc(v.kt) + '</span>' : '<span class="qs-p g">' + (v.dm === 'Đúng' ? 'DM kiểm đúng' : 'Đã lên file Vùng') + '</span>';
+  function row(v) {
+    const k = v.kq === CHOT ? '<span class="qs-p g">Đã chốt ' + trieu(v.dt) + '</span>' : v.kq === HEN ? '<span class="qs-p' + (v.hen < D.nay ? ' r' : v.hen === D.nay ? ' y' : '') + '">Hẹn chốt ' + (v.hen === D.nay ? 'hôm nay' : dm(v.hen)) + '</span>' : '<span class="qs-p">' + esc(v.kq) + '</span>';
+    return '<button type="button" class="nm5-r" data-nm="ct" data-id="' + esc(v.id) + '"><b>' + esc(v.dc) + '</b><small>' + esc([D.ql && short(v.nv), dm(v.day), v.gd].filter(Boolean).join(' · ')) + '</small><span class="nm5-p">' + k + pill(v) + '</span></button>';
+  }
+  const nhom = (t, l, r) => l.length ? H3(t + ' · ' + l.length, r) + box(l.map(row)) : '';
+
+  /* ================= màn của NV ================= */
+  function nvHtml() {
+    const x = D.nv[0], L = D.ds, c = L.filter(tinhDuoc), ch = c.filter(v => v.kq === CHOT), tra = L.filter(v => v.st === 'tra'), hen = L.filter(toiHen), kh = L.filter(v => tra.indexOf(v) < 0 && hen.indexOf(v) < 0), thieu = x ? x.can - c.length : 0, tim = D.nay >= D.c.a && D.nay <= D.c.b;
+    return '<div class="qs-k"><div class="nm5-4 b2"><div class="y"><b>' + c.length + (x && x.ct ? '<i>/' + x.ct + '</i>' : '') + '</b><span>Nhà đã báo</span></div><div><b>' + ch.length + '</b><span>Đã chốt combo</span></div></div>' +
+      '<p class="nm5-s">' + pha() + (x && tim && x.ct ? '.<br>' + (thieu > 0 ? 'Tới hôm nay còn thiếu ' + thieu + ' nhà.' : 'Bạn đã đủ phần tới hôm nay.') : '') + (x && x.khu ? '<br>Khu gợi ý: ' + esc(x.khu) : '') + '</p></div>' +
+      '<button type="button" class="a3-btn" data-nm="them">' + ic('cam') + 'Thêm nhà</button><p class="qs-sm" style="margin-top:10px">Chỉ báo nhà đang xây và chưa mua hàng điện máy. Mỗi nhà 1 hình riêng lúc phát thư ngỏ, thấy bạn và căn nhà.</p>' +
+      nhom('Cần sửa lại', tra) + nhom('Tới hẹn chốt', hen) + nhom('Đang theo', kh.filter(moi)) + nhom('Đã xong', kh.filter(v => !moi(v))) + (L.length ? '' : '<div class="a3-empty">Bạn chưa báo nhà nào.</div>');
+  }
+
+  /* ================= màn của quản lý ================= */
+  function qlHtml() {
+    const dot1 = loc === 'dot', L = D.ds.filter(v => dot1 || v.day === loc), c = L.filter(tinhDuoc), ch = c.filter(v => v.kq === CHOT), dt = ch.reduce((a, v) => a + v.dt, 0), ct = D.nv.reduce((a, x) => a + x.ct, 0), cho = D.ds.filter(v => v.st === 'cho'), chua = D.ds.filter(v => v.st === 'ok' && !v.len), hq = qua(D.nay, -1), chip = (k, t) => '<button type="button" class="a3-chip' + (loc === k ? ' on' : '') + '" data-nm="loc" data-k="' + k + '" aria-pressed="' + (loc === k) + '">' + t + '</button>';
+    const than = [...new Set(D.nv.map(x => x.n).concat(D.ds.map(v => v.nv)))].map(n => { const x = D.nv.find(y => y.n === n) || { n, ct: 0, can: 0 }, l = c.filter(v => v.nv === n), h = l.filter(v => v.kq === CHOT); return { n, x, c: l.length, ch: h.length, dt: h.reduce((a, v) => a + v.dt, 0) }; }).filter(r => r.x.ct || r.c).sort((a, b) => b.ch - a.ch || b.c - a.c || a.n.localeCompare(b.n, 'vi'));
+    const bang = '<div class="qs-h" data-cps data-cp="Nhà mới, gói combo|' + (dot1 ? 'Tới ngày ' + dm(D.nay) : 'Ngày ' + dm(loc)) + '"><h3>Tiến độ từng bạn</h3></div><div class="qs-c"><table class="nm5-t"><thead><tr><th>Nhân viên</th><th>Nhà' + (dot1 ? '/chỉ tiêu' : '') + '</th><th>Chốt</th><th>Doanh thu</th></tr></thead><tbody>' +
+      than.map(r => '<tr data-nm="nv" data-n="' + esc(r.n) + '"><td>' + esc(short(r.n)) + '</td><td class="' + (!dot1 ? '' : r.c < r.x.can ? 'k' : r.x.ct && r.c >= r.x.ct ? 'g' : '') + '">' + r.c + (dot1 ? '<span class="m">/' + r.x.ct + '</span>' : '') + '</td><td>' + (r.ch || '<span class="m">0</span>') + '</td><td>' + (r.dt ? trieu(r.dt) : '<span class="m">0</span>') + '</td></tr>').join('') +
+      '</tbody><tfoot><tr><td>Cả siêu thị</td><td>' + c.length + (dot1 ? '/' + ct : '') + '</td><td>' + ch.length + '</td><td>' + trieu(dt) + '</td></tr></tfoot></table></div>' + (dot1 && than.some(r => r.c < r.x.can) ? '<p class="qs-sm" data-cpx>Số đỏ là chưa đủ phần tính tới hôm nay.</p>' : '');
+    return '<div class="qs-k"><div class="nm5-4"><div class="y"><b>' + c.length + (dot1 ? '<i>/' + ct + '</i>' : '') + '</b><span>Nhà mới</span></div><div><b>' + ch.length + '</b><span>Đã chốt</span></div><div><b>' + pt(ch.length, c.length) + '</b><span>Tỷ lệ</span></div><div><b>' + trieu(dt) + '</b><span>Doanh thu</span></div></div><p class="nm5-s">' + pha() + '</p></div>' +
+      '<div class="a3-chips nm5-l" style="margin-bottom:12px">' + chip('dot', 'Cả đợt') + chip(D.nay, 'Hôm nay') + chip(hq, 'Hôm qua') + '<label class="a3-chip' + (!dot1 && loc !== D.nay && loc !== hq ? ' on' : '') + '" style="display:inline-flex;align-items:center;position:relative">' + (!dot1 && loc !== D.nay && loc !== hq ? 'Ngày ' + dm(loc) : 'Chọn ngày') + '<input type="date" id="nmN" aria-label="Chọn ngày" min="' + D.c.tu + '" max="' + D.nay + '" style="position:absolute;inset:0;opacity:0;width:100%"></label></div>' +
+      (cho.length ? H3('Chờ duyệt · ' + cho.length, cho.length > 1 ? '<button type="button" data-nm="het">Duyệt hết</button>' : '') + box(cho.map(row)) : '') +
+      (chua.length ? H3('Chưa lên file Vùng · ' + chua.length) + '<div class="nm5-n">' + (D.sua === 0 ? 'Tài khoản Google của app chưa sửa được file của Vùng. Copy các dòng này, mở file, dán vào ô đầu của dòng trống kế tiếp ở trang Nhập Đà Nẵng. Dán xong bấm Đọc lại file.' : 'Đã duyệt nhưng chưa ghi được lên file. Bấm Ghi lại.') + '<div class="nm5-a"><button type="button" class="a3-btn sm' + (D.sua === 0 ? '' : ' sec') + '" data-nm="copy">Copy ' + chua.filter(v => !v.dong).length + ' dòng</button><button type="button" class="a3-btn sm' + (D.sua === 0 ? ' sec' : '') + '" data-nm="lai">Ghi lại</button></div></div>' + box(chua.map(row)) : '') +
+      '<div class="a3-seg" style="margin-top:16px">' + [['td', 'Từng bạn'], ['hen', 'Tới hẹn ' + D.ds.filter(toiHen).length], ['ds', 'Các nhà']].map(x => '<button type="button" class="' + (seg === x[0] ? 'on' : '') + '" data-nm="seg" data-k="' + x[0] + '" aria-pressed="' + (seg === x[0]) + '">' + x[1] + '</button>').join('') + '</div>' +
+      (seg === 'td' ? than.length ? bang : '<div class="a3-empty">Chưa giao cho bạn nào.</div>' : seg === 'hen' ? box(D.ds.filter(toiHen).map(row)).replace('<div class="qs-c"></div>', '<div class="a3-empty">Không có nhà nào tới hẹn chốt.</div>') : L.length ? box(L.map(row)) : '<div class="a3-empty">Chưa có nhà nào.</div>') +
+      '<div class="nm5-a"><button type="button" class="a3-btn" data-nm="chia">' + ic('users') + 'Chia việc</button><button type="button" class="a3-btn sec" data-nm="them">' + ic('plus') + 'Thêm nhà</button></div>' +
+      (D.u ? '<div class="nm5-a" style="margin-top:10px"><a class="a3-btn sec sm" href="' + esc(D.u) + '" target="_blank" rel="noopener" style="flex:1;display:flex;align-items:center;justify-content:center">Mở file Vùng</a><button type="button" class="a3-btn sec sm" data-nm="doc">Đọc lại file</button></div>' : '') + '<p style="text-align:center;margin:12px 0 0"><button type="button" class="qs-lk" data-nm="link">Đổi link file Vùng</button></p>';
+  }
+  /** Từng nhà 1 lượt để không dồn máy chủ và không tranh dòng trên file */
+  async function chay(l, a) { let loi = '', n = 0; for (const v of l) { toast((a === 'duyet' ? 'Đang duyệt ' : 'Đang ghi ') + (++n) + '/' + l.length); try { const r = await J('/api/nm/act', { id: v.id, up: v.up, a }); if (r.loi) loi = r.loi; } catch (e) { loi = e.message; } if (loi && a === 'ghi') break; } await reload(); toast(loi || (a === 'duyet' ? 'Đã duyệt ' : 'Đã ghi ') + l.length + ' nhà', loi ? 'err' : ''); }
+  function click(e) {
+    const b = e.target.closest('[data-nm]'); if (!b) return; const a = b.dataset.nm, k = b.dataset.k;
+    if (a === 'ct') return ctSheet(b.dataset.id); if (a === 'them') return formSheet(null); if (a === 'chia') return chiaSheet(); if (a === 'link') return linkSheet();
+    if (a === 'loc') { loc = k; return MAIN.draw(); } if (a === 'seg') { seg = k; return MAIN.draw(); }
+    if (a === 'nv') { const n = b.dataset.n, l = D.ds.filter(v => v.nv === n && (loc === 'dot' || v.day === loc)), x = D.nv.find(y => y.n === n); const s = sheet(short(n), (x && x.khu ? '<p class="qs-sm">Khu gợi ý: ' + esc(x.khu) + '</p>' : '') + (l.length ? box(l.map(row)) : '<div class="a3-empty">Chưa báo nhà nào.</div>')); s.body.addEventListener('click', click); return; }
+    if (a === 'het') return Q().run(b, () => chay(D.ds.filter(v => v.st === 'cho'), 'duyet')); if (a === 'lai') return Q().run(b, () => chay(D.ds.filter(v => v.st === 'ok' && !v.len), 'ghi'));
+    if (a === 'copy') return Q().run(b, async () => { const r = await J('/api/nm/dong'); await copy(r.t, 'Đã copy ' + r.n + ' dòng'); });
+    if (a === 'doc') return Q().run(b, async () => { toast('Đang đọc file…'); await J('/api/nm/doc', {}); await reload(); toast('Đã đọc lại file của Vùng'); });
+  }
+
+  /* ================= 1 nhà ================= */
+  function ctSheet(id) {
+    const v = D.ds.find(x => x.id === id); if (!v) return toast('Nhà này không còn trong danh sách', 'err'); let g = v; const s = sheet('Chi tiết nhà', '');
+    const draw = () => {
+      const v = g, kv = (k, x) => x ? '<div class="qs-kv"><span>' + k + '</span><b>' + x + '</b></div>' : '', ll = v.vt.split(',');
+      s.body.innerHTML = '<p style="margin:0 0 8px;font-size:17px;font-weight:800;line-height:1.4;color:var(--a-ink)">' + esc(v.dc) + '</p><div class="nm5-p" style="margin-bottom:12px">' + pill(v) + '</div>' +
+        '<button type="button" class="nm5-im" aria-label="Hình phát thư ngỏ"><img data-anh="' + esc(v.anh) + '" alt="Hình phát thư ngỏ"></button>' + (v.vt ? '<p style="margin:10px 0"><a class="qs-lk" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + esc(ll[0] + ',' + ll[1]) + '">Xem vị trí chụp trên bản đồ</a></p>' : '<div class="nm5-n" style="margin-top:12px">Hình này không có vị trí. Vùng yêu cầu hình có ngày giờ và vị trí.</div>') +
+        '<div class="a3c">' + kv('NV', esc(v.nv)) + kv('Ngày đi', dm(v.day)) + kv('Chủ nhà', esc(v.ten)) + kv('SĐT', '<a class="qs-lk" href="tel:' + esc(v.sdt) + '">' + esc(v.sdt) + '</a>') + kv('Giai đoạn', esc(v.gd)) + kv('Kết quả', esc(v.kq)) + kv('Hẹn chốt', dm(v.hen)) + kv('Mã đơn', esc(v.don)) + kv('Doanh thu', v.dt ? dot(v.dt) + 'đ' : '') + kv('Ghi chú', esc(v.ghi)) + kv('File Vùng', v.dong ? 'Dòng ' + v.dong + (v.kt ? ', ' + esc(v.kt) : '') : '') + kv('DM kiểm', esc([v.dm, v.dmg].filter(Boolean).join(', '))) + '</div>' +
+        (D.ql && v.st === 'cho' ? '<div class="nm5-a"><button type="button" class="a3-btn" data-a="duyet">' + ic('check') + 'Duyệt</button><button type="button" class="a3-btn sec" data-a="tra">Trả lại</button></div>' : D.ql && v.st === 'ok' && !v.len ? '<button type="button" class="a3-btn" data-a="ghi" style="margin-top:14px">Ghi lên file Vùng</button>' : '') +
+        '<button type="button" class="a3-btn' + (D.ql ? ' sec' : '') + '" data-a="sua" style="margin-top:10px">' + (v.st === 'tra' ? 'Sửa và gửi lại' : 'Cập nhật kết quả') + '</button>' + (!v.dong && (D.ql || v.st !== 'ok') ? '<p style="text-align:center;margin:12px 0 0"><button type="button" class="qs-lk" data-a="xoa">Xoá nhà này</button></p>' : '') +
+        H3('Lịch sử') + '<ul class="qs-ls">' + v.ls.map(l => '<li>' + esc(l) + '</li>').join('') + '</ul>';
+      Q().anhLoad(s.body, v.id, '/api/nm/anh');
+    };
+    const act = async (a, o) => { const r = await J('/api/nm/act', Object.assign({ id: g.id, up: g.up, a }, o)); if (r.xoa) { D.ds = D.ds.filter(x => x.id !== g.id); s.close(); toast('Đã xoá'); } else { g = r; thay(r); draw(); toast(r.loi || (a === 'tra' ? 'Đã trả lại, app báo ' + short(r.nv) : 'Đã lên file Vùng, dòng ' + r.dong), r.loi ? 'err' : ''); } reload(); };
+    s.body.addEventListener('click', e => {
+      const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+      if (a === 'sua') return formSheet(g, r => { g = r; draw(); });
+      if (a === 'tra') { const t = sheet('Trả lại cho ' + short(g.nv), '<textarea class="a3-ta" id="nmL" maxlength="200" style="min-height:90px" aria-label="Cần sửa gì" placeholder="VD: Hình chưa thấy căn nhà, chụp lại"></textarea><button type="button" class="a3-btn" data-x style="margin-top:14px">Gửi</button>'); t.body.querySelector('[data-x]').onclick = ev => Q().run(ev.currentTarget, async () => { await act('tra', { ly: t.body.querySelector('#nmL').value }); t.close(); }); return; }
+      if (a === 'xoa' && !confirm('Xoá nhà này khỏi app?')) return; Q().run(b, () => act(a));
+    });
+    draw();
+  }
+
+  /* ================= hình + vị trí ================= */
+  /** Vị trí ghi sẵn trong tệp ảnh (EXIF GPS) → [lat, lon] hoặc null */
+  function exifVt(buf) {
+    try {
+      const b = new Uint8Array(buf), v = new DataView(buf), n = Math.min(b.length - 12, 4e6);
+      for (let i = 0; i < n; i++) {
+        if (b[i] !== 0x45 && b[i] !== 0x65 || b[i + 1] !== 0x78 && b[i + 1] !== 0x58) continue; const s = String.fromCharCode(b[i], b[i + 1], b[i + 2], b[i + 3]).toLowerCase(); if (s !== 'exif') continue;
+        for (const q of [4, 6, 8]) {
+          const p = i + q, le = v.getUint16(p) === 0x4949; if (!le && v.getUint16(p) !== 0x4D4D || v.getUint16(p + 2, le) !== 42) continue;
+          const tim = (d, ma) => { const k = v.getUint16(d, le); for (let j = 0; j < Math.min(k, 200); j++) { const o = d + 2 + j * 12; if (v.getUint16(o, le) === ma) return o; } return 0; };
+          const g = tim(p + v.getUint32(p + 4, le), 0x8825); if (!g) return null; const d = p + v.getUint32(g + 8, le), so = (ma, r) => { const o = tim(d, ma), h = tim(d, r); if (!o || !h) return NaN; const x = p + v.getUint32(o + 8, le), f = j => v.getUint32(x + j * 8, le) / v.getUint32(x + j * 8 + 4, le); const k = f(0) + f(1) / 60 + (f(2) || 0) / 3600; return /[SW]/.test(String.fromCharCode(v.getUint8(h + 8))) ? -k : k; };
+          const a = so(2, 1), o = so(4, 3); return a && o && Math.abs(a) <= 90 && Math.abs(o) <= 180 ? [a, o] : null;
+        }
+      }
+    } catch (e) {} return null;
+  }
+  const dinhVi = () => new Promise(r => { if (!navigator.geolocation) return r(null); navigator.geolocation.getCurrentPosition(p => r([p.coords.latitude, p.coords.longitude, Math.round(p.coords.accuracy)]), () => r(null), { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }); });
+  /** Vị trí đang đứng chỉ dùng cho hình vừa chụp (15 phút); hình cũ lấy từ tệp, không có thì nói rõ là không có */
+  async function hinh(f) {
+    const buf = await f.arrayBuffer(), h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].map(x => x.toString(16).padStart(2, '0')).join(''), g = window.DAU5 ? DAU5._t.docGio(buf) : '', luc = g ? Date.parse(g.replace(' ', 'T') + '+07:00') : f.lastModified || 0;
+    let p = exifVt(buf); if (!p && Math.abs(Date.now() - luc) < 9e5) p = await dinhVi();
+    const chu = (D.me || 'Quản lý') + ' · 1896 · ' + (p ? 'Vị trí ' + p[0].toFixed(5) + ', ' + p[1].toFixed(5) + (p[2] ? ' (±' + p[2] + ' m)' : '') : 'không có vị trí');
+    return { img: await window.compress(f, 1600, .8, window.DAU5 ? await DAU5.tem(f, chu) : null), h, vt: p ? p[0].toFixed(6) + ',' + p[1].toFixed(6) + (p[2] ? ',' + Math.min(99999, p[2]) : '') : '', ngay: g ? g.slice(0, 10) : '' };
+  }
+
+  /* ================= thêm, cập nhật ================= */
+  function formSheet(v, sau) {
+    const n = v || { day: D.nay, dc: '', ten: '', sdt: '', gd: '', kq: '', hen: '', don: '', dt: 0, ghi: '', anh: '' }, chips = (k, l, on) => '<div class="a3-chips" data-k="' + k + '">' + l.map(x => '<button type="button" class="a3-chip' + (x === on ? ' on' : '') + '" data-v="' + esc(x) + '" aria-pressed="' + (x === on) + '" style="min-height:44px">' + esc(x) + '</button>').join('') + '</div>', lb = (t, f) => '<label class="a3-lb"' + (f ? ' for="' + f + '"' : '') + '>' + t + '</label>', inp = (id, val, o) => '<input class="a3-in" id="' + id + '" value="' + esc(val) + '" autocomplete="off" ' + (o || '') + '>';
+    const s = sheet(v ? 'Cập nhật nhà' : 'Thêm nhà', (v ? '' : lb('Hình lúc phát thư ngỏ')) + (v && v.dong ? '' : (v ? lb('Hình lúc phát thư ngỏ') : '') + '<button type="button" class="nm5-ph" id="nmA">' + ic('cam') + (v ? 'Đổi hình khác' : 'Chụp hình tại nhà') + '<small>Thấy bạn và nhà đang xây</small></button><div id="nmV"></div>') +
+      (D.ql && !v ? lb('Nhân viên tìm được', 'nmNv') + '<select class="a3-in" id="nmNv"><option value="">Chọn nhân viên</option>' + D.nv.map(x => '<option' + (x.n === D.me ? ' selected' : '') + '>' + esc(x.n) + '</option>').join('') + '</select>' : '') +
+      lb('Địa chỉ nhà', 'nmD') + inp('nmD', n.dc, 'maxlength="160" placeholder="Số nhà hoặc lô, đường, phường"') + lb('SĐT chủ nhà', 'nmS') + inp('nmS', n.sdt, 'type="tel" inputmode="tel" maxlength="15" placeholder="0905 123 456"') + '<p class="qs-sm" style="margin:6px 4px 0">File của Vùng chỉ hiện 4 số cuối.</p>' + lb('Tên chủ nhà (không bắt buộc)', 'nmT') + inp('nmT', n.ten, 'maxlength="60"') + lb('Ngày đi', 'nmG') + inp('nmG', n.day, 'type="date" min="' + D.c.tu + '" max="' + D.nay + '"') +
+      lb('Nhà đang ở giai đoạn') + chips('gd', D.gd, n.gd) + lb('Kết quả') + chips('kq', D.kq, n.kq) + '<div id="nmH">' + lb('Ngày hẹn chốt', 'nmHi') + inp('nmHi', n.hen, 'type="date" min="' + n.day + '"') + '</div><div id="nmC">' + lb('Mã đơn hàng combo', 'nmM') + inp('nmM', n.don, 'maxlength="40" autocapitalize="characters" placeholder="01896SO…"') + lb('Doanh thu của đơn', 'nmTi') + Q().moneyIn('nmTi', n.dt, '25.000.000') + '</div>' +
+      lb('Ghi chú', 'nmGh') + inp('nmGh', n.ghi, 'maxlength="200" placeholder="VD: Cần 2 máy lạnh, 1 tủ lạnh"') + '<button type="button" class="a3-btn" data-x style="margin-top:18px">' + (v ? 'Lưu' : 'Gửi') + '</button>');
+    const q = x => s.body.querySelector(x), C = { gd: n.gd, kq: n.kq }; let anh = n.anh, dang = null; const an = () => { q('#nmH').hidden = C.kq !== HEN; q('#nmC').hidden = C.kq !== CHOT; }; an();
+    if (!v) dinhVi();   // hỏi quyền định vị sớm, lúc chụp xong có sẵn
+    s.body.addEventListener('click', e => {
+      const c = e.target.closest('[data-v]'); if (c) { const k = c.parentElement.dataset.k; C[k] = c.dataset.v; c.parentElement.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === c); x.setAttribute('aria-pressed', x === c); }); an(); return; }
+      if (!e.target.closest('#nmA') || dang) return;
+      const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.hidden = true; document.body.appendChild(f);   // iPhone: ô chọn phải nằm trong trang
+      f.onchange = () => {
+        const t = f.files[0]; f.remove(); if (!t) return; const o = q('#nmA'), cu = o.innerHTML; o.innerHTML = '<small>Đang tải hình lên…</small>';
+        dang = (async () => { const x = await hinh(t), r = await J('/api/nm/up', x); anh = r.id; o.innerHTML = '<img src="' + x.img + '" alt="Hình đã chọn">'; q('#nmV').innerHTML = x.vt ? '' : '<div class="nm5-n r" style="margin-top:10px">Hình chưa có vị trí. Mở Cài đặt của điện thoại, bật Định vị cho app này rồi chụp lại tại nhà.</div>'; if (!v && x.ngay >= D.c.tu && x.ngay <= D.nay) q('#nmG').value = x.ngay; })().catch(er => { o.innerHTML = cu; toast(er.message, 'err'); }).then(() => { dang = null; });
+      };
+      f.click();
+    });
+    q('[data-x]').onclick = e => Q().run(e.currentTarget, async () => {
+      if (dang) await dang; const r = await J('/api/nm/luu', { id: v && v.id, up: v && v.up, nv: q('#nmNv') ? q('#nmNv').value : '', anh, day: q('#nmG').value, dc: q('#nmD').value, ten: q('#nmT').value, sdt: q('#nmS').value, gd: C.gd, kq: C.kq, hen: C.kq === HEN ? q('#nmHi').value : '', don: q('#nmM').value, dt: Q().num(q('#nmTi').value), ghi: q('#nmGh').value });
+      thay(r); if (MAIN) MAIN.draw(); if (sau) sau(r); s.close(); toast(r.trung ? 'Đã gửi. 4 số cuối trùng với 1 nhà khác, Vùng sẽ không tính. Xin thêm số khác của chủ nhà nhé.' : r.giu ? 'Không có gì thay đổi' : 'Đã gửi, chờ quản lý duyệt', r.trung ? 'err' : ''); reload();
+    });
+  }
+
+  /* ================= chia việc, link ================= */
+  function chiaSheet() {
+    const K = D.khu || []; let i = 0;
+    const s = sheet('Chia việc', '<p class="qs-sm">Để trống chỉ tiêu thì app tính 1 nhà cho mỗi ngày đi làm từ ' + dm(D.c.a) + ' tới ' + dm(D.c.b) + '. Nhập 0 nếu không giao bạn đó.</p><datalist id="nmK">' + K.map(k => '<option value="' + esc(k) + '">').join('') + '</datalist>' +
+      '<div class="qs-c">' + D.nv.map(x => '<div class="nm5-c"><div><b>' + esc(x.n) + '<small style="display:block;font-size:13px;font-weight:600;color:var(--a-mut)">' + x.lam + ' ngày đi làm</small></b><input class="a3-in" data-ct="' + esc(x.n) + '" inputmode="numeric" maxlength="2" value="' + (x.tay ? x.ct : '') + '" placeholder="' + x.lam + '" aria-label="Chỉ tiêu của ' + esc(x.n) + '"></div><input class="a3-in" data-ku="' + esc(x.n) + '" list="nmK" maxlength="160" value="' + esc(x.khu || K[i++ % (K.length || 1)] || '') + '" aria-label="Khu của ' + esc(x.n) + '"></div>').join('') + '</div><p class="qs-sm" id="nmTg"></p><button type="button" class="a3-btn" data-x="1">Lưu và báo cho NV</button><button type="button" class="a3-btn sec" data-x="0" style="margin-top:10px">Chỉ lưu</button>');
+    const L = [...s.body.querySelectorAll('[data-ct]')], tg = () => { s.body.querySelector('#nmTg').textContent = 'Cả siêu thị: ' + L.reduce((a, y) => a + (+(y.value.trim() || y.placeholder) || 0), 0) + ' nhà.'; }; tg(); s.body.addEventListener('input', tg);
+    s.body.querySelectorAll('[data-x]').forEach(b => { b.onclick = () => Q().run(b, async () => { const nv = {}; L.forEach(y => { nv[y.dataset.ct] = { ct: y.value.trim() === '' ? null : +y.value }; }); s.body.querySelectorAll('[data-ku]').forEach(y => { nv[y.dataset.ku].khu = y.value; }); const bao = +b.dataset.x; await J('/api/nm/chia', { nv, bao }); s.close(); await reload(); toast(bao ? 'Đã lưu và báo cho NV' : 'Đã lưu'); }); });
+  }
+  function linkSheet() {
+    const s = sheet('Link file của Vùng', '<p class="qs-sm">App tìm trang Nhập Đà Nẵng và dòng 1896 trong file. Đọc thử được mới lưu.</p><input class="a3-in" id="nmU" autocomplete="off" aria-label="Link file" placeholder="https://docs.google.com/spreadsheets/…"><button type="button" class="a3-btn" data-x style="margin-top:14px">Lưu và đọc thử</button>');
+    s.body.querySelector('[data-x]').onclick = e => Q().run(e.currentTarget, async () => { const r = await J('/api/nm/link', { link: s.body.querySelector('#nmU').value }); s.close(); await reload(); toast('Đã đọc được: ' + r.shop); });
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-nm-open]'); if (b) open(b.dataset.nmOpen); });
+  window.NMO = { open, _t: { exifVt } };
+})();

@@ -9,7 +9,7 @@ import { rosterRange } from './roster.js';
 import { maMap } from './dash.js';
 
 const now = () => Date.now(), DAY = 864e5, MAX = 20;
-const LAY = { snv: 400, bg: 250, pbh: 250, cn: 300, jc: 200, chat: 500, lead: 400, qst: 250, pmh: 200 };
+const LAY = { snv: 400, bg: 250, pbh: 250, cn: 300, jc: 200, chat: 500, lead: 400, qst: 250, pmh: 200, nm: 200 };
 const js = (s, d) => { try { return JSON.parse(s) || d; } catch { return d; } };
 const short = n => String(n || '').replace(/\s*\([^)]*\)/, '').trim();
 
@@ -60,6 +60,8 @@ export function timRoutes(H) {
           .map(r => ({ id: r.mdh, t: r.khach || r.mdh, x: { st: r.st, het: r.het, han: r.han, nv: r.nv || r.nvt, mdh: r.mdh }, tien: r.no, u: '/#cn=' + r.mdh, at: r.xuat })),
         jc: async () => pg ? [] : (await nguon(env, Q, { bang: 'jc', lay_: 'id,ma,sp,imei,nd,st,dau', cot: ['ma', 'imei'], xep: 'dau', max: LAY.jc, loc: "st!='het'", dk: null, chu: r => r.ma + ' ' + r.imei + ' ' + r.sp }))
           .map(r => ({ id: r.id, t: r.sp || r.ma, x: { ma: r.ma, imei: r.imei, nd: r.nd, st: r.st }, u: '/#jobcard=' + r.id, at: r.dau })),
+        nm: async () => pg ? [] : (await nguon(env, Q, { bang: 'nm', lay_: 'id,nv,dc,ten,sdt,kq,dt,day,tao', cot: ['sdt', 'don'], xep: 'tao', max: LAY.nm, dk: cua('nv', me), chu: r => r.ten + ' ' + r.dc }))
+          .map(r => ({ id: r.id, t: r.ten || r.dc, x: { dc: r.ten ? r.dc : '', nv: r.nv, kq: r.kq }, sdt: r.sdt, tien: r.dt, u: '/#nhamoi=' + r.id, at: r.tao })),
         // Coupon giờ vàng: chỉ tìm theo đợt còn hạn, NV chỉ thấy mã mình lấy, không trả mã coupon ra đây
         pmh: async () => (await nguon(env, Q, { bang: 'pmh', lay_: 'id,loai,don,nv,st,at', cot: ['don'], xep: 'at', max: LAY.pmh, loc: "st!='' AND het>" + now(), dk: cua('nv', bgMe), chu: r => r.loai }))
           .map(r => ({ id: r.id, t: r.loai, x: { nv: r.nv, mdh: r.don, st: r.st }, u: '/#pmh', at: r.at })),

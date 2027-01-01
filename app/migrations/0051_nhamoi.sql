@@ -1,0 +1,13 @@
+-- Nhà mới, gói combo (4.128.0): mỗi nhà đang xây 1 dòng. SĐT đủ chỉ nằm ở đây, file của Vùng chỉ có 4 số cuối.
+-- st: cho = chờ duyệt | ok = đã duyệt | tra = trả lại. len = 1 khi dòng trên file Vùng đã khớp. gui = JSON các ô app ghi lần cuối.
+CREATE TABLE IF NOT EXISTS nm (
+  id TEXT PRIMARY KEY, nv TEXT NOT NULL, day TEXT NOT NULL, dc TEXT NOT NULL, ten TEXT NOT NULL DEFAULT '', sdt TEXT NOT NULL,
+  gd TEXT NOT NULL, kq TEXT NOT NULL, hen TEXT NOT NULL DEFAULT '', don TEXT NOT NULL DEFAULT '', dt INTEGER NOT NULL DEFAULT 0, ghi TEXT NOT NULL DEFAULT '',
+  anh TEXT NOT NULL, vt TEXT NOT NULL DEFAULT '', st TEXT NOT NULL DEFAULT 'cho', ly TEXT NOT NULL DEFAULT '',
+  len INTEGER NOT NULL DEFAULT 0, dong INTEGER NOT NULL DEFAULT 0, gui TEXT NOT NULL DEFAULT '', kt TEXT NOT NULL DEFAULT '', dm TEXT NOT NULL DEFAULT '', dmg TEXT NOT NULL DEFAULT '',
+  tao INTEGER NOT NULL, up INTEGER NOT NULL, ls TEXT NOT NULL DEFAULT ''
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS nm_nv ON nm(nv);
+CREATE INDEX IF NOT EXISTS nm_sdt ON nm(sdt);
+CREATE TABLE IF NOT EXISTS nm_anh (id TEXT PRIMARY KEY, by_ TEXT NOT NULL, at INTEGER NOT NULL, h TEXT NOT NULL DEFAULT '', vt TEXT NOT NULL DEFAULT '') WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS nm_anh_h ON nm_anh(h);

@@ -171,6 +171,16 @@
     { o: '[data-a=hen]', t: 'Khách chưa tới nhận', d: 'Ghi lý do, lý do vào cột Ghi chú trong sheet. Khách tới lấy thì mở lại máy này.' },
     { o: '[data-a=tra]', t: 'Đã trả khách', d: 'Bấm nút này khi khách đã nhận máy.', b: 1 },
     { o: '#jcA', t: 'Gửi 1 ảnh', d: 'Bắt buộc có ảnh. Bấm Hoàn tất là app tự chọn đúng ô trong sheet.', cho: '#jcA' }), { mt: 'Jobcard', tk: 'bao hanh sua chua imei thanh ly tra khach chuyen kho wms' });
+  T('q_nm', 'Nhà mới: báo nhà đang xây', 'Tìm nhà, hẹn chốt, chốt combo', g3, ['nv'], 'home', 'teal', B(
+    mo('q_nm', 'Nhà mới'),
+    { o: '.sh.on .qs-k', t: 'Phần của bạn', d: 'Số nhà đã báo trên số nhà được giao, còn thiếu mấy nhà tới hôm nay và khu nên đi.', cho: '.nm5-4' },
+    { o: '[data-nm=them]', t: 'Thêm nhà', d: 'Bấm ngay khi đang đứng tại nhà đang xây.', b: 1 },
+    { o: '#nmA', t: 'Chụp hình', d: 'Hình phải thấy bạn và căn nhà. App tự ghi ngày giờ, vị trí. Mỗi nhà 1 hình riêng. ' + ANH, cho: '#nmA' },
+    { o: '#nmD', t: 'Địa chỉ', d: 'Số nhà hoặc lô, tên đường, phường.', f: H => H.dien('#nmD', 'Lô 7 Mai Đăng Chơn, Hòa Quý') },
+    { o: '#nmS', t: 'SĐT chủ nhà', d: 'Ghi đủ 10 số. File của Vùng chỉ hiện 4 số cuối.', f: H => H.dien('#nmS', '0905000999') },
+    { o: '.sh.on [data-k=kq]', t: 'Kết quả', d: 'Hẹn ngày chốt thì ghi ngày, tới hôm đó app nhắc. Đã chốt combo thì ghi mã đơn và số tiền.' },
+    { o: '.sh.on [data-x]', t: 'Gửi', d: 'Quản lý duyệt xong, app tự ghi lên file của Vùng.', b: H => H.dongBang(1) },
+    { o: '.sh.on [data-nm=ct]^', t: 'Cập nhật sau', d: 'Khách trả lời thì mở lại nhà đó, bấm Cập nhật kết quả.' }), { mt: 'Nhà mới', tk: 'combo nha dang xay thu ngo bao cao vung chot hen' });
   T('q_vpp', 'Đặt văn phòng phẩm', 'Chọn món vào đơn chung', g4, ['nv'], 'box', 'indigo', B(
     mo('q_vpp', 'Đặt VPP'),
     { o: '.vp5-g^', t: 'Chọn nhóm hàng', d: 'Chạm hình tròn để nhảy tới nhóm đó, hoặc gõ tên món ở ô tìm.', cho: '.vp5-g' },
@@ -404,6 +414,13 @@
     { o: '.sh.on [data-jc=ct]^', t: 'Mở 1 máy', d: 'Xem ai đã làm, ảnh và lịch sử.', b: 1 },
     { o: '[data-a=gan]', t: 'Giao cho 1 bạn', d: 'Không giao thì ai làm cũng được. Bạn được giao nhận thông báo ngay.', cho: '[data-a=gan]', b: H => H.dongBang(1) },
     { o: '[data-jc=link]', t: 'Đổi link sheet', d: 'Sheet thanh lý mỗi tháng 1 file. Sang tháng thì dán link mới vào đây.' }), { di: 'q_jc', mt: 'Jobcard', tk: 'bao hanh thanh ly sheet' });
+  T('qnm', 'Nhà mới: chia việc, xem tiến độ', 'Duyệt nhà NV báo, app ghi lên file Vùng', q5, ql, 'home', 'teal', B(
+    mq('q_nm', 'Nhà mới'),
+    { o: '.sh.on .qs-k', t: 'Tiến độ cả siêu thị', d: 'Số nhà trên chỉ tiêu, số đã chốt, tỷ lệ chốt và doanh thu.', cho: '.nm5-4' },
+    { o: '.sh.on [data-nm=ct]^', t: 'Duyệt từng nhà', d: 'Bấm vào để xem hình, vị trí, SĐT. Duyệt xong app mới ghi lên file của Vùng. Sai thì Trả lại kèm lý do.' },
+    { o: '.nm5-t', t: 'Từng bạn', d: 'Số đỏ là chưa đủ phần tính tới hôm nay. Bấm vào tên để xem các nhà của bạn đó.' },
+    { o: '[data-nm=chia]', t: 'Chia việc', d: 'Để trống thì app tính 1 nhà mỗi ngày đi làm.', b: 1 },
+    { o: '.sh.on [data-ct]^', t: 'Chỉ tiêu và khu', d: 'Sửa số nhà và khu của từng bạn, rồi bấm Lưu và báo cho NV.', cho: '[data-ct]' }), { di: 'q_nm', mt: 'Nhà mới', tk: 'combo nha dang xay vung chi tieu doanh thu dm phuc tra' });
   T('qquy', 'Tiền nhân viên đang giữ', 'Ai chưa nộp quỹ sau ca', q5, ql, 'cash', 'amber', B(
     mq('q_quy', 'Tiền NV giữ'),
     { o: '.sh.on .a3c,.sh.on .qz,.sh.on .mr@@Nguyễn', t: 'Từng người đang giữ', d: 'Xanh là đang trong ca, đỏ là ngoài ca, kèm giờ hết ca hoặc vào ca. Chưa xem nghĩa là người đó chưa mở tin nhắc nộp tiền.', ms: 2500 },

@@ -6,7 +6,7 @@ import { toroiToday } from './toroi.js';
 
 /** Ô menu được phép tắt (thêm ô mới thì thêm cả ở mnAnSheet trong public/app3.js). Truyền thông, Vệ sinh, Cuối ca, Cam kết luôn hiện vì có tính trễ. */
 const MN_AN = { pg: ['q_pop', 'q_pmh', 'tr', 'rsd', 'q_kk', 'q_tg', 'q_qst', 'ca'] };
-MN_AN.nv = MN_AN.pg.concat('q_bg', 'q_pbh', 'q_snv', 'q_vpp', 'q_jc', 'q_qt');
+MN_AN.nv = MN_AN.pg.concat('q_bg', 'q_pbh', 'q_snv', 'q_vpp', 'q_jc', 'q_qt', 'q_nm');
 export const anOf = o => ({ nv: ((o || {}).nv || []).filter(k => MN_AN.nv.includes(k)), pg: ((o || {}).pg || []).filter(k => MN_AN.pg.includes(k)) });
 export function overviewRoutes(H) {
   const { session, kvGet, kvSet, fail, PGS, vtbDem } = H;

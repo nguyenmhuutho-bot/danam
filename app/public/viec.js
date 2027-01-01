@@ -66,6 +66,13 @@ html[data-theme=dark] .vi5-cta{background:#F5C330;color:#0B1B3F}html[data-theme=
     });
     ((d.cn || {}).ds || []).forEach(x => { const a = 'data-cn-open="' + esc(x.mdh) + '"'; add({ k: 'cn' + x.mdh, t: x.het ? 'Nộp ảnh bill' : 'Công nợ ' + tien(x.no), s: join(x.khach, 'đơn ' + x.mdh.slice(-6)), ms: x.het ? luc(nay) : x.han, ca: !!x.het, tre: !x.het && x.han < now, a, b: a, i: 'cam', l: 'Nộp bill' }); });
     if ((d.jc || {}).m && !off) { const J = d.jc, m = J.m === 1 && J.ds[0]; add({ k: 'jc', t: 'Jobcard cần xử lý: ' + J.m + ' máy', s: J.ds.map(x => x.sp).join(', '), ms: luc(nay), ca: true, a: 'data-jc-open="' + (m ? esc(m.id) : '1') + '"', l: 'Mở Jobcard' }); }
+    if (d.nm && !d.nm.ql) {   // nhà mới, gói combo: phần hôm nay, nhà bị trả lại, tới hẹn chốt
+      const m = d.nm, a = id => 'data-nm-open="' + esc(id || '1') + '"';
+      m.tra.forEach(x => add({ k: 'nms' + x[0], t: 'Sửa lại nhà mới', s: x[1], ms: luc(nay), ca: true, a: a(x[0]), l: 'Mở nhà này' }));
+      m.hen.forEach(x => add({ k: 'nmh' + x[0], t: 'Chốt combo: ' + x[1], s: x[2] < nay ? 'Đã hẹn ngày ' + dm(x[2]) : 'Khách hẹn hôm nay', ms: luc(x[2]), ca: true, tre: x[2] < nay, a: a(x[0]), i: 'tel', l: 'Mở nhà này' }));
+      if (m.tim && !off) add({ k: 'nm', t: m.thieu ? 'Tìm ' + m.thieu + ' nhà đang xây' : 'Tìm nhà đang xây', s: join('Đã báo ' + m.c + '/' + m.ct, m.khu), ms: luc(nay), xong: m.thieu ? '' : 'xong', a: a(), i: 'cam', l: 'Báo nhà mới' });
+      else if (m.mo > m.hen.length) add({ k: 'nmm', t: 'Chốt combo: còn ' + m.mo + ' nhà', s: 'Gọi lại, ghi ngày hẹn chốt', ms: luc(nay), ca: true, a: a(), i: 'tel', l: 'Mở danh sách' });
+    }
     if ((d.qt || {}).ds && d.qt.n) { const q = d.qt, m = q.n === 1 && q.ds[0]; add({ k: 'qt', t: m ? 'Đọc quy trình: ' + m.ten : 'Đọc ' + q.n + ' quy trình', s: 'Đọc xong bấm Đã nắm', ms: luc(nay), ca: true, a: 'data-qt-open="' + (m ? esc(m.id) : '1') + '"', i: 'sach', l: 'Mở đọc' }); }
     ((d.cca || {}).bang || []).forEach(b => {
       const c = d.cca, ok = b.gui && !b.lai, khac = (b.ng || []).filter(n => n !== S.me); if (ok && c.d !== nay) return;
