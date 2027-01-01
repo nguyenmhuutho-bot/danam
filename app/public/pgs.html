@@ -70,8 +70,8 @@
       '.toast:not(.show){visibility:hidden}#gear{padding:0;display:flex;align-items:center;justify-content:center}#gear svg{display:block;margin:0;transform:none}.dates label{min-width:0}.dates .inp{min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none}' +
       (info.admin ? '#tabNhap,#dock{display:none!important}' : '#gear{display:none!important}'));
     document.head.appendChild(st);
-    list.push({ src: '/pgs-anh.js?v=4.133.0' });   // ảnh gửi LINE theo giao diện app
-    if (info.admin) list.push({ src: '/pgs-moi.js?v=4.133.0' });   // quản lý: thống kê theo tiến độ, bảng xếp hạng, màn Chỉ tiêu
+    list.push({ src: '/pgs-anh.js?v=4.134.0' });   // ảnh gửi LINE theo giao diện app
+    if (info.admin) list.push({ src: '/pgs-moi.js?v=4.134.0' });   // quản lý: thống kê theo tiến độ, bảng xếp hạng, màn Chỉ tiêu
     (function run(i) {
       if (i >= list.length) { after(info); return; }
       var s = list[i], e = document.createElement('script');

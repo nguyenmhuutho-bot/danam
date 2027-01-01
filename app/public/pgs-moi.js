@@ -1,7 +1,7 @@
 /* Bán hàng PG, phần của QUẢN LÝ (4.133.0): thống kê theo tiến độ, bảng xếp hạng kiểu Chi Tiết NV, màn Chỉ tiêu.
    Đè hàm của pg/gas/Index.html (KHÔNG sửa tệp đó). Nạp sau pgs-anh.js ở cuối mount() của pgs.html; sửa tệp này thì tăng ?v= trong pgs.html. */
 (function () {
-  const { tao, phai, giua, M } = window.PGSA, el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+  const { tao, phai, giua, M, dau, the, ke, thanh: thanhA, LE, IN } = window.PGSA, el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
   const COPY = document.querySelector('.cam svg').outerHTML, cam = f => `<button class="cam" onclick="${f}()" aria-label="Copy ảnh">${COPY}</button>`;
   const tr = v => { const x = (v || 0) / 1e6; return (x >= 100 ? Math.round(x) : Math.round(x * 10) / 10).toLocaleString('vi-VN'); };
   const ngayT = m => new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate(), san = p => p == null ? '–' : (p < 100 ? Math.min(99, Math.round(p)) : Math.round(p)) + '%';
@@ -21,6 +21,8 @@ body.toi{--brand:#8FB0F5;--brand-2:#5B78B8;--danger:#FF8A96}.toi .seg button.on,
 .m-x{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:12px 0;font-size:15px}.m-x:first-child{border-top:0}.m-x .l1{display:flex;align-items:baseline;gap:8px}.m-x .l1 em{font-style:normal;color:var(--muted);font-size:13px;width:13px}.m-x .l1 b{flex:1;min-width:0}.m-x .l1 span{font-weight:700;white-space:nowrap}.m-x .l1 strong{min-width:50px;text-align:right}
 .m-x .l1 span small,.m-x>small{color:var(--muted);font-size:12.5px;font-weight:500}.m-x>small{display:flex;justify-content:space-between;gap:10px}
 .m-d{padding:0 0 10px}.m-d .don2{margin-top:0}
+#cvTen{display:flex;gap:8px;overflow-x:auto;margin:10px -16px 4px;padding:0 16px 6px;scrollbar-width:none}#cvTen::-webkit-scrollbar{display:none}#cvTen button{flex:none;min-height:38px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:none;font-weight:600;font-size:13.5px}#cvTen button.on{border-color:var(--text);background:var(--brand-soft)}
+#cvSeg button{flex:1;min-height:36px}.cv-t{background:var(--bg);border-radius:14px;padding:11px 13px;margin:6px 0 4px;font-size:13.5px;line-height:1.6}.cv-r{padding:11px 0;border-top:1px solid var(--line)}.cv-r:first-child{border-top:0}.cv-r .l1{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:15px}.cv-r .l1 strong{font-size:18px}.cv-r small{display:block;color:var(--muted);font-size:12.5px;line-height:1.5}.cv-r .bg-v{background:#3D6BD6}
 .ct-r{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.ct-r:first-child{border-top:0}.ct-r .t{flex:1;min-width:0}.ct-r .t b{display:block;font-size:15px}.ct-r .t small{color:var(--muted);font-size:12.5px}
 .ct-o{position:relative;width:112px;flex:none}.ct-o input{width:100%;height:46px;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;text-align:right;padding:0 30px 0 8px;font-size:18px;font-weight:700;outline:none}.ct-o input::placeholder{color:var(--muted);font-weight:600;opacity:1}.ct-o input.co{border-color:var(--text);background:var(--card)}.ct-o input:focus{border-color:var(--accent)}.ct-o u{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:12.5px;text-decoration:none;color:var(--muted)}
 .ct-t .ct-o{width:142px}.ct-t .ct-o input{font-size:22px;height:54px}.ct-e{color:var(--danger);font-weight:600;font-size:13.5px;margin:0 2px 12px}.ct-g{color:var(--muted);font-size:13px;margin:0 2px 14px;line-height:1.5}`));
@@ -36,6 +38,7 @@ body.toi{--brand:#8FB0F5;--brand-2:#5B78B8;--danger:#FF8A96}.toi .seg button.on,
   ['tu', 'den'].forEach(id => $(id).addEventListener('change', khac));
   const theTong = el('div', 'card'), theXH = $('bangTK').closest('.card'), thePG = el('div', 'card', '<div class="sec-title"><h2>Từng PG</h2><span id="pgNote"></span></div><div id="dsPG"></div>');
   theXH.parentNode.insertBefore(theTong, theXH); theXH.after(thePG);
+  const theCV = el('div', 'card', `<div class="sec-title"><h2>% PG - NV</h2>${cam('anhCV')}</div><div class="seg-sm mini" id="cvSeg"><button data-c="pg" class="on">Theo PG</button><button data-c="nv">Theo NV</button></div><div id="cvTen"></div><div id="cvDS"></div>`); theXH.after(theCV);
   theXH.querySelector('.hint').remove(); $('bangTK').style.display = 'none';
   $('bangTK').before(el('div', 'seg-sm mini', '')); const xs = $('bangTK').previousSibling; xs.id = 'xhSeg'; xs.innerHTML = '<button data-s="dt" class="on">Theo doanh thu</button><button data-s="ct">Theo % chỉ tiêu</button>';
   const anhXH = el('canvas'); anhXH.id = 'xhAnh'; anhXH.setAttribute('role', 'img'); $('bangTK').before(anhXH); S.xh = 'dt';
@@ -74,7 +77,7 @@ body.toi{--brand:#8FB0F5;--brand-2:#5B78B8;--danger:#FF8A96}.toi .seg button.on,
     $('dsPG').innerHTML = A.ds.length ? A.ds.map((x, i) => { const con = x.ct - x.tong, cn = A.n - A.d;
       const g = !x.don ? 'Chưa có đơn' : x.ct && x.p >= 100 ? 'Đã đạt chỉ tiêu' : x.ct && A.thang && x.dk >= 100 ? 'Đang đủ tiến độ' : x.ct && A.thang && cn > 0 ? `Cần ${tr(con / cn)} tr mỗi ngày để đạt` : x.ct ? `Còn thiếu ${tr(con)} tr` : 'Chưa đặt chỉ tiêu';
       return `<button class="m-x" data-i="${i}" aria-expanded="false"><div class="l1"><em>${i + 1}</em><b>${esc(x.pg)}</b><span>${tr(x.tong)}${x.ct ? `<small>/${tr(x.ct)} tr</small>` : '<small> tr</small>'}</span><strong class="tx-${mau(x, A)}">${san(x.dk)}</strong></div>${thanh(x, A)}<small><span>${g}</span><span>${x.don ? x.don + ' đơn ›' : ''}</span></small></button>`; }).join('') : '<div class="muted">Chưa có PG</div>';
-    S.dsXH = A.ds;
+    S.dsXH = A.ds; taiCV(tk);
   };
   $('dsPG').addEventListener('click', e => {
     const b = e.target.closest('.m-x'); if (!b) return; const r = S.dsXH[b.dataset.i].r, mo = b.nextElementSibling;
@@ -123,6 +126,44 @@ body.toi{--brand:#8FB0F5;--brand-2:#5B78B8;--danger:#FF8A96}.toi .seg button.on,
     const ve = () => { if (S.tk !== tk) return; const c = canvasXepHang(tk); anhXH.width = c.width; anhXH.height = c.height; anhXH.getContext('2d').drawImage(c, 0, 0); };
     anhXH.setAttribute('aria-label', 'Bảng xếp hạng PG'); ve(); try { Promise.all([document.fonts.load('800 28px "Big Shoulders"', '0123'), ...[500, 600, 700, 800].map(f => document.fonts.load(f + ' 14px "Be Vietnam Pro"', 'Xếp hạng Đơn 0123'))]).then(ve); } catch (e) {}
   }
+
+  /* ---------- % PG - NV (4.134.0) ---------- */
+  const CV = { che: 'pg', pg: '', nv: '', r: null, lan: 0 }, so1 = v => (Math.round(v * 10) / 10).toLocaleString('vi-VN');
+  function taiCV(tk) {
+    const lan = ++CV.lan; CV.r = null; $('cvTen').innerHTML = ''; $('cvDS').innerHTML = '<div class="skel"></div>';
+    RUN().withSuccessHandler(r => { if (lan !== CV.lan) return; CV.r = r; veCV(); }).withFailureHandler(e => { if (lan === CV.lan) $('cvDS').innerHTML = `<div class="muted">${esc(e.message)}</div>`; }).appCapNV(tk.tu, tk.den);
+  }
+  /** Nội dung đang xem, dùng cho cả trang lẫn ảnh: {ten: tiêu đề, tom: [dòng tóm tắt], ds: [{t, p, d: [dòng nhỏ]}]} */
+  function docCV() {
+    const r = CV.r, pg = CV.che === 'pg', k = pg ? 'pg' : 'nv', kia = pg ? 'nv' : 'pg', T = {}; r.cap.forEach(c => { T[c[k]] = (T[c[k]] || 0) + c.g; });
+    const ten = Object.keys(T).sort((a, b) => T[b] - T[a]).filter(n => T[n] > 0 || r.cap.some(c => c[k] === n && c.don)), chon = pg ? (ten.includes(CV.pg) ? CV.pg : ten[0] || '') : ten.includes(CV.nv) ? CV.nv : '';
+    if (!pg && !chon) {
+      const ds = Object.keys(r.nv).map(n => ({ t: n, p: r.nv[n].g / 1e4 / r.nv[n].dt, d: [`${tr(r.nv[n].g)} tr có PG, trên ${tr(r.nv[n].dt * 1e6)} tr bán được`] })).sort((a, b) => b.p - a.p);
+      return { ten, chon, tt: 'Phần doanh thu của NV có PG đi cùng', tom: r.st ? [`Cả siêu thị: <b>${san(r.st.g / 1e4 / r.st.dt)}</b> doanh thu có PG đi cùng, số đến hết ${dm(r.luy)}.`, 'Gần đúng: PG ghi giá bán, doanh thu NV là số quy đổi.'] : [r.dai ? 'Khoảng xem dài quá 92 ngày nên không tính được phần này.' : 'Chưa có ảnh lũy kế cho những ngày này nên chưa tính được. Chọn từng bạn để xem số PG.'], ds };
+    }
+    const C = r.cap.filter(c => c[k] === chon), tg = C.reduce((a, c) => a + c.g, 0), ds = C.slice().sort((a, b) => b.g - a.g || b.don - a.don || b.ng - a.ng).map(c => ({ t: c[kia], p: tg ? c.g / tg * 100 : 0, khong: !c.don,
+      d: [c.don ? `${tr(c.g)} tr, ${c.don} đơn, trung bình ${tr(c.g / c.don)} tr mỗi đơn` : 'Chưa có đơn nào', c.ng ? `Làm chung ${c.ng} ngày` + (c.dN ? `: ${tr(c.gN / c.ng)} tr và ${so1(c.dN / c.ng)} đơn mỗi ngày` : '') : ''].filter(Boolean) }));
+    const co = C.filter(c => c.don), max = f => co.slice().sort((a, b) => f(b) - f(a) || b.g - a.g)[0], a = max(c => c.g), b = max(c => c.don), h = C.filter(c => c.ng >= 3 && c.dN).sort((x, y) => y.gN / y.ng - x.gN / x.ng)[0], tom = [];
+    if (a) tom.push(`Nhiều tiền nhất: <b>${esc(a[kia])}</b>, ${san(a.g / (tg || 1) * 100)} (${tr(a.g)} tr)`); if (b) tom.push(`Nhiều đơn nhất: <b>${esc(b[kia])}</b>, ${b.don} đơn`);
+    if (h) tom.push(`Hiệu quả nhất mỗi ngày làm chung: <b>${esc(h[kia])}</b>, ${tr(h.gN / h.ng)} tr`);
+    if (!pg && r.nv[chon]) tom.push(`PG đi cùng <b>${san(r.nv[chon].g / 1e4 / r.nv[chon].dt)}</b> doanh thu của ${esc(chon)} (gần đúng, đến hết ${dm(r.nv[chon].den)})`);
+    return { ten, chon, tt: pg ? `${chon} bán cùng ai` : `${chon} bán cùng PG nào`, tom, ds, ghi: r.dai ? '' : r.ngayLich ? `Ngày làm chung: hai bạn có ca trùng từ 1 tiếng, tính trên ${r.ngayLich} ngày đã có lịch PG.` : 'Chưa có lịch PG trong những ngày này nên chưa tính được ngày làm chung.' };
+  }
+  function veCV() {
+    if (!CV.r) return; const X = docCV(), pg = CV.che === 'pg';
+    $('cvTen').innerHTML = (pg ? '' : `<button data-t="" class="${X.chon ? '' : 'on'}">Tất cả NV</button>`) + X.ten.map(n => `<button data-t="${esc(n)}" class="${n === X.chon ? 'on' : ''}">${esc(n)}</button>`).join('');
+    $('cvDS').innerHTML = !X.ten.length && !X.ds.length ? '<div class="muted">Chưa có đơn trong kỳ này</div>' : (X.tom.length ? `<div class="cv-t">${X.tom.join('<br>')}</div>` : '') + '<div>' +
+      X.ds.map(x => `<div class="cv-r"><div class="l1"><b>${esc(x.t)}</b><strong${x.khong ? ' class="tx-n"' : ''}>${san(x.p)}</strong></div>${x.khong ? '' : `<div class="m-bar"><div class="bg-v" style="width:${Math.min(100, x.p)}%"></div></div>`}${x.d.map(t => `<small>${t}</small>`).join('')}</div>`).join('') + '</div>' + (X.ghi ? `<div class="m-s" style="margin-top:8px">${X.ghi}</div>` : '');
+  }
+  $('cvSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; CV.che = b.dataset.c; [...$('cvSeg').children].forEach(x => x.classList.toggle('on', x === b)); veCV(); $('cvTen').scrollLeft = 0; });
+  $('cvTen').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const x = $('cvTen').scrollLeft; CV[CV.che] = b.dataset.t; veCV(); $('cvTen').scrollLeft = x; });
+  window.canvasCV = tk => { const X = docCV(), w = 560; return tao(w, x => the(x, w, dau(x, w, '% PG - NV', tk), (x, y) => {
+    const A = LE + IN, R = w - A; F(x, 17, 800); x.fillText(cat(x, X.tt, R - A), A, y + 10); y += 32;
+    X.tom.forEach(t => { F(x, 13.5, 500, M.mo); x.fillText(cat(x, t.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&'), R - A), A, y + 6); y += 21; }); y += 6;
+    X.ds.forEach(r => { ke(x, w, y); y += 12; F(x, 18, 800, r.khong ? M.mo : M.xanh); phai(x, san(r.p), R, y + 10); F(x, 15.5, 700); x.fillText(cat(x, r.t, 340), A, y + 10); y += 26; if (!r.khong) { thanhA(x, A, y, R - A, r.p / 100); y += 14; } r.d.forEach(t => { F(x, 12.5, 500, M.mo); x.fillText(cat(x, t, R - A), A, y + 6); y += 18; }); y += 8; });
+    if (X.ghi) { F(x, 11.5, 500, M.mo); x.fillText(cat(x, X.ghi, R - A), A, y + 8); y += 18; } return y;
+  })); };
+  window.anhCV = () => CV.r ? xuatAnh(canvasCV, tenAnh('pg-nv')) : toast('Chờ tải xong số liệu');
 
   /* ---------- màn Chỉ tiêu ---------- */
   const hop = el('div'); hop.id = 'ctPG'; $('adNV').appendChild(hop); document.querySelector('#adTabs [data-t=nv]').textContent = 'Chỉ tiêu';

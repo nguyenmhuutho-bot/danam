@@ -176,7 +176,7 @@
     }));
   };
 
-  window.PGSA = { tao, phai, giua, M, CH };   // pgs-moi.js dùng chung
+  window.PGSA = { tao, phai, giua, M, CH, dau, the, ke, thanh, LE, IN };   // pgs-moi.js dùng chung
   window.ghepAnh = ds => {
     const c = document.createElement('canvas'); c.width = Math.max(...ds.map(d => d.width)); c.height = ds.reduce((s, d) => s + d.height, 0);
     const x = c.getContext('2d'); x.fillStyle = M.nen; x.fillRect(0, 0, c.width, c.height);

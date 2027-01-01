@@ -5,6 +5,9 @@
 import { Ctx, nowInfo_, addDays_ } from './gas/core.js';
 import { chuaMo_ } from './gas/staff.js';
 import * as google from './google.js';
+import { maMap } from './dash.js';
+import { rosterRange } from './roster.js';
+import { ban } from './kem.js';
 
 const VER = 'app-1.0';
 const PHUT_XOA = 10, LICH_MAX = 62;
@@ -191,6 +194,24 @@ export function pgsRoute(H) {
       return true;
     },
     async appLayThongKe(env, s, P, tu, den, ky) { return thongKe(env, P, s.level >= 2 ? '' : s.name, tu, den, ky); },
+    /** % PG - NV (4.134.0, quản lý): từng cặp PG × NV bán được bao nhiêu, số ngày hai bạn có ca chung từ 1 tiếng, và phần doanh thu của NV có PG đi cùng.
+       Doanh thu NV lấy từ sổ lũy kế ck_luy (triệu, quy đổi), chỉ so trên đúng những ngày đã có lũy kế. Khoảng dài hơn 92 ngày thì chỉ trả số đơn + tiền */
+    async appCapNV(env, s, P, tuNgay, denNgay) {
+      adm(s); const hn = nowInfo_().date, den = denNgay && denNgay < hn ? denNgay : hn, tu = tuNgay && tuNgay <= den ? tuNgay : den, dai = soNgay(tu, den) > 92;
+      const D = gopDon(await rowsBy(env, 'day>=? AND day<=?', [tu, den])).map(d => ({ pg: d.pg, nv: d.nv, day: vn(d.ms).slice(0, 10), g: d.tong, kem: d.items.filter(i => i.loai !== 'Chính').length }));
+      const C = {}, o = (pg, nv) => C[pg + '|' + nv] = C[pg + '|' + nv] || { pg, nv, g: 0, don: 0, kem: 0, ng: 0, gN: 0, dN: 0 }, ngD = {};
+      D.forEach(d => { const c = o(d.pg, d.nv); c.g += d.g; c.don++; c.kem += d.kem; const k = d.pg + '|' + d.nv + '|' + d.day; (ngD[k] = ngD[k] || []).push(d); });
+      if (dai) return { tu, den, dai, cap: Object.values(C), nv: {}, st: null, luy: '', ngayLich: 0 };
+      const [R, mm, lk] = await Promise.all([rosterRange(env, tu, den).catch(() => ({})), maMap(env, H.staffNames, kvGet), env.DB.prepare("SELECT ma,day,json_extract(d,'$.dt') dt FROM ck_luy WHERE day>=? AND day<=?").bind(tu.slice(0, 8) + '01', den).all()]);
+      const nvs = [...new Set(Object.values(mm).concat(D.map(d => d.nv)))], pgs = [...new Set(P.pgs.concat(D.map(d => d.pg)))], co = new Set();
+      ngayDs(tu, den).forEach(d => pgs.forEach(pg => { const a = (R[d] || {})[pg]; if (!a) return; co.add(d);   // ngày chưa nhập lịch PG thì không biết có gặp nhau không: bỏ qua
+        nvs.forEach(nv => { const b = R[d][nv], ds = ngD[pg + '|' + nv + '|' + d], ph = b ? a.ranges.reduce((t, x) => t + b.ranges.reduce((u, y) => u + Math.max(0, Math.min(x[1], y[1]) - Math.max(x[0], y[0])), 0), 0) : 0;
+          if (ph < 60 && !ds) return; const c = o(pg, nv); c.ng++; (ds || []).forEach(x => { c.gN += x.g; c.dN++; }); }); }));
+      const L = {}; (lk.results || []).forEach(r => { if (r.dt != null) (L[r.ma] = L[r.ma] || {})[r.day] = { dt: r.dt }; });
+      const phan = (ma, loc) => { const x = ban(L, ma, tu, den, d => d.dt == null ? null : +d.dt); if (!x || !(x.v > 0)) return null; const N = new Set(x.ng); return { dt: x.v, den: x.den, g: D.filter(d => loc(d) && N.has(d.day)).reduce((t, d) => t + d.g, 0) }; };
+      const nv = {}; Object.keys(mm).forEach(ma => { const x = phan(ma, d => d.nv === mm[ma]); if (x) nv[mm[ma]] = x; }); const st = phan('', () => true);
+      return { tu, den, cap: Object.values(C), nv, st, luy: st ? st.den : '', ngayLich: co.size };
+    },
     async appLichTheoDoi(env, s, P, tuNgay, denNgay) {
       const hn = nowInfo_().date, den = denNgay || hn;
       let tu = tuNgay && tuNgay <= den ? tuNgay : addDays_(den, -13), catBot = false;

@@ -348,6 +348,7 @@
     mq('bh', 'Bán hàng PG'),
     { o: ['[data-k=ngay]', '[data-k="7ngay"]'], kh: PG, t: 'Chọn thời gian', d: 'Hôm nay, 7 ngày, tháng này. Bấm Khác để xem tháng trước hoặc tự chọn ngày.', cho: '[data-k=ngay]' },
     { o: 'h2@@Xếp hạng PG', kh: PG, t: 'Xếp hạng PG', d: 'Xếp theo doanh thu hoặc theo % chỉ tiêu. Nút copy bên phải để lấy ảnh gửi nhóm.' },
+    { o: 'h2@@% PG - NV', kh: PG, t: '% PG - NV', d: 'Mỗi PG bán cùng nhân viên nào nhiều nhất. Bấm Theo NV để xem bao nhiêu % doanh thu của nhân viên có PG đi cùng.' },
     { o: 'h2@@Từng PG', kh: PG, t: 'Từng PG', d: 'Thanh màu là tiến độ so với chỉ tiêu. Bấm tên PG để xem từng đơn.' },
     { o: 'h2@@Lịch theo dõi', kh: PG, t: 'Lịch theo dõi', d: 'Ô nhấp nháy đỏ là PG có ca hôm nay mà chưa nhập đơn.' },
     { o: '#gear', kh: PG, t: 'Quản lý', d: 'Nhập target cả nhóm để app tự chia cho từng PG, sửa nhóm hàng, sửa hoặc xoá đơn nhập sai.' }), { di: 'bh', mt: 'Bán hàng PG' });
