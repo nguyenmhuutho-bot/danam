@@ -1301,8 +1301,8 @@ function pctDuKien(v){
   if(tg && v.dtDuKien!=null) return Math.round(v.dtDuKien/tg*100);
   return v.target!=null ? v.target : null;
 }
-/* % target thi đua của NV (tab Target NV, trống = 110%) */
-function pctTD(v){ return (v && v.targetTD!=null && v.targetTD>0) ? v.targetTD : 110; }
+/* % target thi đua của NV (tab Target NV): chuẩn 100%, bạn nào đặt riêng thì phần chênh chia đều cho các bạn để trống (trung bình cả team vẫn 100) */
+function pctTD(v){ const ds = nvHien(); return (v && v.targetTD!=null && v.targetTD>0) ? v.targetTD : Math.round(chiaDeu(100*ds.length, ds, x=>x.targetTD>0 ? x.targetTD : null).nv*10)/10 || 100; }
 function conLai(v){
   const tg = targetCua(v);
   if(!tg || v.dt==null) return null;
@@ -1314,6 +1314,8 @@ const tgGoc = (v,f) => f==='targetDT' && thangLK()!==thangNay() ? dtRieng(v, tha
 const tgGiaTri = (v,f) => (TG_NHAP[v.ma] && f in TG_NHAP[v.ma]) ? TG_NHAP[v.ma][f] : tgGoc(v,f);
 /* Phần mỗi bạn để trống được chia, tính cả số đang gõ chưa lưu: {nv, vuot} hoặc null khi chưa có target ST */
 function tgChiaNhap(){ const L = STATE.luyKe||{}, T = tgTayCua({ngay:gioVN().ngay}), so = T ? T.so : L.targetThang; return so>0 ? chiaDeu(so, nvTatCa().filter(v=>tgGiaTri(v,'hien')!==false), v=>tgGiaTri(v,'targetDT')) : null; }
+function tgChiaTD(){ const ds = nvTatCa().filter(v=>tgGiaTri(v,'hien')!==false); return chiaDeu(100*ds.length, ds, v=>tgGiaTri(v,'targetTD')); }
+const tgChuTD = C => C.vuot ? '<b class="chua">các bạn đặt riêng cộng lại đã vượt mức chung 100%</b>' : `chia đều phần còn lại, mỗi bạn <b>${n1(C.nv)}%</b>`;
 const tgChuChia = C => !C ? 'chưa có target siêu thị' : C.vuot ? '<b class="chua">các bạn đặt riêng cộng lại đã vượt target siêu thị</b>' : `chia đều phần còn lại, mỗi bạn <b>${nInt(C.nv)} tr</b>`;
 const tgSoSua = () => Object.keys(TG_NHAP).filter(ma=>{
   const v = STATE.nv[ma], d = TG_NHAP[ma]; if(!v) return false;
@@ -1350,7 +1352,7 @@ function viewTarget(){
   const all = nvTatCa();
   if(!all.length) return khoiTgST() + `<div class="empty-box">Chưa đọc được nhân viên nào từ ảnh.</div>`;
   const hien = all.filter(v=>tgGiaTri(v,'hien')!==false);
-  const CD = tgChiaNhap(), dfDT = CD ? Math.trunc(CD.nv) : '';
+  const CD = tgChiaNhap(), TD = tgChiaTD(), dfDT = CD ? Math.trunc(CD.nv) : '';
   const luu = STATE.tgLuu && STATE.tgLuu.luuLuc, soSua = tgSoSua();
 
   /* mỗi NV 1 dòng gọn: [tick + tên/mã/DT lũy kế] [Target DT] [Target TĐ] [✕] */
@@ -1361,13 +1363,13 @@ function viewTarget(){
     <input class="cell" type="number" inputmode="decimal" step="0.1" min="0" aria-label="Target DT (tr) ${esc(v.ten)}"
         data-ma="${esc(v.ma)}" data-f="targetDT" value="${dt!=null?Math.trunc(dt):''}" placeholder="${dfDT}">
     <input class="cell" type="number" inputmode="numeric" step="5" min="0" aria-label="Target TĐ (%) ${esc(v.ten)}"
-        data-ma="${esc(v.ma)}" data-f="targetTD" value="${td!=null?td:''}" placeholder="110">
+        data-ma="${esc(v.ma)}" data-f="targetTD" value="${td!=null?td:''}" placeholder="${Math.round(TD.nv)}">
     <button type="button" class="xoa" data-xoa="${esc(v.ma)}" title="Xoá nhân viên">✕</button>
   </div>`; }).join('');
 
   return khoiTgST() + `<div class="sect">
     <div class="sect-h blue">TARGET NHÂN VIÊN<small>${hien.length}/${all.length} đang hiện</small></div>
-    <div class="tg-note">DT trống = <span id="tgChia">${tgChuChia(CD)}</span> · TĐ trống = <b>110%</b> · tick = hiện ở Lũy Kế ST · TĐ (%) dùng tính target từng môn ở Chi Tiết NV</div>
+    <div class="tg-note">DT trống = <span id="tgChia">${tgChuChia(CD)}</span> · TĐ chuẩn 100%, trống = <span id="tgChiaTD">${tgChuTD(TD)}</span> · tick = hiện ở Lũy Kế ST</div>
     <div class="tg-hd"><span>Nhân viên</span><span>DT (tr)</span><span>TĐ (%)</span><span></span></div>
     <div class="tg-list">${rows}</div>
     <div class="tg-save">
@@ -1389,6 +1391,9 @@ function viewTarget(){
 function veTgSave(){
   const soSua = tgSoSua(), luu = STATE.tgLuu && STATE.tgLuu.luuLuc, C = tgChiaNhap(), ch = document.getElementById('tgChia');
   if(ch) ch.innerHTML = tgChuChia(C);
+  const D = tgChiaTD(), cd = document.getElementById('tgChiaTD');
+  if(cd) cd.innerHTML = tgChuTD(D);
+  document.querySelectorAll('input.cell[data-f="targetTD"]').forEach(i=>{ i.placeholder = Math.round(D.nv); });
   document.querySelectorAll('input.cell[data-f="targetDT"]').forEach(i=>{ i.placeholder = C ? Math.trunc(C.nv) : ''; });
   const st = document.getElementById('tgSt'), b = document.getElementById('tgLuu');
   if(st) st.innerHTML = `${soSua?`<b class="chua">● ${soSua} NV chưa lưu</b>`:''}<span>Lưu gần nhất: <b>${luu?esc(gioDai(luu)):'chưa có'}</b></span>`;
