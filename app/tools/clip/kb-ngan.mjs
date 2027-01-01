@@ -58,6 +58,6 @@ NGAN.push({ ma: 'ld', vai: 'Leader', ten: 'Tới lượt Leader', mo: ['Các con
    H('p:lh_gui', 'Hết ca *30 phút* là hết hạn, đừng để Anh nhắc.', 0, [13, 174, 362, 132])] },
   { ten: 'Quyền của Leader', canh: [
    H('a:ld_nhac.1', 'Làm Leader là có quyền nha: *nhắc việc, giao việc*, thêm bài share.', 0, [13, 340, 364, 118])] }],
-  ket: { ten: 'Nhớ nha!', ds: ['Có huy hiệu là tới lượt bạn', 'Hạn: 30 phút sau khi hết ca', '01/01/2027: gửi trễ là tính lỗi'], loi: ['Từ {01/01|1 tháng 1}, gửi trễ là Anh tính lỗi đó nha.'] } });
+  ket: { ten: 'Nhớ nha!', ds: ['Có huy hiệu là tới lượt bạn', 'Hạn: 22:30', '01/01/2027: gửi trễ là tính lỗi'], loi: ['Từ {01/01|1 tháng 1}, gửi trễ là Anh tính lỗi đó nha.'] } });
 const BIA = { nv: ['p:home_nv', ['#1D4ED8','#0B1B3F'], '3 việc phải nhớ', 'Nhân viên'], pg: ['p:home_pg', ['#C2410C','#431407'], '3 việc phải nhớ', 'PG'], ld: ['p:lh_dat', ['#A16207','#422006'], 'Leader ngày · Leader hình ảnh', 'Leader'] };
 for (const V of NGAN) { [V.bia, V.mau, V.vai, V.ten] = BIA[V.ma]; const C = phang(V, V.ma); fs.writeFileSync(V.ma + '.json', JSON.stringify(C, null, 1)); console.log(V.ma, C.flatMap(c => c.loi).length, 'câu', C.flatMap(c => c.loi).map(x => x.d).join(' ').length, 'chữ'); }
