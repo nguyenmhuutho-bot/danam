@@ -173,6 +173,29 @@ async function app(b) {
   try { const r = await fetch(c.goc + '/api/cvql/may', { method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'application/json', 'X-Cvql-Key': c.ma }, body: JSON.stringify({ ...b, tu: (await may()).id }) }), x = await r.json(); return r.ok ? x : { error: x.error || 'Lỗi ' + r.status }; }
   catch (e) { return { error: 'Chưa kết nối được app' }; }
 }
+/** Link quy trình công ty chỉ mở được trong mạng siêu thị: app giao từng yêu cầu, máy này gọi thay rồi trả nguyên kết quả. Chỉ gọi đúng cloud.tgdd.vn */
+let dangQt = false;
+async function docLink(v) {
+  if (dangQt) return; dangQt = true;
+  try {
+    const c = await cauHinh(), gui = async b => { const r = await fetch(c.goc + '/api/cvql/qt', { method: 'POST', signal: AbortSignal.timeout(60000), headers: { 'Content-Type': 'application/json', 'X-Cvql-Key': c.ma }, body: JSON.stringify(b) }); if (!r.ok) throw new Error('HTTP ' + r.status); return (await r.json()).qt; };
+    for (let n = 0; v && n < 150; n++) {
+      const k = { id: v.id, b: v.b };
+      try {
+        if (new URL(v.url).origin !== 'https://cloud.tgdd.vn') throw new Error('Địa chỉ lạ');
+        const r = await fetch(v.url, { method: v.method, headers: v.headers, body: v.body, credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(60000) }); k.st = r.status;
+        if (v.tep && r.ok) {
+          const d = new Uint8Array(await r.arrayBuffer()), M = 600000, tong = Math.max(1, Math.ceil(d.length / M));
+          for (let i = 0; i < tong; i++) { let s = ''; for (let j = i * M, het = Math.min(d.length, j + M); j < het; j += 8190) s += String.fromCharCode(...d.subarray(j, Math.min(het, j + 8190))); v = await gui({ ...k, manh: i, tong, du: btoa(s) }); }
+          continue;
+        }
+        k.txt = (await r.text()).slice(0, 900000);
+      } catch (e) { k.loi = e.message; }
+      v = await gui(k);
+    }
+  } catch (e) { console.warn('[58250] quy trình', e.message); }
+  dangQt = false;
+}
 async function motNhip() {
   const m = await may(), c = await cauHinh(), quyen = await coQuyen(), tt = await layP('tt', {}), dn = await lay('dn', 0), az = await layP('az', null);
   let doi = []; khoa = khoa.then(async () => { doi = await layP('doi', []); await P.set({ doi: [] }); }); await khoa;
@@ -183,7 +206,7 @@ async function motNhip() {
   let r;
   try {
     const x = await fetch(c.goc + '/api/cvql/may', { method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'application/json', 'X-Cvql-Key': c.ma },
-      body: JSON.stringify({ id: m.id, ten: m.ten, mo: m.mo && quyen ? 1 : 0, dn: dn ? 1 : 0, ban: ban ? 1 : 0, sn: sn ? 1 : 0, ml: 1, dk: az && Date.now() - az.at < 300000 ? '' : Object.entries(await lay('dnh', {})).filter(x => !x[1].s && x[0] !== 'l').map(x => x[0]).join(''), nho: await layP('nho', ''), pb: PB, t: tt.lam ? nm.t || viec : '', day, rev, moiHet: m.moiHet ? 1 : 0 }) });
+      body: JSON.stringify({ id: m.id, ten: m.ten, mo: m.mo && quyen ? 1 : 0, dn: dn ? 1 : 0, ban: ban ? 1 : 0, sn: sn ? 1 : 0, ml: 1, qt: 1, dk: az && Date.now() - az.at < 300000 ? '' : Object.entries(await lay('dnh', {})).filter(x => !x[1].s && x[0] !== 'l').map(x => x[0]).join(''), nho: await layP('nho', ''), pb: PB, t: tt.lam ? nm.t || viec : '', day, rev, moiHet: m.moiHet ? 1 : 0 }) });
     r = await x.json(); if (!x.ok) throw new Error(r.error || 'HTTP ' + x.status);
   } catch (e) {
     // Mất mạng: sau 100 giây tự ngưng, vì app sẽ cho máy khác thay ở giây 150
@@ -191,6 +214,7 @@ async function motNhip() {
     khoa = khoa.then(async () => P.set({ doi: [...new Set(doi.concat(await layP('doi', [])))], tt })); await khoa;
     throw new Error('Chưa kết nối được app: ' + e.message);
   }
+  if (r.qt) docLink(r.qt);
   await P.remove('nho');
   const con = await layP('doi', []);   // vừa đổi trong lúc chờ mạng: giữ bản của máy này
   const kho = r.kho || {}, ghi = {};

@@ -157,6 +157,13 @@
     { o: ['#qcD', '#qcA'], t: 'Mua gì và ảnh hoá đơn', d: 'Bắt buộc có ảnh hoá đơn hoặc món đã mua, rồi bấm Gửi thủ quỹ.', f: H => H.dien('#qcD', '2 thùng nước suối'), b: H => H.dongBang(1) },
     { o: '[data-qs=ung]', t: 'Hoặc xin tạm ứng', d: 'Nhận tiền trước để đi mua, xong nộp hoá đơn trong 2 ngày.' },
     v => v === 'nv' && { o: '[data-qs=gd]^', t: 'Việc của bạn', d: 'Khoản đang chờ bạn nằm ở đây. Nhận được tiền thì bấm Đã nhận, được chia thưởng thì nộp quỹ đúng hạn.' }), { mt: 'Quỹ ST', tk: 'tam ung hoa don thu chi thuong' });
+  T('q_qt', 'Quy trình: tra nhanh theo tình huống', 'Khách hỏi khó thì gõ vào đây', g4, ['nv'], 'sach', 'blue', B(
+    mo('q_qt', 'Quy trình'),
+    { o: '.qt5-q', t: 'Gõ tình huống', d: 'Gõ như đang nói, không cần dấu. Ví dụ: khách mất sđt.', cho: '.qt5-g', f: H => H.dien('.qt5-q input', 'mất sđt') },
+    { o: '.qt5-a.top', t: 'Trả lời ngay', d: 'Câu trả lời ngắn kèm số trang. Bấm vào để xem cả quy trình.', cho: '.qt5-a.top', b: 1 },
+    { o: '[data-x=goc]', t: 'Xem bản gốc', d: 'App chép sẵn mật khẩu rồi mở link công ty. Mở xong dán mật khẩu vào.', cho: '[data-x=goc]', b: H => H.dongBang(1) },
+    { o: '.qt5-v [data-x=hoi]', t: 'Không thấy câu cần hỏi', d: 'Gửi cho Quản lý. Trả lời xong app báo bạn, lần sau ai tìm cũng thấy.' },
+    { t: 'Có quy trình mới', d: 'App báo và hiện trong việc hôm nay. Đọc xong thì bấm Đã nắm.' }), { mt: 'Quy trình', tk: 'chinh sach huong dan doi tra khui seal xuyen kho otp cach lam' });
   T('q_jc', 'Jobcard: trả máy bảo hành, thanh lý', 'Làm xong thì app tự chọn trong sheet', g4, ['nv'], 'jc', 'orange', B(
     mo('q_jc', 'Jobcard'),
     { o: '.sh.on [data-jc=ct]^', t: 'Mở máy cần xử lý', d: 'Mỗi dòng gồm mã Jobcard, tên máy, IMEI, nội dung. Máy không có IMEI thì bỏ trống.', cho: '[data-jc=ct]', b: 1 },
@@ -385,6 +392,12 @@
     { o: '[data-cn=don]^', t: 'Đơn quá 24 giờ', d: 'Nằm trên cùng, có tên người phụ trách và trễ bao lâu.', cho: '[data-cn=don]', b: 1 },
     { o: ['[data-a=gan]', '[data-a=bo]'], t: 'Đổi người hoặc thôi theo dõi', d: 'Giao sai người thì đổi lại. Thôi theo dõi phải ghi lý do.', cho: '[data-a=gan]', b: H => H.dongBang(1) },
     { o: '[data-cn=copy]', t: 'Copy danh sách', d: 'Lấy danh sách dạng chữ để dán vào nhóm.' }), { di: 'q_cn', mt: 'Công nợ' });
+  T('qqt', 'Quy trình: duyệt bản mới, trả lời NV', 'Bản mới trên link công ty chờ gửi cho NV', q5, ql, 'sach', 'blue', B(
+    mq('q_qt', 'Quy trình'),
+    { o: '.qt5-d^', t: 'Chờ duyệt', d: 'App tự đọc link công ty 4 giờ 1 lần. Có bản mới hoặc bản vừa sửa thì nằm ở đây, NV chưa thấy.', cho: '.qt5-d' },
+    { o: '.qt5-d [data-x=gui]^', t: 'Gửi cho NV', d: 'NV nhận thông báo và phải bấm Đã nắm. Nếu chỉ dành cho quản lý thì bấm Xem trước, chọn Chỉ để quản lý xem.' },
+    { o: '.qt5-v [data-tl]^', t: 'NV hỏi', d: 'Trả lời 1 lần, từ đó ai tìm câu này cũng thấy.' },
+    { o: '.qt5-v [data-m=mau2]', t: 'Ai chưa nắm', d: 'Dòng này cho biết bao nhiêu bạn đã nắm, bấm vào để xem tên bạn chưa nắm.' }), { di: 'q_qt', mt: 'Quy trình', tk: 'chinh sach da nam duyet link cong ty' });
   T('qjc', 'Theo dõi Jobcard', 'Máy cần trả khách, hàng tới hạn thanh lý', q5, ql, 'jc', 'orange', B(
     mq('q_jc', 'Jobcard'),
     { o: '.sh.on .qs-k', t: 'Số máy cần xử lý', d: 'App tự đọc 2 sheet 15 phút 1 lần, chỉ lấy máy của siêu thị mình. Số này cũng hiện trong Cuối ca Kho.', cho: '.jc5-3' },
