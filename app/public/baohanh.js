@@ -135,7 +135,7 @@
       '<div class="bg4-lk" style="margin:0 0 12px"><button type="button" class="qs-lk" data-pb="tay">Nhập tay</button></div>' + nhapHtml(n) +
       (d.ql ? '<div class="a3-seg"><button type="button" class="' + (seg === 'ca' ? 'on' : '') + '" data-pb="seg" data-s="ca">Cả siêu thị</button><button type="button" class="' + (seg === 'toi' ? 'on' : '') + '" data-pb="seg" data-s="toi">Của tôi</button></div>' : '') +
       '<input class="a3-in" type="search" id="pbhQ" autocomplete="off" placeholder="' + (d.ql ? 'Tìm SĐT, tên khách, mã đơn, tên máy' : 'Khách gọi lại: nhập SĐT hoặc mã đơn') + '" aria-label="Tìm phiếu bảo hành"><div id="pbhR"></div>' +
-      '<div id="pbhT">' + (l.length ? nhom(l, d.nay, seg === 'ca') : '<div class="a3-empty">' + ic('qt') + 'Chưa có phiếu nào.<br>Chụp phiếu bán hàng, app điền sẵn và ra ảnh bảo hành để gửi khách.</div>') + '</div>';
+      '<div id="pbhT">' + (l.length ? nhom(l, d.nay, seg === 'ca') : '<div class="a3-empty">' + ic('qt') + 'Chưa có phiếu nào.<br>Chụp phiếu bán hàng, app điền sẵn và ra ảnh bảo hành để gửi khách.</div>') + '</div>' + (window.QT5 ? QT5.nut('tim:đổi trả', 'Quy trình đổi trả') : '');
   }
   let TT = 0;
   function tim(e) {

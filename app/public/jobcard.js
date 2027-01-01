@@ -52,6 +52,7 @@
       [['tra', t], ['tl', l]].map(x => H3(LOAI[x[0]] + ' · ' + x[1].length) + (x[1].length ? box(x[1].map(vRow)) : '<p class="qs-sm">Không có máy nào.</p>')).join('') +
       (hen.length ? H3('Khách chưa nhận · ' + hen.length) + box(hen.map(vRow)) : '') +
       (d.cu.length ? H3('Đã xử lý trong 30 ngày') + box(d.cu.map(vRow)) : '') +
+      (window.QT5 ? QT5.nut('bhapp', 'Quy trình bảo hành trên app') : '') +
       (d.ql ? '<button type="button" class="a3-btn sec sm" data-jc="doc" style="margin-top:4px">' + ic('clock') + 'Đọc lại sheet</button><p style="text-align:center;margin:8px 0 0"><button type="button" class="qs-lk" data-jc="link">Đổi link sheet Jobcard</button></p>' : '');
   }
   function click(e) {

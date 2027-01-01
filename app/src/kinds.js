@@ -31,6 +31,7 @@ export const KINDS = {
   qst:     { name: 'Quỹ ST, đặt VPP',                   icon: '💵', staff: true },
   cn:      { name: 'Công nợ đơn hàng (nộp bill)',       icon: '💰', staff: true },
   jc:      { name: 'Jobcard (trả khách, thanh lý)',     icon: '🔧', staff: true },
+  qt:      { name: 'Quy trình mới, trả lời câu hỏi',     icon: '📘', staff: true },
   cca:     { name: 'Cuối ca (Leader, Kho, Thu ngân)',            icon: '📋', staff: true },
   bg:      { name: 'Báo giá (nhắc gọi lại khách)',      icon: '📄', staff: true },
   pbh:     { name: 'Bảo hành (nhắc hỏi thăm khách)',    icon: '🛡', staff: true },

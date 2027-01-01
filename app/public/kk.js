@@ -187,7 +187,7 @@
       const mo = openNg(s.body), y = s.body.scrollTop, mine = D.d.me && D.d.ky.some(k => k.chia.some(c => c.nv === D.d.me && !c.xong));
       s.body.innerHTML = '<div class="a3-seg">' + SEG.map(x => '<button type="button" data-kk="seg" data-s="' + x[0] + '" class="' + (x[0] === g ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div>' +
         (mine && g === 'run' ? '<button type="button" class="a3-btn" data-kk="cuatoi" style="margin-bottom:12px">Nhóm được chia cho bạn</button>' : '') +
-        (g === 'run' ? runHtml() : g === 'tao' ? taoHtml(mo) : g === 'dm' ? dmHtml() : cuHtml());
+        (g === 'run' ? runHtml() + (window.QT5 ? QT5.nut('tim:kiểm kê', 'Quy trình kiểm kê') : '') : g === 'tao' ? taoHtml(mo) : g === 'dm' ? dmHtml() : cuHtml());
       s.body.scrollTop = y;
     };
     const get = () => load().then(draw), redo = () => get().catch(e => toast(e.message, 'err'));
