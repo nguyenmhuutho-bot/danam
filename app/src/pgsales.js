@@ -129,6 +129,9 @@ export function pgsRoute(H) {
       P.pgs.forEach(n => { ctPg[n] += c[n] * tl; });
     }
     P.pgs.forEach(n => { ctPg[n] = ky === 'thang' ? ctPg[n] : Math.round(ctPg[n] / 1e5) * 1e5; });
+    const L = await lich(env, lichTu < tu ? lichTu : tu, den);
+    // Xem đúng 1 ngày (4.140.0): PG OFF hoặc ST khác mà không có đơn thì bỏ khỏi bảng và target nhóm; chưa có lịch thì vẫn hiện. Ky 'thang' vào ngày 1 vẫn là xem tháng
+    if (!me && sn === 1 && ky !== 'thang') P.pgs.forEach(n => { const c = caOf(L, tu, n); if (!map[n] && c.ca && c.tt === 'off') delete ctPg[n]; });
     const ctOf = t => ctPg[t] || 0;
     const bang = Object.values(map).map(m => {
       const don = gopDon(m.rows), ct = ctOf(m.pg);
@@ -139,7 +142,6 @@ export function pgsRoute(H) {
     }).sort((a, b) => b.tong - a.tong);
     const pgs = me ? [me] : P.pgs;
     const tongCT = pgs.reduce((s, n) => s + ctOf(n), 0);
-    const L = await lich(env, lichTu < tu ? lichTu : tu, den);
     const bl = bangLich(all, pgs, L, lichTu, den, hn);
     const chuaCo = bl.filter(r => !map[r.pg] && r.o.some(o => o.tt === 'thieu' || o.tt === 'nay')).map(r => r.pg);
     const baoDong = [], nghiHomNay = [];

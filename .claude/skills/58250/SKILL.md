@@ -45,6 +45,7 @@ Các dòng ghi theo số bản và ngày. **Hai dòng trái nhau thì bản mớ
 | Cập nhật lịch lên MWG (`mwgtu.js`) | `thu-mwgca.cjs` |
 | Thay giá | `thu-thaygia.mjs` |
 | Livestream PG | `thu-live.mjs` |
+| Thống kê bán hàng PG | `thu-pgs.mjs` |
 | Phiếu mua hàng | `thu-pmh.mjs`, `thu-mwgmail.cjs` |
 | Quy trình, tiện ích đọc link công ty | `thu-quytrinh.mjs` |
 | Nhà mới (combo) | `thu-nhamoi.mjs` |
