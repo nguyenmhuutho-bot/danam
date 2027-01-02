@@ -108,3 +108,8 @@
 - Bảng trượt: đóng bảng này rồi mở bảng khác thì chờ 350 ms (`sang` trong nhamoi.js). Android đóng bảng bằng `history.back()`, mở ngay thì bảng mới bị đóng theo.
 - Trang roadshow mở `NMO.thay()` khi chưa mở mục Nhà mới, nên trong `thaySheet`, `hinh` không được dùng biến `D`.
 - Bẫy khi ghi mẫu hướng dẫn: chạy `ghi.sh` lúc máy rảnh, không chạy chung bộ thử khác, không thì rớt mẫu (`/api/tuan`, `/api/chat?f=wait`). So khoá với bản cũ trước khi lưu.
+
+## Sổ khách siêu thị (02/01/2027, anh đồng ý ý tưởng, ĐANG CHỜ duyệt hình mẫu, chưa có mã)
+- Gộp khách theo SĐT từ tin nhắn, tờ rơi, báo giá, bảo hành, Sổ nhắc việc, phiếu mua hàng, Nhà mới: mỗi SĐT 1 hồ sơ, 1 bạn phụ trách. Mỗi ngày có ca app giao tối đa 5 khách, soạn sẵn câu chào, bạn tự dán và gửi Zalo, rồi bấm kết quả (Đã mời · Đã kết bạn, đã chào · Khách nhắn lại · Đã mua · Đừng làm phiền).
+- Số chính để đo = khách đã kết bạn Zalo và được chào ÷ tổng khách (anh chốt ý này 26/12), không đo bằng đơn. App không tự biết khách đã mua, nhân viên phải bấm.
+- NV chỉ thấy khách của mình, không tải được danh sách. Hình mẫu chung canvas "Mẫu Trường học và Sổ khách". Nên làm sao lưu hằng tuần trước khi gom khách (app chưa có sao lưu định kỳ).
