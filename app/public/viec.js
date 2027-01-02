@@ -67,6 +67,7 @@ html[data-theme=dark] .vi5-cta{background:#F5C330;color:#0B1B3F}html[data-theme=
     });
     ((d.cn || {}).ds || []).forEach(x => { const a = 'data-cn-open="' + esc(x.mdh) + '"'; add({ k: 'cn' + x.mdh, t: x.het ? 'Nộp ảnh bill' : 'Công nợ ' + tien(x.no), s: join(x.khach, 'đơn ' + x.mdh.slice(-6)), ms: x.het ? luc(nay) : x.han, ca: !!x.het, tre: !x.het && x.han < now, a, b: a, i: 'cam', l: 'Nộp bill' }); });
     if ((d.jc || {}).m && !off) { const J = d.jc, m = J.m === 1 && J.ds[0]; add({ k: 'jc', t: 'Jobcard cần xử lý: ' + J.m + ' máy', s: J.ds.map(x => x.sp).join(', '), ms: luc(nay), ca: true, a: 'data-jc-open="' + (m ? esc(m.id) : '1') + '"', l: 'Mở Jobcard' }); }
+    if (d.nm && d.nm.pg && d.nm.rs && d.nm.ct) { const m = d.nm; add({ k: 'nmp', t: 'Chụp ' + m.ct + ' nhà đang xây', s: join('Đã chụp ' + m.chup + '/' + m.ct, 'Lúc chạy roadshow' + (m.rs.w ? ' ' + m.rs.w : '')), ms: luc(nay, m.rs.g), ca: !m.rs.g, bd: !!m.rs.g, xong: m.chup >= m.ct ? 'xong' : '', a: 'data-nm-open="thay"', i: 'cam', l: 'Chụp nhà đang xây' }); }
     if (d.nm && !d.nm.ql && !d.nm.pg) {   // nhà mới, gói combo: phần hôm nay, nhà bị trả lại, tới hẹn chốt
       const m = d.nm, a = id => 'data-nm-open="' + esc(id || '1') + '"';
       m.tra.forEach(x => add({ k: 'nms' + x[0], t: 'Sửa lại nhà mới', s: x[1], ms: luc(nay), ca: true, a: a(x[0]), l: 'Mở nhà này' }));

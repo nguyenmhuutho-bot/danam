@@ -42,7 +42,7 @@ await chan('chưa cài đợt', () => goi(QL, 'GET /api/nm'), /Chưa cài/); la(
 await kvSet(env, 'nm_cfg', { s: 'F', nhap: 'Nhập Đà Nẵng', th: 'Đà Nẵng', tu: '2027-01-01', a: '2027-01-02', b: '2027-01-08', c1: '2027-01-09', c2: '2027-01-20', c: '2027-01-27' });
 db.prepare("INSERT INTO llv_mwg(day,user,name,cas,at) VALUES('2027-01-04','1','An','',1)").run();
 let d = await goi(QL, 'GET /api/nm'); la('chỉ chia cho NV', d.nv.map(x => [x.n, x.ct, x.can]), [['An', 6, 2], ['Bình', 7, 2]]);
-await chan('PG không vào', () => goi(MAI, 'GET /api/nm'), /nhân viên siêu thị/); la('PG chỉ biết đang có đợt', await R._mini(env, MAI), { pg: 1 });
+await chan('PG không vào', () => goi(MAI, 'GET /api/nm'), /nhân viên siêu thị/); la('PG chỉ biết đang có đợt', await R._mini(env, MAI), { pg: 1, ct: 2, chup: 0 });
 
 /* NV báo nhà */
 const up = async (ai, h, vt) => (await goi(ai, 'POST /api/nm/up', { img: 'data:image/jpeg;base64,' + btoa('anh'), h: h || '', vt: vt || '' })).id, H1 = 'a'.repeat(64);
@@ -103,7 +103,7 @@ tr('roadshow', 'dl1-2027-01-05', { dl: 'dl1', date: '2027-01-05', time: '15:30',
 const so0 = (await goi(QL, 'GET /api/nm')).ds.length, c0 = (await R._mini(env, QL)).c; TIN = []; const t1 = await thay(MAI, { anh: m0 });
 la('PG chụp, giao NV cùng buổi', [t1.nv, t1.dc, t1.gan], ['Bình', 'Nhà thấy lúc 10:00, vùng Khuê Mỹ', null]); la('báo NV được giao', TIN.map(x => x.staff[0]), ['Bình']); la('mã buổi, người thấy', (x => [x.st, x.rs, x.ai])((await goi(QL, 'GET /api/nm')).ds.find(x => x.id === t1.id)), ['thay', 'dl1-2027-01-05', 'Mai (Hãng A)']);
 la('chưa tính vào số nhà', (await R._mini(env, QL)).c, c0); la('chưa vào chờ duyệt', (await R._mini(env, QL)).n, 0); la('NV có việc quay lại', (await R._mini(env, BI)).thay, [[t1.id, t1.dc, '2027-01-05', '']]);
-const t2 = await thay(MAI, { anh: await up(MAI, '', '16.050050,108.250000,8') }); la('nhà cách 6 m thì nhắc trùng', [t2.gan.nv, t2.gan.m], ['Bình', 6]); la('trong ngày không báo lại', TIN.length, 1); la('PG xem nhà mình chụp', (await goi(MAI, 'GET /api/nm/thay')).ds.length, 2);
+const t2 = await thay(MAI, { anh: await up(MAI, '', '16.050050,108.250000,8') }); la('nhà cách 6 m thì nhắc trùng', [t2.gan.nv, t2.gan.m], ['Bình', 6]); la('trong ngày không báo lại', TIN.length, 1); la('PG đếm số đã chụp hôm nay', await R._mini(env, MAI), { pg: 1, ct: 2, chup: 2 }); await cr('2027-01-05T21:00'); la('21:00 quản lý thấy PG chụp mấy nhà', /PG chạy hôm nay chụp: Mai \(Hãng A\) 2\/2/.test(BAO[0].body), true); await cr('2027-01-07T21:00'); la('ngày PG không chạy thì không nhắc tới PG', /PG chạy/.test(BAO[0].body), false); gio('2027-01-05T10:00'); la('PG xem nhà mình chụp', (await goi(MAI, 'GET /api/nm/thay')).ds.length, 2);
 await chan('không vị trí, không địa chỉ', async () => thay(AN, { anh: await up(AN) }), /Ghi địa chỉ/); await chan('SĐT trong địa chỉ', async () => thay(AN, { anh: await up(AN), dc: 'Lô 5 0905123456' }), /SĐT/); await chan('dùng lại ảnh của bạn khác', () => thay(AN, { anh: m0 }), /tải lên xong/);
 const t3 = await thay(AN, { anh: await up(AN), dc: 'Lô 5 đường Thử, Hòa Hải' }); la('NV không có lịch chạy vẫn chụp nhanh được', [t3.nv, t3.dc], ['An', 'Lô 5 đường Thử, Hòa Hải']);
 la('NV chỉ thấy buổi của mình', (await goi(AN, 'GET /api/nm')).rs.map(x => x.id), ['dl1-2027-01-07']); la('quản lý thấy mọi buổi', (await goi(QL, 'GET /api/nm')).rs.map(x => [x.id, x.w, x.n.length]), [['dl1-2027-01-05', 'Khuê Mỹ', 2], ['dl1-2027-01-07', 'Mỹ An', 1]]);
@@ -130,6 +130,7 @@ r = await cf(AN, g1.id, { sdt: '0944444444', anh: ath }); la('chủ gọi lại 
 await act(QL, g1.id, 'xoa'); gio('2027-01-05T10:00');
 
 /* chia việc */
-TIN = []; await goi(QL, 'POST /api/nm/chia', { nv: { An: { ct: 10, khu: 'Hòa Hải: Thổ Sơn 1' }, 'Bình': { ct: 0 } }, bao: 1 }); la('chỉ báo bạn được giao', TIN.map(x => x.staff[0] + ' ' + /tìm (\d+)/.exec(x.title)[1]), ['An 10']); la('khu hiện ở trang chủ', [(await R._mini(env, AN)).khu, (await R._mini(env, AN)).ct, (await R._mini(env, BI)).tim], ['Hòa Hải: Thổ Sơn 1', 10, 0]);
+TIN = []; await goi(QL, 'POST /api/nm/chia', { nv: { An: { ct: 10, khu: 'Hòa Hải: Thổ Sơn 1' }, 'Bình': { ct: 0 } }, bao: 1 }); la('chỉ báo bạn được giao', TIN.filter(x => /tìm/.test(x.title)).map(x => x.staff[0] + ' ' + /tìm (\d+)/.exec(x.title)[1]), ['An 10']); la('khu hiện ở trang chủ', [(await R._mini(env, AN)).khu, (await R._mini(env, AN)).ct, (await R._mini(env, BI)).tim], ['Hòa Hải: Thổ Sơn 1', 10, 0]);
+TIN = []; await goi(QL, 'POST /api/nm/chia', { nv: {}, pg: '3', bao: 1 }); la('báo PG đúng buổi của mình', TIN.filter(x => /Mai/.test(x.staff[0])).map(x => [x.title, /Buổi của bạn: 05\/01\./.test(x.body)]), [['Chạy roadshow nhớ chụp 3 nhà đang xây mỗi buổi', true]]); la('đổi số nhà PG', (await goi(QL, 'GET /api/nm')).pg, { n: ['Mai (Hãng A)'], so: 3, tu: '2027-01-02' }); gio('2027-01-09T10:00'); la('hết đợt tìm nhà thì PG hết phần', (await R._mini(env, MAI)).ct, 0); gio('2027-01-05T10:00'); await chan('số PG sai', () => goi(QL, 'POST /api/nm/chia', { nv: {}, pg: 'x' }), /PG chụp/);
 await chan('NV không chia việc được', () => goi(AN, 'POST /api/nm/chia', {}), /quyền/);
 console.log(sai ? sai + ' chỗ SAI, đạt ' + ok : 'Đạt cả ' + ok); process.exit(sai ? 1 : 0);

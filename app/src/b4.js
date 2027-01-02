@@ -531,6 +531,7 @@ export function b4Routes(H) {
         out.myCc = x ? { score: x.score, rank: x.rank, n: w.list.length, pct: x.pct, vp: x.vp } : null;
         out.dk = (await dkDay(env, t.date)).filter(x => x.people.some(p => p.n === n)).map(x => Object.assign({}, x, { me: x.people.find(p => p.n === n) }));
         out.rs = (await rsDocs(env)).filter(x => (x.date === t.date || x.date === addDays_(t.date, 1)) && x.names.some(m => sameName(n, m))).map(x => ({ date: x.date, time: x.time, done: x.dl ? x.xn.some(m => sameName(n, m)) : x.done, dl: x.dl, today: x.date === t.date, w: x.w }));
+        if (out.nm && out.nm.pg) { const r = out.rs.find(x => x.today); if (r) out.nm.rs = { w: r.w, g: r.time }; }   // PG: ngày có lịch chạy mới có việc chụp nhà
         if (out.nm && !out.nm.ql && !out.nm.pg) { const r = out.rs.find(x => x.today && x.w); if (r) out.nm.khu = 'Vùng roadshow ' + r.w; }   // ngày có lịch chạy thì tìm nhà ở vùng chạy
         out.gn = (await all(env, "SELECT * FROM gn WHERE name=? AND (st='' OR st='qua') AND due!='' ORDER BY id DESC LIMIT 10", n));
         out.mai = await maiOf(env, n, addDays_(t.date, 1)).catch(() => null);

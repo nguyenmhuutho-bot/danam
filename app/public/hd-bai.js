@@ -428,7 +428,7 @@
     { o: '.nm5-t', t: 'Từng bạn', d: 'Số đỏ là chưa đủ phần tính tới hôm nay. Bấm vào tên để xem các nhà của bạn đó.' },
     { o: '.sh.on [data-nm=seg][data-k=lai]', t: 'Cần quay lại', d: 'Nhà các bạn chụp lúc chạy roadshow mà chưa phát thư ngỏ, số nhà thấy theo từng buổi. Để từ 2 ngày thì hiện đỏ.' },
     { o: '[data-nm=chia]', t: 'Chia việc', d: 'Để trống thì app tính 1 nhà mỗi ngày đi làm.', b: 1 },
-    { o: '.sh.on [data-ct]^', t: 'Chỉ tiêu và khu', d: 'Sửa số nhà và khu của từng bạn, rồi bấm Lưu và báo cho NV.', cho: '[data-ct]' }), { di: 'q_nm', mt: 'Nhà mới', tk: 'combo nha dang xay vung chi tieu doanh thu dm phuc tra' });
+    { o: '.sh.on [data-ct]^', t: 'Chỉ tiêu và khu', d: 'Sửa số nhà và khu của từng bạn, rồi bấm Lưu và báo cho các bạn. PG ở cuối danh sách, chỉ có phần vào ngày chạy roadshow.', cho: '[data-ct]' }), { di: 'q_nm', mt: 'Nhà mới', tk: 'combo nha dang xay vung chi tieu doanh thu dm phuc tra' });
   T('qquy', 'Tiền nhân viên đang giữ', 'Ai chưa nộp quỹ sau ca', q5, ql, 'cash', 'amber', B(
     mq('q_quy', 'Tiền NV giữ'),
     { o: '.sh.on .a3c,.sh.on .qz,.sh.on .mr@@Nguyễn', t: 'Từng người đang giữ', d: 'Xanh là đang trong ca, đỏ là ngoài ca, kèm giờ hết ca hoặc vào ca. Chưa xem nghĩa là người đó chưa mở tin nhắc nộp tiền.', ms: 2500 },
