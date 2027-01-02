@@ -192,7 +192,7 @@ export function b4Routes(H) {
   /* ---------- roadshow (Tờ rơi) thành việc trong danh sách hôm nay ---------- */
   async function rsDocs(env) {
     const m = await tenTr(env).catch(() => ({ app: {}, ten: {} })), st = Object.assign({}, m.ten, m.app);
-    return (await all(env, "SELECT id,d FROM tr_doc WHERE col='roadshow'").catch(() => [])).map(r => { try { const x = JSON.parse(r.d); return { id: r.id, date: x.date || '', time: x.time || '', done: xongBuoi(x), dl: !!x.dl, names: (x.staffIds || []).map(i => st[i]).filter(Boolean), xn: (x.staffIds || []).filter(i => xongBan(x, i)).map(i => st[i]).filter(Boolean) }; } catch (e) { return null; } }).filter(x => x && x.date);
+    return (await all(env, "SELECT id,d FROM tr_doc WHERE col='roadshow'").catch(() => [])).map(r => { try { const x = JSON.parse(r.d); return { id: r.id, date: x.date || '', time: x.time || '', done: xongBuoi(x), dl: !!x.dl, w: (x.areas || [])[0] || (x.vung || {}).w || '', names: (x.staffIds || []).map(i => st[i]).filter(Boolean), xn: (x.staffIds || []).filter(i => xongBan(x, i)).map(i => st[i]).filter(Boolean) }; } catch (e) { return null; } }).filter(x => x && x.date);
   }
   /** Việc tờ rơi của 1 người (gom sẵn trong toroi.js). Ngày của tuyến chỉ là gợi ý, chỉ coi là trễ khi qua HẠN của đợt; điểm phát, khách phải gọi */
   async function trCua(env, n, day) {
@@ -529,7 +529,8 @@ export function b4Routes(H) {
         const w = await cc(env, 'm', 0).catch(() => null), x = w && w.list.find(y => y.n === n);
         out.myCc = x ? { score: x.score, rank: x.rank, n: w.list.length, pct: x.pct, vp: x.vp } : null;
         out.dk = (await dkDay(env, t.date)).filter(x => x.people.some(p => p.n === n)).map(x => Object.assign({}, x, { me: x.people.find(p => p.n === n) }));
-        out.rs = (await rsDocs(env)).filter(x => (x.date === t.date || x.date === addDays_(t.date, 1)) && x.names.some(m => sameName(n, m))).map(x => ({ date: x.date, time: x.time, done: x.dl ? x.xn.some(m => sameName(n, m)) : x.done, dl: x.dl, today: x.date === t.date }));
+        out.rs = (await rsDocs(env)).filter(x => (x.date === t.date || x.date === addDays_(t.date, 1)) && x.names.some(m => sameName(n, m))).map(x => ({ date: x.date, time: x.time, done: x.dl ? x.xn.some(m => sameName(n, m)) : x.done, dl: x.dl, today: x.date === t.date, w: x.w }));
+        if (out.nm && !out.nm.ql && !out.nm.pg) { const r = out.rs.find(x => x.today && x.w); if (r) out.nm.khu = 'Vùng roadshow ' + r.w; }   // ngày có lịch chạy thì tìm nhà ở vùng chạy
         out.gn = (await all(env, "SELECT * FROM gn WHERE name=? AND (st='' OR st='qua') AND due!='' ORDER BY id DESC LIMIT 10", n));
         out.mai = await maiOf(env, n, addDays_(t.date, 1)).catch(() => null);
         if (s.level < 2) {   // 4.51: danh sách việc theo giờ hạn (public/viec.js)

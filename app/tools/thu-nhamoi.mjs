@@ -1,18 +1,18 @@
 // Thử mục Nhà mới với file Vùng giả (không mạng, không đụng file thật): node app/tools/thu-nhamoi.mjs
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
-import { nmRoutes, docTrang, dongTrong, canOf, sdtOf } from '../src/nhamoi.js';
+import { nmRoutes, docTrang, dongTrong, canOf, sdtOf, cach } from '../src/nhamoi.js';
 
 let ok = 0, sai = 0; const la = (t, a, b) => { const x = JSON.stringify(a), y = JSON.stringify(b); if (x === y) ok++; else { sai++; console.log('SAI ' + t + '\n  ra   ' + x + '\n  cần  ' + y); } };
 /* giờ giả: dời Date theo NOW */
 let NOW = Date.parse('2027-01-03T10:00:00+07:00'); const D0 = Date; globalThis.Date = class extends D0 { constructor(...a) { a.length ? super(...a) : super(NOW); } static now() { return NOW; } }; const gio = s => { NOW = D0.parse(s + ':00+07:00'); };
-const db = new DatabaseSync(':memory:'), mig = f => db.exec(readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8')); mig('0051_nhamoi.sql'); mig('0006_lich.sql');
+const db = new DatabaseSync(':memory:'), mig = f => db.exec(readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8')); mig('0051_nhamoi.sql'); mig('0052_nhamoi_roadshow.sql'); mig('0005_toroi.sql'); mig('0006_lich.sql');
 db.exec('CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT); CREATE TABLE props(k TEXT PRIMARY KEY, v TEXT)'); let DOC = 0;
 const pre = (sql, a = []) => ({ bind: (...b) => pre(sql, b), all: async () => { DOC++; return { results: db.prepare(sql).all(...a) }; }, first: async () => { DOC++; return db.prepare(sql).get(...a) || null; }, run: async () => { DOC++; return { meta: { changes: Number(db.prepare(sql).run(...a).changes) } }; } });
 const env = { DB: { prepare: s => pre(s), batch: async l => { for (const x of l) await x.run(); } } };
 const kvGet = async (e, k) => (await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(k).first().then(r => r ? JSON.parse(r.v) : null)), kvSet = async (e, k, v) => { await env.DB.prepare('INSERT INTO kv VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind(k, JSON.stringify(v)).run(); };
-const Loi = class extends Error { constructor(m, st) { super(m); this.st = st; } }, QL = { role: 'admin', name: '', level: 2 }, AN = { role: 'staff', name: 'An', level: 0 }, BI = { role: 'staff', name: 'Bình', level: 0 }, MAI = { role: 'staff', name: 'Mai', level: 0 }; let AI = QL, TIN = [], BAO = [];
-const NV = ['An', 'Bình', 'Mai', 'Trưởng']; db.prepare('INSERT INTO props VALUES(?,?)').run('STAFF', JSON.stringify(NV));
+const Loi = class extends Error { constructor(m, st) { super(m); this.st = st; } }, QL = { role: 'admin', name: '', level: 2 }, AN = { role: 'staff', name: 'An', level: 0 }, BI = { role: 'staff', name: 'Bình', level: 0 }, MAI = { role: 'staff', name: 'Mai (Hãng A)', level: 0 }; let AI = QL, TIN = [], BAO = [];
+const NV = ['An', 'Bình', 'Mai (Hãng A)', 'Trưởng']; db.prepare('INSERT INTO props VALUES(?,?)').run('STAFF', JSON.stringify(NV));
 const R = nmRoutes({ session: async (e, q, lv) => { if (AI.level < (lv || 0)) throw new Loi('quyền', 403); return AI; }, body: async r => r, kvGet, kvSet, staffNames: async () => NV, fail: (st, m) => { throw new Loi(m, st); }, toQL: async (e, o) => { BAO.push(o); }, notify: async (e, o) => { TIN.push(o); } });
 const goi = (ai, k, b = {}) => { AI = ai; return R[k](env, b, new URL('https://x/?gd=' + (b.gd || '') + '&id=' + (b.id || ''))); }, chan = async (t, fn, re) => { try { await fn(); sai++; console.log('SAI ' + t + ': không bị chặn'); } catch (e) { la(t, re.test(e.message) || e.message, true); } };
 
@@ -30,7 +30,7 @@ globalThis.fetch = async (u, o = {}) => {
   throw new Error('gọi lạ ' + u);
 };
 db.prepare('INSERT INTO kv VALUES(?,?)').run('google_at', JSON.stringify({ t: 't', exp: 9e15 })); db.prepare('INSERT INTO props VALUES(?,?)').run('FOLDER_ID', JSON.stringify('GOC'));
-await kvSet(env, 'pg_cfg', { Mai: {} }); await kvSet(env, 'tk_ql', [{ n: 'Trưởng' }]);
+await kvSet(env, 'pg_cfg', { 'Mai (Hãng A)': {} }); await kvSet(env, 'tk_ql', [{ n: 'Trưởng' }]);
 
 /* hàm nhỏ */
 la('sđt', ['0905 123 456', '+84905123456', '090512345'].map(sdtOf), ['0905123456', '0905123456', '']);
@@ -42,7 +42,7 @@ await chan('chưa cài đợt', () => goi(QL, 'GET /api/nm'), /Chưa cài/); la(
 await kvSet(env, 'nm_cfg', { s: 'F', nhap: 'Nhập Đà Nẵng', th: 'Đà Nẵng', tu: '2027-01-01', a: '2027-01-02', b: '2027-01-08', c1: '2027-01-09', c2: '2027-01-20', c: '2027-01-27' });
 db.prepare("INSERT INTO llv_mwg(day,user,name,cas,at) VALUES('2027-01-04','1','An','',1)").run();
 let d = await goi(QL, 'GET /api/nm'); la('chỉ chia cho NV', d.nv.map(x => [x.n, x.ct, x.can]), [['An', 6, 2], ['Bình', 7, 2]]);
-await chan('PG không vào', () => goi(MAI, 'GET /api/nm'), /nhân viên siêu thị/); la('PG không có việc', await R._mini(env, MAI), null);
+await chan('PG không vào', () => goi(MAI, 'GET /api/nm'), /nhân viên siêu thị/); la('PG chỉ biết đang có đợt', await R._mini(env, MAI), { pg: 1 });
 
 /* NV báo nhà */
 const up = async (ai, h, vt) => (await goi(ai, 'POST /api/nm/up', { img: 'data:image/jpeg;base64,' + btoa('anh'), h: h || '', vt: vt || '' })).id, H1 = 'a'.repeat(64);
@@ -93,6 +93,25 @@ la('17:00 nhắc bạn còn thiếu', (await cr('2027-01-06T17:00'))[0], ['An: C
 la('21:00 tổng kết', (await cr('2027-01-06T21:03'))[1], ['Nhà mới: 3/13 nhà, chốt 1']); la('mỗi lượt dưới 50 truy vấn', DOC < 50, true);
 la('sau 08/01 thôi nhắc tìm nhà', (await cr('2027-01-10T17:00'))[0], []); await cr('2027-01-28T21:00'); la('hết đợt tự ngừng', [BAO.length, GOOGLE, DOC], [0, 0, 1]); la('hết đợt trang chủ trống', await R._mini(env, AN), null);
 gio('2027-01-05T10:00'); DOC = 0; await R._mini(env, AN); la('trang chủ chỉ 1 truy vấn', DOC, 1);
+
+/* roadshow: chụp nhanh, quay lại sau */
+const tr = (col, id, d) => db.prepare('INSERT OR REPLACE INTO tr_doc(col,id,ver,d) VALUES(?,?,1,?)').run(col, id, JSON.stringify(d)); [['s1', 'An'], ['s2', 'Bình'], ['s3', 'Mai']].forEach(([i, n]) => tr('staff', i, { name: n }));
+la('đo khoảng cách', [cach('16.03,108.24', '16.03009,108.24') , cach('16.03,108.24', '16.03,108.24,9')], [10, 0]);
+const thay = (ai, o) => goi(ai, 'POST /api/nm/thay', o), VT = '16.050000,108.250000,8';
+const m0 = await up(MAI, '', VT); await chan('PG không có lịch chạy thì không chụp', () => thay(MAI, { anh: m0 }), /có lịch roadshow/);
+tr('roadshow', 'dl1-2027-01-05', { dl: 'dl1', date: '2027-01-05', time: '15:30', areas: ['Khuê Mỹ'], staffIds: ['s2', 's3'] }); tr('roadshow', 'dl1-2027-01-07', { dl: 'dl1', date: '2027-01-07', time: '15:30', areas: ['Mỹ An'], staffIds: ['s1'] });
+const so0 = (await goi(QL, 'GET /api/nm')).ds.length, c0 = (await R._mini(env, QL)).c; TIN = []; const t1 = await thay(MAI, { anh: m0 });
+la('PG chụp, giao NV cùng buổi', [t1.nv, t1.dc, t1.gan], ['Bình', 'Nhà thấy lúc 10:00, vùng Khuê Mỹ', null]); la('báo NV được giao', TIN.map(x => x.staff[0]), ['Bình']); la('mã buổi, người thấy', (x => [x.st, x.rs, x.ai])((await goi(QL, 'GET /api/nm')).ds.find(x => x.id === t1.id)), ['thay', 'dl1-2027-01-05', 'Mai (Hãng A)']);
+la('chưa tính vào số nhà', (await R._mini(env, QL)).c, c0); la('chưa vào chờ duyệt', (await R._mini(env, QL)).n, 0); la('NV có việc quay lại', (await R._mini(env, BI)).thay, [[t1.id, t1.dc, '2027-01-05']]);
+const t2 = await thay(MAI, { anh: await up(MAI, '', '16.050050,108.250000,8') }); la('nhà cách 6 m thì nhắc trùng', [t2.gan.nv, t2.gan.m], ['Bình', 6]); la('trong ngày không báo lại', TIN.length, 1); la('PG xem nhà mình chụp', (await goi(MAI, 'GET /api/nm/thay')).ds.length, 2);
+await chan('không vị trí, không địa chỉ', async () => thay(AN, { anh: await up(AN) }), /Ghi địa chỉ/); await chan('SĐT trong địa chỉ', async () => thay(AN, { anh: await up(AN), dc: 'Lô 5 0905123456' }), /SĐT/); await chan('dùng lại ảnh của bạn khác', () => thay(AN, { anh: m0 }), /tải lên xong/);
+const t3 = await thay(AN, { anh: await up(AN), dc: 'Lô 5 đường Thử, Hòa Hải' }); la('NV không có lịch chạy vẫn chụp nhanh được', [t3.nv, t3.dc], ['An', 'Lô 5 đường Thử, Hòa Hải']);
+la('NV chỉ thấy buổi của mình', (await goi(AN, 'GET /api/nm')).rs.map(x => x.id), ['dl1-2027-01-07']); la('quản lý thấy mọi buổi', (await goi(QL, 'GET /api/nm')).rs.map(x => [x.id, x.w, x.n.length]), [['dl1-2027-01-05', 'Khuê Mỹ', 2], ['dl1-2027-01-07', 'Mỹ An', 1]]);
+const cf = async (ai, id, o) => { const v = (await goi(QL, 'GET /api/nm')).ds.find(x => x.id === id); return luu(ai, nha(Object.assign({ id, up: v.up, day: '2027-01-05' }, o))); };
+await chan('phải chụp hình mới', () => cf(BI, t1.id, { sdt: '0933333333' }), /Chụp hình lúc phát/); await chan('bạn khác không báo thay', async () => cf(AN, t1.id, { sdt: '0933333333', anh: await up(AN) }), /Không tìm thấy/); await chan('không duyệt nhà chưa quay lại', () => act(QL, t1.id, 'duyet'), /chờ duyệt/);
+r = await cf(BI, t1.id, { sdt: '0933333333', anh: await up(BI, '', VT) }); la('quay lại xong thành nhà chờ duyệt, vẫn nhớ buổi', [r.st, r.rs, r.nv, (await R._mini(env, QL)).c], ['cho', 'dl1-2027-01-05', 'Bình', c0 + 1]);
+r = await act(QL, t2.id, 'chuyen', { nv: 'An' }); la('chuyển bạn khác', [r.nv, (await R._mini(env, AN)).thay.length], ['An', 2]); await chan('NV không tự chuyển', () => act(AN, t2.id, 'chuyen', { nv: 'Bình' }), /Chỉ quản lý/); await chan('không chuyển cho PG', () => act(QL, t2.id, 'chuyen', { nv: 'Mai (Hãng A)' }), /bạn khác/); await act(AN, t3.id, 'xoa');
+la('9:00 nhắc quay lại', (await cr('2027-01-07T09:01'))[0].filter(x => /Quay/.test(x)), ['An: Quay lại 1 nhà đang xây']); await cr('2027-01-07T21:00'); la('21:00 quản lý thấy nhà để lâu', /Cần quay lại 1 nhà, 1 nhà để từ 2 ngày/.test(BAO[0].body), true); await act(AN, t2.id, 'xoa'); await act(QL, t1.id, 'xoa'); la('dọn xong', (await goi(QL, 'GET /api/nm')).ds.length, so0); gio('2027-01-05T10:00');
 
 /* chia việc */
 TIN = []; await goi(QL, 'POST /api/nm/chia', { nv: { An: { ct: 10, khu: 'Hòa Hải: Thổ Sơn 1' }, 'Bình': { ct: 0 } }, bao: 1 }); la('chỉ báo bạn được giao', TIN.map(x => x.staff[0] + ' ' + /tìm (\d+)/.exec(x.title)[1]), ['An 10']); la('khu hiện ở trang chủ', [(await R._mini(env, AN)).khu, (await R._mini(env, AN)).ct, (await R._mini(env, BI)).tim], ['Hòa Hải: Thổ Sơn 1', 10, 0]);

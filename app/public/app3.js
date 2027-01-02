@@ -1232,7 +1232,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
   /** 4.101: Jobcard: số máy cần xử lý của cả siêu thị */
   const qtN = () => { const x = window.B4 && B4.qt && B4.qt(); return x ? x.n : 0; };
   /** 4.128: Nhà mới: quản lý = nhà chờ duyệt; NV = còn thiếu hôm nay + tới hẹn + cần sửa */
-  const nmN = () => { const x = window.B4 && B4.data && (B4.data() || {}).nm; return !x ? 0 : x.ql ? x.n : x.thieu + x.hen.length + x.tra.length; };
+  const nmN = () => { const x = window.B4 && B4.data && (B4.data() || {}).nm; return !x ? 0 : x.ql ? x.n : x.pg ? 0 : x.thieu + x.hen.length + x.tra.length + (x.thay || []).length; };
   const jcN = () => { const x = window.B4 && B4.jc && B4.jc(); return x ? x.n : 0; };
   /** 4.41: Công nợ đơn hàng: số đơn còn nợ, đỏ khi có đơn quá 24 giờ */
   const cnV = () => { const x = window.B4 && B4.cn && B4.cn(), d = x && x.ca; return !d ? {} : d.qua ? { v: d.qua, u: 'quá 24 giờ', bad: true } : d.n ? { v: d.n, u: 'đơn nợ' } : d.bill ? { v: d.bill, u: 'thiếu bill' } : {}; };
@@ -2845,7 +2845,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     b.hidden = lvl() >= 2;
   }
   /** 4.55: nút ? đầu trang = hướng dẫn chỉ từng bước ngay trên màn hình (hd.js, chỉ tải khi bấm). Sửa hd.js / hd-bai.js / hd-mau.json thì tăng HD_V. */
-  const HD_V = '4.141.0';
+  const HD_V = '4.142.0';
   function navHd() {
     const th = $('thB'); if (!th || $('hdTop')) return;
     const b = document.createElement('button'); b.type = 'button'; b.id = 'hdTop'; b.className = 'th-b'; b.dataset.a3 = 'hd'; b.setAttribute('aria-label', 'Hướng dẫn sử dụng'); b.setAttribute('aria-haspopup', 'dialog');
