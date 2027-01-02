@@ -1599,7 +1599,7 @@ if(KHUNG){
 async function copyAnhSpec(spec, btn){
   const m = document.getElementById('msgLuu') || document.getElementById('msgAnh');
   /* danh sách NV, copy 1 môn: dòng chữ báo nằm xa nút → báo nổi */
-  const bao = spec==='ds' || spec.startsWith('ctm:') ? t => { if(!/^Đang/.test(t)) uxBao(t.replace(/ — .*/, '').replace(/^Đã copy ảnh$/, spec==='ds' ? 'Đã copy ảnh' : 'Đã copy '+monNgan(STATE.ctnv.mons[+spec.slice(4)])), /^(Không|Chưa)/.test(t)); } : t => { if(m) m.textContent = t; };
+  const bao = spec==='ds' || spec.startsWith('ctm:') ? t => { if(!/^Đang/.test(t)) uxBao(t.replace(/ — .*/, '').replace(/^Đã copy ảnh$/, spec==='ds' ? 'Đã copy ảnh' : 'Đã copy '+monNgan(STATE.ctnv.mons[+spec.slice(4)])), /^(Không|Chưa)/.test(t)); } : t => { if(m) m.textContent = /^(Đang|Đã)/.test(t) ? '' : t; };   // copy xong thì nút đổi thành dấu ✓, không ghi chữ; chỉ ghi khi lỗi
   if(!genCan(spec)){ bao('Chưa đủ số liệu để dựng ảnh báo cáo.'); return; }
   btn.disabled = true; bao('Đang chuẩn bị ảnh…');
   try{
@@ -2312,7 +2312,7 @@ async function copyAnh(url, mid, btn){
   try{
     if(!navigator.clipboard || typeof ClipboardItem==='undefined') throw 0;
     await navigator.clipboard.write([new ClipboardItem({'image/png': fetch(url).then(r=>r.blob())})]);
-    cpOk(btn); bao('Đã copy ảnh — dán vào Zalo / Line là được.');
+    cpOk(btn); bao('');
   }catch(e){ bao('Trình duyệt không cho copy trực tiếp — chạm vào ảnh để phóng to rồi nhấn giữ để sao chép.'); }
 }
 document.addEventListener('click', e=>{
