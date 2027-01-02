@@ -56,7 +56,7 @@ import { pbhRoutes } from './baohanh.js';
 import { popupRoutes } from './popup.js';
 import { lineRoutes } from './line.js';
 
-const VERSION = '4.144.1';
+const VERSION = '4.144.2';
 const DAY = 86400000;
 const KEEP_NOTIF_DAYS = 120;
 const ADMIN_NAME = 'ADMIN';
@@ -235,6 +235,7 @@ export function plain(t) {
 }
 
 export async function notify(env, o) {
+  if (!o || !plain(o.title) && !plain(o.body)) { console.error('notify: tin trống, không gửi'); return { id: 0, sent: 0, failed: 0 }; }   // gọi sai tham số thì đừng gửi tin trống cho tất cả (02/01)
   const kind = KINDS[o.kind] ? o.kind : 'msg';
   const cfg = await kindCfg(env);
   const toAdmin = o.admin === false ? 0 : (cfg.admin[kind] || o.admin === true ? 1 : 0);

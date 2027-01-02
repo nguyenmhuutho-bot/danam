@@ -11,6 +11,7 @@
   - Lập khi NGƯỜI ghi vi phạm: bot LINE (`record` trong line/vp.js) và Ghi nhận > Vi phạm trên app (`POST /api/gn`). Nhắc nhở, lỗi máy tự ghi (`X.may`), nhắc lần 2 app tự nâng, nhóm thử thì không lập. Loại nào phải lập: `line_cfg.bb`, mặc định mọi loại trừ nhắc nhở. Ghi loại XLKL thì vào thẳng bậc 2 (`san`).
   - Bậc tính lại từ các dòng còn hiệu lực (`xepBac`), lỗi nào cũng cộng chung, 3 tháng không vi phạm thì về bậc 1. Xoá lỗi, huỷ lệnh, chấp nhận khiếu nại đều phải gọi `huyBb` để bậc lùi lại và gỡ luôn biên bản nộp trễ phát sinh.
   - Nộp trễ: `quaHan` (cron 5 phút của line.js, mỗi biên bản 1 lượt gọi riêng `loai:'bb'`) thêm 1 biên bản thuộc chuỗi riêng `tre`, bắt đầu từ bậc 1; biên bản cũ vẫn phải nộp. Trễ tiếp thì lên bậc trong chuỗi `tre`. Cron này chỉ chạy khi bot LINE đang bật.
+  - Bẫy đã gặp (4.144.2): `X.notify` của bot chỉ nhận 1 tham số, còn `lapBb`/`quaHan` gọi `notify(env, o)`. Truyền thẳng `X.notify` thì ra tin trống gửi cho tất cả. `notify()` giờ chặn tin không có cả tiêu đề lẫn nội dung.
   - Bậc 4: NV không phải viết, app chỉ báo quản lý kèm 3 biên bản trước để anh quyết định.
   - Màn hình: `vpSheet` (`bbHtml`) trong app3.js, việc ở Hôm nay `gom()` (`data-a3t="vp"`, không phải `t_vp`). Link mẫu giấy nằm ở kv `bb_mau` {mt, kl}, file ở Drive của anh. Thử: `node app/tools/thu-bienban.mjs`.
 - Đăng nhập (3.6.0): NV siêu thị CHỈ đăng nhập bằng mã NV (VD 113118 → "Huy (118)"), gõ tên bị chặn; PG + ADMIN vẫn gõ tên. Mật khẩu giữ nguyên.

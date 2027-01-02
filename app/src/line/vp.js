@@ -45,7 +45,7 @@ export async function record(X, type, args) {
       icon: type.icon, loai: type.label, ma: String(id), tag: nm(n), nguoi: n, noi_dung: p.content, nguoi_ghi: by, gio: now.hm, ngay: dm(now.date), thang, thong_ke: tk, phut_anh: String(EVID_MIN)
     })) + lai);
     if (need) {   // nhóm thử: chỉ tính bậc cho xem, không lập biên bản thật
-      const b = X.test ? { bac: (await bacToi(X.env, n, 'loi', san)).bac, due: addDays_(now.date, 1) + ' ' + GIO_BB, pg: await laPg(X.env, n) } : await lapBb(X.env, X.notify, { staff: n, nd: p.content, vp: id, san, by, byid: X.uid, chat: X.chat });
+      const b = X.test ? { bac: (await bacToi(X.env, n, 'loi', san)).bac, due: addDays_(now.date, 1) + ' ' + GIO_BB, pg: await laPg(X.env, n) } : await lapBb(X.env, (e, o) => X.notify(o), { staff: n, nd: p.content, vp: id, san, by, byid: X.uid, chat: X.chat });
       if (b.id && b.bac < 4) bb[n] = b.id; BB.push(Object.assign({ n, ma: id, ten: tenBac(b.bac, b.pg) }, b));
     }
     else await X.notify({ kind: 'gn', title: type.label + ' #' + id, body: p.content, url: '/#vp', staff: [n], admin: false, force: true }).catch(e => console.warn('vp notify', e && e.message));
@@ -216,7 +216,7 @@ export async function xong(X, args, only) {
   return viecDone(X, v, '', !im.length);
 }
 async function viecDone(X, v, ql, moiAnh) {
-  const t = X.now.date + ' ' + X.now.hm, late = t > v.due; if (late && !ql && v.kind === 'bb') await quaHan(X.env, X.notify, v);
+  const t = X.now.date + ' ' + X.now.hm, late = t > v.due; if (late && !ql && v.kind === 'bb') await quaHan(X.env, (e, o) => X.notify(o), v);
   await X.env.DB.prepare('UPDATE line_viec SET done=1, donet=? WHERE id=?').bind(t, v.id).run();
   if (v.nid) await X.env.DB.prepare('INSERT INTO nstat(nid,who,seen,done) VALUES(?,?,?,?) ON CONFLICT(nid,who) DO UPDATE SET done=COALESCE(nstat.done,excluded.done), seen=COALESCE(nstat.seen,excluded.seen)').bind(v.nid, v.staff, Date.now(), Date.now()).run();
   const f = await X.env.DB.prepare("SELECT json_extract(files,'$[0]') f FROM line_viec WHERE id=?").bind(v.id).first();
