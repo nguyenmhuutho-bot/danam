@@ -469,9 +469,9 @@ const F = {
     if (Object.values(S.dot).some(x => x && x.a <= D.b && x.b >= D.a)) err('invalid_argument', 'Trùng ngày với đợt đang có. Xoá đợt cũ hoặc chọn ngày khác.');
     const id = 'dl' + now().toString(36); S.dot[id] = { a: D.a, b: D.b, n: +D.n, chieu: D.chieu, sang: D.sang, khu, at: now() };
     await T.put('settings', 'rsdl', await T.nextVer(), S);
-    return { id, so: await xepRsd(T, await tenTr(T.env), nowInfo_(), id) };
+    return Object.assign({ id }, await xepRsd(T, await tenTr(T.env), nowInfo_(), id));
   },
-  async appRsdXep(T, token, id) { T.needAdmin(); return { so: await xepRsd(T, await tenTr(T.env), nowInfo_(), id) }; },
+  async appRsdXep(T, token, id) { T.needAdmin(); return xepRsd(T, await tenTr(T.env), nowInfo_(), id, 1); },
   /** Xoá đợt: bỏ các buổi chưa ai chạy từ hôm nay, buổi đã có bạn xong thì giữ */
   async appRsdXoa(T, token, id) {
     T.needAdmin(); const S = await T.get('settings', 'rsdl'), D = S && S.dot && S.dot[id]; if (!D) return { ok: true };

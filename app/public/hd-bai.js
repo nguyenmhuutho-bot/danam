@@ -392,7 +392,8 @@
     { o: '#dlTom', kh: TR, t: 'Đợt đang chạy', d: 'Số ngày đã xong, số bạn mỗi ngày và giờ chạy. App ưu tiên buổi chiều, chiều thiếu người thì chuyển sang sáng.', cho: '#dlTom' },
     { o: '#dlNgay .r^', kh: TR, t: 'Từng ngày', d: 'Ai chạy, khu nào, gửi ảnh tới đâu. Bấm vào để đổi giờ, đổi người, xoá ngày đó.', cho: '#dlNgay .r' },
     { o: '#dlTab [data-v=ban]', kh: TR, t: 'Theo bạn', d: 'Xem mỗi bạn chạy mấy lượt, ngày nào.', b: 1 },
-    { o: '#dlBan', kh: TR, t: 'Chia đều', d: 'App chọn bạn ít lượt trước, không chọn bạn OFF hoặc làm siêu thị khác. Đổi ca, báo nghỉ thì app tự thay và báo các bạn.', cho: '#dlBan' }), { di: 'rsd', mt: 'Roadshow độc lập', tk: 'roadshow doc lap dot chia luot strava' });
+    { o: '#dlBan', kh: TR, t: 'Chia đều', d: 'App chọn bạn ít lượt trước, không chọn bạn OFF hoặc làm siêu thị khác. Ai đổi ca, báo nghỉ hoặc lệch từ 2 lượt thì app tự đổi và báo các bạn.', cho: '#dlBan' },
+    { o: '#dlXep', kh: TR, t: 'Xếp lại', d: 'App lấy lịch ca mới nhất, chia đều lại từ ngày mai. Bạn anh tự chọn thì giữ nguyên.', cho: '#dlXep' }), { di: 'rsd', mt: 'Roadshow độc lập', tk: 'roadshow doc lap dot chia luot strava' });
   T('qgh', 'Gán đơn giao', 'Đơn tới giờ mà chưa có người giao', q5, ql, 'send', 'orange', B(
     mq('q_gh', 'Giao hàng'),
     { o: '[data-cq=o]^', t: 'Chọn đơn', d: 'Chạm từng đơn, hoặc bấm Chọn hết.', cho: '[data-cq=o]', b: 1 },
