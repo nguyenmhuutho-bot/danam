@@ -228,7 +228,8 @@
     { o: '#b4Kd', t: 'Doanh số siêu thị', d: 'Số to là % dự kiến cả tháng. Bên dưới là số đã bán, còn thiếu và thi đua.', cho: '#b4Kd' },
     { o: '#b4dbSeg', t: 'Các mục', d: 'Doanh số: số tháng này. Tuần: so với tuần trước. Chuyên cần: việc đúng hạn và lỗi.' },
     { o: '[data-s=tu]', t: 'Xem Tuần', d: 'Bấm để so doanh thu, thi đua của mọi người với tuần trước.', b: 1 },
-    { o: '#b4dbSeg~*,#b4Tu', t: 'Số trung bình mỗi ngày', d: 'Xanh là tăng, đỏ là giảm so với tuần trước.', ms: 2500 }), { di: 'tab:db', mt: 'Số liệu', tk: 'doanh thu thi dua xep hang dashboard' });
+    { o: '#b4dbTu .tug^', t: 'Từng bạn theo tuần', d: 'Số trung bình mỗi ngày đi làm. Xanh là tăng, đỏ là giảm so với tuần trước.', cho: '#b4dbTu .tug' },
+    { o: '#tuNg .tug^', t: 'Đạt số từng ngày', d: 'Xanh là ngày đạt, đỏ là chưa. Chạm ngày ở trên để xem 7 ngày khác.', cho: '#tuNg .tug' }), { di: 'tab:db', mt: 'Số liệu', tk: 'doanh thu thi dua xep hang dashboard' });
   T('vp', 'Nộp biên bản, gửi khiếu nại', 'Nộp ảnh biên bản, khiếu nại khi bị ghi sai', g5, ['nv', 'pg'], 'alert', 'red', B(
     { o: '.tb4 [data-a3=toi]', t: 'Mở Tôi', d: 'Bấm nút này để bắt đầu.', b: 1 },
     { o: '[data-a3t=t_vp]', t: 'Vi phạm của tôi', d: 'Xem biên bản phải nộp và các lỗi bị ghi trong tháng.', b: 1 },

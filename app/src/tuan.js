@@ -5,7 +5,9 @@
 //   chot = lúc chốt, goc = {st, nganh, nv, ct} của bản Cuối ngày trước khi chốt.
 // tdnv = ảnh chụp thi đua lũy kế từng NV (thiDuaNV, % dự kiến) lúc cron chạy trong ngày đó (NV chỉ có số lũy kế).
 // So sánh theo TRUNG BÌNH MỖI NGÀY có số (tuần cuối tháng ngắn, tuần đang chạy chưa đủ ngày). Mọi người xem được cả team.
-import { nowInfo_, addDays_ } from './gas/core.js';
+import { nowInfo_, addDays_, isoDow_ } from './gas/core.js';
+import { rosterRange } from './roster.js';
+import { tgThang } from './line/pt.js';
 import { maMap, maHien, ck, khopMon, ptd, monTD } from './dash.js';
 
 const r1 = v => v == null ? null : Math.round(v * 10) / 10;
@@ -33,6 +35,10 @@ function nextWeek(W) {
   const [y, m] = W.ym.split('-').map(Number), ym = m === 12 ? (y + 1) + '-01' : y + '-' + pad(m + 1);
   return weekOf(ym, 1);
 }
+
+/** Tuần đủ số để so: có từ 3 ngày, hoặc tuần cuối tháng chỉ 2 ngày mà có đủ cả 2. Tuần mới 1–2 ngày (nhất là dính lễ) thì chưa nói lên gì. */
+const duSo = (n, len) => n >= 3 || (n === 2 && len === 2);
+const dai = W => Math.round((Date.parse(W.to) - Date.parse(W.from)) / 864e5) + 1;
 
 export function tuanRoutes(H) {
   const { session, kvGet, kvSet, staffNames, evChot } = H;
@@ -91,15 +97,17 @@ export function tuanRoutes(H) {
     return out;
   }
   /** Gộp 1 tuần: tổng + số ngày có số + trung bình/ngày. tenM: mỗi môn 1 tên (ảnh đọc dấu mỗi ngày một kiểu: Hút Ẩm / Hút Ấm / Hút Âm) */
-  function sum(W, D, tenM) {
+  function sum(W, D, tenM, off) {
     const ds = Object.keys(D).filter(d => D[d].st != null).sort();
     const n = ds.length, S = { n, dates: ds, st: 0, nganh: {}, nv: {}, ct: {}, tdnv: null };
     ds.forEach(d => {
       const x = D[d]; S.st += x.st;
       Object.keys(x.nganh || {}).forEach(k => { const o = S.nganh[k] = S.nganh[k] || { dt: 0, sl: 0 }; o.dt += x.nganh[k].dt || 0; o.sl += x.nganh[k].sl || 0; });
-      Object.keys(x.nv || {}).forEach(k => { const o = S.nv[k] = S.nv[k] || { dt: 0, sl: 0, n: 0, ten: '' }; o.dt += x.nv[k].dt || 0; o.sl += x.nv[k].sl || 0; o.n++; if (x.nv[k].ten) o.ten = x.nv[k].ten; });
+      Object.keys(x.nv || {}).forEach(k => { if (off(k, d)) return; const o = S.nv[k] = S.nv[k] || { dt: 0, sl: 0, n: 0, ten: '' }; o.dt += x.nv[k].dt || 0; o.sl += x.nv[k].sl || 0; if (x.nv[k].ten) o.ten = x.nv[k].ten; });
       Object.keys(x.ct || {}).forEach(k => { const t = tenM(k), o = S.ct[t] = S.ct[t] || { th: 0, tg: 0, loai: x.ct[k].loai }; o.th += x.ct[k].th || 0; o.tg += x.ct[k].tg || 0; });
     });
+    // trung bình của 1 bạn chia theo ngày bạn đó ĐI LÀM (không OFF), ngày đi làm mà không có trên ảnh = bán 0
+    Object.keys(S.nv).forEach(k => { S.nv[k].n = ds.filter(d => !off(k, d)).length; });
     const tdd = Object.keys(D).filter(d => D[d].tdnv).sort(); if (tdd.length) S.tdnv = D[tdd[tdd.length - 1]].tdnv;
     return S;
   }
@@ -109,10 +117,13 @@ export function tuanRoutes(H) {
 
   async function view(env, s, W) {
     await capture(env).catch(e => console.warn('tuan cap', e && e.message));
-    const P = prevWeek(W), DA = await days(env, P), DB = await days(env, W), ten = {}, tenM = k => ten[ck(k)] = ten[ck(k)] || k;
+    const P = prevWeek(W), P2 = prevWeek(P), P3 = prevWeek(P2), all = await days(env, { from: P3.from, to: W.to }), cat = w => Object.fromEntries(Object.entries(all).filter(([d]) => d >= w.from && d <= w.to)), DA = cat(P), DB = cat(W), ten = {}, tenM = k => ten[ck(k)] = ten[ck(k)] || k;
     (((await docOf(env, 'meta/thiDuaLuyKe')) || {}).rows || []).forEach(r => { if (r && r[0]) tenM(String(r[0])); });
-    const A = sum(P, DA, tenM), B = sum(W, DB, tenM);
-    const mm = await maMap(env, staffNames, kvGet).catch(() => ({}));
+    const mm = await maMap(env, staffNames, kvGet).catch(() => ({})), Ro = await rosterRange(env, P3.from, W.to).catch(() => ({})), off = (m, d) => { const l = (Ro[d] || {})[mm[m]]; return !!l && l.c !== 'W'; };
+    const A = sum(P, DA, tenM, off), B = sum(W, DB, tenM, off), B4 = [sum(P3, cat(P3), tenM, off), sum(P2, cat(P2), tenM, off), A, B];
+    const t4 = [P3, P2, P, W].map((w, i) => ({ w: w.w, from: w.from, to: w.to, n: B4[i].n, len: dai(w), du: duSo(B4[i].n, dai(w)), b: avg(B4[i].st, B4[i].n) }));
+    // mỗi tuần so với tuần ĐỦ SỐ gần nhất trước nó; tuần chưa đủ thì chỉ có số, không có %
+    const o4 = ma => { let tr = null; return B4.map((S, i) => { const x = S.nv[ma], v = x ? avg(x.dt, x.n) : null, n = x ? x.n : 0, du = t4[i].du && n >= 2, p = du ? chg(tr, v) : null; if (du) tr = v; return { v, p, n, du }; }); };   // bạn đi làm có 1 ngày trong tuần cũng chưa đủ để so
     const meMa = s.role === 'admin' ? '' : (Object.keys(mm).find(k => mm[k] === s.name) || '');
     const nganh = [...new Set(Object.keys(B.nganh).concat(Object.keys(A.nganh)))].map(k => {
       const a = avg((A.nganh[k] || {}).dt, A.n), b = avg((B.nganh[k] || {}).dt, B.n);
@@ -120,19 +131,46 @@ export function tuanRoutes(H) {
     }).sort((x, y) => (y.b || 0) - (x.b || 0));
     const td = [...new Set(Object.keys(B.ct).concat(Object.keys(A.ct)))].map(k => { const a = pctHT(A.ct[k]), b = pctHT(B.ct[k]); return { t: k, a, b, d: a != null && b != null ? r1(b - a) : null }; })
       .sort((x, y) => (x.b == null ? 1e9 : x.b) - (y.b == null ? 1e9 : y.b));
-    const hien = await maHien(env), nv = [...new Set(Object.keys(B.nv).concat(Object.keys(A.nv)))].filter(k => !hien || hien.has(k)).map(k => {
+    const hien = await maHien(env), nv = [...new Set(B4.flatMap(S => Object.keys(S.nv)))].filter(k => !hien || hien.has(k)).map(k => {
       const a = A.nv[k], b = B.nv[k];
-      const dA = a ? avg(a.dt, A.n) : null, dB = b ? avg(b.dt, B.n) : null, sA = a ? avg(a.sl, A.n) : null, sB = b ? avg(b.sl, B.n) : null;
+      const dA = a ? avg(a.dt, a.n) : null, dB = b ? avg(b.dt, b.n) : null, sA = a ? avg(a.sl, a.n) : null, sB = b ? avg(b.sl, b.n) : null;
       const ta = A.tdnv && A.tdnv[k], tb = B.tdnv && B.tdnv[k];
-      return { ma: k, ten: mm[k] ? short(mm[k]) : ((b || a).ten || k), a: dA, b: dB, p: chg(dA, dB), sa: sA, sb: sB, sp: chg(sA, sB),
+      return { ma: k, ten: mm[k] ? short(mm[k]) : ((B4.map(S => S.nv[k]).find(Boolean) || {}).ten || k), t4: o4(k), a: dA, b: dB, p: chg(dA, dB), sa: sA, sb: sB, sp: chg(sA, sB),
         ta: ta ? { dat: ta.dat, n: ta.n, dk: ta.dk } : null, tb: tb ? { dat: tb.dat, n: tb.n, dk: tb.dk } : null, me: k === meMa };
     }).sort((x, y) => (y.p == null ? -1e9 : y.p) - (x.p == null ? -1e9 : x.p) || (y.b || 0) - (x.b || 0));
     const t = nowInfo_(), nx = nextWeek(W);
     return {
-      w: { ...W, n: B.n, len: Math.round((Date.parse(W.to) - Date.parse(W.from)) / 864e5) + 1 }, p: { ...P, n: A.n, len: Math.round((Date.parse(P.to) - Date.parse(P.from)) / 864e5) + 1 },
+      w: { ...W, n: B.n, len: dai(W) }, p: { ...P, n: A.n, len: dai(P) }, t4,
       canNext: nx.from <= t.date, st: { a: avg(A.st, A.n), b: avg(B.st, B.n), ta: r1(A.st), tb: r1(B.st), p: chg(avg(A.st, A.n), avg(B.st, B.n)) },
       dem: { a: dem(A.ct), b: dem(B.ct) }, nganh, td, nv, level: s.level
     };
+  }
+
+  /** 7 ngày liền: từng bạn đạt hay không đạt mức mỗi ngày = target tháng ÷ số ngày của tháng (mức gốc, KHÔNG dồn phần thiếu như ảnh Realtime: dồn thì bạn đã thiếu sẽ đỏ mãi).
+   *  q: {tu} = ngày đầu, hoặc {den} = ngày cuối, trống = 7 ngày gần nhất có số. Ngày OFF không tính. Quản lý, trưởng ca xem cả nhóm; nhân viên chỉ thấy dòng của mình. */
+  async function theoNgay(env, s, q) {
+    const nay = nowInfo_().date, moc = async c => { const r = await env.DB.prepare("SELECT k FROM kv WHERE k>='wk:' AND k<=? AND json_extract(v,'$.st') IS NOT NULL ORDER BY k " + c + ' LIMIT 1').bind('wk:' + nay).first(); return r ? r.k.slice(3) : ''; };
+    const cuoi = await moc('DESC') || nay, dau = await moc('ASC') || nay;
+    let tu = q.tu || addDays_(q.den && q.den < cuoi ? q.den : cuoi, -6); if (tu > cuoi) tu = cuoi; if (addDays_(tu, 6) < dau) tu = dau;
+    const den = addDays_(tu, 6), D = await days(env, { from: tu, to: den }), ng = [0, 1, 2, 3, 4, 5, 6].map(i => addDays_(tu, i));
+    const L = (await docOf(env, 'meta/luyKeST')) || {}, mm = await maMap(env, staffNames, kvGet).catch(() => ({})), hien = await maHien(env), R = await rosterRange(env, tu, den).catch(() => ({}));
+    const V = {}; ((await env.DB.prepare("SELECT path,d FROM dash_doc WHERE del=0 AND path>='nhanVien/' AND path<'nhanVien0'").all()).results || []).forEach(r => { try { V[r.path.slice(9)] = JSON.parse(r.d); } catch (e) {} });
+    // target tháng của từng bạn: số ghi trong sổ lũy kế của đúng tháng đó; tháng này chưa có ảnh lũy kế thì lấy target đang đặt
+    const T = {}; ((await env.DB.prepare("SELECT ma,day,json_extract(d,'$.tg') tg FROM ck_luy WHERE day>=? AND day<=? AND ma<>'' ORDER BY day").bind(tu.slice(0, 7) + '-01', den.slice(0, 7) + '-31').all()).results || []).forEach(r => { if (+r.tg > 0) T[r.ma + r.day.slice(0, 7)] = +r.tg; });
+    const muc = (m, d) => { const ym = d.slice(0, 7), t = T[m + ym] || (ym === nay.slice(0, 7) ? +tgThang(L, d).cua(m, V[m]) || 0 : 0); return t ? t / lastDay(+ym.slice(0, 4), +ym.slice(5)) : null; };
+    const meMa = s.role === 'admin' ? '' : Object.keys(mm).find(k => mm[k] === s.name) || '', het = s.level >= 2;
+    const ma = [...new Set(hien ? [...hien] : Object.values(D).flatMap(x => Object.keys(x.nv || {})))].filter(m => het || m === meMa);
+    const nv = ma.map(m => {
+      let dat = 0, lam = 0, ban = 0, tg = 0;
+      const o = ng.map(d => {
+        const x = D[d]; if (!x || x.st == null) return { k: 'chua' };
+        const r = (x.nv || {})[m], v = r ? r1(r.dt) || 0 : 0, l = (R[d] || {})[mm[m]], g = muc(m, d); if (l && l.c !== 'W') return v > 0 ? { k: 'off', v } : { k: 'off' };
+        if (g == null) return { k: '', v }; lam++; ban += v; tg += g; if (v >= g) dat++;
+        return { k: v >= g ? 'x' : v >= g * 0.8 ? 'v' : 'd', v };
+      });
+      return { ten: mm[m] ? short(mm[m]) : (V[m] || {}).ten || m, me: m === meMa, o, dat, lam, ban: r1(ban), tg: r1(tg), p: tg ? Math.floor(ban / tg * 100 + 1e-9) : null };
+    }).filter(x => x.lam || x.o.some(y => y.v != null)).sort((a, b) => (a.lam ? a.dat / a.lam : 9) - (b.lam ? b.dat / b.lam : 9) || (a.p == null ? 1e9 : a.p) - (b.p == null ? 1e9 : b.p));
+    return { tu, den, dau, cuoi, het, ng: ng.map(d => ({ d, t: isoDow_(d), co: !!(D[d] && D[d].st != null) })), nv };
   }
 
   return {
@@ -142,6 +180,10 @@ export function tuanRoutes(H) {
       const s = await session(env, req);
       let d = String(url.searchParams.get('d') || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) d = nowInfo_().date;
       return view(env, s, weekAt(d));
+    },
+    'GET /api/tuan/ngay': async (env, req, url) => {
+      const s = await session(env, req), ok = k => { const d = String(url.searchParams.get(k) || ''); return /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(Date.parse(d)) ? d : ''; };
+      return theoNgay(env, s, { tu: ok('tu'), den: ok('den') });
     },
     /** Số thi đua từng ngày trong tháng (Dashboard cộng vào lũy kế để biết môn đã về số): {d:{'YYYY-MM-DD':{môn: thực hiện}}} */
     'GET /api/tuan/ct': async (env, req) => {

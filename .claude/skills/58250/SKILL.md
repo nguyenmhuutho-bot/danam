@@ -44,6 +44,7 @@ Các dòng ghi theo số bản và ngày. **Hai dòng trái nhau thì bản mớ
 | Lịch từ MWG, luật Leader ngày | `thu-lich.mjs` |
 | Xếp ca tự động | `thu-xepca.mjs` |
 | Cập nhật lịch lên MWG (`mwgtu.js`) | `thu-mwgca.cjs` |
+| So sánh tuần, đạt số từng ngày | `thu-tuan.mjs` |
 | Thay giá | `thu-thaygia.mjs` |
 | Livestream PG | `thu-live.mjs` |
 | Thống kê bán hàng PG | `thu-pgs.mjs` |

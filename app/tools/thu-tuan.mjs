@@ -1,0 +1,36 @@
+// Thử So sánh tuần 4 tuần + bảng đạt số từng ngày (dữ liệu giả): node app/tools/thu-tuan.mjs
+import { DatabaseSync } from 'node:sqlite';
+const src = new URL('../src/', import.meta.url), { tuanRoutes } = await import(src + 'tuan.js'), { nowInfo_ } = await import(src + 'gas/core.js');
+let sai = 0, tong = 0; const la = (t, a, b) => { tong++; if (JSON.stringify(a) !== JSON.stringify(b)) { sai++; console.log('SAI', t, '\n  có :', JSON.stringify(a), '\n  cần:', JSON.stringify(b)); } };
+const dat = s => { const t = Date.parse(s + ':00+07:00'); globalThis.Date = class extends DATE { constructor(...a) { a.length ? super(...a) : super(t); } static now() { return t; } }; }, DATE = Date;
+const db = new DatabaseSync(':memory:'); db.exec('CREATE TABLE kv(k TEXT PRIMARY KEY,v TEXT);CREATE TABLE props(k TEXT,v TEXT);CREATE TABLE llv_mwg(day TEXT,user TEXT,name TEXT,cas TEXT,full TEXT,dept TEXT);CREATE TABLE llv_pg(name TEXT,day TEXT,kind TEXT);CREATE TABLE dash_doc(path TEXT,d TEXT,del INT DEFAULT 0);CREATE TABLE ck_luy(ma TEXT,day TEXT,d TEXT)');
+const TEN = ['An', 'Bình', 'Chi'], ma = i => String(1001 + i), put = (k, v) => db.prepare('INSERT INTO kv VALUES(?,?)').run(k, JSON.stringify(v)), doc = (p, d) => db.prepare('INSERT INTO dash_doc(path,d) VALUES(?,?)').run(p, JSON.stringify(d));
+db.prepare('INSERT INTO props VALUES(?,?)').run('STAFF', JSON.stringify(TEN)); put('ma_nv', Object.fromEntries(TEN.map((t, i) => [ma(i), t])));
+// 21/12 → 01/01; 02/01 mới có phần thi đua, chưa có doanh thu. Bình không có trên ảnh 31/12 = bán 0. Số của mã 9999 (trưởng ca) không được hiện.
+const ngay = []; for (let t = Date.parse('2026-12-21'); t <= Date.parse('2027-01-01'); t += 864e5) ngay.push(new DATE(t).toISOString().slice(0, 10));
+ngay.forEach(d => put('wk:' + d, { st: 100, nganh: {}, ct: {}, nv: Object.assign({ [ma(0)]: { dt: d === '2026-12-30' ? 3 : d < '2026-12-29' ? 20 : 30, sl: 2, ten: 'A' }, 9999: { dt: 50 } }, d === '2026-12-31' ? {} : { [ma(1)]: { dt: d < '2026-12-29' ? 30 : 15, sl: 2 } }, { [ma(2)]: { dt: 8.5, sl: 1 } }) }));
+put('wk:2027-01-02', { tdnv: {}, tdAt: 9e15 });
+TEN.forEach((t, i) => { doc('nhanVien/' + ma(i), { ten: t, targetDT: i === 2 ? 310 : null }); ['2026-12-25', '2026-12-31'].forEach(d => db.prepare('INSERT INTO ck_luy VALUES(?,?,?)').run(ma(i), d, JSON.stringify({ tg: d === '2026-12-25' ? 1 : [620, 620, 310][i] }))); });
+db.prepare('INSERT INTO ck_luy VALUES(?,?,?)').run('', '2026-12-31', '{"tong":31}');
+doc('nhanVien/9999', { ten: 'TC', hien: false }); doc('meta/luyKeST', { denHetNgay: '31/12', capNhat: '01/01/2027 07:00', targetMoiNV: 620, tgTay: { thang: '2027-01', so: 2000, nv: 930, rieng: { [ma(2)]: 310 } } });
+['2026-12-28', '2026-12-30'].forEach(d => db.prepare('INSERT INTO llv_mwg(day,user,name,dept,cas) VALUES(?,?,?,?,?)').run(d, ma(0), 'An', '', ''));
+const env = { DB: { prepare(s) { let a = []; const o = { bind(...x) { a = x; return o; }, all: async () => ({ results: db.prepare(s).all(...a) }), first: async () => db.prepare(s).get(...a) || null, run: async () => db.prepare(s).run(...a) }; return o; } } };
+let ai = { role: 'admin', name: 'QL', level: 2 }; const kvGet = async (e, k) => { const r = db.prepare('SELECT v FROM kv WHERE k=?').get(k); return r ? JSON.parse(r.v) : null; };
+const R = tuanRoutes({ session: async () => ai, kvGet, kvSet: async () => {}, staffNames: async () => TEN }), goi = (k, q) => R['GET /api/' + k](env, {}, new URL('http://x/?' + (q || '')));
+dat('2027-01-02T18:00');
+let x = await goi('tuan');
+la('4 tuần', x.t4.map(w => w.from + ' ' + w.n + (w.du ? ' đủ' : '')), ['2026-12-15 1', '2026-12-22 7 đủ', '2026-12-29 3 đủ', '2027-01-01 1']);
+la('An: tuần 1 ngày không có %, tuần sau so với tuần đủ số', x.nv.find(r => r.ten === 'An').t4, [{ v: 20, p: null, n: 1, du: false }, { v: 20, p: null, n: 6, du: true }, { v: 30, p: 50, n: 2, du: true }, { v: 30, p: null, n: 1, du: false }]);
+la('Bình giảm', x.nv.find(r => r.ten === 'Bình').t4[2], { v: 10, p: -67, n: 3, du: true }); la('không có trưởng ca', x.nv.length, 3);
+x = await goi('tuan/ngay');
+la('mặc định 7 ngày gần nhất có số', [x.tu, x.den, x.dau, x.cuoi], ['2026-12-26', '2027-01-01', '2026-12-21', '2027-01-01']);
+const k = n => x.nv.find(r => r.ten === n).o.map(o => o.k || '.').join(' ');
+la('An: 20/20 đạt, OFF không tính, tháng 1 mức 30', [k('An'), x.nv.find(r => r.ten === 'An').dat, x.nv.find(r => r.ten === 'An').lam], ['x x off x off x x', 5, 5]);
+la('Bình: 15/20 đỏ, không có trên ảnh = 0', [k('Bình'), x.nv.find(r => r.ten === 'Bình').o[5].v], ['x x x d d d d', 0]);
+la('Chi: 8,5/10 vàng, không đạt ngày nào, đứng đầu', [k('Chi'), x.nv[0].ten, x.nv[0].dat, x.nv[0].p], ['v v v v v v v', 'Chi', 0, 85]);
+x = await goi('tuan/ngay', 'tu=2026-12-30'); la('ngày chưa có số để trống', x.nv.find(r => r.ten === 'Chi').o.map(o => o.k), ['v', 'v', 'v', 'chua', 'chua', 'chua', 'chua']);
+x = await goi('tuan/ngay', 'den=2026-12-28'); la('theo tuần đang xem', [x.tu, x.den], ['2026-12-22', '2026-12-28']);
+x = await goi('tuan/ngay', 'tu=2020-01-01'); la('chọn ngày quá cũ', x.tu, '2026-12-21'); x = await goi('tuan/ngay', 'tu=bay'); la('ngày sai thì lấy mặc định', x.tu, '2026-12-26');
+ai = { role: 'staff', name: 'Bình', level: 0 }; x = await goi('tuan/ngay'); la('NV chỉ thấy dòng của mình', [x.nv.map(r => r.ten), x.het], [['Bình'], false]);
+ai = { role: 'staff', name: 'Mai', level: 0 }; x = await goi('tuan/ngay'); la('PG không có dòng nào', x.nv.length, 0);
+globalThis.Date = DATE; console.log(sai ? sai + '/' + tong + ' SAI' : 'Đạt cả ' + tong); process.exit(sai ? 1 : 0);
