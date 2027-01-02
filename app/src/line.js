@@ -13,7 +13,7 @@ import * as VP from './line/vp.js';
 import { dnRoutes } from './line/dn.js';
 import * as TB from './line/tb.js';
 import * as SO from './line/so.js';
-import { hieuNv, timTen } from './line/tn.js';
+import { hieuNv, timTen, viPham } from './line/tn.js';
 import { the, vong } from './line/the.js';
 import { che, chiTen, ghepTen } from './line/phu.js';
 import * as GT from './line/gt.js';
@@ -221,7 +221,8 @@ export function lineRoutes(H) {
     const T = timTen(t, X.tagged, X.staff).ten; if (gn && gn.d === 1) { const g = theoDay(gn.x.la, t, T, E); if (g) { await ghiLa(X.env, t, g, 2, toi); return chay(X, g, t); } }
     let o = hieu(t); if (!o && gn && gn.d >= 0.75) { const g = theoDay(gn.x.la, t, T, E); if (g && ['xem', 'loc', 'mon', 'nv'].indexOf(g.k) >= 0) o = g; }
     // nhiều việc cho nhiều người được tag: đọc theo câu có tên, việc nào của người nấy
-    if (X.cauTen && /[,;.]\s|\s(rồi|roi|và|va)\s/i.test(X.cauTen) && !/[:\n]/.test(t)) { const c = boThang(X.cauTen), o2 = hieu(c, { tagged: [] }); if (o2 && o2.k === 'chuoi') { o = o2; t = c; X.tagged = []; } }
+    const vp2 = X.cauTen && viPham(boThang(X.cauTen), [], X.staff); if (vp2 && vp2.k !== 'lenh') { o = vp2; t = boThang(X.cauTen); X.tagged = []; }   // tag nhiều bạn, mỗi bạn 1 lỗi
+    else if (X.cauTen && /[,;.]\s|\s(rồi|roi|và|va)\s/i.test(X.cauTen) && !/[:\n]/.test(t)) { const c = boThang(X.cauTen), o2 = hieu(c, { tagged: [] }); if (o2 && o2.k === 'chuoi') { o = o2; t = c; X.tagged = []; } }
     if (o && o.k === 'bc' && o.bo === 'tu' && /\bnhu (moi|thuong|hom)/.test(sc)) { const c = await hayHoi(X, toi); if (c) { const g = hieu(c); if (g) { o = g; t = c; } } }
     await ghiLa(X.env, t, o || 'không rõ', 1, toi); if (o) o = thich(X, o, t, LH, toi, hieu);
     // hỏi lại y câu vừa hỏi: vẫn gửi, kèm vài ý khác để chọn số

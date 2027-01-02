@@ -311,6 +311,20 @@ function loiTen(t, N, tagged, staff) {
   if (!c || /^(gi|nao|khong|ko|k|chua|sao|may|bao nhieu|roi|thang|tuan|hom (nay|qua)|vay|the nao|nhieu|it|cu|nay|do)$/.test(c) || /^(gi|nao|may|bao nhieu|thang|tuan|nhieu (qua|nhat|khong)|the nao|trong (thang|tuan))\b/.test(c) || /\b(gi|nao|khong|ko|chua|may lan|bao nhieu( lan)?|may loi|the nao|ra sao|phai k)$/.test(c)) return null;
   return { args: (tagged.length ? '' : p.ten.join(', ') + ' ') + r.trim(), dem };
 }
+/** "Vũ vi phạm đồng phục, Linh bỏ quầy" → mỗi bạn 1 lỗi riêng. Chỉ tách khi vế sau mở đầu bằng tên và có nội dung; vế kể người chứng kiến, người báo thì để nguyên */
+function tachLoi(r, staff) {
+  const P = r.split(/(?:[,;.]\s+|\s*\n\s*|\s+(?:và|còn)\s+)/u).map(x => x.trim().replace(/^(?:và|còn|[-+•]|\d+[.)])\s+/u, '')).filter(Boolean), V = []; let cho = [], hoa = null;
+  for (const p of P) {
+    const g = p.replace(/^(?:ghi nhận|ghi lỗi|ghi|lập biên bản|yêu cầu)\s+/iu, ''), T = tenDau(g, staff), vp = /\b(vi pham|bien ban|loi)\b/.test(fold(g));
+    if (T && hoa === null) hoa = /^\p{Lu}/u.test(g);
+    const moi = T && (vp || !hoa || /^\p{Lu}/u.test(g)) && !/^(chung kien|thay|bao|noi|nhac|gop y|phat hien|xac nhan|lam chung|bi anh huong)\b/.test(norm(T.con));
+    if (moi && !norm(T.con)) { cho = cho.concat(T.ten); continue; }
+    if (moi) { V.push({ ten: [...new Set(cho.concat(T.ten))], nd: [T.con.replace(/^(?:(?:bị|đã|có|lại|mắc)\s+)*(?:vi phạm|viết biên bản|biên bản|lỗi)\s*:?\s+(?:(?:vì|về|lỗi)\s+)?/iu, '')] }); cho = []; continue; }
+    if (!V.length || cho.length) return null; V[V.length - 1].nd.push(p);
+  }
+  if (cho.length) return null; const G = []; V.forEach(v => { const c = G.find(x => x.ten.join() === v.ten.join()); if (c) c.nd.push(...v.nd); else G.push(v); });
+  return G.length > 1 && G.every(v => norm(v.nd.join(' ')).length > 2) ? G.map(v => ({ k: 'lenh', key: 'loi', args: v.ten.join(', ') + ' ' + v.nd.join(', '), doi: false, due: '' })) : null;
+}
 /** "@Vũ vi phạm đồng phục, em ghi nhận và yêu cầu viết biên bản" · "lập biên bản Vũ nghe điện thoại" → ghi lỗi. Câu hỏi, câu xem sổ thì bỏ qua */
 const DANDO = new Set('em bot giup anh chi nhe nha a e ghi nhan lai loi va roi yeu cau lap viet lam nop bien ban cac ay do nay no cho truoc ngay mai hom sau luon di voi dum xu ly theo quy dinh 22h'.split(' '));
 export function viPham(t, tagged, staff) {
@@ -318,6 +332,7 @@ export function viPham(t, tagged, staff) {
   let r = t.trim(), m;
   // đuôi chỉ là lời dặn: ", em ghi nhận và yêu cầu viết biên bản nhé"
   for (const k of [...fold(r).matchAll(/[,.;\n]\s*|\s(?=(?:em |bot )?(?:ghi nhan|yeu cau))/g)]) { const sau = norm(r.slice(k.index)).replace(/[^a-z0-9 ]/g, ' ').split(' ').filter(Boolean); if (k.index > 3 && sau.length && sau.every(w => DANDO.has(w))) { r = r.slice(0, k.index); break; } }
+  if (!tagged.length) { const D = tachLoi(r.replace(/^(?:(?:hôm|sáng|chiều|tối) nay|nay)[\s,]+/iu, ''), staff); if (D) return D.length > 5 ? { k: 'hoilai', t: 'Mỗi tin ghi tối đa 5 bạn khác lỗi, chia ra 2 tin giúp bot.' } : { k: 'chuoi', ds: D, chac: 1 }; }
   const NAY = /^(?:(?:sang|chieu|toi|hom) nay|nay|hoi nay|vua nay)[\s,]+/, MO = /^(?:em |bot |giup anh |anh )*(?:(?:ghi nhan|ghi|lap|viet|lam|yeu cau|bat|cho)\s+)+/, cat = x => { const k = x.exec(fold(r)); if (k) r = r.slice(k[0].length).trim(); return !!k; };
   let ten = tagged, co = false; const layTen = () => { if (ten.length) return; const p = tenDau(r, staff); if (p) { ten = p.ten; r = p.con.trim(); } };
   for (let i = 0; i < 3; i++) { cat(NAY); layTen(); const mo = MO.exec(fold(r)); if (mo && /^(?:bien ban|vi pham|loi)\b/.test(fold(r).slice(mo[0].length)) || mo && !ten.length) cat(MO); layTen(); if (cat(/^(?:(?:bi|da|co|lai|mac|ve|vi|vu|cho|viet|lam)\s+)*(?:vi pham|bien ban)\s*:?\s*/)) co = true; if (co) cat(/^(?:vi|ve|vu|cho|do|loi|voi)(?:\s+(?:vi|loi|viec|toi))*\s*:?\s+/); }
