@@ -334,7 +334,6 @@ button.nvrow:active{background:var(--blue-soft)}
 .sect-h.grey{background:#5a6d87}.sect-h.plum{background:#8a2a45}
 .sect-b{padding:12px 14px}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
-.linebtn{background:#06c755;color:#fff}
 .botst{font-size:12px;font-weight:600;color:var(--mut);text-transform:none;letter-spacing:0;line-height:1.35}
 .botst.bad{color:var(--bad)}
 .botst button{font:inherit;color:var(--blue-ink);background:none;border:0;text-decoration:underline;padding:8px 4px;min-height:44px}
@@ -1137,9 +1136,6 @@ function genBlock(gen, hcls, tieuDe, moTa, ten, id){
   return `<div class="sect"${id?` id="${id}"`:''}>
     <div class="sect-h ${hcls}">${esc(tieuDe)}<span class="sh-r"><small>${esc(moTa)}</small>${mot?cpBtn(`data-copyspec="${esc(gen)}"`):''}</span></div>
     <div class="sect-b">
-      <div class="acts">
-        <button type="button" class="linebtn" data-line="${u||''}" data-fn="${esc(ten)}.png">💬 Gửi Line</button>
-      </div>
       <div class="msg" id="msgAnh"></div>
       ${xong?'':'<div class="genmsg note">Đang dựng ảnh báo cáo…</div>'}
       ${anhPhan(gen, tieuDe)}
@@ -1230,9 +1226,6 @@ function khoiBaoCao(opt){
   if(url) return `<div class="sect">
     <div class="sect-h ${mau||'blue'}">${esc(tieuDe)}<span class="sh-r"><small>${esc(moTa)}</small>${cpBtn(`data-copy="${url}" data-msg="msgAnh"`)}</span></div>
     <div class="sect-b">
-      <div class="acts">
-        <button type="button" class="linebtn" data-line="${url}" data-fn="${esc(ten)}.png">💬 Gửi Line</button>
-      </div>
       <div class="msg" id="msgAnh"></div>
       <img class="shot" src="${urlXem||url}" alt="${esc(tieuDe)}" data-zoom="${url}" loading="lazy" decoding="async">
     </div></div>`;
@@ -1655,12 +1648,8 @@ async function saveImg(src,fn,mid){
   }catch(e){ if(m) m.textContent='Không tải được trực tiếp – chạm vào ảnh để phóng to rồi nhấn giữ ảnh để lưu.'; }
 }
 /* Gửi ảnh báo cáo sang Line: chỗ gắn tính năng (url = ảnh báo cáo, fn = tên file) */
-function guiLine(url, fn){
-  const m = document.getElementById('msgAnh');
-  if(m) m.textContent = 'Tính năng gửi Line sẽ được bổ sung.';
-}
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-tab],[data-dl],[data-zoom],[data-nv],[data-line],[data-loc],[data-luu],[data-goto],[data-copyspec]'); if(!t) return;
+  const t=e.target.closest('[data-tab],[data-dl],[data-zoom],[data-nv],[data-loc],[data-luu],[data-goto],[data-copyspec]'); if(!t) return;
   if(t.dataset.copyspec){ copyAnhSpec(t.dataset.copyspec, t); return }
   if(t.dataset.tab){ e.preventDefault(); curTab=t.dataset.tab; show(); if(KHUNG) cuonToi(null); else window.scrollTo({top:0,behavior:'smooth'}); return }
   if(t.dataset.loc){ locBang=t.dataset.loc; show(); return }
@@ -1674,7 +1663,6 @@ document.addEventListener('click',e=>{
     return;
   }
   if(t.dataset.dl){ saveImg(t.dataset.dl,t.dataset.fn,t.dataset.msg||'msgAnh'); return }
-  if(t.dataset.line){ guiLine(t.dataset.line,t.dataset.fn); return }
   if(t.dataset.zoom){
     const card=t.closest('.sect'); const b=card?card.querySelector('[data-fn]'):null;
     zoomNow={url:t.dataset.zoom, name:(b&&b.dataset.fn)||'bao-cao.png'};
@@ -2387,7 +2375,6 @@ async function hydrateImgs(){
       img.src = url; img.dataset.zoom = url; img.dataset.ready = '1';
       if(box){
         box.querySelectorAll('[data-dl]').forEach(b=>b.dataset.dl = url);
-        box.querySelectorAll('[data-line]').forEach(b=>b.dataset.line = url);
         box.querySelectorAll('[data-copy]').forEach(b=>b.dataset.copy = url);
         const m = box.querySelector('.genmsg'); if(m) m.remove();
       }
