@@ -3,6 +3,7 @@
 //     nm_tk = số đã cộng sẵn (trang Hôm nay, menu, nhắc việc chỉ đọc dòng này, KHÔNG quét bảng nm) {d, lam: {NV: [ngày đi làm trong a–b]}, nv: {NV: {c, ch, mo, hen, tra}}, cho, chua, c, ch, dt, sua}
 // File dùng chung cả Vùng: link chỉ ở kv. Chỉ đụng dòng của mình, nhận ra bằng mã hình Drive ở cột Link hình nên dòng bị xếp lại vẫn đúng. Đọc lại trước khi ghi, ghi xong đọc lại đối chiếu.
 // st 'thay' (4.142.0, 02/01): nhà thấy lúc chạy roadshow, chụp 1 tấm có vị trí; NV quay lại phát thư ngỏ rồi mới thành nhà chờ duyệt. Không tính chỉ tiêu, không lên file. PG chụp thì app giao cho NV cùng buổi.
+// Chưa gặp chủ (4.143.0): mỗi lần tới ghi lý do vào di, app hẹn ngày quay lại (lai); 3 lần không gặp thì st 'het', thôi nhắc.
 // Lên file chỉ có 4 số cuối SĐT, không có tên khách. Cron 4 mốc 9:00, 12:00, 17:00, 21:00, hết đợt tự ngừng.
 import { Ctx, nowInfo_, addDays_ } from './gas/core.js';
 import { rosterRange } from './roster.js';
@@ -43,6 +44,12 @@ export function canOf(c, lam, n, d) { const L = lam[n] || [], s = (c.ct || {})[n
 
 /** Khoảng cách 2 vị trí "lat,lon[,sai số]", mét */
 export const cach = (a, b) => { const [x, y] = a.split(',').map(Number), [u, v] = b.split(',').map(Number), k = Math.PI / 180; return Math.round(6371e3 * Math.hypot((u - x) * k, (v - y) * k * Math.cos(x * k))); };
+const CHUA = ['thay', 'het'], VANG = { khong: 'Không có ai', tho: 'Chỉ gặp thợ', hen: 'Chủ hẹn lại' }, LAN = 3;
+/** Nên quay lại lúc nào: đi trước 14h thì chiều tối hôm sau; đi sau 14h thì cuối tuần nếu còn 1–3 ngày, không thì sáng hôm sau. Tránh ngày OFF (lam = ngày đi làm, có tới hết ngày b) */
+export function henLai(ms, c, lam) {
+  const d = vn(ms).slice(0, 10), lamDuoc = x => x > c.b || !lam || lam.indexOf(x) >= 0, mai = [1, 2, 3, 4, 5, 6].map(i => addDays_(d, i)).filter(x => lamDuoc(x) && x <= c.c), thu = x => new Date(x + 'T00:00:00Z').getUTCDay();
+  if (!mai.length) return c.c < d ? d : addDays_(d, 1); if (+vn(ms).slice(11, 13) < 14) return mai[0] + ' chiều tối'; const w = mai.find(x => x <= addDays_(d, 3) && thu(x) % 6 === 0); return w ? w + ' cuối tuần' : mai[0] + ' buổi sáng';
+}
 const ngan = n => String(n || '').replace(/\s*\(.*\)$/, '').toLowerCase(), cung = (a, b) => !!a && ngan(a) === ngan(b);
 
 export function nmRoutes(H) {
@@ -75,9 +82,9 @@ export function nmRoutes(H) {
       const [S, pg, tk, R] = await Promise.all([staffNames(env), kvGet(env, 'pg_cfg'), kvGet(env, 'tk_ql'), rosterRange(env, c.a, c.b)]), ql = new Set((tk || []).map(x => x.n)), N = []; for (let d = c.a; d <= c.b; d = addDays_(d, 1)) N.push(d);
       T.lam = {}; S.filter(n => !(pg || {})[n] && !ql.has(n)).forEach(n => { T.lam[n] = N.filter(d => !(R[d] || {})[n] || R[d][n].c === 'W'); }); T.d = t.date;
     }
-    const L = await all(env, 'SELECT id,nv,dc,kq,hen,dt,st,len,dm,day FROM nm'), s = { nv: {}, thay: 0, cu: 0, cho: 0, chua: 0, c: 0, ch: 0, dt: 0, nay: 0 };
+    const L = await all(env, 'SELECT id,nv,dc,kq,hen,dt,st,len,dm,day,di,lai FROM nm'), s = { nv: {}, thay: 0, cu: 0, vg: 0, cho: 0, chua: 0, c: 0, ch: 0, dt: 0, nay: 0 };
     L.forEach(v => {
-      const x = s.nv[v.nv] = s.nv[v.nv] || { c: 0, ch: 0, mo: 0, hen: [], tra: [], thay: [] }; if (v.st === 'thay') { s.thay++; if (v.day <= addDays_(t.date, -2)) s.cu++; return x.thay.push([v.id, v.dc, v.day]); } if (v.st === 'cho') s.cho++; if (v.st === 'ok' && !v.len) s.chua++;
+      const x = s.nv[v.nv] = s.nv[v.nv] || { c: 0, ch: 0, mo: 0, hen: [], tra: [], thay: [] }; if (v.di) js(v.di, []).forEach(y => { if (vn(y[0]).slice(0, 10) === t.date) s.vg++; }); if (v.st === 'het') return; if (v.st === 'thay') { const h = v.lai ? v.lai.slice(0, 10) : v.day; s.thay++; if (h <= addDays_(t.date, -2)) s.cu++; return x.thay.push([v.id, v.dc, h, v.lai.slice(11)]); } if (v.st === 'cho') s.cho++; if (v.st === 'ok' && !v.len) s.chua++;
       if (v.st === 'tra') return x.tra.push([v.id, v.dc]); if (v.dm === 'Sai') return;
       x.c++; s.c++; if (v.day === t.date) s.nay++; if (v.kq === CHOT) { x.ch++; s.ch++; s.dt += v.dt; } else if (DANG.indexOf(v.kq) >= 0) { x.mo++; if (v.hen) x.hen.push([v.id, v.dc, v.hen]); }
     });
@@ -143,16 +150,17 @@ export function nmRoutes(H) {
     if (m === 540) for (const n of Object.keys(T.lam)) {
       const h = ((N[n] || {}).hen || []).filter(x => x[2] <= t.date), mo = (N[n] || {}).mo || 0;
       if (h.length) await tin(n, { title: 'Hẹn chốt combo ' + h.length + ' nhà hôm nay', body: h.slice(0, 5).map(x => x[1] + (x[2] < t.date ? ' (hẹn ' + dm(x[2]) + ')' : '')).join('\n'), url: '/#nhamoi' + (h.length === 1 ? '=' + h[0][0] : ''), gom: { k: 'dau', t: 'Chốt combo ' + h.length + ' nhà' } });
-      const q = ((N[n] || {}).thay || []).filter(x => x[2] < t.date); if (q.length && (t.date > c.b || T.lam[n].indexOf(t.date) >= 0)) await tin(n, { title: 'Quay lại ' + q.length + ' nhà đang xây', body: 'Nhà chụp lúc chạy roadshow. Tới phát thư ngỏ, xin số chủ nhà rồi báo trong app.\n' + q.slice(0, 5).map(x => x[1]).join('\n'), url: '/#nhamoi' + (q.length === 1 ? '=' + q[0][0] : ''), lap: lap + ':lai', gom: { k: 'dau', t: 'Quay lại ' + q.length + ' nhà đang xây' } });
+      const q = ((N[n] || {}).thay || []).filter(x => x[2] <= t.date); if (q.length && (t.date > c.b || T.lam[n].indexOf(t.date) >= 0)) await tin(n, { title: 'Quay lại ' + q.length + ' nhà đang xây', body: 'Tới phát thư ngỏ, xin số chủ nhà rồi báo trong app.\n' + q.slice(0, 5).map(x => x[1] + (x[3] ? ' (nên đi ' + x[3] + ')' : '')).join('\n'), url: '/#nhamoi' + (q.length === 1 ? '=' + q[0][0] : ''), lap: lap + ':lai', gom: { k: 'dau', t: 'Quay lại ' + q.length + ' nhà đang xây' } });
       if (!h.length && t.date === c.c1 && mo) await tin(n, { title: 'Bắt đầu chốt combo: bạn còn ' + mo + ' nhà', body: 'Gọi lại từng nhà, ghi ngày hẹn chốt. Hạn ' + dm(c.c2) + '.', gom: { k: 'dau', t: 'Chốt combo ' + mo + ' nhà' } });
     }
+    if (m === 1020) for (const n of Object.keys(T.lam)) { const q = ((N[n] || {}).thay || []).filter(x => x[2] <= t.date && x[3] === 'chiều tối'); if (q.length && (t.date > c.b || T.lam[n].indexOf(t.date) >= 0)) await tin(n, { title: 'Chiều tối nay ghé lại ' + q.length + ' nhà', body: 'Giờ này chủ nhà hay ghé xem công trình.\n' + q.slice(0, 5).map(x => x[1]).join('\n'), url: '/#nhamoi' + (q.length === 1 ? '=' + q[0][0] : ''), lap: lap + ':toi', gom: { k: 'han', t: 'Ghé lại ' + q.length + ' nhà', h: '19:00' } }); }
     if (m === 1020 && t.date >= c.a && t.date <= c.b) for (const n of Object.keys(T.lam)) {
       const x = canOf(c, T.lam, n, t.date), co = (N[n] || {}).c || 0; if (T.lam[n].indexOf(t.date) < 0 || co >= x.can) continue;
       await tin(n, { title: 'Còn thiếu ' + (x.can - co) + ' nhà mới hôm nay', body: 'Bạn đã báo ' + co + '/' + x.ct + ' nhà.' + (((N[n] || {}).thay || []).length ? ' Có ' + N[n].thay.length + ' nhà cần quay lại, tới phát thư ngỏ là tính.' : '') + ' Cập nhật trước 22:00.', gom: { k: 'han', t: 'Tìm ' + (x.can - co) + ' nhà mới', h: '22:00' } });
     }
     if (m === 1260) {
       const g = tong(c, T, t.date), tim = t.date >= c.a && t.date <= c.b, th = tim ? Object.keys(T.lam).filter(n => ((N[n] || {}).c || 0) < canOf(c, T.lam, n, t.date).can) : [];
-      await toQL(env, { kind: 'nm', title: 'Nhà mới: ' + T.c + '/' + g.ct + ' nhà, chốt ' + T.ch, url: '/#nhamoi', body: ['Hôm nay thêm ' + T.nay + ' nhà' + (T.dt ? ' · Doanh thu combo ' + dot(T.dt) + 'đ' : ''), T.cho ? 'Chờ anh duyệt ' + T.cho + ' nhà, duyệt trước 22:00 để kịp lên file Vùng' : '', T.chua ? 'Chưa lên file Vùng ' + T.chua + ' nhà' : '', T.thay ? 'Cần quay lại ' + T.thay + ' nhà' + (T.cu ? ', ' + T.cu + ' nhà để từ 2 ngày' : '') : '', th.length ? 'Còn thiếu: ' + th.join(', ') : '', loi && T.c ? 'Không đọc được file Vùng: ' + loi : ''].filter(Boolean).join('\n') });
+      await toQL(env, { kind: 'nm', title: 'Nhà mới: ' + T.c + '/' + g.ct + ' nhà, chốt ' + T.ch, url: '/#nhamoi', body: ['Hôm nay thêm ' + T.nay + ' nhà' + (T.dt ? ' · Doanh thu combo ' + dot(T.dt) + 'đ' : ''), T.cho ? 'Chờ anh duyệt ' + T.cho + ' nhà, duyệt trước 22:00 để kịp lên file Vùng' : '', T.chua ? 'Chưa lên file Vùng ' + T.chua + ' nhà' : '', T.thay ? 'Cần quay lại ' + T.thay + ' nhà' + (T.cu ? ', ' + T.cu + ' nhà để từ 2 ngày' : '') : '', T.vg ? 'Hôm nay tới nhà mà chưa gặp chủ: ' + T.vg + ' lượt' : '', th.length ? 'Còn thiếu: ' + th.join(', ') : '', loi && T.c ? 'Không đọc được file Vùng: ' + loi : ''].filter(Boolean).join('\n') });
     }
   }
   async function cron(env) {
@@ -166,7 +174,7 @@ export function nmRoutes(H) {
     if (s.level >= 2) { const g = tong(c, T, d); return { ql: 1, n: T.cho, chua: T.chua, c: T.c, ch: T.ch, ct: g.ct }; }
     if (!T.lam[s.name]) return { pg: 1 };   // PG: chỉ để trang roadshow biết đang có đợt
     const x = T.nv[s.name] || { c: 0, ch: 0, mo: 0, hen: [], tra: [] }, k = canOf(c, T.lam, s.name, d), tim = d >= c.a && d <= c.b && T.lam[s.name].indexOf(d) >= 0;
-    return { c: x.c, ct: k.ct, thieu: tim ? Math.max(0, k.can - x.c) : 0, tim: tim && k.ct > 0 ? 1 : 0, hen: x.hen.filter(h => h[2] <= d), tra: x.tra, thay: x.thay || [], mo: d >= c.c1 ? x.mo : 0, khu: (c.ku || {})[s.name] || '' };
+    return { c: x.c, ct: k.ct, thieu: tim ? Math.max(0, k.can - x.c) : 0, tim: tim && k.ct > 0 ? 1 : 0, hen: x.hen.filter(h => h[2] <= d), tra: x.tra, thay: (x.thay || []).filter(h => h[2] <= d), mo: d >= c.c1 ? x.mo : 0, khu: (c.ku || {})[s.name] || '' };
   }
 
   return {
@@ -214,14 +222,26 @@ export function nmRoutes(H) {
         ls: gan ? them(ls0, 'Cách nhà của ' + gan.nv + ' (' + gan.dc + ') ' + gan.m + ' m, xem có trùng không') : ls0 }, k = Object.keys(w);
       await env.DB.prepare('INSERT INTO nm(' + k.join(',') + ') VALUES(' + k.map(() => '?').join(',') + ')').bind(...k.map(y => w[y])).run(); const S = await tinh(env, c);
       if (nv !== P.me && ((S.nv[nv] || {}).thay || []).filter(x => x[2] === d).length === 1) await notify(env, { kind: 'nm', title: 'Nhà đang xây cần bạn quay lại', body: (P.me || 'Quản lý') + ' vừa chụp 1 nhà, giao bạn tới phát thư ngỏ, xin số chủ nhà.', url: '/#nhamoi', admin: false, staff: [nv], lap: 'nm:' + d + ':giao' });   // mỗi ngày 1 tin, không dồn theo từng nhà
-      return { id, dc: w.dc, nv, st: 'thay', tao: n, gan };
+      return { id, up: n, dc: w.dc, nv, st: 'thay', tho: 0, tao: n, gan };
+    },
+    /** Tới nhà mà chưa gặp chủ: {id, up, ly: khong | tho | hen, hen: ngày chủ hẹn, anh: hình lúc để lại thư ngỏ (lần đầu bắt buộc), dc?, ghi?, vt?: đang đứng ở đâu} */
+    'POST /api/nm/vang': async (env, req) => {
+      const P = await ctx(env, req), b = await body(req), c = P.c, v = await nmOf(env, P, b.id), d = nowInfo_().date, ly = VANG[b.ly], anh = String(b.anh || ''), dc = clean(b.dc, 160), ghi = clean(b.ghi, 200), o = {}; let di = js(v.di, []) || [];
+      if (+b.up !== v.up) fail(409, 'Nhà này vừa được cập nhật, tải lại trang.'); if (v.st !== 'thay') fail(400, v.st === 'het' ? 'Nhà này đã đi đủ ' + LAN + ' lần.' : 'Nhà này đã báo gặp chủ rồi.'); if (!ly) fail(400, 'Chọn vì sao chưa gặp chủ nhà.');
+      if (b.ly === 'hen' && (!laNgay(b.hen) || b.hen < d || b.hen > c.c)) fail(400, 'Chọn ngày chủ nhà hẹn, tới ' + dm(c.c) + '.'); if (dc && dc.length < 8) fail(400, 'Ghi rõ địa chỉ nhà: số nhà hoặc lô, tên đường, phường.'); if (coSdt(dc) || coSdt(ghi)) fail(400, 'Địa chỉ và ghi chú sẽ lên file của Vùng, đừng ghi SĐT vào đó.');
+      if (!v.tho && !anh) fail(400, 'Chụp hình lúc để lại thư ngỏ tại nhà.');
+      if (!v.tho) { const a = await one(env, 'SELECT by_,vt FROM nm_anh WHERE id=?', anh); if (!a || a.by_ !== P.by) fail(400, 'Ảnh chưa tải lên xong, thử lại.'); if (anh !== v.anh && await one(env, 'SELECT 1 x FROM nm WHERE anh=? LIMIT 1', anh)) fail(400, 'Hình này đã dùng cho nhà khác.'); Object.assign(o, { anh, tho: 1, day: d }); if (a.vt) o.vt = a.vt; }
+      const vt = /^-?\d{1,2}\.\d{1,7},-?\d{1,3}\.\d{1,7}/.test(b.vt || '') ? b.vt : '', m = vt && v.vt ? cach(v.vt, vt) : -1, T = (await kvGet(env, 'nm_tk')) || {}, n = now(); di = di.concat([[n, b.ly, v.nv]]); if (dc) o.dc = dc; if (ghi) o.ghi = ghi;
+      const het = di.length >= LAN && b.ly !== 'hen'; o.di = JSON.stringify(di); o.st = het ? 'het' : 'thay'; o.lai = het ? '' : b.ly === 'hen' ? b.hen + ' chủ hẹn' : henLai(n, c, (T.lam || {})[v.nv]);   // chủ đã hẹn thì không bỏ dù đủ 3 lần
+      o.ls = them(v.ls, P.by + ' tới lần ' + di.length + ', chưa gặp chủ: ' + ly.toLowerCase() + (m < 0 ? ', không có vị trí' : m > 150 ? ', đứng cách nhà ' + (m < 1000 ? m + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km') : ', đúng chỗ nhà') + (het ? '. Đủ ' + LAN + ' lần, thôi nhắc' : ', quay lại ' + dm(o.lai) + o.lai.slice(10)));
+      await sua(env, v, o); await tinh(env, c); return view(v);
     },
     /** Thêm nhà (không có id) hoặc cập nhật. Sửa gì cũng về Chờ duyệt, file của Vùng giữ số cũ tới khi duyệt */
     'POST /api/nm/luu': async (env, req) => {
       const P = await ctx(env, req), b = await body(req), c = P.c, d = nowInfo_().date, v = b.id ? await nmOf(env, P, b.id) : null, sdt = sdtOf(b.sdt);
       const o = { day: String(b.day || ''), dc: clean(b.dc, 160), ten: clean(b.ten, 60), sdt, gd: String(b.gd || ''), kq: String(b.kq || ''), hen: '', don: '', dt: 0, ghi: clean(b.ghi, 200), anh: String(b.anh || (v || {}).anh || '') };
       if (v && +b.up !== v.up) fail(409, 'Nhà này vừa được cập nhật, tải lại trang.');
-      if (!o.anh || v && v.st === 'thay' && o.anh === v.anh) fail(400, 'Chụp hình lúc phát thư ngỏ tại nhà.'); if (!laNgay(o.day) || o.day < c.tu || o.day > d) fail(400, 'Ngày đi phải từ ' + dm(c.tu) + ' tới hôm nay.');
+      if (!o.anh || v && CHUA.indexOf(v.st) >= 0 && !v.tho && o.anh === v.anh) fail(400, 'Chụp hình lúc phát thư ngỏ tại nhà.'); if (!laNgay(o.day) || o.day < c.tu || o.day > d) fail(400, 'Ngày đi phải từ ' + dm(c.tu) + ' tới hôm nay.');
       if (o.dc.length < 8) fail(400, 'Ghi rõ địa chỉ nhà: số nhà hoặc lô, tên đường, phường.'); if (!sdt) fail(400, 'Nhập đủ 10 số điện thoại chủ nhà.'); if (coSdt(o.dc) || coSdt(o.ghi)) fail(400, 'Địa chỉ và ghi chú sẽ lên file của Vùng, đừng ghi SĐT khách vào đó.');
       if (GD.indexOf(o.gd) < 0) fail(400, 'Chọn nhà đang ở giai đoạn nào.'); if (KQ.indexOf(o.kq) < 0) fail(400, 'Chọn kết quả.');
       if (DANG.indexOf(o.kq) >= 0) { o.hen = String(b.hen || ''); if (o.kq === KQ[1] && !o.hen) fail(400, 'Chọn ngày hẹn chốt.'); if (o.hen && (!laNgay(o.hen) || o.hen < o.day || o.hen > addDays_(c.c, 30))) fail(400, 'Ngày hẹn chưa đúng.'); }
@@ -230,7 +250,7 @@ export function nmRoutes(H) {
       if (x) fail(400, 'SĐT này ' + (x.nv === P.me ? 'bạn' : x.nv) + ' đã báo ngày ' + dm(x.day) + ': ' + x.dc + '.'); if (T.some(y => y.anh === o.anh)) fail(400, 'Hình này đã dùng cho nhà khác. Mỗi nhà phải có 1 hình riêng.'); if (o.don && T.some(y => y.don === o.don)) fail(400, 'Mã đơn này đã báo cho nhà khác.');
       if (!v || v.anh !== o.anh) { const a = await one(env, 'SELECT by_,vt FROM nm_anh WHERE id=?', o.anh); if (!a || a.by_ !== P.by) fail(400, 'Ảnh chưa tải lên xong, thử lại.'); if (v && v.dong) fail(400, 'Nhà đã lên file của Vùng nên không đổi hình được.'); o.vt = a.vt; }
       let w;
-      if (v) { const doi = Object.keys(o).filter(k => o[k] !== v[k]); if (!doi.length && v.st !== 'tra') return Object.assign(view(v), { giu: 1 }); w = await sua(env, v, Object.assign(o, { st: 'cho', ly: '', len: 0, ls: them(v.ls, P.by + (v.st === 'thay' ? ' đã quay lại: ' : ' cập nhật: ') + o.kq + (o.hen ? ', hẹn ' + dm(o.hen) : '') + (o.dt ? ', ' + dot(o.dt) + 'đ' : '')) })); }
+      if (v) { const doi = Object.keys(o).filter(k => o[k] !== v[k]); if (!doi.length && v.st !== 'tra') return Object.assign(view(v), { giu: 1 }); w = await sua(env, v, Object.assign(o, { st: 'cho', ly: '', lai: '', len: 0, ls: them(v.ls, P.by + (CHUA.indexOf(v.st) >= 0 ? ' đã quay lại: ' : ' cập nhật: ') + o.kq + (o.hen ? ', hẹn ' + dm(o.hen) : '') + (o.dt ? ', ' + dot(o.dt) + 'đ' : '')) })); }
       else {
         const t = now(); w = Object.assign({ id, nv: '', vt: '', st: 'cho', ly: '', len: 0, dong: 0, gui: '', kt: '', dm: '', dmg: '', tao: t, up: t, ls: them('', P.by + ' báo nhà mới') }, o); w.nv = P.ql ? clean(b.nv, 60) || P.me : P.me;
         if ((await staffNames(env)).indexOf(w.nv) < 0) fail(400, 'Chọn nhân viên tìm được nhà này.'); const k = Object.keys(w); await env.DB.prepare('INSERT INTO nm(' + k.join(',') + ') VALUES(' + k.map(() => '?').join(',') + ')').bind(...k.map(y => w[y])).run();
