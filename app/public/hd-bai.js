@@ -100,12 +100,12 @@
     { o: '#ppV', t: 'Xem bản in thử', d: 'Đúng như tờ giấy sẽ ra. Nền vàng chỉ là màu giấy.' },
     { o: '#ppM', t: 'Nối Wi‑Fi trước khi in', d: 'In từ điện thoại thì PG nối Wi‑Fi Demo, nhân viên nối MWG hoặc Demo. Dùng 4G, 5G thì không thấy máy in.' },
     { o: '.pop5-ft', t: 'In', d: 'Bỏ giấy vàng vào máy in rồi bấm In, nối đúng Wi‑Fi, chọn máy in Brother.' }), { mt: 'In popup giá', tk: 'bang gia giay vang event' });
-  T('q_pmh', 'Lấy phiếu mua hàng', 'Nhận mã coupon giờ vàng cho đơn', g3, ['nv', 'pg', 'ql'], 'cart', 'pink', B(
+  T('q_pmh', 'Lấy phiếu mua hàng', 'Nhận mã coupon giờ vàng cho khách', g3, ['nv', 'pg', 'ql'], 'cart', 'pink', B(
     mo('q_pmh', 'Phiếu mua hàng'),
     v => v === 'ql' ? [{ o: '[data-pm=do]', t: 'Dò mail', d: 'Sáng thứ 6 máy tính có tiện ích 58250 tự đọc mail coupon 1 lần, không có thì báo bạn. Có mail rồi thì bấm đây để dò lại.' }, { o: '[data-pm=mail]', t: 'Dán mail', d: 'Dự phòng khi máy không dò được: copy cả mail coupon trên portal rồi dán vào. App bỏ mã trùng và mã quá hạn.' }, { o: '[data-pm=tk]', t: 'Thống kê', d: 'Xem bạn nào lấy nhiều mã giờ vàng, bạn nào chưa lấy mã nào.' }] : [],
     { o: '[data-pm=hd]', t: 'Xem hướng dẫn trước', d: 'Cách nhập coupon và cách xử lý khi APPOS báo lỗi, chép từ mail.' },
     { o: '[data-pm=lay]^', t: 'Chọn sản phẩm', d: 'Có giá bán và số mã còn lại. Mã dùng chung cả đợt, 06:00 thứ 2 là hết.', b: 1 },
-    { o: '#pmDon', t: 'Nhập mã đơn', d: 'Dán mã đơn 01896SO và 11 số phía sau, rồi bấm Lấy mã. Mỗi đơn lấy 1 mã cho mỗi loại.' },
+    { o: '#pmDon', t: 'Nhập SĐT khách', d: 'Gõ hoặc dán SĐT 10 số của khách, rồi bấm Lấy mã. Chưa cần có đơn. Mỗi SĐT lấy 1 mã cho mỗi loại trong đợt.' },
     { o: '[data-pm=ok]', t: 'Lấy mã', d: 'App hiện mã kèm QR. Mã đã lấy nằm ở cuối màn: khách không dùng thì bấm Hoàn trả, APPOS không nhận mã thì bấm Báo đã dùng để đổi mã khác.' }), { tk: 'pmh coupon voucher ma giam gia gio vang' });
   T('q_snv', 'Sổ nhắc việc', 'Ghi việc hứa với khách, app nhắc', g3, ['nv'], 'clock', 'violet', B(
     mo('q_snv', 'Sổ nhắc việc'),

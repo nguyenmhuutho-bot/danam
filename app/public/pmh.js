@@ -1,10 +1,11 @@
-/* Phiếu mua hàng (coupon giờ vàng, thay trang GAS phieu/): chọn sản phẩm → mã đơn → ra mã + QR; hoàn trả, báo đã dùng; quản lý dán mail nạp mã, xem thống kê.
+/* Phiếu mua hàng (coupon giờ vàng, thay trang GAS phieu/): chọn sản phẩm → SĐT khách → ra mã + QR; hoàn trả, báo đã dùng; quản lý dán mail nạp mã, xem thống kê.
    Máy chủ app/src/pmh.js (/api/pmh*). Dùng lại kiểu qs- của quyst.js, QR của bgpdf.js; lớp riêng bắt đầu bằng pm5-. */
 (function () {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const A = () => window.APP3, Q = () => window.QST, J = (p, d) => A().J(p, d), ic = (k, c) => A().ic(k, c), toast = (m, t) => window.toast && window.toast(m, t), ok = m => window.UXFX ? UXFX.ok(m) : toast(m);
   const short = n => String(n || '').replace(/\s*\(.*\)$/, ''), vn = ms => new Date(ms + 252e5).toISOString(), dm = d => d.slice(8, 10) + '/' + d.slice(5, 7), luc = ms => vn(ms).slice(11, 16) + ' ' + dm(vn(ms));
-  const tien = v => String(Math.round(+v || 0)).replace(/\B(?=(\d{3})+$)/g, '.') + 'đ', DON = /01896SO\d{11}(?!\d)/;
+  const tien = v => String(Math.round(+v || 0)).replace(/\B(?=(\d{3})+$)/g, '.') + 'đ', SDT = /(?:^|\D)((?:84|0)(?:[ .-]?\d){9})(?!\d)/,
+    sdtOf = s => String(s || '').replace(/[\s.()-]/g, '').replace(/^\+?84(?=\d{9}$)/, '0'), sdtT = s => String(s || '').replace(/^(\d{4})(\d{3})(\d{3})$/, '$1 $2 $3'), laDon = x => !!x && /^01896SO/.test(x.don);   // laDon: mã lấy trước 4.148 còn ghi mã đơn, bỏ được sau 04/01/2027
   const CSS = '<style data-keep id="pm5css">' +
     '.pm5-c{font:800 36px/1.1 "Big Shoulders","Be Vietnam Pro",sans-serif;color:#F5C330;margin:4px 0 6px}.pm5-ma{font:800 34px/1.15 ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all;color:var(--a-ink);text-align:center;margin:4px 0 12px}' +
     '.pm5-qr{display:block;width:min(200px,56vw);margin:0 auto 14px;padding:12px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 1px var(--a-line)}.pm5-qr svg{display:block;width:100%;height:auto}' +
@@ -13,9 +14,10 @@
     '.pm5-g{flex:0 0 124px;width:124px!important;text-align:right}.a3-ta.pm5-t{min-height:220px;height:220px;font-size:16px}.qs-g:disabled{opacity:.5}</style>';
   const css = () => { Q().css(); if (!document.getElementById('pm5css')) document.head.insertAdjacentHTML('beforeend', CSS); };
   const sheet = (title, html, o) => A().sheet(Object.assign({ title, html, full: false }, o || {})), H3 = (t, x) => '<div class="qs-h"' + (x || '') + '><h3>' + t + '</h3></div>', box = l => '<div class="qs-c">' + l.join('') + '</div>';
-  const donO = v => '<label class="a3-lb" for="pmDon">Mã đơn hàng</label><div class="pm5-d"><input class="a3-in" id="pmDon" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="01896SO + 11 số" value="' + esc(v || '') + '"><button type="button" data-pm="dan">Dán</button></div>';
-  const donLay = s => { const v = s.body.querySelector('#pmDon').value.toUpperCase().replace(/\s+/g, ''); if (!/^01896SO\d{11}$/.test(v)) throw new Error('Mã đơn phải là 01896SO và 11 số phía sau.'); return v; };
-  async function dan(s) { try { const m = DON.exec((await navigator.clipboard.readText()).toUpperCase().replace(/\s+/g, '')); if (!m) return toast('Chưa thấy mã đơn 01896SO trong nội dung vừa copy', 'err'); s.body.querySelector('#pmDon').value = m[0]; } catch (e) { toast('Chạm giữ vào ô rồi chọn Dán'); } }
+  const sdtO = don => don ? '<label class="a3-lb" for="pmDon">Mã đơn hàng</label><input class="a3-in" id="pmDon" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="01896SO + 11 số">' :
+    '<label class="a3-lb" for="pmDon">SĐT khách</label><div class="pm5-d"><input class="a3-in" id="pmDon" type="tel" inputmode="numeric" maxlength="16" autocomplete="off" placeholder="10 số"><button type="button" data-pm="dan">Dán</button></div>';
+  const sdtLay = (s, don) => { const v = sdtOf(s.body.querySelector('#pmDon').value); if (don) return v; if (!/^0\d{9}$/.test(v)) throw new Error('SĐT khách phải đủ 10 số, bắt đầu bằng 0.'); return v; };
+  async function dan(s) { try { const m = SDT.exec(await navigator.clipboard.readText()); if (!m) return toast('Chưa thấy SĐT 10 số trong nội dung vừa copy', 'err'); s.body.querySelector('#pmDon').value = sdtOf(m[1]); } catch (e) { toast('Chạm giữ vào ô rồi chọn Dán'); } }
   const chep = (t, m) => navigator.clipboard.writeText(t).then(() => toast(m), () => toast('Chạm giữ vào mã để copy'));
 
   /** Đóng bảng s xong hẳn mới làm việc tiếp: mở bảng mới ngay lúc đang đóng thì nút Back của trình duyệt đóng luôn bảng mới */
@@ -38,7 +40,7 @@
   let HEN = 0; const dangDo = () => D && D.do && D.do.st === 'mo'; function theoDoi() { clearTimeout(HEN); if (!dangDo() || !song()) return; HEN = setTimeout(async () => { if (!song()) return; try { if (!document.hidden) { const m = await J('/api/pmh'); if (JSON.stringify([m.do, m.loai, m.ds]) !== JSON.stringify([D.do, D.loai, D.ds])) nhan(m); } } catch (e) { } theoDoi(); }, 5000); }
   const chuDo = () => dangDo() ? 'Đang dò mail' + (D.do.may ? ' trên ' + D.do.may : ', chờ máy tính nhận') + '…' : D.do ? 'Dò mail lúc ' + luc(D.do.at) + ': ' + D.do.chu : 'Sáng thứ 6 máy tính tự dò mail 1 lần.';
   const qlNut = () => D.ql ? '<div class="qs-2"><button type="button" class="a3-btn' + (D.loai.length ? ' sec' : '') + '" data-pm="do"' + (dangDo() ? ' disabled' : '') + '>' + ic('tim') + (dangDo() ? 'Đang dò…' : 'Dò mail') + '</button><button type="button" class="a3-btn sec" data-pm="mail">' + ic('clip') + 'Dán mail</button></div><button type="button" class="a3-btn sec" data-pm="tk">' + ic('chart') + 'Thống kê</button><p class="qs-sm" role="status" style="margin:10px 4px">' + esc(chuDo()) + '</p>' : '';
-  const dong = x => '<button type="button" class="qs-g" data-pm="ma" data-i="' + x.id + '"><span class="qs-t"><b>' + esc(x.loai) + '</b><small>' + esc((x.own ? '' : short(x.nv) + ' · ') + luc(x.at) + ' · đơn ' + '…' + x.don.slice(x.xem ? -6 : -3)) + '</small></span><span class="qs-r"><b style="font-size:13.5px">' + esc(x.ma) + '</b>' + (x.st === 'dung' ? '<span class="qs-p r">Báo đã dùng</span>' : '') + '</span></button>';
+  const dong = x => '<button type="button" class="qs-g" data-pm="ma" data-i="' + x.id + '"><span class="qs-t"><b>' + esc(x.loai) + '</b><small>' + esc((x.own ? '' : short(x.nv) + ' · ') + luc(x.at) + (laDon(x) ? ' · đơn …' + x.don.slice(-3) : ' · SĐT ' + (x.xem ? sdtT(x.don) : '…' + x.don.slice(-3)))) + '</small></span><span class="qs-r"><b style="font-size:13.5px">' + esc(x.ma) + '</b>' + (x.st === 'dung' ? '<span class="qs-p r">Báo đã dùng</span>' : '') + '</span></button>';
   function html(d) {
     if (!d.loai.length) return '<div class="a3-empty">' + ic('cart') + '<b>Chưa có PMH tuần này</b><br>' + (d.ql ? 'Bấm Dò mail để máy tính đọc mail trên portal, hoặc copy mail rồi bấm Dán mail.' : 'Quản lý nạp mã xong là hiện ở đây.') + '</div>' + qlNut();
     const con = d.loai.reduce((t, x) => t + x.con, 0), tong = d.loai.reduce((t, x) => t + x.tong, 0), nay = vn(d.now).slice(0, 10), cho = d.tu > nay, toi = d.ds.filter(x => x.own), kia = d.ds.filter(x => !x.own);
@@ -51,25 +53,25 @@
 
   /* ---------- lấy mã ---------- */
   function laySheet(x) {
-    const s = sheet('Lấy mã', '<div class="qs-c"><div class="qs-g"><span class="qs-t"><b>' + esc(x.loai) + '</b>' + (x.gia ? '<small>Giá bán ' + tien(x.gia) + '</small>' : '') + '</span><span class="qs-p g">Còn ' + x.con + '</span></div></div>' + donO() + '<p class="qs-sm" style="margin:8px 4px 0">Mỗi đơn lấy 1 mã cho mỗi loại. Người lấy: ' + esc(short(D.me)) + '.</p><button type="button" class="a3-btn" data-pm="ok" style="margin-top:16px">Lấy mã</button>');
+    const s = sheet('Lấy mã', '<div class="qs-c"><div class="qs-g"><span class="qs-t"><b>' + esc(x.loai) + '</b>' + (x.gia ? '<small>Giá bán ' + tien(x.gia) + '</small>' : '') + '</span><span class="qs-p g">Còn ' + x.con + '</span></div></div>' + sdtO() + '<p class="qs-sm" style="margin:8px 4px 0">Mỗi SĐT lấy 1 mã cho mỗi loại trong đợt. Người lấy: ' + esc(short(D.me)) + '.</p><button type="button" class="a3-btn" data-pm="ok" style="margin-top:16px">Lấy mã</button>');
     s.body.addEventListener('click', e => {
       const b = e.target.closest('[data-pm]'); if (!b) return; if (b.dataset.pm === 'dan') return dan(s);
-      Q().run(b, async () => { const r = await J('/api/pmh/lay', { loai: x.loai, don: donLay(s) }); nhan(r.man); dongRoi(s, () => maSheet(r.ma)); });
+      Q().run(b, async () => { const r = await J('/api/pmh/lay', { loai: x.loai, don: sdtLay(s) }); nhan(r.man); dongRoi(s, () => maSheet(r.ma)); });
     });
   }
   function maSheet(x) {
     if (!x) return; const mo = x.st === 'lay', s = sheet(mo ? 'Mã coupon' : 'Mã đã báo dùng', '<div class="pm5-ma">' + esc(x.ma) + '</div>' + (mo && x.xem ? '<div class="pm5-qr" data-ma="' + esc(x.ma) + '"></div><button type="button" class="a3-btn" data-pm="copy" style="margin-bottom:12px">' + ic('clip') + 'Copy mã</button>' : '') +
-      '<div class="qs-c" style="padding:4px 14px">' + [['Sản phẩm', x.loai], x.gia && ['Giá bán', tien(x.gia)], ['Mã đơn', x.don], ['Người lấy', short(x.nv)], ['Lúc', luc(x.at)]].filter(Boolean).map(k => '<div class="qs-kv"><span>' + k[0] + '</span><b>' + esc(k[1]) + '</b></div>').join('') + '</div>' +
+      '<div class="qs-c" style="padding:4px 14px">' + [['Sản phẩm', x.loai], x.gia && ['Giá bán', tien(x.gia)], [laDon(x) ? 'Mã đơn' : 'SĐT khách', sdtT(x.don)], ['Người lấy', short(x.nv)], ['Lúc', luc(x.at)]].filter(Boolean).map(k => '<div class="qs-kv"><span>' + k[0] + '</span><b>' + esc(k[1]) + '</b></div>').join('') + '</div>' +
       (mo ? '<div class="qs-2"><button type="button" class="a3-btn sec" data-pm="hoan">Hoàn trả</button><button type="button" class="a3-btn sec" data-pm="dung">Báo đã dùng</button></div>' : ''));
     const q = s.body.querySelector('.pm5-qr'); if (q) veQr(q);
     s.body.addEventListener('click', e => { const b = e.target.closest('[data-pm]'); if (!b) return; const a = b.dataset.pm; if (a === 'copy') return chep(x.ma, 'Đã copy mã'); xuLy(x, a, f => dongRoi(s, f)); });
   }
   function xuLy(x, a, xong) {
-    const H = a === 'hoan', s = sheet(H ? 'Hoàn trả mã' : 'Báo mã đã dùng', '<p class="qs-sm">' + (H ? 'Khách không dùng thì trả mã lại kho cho bạn khác. Nhập đúng mã đơn đã dùng khi lấy mã.' : 'Báo khi APPOS ghi mã đã sử dụng, hoặc bấm Thử lại khoảng 10 lần vẫn không thêm được. Mã cũ bị khoá, app đưa ngay mã khác cùng loại cho đơn này.') + '</p>' + donO() +
+    const H = a === 'hoan', s = sheet(H ? 'Hoàn trả mã' : 'Báo mã đã dùng', '<p class="qs-sm">' + (H ? 'Khách không dùng thì trả mã lại kho cho bạn khác. Nhập đúng ' + (laDon(x) ? 'mã đơn' : 'SĐT khách') + ' đã nhập khi lấy mã.' : 'Báo khi APPOS ghi mã đã sử dụng, hoặc bấm Thử lại khoảng 10 lần vẫn không thêm được. Mã cũ bị khoá, app đưa ngay mã khác cùng loại cho khách này.') + '</p>' + sdtO(laDon(x)) +
       (H ? '' : '<label class="a3-lb" for="pmGhi">APPOS báo gì (không bắt buộc)</label><input class="a3-in" id="pmGhi" maxlength="200">') + '<button type="button" class="a3-btn" data-pm="ok" style="margin-top:16px">' + (H ? 'Hoàn trả' : 'Khoá mã này, lấy mã khác') + '</button>');
     s.body.addEventListener('click', e => {
       const b = e.target.closest('[data-pm]'); if (!b) return; if (b.dataset.pm === 'dan') return dan(s);
-      Q().run(b, async () => { const g = s.body.querySelector('#pmGhi'), r = await J('/api/pmh/' + a, { id: x.id, don: donLay(s), ghi: g ? g.value : '' }); nhan(r.man); dongRoi(s, () => xong(() => { if (H) return ok('Đã hoàn trả'); if (r.ma) { maSheet(r.ma); toast('Đã đổi mã khác'); } else toast('Đã khoá mã. Loại này hết mã để đổi.', 'err'); })); });
+      Q().run(b, async () => { const g = s.body.querySelector('#pmGhi'), r = await J('/api/pmh/' + a, { id: x.id, don: sdtLay(s, laDon(x)), ghi: g ? g.value : '' }); nhan(r.man); dongRoi(s, () => xong(() => { if (H) return ok('Đã hoàn trả'); if (r.ma) { maSheet(r.ma); toast('Đã đổi mã khác'); } else toast('Đã khoá mã. Loại này hết mã để đổi.', 'err'); })); });
     });
   }
 
@@ -97,7 +99,7 @@
       const t = K.find(x => x[0] === k)[1], tg = d.ds.reduce((a, x) => a + x.tien, 0), ky = t + ', ' + dm(vn(d.a)) + ' đến ' + dm(vn(d.z - 864e5)); let h = 0;
       s.body.innerHTML = '<div class="a3-chips" style="margin-bottom:12px">' + K.map(x => '<button type="button" class="a3-chip' + (x[0] === k ? ' on' : '') + '" data-k="' + x[0] + '" style="min-height:44px">' + x[1] + '</button>').join('') + '</div>' +
         '<div class="qs-k"><small>' + ky + '</small><div class="pm5-c">' + d.dung + (d.tong ? '/' + d.tong : '') + ' mã đã lấy</div><small>' + (tg ? 'Giá trị hàng ' + tien(tg) : 'Không tính mã đã hoàn trả') + '</small></div>' +
-        (d.ds.length ? '<div class="qs-c" style="position:relative" data-cp="Giờ vàng giá sốc|' + ky + '"><div class="qs-sub">Ai tận dụng tốt</div>' + d.ds.map(x => '<div class="qs-g"><span class="pm5-h' + (x.n && h < 3 ? ' t' : '') + '">' + (x.n ? ++h : '') + '</span><span class="qs-t"><b>' + esc(short(x.nv)) + '</b><small>' + [x.don + ' đơn', x.hoan && 'hoàn ' + x.hoan, x.bao && 'báo đã dùng ' + x.bao].filter(Boolean).join(' · ') + '</small></span><span class="qs-r"><span class="qs-v">' + x.n + ' mã</span>' + (x.tien ? '<small style="font-size:12.5px;color:var(--a-mut)">' + tien(x.tien) + '</small>' : '') + '</span></div>').join('') + '</div>' : '<div class="a3-empty">Chưa ai lấy mã trong thời gian này.</div>') +
+        (d.ds.length ? '<div class="qs-c" style="position:relative" data-cp="Giờ vàng giá sốc|' + ky + '"><div class="qs-sub">Ai tận dụng tốt</div>' + d.ds.map(x => '<div class="qs-g"><span class="pm5-h' + (x.n && h < 3 ? ' t' : '') + '">' + (x.n ? ++h : '') + '</span><span class="qs-t"><b>' + esc(short(x.nv)) + '</b><small>' + [x.don + ' khách', x.hoan && 'hoàn ' + x.hoan, x.bao && 'báo đã dùng ' + x.bao].filter(Boolean).join(' · ') + '</small></span><span class="qs-r"><span class="qs-v">' + x.n + ' mã</span>' + (x.tien ? '<small style="font-size:12.5px;color:var(--a-mut)">' + tien(x.tien) + '</small>' : '') + '</span></div>').join('') + '</div>' : '<div class="a3-empty">Chưa ai lấy mã trong thời gian này.</div>') +
         (d.ds.length && d.khong.length ? H3('Chưa lấy mã nào · ' + d.khong.length) + '<div class="qs-c" style="padding:12px 14px;font-size:14.5px;line-height:1.6">' + d.khong.map(n => esc(short(n))).join(', ') + '</div>' : '') +
         (d.loai.length ? H3('Theo sản phẩm') + box(d.loai.map(x => '<div class="qs-g"><span class="qs-t"><b>' + esc(x.loai) + '</b><div class="qs-b"><i style="width:' + Math.round(x.n / x.tong * 100) + '%"></i></div></span><span class="qs-v">' + x.n + '/' + x.tong + '</span></div>')) : '');
     };

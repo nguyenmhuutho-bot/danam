@@ -1,17 +1,18 @@
 // Phiếu mua hàng trong app (coupon giờ vàng, thay GAS phieu/). Giao diện: public/pmh.js (window.PMH5).
 // Nguồn mã: mail portal "MÃ COUPON ÁP DỤNG CHO ...", quản lý dán cả mail. Mã CHỈ nằm trong D1 (bảng pmh, migration 0048), không đưa vào repo.
-// Cả đợt dùng chung, cấp mã ngày cũ nhất trước; 06:00 thứ 2 là ẩn hết. Mỗi đơn 1 mã mỗi loại (chỉ mục pmh_don chặn cả khi 2 máy bấm cùng lúc).
+// Cả đợt dùng chung, cấp mã ngày cũ nhất trước; 06:00 thứ 2 là ẩn hết. Mã nhập vào APPOS xong mới ra đơn nên lấy theo SĐT khách (cột don = SĐT 10 số): mỗi SĐT 1 mã mỗi loại trong 1 đợt (chỉ mục pmh_don, migration 0055, chặn cả khi 2 máy bấm cùng lúc).
 // kv: pmh_hd {t, at, by} hướng dẫn + lỗi APPOS chép từ mail · pmh_nhac ngày đã báo quản lý thiếu mã.
 // Dò mail: tiện ích Chrome mở portal đọc (src/mwgmail.js). Thứ 6 từ 07:30 dò ĐÚNG 1 lượt, không có thì báo quản lý, quản lý bấm Dò mail để dò lại; không tự lặp.
 // kv pmh_do {ngay, at, by, st: mo|xong, dang: mã máy, may: {mã máy: {ten, at, kq}}, moi, n, loi, kq: co|khong}: máy này không thấy thì máy khác đang mở thử tiếp, hết máy thì chốt.
 import { nowInfo_, isoDow_ } from './gas/core.js';
 
-export const DON_RE = /^01896SO\d{11}$/;
 const GIO = 36e5, NGAY = 864e5, VN = 7 * GIO, now = () => Date.now(), vn = ms => new Date(ms + VN).toISOString();
 const clean = (s, n) => String(s == null ? '' : s).normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, n || 200);
 const kd = s => clean(s, 500).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
 const che = (s, a, b) => s.length <= a + b ? '••••' : s.slice(0, a) + '••••' + s.slice(-b);
-const donOf = s => String(s || '').toUpperCase().replace(/\s+/g, '');
+const sdtOf = s => String(s || '').replace(/[\s.()-]/g, '').replace(/^\+?84(?=\d{9}$)/, '0');
+/** Mã lấy trước bản 4.148 còn ghi mã đơn, hoàn trả vẫn nhập mã đơn. Bỏ được sau 04/01/2027. */
+const laDon = s => /^01896SO/i.test(s);
 
 /** 06:00 thứ 2 gần nhất SAU lúc ms (giờ VN) */
 export function hetSau(ms) {
@@ -53,7 +54,7 @@ export function pmhRoutes(H) {
   const all = async (env, sql, ...a) => (await env.DB.prepare(sql).bind(...a).all()).results || [], one = (env, sql, ...a) => env.DB.prepare(sql).bind(...a).first(), chay = (env, sql, ...a) => env.DB.prepare(sql).bind(...a).run();
   const ten = s => s.role === 'admin' ? ADMIN_SHOW : s.name;
   const ghi = (env, r, viec, by, x) => chay(env, 'INSERT INTO pmh_ls(at,pid,viec,nv,by_,don,ghi) VALUES(?,?,?,?,?,?,?)', now(), r.id, viec, r.nv, by, r.don, clean(x, 200));
-  const hien = (r, me, ql) => { const own = r.nv === me, x = own || ql; return { id: r.id, own, xem: x, ma: x ? r.ma : che(r.ma, 3, 2), don: x ? r.don : che(r.don, 7, 3), loai: r.loai, ngay: r.ngay, gia: r.gia, nv: r.nv, at: r.at, st: r.st }; };
+  const hien = (r, me, ql) => { const own = r.nv === me, x = own || ql; return { id: r.id, own, xem: x, ma: x ? r.ma : che(r.ma, 3, 2), don: x ? r.don : che(r.don, laDon(r.don) ? 7 : 0, 3), loai: r.loai, ngay: r.ngay, gia: r.gia, nv: r.nv, at: r.at, st: r.st }; };
 
   async function man(env, s) {
     const het = hetSau(now()), me = ten(s), ql = s.level >= 2;
@@ -69,15 +70,15 @@ export function pmhRoutes(H) {
     const het = hetSau(now()), t = await one(env, 'SELECT MIN(ngay) d FROM pmh WHERE het=?', het), nay = nowInfo_().date;
     if (!t || !t.d) fail(400, 'Chưa có PMH tuần này.'); if (t.d > nay) fail(400, 'Đợt này bắt đầu từ ' + t.d.slice(8) + '/' + t.d.slice(5, 7) + '.');
     let r; try { r = await one(env, "UPDATE pmh SET st='lay', nv=?, don=?, at=? WHERE id=(SELECT id FROM pmh WHERE het=? AND loai=? AND st='' ORDER BY ngay, stt, id LIMIT 1) AND st='' RETURNING *", me, don, now(), het, loai); }
-    catch (e) { if (!/UNIQUE/i.test(String(e && e.message))) throw e; const c = await one(env, "SELECT nv,at FROM pmh WHERE don=? AND loai=? AND st='lay'", don, loai) || {}; fail(409, 'Đơn này đã lấy mã "' + loai + '" lúc ' + (c.at ? vn(c.at).slice(11, 16) + ' ' + vn(c.at).slice(8, 10) + '/' + vn(c.at).slice(5, 7) : 'trước đó') + (c.nv ? ' (' + c.nv + ')' : '') + '. Mỗi đơn chỉ 1 mã mỗi loại.'); }
+    catch (e) { if (!/UNIQUE/i.test(String(e && e.message))) throw e; const c = await one(env, "SELECT nv,at FROM pmh WHERE don=? AND loai=? AND het=? AND st='lay'", don, loai, het) || {}; fail(409, 'SĐT này đã lấy mã "' + loai + '" lúc ' + (c.at ? vn(c.at).slice(11, 16) + ' ' + vn(c.at).slice(8, 10) + '/' + vn(c.at).slice(5, 7) : 'trước đó') + (c.nv ? ' (' + c.nv + ')' : '') + '. Mỗi SĐT chỉ 1 mã mỗi loại trong đợt.'); }
     if (r) await ghi(env, r, 'lay', me, '');
     return r;
   }
-  const kiemDon = d => { d = donOf(d); if (!DON_RE.test(d)) fail(400, 'Mã đơn phải là 01896SO và 11 số phía sau.'); return d; };
+  const kiemSdt = d => { d = sdtOf(d); if (!/^0\d{9}$/.test(d)) fail(400, 'SĐT khách phải đủ 10 số, bắt đầu bằng 0.'); return d; };
   async function dangLay(env, b) {
-    const don = kiemDon(b.don), r = await one(env, 'SELECT * FROM pmh WHERE id=?', +b.id || 0);
+    const r = await one(env, 'SELECT * FROM pmh WHERE id=?', +b.id || 0);
     if (!r || r.het <= now()) fail(404, 'Mã này không còn trong đợt tuần này.'); if (r.st !== 'lay') fail(400, r.st === 'dung' ? 'Mã này đã được báo đã dùng trước đó.' : 'Mã này đã hoàn trả rồi.');
-    if (r.don !== don) fail(400, 'Mã đơn không khớp với đơn đã dùng khi lấy mã này.'); return r;
+    if (r.don !== (laDon(r.don) ? sdtOf(b.don).toUpperCase() : kiemSdt(b.don))) fail(400, (laDon(r.don) ? 'Mã đơn' : 'SĐT') + ' không khớp với lúc lấy mã này.'); return r;
   }
   /** Ghi mã đọc từ mail. gia = {loại: số}, hd trống thì giữ hướng dẫn cũ */
   async function napMa(env, D, G, hd, by) {
@@ -130,17 +131,17 @@ export function pmhRoutes(H) {
 
   return {
     'GET /api/pmh': async (env, req) => man(env, await session(env, req)),
-    /** {loai, don} */
+    /** {loai, don: SĐT khách} */
     'POST /api/pmh/lay': async (env, req) => {
-      const s = await session(env, req), b = await body(req), don = kiemDon(b.don), loai = clean(b.loai, 120), r = await cap(env, ten(s), loai, don); if (!r) fail(409, 'Hết mã "' + loai + '" rồi.');
+      const s = await session(env, req), b = await body(req), don = kiemSdt(b.don), loai = clean(b.loai, 120), r = await cap(env, ten(s), loai, don); if (!r) fail(409, 'Hết mã "' + loai + '" rồi.');
       return { ma: hien(r, ten(s), true), man: await man(env, s) };
     },
-    /** {id, don}: ai cũng hoàn được nhưng phải đúng mã đơn đã dùng khi lấy */
+    /** {id, don}: ai cũng hoàn được nhưng phải đúng SĐT đã nhập khi lấy */
     'POST /api/pmh/hoan': async (env, req) => {
       const s = await session(env, req), r = await dangLay(env, await body(req)), k = await chay(env, "UPDATE pmh SET st='', nv='', don='', at=0 WHERE id=? AND st='lay' AND don=?", r.id, r.don);
       if (!k.meta.changes) fail(409, 'Mã vừa được người khác xử lý, mở lại để xem.'); await ghi(env, r, 'hoan', ten(s), ''); return { man: await man(env, s) };
     },
-    /** {id, don, ghi}: APPOS báo mã đã dùng → khoá hẳn, cấp ngay mã khác cùng loại cho đúng đơn đó */
+    /** {id, don, ghi}: APPOS báo mã đã dùng → khoá hẳn, cấp ngay mã khác cùng loại cho đúng khách đó */
     'POST /api/pmh/dung': async (env, req) => {
       const s = await session(env, req), b = await body(req), r = await dangLay(env, b), k = await chay(env, "UPDATE pmh SET st='dung' WHERE id=? AND st='lay' AND don=?", r.id, r.don);
       if (!k.meta.changes) fail(409, 'Mã vừa được người khác xử lý, mở lại để xem.'); await ghi(env, r, 'dung', ten(s), b.ghi);
