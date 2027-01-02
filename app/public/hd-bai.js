@@ -181,8 +181,7 @@
     { o: '.sh.on [data-k=kq]', t: 'Kết quả', d: 'Hẹn ngày chốt thì ghi ngày, tới hôm đó app nhắc. Đã chốt combo thì ghi mã đơn và số tiền.' },
     { o: '.sh.on [data-x]', t: 'Gửi', d: 'Quản lý duyệt xong, app tự ghi lên file của Vùng.', b: H => H.dongBang(1) },
     { o: '[data-nm=thay]', t: 'Chụp nhanh khi đang chạy', d: 'Đang chạy roadshow thì chụp 1 tấm là xong, app lưu vị trí. Nút này có cả trong buổi Roadshow. Chạy xong quay lại phát thư ngỏ, lúc đó mới tính 1 nhà.' },
-    { o: '.sh.on [data-nm=ct][data-id=nm9]', t: 'Nhà cần quay lại', d: 'Bấm vào để xem hình, chỉ đường.', b: 1 },
-    { o: '.sh.on [data-a=vang]', t: 'Chưa gặp chủ nhà', d: 'Nhờ thợ cho số chủ nhà, hoặc để lại thư ngỏ có tên và Zalo của bạn. Bấm nút này, app nhắc quay lại vào giờ khác. Tới 3 lần không gặp thì thôi.', cho: '.sh.on [data-a=vang]', b: H => H.dongBang(1) },
+    { o: '.sh.on [data-nm=ct][data-id=nm9]', t: 'Chưa gặp chủ nhà', d: 'Nhờ thợ cho số chủ nhà, hoặc để lại thư ngỏ có tên và Zalo của bạn. Mở nhà này, bấm Chưa gặp chủ nhà, app nhắc quay lại vào giờ khác. Tới 3 lần không gặp thì thôi.' },
     { o: '.sh.on [data-nm=ct]^', t: 'Cập nhật sau', d: 'Khách trả lời thì mở lại nhà đó, bấm Cập nhật kết quả.' }), { mt: 'Nhà mới', tk: 'combo nha dang xay thu ngo bao cao vung chot hen' });
   T('q_vpp', 'Đặt văn phòng phẩm', 'Chọn món vào đơn chung', g4, ['nv'], 'box', 'indigo', B(
     mo('q_vpp', 'Đặt VPP'),
