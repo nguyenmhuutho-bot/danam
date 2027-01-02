@@ -336,10 +336,8 @@ button.nvrow:active{background:var(--blue-soft)}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .linebtn{background:#06c755;color:#fff}
 .botst{font-size:12px;font-weight:600;color:var(--mut);text-transform:none;letter-spacing:0;line-height:1.35}
-.botst:empty{display:none}
-.botst .bad{color:var(--bad)}
+.botst.bad{color:var(--bad)}
 .botst button{font:inherit;color:var(--blue-ink);background:none;border:0;text-decoration:underline;padding:8px 4px;min-height:44px}
-.botbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 2px 0}
 .shot{display:block;width:100%;border-radius:12px;border:1px solid var(--line);cursor:zoom-in}
 /* Xem ảnh phóng to */
 .zoom{position:fixed;inset:0;z-index:50;background:rgba(5,12,25,.94);display:none;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
@@ -753,9 +751,9 @@ nav button.on::after{display:none}
 /* các bước khi đang đọc (#454, rút gọn thành 1 dòng ngang) */
 .ux-steps{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s cubic-bezier(.2,.8,.2,1)}
 .ux-steps>div{overflow:hidden;min-height:0}
-.upx.is-busy .ux-steps{grid-template-rows:1fr}
+.upx.is-busy .ux-steps,.upx.is-bot .ux-steps{grid-template-rows:1fr}
 .ux-sl{position:relative;display:flex;align-items:center;margin:10px 2px 0;height:40px;padding:0 12px;border-radius:14px;background:var(--surface2)}
-.ux-tr{position:absolute;left:22px;width:120px;top:50%;height:2px;margin-top:-1px;border-radius:2px;background:var(--line);overflow:hidden}
+.ux-tr{position:absolute;left:22px;width:150px;top:50%;height:2px;margin-top:-1px;border-radius:2px;background:var(--line);overflow:hidden}
 .ux-tr i{position:absolute;inset:0;background:var(--good-bar);transform-origin:0 50%;transform:scaleX(var(--p,0));transition:transform .6s cubic-bezier(.5,0,.2,1)}
 .ux-s{position:relative;flex:none;width:21px;height:21px;margin-right:9px;border-radius:50%;background:var(--surface2)}
 .ux-s>*{position:absolute;left:50%;top:50%;border-radius:50%;transition:opacity .25s cubic-bezier(.2,.8,.2,1),transform .5s cubic-bezier(.34,1.7,.5,1)}
@@ -1141,7 +1139,6 @@ function genBlock(gen, hcls, tieuDe, moTa, ten, id){
     <div class="sect-b">
       <div class="acts">
         <button type="button" class="linebtn" data-line="${u||''}" data-fn="${esc(ten)}.png">💬 Gửi Line</button>
-        ${botBtn(gen)}
       </div>
       <div class="msg" id="msgAnh"></div>
       ${xong?'':'<div class="genmsg note">Đang dựng ảnh báo cáo…</div>'}
@@ -1190,7 +1187,7 @@ function khoiAnhGen(spec, tieuDe, alt, thieu){
   const than = co
     ? `<div class="sect" style="margin-top:0"><div class="sect-b">${xong?'':'<div class="genmsg note">Đang dựng ảnh báo cáo…</div>'}${anhPhan(spec, alt)}</div></div>`
     : `<div class="empty-box">${thieu}</div>`;
-  return `<div class="sh" id="bang"><h2>${esc(tieuDe)}</h2><span class="sh-r">${co?botBtn(spec,'sm'):''}${ds.length<=1?cpBtn(`data-copyspec="${esc(spec)}" ${co?'':'disabled'}`):''}</span></div>
+  return `<div class="sh" id="bang"><h2>${esc(tieuDe)}</h2><span class="sh-r">${ds.length<=1?cpBtn(`data-copyspec="${esc(spec)}" ${co?'':'disabled'}`):''}</span></div>
   <div class="msg" id="msgLuu"></div>${than}`;
 }
 const khoiAnhST = () => khoiAnhGen('st', 'Tổng hợp lũy kế ST', 'Tổng hợp lũy kế siêu thị', 'Chưa đủ số liệu để dựng ảnh tổng hợp — cần ảnh Doanh thu ST, Thi đua lũy kế và Tổng hợp NV (xem mục kiểm tra dưới ô tải ảnh).');
@@ -2307,7 +2304,6 @@ function viewCTNV(){
   const C = STATE.ctnv;
   let h = C ? `<div class="note" style="margin:10px 2px 0">Data lấy tự động lúc ${esc(gioDai(C.layLuc))} · bảng 2 và bảng 3 dùng chung số thứ tự môn</div>` : '';
   if(!C || !C.nv || !C.nv.length) return h + `<div class="empty-box" style="margin-top:14px">Tải ảnh cá nhân NV ở ô phía trên — bot tự đọc và dựng bảng, không cần bấm nút. Cần có thi đua lũy kế siêu thị (tab Lũy Kế ST).</div>`;
-  h += `<div class="botbar">${botBtn('ct')}<span class="msg" id="msgBotCT" style="margin:0"></span></div>`;
   h += ctBlock('ct1', '1. Thi đua nhân viên') + ctBlock('ct3:0', '2. Thi đua chi tiết nhân viên') + ctBlock('ct2:0', '3. Kết quả từng môn');
   return h;
 }
@@ -2404,7 +2400,6 @@ async function hydrateImgs(){
 /* ===== Đưa hình lên bot LINE (4.108.0: TỰ CHẠY khi số đổi, không còn nút bấm; xem tuBotChay ở dưới): dựng ảnh + thẻ số liệu, lưu vào thư mục Google Drive của app "58250 - AI".
    Bot đọc bộ mới nhất trong ngày (src/line/bc.js). Bộ: st lũy kế · ds nhân viên dự kiến tháng · ct chi tiết thi đua NV · rt realtime · cn cuối ngày.
    Tên file: doso__<báo cáo>__<yyyy-MM-dd>__<HHmmss>__p<i>of<n>.jpg rồi ...__cards.json (ghi sau cùng = gửi xong) ===== */
-const botBtn = spec => { const k = botKey(spec); return !DASH.admin || !TUBOT_KEY.includes(k) ? '' : `<span class="botst" data-botst="${k}">${tuBotChu(k)}</span>`; };
 function botKey(spec){ const s = genBase(spec); return s.startsWith('ct') ? 'ct' : s.startsWith('nv:') ? 'nv-'+s.slice(3).replace(/[^0-9a-zA-Z]/g,'') : s; }
 function botPhan(spec){
   const s = genBase(spec);
@@ -2643,7 +2638,7 @@ async function guiBot(spec){
 /* ===== Tự đưa hình lên bot: mỗi lần số đổi (đổ ảnh, sửa tay, đổi target, đổi cột) thì chờ 2,5 giây rồi gửi đúng bộ có thay đổi.
    Dấu của bộ đã gửi nằm ở meta/botDoso.gui {key:{sig, ngay, hm}} nên tắt app giữa chừng thì lần mở sau gửi tiếp, máy khác không gửi lại. Chỉ gửi số của HÔM NAY. */
 const TUBOT_KEY = ['rt','cn','st','ds','ct'];
-const TUBOT = { gui:{}, da:{}, tt:{}, san:false, chay:false, lai:false, hen:0, hong:0 };
+const TUBOT = { gui:{}, da:{}, tt:{}, san:false, chay:false, lai:false, hen:0, hong:0, the:null };
 const ngayVN = iso => { const d = new Date(iso||0); return isNaN(d) ? '' : new Date(d.getTime()+7*36e5).toISOString().slice(0,10).split('-').reverse().join('/'); };
 function tuBotCo(k){
   const nay = gioVN().ngay;
@@ -2653,13 +2648,14 @@ function tuBotCo(k){
   return botPhan(k).length>0;
 }
 const tuBotSig = k => { try{ const h = botPhan(k).map(genHtml).join('|'); return h.length+':'+hash(h); }catch(e){ return ''; } };
-function tuBotChu(k){
-  const t = TUBOT.tt[k], g = TUBOT.gui[k];
-  if(t==='dang') return 'Đang đưa hình lên bot…';
-  if(t) return `<span class="bad">Bot chưa có hình mới: ${esc(t)}</span> <button type="button" data-botlai="1">Thử lại</button>`;
-  return g && g.ngay===gioVN().ngay ? '✓ Bot có hình lúc '+esc(g.hm) : '';
+/* Hiện trong ô tải ảnh: bước 6 của thanh tiến trình (TUBOT.the = ô vừa đọc xong ảnh); lỗi thì thành 1 dòng có nút Thử lại */
+const TUBOT_O = {rt:'rt', cn:'rt', st:'st', ds:'st', ct:'nv'};
+const tuBotDang = kind => TUBOT.the===kind && !!(DASH.admin && TUBOT.san && db && mcpNS);
+function tuBotLoi(kind){
+  const k = TUBOT_KEY.find(x=>TUBOT_O[x]===kind && TUBOT.tt[x] && TUBOT.tt[x]!=='dang');
+  return k ? `<span class="botst bad">Bot chưa có hình mới: ${esc(TUBOT.tt[k])} <button type="button" data-botlai="1">Thử lại</button></span>` : '';
 }
-function tuBotVe(){ document.querySelectorAll('[data-botst]').forEach(x=>{ x.innerHTML = tuBotChu(x.dataset.botst); }); }
+function tuBotVe(){ vePhien(); }
 function tuBotHen(ms){ if(!DASH.admin) return; clearTimeout(TUBOT.hen); TUBOT.hen = setTimeout(tuBotChay, ms||2500); }
 async function tuBotChay(){
   if(!DASH.admin || !TUBOT.san || !db) return;
@@ -2678,7 +2674,7 @@ async function tuBotChay(){
       }catch(e){ hong = true; TUBOT.tt[k] = loiDrive(e); console.warn('tuBot '+k, e); }
       tuBotVe();
     }
-  }finally{ TUBOT.chay = false; }
+  }finally{ TUBOT.chay = false; if(!TUBOT.lai) TUBOT.the = null; tuBotVe(); }
   if(xong && !hong){ TUBOT.hong = 0; uxBao('Bot LINE đã có hình mới'); }
   if(hong && TUBOT.hong<3){ TUBOT.hong++; tuBotHen(20000*TUBOT.hong); } else if(TUBOT.lai) tuBotHen();
 }
@@ -3318,6 +3314,7 @@ async function batDauPhanTich(kind, fs){
   try{ await chayPhien(S, files); }
   catch(e){ addLoi(S,'—','Hệ thống','Lỗi không mong đợi: '+(e.message||e)); }
   if(S.trangThai!=='hoan_thanh'){ S.trangThai = S.bang.length ? 'hoan_thanh' : 'loi'; if(S.trangThai==='hoan_thanh') S.buoc = 7; if(!S.xong) S.xong = new Date().toISOString(); await luuPhien(S); }
+  if(S.trangThai==='hoan_thanh'){ TUBOT.the = kind; tuBotHen(); }   // còn bước 6: đưa hình lên bot
   PIPE.busy[kind] = false; vePhien();
   try{ if(khoaMH) await khoaMH.release(); }catch(e){}
   uxBao(S.trangThai==='hoan_thanh' && !(S.loi||[]).length ? `Đã cập nhật ${KIND_TEN[kind]}` : S.trangThai==='hoan_thanh' ? `Đã cập nhật ${KIND_TEN[kind]} · ${S.loi.length} lỗi` : `Không đọc được ảnh ${KIND_TEN[kind]}`, S.trangThai!=='hoan_thanh' || (S.loi||[]).length>0);
@@ -3388,7 +3385,7 @@ async function uxNho(file){
     return cv.toDataURL('image/jpeg', .7);
   }catch(e){ return ''; }
 }   // kind → chỉ số viên đang mở chi tiết
-const UXB = ['Tải ảnh','Phân tích','Trích xuất','Kiểm tra','Tổng hợp'];
+const UXB = ['Tải ảnh','Phân tích','Trích xuất','Kiểm tra','Tổng hợp','Đưa lên bot'];
 function uxSteps(c){
   const w = c.querySelector('[data-k="steps"]'); if(!w || w.firstChild) return w;
   w.innerHTML = `<div><div class="ux-sl" role="list"><span class="ux-tr" aria-hidden="true"><i></i></span>${UXB.map(t=>`<span class="ux-s" role="listitem" data-s="wait" aria-label="${esc(t)}"><span class="ux-sd"></span><span class="ux-sp"></span><span class="ux-sk">${UXCK.replace('<svg','<svg aria-hidden="true"')}</span></span>`).join('')}<b class="ux-sn"></b></div></div>`;
@@ -3413,18 +3410,20 @@ function vePhien(){
     const R = duCuaKind(kind), k = R.out, nOk = k.filter(x=>x.tt==='ok').length, thieu = k.filter(x=>x.tt==='bad').length;
     const dangChay = busy || (S && S.trangThai==='dang_xu_ly' && S===PIPE.S[kind]);
     const gianDoan = S && !busy && S.trangThai==='dang_xu_ly' && S!==PIPE.S[kind];
+    const bot = !dangChay && tuBotDang(kind);
     c.classList.toggle('is-busy', dangChay);
+    c.classList.toggle('is-bot', bot);
     c.classList.toggle('is-full', !dangChay && !!k.length && nOk===k.length);
     c.classList.toggle('is-bad', !dangChay && !!S && (S.trangThai==='loi' || gianDoan));
     const pick = c.querySelector('[data-pick]'); if(pick) pick.disabled = busy;
     const go = c.querySelector('[data-k="go"]'); if(go) go.textContent = busy ? 'Đang đọc…' : (S ? 'Tải thêm' : 'Tải ảnh');
     /* vòng: đang chạy = % tiến trình; xong = phần đủ dữ liệu */
     let frac = k.length ? nOk/k.length : 0;
-    if(dangChay && S) frac = (Math.min(S.buoc,5)-1 + (S.tien && S.tien.m ? S.tien.n/S.tien.m : 0)) / 5;
+    if(dangChay && S) frac = (Math.min(S.buoc,5)-1 + (S.tien && S.tien.m ? S.tien.n/S.tien.m : 0)) / 6;
     const pg = c.querySelector('.ux-ring .pg'); if(pg) pg.style.setProperty('--o', (132*(1-Math.min(1,frac))).toFixed(1));
     const Drt = kind==='rt' && S ? (STATE.bcn||{})[S.buoi] : null;
     c.querySelector('[data-k="last"]').textContent = !S ? 'Chưa tải ảnh nào'
-      : dangChay ? `Đang đọc ${(S.anh||[]).length||(PIPE.th[kind]||[]).length||''} ảnh · bước ${Math.min(S.buoc,5)}/5`
+      : dangChay ? `Đang đọc ${(S.anh||[]).length||(PIPE.th[kind]||[]).length||''} ảnh · bước ${Math.min(S.buoc,5)}/6`
       : (Drt && Drt.gio) ? `Cập nhật ${Drt.gio} · ${Drt.ngay||''}` : 'Gần nhất ' + gioNgan(S.tao);
     const h = uxHint(kind, R, dangChay), hi = c.querySelector('[data-k="gio"]');
     if(hi){ hi.textContent = h.t; hi.classList.toggle('bad', h.bad); }
@@ -3444,13 +3443,13 @@ function vePhien(){
     /* các bước: 1 dòng ngang 5 chấm */
     const w = uxSteps(c);
     if(w && S){
-      const b = dangChay ? Math.min(S.buoc, 5) : 6;
+      const b = dangChay ? Math.min(S.buoc, 5) : bot ? 6 : 7;
       w.querySelectorAll('.ux-s').forEach((li,i)=>{
-        const st = i < b-1 ? 'done' : i===b-1 && dangChay ? 'run' : 'wait';
+        const st = i < b-1 ? 'done' : i===b-1 ? 'run' : 'wait';
         if(li.dataset.s!==st) li.dataset.s = st;
       });
-      const tr = w.querySelector('.ux-tr i'); if(tr) tr.style.setProperty('--p', (Math.max(0,Math.min(4,b-1))/4).toFixed(3));
-      const sn = w.querySelector('.ux-sn'), tx = dangChay ? `${UXB[b-1]}${S.tien&&S.tien.m>1?` ${S.tien.n}/${S.tien.m}`:''}` : '';
+      const tr = w.querySelector('.ux-tr i'); if(tr) tr.style.setProperty('--p', (Math.max(0,Math.min(5,b-1))/5).toFixed(3));
+      const sn = w.querySelector('.ux-sn'), tx = dangChay ? `${UXB[b-1]}${S.tien&&S.tien.m>1?` ${S.tien.n}/${S.tien.m}`:''}` : bot ? UXB[5] : '';
       if(sn && sn.textContent!==tx) sn.textContent = tx;
     }
     /* ảnh thu nhỏ: hiện khi đang đọc, hoặc lần gần nhất có ảnh lỗi */
@@ -3477,8 +3476,9 @@ function vePhien(){
     }
     /* dòng kết quả */
     const prog = c.querySelector('[data-k="prog"]');
-    prog.innerHTML = (!dangChay && PIPE.rd[kind]) ? `<span class="pg-t"><span class="ux-sp ux-spi"></span>Đang dựng ảnh báo cáo…</span>` : gianDoan ? `<span class="pg-t bad">Lần tải ${esc(gioNgan(S.tao))} bị gián đoạn ở bước "${esc(BUOC[(S.buoc||1)-1])}", dữ liệu chưa ghi.</span>`
+    prog.innerHTML = (!dangChay && !bot && PIPE.rd[kind]) ? `<span class="pg-t"><span class="ux-sp ux-spi"></span>Đang dựng ảnh báo cáo…</span>` : gianDoan ? `<span class="pg-t bad">Lần tải ${esc(gioNgan(S.tao))} bị gián đoạn ở bước "${esc(BUOC[(S.buoc||1)-1])}", dữ liệu chưa ghi.</span>`
       : (S && !dangChay && S.trangThai!=='hoan_thanh') ? `<span class="pg-t bad">Không đọc được số liệu</span>` : '';
+    if(!dangChay && !bot) prog.innerHTML += tuBotLoi(kind);
     /* thanh lỗi gọn */
     const loi = (S && !dangChay && S.loi) || [];
     const anhLoi = new Set(loi.map(l=>l.anh)).size;
