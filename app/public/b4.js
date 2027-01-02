@@ -382,7 +382,7 @@
         if (F.fix && !due) return toast('Chọn hạn khắc phục', 'err');
         try {
           const r = await J('/api/gn', { name: F.name, loi: F.loi, muc: F.muc, note: s.body.querySelector('#gnNote').value, due: due ? due.replace('T', ' ') : '', img: !!(s.body.querySelector('#gnImg') || {}).checked });
-          toast(r.up ? 'Lần 2 trong tháng: đã tính vi phạm' : 'Đã ghi nhận và báo ' + short(F.name)); F.name = ''; F.loi = ''; F.fix = false; reload();
+          toast(r.up ? 'Lần 2 trong tháng: đã tính vi phạm' : r.bb ? 'Đã ghi nhận · ' + r.bb.ten + ' (bậc ' + r.bb.bac + '/4)' : 'Đã ghi nhận và báo ' + short(F.name)); F.name = ''; F.loi = ''; F.fix = false; reload();
         } catch (er) { toast(er.message, 'err'); }
         return;
       }

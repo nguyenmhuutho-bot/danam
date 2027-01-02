@@ -1,6 +1,7 @@
 // Bản 4 (20/12, kế hoạch app/KE_HOACH_4.md): nhắc 3 bậc, tự ghi vi phạm, chuyên cần, ghi nhận NV, việc định kỳ,
 // kiểm quỹ theo ca, cảnh báo script CVQL im, báo cáo QL (07:30, cuối ngày, tuần, tháng — chỉ gửi khi người nhận trong ca).
 import { Ctx, nowInfo_, toMin_, addDays_, isoDow_, TASK_KEYS, mienViec_, str } from './gas/core.js';
+import { lapBb, huyBb, canNop } from './bienban.js';
 import { getConfig_, readPosts_, daysRecs_, computeAlerts_, vpRows_, chuaMo_, treViec_, chotBai_, CHOT_BAI, visiblePosts_ } from './gas/staff.js';
 import { rosterRange, rosterDay } from './roster.js';
 import { maMap, ptd, monTD } from './dash.js';
@@ -533,6 +534,7 @@ export function b4Routes(H) {
         if (out.nm && !out.nm.ql && !out.nm.pg) { const r = out.rs.find(x => x.today && x.w); if (r) out.nm.khu = 'Vùng roadshow ' + r.w; }   // ngày có lịch chạy thì tìm nhà ở vùng chạy
         out.gn = (await all(env, "SELECT * FROM gn WHERE name=? AND (st='' OR st='qua') AND due!='' ORDER BY id DESC LIMIT 10", n));
         out.mai = await maiOf(env, n, addDays_(t.date, 1)).catch(() => null);
+        out.bb = await canNop(env, n).catch(e => (console.warn('bb', e && e.message), null));
         if (s.level < 2) {   // 4.51: danh sách việc theo giờ hạn (public/viec.js)
           out.tr = await trCua(env, n, t.date).catch(e => (console.warn('trCua', e && e.message), null));
           if ((await kvGet(env, 'pg_cfg') || {})[n]) out.pgd = await PGS.overview(env).then(o => o.mo || o.co.indexOf(n) < 0 ? null : { don: o.chua.indexOf(n) < 0 }).catch(() => null);
@@ -600,8 +602,10 @@ export function b4Routes(H) {
       const vid = await addVp(G, { staff: name, type: muc === 'vp' ? 'loi' : 'nhac', label: muc === 'vp' ? 'Vi phạm' : 'Nhắc nhở', content: loi + (note ? ': ' + note : '') + (up ? ' (nhắc lần 2 trong tháng)' : ''), by, byId: 'gn' });
       const due = b.due && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(b.due) ? b.due : '';
       await env.DB.prepare('INSERT INTO gn(vid,name,loi,muc,note,due,need_img,st,by_,at) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(vid, name, loi, muc, note, due, b.img ? 1 : 0, '', by, now()).run();
-      await notify(env, { kind: 'gn', title: (muc === 'vp' ? 'Vi phạm: ' : 'Nhắc nhở: ') + loi, body: (note ? note + '\n' : '') + (up ? 'Lần 2 trong tháng nên tính vi phạm. ' : '') + (due ? 'Khắc phục trước ' + due.slice(11) + ' ' + due.slice(8, 10) + '/' + due.slice(5, 7) + '.' : ''), url: '/#gn', admin: false, staff: [name], force: true });
-      return { ok: true, muc, up };
+      if (muc !== 'vp' || up || due) await notify(env, { kind: 'gn', title: (muc === 'vp' ? 'Vi phạm: ' : 'Nhắc nhở: ') + loi, body: (note ? note + '\n' : '') + (up ? 'Lần 2 trong tháng nên tính vi phạm. ' : '') + (due ? 'Khắc phục trước ' + due.slice(11) + ' ' + due.slice(8, 10) + '/' + due.slice(5, 7) + '.' : ''), url: '/#gn', admin: false, staff: [name], force: true });
+      // vi phạm do người ghi → biên bản 4 bậc (tin biên bản đã có nội dung lỗi nên chỉ gửi 1 tin); nhắc lần 2 app tự nâng lên thì không
+      const bb = muc === 'vp' && !up ? await lapBb(env, notify, { staff: name, nd: loi + (note ? ': ' + note : ''), vp: vid, by }) : null;
+      return { ok: true, muc, up, bb };
     },
     'POST /api/gn/fix': async (env, req) => {
       const s = await session(env, req), b = await body(req), g = await env.DB.prepare('SELECT * FROM gn WHERE id=?').bind(b.id | 0).first();
@@ -618,6 +622,7 @@ export function b4Routes(H) {
       const G = new Ctx(env);
       const row = (await G.rows('ViPham')).find(x => Number(x.c[0]) === g.vid);
       if (row) { row.c[11] = 'Huỷ ' + nowInfo_().date; await G.update(row.id, row.c); }
+      await huyBb(env, g.vid, 'gỡ ghi nhận');
       await env.DB.prepare('DELETE FROM gn WHERE id=?').bind(g.id).run();
       return { ok: true };
     },

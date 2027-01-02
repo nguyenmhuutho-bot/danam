@@ -112,7 +112,7 @@ export function hieuViec(t, E) {
 export async function cronPhat(env, t, mk, bao) {
   const st = t.date + ' ' + t.hm, MOI = 3, han = d => d.slice(11) + ' ' + dm(d.slice(0, 10)); if (t.min < 420 || t.min > 1410) return;
   const G = await all(env, 'SELECT * FROM line_gt WHERE phat=1 AND due<? LIMIT 1', st), lay = () => all(env, 'SELECT * FROM line_viec WHERE phat=1 AND due<? LIMIT ' + MOI, st); let W = await lay(); if (W.length) { await VP.syncApp(env); W = await lay(); }   // bạn nào bấm Hoàn tất trong app rồi thì thôi
-  const ghi = async (X, ten, nd) => { const loai = X.types.find(y => y.id === 'loi') || X.types[0]; if (!loai || !ten.length) return []; X.tagged = ten; X.gom = []; X.vua = null; await VP.record(X, loai, nd); await X.tamDel('anh:' + X.uid); return (X.vua && X.vua.vp) || []; };
+  const ghi = async (X, ten, nd) => { const loai = X.types.find(y => y.id === 'loi') || X.types[0]; if (!loai || !ten.length) return []; X.tagged = ten; X.gom = []; X.vua = null; X.may = 1; await VP.record(X, loai, nd); await X.tamDel('anh:' + X.uid); return (X.vua && X.vua.vp) || []; };
   // mỗi lượt cron ghi tối đa 3 bạn (1 yêu cầu giải trình, hoặc các việc giao), còn lại lượt sau, để không vượt 50 truy vấn D1. Đánh dấu trước khi ghi để không bao giờ ghi 2 lần
   for (const g of G) {
     const N = g.st ? [] : (await all(env, 'SELECT staff FROM line_gtn WHERE gt=? AND st=0', g.id)).map(x => x.staff); if (!N.length) { await env.DB.prepare('UPDATE line_gt SET phat=2 WHERE id=?').bind(g.id).run(); continue; }

@@ -51,7 +51,11 @@ export function parseStaff(args, tagged, staff) {
 }
 /** Nhiều người: "Vinh, Nhi dán keo" hoặc tag nhiều người → {staff:[…], content} */
 export function parseMany(args, tagged, staff) {
-  if (tagged && tagged.length) return { staff: [...new Set(tagged)], content: String(args || '').trim().replace(/^[,\s]+/, '') };
+  if (tagged && tagged.length) {   // tên đã tag đứng đầu câu thì bỏ, khỏi lặp trong nội dung
+    let c = String(args || '').normalize('NFC').trim().replace(/^[,\s]+/, ''); const T = [...new Set(tagged)];
+    for (let i = 0; i < T.length; i++) { const n = T.find(x => c.startsWith(x) && /^[,\s:]+\S/.test(c.slice(x.length))); if (!n) break; c = c.slice(n.length).replace(/^[,\s:]+/, ''); }
+    return { staff: T, content: c };
+  }
   const out = []; let rest = String(args || '').trim(), err = '';
   for (let i = 0; i < 20; i++) {
     const p = parseStaff(rest, null, staff);

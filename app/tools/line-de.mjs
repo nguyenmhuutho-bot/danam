@@ -22,7 +22,9 @@ export const DE = [
   // giao, nhắc
   ['Vũ lau tủ mát trước 6h tối nay nha', viec(['Vũ'], 'lau tủ mát')], ['giao Linh dán lại tem giá máy lọc nước, xong trước 22h', viec(['Linh'], 'tem giá')], ['kêu Danh dọn kho phía sau, xong chụp hình gửi anh', viec(['Danh'], 'dọn kho')], ['nhắc mấy đứa nộp tiền đi', { k: 'nhac', cd: 'quy' }],
   ['nhắc công nợ', { k: 'nhac', cd: 'congno' }], ['ai chưa share thì nhắc giúp anh', { k: 'nhac', cd: 'baocao' }], ['nhắc Nhi mang thẻ tên', viec(['Nhi'], 'thẻ tên')], ['nhắc kiểm kê giúp anh', { k: 'nhac', cd: 'kiemke' }],
-  // ghi lỗi
+  // ghi lỗi, biên bản 4 bậc: quản lý nói kiểu nào cũng ra ghi lỗi; hỏi thì không ghi
+  ...[['Vũ vi phạm đồng phục', 'Vũ đồng phục'], ['Vũ vi phạm không dọn quầy cuối ca, em ghi nhận nhé', 'Vũ không dọn quầy cuối ca'], ['hôm nay Vũ vi phạm nghe điện thoại trong ca. Em ghi nhận và yêu cầu viết biên bản', 'Vũ nghe điện thoại trong ca'], ['yêu cầu Vũ viết biên bản vì bỏ quầy', 'Vũ bỏ quầy'], ['lập biên bản Vũ, Linh nghe điện thoại', 'Vũ, Linh nghe điện thoại'], ['ghi biên bản Vũ bỏ quầy', 'Vũ bỏ quầy'], ['ghi nhận: Vũ bỏ quầy đi chơi', 'Vũ bỏ quầy đi chơi']].map(([q, a]) => [q, o => o.k === 'lenh' && o.key === 'loi' && o.args === a]),
+  ['Vũ vi phạm mấy lần rồi', { k: 'bc', bo: 'vp' }], ['Vũ vi phạm tháng này', { k: 'bc', bo: 'vp' }], ['ai chưa nộp biên bản', xem('viec')], ['Vũ nộp biên bản rồi', { k: 'lenh', key: 'xong' }], ['xoá lỗi vi phạm Vũ', { k: 'lenh', key: 'xoaloi' }],
   ['Vũ lỗi đi trễ', { k: 'lenh', key: 'loi' }], ['ghi lỗi Linh không mặc đồng phục', { k: 'lenh', key: 'loi' }], ['sáng nay Danh đi trễ 20 phút, ghi lại giúp anh', o => o.k === 'lenh' && (o.key === 'loi' || o.key === 'nhac' || o.key === 'tre')], ['Vinh bỏ quầy đi ra ngoài, ghi lỗi nhé', { k: 'lenh', key: 'loi' }],
   ['tháng này Vũ trễ mấy lần rồi', { k: 'dem', ten: ['Vũ'] }], ['ai bị ghi lỗi tuần này', xem('vipham')], ['Hạnh có vi phạm gì không', { k: 'bc', bo: 'vp' }],
   // giải trình

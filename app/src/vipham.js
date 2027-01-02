@@ -1,6 +1,7 @@
 // ⚠️ Vi phạm của tôi (20/12): NV xem vi phạm của mình theo tháng (bảng rows sheet ViPham), khiếu nại với QL; ADMIN duyệt.
 import { Ctx, nowInfo_ } from './gas/core.js';
 import { vpRows_ } from './gas/staff.js';
+import { bbRoutes, huyBb } from './bienban.js';
 
 const now = () => Date.now();
 const clip = (s, n) => String(s == null ? '' : s).trim().slice(0, n);
@@ -16,7 +17,9 @@ export function vpRoutes(H) {
   async function kns(env, where, args) {
     return (await env.DB.prepare('SELECT * FROM vp_kn WHERE ' + where + ' ORDER BY id DESC LIMIT 300').bind(...args).all()).results || [];
   }
+  const { _ds: bbDs, ...bb } = bbRoutes(H);
   return {
+    ...bb,
     /** NV: vi phạm của tôi trong tháng (m=yyyy-MM). ADMIN: mọi người + khiếu nại chờ duyệt */
     'GET /api/vp': async (env, req, url) => {
       const s = await session(env, req), G = G0(env);
@@ -29,7 +32,7 @@ export function vpRoutes(H) {
       const pending = admin ? kn.filter(k => k.st === 'cho') : [];
       // gắn nội dung vi phạm cho khiếu nại chờ (có thể ở tháng khác)
       if (pending.length) { const vs = await vpRows_(G), by = {}; vs.forEach(v => { by[v.id] = v; }); pending.forEach(k => { const v = by[k.vid]; k.v = v ? { date: v.date, label: v.label, content: v.content, staff: v.staff } : null; }); }
-      return { m, admin, me, types: await types(G), rows, pending };
+      return { m, admin, me, types: await types(G), rows, pending, bb: await bbDs(env, admin ? '' : me) };
     },
     /** NV khiếu nại 1 vi phạm của mình */
     'POST /api/vp/kn': async (env, req) => {
@@ -61,6 +64,7 @@ export function vpRoutes(H) {
       if (ok) {
         const r = await env.DB.prepare('SELECT c FROM rows WHERE id=?').bind(k.row_id).first();
         if (r) { const c = JSON.parse(r.c); c[11] = 'Huỷ do khiếu nại ' + nowInfo_().date + (reply ? ': ' + reply : ''); await G.update(k.row_id, c); }
+        await huyBb(env, k.vid, 'khiếu nại');
       }
       await env.DB.prepare('UPDATE vp_kn SET st=?, reply=?, reply_at=? WHERE id=?').bind(ok ? 'ok' : 'no', reply || null, now(), k.id).run();
       await notify(env, { kind: 'vp', title: ok ? '✅ Khiếu nại được chấp nhận' : '❌ Khiếu nại chưa được chấp nhận', body: 'Vi phạm #' + k.vid + (ok ? ' đã được huỷ.' : '.') + (reply ? '\nQuản lý: ' + reply : ''), staff: [k.name], admin: false, force: true, url: '/#vp' });

@@ -74,9 +74,9 @@
       '<button class="a3-btn" style="margin-top:12px" data-ln="token">Lưu mã</button>' + (D.hook && D.hook.app && D.gas ? '<button class="a3-btn sec" style="margin-top:8px" data-ln="gas">Trả bot về GAS</button>' : '')) +
     card('Ngày chạy thật', '<p class="a3-mu">Từ ngày này app trả lời mọi nhóm và bắt đầu tính dữ liệu.</p><input class="a3-in" type="date" id="ln5tu" value="' + esc(D.cfg.tu) + '" style="margin-top:10px">') +
     card('Bot làm được việc nào', '<p class="a3-mu">Tag bot rồi nói bình thường. Tắt việc nào thì bot không nhận việc đó.</p>' + Object.keys(D.nhom).map(k => { const m = /^(.*?)\s*\((.*)\)$/.exec(D.nhom[k]); return sw('nhom.' + k, D.cfg.nhom[k], m ? m[1] : D.nhom[k], m ? m[2] : ''); }).join('')) +
-    card('Biên bản và nhắc việc', '<label class="a3-lb" for="ln5bb">Hạn nộp biên bản</label><input class="a3-in" type="time" id="ln5bb" value="' + esc(D.cfg.bbGio) + '"><p class="a3-lb">Loại lỗi phải nộp biên bản</p><div class="a3-chips">' + D.types.map(t => '<button type="button" class="a3-chip' + (bbOn(t) ? ' on' : '') + '" data-ln="bb" data-k="' + esc(t.id) + '">' + esc(t.label) + '</button>').join('') + '</div>' +
+    card('Biên bản và nhắc việc', '<p class="a3-mu">Ghi lỗi là tự lập biên bản theo 4 bậc, hạn 22:00 hôm sau.</p><p class="a3-lb">Loại lỗi phải nộp biên bản</p><div class="a3-chips">' + D.types.map(t => '<button type="button" class="a3-chip' + (bbOn(t) ? ' on' : '') + '" data-ln="bb" data-k="' + esc(t.id) + '">' + esc(t.label) + '</button>').join('') + '</div>' +
       sw('nhacLine', D.cfg.nhacLine, 'Nhắc qua LINE riêng', 'Chỉ khi người đó chưa bật thông báo app. Tốn 1 tin mỗi lần nhắc.') + sw('liff', D.cfg.liff, 'Nút Đã nắm mở trang nhỏ', 'Bấm là hiện vòng tiến độ rồi tự đóng, không hiện tin trong nhóm.'));
-  const bbOn = t => D.cfg.bb ? D.cfg.bb.indexOf(t.id) >= 0 : /xlkl/i.test(t.label);
+  const bbOn = t => D.cfg.bb ? D.cfg.bb.indexOf(t.id) >= 0 : t.id !== 'nhac' && !/nhắc nhở/i.test(t.label);
 
   async function load(day) { D = await J('/api/line'); if (!SEG) SEG = D.token ? 'nk' : 'cf'; draw(); await Promise.all([nkLoad(day), SEG === 'hoc' ? hocLoad() : 0]); }
   async function nkLoad(day) { NK = await J('/api/line/nk' + (day ? '?d=' + day : '')); DAY = NK.d; if (SEG === 'nk') draw(); }
@@ -109,7 +109,7 @@
   }
   function open(muc) {
     D = NK = HO = null; SEG = muc === 'hoc' ? 'hoc' : ''; S = sheet('Bot LINE', '<div class="sk" style="height:150px"></div>');
-    S.body.addEventListener('change', async e => { const t = e.target; try { if (t.id === 'ln5tu' && t.value) await save({ tu: t.value }); else if (t.id === 'ln5bb' && t.value) await save({ bbGio: t.value }); else return; toast('Đã lưu'); } catch (er) { toast(er.message, 'err'); } });
+    S.body.addEventListener('change', async e => { const t = e.target; try { if (t.id === 'ln5tu' && t.value) await save({ tu: t.value }); else return; toast('Đã lưu'); } catch (er) { toast(er.message, 'err'); } });
     S.body.addEventListener('click', async e => {
       const b = e.target.closest('[data-ln]'); if (!b || b.disabled) return; const k = b.dataset.k;
       try {

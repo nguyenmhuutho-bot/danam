@@ -37,6 +37,7 @@ Các dòng ghi theo số bản và ngày. **Hai dòng trái nhau thì bản mớ
 | Sửa phần | Chạy thử, phải "Đạt cả" |
 |---|---|
 | Bot LINE | `node app/tools/thu-line.mjs` |
+| Biên bản vi phạm 4 bậc | `thu-bienban.mjs` |
 | Bot tin nhắn khách | `node app/tools/thu-bot.mjs`, tăng `BOT_VER` |
 | Script CVQL | `node app/tools/thu-cvql.cjs <tệp script>` |
 | Phép | `thu-phep.mjs`, `thu-mwgphep.cjs` |

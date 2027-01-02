@@ -6,6 +6,7 @@
 // Mã LINE, secret, link GAS chỉ nằm trong kv line_sec, không trả xuống trình duyệt.
 import { Ctx, nowInfo_, toMin_, UserErr } from './gas/core.js';
 import { vpRows_ } from './gas/staff.js';
+import { quaHan, huyBb } from './bienban.js';
 
 import { norm, splitKeys, parseStaff, textMsg, lineApi, sendMsgs, locTag, dueTxt, short, chuCua, setFB } from './line/core.js';
 import * as VP from './line/vp.js';
@@ -31,7 +32,7 @@ export const NHOM = {
   hoi: 'Xem số, nhắc việc, giải trình (nói tự nhiên với bot)', vp: 'Ghi lỗi, sổ vi phạm', giao: 'Giao việc, biên bản', tb: 'Thông báo có nút Đã nắm', tt: 'Đếm tương tác trong nhóm', so: 'Doanh số, thi đua', lich: 'Lịch làm việc', cv: 'CVQL (tiền giữ, đơn, máy cũ)', fb: 'Bài cần share',
   viec: 'Tính việc hằng ngày vào hồ sơ (Bật khi nhân viên đã nộp share, vệ sinh, TikTok trên app)'
 };
-const CFG_DEF = { tu: '2027-01-01', nhom: { vp: 1, tt: 1, tb: 1, so: 1, lich: 1, giao: 1, hoi: 1, cv: 1, viec: 0, fb: 1 }, bbGio: '22:00', nhacLine: 1, liff: 1 };
+const CFG_DEF = { tu: '2027-01-01', nhom: { vp: 1, tt: 1, tb: 1, so: 1, lich: 1, giao: 1, hoi: 1, cv: 1, viec: 0, fb: 1 }, nhacLine: 1, liff: 1 };
 const TTL = 60000, UID = /^U[0-9a-f]{32}$/;
 const now = () => Date.now();
 const all = async (env, sql, ...a) => (await env.DB.prepare(sql).bind(...a).all()).results || [];
@@ -250,6 +251,7 @@ export function lineRoutes(H) {
   /** 1 mục hoặc 1 việc của câu nhiều việc, chạy ở lượt gọi riêng, trả tin về cho lượt chính gửi. b = {loai, o, chat, uid, kotag, origin} */
   async function trong(env, b) {
     if (b.loai === 'cron') { await tuDong(env); return { ok: 1 }; }
+    if (b.loai === 'bb') { const v = await env.DB.prepare("SELECT * FROM line_viec WHERE id=? AND kind='bb' AND done=0").bind(+b.id || 0).first(); if (v) await quaHan(env, notify, v); return { ok: 1 }; }
     if (b.loai === 'bao') { for (const x of b.o || []) await notify(env, x).catch(e => console.warn('line bao', e && e.message)); return { ok: 1 }; }
     const sec = await secOf(env), cfg = await cfgOf(env), B = await book(env), me = B.users[b.uid], G0 = B.chats[b.chat]; if (!me || !me.perm) fail(403, 'Chưa đủ quyền.');
     const X = await mkCtx(env, { k: '', ev: {}, cfg, token: sec.token, chat: b.chat, uid: b.uid, me, book: B, test: nowInfo_().date < cfg.tu && (b.chat === b.uid || !!(G0 && G0.test)), origin: b.origin || '', tagged: [], tagUids: [] }), nv = e => e && (e.status || e instanceof UserErr); X.noiQL = true; X.kotag = !!b.kotag;
@@ -363,9 +365,10 @@ export function lineRoutes(H) {
       for (const v of L) {
         const due = ms(v.due), left = (due - now()) / 6e4, lead = (due - v.at) / 6e4, bb = v.kind === 'bb';
         if (left <= 0) {
+          if (bb) { await goiBb(env, sec, v); continue; }
           await env.DB.prepare('UPDATE line_viec SET nh=2 WHERE id=?').bind(v.id).run();
-          await nhac(env, sec, cfg, v, (bb ? 'Chưa nộp biên bản' : 'Việc quá hạn') + ' (hạn ' + dueTxt(v.due, t.date) + ')');
-          await notify(env, { kind: 'bot', title: v.staff + (bb ? ' chưa nộp biên bản' : ' chưa xong việc được giao'), body: v.text + '\nHạn ' + dueTxt(v.due, t.date) + ' · giao bởi ' + v.by, url: '/#line', admin: true, staff: false });
+          await nhac(env, sec, cfg, v, 'Việc quá hạn (hạn ' + dueTxt(v.due, t.date) + ')');
+          await notify(env, { kind: 'bot', title: v.staff + ' chưa xong việc được giao', body: v.text + '\nHạn ' + dueTxt(v.due, t.date) + ' · giao bởi ' + v.by, url: '/#line', admin: true, staff: false });
         } else if (!v.nh && left <= (lead >= 240 ? 120 : 30) && lead >= 60) { await env.DB.prepare('UPDATE line_viec SET nh=1 WHERE id=?').bind(v.id).run(); await nhac(env, sec, cfg, v, (bb ? 'Nhớ nộp biên bản' : 'Việc sắp tới hạn') + ' trước ' + dueTxt(v.due, t.date)); }
       }
     }
@@ -385,9 +388,11 @@ export function lineRoutes(H) {
       await notify(env, { kind: 'tt', title: im.length ? im.length + ' người đi làm mà im lặng' : 'Cả ca đều có tương tác', body: (im.length ? im.map(p => p.name).join(', ') + '\n' : '') + (top.length ? 'Nhiều nhất: ' + top.map(p => p.name + ' ' + p.total).join(' · ') + '\n' : '') + tot + ' tin · ' + (c.name || 'Nhóm'), url: '/#line', admin: true, staff: false });
     }
   }
+  /** Biên bản quá hạn: mỗi cái 1 lượt gọi riêng cho khỏi vượt 50 truy vấn D1 */
+  const goiBb = (env, sec, v) => (env.TU && sec.k ? env.TU.fetch(new Request('https://trong/api/line/trong', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Trong': sec.k }, body: JSON.stringify({ loai: 'bb', id: v.id }) })).then(r => r.text()) : quaHan(env, notify, v)).catch(e => console.error('bb qua han', e && e.stack || e));
   /** Nhắc 1 người: đẩy qua app; máy người đó chưa bật thông báo thì nhắn riêng LINE (tốn 1 tin hạn mức) */
   async function nhac(env, sec, cfg, v, title) {
-    const r = await notify(env, { kind: 'bot', title, body: v.text, url: '/#tb', staff: [v.staff], admin: false, force: true, feed: false });
+    const r = await notify(env, { kind: 'bot', title, body: v.text, url: v.kind === 'bb' ? '/#vp' : '/#tb', staff: [v.staff], admin: false, force: true, feed: false });
     if (r.sent || !cfg.nhacLine) return;
     const u = await env.DB.prepare('SELECT uid FROM line_user WHERE staff=?').bind(v.staff).first();
     if (u) await sendMsgs(sec.token, 'push', { to: u.uid }, [{ type: 'text', text: '⏰ ' + title + '\n' + v.text + (v.kind === 'bb' ? '\nGửi ảnh biên bản vào đây rồi ghi "nộp biên bản".' : '\nXong thì ghi "xong" vào đây, có ảnh thì gửi kèm.') }]);
@@ -447,7 +452,7 @@ export function lineRoutes(H) {
     },
     'POST /api/line/cfg': async (env, req, url) => {
       await session(env, req, 2); const b = await body(req), c = (await kvGet(env, 'line_cfg')) || {};
-      if (/^\d{4}-\d{2}-\d{2}$/.test(b.tu || '')) c.tu = b.tu; if (/^\d{1,2}:\d{2}$/.test(b.bbGio || '')) c.bbGio = b.bbGio.padStart(5, '0');
+      if (/^\d{4}-\d{2}-\d{2}$/.test(b.tu || '')) c.tu = b.tu;
       if (b.nhom) { c.nhom = c.nhom || {}; Object.keys(NHOM).forEach(k => { if (k in b.nhom) c.nhom[k] = b.nhom[k] ? 1 : 0; }); }
       if (Array.isArray(b.bb)) c.bb = b.bb.map(String).slice(0, 10); ['nhacLine', 'liff'].forEach(k => { if (k in b) c[k] = b[k] ? 1 : 0; });
       await kvSet(env, 'line_cfg', c); return info(env, url);
@@ -474,7 +479,7 @@ export function lineRoutes(H) {
       const tb = await all(env, "SELECT t.id,t.n,t.hm,t.by,t.text,t.due,t.need,t.byid,c.name chat,(SELECT COUNT(*) FROM line_dn d WHERE d.tb=t.id) dn FROM line_tb t LEFT JOIN line_chat c ON c.id=t.chat WHERE t.day=? AND t.del='' ORDER BY t.id DESC", d);
       return { d, today: t.date, hm: t.hm, viec: await all(env, 'SELECT id,kind,staff,by,text,due,done,donet,files FROM line_viec WHERE done=0 OR (done=1 AND substr(donet,1,10)=?) ORDER BY done, due LIMIT 60', d), bc: await all(env, "SELECT id,hm,label,staff,line,text FROM line_bc WHERE day=? AND del='' ORDER BY id DESC", d), tb: tb.map(x => ({ id: x.id, n: x.n, hm: x.hm, by: x.by, text: x.text, due: x.due, chat: x.chat || '', need: JSON.parse(x.need || '[]').length, dn: x.dn })) };
     },
-    'POST /api/line/viec': async (env, req) => { const s = await session(env, req, 2), b = await body(req), t = nowInfo_(); await env.DB.prepare('UPDATE line_viec SET done=?, donet=? WHERE id=? AND done=0').bind(b.huy ? 2 : 1, t.date + ' ' + t.hm, +b.id || 0).run(); return { ok: true, by: s.name }; },
+    'POST /api/line/viec': async (env, req) => { const s = await session(env, req, 2), b = await body(req), t = nowInfo_(), v = b.huy && await env.DB.prepare("SELECT vp FROM line_viec WHERE id=? AND kind='bb'").bind(+b.id || 0).first(); if (v && v.vp) await huyBb(env, v.vp); else await env.DB.prepare('UPDATE line_viec SET done=?, donet=? WHERE id=? AND done=0').bind(b.huy ? 2 : 1, t.date + ' ' + t.hm, +b.id || 0).run(); return { ok: true, by: s.name }; },
     /** Nút Đã nắm mở bằng LIFF: trang public/liff.html, chạy ở Worker danam58250 (app/nam); người bấm được xác nhận qua id_token của LINE */
     'GET /api/line/liff': async env => { const c = (await new Ctx(env).jsonProp('TB_CFG', {})) || {}; return { id: c.liffId || '' }; },
     'POST /api/line/ack': async (env, req) => {

@@ -1,6 +1,6 @@
 // Bot LINE · ghi nhận vi phạm (#loi, #nhacnho, #tre, #xlkl), ảnh bằng chứng, việc theo dõi (biên bản XLKL, #giao), hồ sơ 1 người (#nv).
 // X = ngữ cảnh 1 tin (line.js › mkCtx): env, G, H, cfg, now, uid, me, chat, tagged, staff, map, token, say(), reply(), tam*
-import { addDays_, toMin_, mienViec_ } from '../gas/core.js';
+import { addDays_, mienViec_ } from '../gas/core.js';
 import { readDayR_, getConfig_ } from '../gas/staff.js';
 import { renderTpl_ } from '../gas/auto.js';
 import { rosterDay } from '../roster.js';
@@ -9,6 +9,7 @@ import { C, dm, nm, norm, short, parseStaff, parseMany, parseDue, dueTxt, period
 import { the } from './the.js';
 import { ttStats } from './tb.js';
 import { loiMoi } from './gt.js';
+import { lapBb, bacToi, huyBb, quaHan, laPg, tenBac, hanTxt, GIO_BB } from '../bienban.js';
 
 const EVID_MIN = 3, EVID_MAX = 5, NOP_MIN = 10;
 const REC_DEF = '{icon} {loai} #{ma} · {tag}\n{noi_dung}\nT{thang}: {thong_ke}';
@@ -29,8 +30,8 @@ export async function record(X, type, args) {
   if (p.content.length > 500) return X.say('⚠️ Nội dung quá dài (tối đa 500 ký tự).');
   if (p.staff.length > 10) return X.say('⚠️ Mỗi lệnh tối đa 10 người.');
   if (await X.once('vp:' + X.uid + ':' + type.id + ':' + p.staff.join() + ':' + norm(p.content), 120)) return X.say('Lỗi này vừa ghi rồi, em không ghi thêm.');
-  const { G, now } = X, ym = now.date.slice(0, 7), by = X.me.staff || X.me.name || 'LINE', nhieu = p.staff.length > 1, need = bbOn(X, type), due = need ? bbDue(X, p.content) : '';
-  const all = (await vpLive(X, ym + '-01')).filter(v => v.date.slice(0, 7) === ym), tpl = ((await G.jsonProp('BOT_TPL', {})) || {}).rec || REC_DEF, ids = [], out = [], bb = {};
+  const { G, now } = X, ym = now.date.slice(0, 7), by = X.me.staff || X.me.name || 'LINE', nhieu = p.staff.length > 1, need = bbOn(X, type), san = /xlkl|kỷ luật/i.test(type.label) ? 2 : 0;
+  const all = (await vpLive(X, ym + '-01')).filter(v => v.date.slice(0, 7) === ym), tpl = ((await G.jsonProp('BOT_TPL', {})) || {}).rec || REC_DEF, ids = [], out = [], bb = {}, BB = [];
   for (const n of p.staff) {
     const r = await G.db.prepare("SELECT MAX(CAST(json_extract(c,'$[0]') AS INTEGER)) m FROM rows WHERE sheet=?").bind(X.VP).first();
     const id = ((r && r.m) || 0) + 1, live = all.filter(v => v.staff === n), cnt = {};
@@ -43,18 +44,25 @@ export async function record(X, type, args) {
     out.push((nhieu ? '#' + id + ' · ' + nm(n) + ' · Tháng ' + thang + ': ' + tk : renderTpl_(tpl, {
       icon: type.icon, loai: type.label, ma: String(id), tag: nm(n), nguoi: n, noi_dung: p.content, nguoi_ghi: by, gio: now.hm, ngay: dm(now.date), thang, thong_ke: tk, phut_anh: String(EVID_MIN)
     })) + lai);
-    if (need) bb[n] = (await viecNew(X, { kind: 'bb', staff: n, text: 'Nộp biên bản ' + type.label + ': ' + p.content, due, vp: id })).id;
+    if (need) {   // nhóm thử: chỉ tính bậc cho xem, không lập biên bản thật
+      const b = X.test ? { bac: (await bacToi(X.env, n, 'loi', san)).bac, due: addDays_(now.date, 1) + ' ' + GIO_BB, pg: await laPg(X.env, n) } : await lapBb(X.env, X.notify, { staff: n, nd: p.content, vp: id, san, by, byid: X.uid, chat: X.chat });
+      if (b.id && b.bac < 4) bb[n] = b.id; BB.push(Object.assign({ n, ma: id, ten: tenBac(b.bac, b.pg) }, b));
+    }
     else await X.notify({ kind: 'gn', title: type.label + ' #' + id, body: p.content, url: '/#vp', staff: [n], admin: false, force: true }).catch(e => console.warn('vp notify', e && e.message));
   }
   if (X.dem != null) for (const n of p.staff) out.push('🔢 ' + await demTxt(X, n, X.dem, 'thang'));
   await X.tamSet('anh:' + X.uid, { t: 'vp', id: ids[0], ids }, EVID_MIN * 60); X.vua = { vp: ids, ten: p.staff, nd: p.content };
-  const kq = await X.say((nhieu ? now.hm + ' · ' + dm(now.date) + '\n' + type.icon + ' ' + type.label + ' · ' + ids.length + ' người\nNội dung: ' + p.content + '\n\n' : '') + out.join('\n') + (need ? '\n📝 Biên bản: nộp trước ' + dueTxt(due, now.date) + '. Bấm Trả lời tin này ghi "nộp biên bản" rồi gửi ảnh.' : '') + (X.doi ? '\nCần giải trình. ' + loiMoi(X.doi.due, X) : ''));
+  if (need) { const kq = await X.say(bbTin(BB, p.content, out.slice(p.staff.length)) + (X.doi ? '\nCần giải trình. ' + loiMoi(X.doi.due, X) : '')); await nhoTin(X, kq, bb); return kq; }
+  const kq = await X.say((nhieu ? now.hm + ' · ' + dm(now.date) + '\n' + type.icon + ' ' + type.label + ' · ' + ids.length + ' người\nNội dung: ' + p.content + '\n\n' : '') + out.join('\n') + (X.doi ? '\nCần giải trình. ' + loiMoi(X.doi.due, X) : ''));
   await nhoTin(X, kq, bb); return kq;
 }
-export const bbOn = (X, type) => (X.cfg.bb || []).indexOf(type.id) >= 0 || (!X.cfg.bb && /xlkl/i.test(type.label));
-function bbDue(X, content) {
-  const d = parseDue(content, X.now, X.cfg.bbGio); if (d) return d.due;
-  return (X.now.min >= toMin_(X.cfg.bbGio) - 30 ? addDays_(X.now.date, 1) : X.now.date) + ' ' + X.cfg.bbGio;
+/** Loại lỗi nào phải viết biên bản: mọi loại trừ nhắc nhở (bật tắt từng loại ở app › Bot LINE). X.may = máy tự ghi khi trễ hạn, không tính bậc */
+export const bbOn = (X, type) => !X.may && (X.cfg.bb ? X.cfg.bb.indexOf(type.id) >= 0 : type.id !== 'nhac' && !/nhắc nhở/i.test(type.label));
+/** Tin trong nhóm: nội dung vi phạm, bậc, hạn nộp, lần sau là gì */
+function bbTin(L, nd, them) {
+  const viet = L.filter(b => b.bac < 4), het = L.filter(b => b.bac === 4), m = L.length === 1 && L[0];
+  const dau = m ? (m.bac === 4 ? '🚫 ' : '📝 ') + m.ten.toUpperCase() + ' (bậc ' + m.bac + '/4) · #' + m.ma + ' · ' + nm(m.n) + '\nNội dung: ' + nd : '📝 BIÊN BẢN · ' + L.length + ' người\nNội dung: ' + nd + '\n' + L.map(b => '#' + b.ma + ' · ' + nm(b.n) + ' · ' + b.ten + ' (bậc ' + b.bac + '/4)').join('\n');
+  return dau + (viet.length ? '\nViết biên bản, nộp 1 ảnh trên app trước ' + hanTxt(viet[0].due) + '. Nộp trễ phải viết thêm 1 biên bản.' + (m ? '\nLần sau: ' + tenBac(m.bac + 1, m.pg) + '.' : '') : '') + (het.length ? '\nĐã qua 3 bậc biên bản' + (m ? '' : ': ' + het.map(b => b.n).join(', ')) + '. Quản lý xem và quyết định.' : '') + (them.length ? '\n' + them.join('\n') : '');
 }
 /** Đếm trong sổ: người n, nội dung có đủ các chữ {tu}; trễ = muộn, không tính dòng máy tự ghi */
 async function demTxt(X, n, tu, ky) {
@@ -79,8 +87,8 @@ export async function del(X, args) {
   }
   if (!hit) return X.say('🔎 Không thấy ghi nhận khớp. Nói "lỗi của Vũ" để xem mã số.');
   await vpMark(X.G, hit._row, 'Xoá bởi ' + (X.me.staff || X.me.name || 'LINE') + ' · ' + X.now.hm + ' ' + X.now.date);
-  await X.env.DB.prepare('UPDATE line_viec SET done=2, donet=? WHERE vp=? AND done=0').bind(X.now.date + ' ' + X.now.hm, hit.id).run();
-  return X.say('🗑 Đã xoá #' + hit.id + ' · ' + hit.staff + ' · ' + hit.content);
+  const bo = X.test ? 0 : await huyBb(X.env, hit.id, 'xoá lỗi');
+  return X.say('🗑 Đã xoá #' + hit.id + ' · ' + hit.staff + ' · ' + hit.content + (bo ? '\nĐã bỏ biên bản kèm theo và tính lại bậc.' : ''));
 }
 export const vpMark = (G, row, txt) => G.db.prepare("UPDATE rows SET c=json_set(CASE WHEN json_array_length(c)<11 THEN json_set(c,'$[10]','[]') ELSE c END,'$[11]',?) WHERE id=?").bind(txt, row).run();
 
@@ -149,12 +157,12 @@ export async function image(X) {
   return true;
 }
 
-/* ================== VIỆC THEO DÕI (biên bản, giao việc) ================== */
+/* ================== VIỆC THEO DÕI (giao việc; biên bản lập ở ../bienban.js) ================== */
 export async function viecNew(X, o) {
   const by = X.me.staff || X.me.name || 'Quản lý', due = o.due;
   let nid = 0;
   try {
-    const r = await X.notify({ kind: 'bot', title: o.kind === 'bb' ? 'Nộp biên bản trước ' + dueTxt(due, X.now.date) : 'Việc mới, hạn ' + dueTxt(due, X.now.date), body: o.text, url: '/#tb', staff: [o.staff], admin: false, force: true, sender: '@admin', due: due.slice(0, 10) === X.now.date ? due.slice(11) : dueTxt(due, X.now.date), need_img: o.kind === 'bb' });
+    const r = await X.notify({ kind: 'bot', title: 'Việc mới, hạn ' + dueTxt(due, X.now.date), body: o.text, url: '/#tb', staff: [o.staff], admin: false, force: true, sender: '@admin', due: due.slice(0, 10) === X.now.date ? due.slice(11) : dueTxt(due, X.now.date)});
     nid = r.id || 0;
   } catch (e) { console.warn('viec notify', e && e.message); }
   const r = await X.env.DB.prepare('INSERT INTO line_viec(kind,staff,by,byid,chat,text,due,at,nid,vp) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(o.kind, o.staff, by, X.uid, X.chat, o.text, due, Date.now(), nid, o.vp || 0).run();
@@ -184,7 +192,7 @@ async function openOf(X, where, ...a) { await syncApp(X.env); return (await X.en
 export async function syncApp(env) {
   await env.DB.prepare("UPDATE line_viec SET done=1, donet=strftime('%Y-%m-%d %H:%M', (SELECT s.done FROM nstat s WHERE s.nid=line_viec.nid AND s.who=line_viec.staff)/1000,'unixepoch','+7 hours'), " +
     "files=COALESCE((SELECT s.files FROM nstat s WHERE s.nid=line_viec.nid AND s.who=line_viec.staff AND s.files IS NOT NULL),files) " +
-    'WHERE done=0 AND nid>0 AND EXISTS(SELECT 1 FROM nstat s WHERE s.nid=line_viec.nid AND s.who=line_viec.staff AND s.done IS NOT NULL)').run();
+    "WHERE done=0 AND kind<>'bb' AND nid>0 AND EXISTS(SELECT 1 FROM nstat s WHERE s.nid=line_viec.nid AND s.who=line_viec.staff AND s.done IS NOT NULL)").run();
 }
 /** NV báo xong / nộp biên bản (args = số việc hoặc trống) · quản lý đóng giúp: "Vinh xong rồi", "việc 12 xong" */
 export async function xong(X, args, only) {
@@ -208,7 +216,7 @@ export async function xong(X, args, only) {
   return viecDone(X, v, '', !im.length);
 }
 async function viecDone(X, v, ql, moiAnh) {
-  const t = X.now.date + ' ' + X.now.hm, late = t > v.due;
+  const t = X.now.date + ' ' + X.now.hm, late = t > v.due; if (late && !ql && v.kind === 'bb') await quaHan(X.env, X.notify, v);
   await X.env.DB.prepare('UPDATE line_viec SET done=1, donet=? WHERE id=?').bind(t, v.id).run();
   if (v.nid) await X.env.DB.prepare('INSERT INTO nstat(nid,who,seen,done) VALUES(?,?,?,?) ON CONFLICT(nid,who) DO UPDATE SET done=COALESCE(nstat.done,excluded.done), seen=COALESCE(nstat.seen,excluded.seen)').bind(v.nid, v.staff, Date.now(), Date.now()).run();
   const f = await X.env.DB.prepare("SELECT json_extract(files,'$[0]') f FROM line_viec WHERE id=?").bind(v.id).first();

@@ -647,6 +647,11 @@ html[data-theme=dark] :is(.a3-chip.on,.a3-btn:not(.sec):not(.red),.btn.primary,.
 .vp-k.cho{background:#FEF3C7;color:#92400E}.vp-k.ok{background:#DCFCE7;color:#166534}.vp-k.no{background:#FEE2E2;color:#B91C1C}
 .vp-r{margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--a-bsoft);font-size:13.5px}
 .vp .a3-ta{margin-top:10px}
+.bb-c{border:1.5px solid var(--a-line)}.bb-c.tre{border-color:var(--a-red)}
+.bb-b{font-size:12.5px;font-weight:800;color:var(--a-mut)}.bb-h{font-size:13.5px;font-weight:700;margin-top:2px}.bb-c.tre .bb-h{color:var(--a-red)}
+.bb-i{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-top:10px;background:var(--a-bg)}
+.bb-g{border-bottom:1px solid var(--a-line)}.bb-g:last-child{border:0}.bb-g summary{display:flex;align-items:center;gap:10px;min-height:54px;cursor:pointer;list-style:none}.bb-g summary::-webkit-details-marker{display:none}.bb-g summary .f1{flex:1;min-width:0}.bb-g summary .ic{width:18px;height:18px;color:var(--a-mut);transition:transform .2s}.bb-g[open] summary .ic{transform:rotate(90deg)}
+.bb-d{display:flex;align-items:center;gap:10px;padding:0 0 12px}.bb-d img{width:48px;height:48px;flex:none;border-radius:10px;object-fit:cover;background:var(--a-bg)}.bb-d div{min-width:0;font-size:13.5px;line-height:1.4;overflow-wrap:anywhere}
 .ml{background:var(--a-card);border-radius:22px;box-shadow:var(--a-sh),var(--a-hl);overflow:hidden;margin-bottom:22px}
 .mr{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 14px;color:var(--a-ink);text-align:left;transition:background-color .15s}
 .mr+.mr{border-top:1px solid var(--a-line)}
@@ -2285,12 +2290,26 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
         (!D.admin && !v.deleted && !(v.kn && v.kn.st === 'cho') ? (st.open === v.id ? '<textarea class="a3-ta" id="vpR" maxlength="1000" placeholder="Lý do khiếu nại (VD: hôm đó em đổi ca với…)"></textarea><div class="a3-row" style="gap:8px;margin-top:8px"><button class="a3-btn sm f1" data-vp="send" data-id="' + v.id + '">' + ic('send') + 'Gửi khiếu nại</button><button class="a3-btn sec sm" data-vp="close">Huỷ</button></div>'
           : '<button class="a3-btn sec sm" data-vp="open" data-id="' + v.id + '" style="margin-top:8px">' + ic('msg') + 'Khiếu nại</button>') : '') + '</div>';
     };
+    /* biên bản 4 bậc (bienban.js) */
+    const dmB = d => d.slice(8, 10) + '/' + d.slice(5, 7), hanB = d => d.slice(11, 16) + ' ngày ' + dmB(d), treB = b => !b.done && Date.parse(b.due.replace(' ', 'T') + ':00+07:00') < Date.now();
+    const ttB = b => b.bac === 4 ? 'Quản lý quyết định' : b.done ? 'Đã nộp ' + (b.donet ? b.donet.slice(11, 16) + ' ngày ' + dmB(b.donet) : '') : (treB(b) ? 'Quá hạn ' : 'Chưa nộp, hạn ') + hanB(b.due);
+    const bbThe = (b, D) => { const mau = b.bac === 1 ? D.bb.mau.mt : D.bb.mau.kl, o = b.bac === 2 ? 'Khiển trách bằng văn bản' : b.bac === 3 ? 'Khiển trách lần cuối' : '';
+      return '<div class="a3c vp bb-c' + (treB(b) ? ' tre' : '') + '" data-bbt="' + b.id + '">' + (D.admin ? '<div class="vp-n">' + esc(b.n) + '</div>' : '') + '<div class="vp-h"><b>' + (b.tre ? 'Nộp trễ: ' : '') + esc(b.t) + '</b><span class="bb-b">Bậc ' + b.bac + '/4</span></div>' +
+        '<p class="vp-c">' + esc(b.nd) + '</p><div class="a3-mu">Ghi nhận: ' + esc(b.by) + '</div><div class="bb-h">' + esc(ttB(b)) + '</div>' + (b.f ? '<img class="bb-i" alt="Ảnh biên bản" src="' + esc(thumb(b.f, 600)) + '" data-a3="nimg" data-id="' + esc(b.f) + '">' : '') +
+        (D.admin ? '' : (o && !b.done ? '<div class="vp-r">Trong mẫu, đánh dấu ô "' + o + '".</div>' : '') + '<div class="a3-row" style="gap:8px;margin-top:10px"><button type="button" class="a3-btn' + (b.done ? ' sec' : '') + ' f1" data-vp="bb" data-id="' + b.id + '">' + ic('cam') + (b.done ? 'Nộp lại ảnh' : 'Nộp ảnh biên bản') + '</button>' + (mau && !b.done ? '<a class="a3-btn sec" href="' + esc(mau) + '" target="_blank" rel="noopener" style="width:auto;text-decoration:none">Lấy mẫu</a>' : '') + '</div>') + '</div>'; };
+    const bbHtml = D => { const L = (D.bb || {}).ds || [], nay = new Date(Date.now() + 252e5).toISOString().slice(0, 10), cho = L.filter(b => !b.done || !D.admin && b.bac < 4 && b.donet.slice(0, 10) === nay).sort((a, b) => a.done - b.done || a.due.localeCompare(b.due)), G = {};
+      L.forEach(b => { (G[b.n] = G[b.n] || []).push(b); });   // mới trước
+      const bac = (l, tre) => { const x = l.find(b => !!b.tre === tre); return x && !x.het ? x : null; }, H = Object.keys(G).map(n => ({ n, l: G[n], a: bac(G[n], false), t: bac(G[n], true) })).filter(x => x.a || x.t).sort((x, y) => ((y.a || {}).bac || 0) - ((x.a || {}).bac || 0) || ((y.t || {}).bac || 0) - ((x.t || {}).bac || 0));
+      return (cho.length ? '<div class="sx"><h2>' + (D.admin ? 'Biên bản chưa nộp (' + cho.length + ')' : 'Biên bản của bạn') + '</h2></div>' + cho.map(b => bbThe(b, D)).join('') : '') +
+        (H.length ? '<div class="sx"><h2>' + (D.admin ? 'Đang ở bậc nào' : 'Vi phạm của bạn') + '</h2></div><div class="a3c" style="padding:4px 16px">' + H.map(x => '<details class="bb-g"' + (D.admin ? '' : ' open') + '><summary><span class="f1"><b>' + esc(D.admin ? x.n : (x.a || x.t).t) + '</b><div class="a3-mu">' + esc([x.a && 'Bậc ' + x.a.bac + '/4' + (D.admin ? ': ' + x.a.t : ''), x.t && 'Nộp trễ: bậc ' + x.t.bac + '/4'].filter(Boolean).join(' · ')) + '</div></span>' + ic('chev') + '</summary>' +
+          x.l.map(b => '<div class="bb-d">' + (b.f ? '<img alt="Ảnh biên bản" src="' + esc(thumb(b.f, 200)) + '" data-a3="nimg" data-id="' + esc(b.f) + '">' : '') + '<div><b>' + esc(dmB(new Date(b.at + 252e5).toISOString()) + ' · ' + (b.tre ? 'Nộp trễ, ' : '') + b.t) + '</b><br>' + esc(b.nd) + '<br><span class="a3-mu">' + esc(ttB(b)) + '</span></div></div>').join('') + '</details>').join('') + '</div>' : ''); };
     const draw = () => {
       const D = st.d, m = D.m;
       let h = '<div class="li-wk"><button class="a3-btn sec sm" data-vp="m" data-n="-1" aria-label="Tháng trước">‹</button><b>Tháng ' + (+m.slice(5)) + '/' + m.slice(0, 4) + '<small class="a3-mu" style="display:block;font-size:12px">' + D.rows.filter(v => !v.deleted).length + ' vi phạm</small></b><button class="a3-btn sec sm" data-vp="m" data-n="1" aria-label="Tháng sau">›</button></div>';
       if (D.admin && D.pending.length) h += '<div class="sx"><h2>Khiếu nại chờ duyệt (' + D.pending.length + ')</h2></div>' + D.pending.map(k => '<div class="a3c vp kn"><div class="vp-h"><b>' + esc(k.name) + ' · #' + k.vid + '</b><span class="a3-mu">' + esc(when(k.at)) + '</span></div>' +
         (k.v ? '<p class="vp-c">' + esc((k.v.label ? k.v.label + ': ' : '') + k.v.content) + '</p>' : '') + '<div class="vp-r">Lý do: ' + esc(k.reason) + '</div>' +
         '<textarea class="a3-ta" id="kr' + k.id + '" maxlength="1000" placeholder="Trả lời (bắt buộc khi từ chối)"></textarea><div class="a3-row" style="gap:8px;margin-top:8px"><button class="a3-btn sm f1" data-vp="ok" data-id="' + k.id + '">Chấp nhận · huỷ vi phạm</button><button class="a3-btn sec sm" data-vp="no" data-id="' + k.id + '">Từ chối</button></div></div>').join('');
+      h = bbHtml(D) + h;
       if (D.admin && D.rows.length) h += '<div class="sx"><h2>Trong tháng</h2></div>';
       h += D.rows.length ? D.rows.map(v => card(v, D, D.admin)).join('') : '<div class="a3-empty">' + ic('check') + (D.admin ? 'Tháng này chưa có vi phạm.' : 'Tháng này bạn không có vi phạm. Tốt lắm!') + '</div>';
       s.body.innerHTML = h;
@@ -2302,6 +2321,15 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
       if (t === 'm') { st.m = ym(st.m, +a.dataset.n); return load(); }
       if (t === 'open') { st.open = id; draw(); const ta = s.body.querySelector('#vpR'); if (ta) ta.focus(); return; }
       if (t === 'close') { st.open = 0; return draw(); }
+      if (t === 'bb') {
+        const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
+        i.onchange = async () => {
+          if (!i.files[0]) return;
+          try { await window.ux438(a, async () => { const f = await window.api('uploadImage', S.me, 'gn', await window.compress(i.files[0], 0, 0, null)); const r = await J('/api/bb/nop', { id, file: f }); if (r.tre) setTimeout(() => toast('Nộp trễ nên phải viết thêm 1 biên bản', 'err'), 900); }, { busy: 'Đang gửi ảnh', ok: 'Đã nộp' }); await load(); if (window.B4 && B4.load) B4.load(); }
+          catch (er) { toast(er.message, 'err'); }
+        };
+        i.click(); return;
+      }
       try {
         if (t === 'send') { await J('/api/vp/kn', { vid: id, reason: s.body.querySelector('#vpR').value }); st.open = 0; toast('Đã gửi khiếu nại, chờ quản lý duyệt'); }
         if (t === 'cancel') { if (!(await window.ask({ icon: '📮', t: 'Rút khiếu nại?', ok: 'Rút' }))) return; await J('/api/vp/kn/cancel', { id }); toast('Đã rút khiếu nại'); }
@@ -2499,9 +2527,9 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     if (!p) return ''; const L = IN.items.flatMap(x => String(x.lap || '').split('|'));
     return L.find(l => l === p || l.indexOf(p.replace(/:?$/, ':')) === 0) || '';
   }
-  const VK = { tiktok: 'tiktok', pgd: 'pgs', nt: 'bot', ckn: 'ck', kem: 'ck', sn: 'snv', qs: 'qst', phep: 'lich', tr: 'tr', td: 'tr', rs: 'rs' };
+  const VK = { tiktok: 'tiktok', pgd: 'pgs', nt: 'bot', ckn: 'ck', kem: 'ck', sn: 'snv', bb: 'gn', qs: 'qst', phep: 'lich', tr: 'tr', td: 'tr', rs: 'rs' };
   function vkOf(k) {
-    const g = TK.indexOf(k) >= 0 ? k : ['ckn', 'kem', 'pgd', 'phep', 'pbh', 'cca', 'nt', 'sn', 'qs', 'tr', 'td', 'rs', 'dk', 'cn', 'jc', 'nm', 'qt', 'ck', 'gn', 'kk', 'bg', 'tg', 'lv'].find(p => k.indexOf(p) === 0) || '';
+    const g = TK.indexOf(k) >= 0 ? k : ['ckn', 'kem', 'pgd', 'phep', 'pbh', 'cca', 'nt', 'sn', 'qs', 'tr', 'td', 'rs', 'dk', 'cn', 'jc', 'nm', 'qt', 'ck', 'gn', 'bb', 'kk', 'bg', 'tg', 'lv'].find(p => k.indexOf(p) === 0) || '';
     return g === 'tiktok' ? ['ttb', '#0B1B3F', '#E6EAF2'] : g === 'vesinh' ? ['cam', '#0E9F8E', '#DDF7F2'] : g === 'rs' || g === 'tr' || g === 'td' ? [g === 'rs' ? 'rs' : 'tr', '#1F6FEB', '#E8F0FE'] : KIC[VK[g] || g] || ['clip', '#1F6FEB', '#E8F0FE'];
   }
   /** Chữ nút ngắn từ chữ nút lớn của trang Hôm nay */
@@ -2845,7 +2873,7 @@ main{padding-bottom:calc(var(--tb-h,66px) + 28px)!important}
     b.hidden = lvl() >= 2;
   }
   /** 4.55: nút ? đầu trang = hướng dẫn chỉ từng bước ngay trên màn hình (hd.js, chỉ tải khi bấm). Sửa hd.js / hd-bai.js / hd-mau.json thì tăng HD_V. */
-  const HD_V = '4.143.0';
+  const HD_V = '4.144.0';
   function navHd() {
     const th = $('thB'); if (!th || $('hdTop')) return;
     const b = document.createElement('button'); b.type = 'button'; b.id = 'hdTop'; b.className = 'th-b'; b.dataset.a3 = 'hd'; b.setAttribute('aria-label', 'Hướng dẫn sử dụng'); b.setAttribute('aria-haspopup', 'dialog');

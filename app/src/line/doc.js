@@ -5,7 +5,7 @@ import { norm, fold, findDay } from './core.js';
 import { timTen, chuDe } from './tn.js';
 import { ngo } from './phu.js';
 import { nhanMon } from './mon.js';
-import { hieu } from './tn.js';
+import { hieu, viPham } from './tn.js';
 import { hieuViec, tachDuoi } from './vapp.js';
 import { addDays_ } from '../gas/core.js';
 import { hieuBc } from './bc.js';
@@ -113,7 +113,7 @@ function mot(t, E) {
 }
 /** Hiểu câu đủ mọi cách → việc phải làm, hoặc null khi không chắc */
 export function hieuHet(t0, E) {
-  const G = E.tagged || [], viec = o => o && o.k !== 'hoilai' && o.k !== 'ngoai' && !(XEM.indexOf(o.k) >= 0 && !o.doi); { const b = E.now && hieuBc(t0, E); if (b) return b; } if (!G.length) return hieu1(t0, E);
+  const G = E.tagged || [], viec = o => o && o.k !== 'hoilai' && o.k !== 'ngoai' && !(XEM.indexOf(o.k) >= 0 && !o.doi); { const v = E.now && viPham(G.length ? t0 : hoaTen(t0, E.staff || []), G, E.staff || []); if (v) return v; const b = E.now && hieuBc(t0, E); if (b) return b; } if (!G.length) return hieu1(t0, E);
   // có tag tên người: đọc như thường, chưa ra việc phải làm thì đọc lại với tên đặt đầu câu ("@Vũ @Linh dọn kho trước 20h")
   const a = hieu1(t0, E); if (viec(a) && !/^(nho|hay|dung|phai) /.test(gon(t0))) return a; const b = hieu1(G.join(', ') + ' ' + t0, Object.assign({}, E, { tagged: [] })); if (viec(b)) return b;
   return a || b || (E.now && String(t0).trim().length > 2 && !laHoi(t0) ? { k: 'tag', to: G.slice(), nd: String(t0).trim(), chac: 1 } : null);

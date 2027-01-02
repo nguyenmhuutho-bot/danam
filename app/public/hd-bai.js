@@ -229,11 +229,13 @@
     { o: '#b4dbSeg', t: 'Các mục', d: 'Doanh số: số tháng này. Tuần: so với tuần trước. Chuyên cần: việc đúng hạn và lỗi.' },
     { o: '[data-s=tu]', t: 'Xem Tuần', d: 'Bấm để so doanh thu, thi đua của mọi người với tuần trước.', b: 1 },
     { o: '#b4dbSeg~*,#b4Tu', t: 'Số trung bình mỗi ngày', d: 'Xanh là tăng, đỏ là giảm so với tuần trước.', ms: 2500 }), { di: 'tab:db', mt: 'Số liệu', tk: 'doanh thu thi dua xep hang dashboard' });
-  T('vp', 'Xem vi phạm, gửi khiếu nại', 'Bị ghi sai thì khiếu nại', g5, ['nv', 'pg'], 'alert', 'red', B(
+  T('vp', 'Nộp biên bản, gửi khiếu nại', 'Nộp ảnh biên bản, khiếu nại khi bị ghi sai', g5, ['nv', 'pg'], 'alert', 'red', B(
     { o: '.tb4 [data-a3=toi]', t: 'Mở Tôi', d: 'Bấm nút này để bắt đầu.', b: 1 },
-    { o: '[data-a3t=t_vp]', t: 'Vi phạm của tôi', d: 'Xem các lỗi bị ghi trong tháng.', b: 1 },
+    { o: '[data-a3t=t_vp]', t: 'Vi phạm của tôi', d: 'Xem biên bản phải nộp và các lỗi bị ghi trong tháng.', b: 1 },
+    v => v === 'nv' && { o: '[data-bbt]^', t: 'Biên bản phải nộp', d: 'Ghi rõ nội dung vi phạm, bậc mấy trên 4 và hạn nộp. Nộp trễ phải viết thêm 1 biên bản.', cho: '[data-bbt]' },
+    v => v === 'nv' && { o: '[data-vp=bb]', t: 'Nộp ảnh biên bản', d: 'Tự viết ra giấy, chụp 1 ảnh rồi nộp ở đây. Cần mẫu giấy thì bấm Lấy mẫu.' },
     v => v === 'nv' && { o: '[data-vp=open]^', t: 'Khiếu nại', d: 'Thấy ghi sai thì bấm, viết lý do. Quản lý trả lời, bạn nhận tin.', cho: '[data-vp=open]' },
-    { o: ['[data-vp=m][data-n="-1"]', '[data-vp=m][data-n="1"]'], t: 'Đổi tháng', d: 'Bấm mũi tên để xem tháng khác.' }), { di: 'vp', mt: 'Vi phạm của tôi', tk: 'loi tre khieu nai' });
+    { o: ['[data-vp=m][data-n="-1"]', '[data-vp=m][data-n="1"]'], t: 'Đổi tháng', d: 'Bấm mũi tên để xem tháng khác.' }), { di: 'vp', mt: 'Vi phạm của tôi', tk: 'loi tre khieu nai bien ban mo ta su viec ky luat' });
   T('gn', 'Khắc phục lời nhắc nhở', 'Sửa xong thì báo lại', g5, ['nv'], 'clip', 'amber', B(
     { o: '#tab-cv .vi5-m[data-b4=gn]', t: 'Mở việc Khắc phục', d: 'Bị nhắc nhở thì việc này hiện trong danh sách, có giờ hạn.', b: 1 },
     { o: '[data-fix]', t: 'Báo đã sửa', d: 'Sửa xong bấm nút này. Có yêu cầu ảnh thì chọn ảnh. Quá hạn thì app báo Quản lý.', cho: '[data-fix]' }), { di: '#gn', mt: 'Ghi nhận', tk: 'nhac nho tac phong' });
@@ -554,12 +556,14 @@
     mq('gnq', 'Ghi nhận'),
     { o: '.sh.on [data-n=An]', t: 'Chọn nhân viên', d: 'Chạm tên người bị ghi nhận.', cho: '.sh.on [data-n=An]', b: 1 },
     { o: '.sh.on .a3-chips@@Đồng phục', t: 'Chọn lỗi', d: 'Tác phong, đồng phục, điện thoại hoặc lỗi khác.', b: '.sh.on [data-l="Tác phong"]' },
-    { o: ['.sh.on [data-m=nhac]', '.sh.on [data-m=vp]'], t: 'Nhắc nhở hay vi phạm', d: 'Nhắc nhở lần 2 cùng lỗi trong tháng thì app tự tính vi phạm.' },
+    { o: ['.sh.on [data-m=nhac]', '.sh.on [data-m=vp]'], t: 'Nhắc nhở hay vi phạm', d: 'Chọn Vi phạm thì app tự yêu cầu viết biên bản theo 4 bậc, hạn 22:00 hôm sau.' },
     { o: '#gnNote', t: 'Ghi rõ', d: 'Ghi chuyện gì, lúc mấy giờ.', f: H => H.dien('#gnNote', 'Không đeo bảng tên lúc 9:00') },
     { o: '#gnFix', t: 'Hạn khắc phục', d: 'Bật lên nếu cần nhân viên sửa và báo lại. Quá hạn app báo bạn.' },
     { o: '#gnGo', t: 'Ghi nhận', d: 'Nhân viên nhận tin ngay, khiếu nại được nếu thấy sai.' }), { di: 'gnq', mt: 'Ghi nhận' });
-  T('qvp', 'Vi phạm và khiếu nại', 'Xem lỗi trong tháng, trả lời khiếu nại', q7, ql, 'alert', 'red', B(
+  T('qvp', 'Vi phạm, biên bản, khiếu nại', 'Ai chưa nộp biên bản, đang ở bậc mấy', q7, ql, 'alert', 'red', B(
     mq('vp', 'Vi phạm'),
+    { o: '[data-bbt]^', t: 'Biên bản chưa nộp', d: 'Bạn nào, lỗi gì, hạn mấy giờ. Nộp xong thì ảnh hiện ngay ở đây.', cho: '[data-bbt]' },
+    { o: '.bb-g', t: 'Đang ở bậc nào', d: 'Bấm tên để xem các biên bản trước. 3 tháng không vi phạm thì về bậc 1.' },
     { o: ['[data-vp=m][data-n="-1"]', '[data-vp=m][data-n="1"]'], t: 'Chọn tháng', d: 'Danh sách bên dưới là mọi lỗi trong tháng, kể cả lỗi app tự ghi.', cho: '[data-vp=m]' },
     { t: 'Có khiếu nại', d: 'Khiếu nại hiện trên cùng. Chấp nhận là huỷ lỗi đó. Từ chối thì phải ghi câu trả lời.' }), { di: 'vp', mt: 'Vi phạm' });
   T('qck', 'Cam kết của nhân viên', 'Theo dõi số hứa mỗi kỳ', q7, ql, 'trophy', 'pink', B(

@@ -17,6 +17,7 @@ import { lePhep, loiDan } from './le.js';
 import { rosterDay, pickGroup } from '../roster.js';
 import { maMap } from '../dash.js';
 import { addDays_ } from '../gas/core.js';
+import { huyBb } from '../bienban.js';
 
 const TAG_MAX = 20, NHOMLENH = { quy: 'cv', don: 'cv', maycu: 'cv', cong: 'cv', cvql: 'cv', doso: 'so', realtime: 'so', cuoingay: 'so', ctnv: 'so', lich: 'lich', vipham: 'vp', tuongtac: 'tt', danam: 'tb', viec: 'giao' },
   LENHNHOM = { giao: 'giao', xong: 'giao', trienkhai: 'tb', xoatb: 'tb', xemtb: 'tb', chay: 'cv', anh: 'so', fbthem: 'fb', fbxem: 'fb', fbxoa: 'fb', xoaloi: 'vp', loi: 'vp', nhac: 'vp', tre: 'vp', xlkl: 'vp' };
@@ -89,7 +90,7 @@ export async function lam(X, o, goc) {
   if (o.k === 'lenh') {
     if (o.tg) X.tagged = o.tg;
     // trên 4 bạn thì chia nhóm, mỗi nhóm 1 lượt gọi (tl.js › chuoi)
-    if (!X.gom && ['giao', 'loi', 'nhac', 'tre', 'xlkl'].indexOf(o.key) >= 0) { const p = parseMany(o.args || '', X.tagged, X.staff); if (!p.err && p.content && p.staff.length > 4) return chuoi(X, { k: 'chuoi', ds: [Object.assign({}, o, { args: p.content, tg: p.staff })] }, goc); }
+    if (!X.gom && ['giao', 'loi', 'nhac', 'tre', 'xlkl'].indexOf(o.key) >= 0) { const p = parseMany(o.args || '', X.tagged, X.staff); if (!p.err && p.content && p.staff.length > (['giao', 'nhac'].indexOf(o.key) >= 0 ? 4 : 2)) return chuoi(X, { k: 'chuoi', ds: [Object.assign({}, o, { args: p.content, tg: p.staff })] }, goc); }
     return lenh(X, o);
   }
   if (o.k === 'nhac') return nhac(X, o);
@@ -209,7 +210,7 @@ async function huy(X, im) {
 }
 async function huy1(X, v, L, t, D) {
   const g = await go(X, v); if (g) L.push(g);
-  if (v.vp) { const R = await X.vpRows({ from: addDays_(X.now.date, -1) }); for (const i of v.vp) { const h = R.find(x => x.id === i && !x.deleted); if (h) await VP.vpMark(X.G, h._row, 'Xoá bởi ' + (X.me.staff || X.me.name || 'LINE') + ' · ' + X.now.hm + ' ' + X.now.date); await D.prepare('UPDATE line_viec SET done=2, donet=? WHERE vp=? AND done=0').bind(t, i).run(); } L.push('Đã xoá ghi nhận ' + v.vp.map(i => '#' + i).join(', ') + ' của ' + (v.ten || []).join(', ')); }
+  if (v.vp) { const R = await X.vpRows({ from: addDays_(X.now.date, -1) }); for (const i of v.vp) { const h = R.find(x => x.id === i && !x.deleted); if (h) await VP.vpMark(X.G, h._row, 'Xoá bởi ' + (X.me.staff || X.me.name || 'LINE') + ' · ' + X.now.hm + ' ' + X.now.date); } if (!X.test) await huyBb(X.env, v.vp, 'xoá lỗi'); L.push('Đã xoá ghi nhận ' + v.vp.map(i => '#' + i).join(', ') + ' của ' + (v.ten || []).join(', ')); }
   if (v.viec) { await D.batch(v.viec.map(i => D.prepare('UPDATE line_viec SET done=2, donet=? WHERE id=? AND done=0').bind(t, i))); L.push('Đã huỷ việc giao ' + v.viec.map(i => '#' + i).join(', ')); }
   if (v.gt) { await GT.dong(X, [v.gt]); L.push('Đã đóng yêu cầu giải trình'); }
   if (v.gan) { const q = (await X.H.kvGet(X.env, 'cvql_q')) || [], h = q.find(c => c.id === v.cvql); if (X.test) L.push('Đã gỡ lệnh gán đơn'); else if (h && h.st === 'cho') { await X.H.kvSet(X.env, 'cvql_q', q.filter(c => c !== h)); L.push('Đã gỡ lệnh gán đơn, máy chưa chạy'); } else L.push('Máy CVQL đã nhận lệnh gán, không gỡ được. Gán lại cho bạn khác nếu cần'); }
